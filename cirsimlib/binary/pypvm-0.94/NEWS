@@ -1,0 +1,13 @@
+NEWS
+====
+
+This is the long-needed merge of  W. Michael Petullo's pypvm (which was
+at version 0.8.7) package with Greg Baker's PyPVM (which was at version
+0.12).  This has started a new numbering sequence starting at 0.90.
+
+This version brings the best from both packages -- pypvm's larger range
+of supported functions,  and PyPVM's documentation strings and keyword
+argument.
+
+A few bugs (in both packages) have been fixed.  As with any big change,
+there will probably be more bugs to shake out over time.

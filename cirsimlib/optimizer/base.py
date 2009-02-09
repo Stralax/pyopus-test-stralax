@@ -1,0 +1,367 @@
+# Optimizer package
+
+# Conventions
+#   1 an object from the class of a method is created
+#   2 method properties are set by writing to object attributes
+#   3 if any property was changed, call the check() method
+#   4 call reset(x0) to set up the method and the initial point
+#   5 call run() method
+#   6 after a run is finished you can run the sequence
+#     2, 3, 5
+#     2, 3, 4, 5
+#     4, 5
+#
+#   check() only checks, it doesn't store anything
+#   reset() can do some intializations
+#   check() is automatically called when run() starts
+#   reset() and check() do not evaluate the points
+#   the initial point is evaluated in run()
+
+from numpy import sqrt, isinf, Inf, where, zeros
+
+import sys
+
+__all__ = [ 'OptTrigger', 'OptReporter', 'OptStopper', 'Optimizer', 'BoxConstrainedOptimizer' ]
+
+import pdb
+
+
+# pdb.set_trace()
+
+# ---------
+# Basic trigger class
+class OptTrigger(object):
+	"Basic trigger class"
+	
+	def __init__(self, quiet=False):
+		# Stop flag
+		self.stop=False
+		
+		# Should the reporter be silent
+		self.quiet=quiet
+		
+		pass
+	
+	def reset(self):
+		pass
+	
+	def setQuiet(self, quiet):
+		self.quiet=quiet
+	
+	def __call__(self, iter, x, f, annotation=None): 
+		return (None, False)
+
+# Basic reporter class
+# Uses only iter, x, f
+# No annotations are needed
+class OptReporter(OptTrigger):		
+	"Sample reporter class"
+	
+	def __init__(self):
+		OptTrigger.__init__(self)
+		
+		self.fbest=None
+		self.xbest=None
+		
+	def reset(self):
+		self.fbest=None
+		self.xbest=None
+	
+	# This function does the reporting. 
+	# It should return True if the report includes anything else but iter, x, or f. 
+	def __call__(self, iter, x, f, annotation=None):
+		# This reporter uses no annotations
+		
+		# Update best no matter what the annotation is
+		if self.fbest is None or f<self.fbest:
+			self.fbest=f
+			self.xbest=x
+		
+		# Report
+		print "iter="+str(iter)+" f="+str(f)+" fbest="+str(self.fbest)
+		
+		# Return annotation
+		return None
+
+# ---------
+# Basic stopper class
+class OptStopper(object):
+	"Sample stopper class"
+	
+	# This function sets the stop attribute of the trigger if the algorithm should stop. 
+	# Details needed by the master to evaluate the stop condition must be returned as
+	# the annotation of this trigger. 
+	def __call__(self, iter, x, f, annotation=None):
+		if annotation is not None: 
+			# Use annotation for getting the stop condition
+			self.stop=annotation
+		else: 
+			# Set stop condition
+			self.stop=False
+		
+		# Return annotation
+		return self.stop
+
+# ---------
+# Basic optimzer class
+class Optimizer(object):
+	"General optimizer class"
+	
+	# Constructor
+	def __init__(self, function, debug=0):
+		# Function subject to optimization, must be picklable for parallel optimization methods. 
+		self.function=function
+		
+		# Debug mode flag
+		self.debug=debug
+		
+		# Problem dimension
+		self.ndim=None
+		
+		# Stopping conditions
+		self.fstop=None
+		self.maxiter=10000
+		
+		# Iteration counter
+		self.niter=0
+		
+		# Best-yet point
+		self.x=None
+		self.f=None
+		
+		# Triggers
+		self.triggers=[]
+		
+		# Stop flag
+		self.stop=False
+			
+	# Checks and initial point evaluation
+	def check(self):
+		if (self.fun is None):
+			raise Exception, "Cost function not defined."
+		
+		if (self.maxiter<1):
+			raise Exception, "Maximum number of iterations must be at least 1."
+
+	# Evaluate initial point
+	def evaluateInitial(self):
+		# Evaluate initial point if needed
+		if self.f is None:
+			self.f=self.fun(self.x)
+			
+			# Debug message
+			if self.debug:
+				print "Initial point f="+str(self.f)
+	
+	# Install trigger object
+	def installTrigger(self, trigger, index=-1):
+		if index<0:
+			self.triggers.append(trigger)
+			return len(self.triggers)-1
+		else:
+			self.triggers[index]=trigger
+			return index
+	
+	# Evaluate function, handle stopper, maxiter, and fstop
+	def fun(self, x, count=True):
+		# Evaluate
+		f=self.function(x)
+		
+		# Do the things that need to be done with a new result
+		# No annotation is provided telling the newResult() method that the 
+		# function evaluation actually happened in this process. 
+		if count:
+			self.newResult(x, f)
+			
+		return f
+	
+	# Handle new result
+	# Calls triggers, and checks the fstop and maxiter stopping conditions. 
+	# Called automatically by fun() with annotations=None
+	#   and generates None annotations for all triggers
+	# If annotations is not None
+	#   stores given annotations in the annotations attribute. 
+	# Triggers are given their respective annotations from the annotations attribute. 
+	# Should be called manually on master side if the evaluation happened on a remote process 
+	# and the result (x, f) was received from a remote process. Annotations must be sent 
+	# along with the result from remote the process in order for triggers to work correctly. 
+	def newResult(self, x, f, annotations=None):
+		# Increase evaluation counter
+		self.niter+=1
+	
+		# Update best-yet
+		if (self.f is None) or (self.f>f):
+			self.f=f
+			self.x=x
+			updated=True
+		else:
+			updated=False
+		
+		# If no annotation is given, function evaluation happened in this process
+		if annotations is None:
+			# Produce a list of None annotations for triggers
+			self.annotations=[]
+			for trigger in self.triggers:
+				self.annotations.append(None)
+		else:
+			# Put annotations in annotations list
+			self.annotations=annotations
+			
+		# Annotations are set up. Call triggers. 
+		ntriggers=len(self.triggers)
+		for index in range(0,ntriggers):
+			trigger=self.triggers[index]
+			if trigger is not None:
+				self.annotations[index]=trigger(self.niter, x, f, self.annotations[index])
+			
+				# Check stopping condition produced by trigger
+				s=trigger.stop
+				self.stop=self.stop or s
+			
+				if self.debug and s:
+					print "Run stopped by stopper object."
+		
+		# Force stop condition on f<fstop
+		if (self.fstop is not None) and (self.f<self.fstop):
+			self.stop=True
+			
+			if self.debug:
+				print "Function fell below desired value. Stopping."
+		
+		# Force stop condition on niter>maxiter
+		if self.niter>=self.maxiter:
+			self.stop=True
+			
+			if self.debug:
+				print "Maximal number of iterations exceeded. Stopping."
+	
+	# Reset opptimizer, set initial point
+	def reset(self, x0):
+		# Debug message
+		if self.debug:
+			print "Resetting Optimizer."
+			
+		# Determine dimension of the problem from initial point
+		self.ndim=x0.shape[0]
+		
+		if x0.ndim!=1:
+			raise Exception, "Initial point must be a vector."
+			
+		if x0.shape[0] != self.ndim:
+			raise Exception, "Initial point must be of same dimensionality as the bounds."
+
+		# Store initial point
+		self.x=x0
+		self.f=None
+		
+		# Reset iteration counter
+		self.niter=0
+		
+		# Reset triggers
+		for trigger in self.triggers:
+			if trigger is not None:
+				trigger.reset()
+			
+	# Run optimizer
+	def run(self):
+		# This only resets the stop flag
+		self.stop=False
+
+# ---------
+# Constraints
+class Constraints(object):
+	"General constraints class"
+		
+# ---------
+# Box constraints class
+class BoxConstraints(Constraints):
+	"Box constraints class"
+	
+	# Constructor
+	def __init__(self, xlo=None, xhi=None):
+		# Constraints
+		self.xlo=xlo
+		self.xhi=xhi
+		
+	# Checks
+	def check(self):
+		if self.xlo is not None:
+			if (self.xlo.ndim!=1 or self.xhi.ndim!=1): 
+				raise Exception, "Bounds must be one-dimensional vectors."
+		
+		if self.xhi is not None:
+			if (self.xlo.shape[0]!=self.xhi.shape[0]):
+				raise Exception, "Bounds must match in length."
+		
+		if (self.xlo is not None) and (self.xhi is not None):
+			if (self.xlo>=self.xhi).any():
+				raise Exception, "Lower bound must be below upper bound."
+	
+	# Put a point inside bounds
+	def bound(self, xx):
+		pos=where(xx<self.xlo)[0]
+		xx[pos]=self.xlo[pos]
+		
+		pos=where(xx>self.xhi)[0]
+		xx[pos]=self.xhi[pos]
+	
+	# Calculate normalized distance
+	# Useful only if box has finite dimensions
+	# No normalization done on coordinates with at least one infinite bound
+	def normDist(self, x, y):
+		d=(x-y)
+		nrm=self.xhi-self.xlo
+		nrm[where(isinf(nrm))]=1
+		return sqrt(sum((d/nrm)**2))
+		
+# ---------
+# Box-constrained optimizer class
+class BoxConstrainedOptimizer(Optimizer, BoxConstraints):
+	"Box-constrained optimizer class"
+	
+	# Constructor
+	def __init__(self, function, xlo=None, xhi=None, debug=0):
+		Optimizer.__init__(self, function, debug)
+
+		# Constraints
+		self.xlo=xlo
+		self.xhi=xhi
+	
+	# Checks
+	def check(self):
+		BoxConstraints.check(self)
+		
+		if self.x is not None:
+			if self.xlo is not None:
+				if (self.x<self.xlo).any():
+					raise Exception, "Current point violates lower bound."
+			if self.xhi is not None:
+				if (self.x>self.xhi).any():
+					raise Exception, "Current point violates upper bound."
+		
+	# Reset opptimizer, set initial point
+	def reset(self, x0):
+		Optimizer.reset(self, x0)
+		
+		if self.debug:
+			print "Resetting BoxConstrainedOptimizer."
+		
+		# The dimension is now known
+		# Set default bounds to Inf, -Inf
+		if self.xlo is None:
+			self.xlo=zeros(self.ndim)
+			self.xlo.fill(-Inf)
+		
+		if self.xhi is None:
+			self.xhi=zeros(self.ndim)
+			self.xhi.fill(Inf)
+		
+		if (x0<self.xlo).any():
+			raise Exception, "Initial point violates lower bound."
+		
+		if (x0>self.xhi).any():
+			raise Exception, "Initial point violates upper bound."\
+		
+	# Run optimizer
+	def run(self):
+		Optimizer.run(self)

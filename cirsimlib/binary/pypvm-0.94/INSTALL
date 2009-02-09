@@ -1,0 +1,12 @@
+To build Pypvm, cross your fingers and try:
+
+make -f Makefile.pre.in boot
+make
+
+Or alternatively, try 
+  python setup.py build
+  python setup.py install
+
+
+
+

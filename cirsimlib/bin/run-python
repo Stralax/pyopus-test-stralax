@@ -1,0 +1,6 @@
+#!/bin/bash -l
+
+# Runs python in a login shell. Used with PVM so that spawned tasks
+# get local machine's environment. 
+
+python "$@"

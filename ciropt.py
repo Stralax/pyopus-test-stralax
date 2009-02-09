@@ -1,0 +1,172 @@
+# Test optimizer
+import user
+
+from cirsimlib import *
+from cirsimlib.simulator.spiceopus import SpiceOpus, SpiceOpusInteractive
+from cirsimlib.parallel.pvm import PVM
+from cirsimlib.visual.response import ResponseVisualizer, OptResponseVisualizer
+from cirsimlib.wxmplplot import wxmgr
+# Force the use of threading module instead of multiprocessing module for wxmplplot
+# wxmgr.use_multiprocessing=False
+
+from numpy import array, arange, random
+
+import pdb
+import profile
+import pstats
+import sys
+
+from time import time
+
+def localOptimizer(ce, xini, xlo, xhi, xstep):
+	# opt=BoxComplexOptimizer(ce, array(xlo), array(xhi), debug=0)
+	opt=HookeJeevesOptimizer(ce, array(xlo), array(xhi), debug=0)
+	#opt.minstep=array(xstep)
+	
+	# Maximal number of evaluations
+	opt.maxiter=1000
+	
+	# Set starting point
+	opt.reset(array(xini))
+	
+	return opt
+	
+def parallelOptimizer(ce, xini, xlo, xhi, xstep):
+	# Set up VM
+	pvm=PVM(debug=0, localStorageMap={'cir-opamp': 'cir-opamp'})
+	
+	# Optimizer
+	opt=ParallelMonteCarlo(ce, array(xlo), array(xhi), pvm, 1000, 0, debug=0)
+	opt.debugEvt=1
+	
+	# If we set this to False, master's CPU will also run one slave. 
+	# This can degrade the performance by additional 3-4% because
+	# master won't have a dedicated CPU. 
+	opt.masterCPUheavy=True
+	
+	# Maximal number of evaluations
+	opt.maxiter=1000
+	
+	# Set starting point
+	opt.reset(array(xini))
+	
+	return opt
+
+def main():
+	#
+	# Define problem
+	#
+	
+	setup={}
+	execfile('cir-opamp/problem.py', setup)
+	circuit=setup['circuit']
+	analyses=setup['analyses']
+	corners=setup['corners']
+	measures=setup['measures']
+	costInput=setup['costInput']
+	costDefinition=setup['costDefinition']
+	inputOrder=setup['inputOrder']
+	outputOrder=setup['outputOrder']
+	vis=setup['vis']
+	visMeasures=setup['visMeasures']
+	
+	# (circuit, analyses, corners, measures, costInput, costDefinition, inputOrder, outputOrder)=problem()
+	# (visSetup, visMeasures)=visualization()
+	measures.update(visMeasures)
+	
+	#
+	# Set up cost chain
+	#
+	
+	# Set up simulator
+	# sim=SpiceOpus('d:/pytest/spiceopus.exe', debug=0)
+	# sim=SpiceOpus(debug=0)
+	sim=SpiceOpusInteractive(debug=0, restartPeriod=None)
+	
+	# Set up performance evaluator
+	# Evaluate only measures that are used for calculating cost
+	# pe=PerformanceEvaluator(sim, circuit, analyses, corners, reduceMeasures(outputOrder, measures), debug=0)
+	# Evaluate all measures
+	pe=PerformanceEvaluator(sim, circuit, analyses, corners, measures, debug=0)
+	
+	# Set up cost evaluator
+	ce=CostEvaluator(pe, inputOrder, reduceDictionary(outputOrder, costDefinition), debug=0)
+	
+	# Parameter initial values, low and high limits, and steps
+	(xini, xlo, xhi, xstep)=parameterVectors(inputOrder, costInput)
+	
+	#
+	# Set up optimizer 
+	#
+	
+	# Local
+	opt=localOptimizer(ce, xini, xlo, xhi, xstep)
+	
+	# Global 
+	# opt=parallelOptimizer(ce, xini, xlo, xhi, xstep)
+	
+	# Stopping condition (when all goals are fulfilled)
+	opt.installTrigger(OptStopWhenAllSatisfied(ce))
+	
+	# Reporter
+	opt.installTrigger(OptReportCostCorners(ce, outputOrder))
+	
+	# Visualization trigger
+	orv=OptResponseVisualizer(vis, pe, debug=0)
+	
+	# Enable visualization during optimization
+	# opt.installTrigger(orv)
+
+	# 
+	# Run
+	#
+	
+	# Reset random generator
+	random.seed(0)
+	
+	# Run
+	sim.startSimulator()
+	t1=time()
+	opt.check()
+	try:
+		opt.run()
+		#for count in range(10):
+		#	print count
+		#	cf=ce(xini)
+	except:
+		sim.stopSimulator()
+		raise
+		
+	print "Time needed", time()-t1
+	
+	#
+	# Final evaluation of results
+	#
+	
+	# Optimization result
+	xresult=opt.x
+	
+	# Final evaluation
+	cf=ce(xresult)
+	
+	#
+	# Print and visualize result
+	#
+	
+	# print "Performance in corners"
+	# print pe.formatResults(outputOrder)
+	print "Final cost: "+str(cf)
+	print ce.formatResults(outputOrder)
+	
+	# Visualize final result
+	orv.visualizer('Final: f='+str(cf))
+	
+	sim.stopSimulator()
+
+if __name__=='__main__':
+	main()
+	
+	# profile.runctx('main()', globals(), locals(), 'profile.dat')
+	# p=pstats.Stats('profile.dat')
+	# p.sort_stats('time').print_stats(40)
+	

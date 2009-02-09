@@ -1,0 +1,6 @@
+#   FILE: Setup -- Setup file for pypvm
+# AUTHOR: W. Michael Petullo, wp0002@drake.edu
+#   DATE: 9 APR 1998
+
+*shared*
+pypvm_core pypvm_coremodule.c -lpvm3 -lgpvm3
