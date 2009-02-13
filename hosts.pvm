@@ -15,11 +15,11 @@
 # Remote workers - with default options (speed refers to relative speed of a single processor)
 worker01 sp=1
 worker02 sp=1
-worker03 sp=1
-worker04 sp=1
-worker05 sp=1
-worker06 sp=1
-worker20 sp=2
-worker21 sp=2
-worker22 sp=2
-worker23 sp=2
+#worker03 sp=1
+#worker04 sp=1
+#worker05 sp=1
+#worker06 sp=1
+#worker20 sp=2
+#worker21 sp=2
+#worker22 sp=2
+#worker23 sp=2

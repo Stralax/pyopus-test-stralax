@@ -1,7 +1,7 @@
 # Parallel Monte-Carlo
 
 from base import BoxConstrainedOptimizer
-from ..parallel.model import EventDrivenMS, MsgSlaveStarted, MsgStartup, MsgSlaveIdle, MsgLocalIdle
+from ..parallel.model import EventDrivenMS, MsgSlaveStarted, MsgStartup, MsgIdle
 from ..parallel.base import Msg
 
 from numpy import random, isfinite
@@ -65,27 +65,29 @@ class ParallelMonteCarlo(BoxConstrainedOptimizer, EventDrivenMS):
 		# Parent class' messages
 		EventDrivenMS.fillHandlerTable(self)
 		
+		# Startup (master/slave)
+		self.addHandler(MsgStartup, self.handleStartup)
+		
 		# Master's messages
 		# This will replace the default handler which is the one from EventDrivenMS
 		self.addHandler(MsgSlaveStarted, self.handleSlaveStarted)
-		# Other messages (master)
-		self.addHandler(MsgSlaveIdle, self.handleGeneratePoint)
-		self.addHandler(MsgLocalIdle, self.handleGeneratePoint)
-		self.addHandler(MsgResult, self.handleResult)
 		
+		# Other messages (master)
+		self.addHandler(MsgIdle, self.handleGeneratePoint)
+		self.addHandler(MsgResult, self.handleResult)
+				
 		# Slave's messages
-		self.addHandler(MsgStartup, self.handleStartup)
 		self.addHandler(MsgEvaluatePoint, self.handleEvaluatePoint)
 	
 	# Message handlers
 	# ----
 	# Message handler for slaveStarted (override default handler)
-	# This message is received from a freshly started slave. 
-	# It is generated in teh beginning of the slave event loop. 
+	# This message is received by the master from a freshly started slave. 
+	# It is generated and sent in the beginning of the slave event loop. 
 	def handleSlaveStarted(self, source, message): 
 		# Debug message
 		if self.debug:
-			print "PMC: started task="+self.vm.ID2str(source)+" host="+self.vm.HID2str(self.tasks[source]['hostID'])
+			print "PMC: started task="+self.vm.ID2str(source)+" host="+self.vm.HID2str(self.taskHostID[source])
 		
 		# Timing for n>0 workers
 		self.startedCount+=1
@@ -97,24 +99,25 @@ class ParallelMonteCarlo(BoxConstrainedOptimizer, EventDrivenMS):
 		return EventDrivenMS.handleSlaveStarted(self, source, message)
 	
 	# Message handler for startup (override default handler)
-	# This message is received by a freshly started slave.
-	# It is generated in the beginning of the slave event loop. 
-	# Message source is the master. 
+	# This message is received by a freshly started master/slave.
+	# It is generated in the beginning of the event loop. 
+	# Message source is the slave or None. 
 	def handleStartup(self, source, message): 
-		# Debug message
-		if self.debug:
-			print "PMC: slave started"
-		
-		# Make triggers quiet - we are the worker, we only forward stuff to the master
-		for trigger in self.triggers:
-			trigger.setQuiet(True)
+		# Do nothing if we are the master
+		if source is not None:
+			# Debug message
+			if self.debug:
+				print "PMC: slave started"
+			
+			# Make triggers quiet - we are the worker, we only forward stuff to the master
+			for trigger in self.triggers:
+				trigger.setQuiet(True)
 		
 		# Call parent's method
 		return EventDrivenMS.handleStartup(self, source, message)
 	
 	# Generate a new point for the source slave (NewPoint message). 
-	# This is the handler for SlaveIdle and LocalIdle messages. Used by master. 
-	# It is also called from started message handler by master. 
+	# This is the handler for Idle messages. Used by master. 
 	def handleGeneratePoint(self, source, message):
 		# Timing for 0 workers
 		if self.niter==0:
@@ -156,7 +159,7 @@ class ParallelMonteCarlo(BoxConstrainedOptimizer, EventDrivenMS):
 		if self.stop:
 			self.exitLoop=True
 			
-		# Mark slave as idle
+		# Mark slave as idle - end message chain
 		self.markSlaveIdle(source, True)
 		
 		# No response to this message

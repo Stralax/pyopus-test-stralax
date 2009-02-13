@@ -39,10 +39,10 @@ def parallelOptimizer(ce, xini, xlo, xhi, xstep):
 	opt=ParallelMonteCarlo(ce, array(xlo), array(xhi), pvm, 1000, 0, debug=0)
 	opt.debugEvt=1
 	
-	# If we set this to False, master's CPU will also run one slave. 
+	# If we set this to 0, master's CPU will also run one slave. 
 	# This can degrade the performance by additional 3-4% because
 	# master won't have a dedicated CPU. 
-	opt.masterCPUheavy=True
+	opt.masterCPUweight=1
 	
 	# Maximal number of evaluations
 	opt.maxiter=1000
@@ -77,11 +77,11 @@ def main():
 	#
 	# Set up cost chain
 	#
-	
+
 	# Set up simulator
 	# sim=SpiceOpus('d:/pytest/spiceopus.exe', debug=0)
-	# sim=SpiceOpus(debug=0)
-	sim=SpiceOpusInteractive(debug=0, restartPeriod=None)
+	sim=SpiceOpus(debug=0)
+	# sim=SpiceOpusInteractive(debug=0, restartPeriod=None)
 	
 	# Set up performance evaluator
 	# Evaluate only measures that are used for calculating cost
@@ -100,10 +100,10 @@ def main():
 	#
 	
 	# Local
-	opt=localOptimizer(ce, xini, xlo, xhi, xstep)
+	# opt=localOptimizer(ce, xini, xlo, xhi, xstep)
 	
 	# Global 
-	# opt=parallelOptimizer(ce, xini, xlo, xhi, xstep)
+	opt=parallelOptimizer(ce, xini, xlo, xhi, xstep)
 	
 	# Stopping condition (when all goals are fulfilled)
 	opt.installTrigger(OptStopWhenAllSatisfied(ce))

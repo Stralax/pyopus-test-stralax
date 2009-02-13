@@ -78,7 +78,8 @@ class OptReporter(OptTrigger):
 			self.xbest=x
 		
 		# Report
-		print "iter="+str(iter)+" f="+str(f)+" fbest="+str(self.fbest)
+		if not self.quiet:
+			print "iter="+str(iter)+" f="+str(f)+" fbest="+str(self.fbest)
 		
 		# Return annotation
 		return None
@@ -313,6 +314,14 @@ class BoxConstraints(Constraints):
 		nrm=self.xhi-self.xlo
 		nrm[where(isinf(nrm))]=1
 		return sqrt(sum((d/nrm)**2))
+	
+	# Normalize to [0,1]
+	def normalize(self, x):
+		return (x-self.xlo)/(self.xhi-self.xlo)
+	
+	# Denormalize from [0,1]
+	def denormalize(self, xn):
+		return xn*(self.xhi-self.xlo)+self.xlo
 		
 # ---------
 # Box-constrained optimizer class
