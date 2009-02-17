@@ -222,8 +222,8 @@ class Optimizer(object):
 				if self.debug and s:
 					print "Run stopped by stopper object."
 		
-		# Force stop condition on f<fstop
-		if (self.fstop is not None) and (self.f<self.fstop):
+		# Force stop condition on f<=fstop
+		if (self.fstop is not None) and (self.f<=self.fstop):
 			self.stop=True
 			
 			if self.debug:

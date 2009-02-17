@@ -22,15 +22,15 @@ class MsgResult(Msg):
 		self.annotations=annotations
 
 class MsgEvaluateGlobal(Msg):
-	def __init__(self, xip, xi1, delta1, delta2, R, wS, pS):
+	def __init__(self, xip, xi1, delta1, delta2, R, w, px):
 		Msg.__init__(self)
 		self.xip=xip
 		self.xi1=xi1
 		self.delta1=delta1
 		self.delta2=delta2
 		self.R=R
-		self.wS=wS
-		self.pS=pS
+		self.w=w
+		self.px=px
 
 class MsgEvaluateLocal(Msg):
 	def __init__(self, xa, fa, delta):
@@ -80,20 +80,8 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 		# Pupulation size
 		self.Np=20
 		
-		# Population
-		self.population=None
-		
-		# Population function values
-		self.fpopulation=None
-		
-		# Differential operator weights
-		self.w=None
-		
-		# Crossover probabilities
-		self.px=None
-		
 		# Local step probability
-		self.pLocal=0.1
+		self.pLocal=0.01
 		
 		# Minimal temperature
 		self.Tmin=1e-10
@@ -112,24 +100,35 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 		self.pxmin=0.1
 		self.pxmax=0.9
 		
-		# Calculated Tmax
-		self.Tmax=None
+		# Population
+		self.population=None
+		self.fpopulation=None
 		
 		# Temperatures and ranges
 		self.T=None
 		self.R=None
 		
+		# Differential operator weights and 
+		# Crossover probabilities
+		self.w=None
+		self.px=None
+		
+		# Indices of temperatures corresponding to population members
+		self.indices=None
+				
 		# Stats
-		self.acc=None
+		self.accBetter=None
+		self.accWorst=None
 		self.rej=None
 		self.localAcc=None
 		self.localRej=None
+		self.parentCount=None
 		
 		# Point status (set of points to be evaluated and points being evaluated)
 		self.pointsForEvaluation=set()
 		self.pointsBeingEvaluated=set()
 		
-		# Which population point to send out next
+		# Which population point to send out next. This is for master's use. 
 		self.ip=None
 	
 	# Initial population 
@@ -149,72 +148,79 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 		# Build Np points from random subintervals
 		self.population=(perm+randNum)/self.Np
 		
-		# Builf functiom values vector
+		# Build functiom values vector
 		self.fpopulation=zeros(self.Np)
-	
+		
+		# Build indices
+		self.indices=permutation(self.Np)
+		
 	# Initial temperatures and ranges (assume population is evaluated)
 	def initialTempRange(self):
 		# Maximal temperature
-		self.Tmax=self.fpopulation.max()-self.fpopulation.min()
+		Tmax=self.fpopulation.max()-self.fpopulation.min()
 		
-		print self.fpopulation
-		
-		cT=1.0/(self.Np-1)*log(self.Tmax/self.Tmin)
+		# Exponential constants
+		cT=1.0/(self.Np-1)*log(Tmax/self.Tmin)
 		cR=1.0/(self.Np-1)*log(self.Rmax/self.Rmin)
+		cw=1.0/(self.Np-1)*log(self.wmax/self.wmin)
+		cpx=1.0/(self.Np-1)*log(self.pxmax/self.pxmin)
 		
 		# Temperatures
-		self.T=self.Tmax*exp(-cT*arange(self.Np))
-		
-		# Stats
-		self.acc=zeros(self.Np)
-		self.rej=zeros(self.Np)
-		self.localAcc=0
-		self.localRej=0
+		self.T=Tmax*exp(-cT*arange(self.Np))
 		
 		# Ranges
 		self.R=self.Rmax*exp(-cR*arange(self.Np))
 		
 		# Differential operator weights
-		self.w=self.wmin+rand(self.Np)*(self.wmax-self.wmin)
+		self.w=self.wmax*exp(-cw*arange(self.Np))
 		
 		# Crossover probabilities
-		self.px=self.pxmin+rand(self.Np)*(self.pxmax-self.pxmin)
-	
+		self.px=self.pxmax*exp(-cpx*arange(self.Np))
+		
+		# tmp=self.fpopulation.copy()
+		# tmp.sort()
+		# print "pop", tmp
+		# print "Tini", self.T 
+		# print "wini", self.w
+		# print "pxini", self.px
+		
+		# Stats
+		self.accBetter=zeros(self.Np)
+		self.accWorse=zeros(self.Np)
+		self.rej=zeros(self.Np)
+		self.localAcc=0
+		self.localRej=0
+		self.parentCount=zeros(self.Np)
+		
 	# Contest for better T and R
-	def contestTempRange(self):
+	def contest(self, ip):
 		# Select two random points
 		rp=permutation(self.Np)
-		i1=rp[0]
-		i2=rp[1]
+		i1=ip
+		i2=rp[0]
+		if i2==i1:
+			i2=rp[1]
 		
+		# Function values
 		f1=self.fpopulation[i1]
 		f2=self.fpopulation[i2]
 		
-		T1=self.T[i1]
-		T2=self.T[i2]
+		# Temperature indices
+		it1=self.indices[i1]
+		it2=self.indices[i2]
+		
+		# Temperatures
+		T1=self.T[it1]
+		T2=self.T[it2]
 
 		# Calculate PT
 		PT=min(1, exp((f1-f2)*(1/T1-1/T2)))
 		
 		# Random number, is it lower than PT
 		if rand(1)[0]<PT:
-			# Yes, swap T and R
-			tmp=self.T[i1]
-			self.T[i1]=self.T[i2]
-			self.T[i2]=tmp
-			
-			tmp=self.R[i1]
-			self.R[i1]=self.R[i2]
-			self.R[i2]=tmp
-			
-			# Shuffle stats
-			tmp=self.acc[i1]
-			self.acc[i1]=self.acc[i2]
-			self.acc[i2]=tmp
-			
-			tmp=self.rej[i1]
-			self.rej[i1]=self.rej[i2]
-			self.rej[i2]=tmp
+			# Yes, swap T, R, w, and px by swapping the indices
+			self.indices[i1]=it2
+			self.indices[i2]=it1
 			
 	# Select control parameters
 	def selectControlParameters(self):
@@ -238,27 +244,10 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 		inInterval=(cumprobs[:-1]<=nr) & (nr<cumprobs[1:])
 		iR=inInterval.nonzero()[0][0]
 		
-		# Get T and R
-		T=self.T[iR]
-		R=self.R[iR]
+		# Find the corresponding temperature index
+		itR=self.indices[iR]
 		
-		return (T, R)
-	
-	# Adaptation, choose w and p
-	def chooseWandP(self, ip): 
-		# Are we going to adapt w?
-		if rand(1)[0]<0.1:
-			wS=self.wmin+rand(1)[0]*(self.wmax-self.wmin)
-		else:
-			wS=self.w[ip]
-		
-		# Are we going to adapt p?
-		if rand(1)[0]<0.1:
-			pS=self.pxmin+rand(1)[0]*(self.pxmax-self.pxmin)
-		else:
-			pS=self.px[ip]
-		
-		return (wS, pS)
+		return itR
 	
 	# Generate trial point prerequisites
 	def generateTrialPrerequisites(self):
@@ -280,12 +269,12 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 		return (xi1, xi2-xi3, xi4-xi5)
 		
 	# Generate trial point
-	def generateTrial(self, xip, xi1, delta1, delta2, R, wS, pS):
+	def generateTrial(self, xip, xi1, delta1, delta2, R, w, px):
 		# Mutated point
-		xm=xi1+delta1*wS*rand(1)[0]+delta2*wS*rand(1)[0]
+		xm=xi1+delta1*w*rand(1)[0]+delta2*w*rand(1)[0]
 		
 		# Crossover
-		mask=(rand(self.ndim)<pS)
+		mask=(rand(self.ndim)<px)
 		indices=mask.nonzero()[0]
 		xt=xip.copy()
 		xt[indices]=xm[indices]
@@ -308,10 +297,10 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 		return xt
 		
 	# Point acceptance
-	def accept(self, xt, ft, ip, T, wS, pS):
+	def accept(self, xt, ft, ip, itR):
 		# Acceptance probability (Metropolis)
 		fp=self.fpopulation[ip]
-		PM=min(1.0, exp(-(ft-fp)/T))
+		PM=min(1.0, exp(-(ft-fp)/self.T[itR]))
 		
 		# Is ip the best point in the population
 		ipIsBest=(self.fpopulation[ip]==self.fpopulation.min())
@@ -327,17 +316,16 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 				self.population[ip,:]=xt
 				self.fpopulation[ip]=ft
 				
-				# Replace w and p
-				self.w[ip]=wS
-				self.px[ip]=pS
-				
 				# Stats
-				self.acc[ip]+=1
+				if ft<fp:
+					self.accBetter[itR]+=1
+				else:
+					self.accWorse[itR]+=1
 				
 				return True, ipIsBest
 		
 		# Stats
-		self.rej[ip]+=1
+		self.rej[itR]+=1
 				
 		return False, ipIsBest
 	
@@ -353,7 +341,6 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 			db/=2.0
 			xb=xa+d*db
 			if count>10:
-				print "fail1", xa, xb
 				return None
 			count+=1
 		
@@ -380,7 +367,6 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 			dc/=2.0
 			xc=xa+d*(doffs+dc)
 			if count>10:
-				print "fail2"
 				return None
 			count+=1
 		
@@ -396,7 +382,6 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 		# f:   fa fb fc
 		# f(dd) = coefA * dd^2 + coefB * dd + coefC
 		if db==0 or dc==0 or db==dc:
-			print "fail3"
 			return None
 		coefC=fa
 		coefA=((fb-fa)/db-(fc-fa)/dc)/(db-dc)
@@ -410,7 +395,6 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 		
 			# Is minimum inside bounds?
 			if (xd<0.0).any() or (xd>1.0).any():
-				print "fail4"
 				return None
 			
 			# Evaluate f(xd)
@@ -567,23 +551,17 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 			# Algorithm running, request a global search point evaluation
 			
 			# Contest for better temperature and range parameters
-			self.contestTempRange()
-			
-			# Get slave local storage
-			localStorage=self.taskStorage[source]
+			self.contest(self.ip)
 			
 			# Choose control parameters
-			(T, R) = self.selectControlParameters()
-			localStorage['T']=T
+			itR = self.selectControlParameters()
 						
-			# Choose w and p
-			(wS, pS) = self.chooseWandP(self.ip)
-			localStorage['wS']=wS
-			localStorage['pS']=pS
-			
 			# Get parent point
 			xip=self.population[self.ip,:]
-			localStorage['ip']=self.ip
+			
+			# Remember control parameters index and parent index
+			self.taskStorage[source]['itR']=itR
+			self.taskStorage[source]['ip']=self.ip
 			
 			# Generate trial point prerequisites
 			(xi1, delta1, delta2) = self.generateTrialPrerequisites()
@@ -596,7 +574,7 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 				print "PSADE: sending global search point to "+self.vm.ID2str(source)
 			
 			# Generate a point and send it to worker
-			return [(source, MsgEvaluateGlobal(xip, xi1, delta1, delta2, R, wS, pS))]
+			return [(source, MsgEvaluateGlobal(xip, xi1, delta1, delta2, self.R[itR], self.w[itR], self.px[itR]))]
 			
 		
 	# Evaluate a point. 
@@ -613,7 +591,7 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 	# Generates a Result message and sends it back to the source (master). 
 	def handleEvaluateGlobal(self, source, message):
 		# Generate global search point
-		xt=self.generateTrial(message.xip, message.xi1, message.delta1, message.delta2, message.R, message.wS, message.pS)
+		xt=self.generateTrial(message.xip, message.xi1, message.delta1, message.delta2, message.R, message.w, message.px)
 		
 		# Evaluate
 		ft=self.fun(self.denormalize(xt))
@@ -689,9 +667,7 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 		
 		# Get parent, temperature, wS, and pS
 		ip=self.taskStorage[source]['ip']
-		T=self.taskStorage[source]['T']
-		wS=self.taskStorage[source]['wS']
-		pS=self.taskStorage[source]['pS']
+		itR=self.taskStorage[source]['itR']
 			
 		# If the message was sent from None (local mode) this stuff got handled in self.fun()
 		if source is not None:
@@ -699,7 +675,9 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 			self.newResult(self.denormalize(x), f, annotations)
 		
 		# Accept point
-		(accepted, ipIsBest)=self.accept(x, f, ip, T, wS, pS)
+		(accepted, ipIsBest)=self.accept(x, f, ip, itR)
+		
+		self.parentCount[ip]+=1
 		
 		# Debug message
 		if self.debug and accepted:
@@ -710,8 +688,12 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 			self.exitLoop=True
 		
 		# Do we want local search
-		if self.fpopulation[ip]==self.fpopulation.min() or rand(1)[0]<self.pLocal:
+		if accepted or ipIsBest or rand(1)[0]<self.pLocal:
 			# Local search
+			
+			# Debug message
+			if self.debug: 
+				print "PSADE: starting local search"
 			
 			# Choose two random points
 			rp=permutation(self.Np)

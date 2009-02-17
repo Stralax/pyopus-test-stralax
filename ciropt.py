@@ -12,7 +12,7 @@ from cirsimlib.wxmplplot import wxmgr
 from numpy import array, arange, random
 
 import pdb
-import profile
+from cProfile import runctx
 import pstats
 import sys
 
@@ -100,10 +100,10 @@ def main():
 	#
 	
 	# Local
-	# opt=localOptimizer(ce, xini, xlo, xhi, xstep)
+	opt=localOptimizer(ce, xini, xlo, xhi, xstep)
 	
 	# Global 
-	opt=parallelOptimizer(ce, xini, xlo, xhi, xstep)
+	# opt=parallelOptimizer(ce, xini, xlo, xhi, xstep)
 	
 	# Stopping condition (when all goals are fulfilled)
 	opt.installTrigger(OptStopWhenAllSatisfied(ce))
@@ -115,7 +115,7 @@ def main():
 	orv=OptResponseVisualizer(vis, pe, debug=0)
 	
 	# Enable visualization during optimization
-	# opt.installTrigger(orv)
+	opt.installTrigger(orv)
 
 	# 
 	# Run
@@ -159,14 +159,14 @@ def main():
 	print ce.formatResults(outputOrder)
 	
 	# Visualize final result
-	orv.visualizer('Final: f='+str(cf))
+	# orv.visualizer('Final: f='+str(cf))
 	
 	sim.stopSimulator()
 
 if __name__=='__main__':
 	main()
 	
-	# profile.runctx('main()', globals(), locals(), 'profile.dat')
+	# runctx('main()', globals(), locals(), 'profile.dat')
 	# p=pstats.Stats('profile.dat')
-	# p.sort_stats('time').print_stats(40)
+	# p.sort_stats('cumulative').print_stats(100)
 	
