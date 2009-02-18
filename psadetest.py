@@ -56,7 +56,7 @@ def runFunction(f, maxiter, fstop, nw, xlo, xhi):
 		# opt.installTrigger(Grapher(opt))	# Not allowed for parallel run (cannot be pickled)
 		opt.installTrigger(OptReporter(onImprovement=False, onIterStep=10000))
 		opt.debugEvt=0
-		# No local workers
+		# No workers on master machines with 1 or 2 CPUs
 		opt.masterCPUweight=2
 		opt.maxiter=maxiter
 		opt.fstop=fstop
