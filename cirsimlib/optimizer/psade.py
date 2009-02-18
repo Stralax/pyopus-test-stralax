@@ -460,7 +460,7 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 		self.addHandler(MsgTaskExit, self.handleTaskExit)
 		
 		# This will replace the default handler which is the one from EventDrivenMS
-		self.addHandler(MsgSlaveStarted, self.handleSlaveStarted)
+		#self.addHandler(MsgSlaveStarted, self.handleSlaveStarted)
 		
 		# Other messages (master)
 		self.addHandler(MsgIdle, self.handleIdle)
@@ -478,7 +478,7 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 	# Message handler for SlaveStarted (override default handler)
 	# This message is received by the master from a freshly started slave. 
 	# It is generated and sent in the beginning of the slave event loop. 
-	def handleSlaveStarted(self, source, message): 
+	def handleSlaveStarteds(self, source, message): 
 		# Debug message
 		if self.debug:
 			print "PSADE: task="+self.vm.ID2str(source)+" at host="+self.vm.HID2str(self.taskHostID[source])+" is up." 

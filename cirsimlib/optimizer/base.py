@@ -57,11 +57,14 @@ class OptTrigger(object):
 class OptReporter(OptTrigger):		
 	"Sample reporter class"
 	
-	def __init__(self):
+	def __init__(self, onImprovement=True, onIterStep=1):
 		OptTrigger.__init__(self)
 		
 		self.fbest=None
 		self.xbest=None
+		# onIterStep=0 turns of regular reporting
+		self.onImprovement=onImprovement
+		self.onIterStep=onIterStep
 		
 	def reset(self):
 		self.fbest=None
@@ -76,10 +79,14 @@ class OptReporter(OptTrigger):
 		if self.fbest is None or f<self.fbest:
 			self.fbest=f
 			self.xbest=x
+			improved=True
+		else:
+			improved=False
 		
 		# Report
 		if not self.quiet:
-			print "iter="+str(iter)+" f="+str(f)+" fbest="+str(self.fbest)
+			if (self.onImprovement and improved) or (self.onIterStep!=0 and iter%self.onIterStep==1): 
+				print "iter="+str(iter)+" f="+str(f)+" fbest="+str(self.fbest)
 		
 		# Return annotation
 		return None

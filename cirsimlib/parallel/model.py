@@ -302,10 +302,12 @@ class EventDrivenMS(object):
 			if target==self.myID:
 				continue
 				
-			self.vm.kill(target)
+			# Terminate only remote tasks, None stands for local task (local mode)
+			if target is not None:
+				self.vm.kill(target)
 			
-			if self.debugEvt:
-				print "EvtDrvMS: terminated task="+self.vm.ID2str(target)
+				if self.debugEvt:
+					print "EvtDrvMS: terminated task="+self.vm.ID2str(target)
 			
 		# Remove everything from tasks list (except for None which stands for master in local mode)
 		self.taskStorage={ None: self.taskStorage[None] }

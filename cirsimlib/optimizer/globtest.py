@@ -361,7 +361,7 @@ class Branin(GlobalProblem):
 		
 		# Also  (-pi , 12.275), (pi , 2.275), (9.42478, 2.475)
 		self.xmin=array([-pi, 12.275])
-		self.fmin=-0.397887
+		self.fmin=0.397887
 
 	def __call__(self, x):
 		self.fi=(x[1]-5.1/(4*pi**2)*x[0]**2 + 5.0/pi*x[0] - 6)**2+10*(1-1.0/(8*pi))*cos(x[0])+10
