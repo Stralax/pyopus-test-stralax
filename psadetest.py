@@ -70,21 +70,23 @@ def testalg(f, maxiter, fstop, nw, xlo, xhi):
 		
 		dump(opt, open('summary', 'w'))
 		
-		print "\n\nDistributions:"
-		print "T", opt.T
-		print "\nacc better", opt.accBetter
-		print "\nacc worse", opt.accWorse
-		print "\nrej", opt.rej
-		print "\nsum", opt.accBetter+opt.accWorse+opt.rej
-		print "\nparent count", opt.parentCount
-		print "\n\nSums:"
-		print "acc better", opt.accBetter.sum()
-		print "acc worse", opt.accWorse.sum()
-		print "rej", opt.rej.sum()
-		print "sum", (opt.accBetter+opt.accWorse+opt.rej).sum()
-		print "local acc", opt.localAcc
-		print "local rej ", opt.localRej
-		print "\n"
+		#print "\n\nDistributions:"
+		#print "T", opt.T
+		#print "\nacc better", opt.accBetter
+		#print "\nacc worse", opt.accWorse
+		#print "\nrej", opt.rej
+		#print "\nsum", opt.accBetter+opt.accWorse+opt.rej
+		#print "\nparent count", opt.parentCount
+		#print "\n\nSums:"
+		#print "acc better", opt.accBetter.sum()
+		#print "acc worse", opt.accWorse.sum()
+		#print "rej", opt.rej.sum()
+		#print "sum", (opt.accBetter+opt.accWorse+opt.rej).sum()
+		#print "local acc", opt.localAcc
+		#print "local rej ", opt.localRej
+		#print "\n"
+		
+		print opt.fpopulation.min(), opt.f
 		
 		return opt.x, opt.f, opt.niter, t2-t1
 		
@@ -127,12 +129,11 @@ if __name__=='__main__':
 
 	# Indices of problems
 	# indices=[7,8,10,19,20,21,22]
-	# indices=[2]
 	indices=range(len(problems))
-	indices=[3]
+	indices=[10]
 	
 	# Number of trials 
-	ntrials=1
+	ntrials=50
 
 	# Summaries
 	fres=zeros((ntrials, len(problems)))
@@ -140,7 +141,8 @@ if __name__=='__main__':
 	dt=zeros((ntrials, len(problems)))
 	
 	# Run trials
-	for trial in range(ntrials):
+	# for trial in range(ntrials):
+	for trial in [28]:
 		# Run functions
 		for cnt in indices: 
 			# Seed generator with trial number
@@ -148,6 +150,9 @@ if __name__=='__main__':
 			
 			# Get function
 			(function, maxiter, fstop) = problems[cnt]
+			
+			#maxiter=50
+			fstop=None
 			
 			# f=RandomDelay(MGHf(function), [0.0000625, 0.00125])
 			f=MGHf(function)

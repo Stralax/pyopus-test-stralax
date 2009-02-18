@@ -157,7 +157,7 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 	# Initial temperatures and ranges (assume population is evaluated)
 	def initialTempRange(self):
 		# Maximal temperature
-		Tmax=self.fpopulation.max()-self.fpopulation.min()
+		Tmax=-(self.fpopulation.max()-self.fpopulation.min())/log(0.9)
 		
 		# Exponential constants
 		cT=1.0/(self.Np-1)*log(Tmax/self.Tmin)
@@ -304,7 +304,7 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 		
 		# Is ip the best point in the population
 		ipIsBest=(self.fpopulation[ip]==self.fpopulation.min())
-		
+					
 		# Test acceptance
 		if rand(1)[0]<PM:
 			# Are we trying to replace best point with a worse one
@@ -367,7 +367,8 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 			dc/=2.0
 			xc=xa+d*(doffs+dc)
 			if count>10:
-				return None
+				# Giving up
+				return ((xb, ), array([fb]), (ab, ))
 			count+=1
 		
 		# Fix dc so that the origin is in xa
@@ -382,7 +383,12 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 		# f:   fa fb fc
 		# f(dd) = coefA * dd^2 + coefB * dd + coefC
 		if db==0 or dc==0 or db==dc:
-			return None
+			# Can't calculate model, giving up
+			f=zeros(2)
+			f[0]=fb
+			f[1]=fc
+			return ((xb, xc), f, (ab, ac))
+			
 		coefC=fa
 		coefA=((fb-fa)/db-(fc-fa)/dc)/(db-dc)
 		coefB=((fb-fa)/db*dc-(fc-fa)/dc*db)/(dc-db)
@@ -395,7 +401,19 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 		
 			# Is minimum inside bounds?
 			if (xd<0.0).any() or (xd>1.0).any():
-				return None
+				# Minimum outside bounds
+				# Force xd inside bounds
+				count=0
+				while (xd<0.0).any() or (xd>1.0).any():
+					dmin/=2.0
+					xd=xa+d*dmin
+					if count>10:
+						# Giving up
+						f=zeros(2)
+						f[0]=fb
+						f[1]=fc
+						return ((xb, xc), f, (ab, ac))
+					count+=1
 			
 			# Evaluate f(xd)
 			fd=self.fun(self.denormalize(xd))
@@ -759,10 +777,11 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 					self.newResult(self.denormalize(x[i]), f[i], annotations[i])
 			
 			# Is the best point better than parent
-			if f[-1]<fip:
+			ibest=ndx[-1]
+			if f[ibest]<fip:
 				# Yes, replace parent
-				self.population[ip,:]=x[-1]
-				self.fpopulation[ip]=f[-1]
+				self.population[ip,:]=x[ibest]
+				self.fpopulation[ip]=f[ibest]
 				
 				self.localAcc+=1
 				
