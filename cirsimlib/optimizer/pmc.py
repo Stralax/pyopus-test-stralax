@@ -65,18 +65,13 @@ class ParallelMonteCarlo(BoxConstrainedOptimizer, EventDrivenMS):
 		# Parent class' messages
 		EventDrivenMS.fillHandlerTable(self)
 		
-		# Startup (master/slave)
-		self.addHandler(MsgStartup, self.handleStartup)
+		# Idle message is listed in EventDrivenMS.fillHandlerTable()
+		# Here we only override its handler. 
 		
-		# Master's messages
-		# This will replace the default handler which is the one from EventDrivenMS
-		self.addHandler(MsgSlaveStarted, self.handleSlaveStarted)
-		
-		# Other messages (master)
-		self.addHandler(MsgIdle, self.handleGeneratePoint)
-		self.addHandler(MsgResult, self.handleResult)
+		# Master's messages, allow only from started tasks
+		self.addHandler(MsgResult, self.handleResult, self.allowStarted)
 				
-		# Slave's messages
+		# Slave's messages, allow from all (default)
 		self.addHandler(MsgEvaluatePoint, self.handleEvaluatePoint)
 	
 	# Message handlers
@@ -104,7 +99,7 @@ class ParallelMonteCarlo(BoxConstrainedOptimizer, EventDrivenMS):
 	# Message source is the slave or None. 
 	def handleStartup(self, source, message): 
 		# Do nothing if we are the master
-		if source is not None:
+		if message.taskID is not None:
 			# Debug message
 			if self.debug:
 				print "PMC: slave started"
@@ -118,7 +113,7 @@ class ParallelMonteCarlo(BoxConstrainedOptimizer, EventDrivenMS):
 	
 	# Generate a new point for the source slave (NewPoint message). 
 	# This is the handler for Idle messages. Used by master. 
-	def handleGeneratePoint(self, source, message):
+	def handleIdle(self, source, message):
 		# Timing for 0 workers
 		if self.niter==0:
 			self.tRun=time()
@@ -128,7 +123,7 @@ class ParallelMonteCarlo(BoxConstrainedOptimizer, EventDrivenMS):
 		if self.debug:
 			print "PMC: sent to "+self.vm.ID2str(source)+" x=", x
 			
-		return [(source, MsgEvaluatePoint(x))]
+		return [(message.taskID, MsgEvaluatePoint(x))]
 		
 	# Evaluate a point. 
 	# Response to EvaluatePoint message. Used by slave. 

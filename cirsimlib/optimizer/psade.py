@@ -451,24 +451,15 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 		# Parent class' messages
 		EventDrivenMS.fillHandlerTable(self)
 		
-		# Startup (master/slave)
-		self.addHandler(MsgStartup, self.handleStartup)
+		# Idle message is listed in EventDrivenMS.fillHandlerTable()
+		# Here we only override its handler. 
 		
-		# Master's messages
-		# Slave dead, must be handled in the initial part of the algorithm 
-		# when initial population is evaluated
-		self.addHandler(MsgTaskExit, self.handleTaskExit)
-		
-		# This will replace the default handler which is the one from EventDrivenMS
-		self.addHandler(MsgSlaveStarted, self.handleSlaveStarted)
-		
-		# Other messages (master)
-		self.addHandler(MsgIdle, self.handleIdle)
-		self.addHandler(MsgResult, self.handleResult)
-		self.addHandler(MsgGlobalResult, self.handleGlobalResult)
-		self.addHandler(MsgLocalResult, self.handleLocalResult)
+		# Other messages (master), allow only from started tasks
+		self.addHandler(MsgResult, self.handleResult, self.allowStarted)
+		self.addHandler(MsgGlobalResult, self.handleGlobalResult, self.allowStarted)
+		self.addHandler(MsgLocalResult, self.handleLocalResult, self.allowStarted)
 				
-		# Slave's messages
+		# Slave's messages, allow only from all (default)
 		self.addHandler(MsgEvaluatePoint, self.handleEvaluatePoint)
 		self.addHandler(MsgEvaluateGlobal, self.handleEvaluateGlobal)
 		self.addHandler(MsgEvaluateLocal, self.handleEvaluateLocal)
@@ -496,8 +487,9 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 		# Are we evaluating the initial population
 		if len(self.pointsForEvaluation)+len(self.pointsBeingEvaluated)>0:
 			# Mark point as unevaluated, remove it from the set of points being evaluated
-			if 'ip' in self.taskStorage[id]:
-				ip=self.taskStorage[id]['ip']
+			taskStorage=self.taskStorage(id)
+			if 'ip' in taskStorage: 
+				ip=taskStorage['ip']
 				self.pointsBeingEvaluated.discard(ip)
 				self.pointsForEvaluation.add(ip)
 			
@@ -514,7 +506,7 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 	# Message source is the slave or None. 
 	def handleStartup(self, source, message): 
 		# Are we the master
-		if source is None:
+		if message.taskID is None:
 			# Master
 			# Initialize sets
 			self.pointsForEvaluation=set(range(self.Np))
@@ -553,18 +545,18 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 				# Mark it being evaluated
 				self.pointsBeingEvaluated.add(ip)
 				
-				# Note that slave 'source' is processing point 'ip'
-				self.taskStorage[source]['ip']=ip
+				# Note that slave is processing point 'ip'
+				self.taskStorage(message.taskID)['ip']=ip
 				
 				# Take the point
 				x=self.population[ip,:]
 				
 				# Debug message
 				if self.debug:
-					print "PSADE: sending initial population point "+str(ip)+" to "+self.vm.ID2str(source)
+					print "PSADE: sending initial population point "+str(ip)+" to "+self.vm.ID2str(message.taskID)
 				
 				# Prepare EvaluatePoint message
-				return [(source, MsgEvaluatePoint(x))]
+				return [(message.taskID, MsgEvaluatePoint(x))]
 		else:
 			# Algorithm running, request a global search point evaluation
 			
@@ -578,8 +570,9 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 			xip=self.population[self.ip,:]
 			
 			# Remember control parameters index and parent index
-			self.taskStorage[source]['itR']=itR
-			self.taskStorage[source]['ip']=self.ip
+			taskStorage=self.taskStorage(message.taskID)
+			taskStorage['itR']=itR
+			taskStorage['ip']=self.ip
 			
 			# Generate trial point prerequisites
 			(xi1, delta1, delta2) = self.generateTrialPrerequisites()
@@ -589,10 +582,10 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 			
 			# Debug message
 			if self.debug:
-				print "PSADE: sending global search point to "+self.vm.ID2str(source)
+				print "PSADE: sending global search point to "+self.vm.ID2str(message.taskID)
 			
 			# Generate a point and send it to worker
-			return [(source, MsgEvaluateGlobal(xip, xi1, delta1, delta2, self.R[itR], self.w[itR], self.px[itR]))]
+			return [(message.taskID, MsgEvaluateGlobal(xip, xi1, delta1, delta2, self.R[itR], self.w[itR], self.px[itR]))]
 			
 		
 	# Evaluate a point. 
@@ -641,7 +634,7 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 		f=message.f
 		annotations=message.annotations
 		
-		ip=self.taskStorage[source]['ip']
+		ip=self.taskStorage(source)['ip']
 			
 		if self.debug:
 			print "PSADE: received initial population point "+str(ip)+" from task="+self.vm.ID2str(source)
@@ -684,8 +677,9 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 			print "PSADE: received global search point from task="+self.vm.ID2str(source)
 		
 		# Get parent, temperature, wS, and pS
-		ip=self.taskStorage[source]['ip']
-		itR=self.taskStorage[source]['itR']
+		taskStorage=self.taskStorage(source)
+		ip=taskStorage['ip']
+		itR=taskStorage['itR']
 			
 		# If the message was sent from None (local mode) this stuff got handled in self.fun()
 		if source is not None:
@@ -763,7 +757,7 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 				print "PSADE: received local search points from task="+self.vm.ID2str(source)
 			
 			# Get parent
-			ip=self.taskStorage[source]['ip']
+			ip=self.taskStorage(source)['ip']
 			xip=self.population[ip,:]
 			fip=self.fpopulation[ip]
 		

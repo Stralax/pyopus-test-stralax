@@ -106,7 +106,7 @@ def runSuite(nWorkers, nTrials, delay=None, indices=None):
 			# Get function
 			(function, maxiter, fstop) = problems[ndx]
 			
-			#maxiter=50
+			# maxiter=2000
 			# 0 workers... don't stop at fmin
 			# 1 or more workers... stop at fmin
 			if nWorkers==0:
