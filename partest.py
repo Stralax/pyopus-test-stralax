@@ -24,7 +24,8 @@ def testalg(f, maxiter, nw):
 		pmc.installTrigger(OptReporter())
 		
 		pmc.debugEvt=1
-		pmc.masterCPUheavy=True
+		# Master takes 2 CPUs
+		pmc.masterCPUweight=2
 		pmc.maxiter=maxiter
 		pmc.reset(array([-5.0, -5.0]))
 		

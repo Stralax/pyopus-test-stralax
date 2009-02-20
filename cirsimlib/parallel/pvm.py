@@ -344,12 +344,18 @@ class PVM(object):
 			raise
 		except:
 			pass
-		
-	# Destructor
-	def __del__(self):
-		if not self.persistent:
-			pypvm.exit()
 	
+	# Destructor - not allowed due to circular references
+	# def __del__(self):
+	# 	if not self.persistent:
+	# 		self.leave()
+	
+	# Leave virtual machine
+	def leave(self):
+		if self.debug:
+			print "PVM: leaving virtual machine."
+		pypvm.exit()
+			
 	# Format ID as string
 	def ID2str(self, id):
 		if id is None:

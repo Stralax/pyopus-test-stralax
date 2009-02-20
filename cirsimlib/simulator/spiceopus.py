@@ -552,11 +552,11 @@ class SpiceOpusInteractive(SpiceOpus):
 		
 		# self.f=open("scr.txt", "w")
 	
-	# Destructor
-	def __del__(self):
-		# Stop simulator
-		self.stopSimulator()
-		print "Deleting"
+	# Destructor - not allowed due to circular references
+	# def __del__(self):
+	# 	# Stop simulator
+	# 	self.stopSimulator()
+	# 	print "Deleting"
 	
 	#
 	# Interactive mode test, startup, shutdown

@@ -268,8 +268,8 @@ class PerformanceEvaluator:
 				origin=analysis['origin']
 				
 				# Prepare params dictionary for local namespace
-				# Parameters are retrieved from teh job structure where they were put in the preprocessign stage. 
-				# Some parameters may be in the job while others may be in the analysis sub-dictinary. 
+				# Parameters are retrieved from the job structure where they were put in the preprocessign stage. 
+				# Some parameters may be in the job while others may be in the analysis sub-dictionary. 
 				self.measureLocals['param'].clear()
 				if 'params' in job:
 					self.measureLocals['param'].update(job['params'])

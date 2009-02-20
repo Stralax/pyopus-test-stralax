@@ -12,6 +12,13 @@ import pdb
 
 
 # Normalization
+# These functions produce a value >0 if goal is violated
+# The value is <=0 if goal is satisfied. 
+# The greater the satisfactions, the smaller the value. 
+
+# Base class for normalization. 
+# Default norm is 1/10 of goal or 1 if goal==0. 
+# Default failure penalization (input is None) is 10000. 
 class MNbase:
 	# If goal is a vector, norm must be a scalar or a vector of the same size
 	def __init__(self, goal, norm=None, failure=None):

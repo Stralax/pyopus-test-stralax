@@ -126,9 +126,9 @@ class EventDrivenMS(object):
 		# Are we master
 		self.isMaster=False
 	
-	# Destructor
-	def __del__(self):
-		self.shutdownSlaves()
+	# Destructor - not allowed due to circular references
+	# def __del__(self):
+	# 	self.shutdownSlaves()
 	
 	# Add message handlers to the table
 	def fillHandlerTable(self): 
@@ -351,7 +351,7 @@ class EventDrivenMS(object):
 			
 	# Stops all slaves
 	def shutdownSlaves(self):
-		for (target, slave) in self.taskHostIDiteritems():
+		for (target, slave) in self.taskHostID.iteritems():
 			# Skip us
 			if target==self.myID:
 				continue
@@ -712,20 +712,21 @@ class EventDrivenMS(object):
 								# responses[0][0] is the source which is None (local run)
 		
 		except KeyboardInterrupt:
+			# Catch keyboard interrupt
 			print "EvtDrvMS: Keyboard interrupt"
 			keyboardInterrupt=True
-			
+		
 		# Shutdown slaves
 		try:
 			if len(self.taskHostID)>0:
 				self.shutdownSlaves()
+			# If the algorithm stopped due to a keyboard interrupt, reraise the exception
 			if keyboardInterrupt:
 				raise KeyboardInterrupt
 		except:
+			# Catch exceptions thrown during shutdownSlaves(), reraise keyboard interrupt
 			if keyboardInterrupt:
 				raise KeyboardInterrupt
-		
-		# Re-raise KeyboardInterrupt
 		
 			
 	# Slave's event loop

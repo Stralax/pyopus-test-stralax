@@ -7,6 +7,8 @@ from pickle import dump, load
 import matplotlib.pyplot as pl
 from numpy import arange, array, random, ones
 
+import gc
+
 from time import time
 import sys
 
@@ -50,7 +52,7 @@ def runFunction(f, maxiter, fstop, nw, xlo, xhi):
 	
 		return (maxiter, t2-t1)
 	else:
-		pvm=PVM(debug=0)
+		pvm=PVM(persistent=False, debug=0)
 		# Local run for less than 2 workers (0 and 1)
 		opt=ParallelSADE(f, xlo, xhi, pvm, nw, 2, debug=0)
 		# opt.installTrigger(Grapher(opt))	# Not allowed for parallel run (cannot be pickled)
@@ -83,7 +85,17 @@ def runFunction(f, maxiter, fstop, nw, xlo, xhi):
 		#print "local rej ", opt.localRej
 		#print "\n"
 		
-		return opt.x, opt.f, opt.niter, t2-t1
+		pvm.leave()
+		results=(opt.x, opt.f, opt.niter, t2-t1)
+		#print gc.get_referrers(opt)
+		#del opt
+		#del pvm
+		#print gc.get_threshold()
+		#print gc.collect(0)
+		#print gc.collect(1)
+		#print gc.collect(2)
+		
+		return results
 
 # delay 10m..20m
 def runSuite(nWorkers, nTrials, delay=None, indices=None):
