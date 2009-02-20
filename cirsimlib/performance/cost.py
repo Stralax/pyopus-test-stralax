@@ -18,7 +18,7 @@ import pdb
 
 # Base class for normalization. 
 # Default norm is 1/10 of goal or 1 if goal==0. 
-# Default failure penalization (input is None) is 10000. 
+# Default failure penalization is 10000. This value is used by CostEvaluator.__call__(). 
 class MNbase:
 	# If goal is a vector, norm must be a scalar or a vector of the same size
 	def __init__(self, goal, norm=None, failure=None):
@@ -39,7 +39,8 @@ class MNbase:
 			self.failure=10000.0
 		else:
 			self.failure=failure
-	
+
+# Normalization for targets of the form value>goal. 
 class MNabove(MNbase):
 	def __init__(self, goal, norm=None, failure=None):
 		MNbase.__init__(self, goal, norm, failure)
@@ -102,8 +103,14 @@ class MNbelow(MNbase):
 		else:
 			return "%*s<%-*.*e" % (12, name, 12, 3, self.goal)
 			
-		
-# Cost contribution shape
+
+# Cost shaping
+# These functions transform the normalized performance. 
+			
+# Linear cost shape - 2 segments
+# for normalizedValue>=0 scales with w
+# for normalizedValue<0 scales with tw
+# Discontinuous in 1st derivative at normalizedValue=0. 
 class CSlinear2:
 	def __init__(self, w=1.0, tw=0.0):
 		self.w=w
@@ -120,22 +127,30 @@ class CSlinear2:
 		
 		return shapedMeasure
 		
-# Cost contribution - reduces several cost contributions (from corners) to a single one
+
+# Reducing cost contributions from multiple corners to one. 
+# The corners are the first dimension of the input array. 
+
+# Excludes cost contribution, i.e. always returns 0
 class CCexcluded:
 	def __init__(self):
 		None
 	def __call__(self, shapedMeasure):
 		return array(0.0)
 	
+	# Returns a characters for output. 
+	# ' ' if fulfilled is true, '.' if fulfilled is false. 
 	def flagSuccess(self, fulfilled):
 		if fulfilled:
 			return ' '
 		else:
 			return '.'
 	
+	# Returns a character for failure ('x'). 
 	def flagFailure(self):
 		return 'x'
 
+# Returns largest contribution across corners. 
 class CCworst:
 	def __init__(self):
 		None
@@ -144,15 +159,19 @@ class CCworst:
 	def __call__(self, shapedMeasure):
 		return shapedMeasure.max(0)
 	
+	# Returns a characters for output. 
+	# ' ' if fulfilled is true, 'o' if fulfilled is false. 
 	def flagSuccess(self, fulfilled):
 		if fulfilled:
 			return ' '
 		else:
 			return 'o'
 	
+	# Returns a character for failure ('x'). 
 	def flagFailure(self):
 		return 'X'
 
+# Returns mean contribution. 
 class CCmean:
 	def __init__(self):
 		None
@@ -161,16 +180,20 @@ class CCmean:
 	def __call__(self, shapedMeasure):
 		return shapedMeasure.mean(0)
 	
+	# Returns a characters for output. 
+	# ' ' if fulfilled is true, '.' if fulfilled is false. 
 	def flagSuccess(self, fulfilled):
 		if fulfilled:
 			return ' '
 		else:
 			return 'o'
 	
+	# Returns a character for failure ('x'). 
 	def flagFailure(self):
 		return 'X'
 		
-		
+
+# Cost evaluator class
 class CostEvaluator:
 	# Constructor
 	def __init__(self, perfEval, inputOrder, costDefinition, debug=0):
