@@ -370,7 +370,9 @@ class PVM(object):
 	# Is the VM alive?
 	def alive(self):
 		try:
-			result=pypvm.config()
+			# pypvm.config() leaks memory probably in libpvm
+			# result=pypvm.config()
+			result=pypvm.mytid()
 			return True
 		except KeyboardInterrupt:
 			print "PVM: keyboard interrupt"
@@ -708,20 +710,7 @@ class PVM(object):
 	# Message handling. Mostly hidden from the user. The user should use messages, not pvmmessages.
 	# Messages are a higher level protocol than pvmmessages and are common to all transport mechanisms (PVM, ...). 
 	
-	# Send out a message
-	# Assume it is already packed
-	def sendPackedPVMMessage(self, tid, id):
-		try:
-			pypvm.send(tid, id)
-			return True
-		except KeyboardInterrupt:
-			print "PVM: keyboard interrupt"
-			raise
-		except:
-			return False
-		
 	# Send out a message, do the packing with pypvm.pk()
-	# Assume it is already packed
 	def sendPVMMessage(self, tid, id, pvmMsg):
 		try:
 			pypvm.initsend()
@@ -742,8 +731,10 @@ class PVM(object):
 				bufid=pypvm.trecv(timeout, pvmMsgTag, -1)
 			elif timeout==0.0:
 				bufid=pypvm.nrecv(-1, pvmMsgTag)
+				# print "no timeout", bufid
 			else:
 				bufid=pypvm.recv(-1, pvmMsgTag)
+			# print "recv"
 		except KeyboardInterrupt:
 			raise KeyboardInterrupt
 		except:
