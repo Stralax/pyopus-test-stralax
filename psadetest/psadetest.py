@@ -217,20 +217,9 @@ problems=[
 ]
 	
 if __name__=='__main__':
-	# Syntax: 
-	# psadetest.py run Nworkers Ntrials delayExpr indicesExpr
-	#   Runs witn given number of workers and trials, saves results to summaryNworkers.dat
-	#   Default Ntrials=1, Nworkers=0
-	#   delayExpr evaluates to a list of two floats (min and max delay in seconds)
-	#   indicesExpr evaluates to a list of integers representing problem numbers
-	# psadetest.py analyze num_workers
-	#   Analyzes summaryNworkers.dat
-	# psadetest.py speedup Nworkers_expression Nworkers_reference
-	#   Evaluates Nworkers_expression which should result in a list of integers. 
-	#   Analyzes average speedups wrt Nworkers_reference. Takes into account only those runs where
-	#   global minimum was found (below fmin). 
+	
 	if len(sys.argv)<2:
-		print "Not enough arguments."
+		print "\nNot enough arguments. Use help to get help."
 		sys.exit(1)
 	
 	action=sys.argv[1]
@@ -277,108 +266,23 @@ if __name__=='__main__':
 		
 		speedup(nw, nwr)
 	else:
-		print "Bad option."
-	
-	sys.exit(0)
-			
-	if len(sys.argv)>1:
-		nw=int(sys.argv[1])
-	else:
-		# Default is all workers
-		nw=1000
-	
-	# Problem, maxiter, and fstop
-	
-
-	# Indices of problems
-	# indices=[7,8,10,19,20,21,22]
-	indices=range(len(problems))
-	indices=[10]
-	
-	# Number of trials 
-	ntrials=50
-
-	# Summaries
-	fres=zeros((ntrials, len(problems)))
-	ni=zeros((ntrials, len(problems)))
-	dt=zeros((ntrials, len(problems)))
-	
-	# Run trials
-	# for trial in range(ntrials):
-	for trial in [28]:
-		# Run functions
-		for cnt in indices: 
-			# Seed generator with trial number
-			seed(trial)
-			
-			# Get function
-			(function, maxiter, fstop) = problems[cnt]
-			
-			#maxiter=50
-			fstop=None
-			
-			# f=RandomDelay(MGHf(function), [0.0000625, 0.00125])
-			f=MGHf(function)
-			
-			# Get limits
-			xlo=function.xl
-			xhi=function.xh
-			
-			# Run function
-			print "\n\nRunning ("+str(cnt+1)+")", function.name, " : trial", trial+1
-			(xres, fres[trial, cnt], ni[trial, cnt], dt[trial, cnt])=testalg(f, maxiter, fstop, nw, xlo, xhi)
-			print "%2d: %30s %02dD fmin=%14.5e ni=%6d f=%14.5e   %.1f iter/s" % \
-				(cnt+1, function.name, function.n, function.fmin, ni[trial, cnt], fres[trial, cnt], ni[trial, cnt]*1.0/dt[trial, cnt])
-			
-	# Print summary
-	print "\n\n"
-	for cnt in indices:
-		(function, maxiter, fstop) = problems[cnt]
-		print "%2d: %30s %02dD fmin=%14.5e favg=%14.5e fbest=%14.5e" % \
-			(cnt+1, function.name, function.n, function.fmin, fres[:, cnt].mean(), fres[:, cnt].min())
+		if action!="help":
+			print "Bad option."
 		
-	# Save summary
-	summary={
-		'fres': fres, 
-		'ni': ni,
-		'dt': dt
-	}
-	
-	dump(summary, open('summary.dat', 'w'))
-	
-	# pl.show()
-		
-# 1:                      Quadratic 30D fmin=   0.00000e+00 f=   0.00000e+00   4988.4 iter/s
-# 2:                  Schwefel 2.22 30D fmin=   0.00000e+00 f=   6.69032e-04   4714.2 iter/s
-# 3:                   Schwefel 1.2 30D fmin=   0.00000e+00 f=   2.23924e-07   2630.8 iter/s
-# 4:                  Schwefel 2.21 30D fmin=   0.00000e+00 f=   1.32437e-01   4886.8 iter/s	*
-# 5:         Generalized Rosenbrock 30D fmin=   0.00000e+00 f=   6.61063e+00   4478.4 iter/s
-# 6:                           Step 30D fmin=   0.00000e+00 f=   0.00000e+00   7605.4 iter/s
-# 7:                  Quartic noisy 30D fmin=   0.00000e+00 f=   3.63203e-03   4502.9 iter/s
-
-# 8:      Generalized Schwefel 2.26 30D fmin=  -1.25695e+04 f=  -1.25695e+04   4872.6 iter/s
-# 9:          Generalized Rastrigin 30D fmin=   0.00000e+00 f=   9.77387e-11   4500.6 iter/s
-#10:                         Ackley 30D fmin=   0.00000e+00 f=   1.38673e-08   4263.6 iter/s
-#11:           Generalized Griewank 30D fmin=   0.00000e+00 f=   1.47724e-02   4321.8 iter/s	*
-#12: Generalized penalty function 1 30D fmin=   0.00000e+00 f=   7.51456e-21   3373.1 iter/s
-#13: Generalized penalty function 2 30D fmin=   0.00000e+00 f=   2.81461e-19   3326.0 iter/s
-
-#14:              Shekel's foxholes 02D fmin=   1.00000e+00 f=   9.98004e-01   1584.0 iter/s
-#15:                        Kowalik 04D fmin=   3.07500e-04 f=   3.07486e-04   3844.9 iter/s
-#16:            Six-hump camel-back 02D fmin=  -1.03163e+00 f=  -1.03163e+00   5204.0 iter/s
-#17:                         Branin 02D fmin=  -3.97887e-01 f=   3.97887e-01   5564.7 iter/s
-#18:                Goldstein-Price 02D fmin=   3.00000e+00 f=   3.00000e+00   4810.5 iter/s
-#19:                        Hartman 03D fmin=  -3.86000e+00 f=  -3.86278e+00   3723.9 iter/s
-#20:                        Hartman 06D fmin=  -3.32000e+00 f=  -3.32200e+00   3691.4 iter/s
-#21:                         Shekel 04D fmin=  -1.01530e+01 f=  -1.01532e+01   3468.8 iter/s
-#22:                         Shekel 04D fmin=  -1.04030e+01 f=  -1.04029e+01   3091.6 iter/s
-#23:                         Shekel 04D fmin=  -1.05360e+01 f=  -1.05364e+01   2669.7 iter/s
-
-# 8:      Generalized Schwefel 2.26 30D fmin=  -1.25695e+04 favg=  -1.25379e+04
-# 9:          Generalized Rastrigin 30D fmin=   0.00000e+00 favg=   1.98992e-01
-#11:           Generalized Griewank 30D fmin=   0.00000e+00 favg=   6.56579e-04
-#20:                        Hartman 06D fmin=  -3.32000e+00 favg=  -3.32200e+00
-#21:                         Shekel 04D fmin=  -1.01530e+01 favg=  -1.01532e+01
-#22:                         Shekel 04D fmin=  -1.04030e+01 favg=  -1.04029e+01
-#23:                         Shekel 04D fmin=  -1.05360e+01 favg=  -1.05364e+01
-
+		print """
+Syntax: 
+	psadetest.py run Nworkers Ntrials delayExpr indicesExpr
+		Runs witn given number of workers and trials, saves results to summaryNworkers.dat
+		  Default Ntrials=1, Nworkers=0
+		delayExpr evaluates to a list of two floats (min and max delay in seconds)
+		  If ommited or None no delay is inserted. 
+		indicesExpr evaluates to a list of integers representing problem numbers. 
+		  If ommited all problems are run. 
+		fstop is used if Nworkers>0. With Nworkers=0 the algorithm runs until maxiter iterations. 
+	psadetest.py analyze Nworkers
+		Analyzes summaryNworkers.dat
+	psadetest.py speedup Nworkers Nworkers_reference
+		Analyzes average speedups for Nworkers wrt Nworkers_reference. 
+		Takes into account only those runs where global minimum was found (below fmin). 
+"""
+			
