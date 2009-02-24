@@ -52,7 +52,7 @@ def runFunction(f, maxiter, fstop, nw, xlo, xhi):
 	
 		return (maxiter, t2-t1)
 	else:
-		pvm=PVM(persistent=False, debug=0)
+		pvm=PVM(debug=0)
 		# Local run for less than 2 workers (0 and 1)
 		opt=ParallelSADE(f, xlo, xhi, pvm, nw, 2, debug=0)
 		# opt.installTrigger(Grapher(opt))	# Not allowed for parallel run (cannot be pickled)
@@ -88,12 +88,13 @@ def runFunction(f, maxiter, fstop, nw, xlo, xhi):
 		pvm.leave()
 		results=(opt.x, opt.f, opt.niter, t2-t1)
 		#print gc.get_referrers(opt)
-		#del opt
-		#del pvm
+		del opt
+		del pvm
 		#print gc.get_threshold()
 		#print gc.collect(0)
 		#print gc.collect(1)
 		#print gc.collect(2)
+		#print gc.garbage
 		
 		return results
 
@@ -160,6 +161,35 @@ def analyze(nWorkers):
 				len((summary['fres'][:, ndx]<=fstop).nonzero()[0]), len(summary['fres'][:, ndx])
 			)
 
+def speedup(nWorkers, nWorkersRef):
+	summary=load(open('summary'+str(nWorkers)+'.dat', 'r'))
+	summaryRef=load(open('summary'+str(nWorkersRef)+'.dat', 'r'))
+	
+	# Average iterations, time
+	for ndx in summaryRef['indices']:
+		(function, maxiter, fstop) = problems[ndx]
+		allRunsRef=len(summaryRef['ni'][:, ndx])
+		okRunsRef=(summaryRef['fres'][:, ndx]<=fstop).nonzero()[0]
+		meanIterRef=(summaryRef['ni'][okRunsRef, ndx]).mean()
+		meanTimeRef=(summaryRef['dt'][okRunsRef, ndx]).mean()
+		
+		allRuns=len(summary['ni'][:, ndx])
+		okRuns=(summary['fres'][:, ndx]<=fstop).nonzero()[0]
+		meanIter=(summary['ni'][okRuns, ndx]).mean()
+		meanTime=(summary['dt'][okRuns, ndx]).mean()
+		
+		speedup=meanTimeRef/meanTime
+		efficiency=speedup/(nWorkers/nWorkersRef)
+		
+		print "%2d: %30s %02dD :: nw=%02d : ni=%6d t=%10.2e %02d/%02d :: nw=%02d : ni=%6d t=%10.2e %-2d/%02d : %.2f eff=%.3f" % \
+			(
+				ndx+1, function.name, function.n, 
+				nWorkers, meanIter, meanTime, len(okRuns), allRuns, 
+				nWorkersRef, meanIterRef, meanTimeRef, len(okRunsRef), allRunsRef, 
+				speedup, efficiency
+			)
+
+			
 problems=[
 		(Quadratic(30), 100000, 1e-10), 		# 1
 		(SchwefelA(30), 100000, 1e-2), 			# 2
@@ -234,6 +264,20 @@ if __name__=='__main__':
 			nw=0
 			
 		analyze(nw)
+	elif action=="speedup":
+		if len(sys.argv)>=3:
+			nw=int(sys.argv[2])
+		else:
+			nw=1
+		
+		if len(sys.argv)>=4:
+			nwr=int(sys.argv[3])
+		else:
+			nwr=1
+		
+		speedup(nw, nwr)
+	else:
+		print "Bad option."
 	
 	sys.exit(0)
 			
