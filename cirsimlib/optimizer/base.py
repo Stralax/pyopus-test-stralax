@@ -85,7 +85,7 @@ class OptReporter(OptTrigger):
 		
 		# Report
 		if not self.quiet:
-			if (self.onImprovement and improved) or (self.onIterStep!=0 and iter%self.onIterStep==1): 
+			if (self.onImprovement and improved) or (self.onIterStep!=0 and iter%self.onIterStep==0): 
 				print "iter="+str(iter)+" f="+str(f)+" fbest="+str(self.fbest)
 		
 		# Return annotation
