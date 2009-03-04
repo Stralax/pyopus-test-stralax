@@ -56,11 +56,15 @@ class MsgLocalResult(Msg):
 
 class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 	def __init__(self, function, xlo, xhi, vm=None, maxSlaves=10000, minSlaves=0, debug=0):
+		
 		BoxConstrainedOptimizer.__init__(self, function, xlo, xhi, debug)
+		
 		if debug>1:
 			debugEvt=1
 		else:
 			debugEvt=0
+			
+		# This will call the fillHandlerTable() method of ParallelSADE. 
 		EventDrivenMS.__init__(self, maxSlaves, minSlaves, vm, debugEvt)
 
 		# VM manager
@@ -71,9 +75,6 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 		
 		# This will emulate localIdle messages (local run)
 		self.localIdleMessages=True
-		
-		# Initialize response table
-		self.fillHandlerTable()
 		
 		# Number of variables is the number of dimensions
 		

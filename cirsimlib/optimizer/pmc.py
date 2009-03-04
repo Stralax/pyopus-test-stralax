@@ -23,11 +23,15 @@ class MsgResult(Msg):
 
 class ParallelMonteCarlo(BoxConstrainedOptimizer, EventDrivenMS):
 	def __init__(self, function, xlo, xhi, vm=None, maxSlaves=10000, minSlaves=0, debug=0):
+		
 		BoxConstrainedOptimizer.__init__(self, function, xlo, xhi, debug)
+		
 		if debug>1:
 			debugEvt=1
 		else:
 			debugEvt=0
+		
+		# This one will call the fillHandlerTable() method of ParallelMonteCarlo. 
 		EventDrivenMS.__init__(self, maxSlaves, minSlaves, vm, debugEvt)
 
 		# VM manager
@@ -38,9 +42,6 @@ class ParallelMonteCarlo(BoxConstrainedOptimizer, EventDrivenMS):
 		
 		# This will emulate localIdle messages (local run)
 		self.localIdleMessages=True
-		
-		# Initialize response table
-		self.fillHandlerTable()
 		
 		self.startedCount=0
 		self.tRun=0.0
