@@ -215,7 +215,7 @@ class EventDrivenMS(object):
 		if self.debugEvt:
 			print "EvtDrvMS: TASK EXIT message, task id="+self.vm.ID2str(message.taskID)
 		
-		# Delete task from list, reduce host load (if host entry is still present)
+		# Delete task from list
 		if message.taskID in self.taskHostID:
 			self.deleteTask(message.taskID)
 		

@@ -112,7 +112,7 @@ class ParallelMonteCarlo(BoxConstrainedOptimizer, EventDrivenMS):
 		# Call parent's method
 		return EventDrivenMS.handleStartup(self, source, message)
 	
-	# Generate a new point for the source slave (NewPoint message). 
+	# Generate a new point for the message.taskID slave (NewPoint message). 
 	# This is the handler for Idle messages. Used by master. 
 	def handleIdle(self, source, message):
 		# Timing for 0 workers
@@ -122,7 +122,7 @@ class ParallelMonteCarlo(BoxConstrainedOptimizer, EventDrivenMS):
 		x=self.xlo+(self.xhi-self.xlo)*random.rand(self.ndim)
 		
 		if self.debug:
-			print "PMC: sent to "+self.vm.ID2str(source)+" x=", x
+			print "PMC: sent to "+self.vm.ID2str(msg.taskID)+" x=", x
 			
 		return [(message.taskID, MsgEvaluatePoint(x))]
 		
