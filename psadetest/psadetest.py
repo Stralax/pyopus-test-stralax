@@ -4,7 +4,7 @@ from cirsimlib.optimizer.mgh import RandomDelay, MGHf
 from cirsimlib.optimizer.globtest import *
 from cirsimlib.parallel.pvm import PVM
 from pickle import dump, load
-import matplotlib.pyplot as pl
+# import matplotlib.pyplot as pl
 from numpy import arange, array, random, ones
 
 import gc

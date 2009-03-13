@@ -19,7 +19,7 @@
 #worker04 sp=1
 #worker05 sp=1
 #worker06 sp=1
-worker20 sp=2
+#worker20 sp=2
 worker21 sp=2
-worker22 sp=2
-worker23 sp=2
+#worker22 sp=2
+#worker23 sp=2
