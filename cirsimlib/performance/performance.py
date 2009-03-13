@@ -426,7 +426,7 @@ class OptPerformanceAnnotator(OptTrigger):
 	def __init__(self, pe):
 		self.pe=pe
 	
-	def __call__(self, iter, x, f, annotation=None):
+	def __call__(self, x, f, opt, annotation=None):
 		if annotation is None:
 			return pe.results.copy()
 		else:

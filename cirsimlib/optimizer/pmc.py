@@ -97,7 +97,8 @@ class ParallelMonteCarlo(BoxConstrainedOptimizer, EventDrivenMS):
 	# Message handler for startup (override default handler)
 	# This message is received by a freshly started master/slave.
 	# It is generated in the beginning of the event loop. 
-	# Message source is the slave or None. 
+	# Message source is None. 
+	# message.taskID is worker's ID or None if we are the master. 
 	def handleStartup(self, source, message): 
 		# Do nothing if we are the master
 		if message.taskID is not None:

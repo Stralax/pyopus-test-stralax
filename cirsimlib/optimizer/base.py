@@ -48,7 +48,9 @@ class OptTrigger(object):
 	def setQuiet(self, quiet):
 		self.quiet=quiet
 	
-	def __call__(self, iter, x, f, annotation=None): 
+	# opt is the reference to the optimizer. 
+	# Be careful what you change in there. 
+	def __call__(self, x, f, opt, annotation=None): 
 		return (None, False)
 
 # Basic reporter class
@@ -72,7 +74,7 @@ class OptReporter(OptTrigger):
 	
 	# This function does the reporting. 
 	# It should return True if the report includes anything else but iter, x, or f. 
-	def __call__(self, iter, x, f, annotation=None):
+	def __call__(self, x, f, opt, annotation=None):
 		# This reporter uses no annotations
 		
 		# Update best no matter what the annotation is
@@ -85,8 +87,8 @@ class OptReporter(OptTrigger):
 		
 		# Report
 		if not self.quiet:
-			if (self.onImprovement and improved) or (self.onIterStep!=0 and iter%self.onIterStep==0): 
-				print "iter="+str(iter)+" f="+str(f)+" fbest="+str(self.fbest)
+			if (self.onImprovement and improved) or (self.onIterStep!=0 and opt.niter%self.onIterStep==0): 
+				print "iter="+str(opt.niter)+" f="+str(f)+" fbest="+str(self.fbest)
 		
 		# Return annotation
 		return None
@@ -99,16 +101,13 @@ class OptStopper(object):
 	# This function sets the stop attribute of the trigger if the algorithm should stop. 
 	# Details needed by the master to evaluate the stop condition must be returned as
 	# the annotation of this trigger. 
-	def __call__(self, iter, x, f, annotation=None):
+	def __call__(self, x, f, opt, annotation=None):
 		if annotation is not None: 
 			# Use annotation for getting the stop condition
-			self.stop=annotation
-		else: 
-			# Set stop condition
-			self.stop=False
+			opt.stop=opt.stop or annotation
 		
 		# Return annotation
-		return self.stop
+		return opt.stop
 
 # ---------
 # Basic optimzer class
@@ -220,14 +219,12 @@ class Optimizer(object):
 		for index in range(0,ntriggers):
 			trigger=self.triggers[index]
 			if trigger is not None:
-				self.annotations[index]=trigger(self.niter, x, f, self.annotations[index])
-			
-				# Check stopping condition produced by trigger
-				s=trigger.stop
-				self.stop=self.stop or s
-			
-				if self.debug and s:
-					print "Run stopped by stopper object."
+				stopBefore=self.stop
+				
+				self.annotations[index]=trigger(x, f, self, self.annotations[index])
+				
+				if self.debug and self.stop and not stopBefore: 
+					print "Run stopped by trigger object."
 		
 		# Force stop condition on f<=fstop
 		if (self.fstop is not None) and (self.f<=self.fstop):

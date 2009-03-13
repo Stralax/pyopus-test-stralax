@@ -13,10 +13,9 @@ from time import time
 import sys
 
 class Grapher(OptTrigger):
-	def __init__(self, opt, quiet=False, plotting=False):
+	def __init__(self, quiet=False, plotting=False):
 		# Stop flag
 		self.stop=False
-		self.opt=opt
 		
 		# Should the reporter be silent
 		self.quiet=quiet
@@ -28,14 +27,14 @@ class Grapher(OptTrigger):
 	def setQuiet(self, quiet):
 		self.quiet=quiet
 	
-	def __call__(self, iter, x, f, annotation=None): 
-		if iter % 500 == 0 or iter==self.opt.Np+1:
+	def __call__(self, x, f, opt, annotation=None): 
+		if iter % 500 == 0 or opt.niter==opt.Np+1:
 			if not self.quiet:
-				print "iter=",iter,"fpopmin=",self.opt.fpopulation.min()
+				print "iter=",opt.niter,"fpopmin=", opt.fpopulation.min()
 				if self.plotting:
 					pl.clf()
 					xdata=arange(len(x))
-					pl.plot(xdata, self.opt.population.transpose())
+					pl.plot(xdata, opt.population.transpose())
 					pl.ylim(0.0, 1.0)
 					pl.show()
 			
@@ -55,7 +54,7 @@ def runFunction(f, maxiter, fstop, nw, xlo, xhi):
 		pvm=PVM(debug=0)
 		# Local run for less than 2 workers (0 and 1)
 		opt=ParallelSADE(f, xlo, xhi, pvm, nw, 2, debug=0)
-		# opt.installTrigger(Grapher(opt))	# Not allowed for parallel run (cannot be pickled)
+		# opt.installTrigger(Grapher())	# Not allowed for parallel run (cannot be pickled)
 		opt.installTrigger(OptReporter(onImprovement=False, onIterStep=10000))
 		opt.debugEvt=0
 		# No workers on master machines with 1 or 2 CPUs

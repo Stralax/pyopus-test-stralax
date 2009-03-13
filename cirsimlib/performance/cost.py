@@ -469,12 +469,11 @@ class OptStopWhenAllSatisfied(OptTrigger):
 		
 		self.costEvaluator=costEvaluator
 		
-	def __call__(self, iter, x, f, annotation=None): 
+	def __call__(self, x, f, opt, annotation=None): 
 		if annotation is None: 
-			self.stop=self.costEvaluator.allBelowOrAtZero()
-		else: 
-			self.stop=annotation
-		return self.stop
+			opt.stop=opt.stop or self.costEvaluator.allBelowOrAtZero()
+
+		return opt.stop
 
 # Reporter for reporting the results of cost evaluation
 # Reports details of every best-yet cf improvement
@@ -491,7 +490,7 @@ class OptReportCostCorners(OptReporter):
 		self.lastPrintout=None
 		self.outputOrder=outputOrder
 	
-	def __call__(self, iter, x, f, annotation=None):
+	def __call__(self, x, f, opt, annotation=None):
 		details=False
 		basic=False
 		
@@ -505,7 +504,7 @@ class OptReportCostCorners(OptReporter):
 			details=True
 			basic=True
 			# Remember last printout iteration
-			self.lastPrintout=iter
+			self.lastPrintout=opt.niter
 		
 		# If best-yet cf is improved 
 		if self.fbest>f:
@@ -516,14 +515,14 @@ class OptReportCostCorners(OptReporter):
 			basic=True
 		
 		# Force basic information printout if iterSpacing iterations passed with no printout
-		if iter-self.lastPrintout>=self.iterSpacing: 
+		if opt.niter-self.lastPrintout>=self.iterSpacing: 
 			basic=True
 		
 		# Print basic information
 		if basic:
-			OptReporter.__call__(self, iter, x, f, annotation)
+			OptReporter.__call__(self, x, f, opt, annotation)
 			# Remember when the last printout happened
-			self.lastPrintout=iter
+			self.lastPrintout=opt.niter
 		
 		# If annotation was given, use it
 		if annotation is not None:
@@ -556,7 +555,7 @@ class OptCostAnnotator(OptTrigger):
 	def __init__(self, ce):
 		self.ce=ce
 	
-	def __call__(self, iter, x, f, annotation=None):
+	def __call__(self, x, f, opt, annotation=None):
 		if annotation is None:
 			return self.ce.results.copy()
 		else:

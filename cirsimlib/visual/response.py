@@ -352,7 +352,7 @@ class OptResponseVisualizer(OptReporter):
 		self.pe=performanceEvaluator
 		self.visualizer=ResponseVisualizer(setup, performanceEvaluator, debug) 
 				
-	def __call__(self, iter, x, f, annotation=None):
+	def __call__(self, x, f, opt, annotation=None):
 		# Update best no matter what the annotation is 
 		if self.fbest is None or f<self.fbest:
 			self.fbest=f
@@ -364,7 +364,7 @@ class OptResponseVisualizer(OptReporter):
 				
 			# Report (plot)
 			if not self.quiet:
-				self.visualizer('iter='+str(iter), 'f='+str(f))
+				self.visualizer('iter='+str(opt.niter), 'f='+str(f))
 		
 		# Return annotation
 		return self.pe.results
