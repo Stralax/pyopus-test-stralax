@@ -793,15 +793,23 @@ class PVM(object):
 		elif pvmMsgTag==PVMMSGTAG_TASK_EXIT:
 			# A task has exited
 			tid=pypvm.upkint(1)[0]
-			return (source, MsgTaskExit(tid))
+			# source is 0x80000000
+			# Behave as if the source was the tid. This will enable us to use filters in EventDrivenMS.
+			return (tid, MsgTaskExit(tid))
 		elif pvmMsgTag==PVMMSGTAG_HOST_DELETE:
 			# A host is down
 			dtid=pypvm.upkint(1)[0]
+			# source is 0x80000000
+			# These are not filtered usually so we do not have fo fake the source for filtering. 
+			# Anyway what is the source of such a message? 
 			return (source, MsgHostDelete(dtid))
 		elif pvmMsgTag==PVMMSGTAG_HOST_ADD:
 			# A host was added
 			cnt=pypvm.upkint(1)[0]
 			dtids=pypvm.upkint(cnt)
+			# source is 0x80000000
+			# These are not filtered usually so we do not have fo fake the source for filtering. 
+			# Anyway what is the source of such a message? 
 			return (source, MsgHostAdd(dtids))
 		else: 
 			# Unknown message. No message.  
