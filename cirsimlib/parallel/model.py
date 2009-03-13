@@ -195,6 +195,9 @@ class EventDrivenMS(object):
 	
 	# Message handler for STARTED, no response sent out (master-only)
 	def handleSlaveStarted(self, source, message):
+		if self.debugEvt:
+			print "EvtDrvMS: SLAVE STARTED message, task id="+self.vm.ID2str(source)
+			
 		# Is it expected to repond
 		self.markSlaveStarted(source, True)
 		
