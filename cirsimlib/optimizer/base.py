@@ -127,7 +127,7 @@ class Optimizer(object):
 		
 		# Stopping conditions
 		self.fstop=None
-		self.maxiter=10000
+		self.maxiter=None
 		
 		# Iteration counter
 		self.niter=0
@@ -147,7 +147,7 @@ class Optimizer(object):
 		if (self.fun is None):
 			raise Exception, "Cost function not defined."
 		
-		if (self.maxiter<1):
+		if self.maxiter is not None and self.maxiter<1:
 			raise Exception, "Maximum number of iterations must be at least 1."
 
 	# Evaluate initial point
@@ -169,7 +169,7 @@ class Optimizer(object):
 			self.triggers[index]=trigger
 			return index
 	
-	# Evaluate function, handle stopper, maxiter, and fstop
+	# Evaluate function, handle new result if count is True
 	def fun(self, x, count=True):
 		# Evaluate
 		f=self.function(x)
@@ -234,7 +234,7 @@ class Optimizer(object):
 				print "Function fell below desired value. Stopping."
 		
 		# Force stop condition on niter>maxiter
-		if self.niter>=self.maxiter:
+		if maxiter is not None and self.niter>=self.maxiter:
 			self.stop=True
 			
 			if self.debug:
