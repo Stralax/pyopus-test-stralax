@@ -496,7 +496,7 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 			
 			# Debug message
 			if self.debug:
-				print "PSADE: task="+self.vm.ID2str(id)+"down while evaluating initial population. Reassigned point "+str(ip)
+				print "PSADE: task="+self.vm.ID2str(id)+" down while evaluating initial population. Reassigned point "+str(ip)
 			
 		# Call parent's method that will remove the task's structures
 		EventDrivenMS.handleTaskExit(self, source, message)

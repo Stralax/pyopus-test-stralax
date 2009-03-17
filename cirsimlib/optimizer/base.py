@@ -234,7 +234,7 @@ class Optimizer(object):
 				print "Function fell below desired value. Stopping."
 		
 		# Force stop condition on niter>maxiter
-		if maxiter is not None and self.niter>=self.maxiter:
+		if self.maxiter is not None and self.niter>=self.maxiter:
 			self.stop=True
 			
 			if self.debug:

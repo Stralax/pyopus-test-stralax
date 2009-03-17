@@ -629,6 +629,10 @@ class EventDrivenMS(object):
 								# If the message was handled
 								if response is not None:
 									responses+=response
+								
+								# Check if loop is to exit (for)
+								if self.exitLoop:
+									break
 						
 						# Send out responses
 						for response in responses:
@@ -636,6 +640,10 @@ class EventDrivenMS(object):
 							if self.vm.sendMessage(*response):
 								# Success, mark recipient as busy
 								self.markSlaveIdle(response[0], idle=False)
+					
+						# Check if loop is to exit
+						if self.exitLoop:
+							break
 					
 					# We do a nonblocking receive if
 					#   VM is up, local mode, local Idle messages allowed
@@ -713,7 +721,10 @@ class EventDrivenMS(object):
 								# Take first (and only) response. 
 								message=responses[0][1]
 								# responses[0][0] is the source which is None (local run)
-		
+							
+							# Check if loop is to exit
+							if self.exitLoop:
+								break
 		except KeyboardInterrupt:
 			# Catch keyboard interrupt
 			print "EvtDrvMS: Keyboard interrupt"
