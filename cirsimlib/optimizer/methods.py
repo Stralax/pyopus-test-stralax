@@ -5,6 +5,5 @@ from hj import *
 from nm import *
 from boxcomplex import *
 from sanm import *
-from pmc import *
 from psade import *
 from ppe import *
