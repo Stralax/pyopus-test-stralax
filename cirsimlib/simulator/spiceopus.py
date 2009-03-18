@@ -389,8 +389,8 @@ class SpiceOpus(Simulator):
 			f.write(eval(an['command'], globals(), self.analysisLocals)+'\n')
 			f.write('if $(#plots) gt 1\n  set filetype=binary\n  write '+str(an['name'])+'.raw\nelse\n echo '+str(an['name'])+' analysis failed.\nend\n\n')
 			
-		# Write quit
-		f.write('set noaskquit\nquit\n')
+		# Write quit - no need for it... it is sent to simulator's stdin
+		# f.write('set noaskquit\nquit\n')
 
 		f.write('.endc\n')
 		
@@ -431,6 +431,8 @@ class SpiceOpus(Simulator):
 					stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.PIPE
 				)
 			
+			# Send quit command
+			p.stdin.write('set noaskquit\nquit\n')
 			# Collect output
 			self.messages=p.stdout.read()
 			
