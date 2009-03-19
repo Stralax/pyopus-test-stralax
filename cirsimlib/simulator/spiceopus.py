@@ -47,14 +47,26 @@ def save_all():
 	
 def save_voltage(what):
 	compiledList=[]
-	for name in what:
+	
+	if type(what) is list:
+		input=what
+	else:
+		input=[what]
+		
+	for name in input:
 		compiledList.append('v('+name+')')
 	
 	return compiledList
 	
 def save_current(what):
 	compiledList=[]
-	for name in what:
+	
+	if type(what) is list:
+		input=what
+	else:
+		input=[what]
+	
+	for name in input:
 		compiledList.append('i('+name+')')
 	
 	return compiledList
@@ -62,14 +74,29 @@ def save_current(what):
 def save_property(devices, params, indices=None):
 	compiledList=[]
 	
+	if type(devices) is list:
+		inputDevices=devices
+	else:
+		inputDevices=[devices]
+	
+	if type(params) is list:
+		inputParams=params
+	else:
+		inputParams=[params]
+		
 	if indices is None:
-		for name in devices:
-			for param in params:
+		for name in inputDevices:
+			for param in inputParams:
 				compiledList.append('@'+name+'['+param+']')
 	else:
-		for name in devices:
-			for param in params:
-				for i in indices:
+		if type(indices) is list:
+			inputIndices=indices
+		else:
+			inputIndices=[indices]
+	
+		for name in inputDevices:
+			for param in inputParams:
+				for i in inputIndices:
 					compiledList.append('@'+name+'['+param+']['+str(i)+']')
 	
 	return compiledList
@@ -188,9 +215,9 @@ class SpiceOpus(Simulator):
 		
 	# Instance path management
 	# Hierarchy can be a string or a list of strings
-	# instList can be a list -> return value is a list
-	#              or a string -> return value is a string
-	def ipath(self, objectType, instList, outerHierarchy=None, innerHierarchy=None):
+	# input can be a list -> return value is a list
+	#         or a string -> return value is a string
+	def ipath(self, objectType, input, outerHierarchy=None, innerHierarchy=None):
 		# Object type does not matter (all objects are handled in the same manner in SPICE OPUS)
 		
 		# Create outer and inner path
@@ -211,11 +238,11 @@ class SpiceOpus(Simulator):
 				prefStr=':'.join(innerHierarchy)+':'
 		
 		# Build results	
-		if type(instList) is str:
-			return prefStr+instList+suffStr
+		if type(input) is not list:
+			return prefStr+input+suffStr
 		else:
 			result=[]
-			for inst in instList:
+			for inst in input:
 				result.append(prefStr+inst+suffStr)
 		
 			return result
