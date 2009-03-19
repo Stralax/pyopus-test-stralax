@@ -72,10 +72,11 @@ class MNabove(MNbase):
 	
 	def report(self, name):
 		if self.goal.size!=1:
-			return "%*s>%-*s" % (12, name, 12, 'vector')
+			return "%*s  >  %-*s" % (12, name, 12, 'vector')
 		else:
-			return "%*s>%-*.*e" % (12, name, 12, 3, self.goal)
+			return "%*s  >  %-*.*e" % (12, name, 12, 3, self.goal)
 
+# Normalization for targets of the form value<goal. 
 class MNbelow(MNbase):
 	def __init__(self, goal, norm=None, failure=None):
 		MNbase.__init__(self, goal, norm, failure)
@@ -99,9 +100,71 @@ class MNbelow(MNbase):
 	
 	def report(self, name):
 		if self.goal.size!=1:
-			return "%*s<%-*s" % (12, name, 12, 'vector')
+			return "%*s  <  %-*s" % (12, name, 12, 'vector')
 		else:
-			return "%*s<%-*.*e" % (12, name, 12, 3, self.goal)
+			return "%*s  <  %-*.*e" % (12, name, 12, 3, self.goal)
+
+# Normalization for targets of the form goal<value<goalHigh. 
+class MNbetween(MNbase):
+	def __init__(self, goal, goalHigh, norm=None, failure=None):
+		MNbase.__init__(self, goal, norm, failure)
+		
+		self.goalHigh=array(goalHigh)
+		
+		if (self.goal>self.goalHigh).any():
+			raise Exception, "Lower bound is above upper bound."
+			
+		if norm is None:
+			if self.goal.size==1:
+				self.norm=(self.goalHigh-self.goal)/10.0
+				if self.norm==0:
+					self.norm=1.0
+			else:
+				self.norm=(self.goalHigh-self.goal)/10.0
+				self.norm[where(self.goal==0.0)]=1.0
+		else:
+			self.norm=norm
+
+	# First index is the corner index, others are vector indices. 
+	# Total means that we are searching the worst value across the 
+	# whole array, not just along the first axis.
+	def worst(self, values, total=False):
+		# Distance from center
+		distance=abs(values-(self.goal+self.goalHigh)/2)
+		
+		if values.size==1:
+			return values
+		else:
+			if not total:
+				return values[distance.argmax(0)]
+			else:
+				return values[distance.argmax()]
+		
+	# If total is False we are searching along the first axis
+	# of an n-D array values. We return an (n-1)-D array with
+	# corner indices taken from 1-D array corners that
+	# lists the corners corresponding to the first axis. 
+	# If total is True we are searching the whole values array. 
+	# and return the corresponding element of corners array which
+	# must be of the same shape as values.
+	def worstCornerIndex(self, values, corners, total=False):
+		# Distance from center
+		distance=abs(values-(self.goal+self.goalHigh)/2)
+		
+		if not total:
+			return corners[distance.argmax(0)]
+		else:
+			return corners.ravel()[distance.argmax()]
+	
+	def __call__(self, value):
+		center=(self.goal+self.goalHigh)/2
+		return where(value<center, (self.goal-value)/self.norm, (value-self.goalHigh)/self.norm)
+	
+	def report(self, name):
+		if self.goal.size!=1:
+			return "%*s < > %-*s" % (12, name, 12, 'vector', 12, '')
+		else:
+			return "%*s < > %-*.*e" % (12, name, 12, 3, (self.goal+self.goalHigh)/2)
 			
 
 # Cost shaping
