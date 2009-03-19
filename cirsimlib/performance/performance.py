@@ -3,7 +3,7 @@
 from ..optimizer.base import OptTrigger
 from numpy import array, ndarray
 from sys import exc_info
-from traceback import format_exception_only
+from traceback import format_exception, format_exception_only
 
 # Measurements
 import measure as m
@@ -319,8 +319,12 @@ class PerformanceEvaluator:
 						measureValue=None
 						if self.debug:
 							ei=exc_info()
-							for line in format_exception_only(ei[0], ei[1]):
-								print "PE:         "+line, 
+							if self.debug>1:
+								for line in format_exception(ei[0], ei[1], ei[2]):
+									print "PE:         "+line, 
+							else:
+								for line in format_exception_only(ei[0], ei[1]):
+									print "PE:         "+line, 
 					
 					# Store result
 					self.results[measureName][cornerName]=self.postprocessMeasure(measureValue, isVector)

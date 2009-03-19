@@ -188,6 +188,8 @@ class SpiceOpus(Simulator):
 		
 	# Instance path management
 	# Hierarchy can be a string or a list of strings
+	# instList can be a list -> return value is a list
+	#              or a string -> return value is a string
 	def ipath(self, objectType, instList, outerHierarchy=None, innerHierarchy=None):
 		# Object type does not matter (all objects are handled in the same manner in SPICE OPUS)
 		
@@ -209,11 +211,14 @@ class SpiceOpus(Simulator):
 				prefStr=':'.join(innerHierarchy)+':'
 		
 		# Build results	
-		result=[]
-		for inst in instList:
-			result.append(prefStr+inst+suffStr)
+		if type(instList) is str:
+			return prefStr+instList+suffStr
+		else:
+			result=[]
+			for inst in instList:
+				result.append(prefStr+inst+suffStr)
 		
-		return result
+			return result
 		
 	# Create save list
 	def createSaves(self, saveDirectives):
