@@ -107,7 +107,13 @@ def an_op():
 
 def an_dc(start, stop, sweep, points, name, parameter, index=None):
 	if index is None:
-		devStr='@'+str(name)+'['+str(parameter)+']'
+		if name is None:
+			if parameter=='temperature':
+				devstr='@@@temp'
+			else:
+				raise Exception, "Bad sweep parameter."
+		else:
+			devStr='@'+str(name)+'['+str(parameter)+']'
 	else:
 		devStr='@'+str(name)+'['+str(parameter)+']['+str(index)+']'
 	
@@ -118,7 +124,7 @@ def an_dc(start, stop, sweep, points, name, parameter, index=None):
 	elif sweep == 'oct':
 		return 'dc '+devStr+' '+str(start)+' '+str(stop)+' oct '+str(points)
 	else:
-		raise Exception, "Bads sweep type."
+		raise Exception, "Bad sweep type."
 
 def an_ac(start, stop, sweep, points):
 	if sweep == 'lin':
