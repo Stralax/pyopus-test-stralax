@@ -46,17 +46,17 @@ class PerformanceEvaluator:
 	def compile(self):
 		# Local dictionary for measurement evaluation
 		self.measureLocals={
-			'v': self.simulator.res_voltage, 
-			'i': self.simulator.res_current, 
-			'p': self.simulator.res_property, 
-			'scale': self.simulator.res_scale, 
-			'ipath': self.simulator.ipath, 
+			'v': self.simulator.getGenerator('v'), 
+			'i': self.simulator.getGenerator('i'), 
+			'p': self.simulator.getGenerator('p'), 
+			'scale': self.simulator.getGenerator('scale'), 
+			'ipath': self.simulator.getGenerator('ipath'), 
 			'param': {}
 		}
 		
 		# Local dictionary for dependent measurement evaluation
 		self.dependentMeasureLocals={
-			'ipath': self.simulator.ipath, 
+			'ipath': self.simulator.getGenerator('ipath'), 
 			'param': {}, 
 			'result': None, 
 			'thisCorner': None

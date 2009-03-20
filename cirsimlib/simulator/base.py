@@ -27,7 +27,10 @@ class Simulator(object):
 	
 	def stopSimulator(self):
 		pass
-		
+	
+	def getGenerator(self, name):
+		pass
+	
 	# Reset results
 	def resetResults(self):
 		self.results={}

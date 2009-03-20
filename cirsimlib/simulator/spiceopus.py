@@ -41,6 +41,40 @@ import pdb
 # analysis list can contain more than one analysis after optimization
 # compiledSaves member is added to every analysis with lists of actual saves
 
+# Instance path management
+# Hierarchy can be a string or a list of strings
+# input can be a list -> return value is a list
+#         or a string -> return value is a string
+def ipath(objectType, input, outerHierarchy=None, innerHierarchy=None):
+	# Object type does not matter (all objects are handled in the same manner in SPICE OPUS)
+	
+	# Create outer and inner path
+	if outerHierarchy is None:
+		suffStr=''
+	else:
+		if type(outerHierarchy ) is str:
+			suffStr=':'+outerHierarchy
+		else:
+			suffStr=':'+':'.join(outerHierarchy)
+	
+	if innerHierarchy is None:
+		prefStr=''
+	else:
+		if type(innerHierarchy) is str:
+			prefStr=innerHierarchy+':'
+		else:
+			prefStr=':'.join(innerHierarchy)+':'
+	
+	# Build results	
+	if type(input) is not list:
+		return prefStr+input+suffStr
+	else:
+		result=[]
+		for inst in input:
+			result.append(prefStr+inst+suffStr)
+	
+		return result
+
 # Save directive generators
 def save_all():
 	return [ 'all' ]
@@ -180,7 +214,7 @@ class SpiceOpus(Simulator):
 			'v': save_voltage,
 			'i': save_current, 
 			'p': save_property, 
-			'ipath': self.ipath
+			'ipath': ipath
 		}
 		
 		# Local namespace for analysis evaluation
@@ -190,7 +224,7 @@ class SpiceOpus(Simulator):
 			'ac': an_ac, 
 			'tran': an_tran, 
 			'noise': an_noise, 
-			'ipath': self.ipath, 
+			'ipath': ipath, 
 			'param': {}
 		}
 		
@@ -204,7 +238,20 @@ class SpiceOpus(Simulator):
 				self.opusbinary=os.path.join(opuspath, 'bin', 'spiceopus.exe')
 			else:
 				self.opusbinary=os.path.join(opuspath, 'bin', 'spiceopus.bin')
-
+	
+	# Get generator
+	def getGenerator(self, name):
+		if name=='v':
+			return self.res_voltage
+		elif name=='i':
+			return self.res_current
+		elif name=='p':
+			return self.res_property
+		elif name=='scale':
+			return self.res_scale
+		elif name=='ipath':
+			return ipath		
+	
 	# For pickling
 	def __getstate__(self):
 		state=self.__dict__.copy()
@@ -218,40 +265,6 @@ class SpiceOpus(Simulator):
 		self.__dict__.update(state)
 		
 		self.compile()
-		
-	# Instance path management
-	# Hierarchy can be a string or a list of strings
-	# input can be a list -> return value is a list
-	#         or a string -> return value is a string
-	def ipath(self, objectType, input, outerHierarchy=None, innerHierarchy=None):
-		# Object type does not matter (all objects are handled in the same manner in SPICE OPUS)
-		
-		# Create outer and inner path
-		if outerHierarchy is None:
-			suffStr=''
-		else:
-			if type(outerHierarchy ) is str:
-				suffStr=':'+outerHierarchy
-			else:
-				suffStr=':'+':'.join(outerHierarchy)
-		
-		if innerHierarchy is None:
-			prefStr=''
-		else:
-			if type(innerHierarchy) is str:
-				prefStr=innerHierarchy+':'
-			else:
-				prefStr=':'.join(innerHierarchy)+':'
-		
-		# Build results	
-		if type(input) is not list:
-			return prefStr+input+suffStr
-		else:
-			result=[]
-			for inst in input:
-				result.append(prefStr+inst+suffStr)
-		
-			return result
 		
 	# Create save list
 	def createSaves(self, saveDirectives):
