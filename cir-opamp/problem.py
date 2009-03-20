@@ -320,93 +320,114 @@ costInput = {
 	}
 }
 
-costDefinition = {
-	'isup' : {
+costDefinition = [
+	{
+		'measure': 'isup', 							# Measurement name
 		'goal': 'MNbelow(1e-3, 0.1e-3, 10000.0)',	# Default norm is 1/10 of goal or 1 if goal is 0
 													# Default failure penalization is 10000.0
 		'shape': 'CSlinear2(1.0,0.0)',				# This is the default shape (linear2 with w=1 and tw=0)
 		'reduce': 'CCexcluded()'
 	},
-	'out_op' : {
+	{
+		'measure': 'out_op',
 		'goal': 'MNbelow(10, 0.1e-3)',	
 		'shape': 'CSlinear2(1.0,0.0)', 
 		'reduce': 'CCexcluded()'
 	},
-	'vgs_drv' : {
+	{
+		'measure': 'vgs_drv', 
 		'goal': 'MNabove(1e-3)', 					
 		'reduce': 'CCworst()'	  					# This is the default corner reduction
 	},
-	'vds_drv' : {
+	{
+		'measure': 'vds_drv', 
 		'goal': 'MNabove(1e-3)'
 	},
-	'vgs_drv_cm' : {
+	{
+		'measure': 'vgs_drv_cm', 
 		'goal': 'MNabove(1e-3)', 					
 	},
-	'vds_drv_cm' : {
+	{
+		'measure': 'vds_drv_cm', 
 		'goal': 'MNabove(1e-3)', 					
 	},
-	'swing' : {
+	{
+		'measure': 'swing', 
 		'goal': 'MNabove(1.45)', 
 		'shape': 'CSlinear2(1.0,0.001)', 
 	},
-	'gain' : {
+	{
+		'measure': 'gain', 
 		'goal': 'MNabove(60.0)',  
 		'shape': 'CSlinear2(1.0,0.001)',
 	},
-	'ugbw' : {
+	{
+		'measure': 'ugbw', 
 		'goal': 'MNabove(20e6)', 
 		'shape': 'CSlinear2(1.0,0.001)',
 	},
-	'pm' : {
+	{
+		'measure': 'pm', 
 		'goal': 'MNbetween(60.0, 70.0)', 
 		'shape': 'CSlinear2(1.0,0.001)',
 	},
-	'overshoot' : {
+	{
+		'measure': 'overshoot', 
 		'goal': 'MNbelow(0.1)', 
 		'shape': 'CSlinear2(1.0,0.001)',
 	},
-	'undershoot' : {
+	{
+		'measure': 'undershoot', 
 		'goal': 'MNbelow(0.1)',  
 		'shape': 'CSlinear2(1.0,0.001)',
 	}, 
-	'tr' : {
+	{
+		'measure': 'tr', 
 		'goal': 'MNbelow(100e-9)', 
 		'shape': 'CSlinear2(1.0,0.001)',
 	},
-	'tf' : {
+	{
+		'measure': 'tf', 
 		'goal': 'MNbelow(100e-9)', 
 		'shape': 'CSlinear2(1.0,0.001)',
 	}, 
-	'tsetdn' : {
+	{
+		'measure': 'tsetdn', 
 		'goal': 'MNbelow(300e-9)', 
 		'shape': 'CSlinear2(1.0,0.001)',
 	}, 
-	'tsetup' : {
+	{
+		'measure': 'tsetup', 
 		'goal': 'MNbelow(300e-9)', 
 		'shape': 'CSlinear2(1.0,0.001)',
 	}, 
-	'slewdn' : {
+	{
+		'measure': 'slewdn', 
 		'goal': 'MNabove(10e6)', 
 		'shape': 'CSlinear2(1.0,0.001)',
 	}, 
-	'slewup' : {
+	{
+		'measure': 'slewup', 
 		'goal': 'MNabove(10e6)', 
 		'shape': 'CSlinear2(1.0,0.001)',
 	}, 
-	'outoffs' : {
+	{
+		'measure': 'outoffs', 
 		'goal': 'MNbelow(5e-3)', 
 		'shape': 'CSlinear2(1.0,0.001)',
 		'reduce': 'CCexcluded()'
 	}, 
-	'inoffs' : {
+	{
+		'measure': 'inoffs', 
 		'goal': 'MNbelow(5e-6)', 
 		'shape': 'CSlinear2(1.0,0.001)'
 	}, 
-	'area' : {
+	{
+		'measure': 'area', 
 		'goal': 'MNbelow(1500e-12, 100e-12)', 
 		'shape': 'CSlinear2(1.0,0.001)'
 	}
-}
+]
 
 inputOrder = [ 
 	'mirr_w', 'mirr_l', 

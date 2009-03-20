@@ -36,16 +36,16 @@ def parallelOptimizer(ce, xini, xlo, xhi, xstep):
 	pvm=PVM(debug=0, localStorageMap={'cir-opamp': 'cir-opamp'})
 	
 	# Optimizer
-	opt=ParallelMonteCarlo(ce, array(xlo), array(xhi), pvm, 1000, 0, debug=0)
+	opt=ParallelSADE(f, xlo, xhi, pvm, 1000, 2, debug=0)
 	opt.debugEvt=1
 	
 	# If we set this to 0, master's CPU will also run one slave. 
 	# This can degrade the performance by additional 3-4% because
 	# master won't have a dedicated CPU. 
-	opt.masterCPUweight=1
+	opt.masterCPUweight=2
 	
 	# Maximal number of evaluations
-	opt.maxiter=1000
+	opt.maxiter=100000
 	
 	# Set starting point
 	opt.reset(array(xini))
@@ -70,8 +70,6 @@ def main():
 	vis=setup['vis']
 	visMeasures=setup['visMeasures']
 	
-	# (circuit, analyses, corners, measures, costInput, costDefinition, inputOrder, outputOrder)=problem()
-	# (visSetup, visMeasures)=visualization()
 	measures.update(visMeasures)
 	
 	#
@@ -84,13 +82,13 @@ def main():
 	# sim=SpiceOpusInteractive(debug=0, restartPeriod=None)
 	
 	# Set up performance evaluator
-	# Evaluate only measures that are used for calculating cost
+	# Evaluate only measures that are in outputOrder list. 
 	# pe=PerformanceEvaluator(sim, circuit, analyses, corners, reduceMeasures(outputOrder, measures), debug=0)
 	# Evaluate all measures
 	pe=PerformanceEvaluator(sim, circuit, analyses, corners, measures, debug=0)
 	
 	# Set up cost evaluator
-	ce=CostEvaluator(pe, inputOrder, reduceDictionary(outputOrder, costDefinition), debug=0)
+	ce=CostEvaluator(pe, inputOrder, costDefinition, debug=0)
 	
 	# Parameter initial values, low and high limits, and steps
 	(xini, xlo, xhi, xstep)=parameterVectors(inputOrder, costInput)
@@ -109,7 +107,7 @@ def main():
 	opt.installTrigger(OptStopWhenAllSatisfied(ce))
 	
 	# Reporter
-	opt.installTrigger(OptReportCostCorners(ce, outputOrder))
+	opt.installTrigger(OptReportCostCorners(ce))
 	
 	# Visualization trigger
 	orv=OptResponseVisualizer(vis, pe, debug=0)
@@ -156,7 +154,7 @@ def main():
 	# print "Performance in corners"
 	# print pe.formatResults(outputOrder)
 	print "Final cost: "+str(cf)
-	print ce.formatResults(outputOrder)
+	print ce.formatResults()
 	
 	# Visualize final result
 	# orv.visualizer('Final: f='+str(cf))

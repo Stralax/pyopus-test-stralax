@@ -282,29 +282,31 @@ class CostEvaluator:
 	# Compile stuff for faster evaluation
 	def compile(self):
 		# Defaults, compilation
-		self.compiled={}
-		for (measureName, contrib) in self.costDefinition.iteritems(): 
+		self.compiled=[]
+		for contrib in self.costDefinition: 
+			measureName=contrib['measure']
 			if self.debug:
 				print "  processing "+str(measureName)
 				
-			self.compiled[measureName]={}
-			self.compiled[measureName]['goal']=eval(contrib['goal'])
+			compiledContrib={}
 			
 			# Goal has no default
-			self.compiled[measureName]['goal']=eval(contrib['goal'])
+			compiledContrib['goal']=eval(contrib['goal'])
 			
 			# Shape default
 			if 'shape' in contrib:
-				self.compiled[measureName]['shape']=eval(contrib['shape'])
+				compiledContrib['shape']=eval(contrib['shape'])
 			else:
-				self.compiled[measureName]['shape']=CSlinear2(1.0, 0.0)
+				compiledContrib['shape']=CSlinear2(1.0, 0.0)
 			
 			# Corner reduction default
 			if 'reduce' in contrib:
-				self.compiled[measureName]['reduce']=eval(contrib['reduce'])
+				compiledContrib['reduce']=eval(contrib['reduce'])
 			else:
-				self.compiled[measureName]['reduce']=CCworst()
-				
+				compiledContrib['reduce']=CCworst()
+			
+			self.compiled.append(compiledContrib)
+			
 	# For pickling
 	def __getstate__(self):
 		state=self.__dict__.copy()
@@ -329,13 +331,12 @@ class CostEvaluator:
 		performances=self.perfEval(params)
 		
 		# Evaluate cost function
-		results={}
+		results=[]
 		cf=0;
 		
 		# Loop through all components of the cost function
-		for (measureName, component) in self.costDefinition.iteritems():
-			# Compiled expressions
-			compiled=self.compiled[measureName]
+		for component, compiled in zip(self.costDefinition, self.compiled): 
+			measureName=component['measure']
 			
 			# Get performance across corners
 			performance=performances[measureName]
@@ -459,7 +460,7 @@ class CostEvaluator:
 			thisResult['worst_corner_vector']=worstCornerVector
 			thisResult['contribution']=cfPart
 			thisResult['fulfilled']=fulfilled
-			results[measureName]=thisResult
+			results.append(thisResult)
 			
 			cf+=cfPart
 			
@@ -468,51 +469,40 @@ class CostEvaluator:
 		return cf
 		
 	def allFulfilled(self):
-		for (measureName, result) in self.results.iteritems():
+		for result in self.results:
 			if not result['fulfilled']:
 				return False
 		
 		return True
 	
 	def allBelowOrAtZero(self):
-		for (measureName, result) in self.results.iteritems():
+		for result in self.results:
 			if result['contribution']>0:
 				return False
 		
 		return True
 			
-	def formatResults(self, outputOrder=None):
-		# List of measurement names
-		if outputOrder is None:
-			# Default is sorted by name
-			nameList=[]
-			for (measureName, component) in self.costDefinition.iteritems():
-				nameList.append(measureName)
-			nameList.sort()
-		else:
-			nameList=outputOrder
-		
+	def formatResults(self):
 		# Format output
 		output=""
 		
-		for measureName in nameList: 
+		for component, compiled, result in zip(self.costDefinition, self.compiled, self.results):
+			measureName=component['measure']
 			measure=self.perfEval.measures[measureName]
-			component=self.costDefinition[measureName]
-			result=self.results[measureName]
 			
 			# Format measurement target
-			targetSpec=self.compiled[measureName]['goal'].report(measureName)
+			targetSpec=compiled['goal'].report(measureName)
 			
 			# Format worst value text
 			cornerCount=len(measure['corners'])
 			if result['worst'] is None:
 				failedCount=len(result['worst_corner_vector'])
-				statusText=self.compiled[measureName]['reduce'].flagFailure()
+				statusText=compiled['reduce'].flagFailure()
 				worstText="%-*s" % (12, ("%d/%d" % ((cornerCount-failedCount), cornerCount)))
 				cornerText="%*s" % (6, " ")
 			else:
 				failedCount=0
-				statusText=self.compiled[measureName]['reduce'].flagSuccess(result['fulfilled'])
+				statusText=compiled['reduce'].flagSuccess(result['fulfilled'])
 				worstText="%*.*e" % (12, 3, result['worst'])
 				cornerText="%*s" % (6, measure['corners'][result['worst_corner']])
 				
@@ -544,14 +534,13 @@ class OptStopWhenAllSatisfied(OptTrigger):
 class OptReportCostCorners(OptReporter):
 	"Report worst performance measures and cost"
 	
-	def __init__(self, costEvaluator, outputOrder=None, reportParameters=True, iterSpacing=1):
+	def __init__(self, costEvaluator, reportParameters=True, iterSpacing=1):
 		OptReporter.__init__(self)
 		
 		self.costEvaluator=costEvaluator
 		self.reportParameters=reportParameters
 		self.iterSpacing=iterSpacing
 		self.lastPrintout=None
-		self.outputOrder=outputOrder
 	
 	def __call__(self, x, f, opt, annotation=None):
 		details=False
@@ -608,7 +597,7 @@ class OptReportCostCorners(OptReporter):
 					print '%15s: %*.*e' % (self.costEvaluator.inputOrder[index], 15, 6, x[index])
 				print ''
 		
-			msg=self.costEvaluator.formatResults(self.outputOrder)
+			msg=self.costEvaluator.formatResults()
 			print msg
 			
 		return annotation
