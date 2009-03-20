@@ -109,7 +109,7 @@ def an_dc(start, stop, sweep, points, name, parameter, index=None):
 	if index is None:
 		if name is None:
 			if parameter=='temperature':
-				devstr='@@@temp'
+				devStr='@@@temp'
 			else:
 				raise Exception, "Bad sweep parameter."
 		else:
