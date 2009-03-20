@@ -142,7 +142,7 @@ measures = {
 	'isup': {
 		'analysis': 'op', 
 		'corners': [ 'nom' ], 
-		'expression': "-i('vnap')"
+		'script': "__result=-i('vnap')"
 	}, 
 	'out_op': {
 		'analysis': 'op', 
@@ -341,11 +341,9 @@ costDefinition = {
 	},
 	'vgs_drv_cm' : {
 		'goal': 'MNabove(1e-3)', 					
-		'vector': True
 	},
 	'vds_drv_cm' : {
 		'goal': 'MNabove(1e-3)', 					
-		'vector': True
 	},
 	'swing' : {
 		'goal': 'MNabove(1.45)', 
@@ -360,7 +358,7 @@ costDefinition = {
 		'shape': 'CSlinear2(1.0,0.001)',
 	},
 	'pm' : {
-		'goal': 'MNabove(70.0)', 
+		'goal': 'MNbetween(60.0, 70.0)', 
 		'shape': 'CSlinear2(1.0,0.001)',
 	},
 	'overshoot' : {

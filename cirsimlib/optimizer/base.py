@@ -335,10 +335,7 @@ class BoxConstrainedOptimizer(Optimizer, BoxConstraints):
 	# Constructor
 	def __init__(self, function, xlo=None, xhi=None, debug=0):
 		Optimizer.__init__(self, function, debug)
-
-		# Constraints
-		self.xlo=xlo
-		self.xhi=xhi
+		BoxConstraints.__init__(self, xlo, xhi)
 	
 	# Checks
 	def check(self):

@@ -350,7 +350,7 @@ class CostEvaluator:
 			# If measure is a vector with m elements, it behaves as m independent measurements
 			# The worst_vector value of a measure across corners is a vector of worst values of  
 			# individual vector components across corners. It is a scalar for scalar measures. 
-			# The worst value is the worst value in the the vector_worst. 
+			# The worst value is the worst value in the the worst_vector. 
 			
 			# The worst_corner_vector is a vector of corner indices (based on the corner ordering 
 			# of the particular measure in the measures dictionary of the performance evaluator)

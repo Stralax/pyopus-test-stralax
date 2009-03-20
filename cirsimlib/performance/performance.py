@@ -311,7 +311,15 @@ class PerformanceEvaluator:
 					# TODO: maybe compile it and run it in a function so it has its own namespace
 					# Evaluate measure, catch exception that occurs during evaluation. 
 					try: 
-						measureValue=eval(measure['expression'], globals(), self.measureLocals)
+						if 'expression' in measure:
+							measureValue=eval(measure['expression'], globals(), self.measureLocals)
+						elif 'script' in measure:
+							tmpLocals={}
+							tmpLocals.update(self.measureLocals)
+							exec measure['script'] in globals(), tmpLocals
+							measureValue=tmpLocals['__result']
+						else:
+							raise Exception, "No expression or script."
 					except KeyboardInterrupt:
 						print "PE : keyboard interrupt"
 						raise
@@ -368,7 +376,15 @@ class PerformanceEvaluator:
 				
 				# Evaluate measure
 				try: 
-					measureValue=eval(measure['expression'], globals(), self.dependentMeasureLocals)
+					if 'expression' in measure:
+						measureValue=eval(measure['expression'], globals(), self.dependentMeasureLocals)
+					elif 'script' in measure:
+						tmpLocals={}
+						tmpLocals.update(self.measureLocals)
+						exec measure['script'] in globals(), tmpLocals
+						measureValue=tmpLocals['__result']
+					else:
+						raise Exception, "No expression or script."
 				except KeyboardInterrupt:
 					print "PE : keyboard interrupt"
 					raise
