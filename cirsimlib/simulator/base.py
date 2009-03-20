@@ -28,6 +28,7 @@ class Simulator(object):
 	def stopSimulator(self):
 		pass
 	
+	# Get functions for retrieving results and building paths
 	def getGenerator(self, name):
 		pass
 	
