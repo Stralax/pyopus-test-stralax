@@ -62,25 +62,17 @@ class OptReporter(OptTrigger):
 	def __init__(self, onImprovement=True, onIterStep=1):
 		OptTrigger.__init__(self)
 		
-		self.fbest=None
-		self.xbest=None
 		# onIterStep=0 turns of regular reporting
 		self.onImprovement=onImprovement
 		self.onIterStep=onIterStep
 		
-	def reset(self):
-		self.fbest=None
-		self.xbest=None
-	
 	# This function does the reporting. 
 	# It should return True if the report includes anything else but iter, x, or f. 
 	def __call__(self, x, f, opt, annotation=None):
 		# This reporter uses no annotations
 		
-		# Update best no matter what the annotation is
-		if self.fbest is None or f<self.fbest:
-			self.fbest=f
-			self.xbest=x
+		# We have improvement at first iteration or whenever optimizer says there is improvement
+		if opt.f is None or opt.niter==opt.bestIter:
 			improved=True
 		else:
 			improved=False
@@ -88,7 +80,7 @@ class OptReporter(OptTrigger):
 		# Report
 		if not self.quiet:
 			if (self.onImprovement and improved) or (self.onIterStep!=0 and opt.niter%self.onIterStep==0): 
-				print "iter="+str(opt.niter)+" f="+str(f)+" fbest="+str(self.fbest)
+				print "iter="+str(opt.niter)+" f="+str(f)+" fbest="+str(opt.f)
 		
 		# Return annotation
 		return None
@@ -135,9 +127,14 @@ class Optimizer(object):
 		# Best-yet point
 		self.x=None
 		self.f=None
+		self.bestIter=None
+		self.bestAnnotations=None
 		
 		# Triggers
 		self.triggers=[]
+		
+		# Annotations
+		self.annotations=None
 		
 		# Stop flag
 		self.stop=False
@@ -200,6 +197,7 @@ class Optimizer(object):
 		if (self.f is None) or (self.f>f):
 			self.f=f
 			self.x=x
+			self.bestIter=self.niter
 			updated=True
 		else:
 			updated=False
@@ -213,7 +211,11 @@ class Optimizer(object):
 		else:
 			# Put annotations in annotations list
 			self.annotations=annotations
-			
+		
+		# Update best-yet annotations
+		if updated:
+			self.bestAnnotations=self.annotations
+		
 		# Annotations are set up. Call triggers. 
 		ntriggers=len(self.triggers)
 		for index in range(0,ntriggers):

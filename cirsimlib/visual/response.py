@@ -354,9 +354,7 @@ class OptResponseVisualizer(OptReporter):
 				
 	def __call__(self, x, f, opt, annotation=None):
 		# Update best no matter what the annotation is 
-		if self.fbest is None or f<self.fbest:
-			self.fbest=f
-			self.xbest=x
+		if opt.f is None or opt.niter==opt.bestIter: 
 			
 			# Write annotation
 			if annotation is not None:

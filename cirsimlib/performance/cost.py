@@ -534,47 +534,18 @@ class OptStopWhenAllSatisfied(OptTrigger):
 class OptReportCostCorners(OptReporter):
 	"Report worst performance measures and cost"
 	
-	def __init__(self, costEvaluator, reportParameters=True, iterSpacing=1):
+	def __init__(self, costEvaluator, reportParameters=True):
 		OptReporter.__init__(self)
 		
 		self.costEvaluator=costEvaluator
 		self.reportParameters=reportParameters
-		self.iterSpacing=iterSpacing
-		self.lastPrintout=None
-	
+		
 	def __call__(self, x, f, opt, annotation=None):
-		details=False
-		basic=False
+		# Print basic information for every iteration
+		OptReporter.__call__(self, x, f, opt, annotation)
 		
-		# Set first cf value
-		# This must be printed in detail and annotated so that
-		# reporting in master-slave algorithms works. 
-		if self.fbest is None:
-			self.xbest=x
-			self.fbest=f
-			# Report basic information and details of first result
-			details=True
-			basic=True
-			# Remember last printout iteration
-			self.lastPrintout=opt.niter
-		
-		# If best-yet cf is improved 
-		if self.fbest>f:
-			self.xbest=x
-			self.fbest=f
-			# Report basic information and details of new best-yet result
-			details=True
-			basic=True
-		
-		# Force basic information printout if iterSpacing iterations passed with no printout
-		if opt.niter-self.lastPrintout>=self.iterSpacing: 
-			basic=True
-		
-		# Print basic information
-		if basic:
-			OptReporter.__call__(self, x, f, opt, annotation)
-			# Remember when the last printout happened
-			self.lastPrintout=opt.niter
+		# Print details for first iteration and for every improvement
+		details=(opt.f is None) or (opt.niter==opt.bestIter)
 		
 		# If annotation was given, use it
 		if annotation is not None:
@@ -588,7 +559,7 @@ class OptReportCostCorners(OptReporter):
 				annotation=None
 		
 		# Print details. This requires an annotation either to be received or created. 
-		if details:
+		if details and not self.quiet:
 			# Report details
 			
 			# Print parameters
