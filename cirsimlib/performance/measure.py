@@ -592,7 +592,7 @@ def Tdelay(sig1, sig2, scl,
 	else:
 		raise Exception, "Bad level type for first signal."
 	
-	if skip1>=crossI1.len:
+	if skip1>=crossI1.size:
 		raise Exception, "No such crossing for first signal."
 	
 	# Get level crossing for signal 2
@@ -603,7 +603,7 @@ def Tdelay(sig1, sig2, scl,
 	else:
 		raise Exception, "Bad level type for first signal."
 	
-	if skip2>=crossI2.len:
+	if skip2>=crossI2.size:
 		raise Exception, "No such crossing for second signal."
 	
 	crossI1=crossI1[skip1]
