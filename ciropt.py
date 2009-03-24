@@ -36,7 +36,7 @@ def parallelOptimizer(ce, xini, xlo, xhi, xstep):
 	pvm=PVM(debug=0, localStorageMap={'cir-opamp': 'cir-opamp'})
 	
 	# Optimizer
-	opt=ParallelSADE(f, xlo, xhi, pvm, 1000, 2, debug=0)
+	opt=ParallelSADE(ce, array(xlo), array(xhi), pvm, 1000, 2, debug=0)
 	opt.debugEvt=1
 	
 	# If we set this to 0, master's CPU will also run one slave. 
@@ -98,10 +98,10 @@ def main():
 	#
 	
 	# Local
-	opt=localOptimizer(ce, xini, xlo, xhi, xstep)
+	# opt=localOptimizer(ce, xini, xlo, xhi, xstep)
 	
 	# Global 
-	# opt=parallelOptimizer(ce, xini, xlo, xhi, xstep)
+	opt=parallelOptimizer(ce, xini, xlo, xhi, xstep)
 	
 	# Stopping condition (when all goals are fulfilled)
 	opt.installTrigger(OptStopWhenAllSatisfied(ce))
@@ -110,10 +110,10 @@ def main():
 	opt.installTrigger(OptReportCostCorners(ce))
 	
 	# Visualization trigger
-	orv=OptResponseVisualizer(vis, pe, debug=0)
+	#orv=OptResponseVisualizer(vis, pe, debug=0)
 	
 	# Enable visualization during optimization
-	opt.installTrigger(orv)
+	#opt.installTrigger(orv)
 
 	# 
 	# Run
