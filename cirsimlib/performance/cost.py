@@ -525,6 +525,8 @@ class OptStopWhenAllSatisfied(OptTrigger):
 	def __call__(self, x, f, opt, annotation=None): 
 		if annotation is None: 
 			opt.stop=opt.stop or self.costEvaluator.allBelowOrAtZero()
+		else:
+			opt.stop=opt.stop or annotation
 
 		return opt.stop
 
