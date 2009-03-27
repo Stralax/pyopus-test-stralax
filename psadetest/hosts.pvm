@@ -4,10 +4,10 @@
 # PYTHONPATH is inherited by adding PVM_EXPORT=PYTHONPATH to the environment (in .bashrc)
 
 # For master on i386
-# * sp=1 lo=arpadb ep=/bin:/usr/bin:/usr/local/bin:/home/arpadb/pytest/cirsimlib/bin wd=/home/arpadb/pytest
+# * sp=1 lo=arpadb ep=/bin:/usr/bin:/usr/local/bin wd=/home/arpadb/pytest
 
 # For master on AMD64
-* sp=2 lo=arpadb ep=/bin:/usr/bin:/usr/local/bin:/home/arpadb/pytest/cirsimlib/bin wd=/home/arpadb/pytest
+* sp=2 lo=arpadb ep=/bin:/usr/bin:/usr/local/bin wd=/home/arpadb/pytest
 
 # worker00 (queen), force duplicate
 # $worker00 sp=1000 lo=arpadb ep=/home/arpadb/pvm-example wd=/home/arpadb
