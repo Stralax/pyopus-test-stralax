@@ -7,10 +7,7 @@ from cPickle import dumps, loads
 
 environ={}
 
-# Unpack environment from hex stream
-def unhexEnv(txt):
-	return loads(a2b_hex(txt))
-	
+# Internal stuff
 prefix="---- Environment ----"
 suffix="---- End of environemnt ----"
 	
@@ -25,32 +22,32 @@ def extractEnv(txt):
 	# Find prefix and suffix
 	start=txt.rfind(prefix)+len(prefix)
 	end=txt.rfind(suffix)
-	return loads(a2b_hex(txt[start+1:end]))
-	
+	return loads(a2b_hex(txt[start+1:end-1]))
 	
 # Collect environment (Unix/Windows)
-if system()=='Windows':
-	# Windows
-	# This is easy. Just get the environment. It is always there. 
-	# No need to start a login shell. 
-	environ.update(os.environ)
-else:
-	# Unix
-	# Get user's login shell. Default to /bin/sh. 
-	from pwd import getpwuid
-	pwent=pwd.getpwuid(os.getuid())
-	home=pwent[5]
-	shell=pwent[6]
-	if len(shell)==0:
-		shell='/bin/sh'
-	
-	# Run login shell
-	p=Popen([shell, '-l'], stdin=PIPE, stdout=PIPE, universal_newlines=True)
-	p.stdin.write('python -c "from cirsimlib.misc.env import dumpEnv; dumpEnv()"')
-	p.stdin.close()
-	out=p.stdout.read()
-	p.wait()
-	
-	# Extract hex dump and update environment
-	environ.update(extractEnv(out))
+def init():
+	if system()=='Windows':
+		# Windows
+		# This is easy. Just get the environment. It is always there. 
+		# No need to start a login shell. 
+		environ.update(os.environ)
+	else:
+		# Unix
+		# Get user's login shell. Default to /bin/sh. 
+		from pwd import getpwuid
+		pwent=getpwuid(os.getuid())
+		home=pwent[5]
+		shell=pwent[6]
+		if len(shell)==0:
+			shell='/bin/sh'
+		
+		# Run login shell
+		p=Popen([shell, '-l'], bufsize=-1, stdin=PIPE, stdout=PIPE, universal_newlines=True)
+		p.stdin.write('python -c "from cirsimlib.misc.env import dumpEnv; dumpEnv()"')
+		p.stdin.close()
+		out=p.stdout.read()
+		p.wait()
+		
+		# Extract hex dump and update environment
+		environ.update(extractEnv(out))
 	
