@@ -2,7 +2,7 @@
 
 from base import Optimizer
 
-from numpy import abs, argsort, zeros, where
+from numpy import array, abs, argsort, zeros, where
 
 __all__ = [ 'NelderMeadOptimizer' ]
 
@@ -118,7 +118,7 @@ class NelderMeadOptimizer(Optimizer):
 	def reset(self, x0):
 		# Debug message
 		if self.debug:
-			print "Resetting Nelder-Mead."
+			print "NM: Resetting."
 
 		# Is x0 a point or a simmplex?
 		if x0.ndim==1:
@@ -127,7 +127,7 @@ class NelderMeadOptimizer(Optimizer):
 			Optimizer.reset(self, x0)
 			
 			if self.debug:
-				print "Generating initial simplex from initial point."
+				print "NM: Generating initial simplex from initial point."
 				
 			sim=self.buildSimplex(x0)
 			self.setSimplex(sim)
@@ -136,7 +136,7 @@ class NelderMeadOptimizer(Optimizer):
 			self.setSimplex(x0)
 			
 			if self.debug:
-				print "Using specified initial simplex."
+				print "NM: Using specified initial simplex."
 				
 			# Set x to first point in simplex after it was checked in setSimplex()
 			Optimizer.reset(self, x0[0,:])
@@ -147,7 +147,7 @@ class NelderMeadOptimizer(Optimizer):
 	def run(self):
 		# Debug message
 		if self.debug:
-			print "Starting a Nelder-Mead run at i="+str(self.niter)
+			print "NM: Starting a run at i="+str(self.niter)
 			
 		# Checks
 		self.check()
@@ -162,7 +162,7 @@ class NelderMeadOptimizer(Optimizer):
 				self.simplexf[i]=self.fun(self.simplex[i,:])
 				
 				if self.debug:
-					print "Initial simplex point i="+str(self.niter)+": f="+str(self.simplexf[i])
+					print "NM: Initial simplex point i="+str(self.niter)+": f="+str(self.simplexf[i])
 		
 		# Loop
 		while not self.stop:
@@ -191,14 +191,14 @@ class NelderMeadOptimizer(Optimizer):
 			xr=xc+(xc-xw)*self.reflect
 			fr=self.fun(xr)
 			if self.debug:
-				print "Iteration i="+str(self.niter)+": reflect   : f="+str(fr)
+				print "NM: Iteration i="+str(self.niter)+": reflect   : f="+str(fr)
 			
 			if fr<fb:
 				# Try expansion
 				xe=xc+(xc-xw)*self.expand
 				fe=self.fun(xe)
 				if self.debug:
-					print "Iteration i="+str(self.niter)+": expand    : f="+str(fe)
+					print "NM: Iteration i="+str(self.niter)+": expand    : f="+str(fe)
 				
 				if fe<fr:
 					# Accept expansion
@@ -217,7 +217,7 @@ class NelderMeadOptimizer(Optimizer):
 				xo=xc+(xc-xw)*self.outerContract
 				fo=self.fun(xo)
 				if self.debug:
-					print "Iteration i="+str(self.niter)+": outer con : f="+str(fo)
+					print "NM: Iteration i="+str(self.niter)+": outer con : f="+str(fo)
 				if fo<=fw:
 					# Accept
 					self.simplex[-1,:]=xo
@@ -230,7 +230,7 @@ class NelderMeadOptimizer(Optimizer):
 				xi=xc+(xc-xw)*self.innerContract
 				fi=self.fun(xi)
 				if self.debug:
-					print "Iteration i="+str(self.niter)+": inner con : f="+str(fi)
+					print "NM: Iteration i="+str(self.niter)+": inner con : f="+str(fi)
 				if fi<=fw:
 					# Accept
 					self.simplex[-1,:]=xi
@@ -247,23 +247,17 @@ class NelderMeadOptimizer(Optimizer):
 					self.simplex[i,:]=xs
 					self.simplexf[i]=fs
 					if self.debug:
-						print "Iteration i="+str(self.niter)+": shrink    : f="+str(fs)
+						print "NM: Iteration i="+str(self.niter)+": shrink    : f="+str(fs)
 			
-			# Check stopping condition (f)
-			if self.checkFtol():
+			# Check stopping condition
+			if self.checkFtol() and self.checkXtol():
 				if self.debug:
-					print "Iteration i="+str(self.niter)+": simplex f tolerance reached, stopping."
+					print "NM: Iteration i="+str(self.niter)+": simplex x and f tolerance reached, stopping."
 				break
 				
-			# Check stopping condition (x)
-			if self.checkXtol():
-				if self.debug:
-					print "Iteration i="+str(self.niter)+": simplex x tolerance reached, stopping."
-				break
-			
 		# Debug message
 		if self.debug:
-			print "Nelder-Mead finished."
+			print "NM: Finished."
 
 if __name__=='__main__':
 	from optimizer.mgh import *

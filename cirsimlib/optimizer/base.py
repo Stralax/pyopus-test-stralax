@@ -155,7 +155,7 @@ class Optimizer(object):
 			
 			# Debug message
 			if self.debug:
-				print "Initial point f="+str(self.f)
+				print "OPT: Initial point f="+str(self.f)
 	
 	# Install trigger object
 	def installTrigger(self, trigger, index=-1):
@@ -226,27 +226,27 @@ class Optimizer(object):
 				self.annotations[index]=trigger(x, f, self, self.annotations[index])
 				
 				if self.debug and self.stop and not stopBefore: 
-					print "Run stopped by trigger object."
+					print "OPT: Run stopped by trigger object."
 		
 		# Force stop condition on f<=fstop
 		if (self.fstop is not None) and (self.f<=self.fstop):
 			self.stop=True
 			
 			if self.debug:
-				print "Function fell below desired value. Stopping."
+				print "OPT: Function fell below desired value. Stopping."
 		
 		# Force stop condition on niter>maxiter
 		if self.maxiter is not None and self.niter>=self.maxiter:
 			self.stop=True
 			
 			if self.debug:
-				print "Maximal number of iterations exceeded. Stopping."
+				print "OPT: Maximal number of iterations exceeded. Stopping."
 	
 	# Reset opptimizer, set initial point
 	def reset(self, x0):
 		# Debug message
 		if self.debug:
-			print "Resetting Optimizer."
+			print "OPT: Resetting."
 			
 		# Determine dimension of the problem from initial point
 		self.ndim=x0.shape[0]
@@ -356,7 +356,7 @@ class BoxConstrainedOptimizer(Optimizer, BoxConstraints):
 		Optimizer.reset(self, x0)
 		
 		if self.debug:
-			print "Resetting BoxConstrainedOptimizer."
+			print "BCOPT: Resetting."
 		
 		# The dimension is now known
 		# Set default bounds to Inf, -Inf
