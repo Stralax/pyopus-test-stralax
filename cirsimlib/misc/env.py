@@ -5,6 +5,8 @@ from platform import system
 from subprocess import Popen, PIPE
 from cPickle import dumps, loads
 
+__all__ = [ 'environ' ]
+
 environ={}
 
 # Internal stuff
@@ -23,7 +25,7 @@ def extractEnv(txt):
 	start=txt.rfind(prefix)+len(prefix)
 	end=txt.rfind(suffix)
 	return loads(a2b_hex(txt[start+1:end-1]))
-	
+
 # Collect environment (Unix/Windows)
 def init():
 	if system()=='Windows':
@@ -43,11 +45,17 @@ def init():
 		
 		# Run login shell
 		p=Popen([shell, '-l'], bufsize=-1, stdin=PIPE, stdout=PIPE, universal_newlines=True)
-		p.stdin.write('python -c "from cirsimlib.misc.env import dumpEnv; dumpEnv()"')
+		p.stdin.write('python -m cirsimlib.misc.env')
 		p.stdin.close()
 		out=p.stdout.read()
 		p.wait()
 		
 		# Extract hex dump and update environment
 		environ.update(extractEnv(out))
-	
+
+if __name__=='__main__':
+	# This file is being run, dump environment
+	dumpEnv()
+else:
+	# Imported as module, initialize
+	init()

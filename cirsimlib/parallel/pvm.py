@@ -13,13 +13,14 @@ import sys
 import os
 import shutil
 import platform
+from ..misc.env import environ
 
 import pdb
 
 # At import
 # Get local and mirrored storage from environment
-if 'PARALLEL_LOCAL_STORAGE' in os.environ:
-	ParallelLocalStorage=os.environ['PARALLEL_LOCAL_STORAGE']
+if 'PARALLEL_LOCAL_STORAGE' in environ:
+	ParallelLocalStorage=environ['PARALLEL_LOCAL_STORAGE']
 	
 	try:
 		# Expand user home (~, ~name (unix only))
@@ -43,8 +44,8 @@ if 'PARALLEL_LOCAL_STORAGE' in os.environ:
 else:
 	ParallelLocalStorage=None
 
-if 'PARALLEL_MIRRORED_STORAGE' in os.environ:
-	ParallelMirroredStorage=os.environ['PARALLEL_MIRRORED_STORAGE']
+if 'PARALLEL_MIRRORED_STORAGE' in environ:
+	ParallelMirroredStorage=environ['PARALLEL_MIRRORED_STORAGE']
 	
 	ParallelMirroredStorage=ParallelMirroredStorage.split(':')
 	
@@ -75,7 +76,7 @@ else:
 if platform.system()=='Windows':
 	PythonBinary='python.exe'
 else:
-	PythonBinary='run-python'
+	PythonBinary='python'
 	
 # We have two protocol levels. The higher level transports messages and is 
 # embedded in the lower layer protocol. The higher level is independent of
@@ -113,8 +114,8 @@ def getNumberOfCPUs():
 			# MacOS X
 			return int(os.popen2("sysctl -n hw.ncpu")[1].read())
 	# For Windows
-	if "NUMBER_OF_PROCESSORS" in os.environ:
-		ncpus = int(os.environ["NUMBER_OF_PROCESSORS"])
+	if "NUMBER_OF_PROCESSORS" in environ:
+		ncpus = int(environ["NUMBER_OF_PROCESSORS"])
 		if ncpus > 0:
 			return ncpus
 	

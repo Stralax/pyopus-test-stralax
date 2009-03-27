@@ -20,6 +20,7 @@ from base import Simulator
 from rawfile import raw_read
 import os
 import platform
+from ..misc.env import environ
 
 __all__ = [ 'SpiceOpus', 'SpiceOpusInteractive' ] 
 
@@ -230,8 +231,8 @@ class SpiceOpus(Simulator):
 		
 		# Default binary based on OPUSHOME and platform
 		if self.binary is None:
-			if 'OPUSHOME' in os.environ:
-				opuspath=os.environ['OPUSHOME']
+			if 'OPUSHOME' in environ:
+				opuspath=environ['OPUSHOME']
 			else:
 				opuspath='.'
 			if platform.system()=='Windows':
