@@ -303,6 +303,7 @@ class PVM(object):
 		if not self.alive():
 			return
 		
+		# TODO: establish mirroring when needed (before spawn, or better at the moment VM comes up in alive()). 
 		# Process local storage map
 		if localStorageMap is not None:
 			self.workerMirror=[]
