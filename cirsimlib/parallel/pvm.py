@@ -299,6 +299,10 @@ class PVM(object):
 		# Debug flag
 		self.debug=debug
 		
+		# Check if we are alive. If not, there is nothing to do. 
+		if not self.alive():
+			return
+		
 		# Process local storage map
 		if localStorageMap is not None:
 			self.workerMirror=[]
