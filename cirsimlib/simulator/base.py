@@ -163,6 +163,13 @@ class Simulator(object):
 		
 		# Reference analysis (first one)		
 		refAnalysis=job['analyses'][0]
+		
+		# Is the dictionary present in the reference analysis?
+		if dictName not in refAnalysis:
+			# Not present, nothing to do
+			return
+		
+		# Get reference analysis' dictionay keys
 		refNames=refAnalysis[dictName].keys()
 		
 		# Go through all members of the given dictionary in reference analysis
