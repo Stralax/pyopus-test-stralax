@@ -270,6 +270,9 @@ class CostEvaluator:
 		self.inputOrder=inputOrder
 		self.costDefinition=costDefinition
 		
+		# Input parameters
+		self.paramVector=None
+		
 		# Results of the cost evaluation
 		self.results=None
 		
@@ -323,6 +326,9 @@ class CostEvaluator:
 	def __call__(self, paramVector):
 		if self.debug:
 			print "Evaluating cost."
+		
+		# Store parameters
+		self.paramVector=paramVector
 		
 		# Create parameter dictionary
 		params=parameterDictionary(self.inputOrder, paramVector)
@@ -515,6 +521,14 @@ class CostEvaluator:
 				output+=targetSpec+" | "+statusText+" "+worstText+" "+cornerText+" : "+contribText+"\n"
 		
 		return output
+	
+	def formatParameters(self, nParamName=15, nNumber=15, nSig=6):
+		output=''
+		
+		for index in range(0, len(self.inputOrder)):
+			output += '%*s: %*.*e\n' % (nParamName, self.inputOrder[index], nNumber, nSig, self.paramVector[index])
+		
+		return output
 
 # Stopper that stops the algorithm when all requirements are satisfied
 class OptStopWhenAllSatisfied(OptTrigger):		
@@ -568,11 +582,10 @@ class OptReportCostCorners(OptReporter):
 			# Report details
 			
 			# Print parameters
-			if self.reportParameters:
-				for index in range(0, len(self.costEvaluator.inputOrder)):
-					print '%15s: %*.*e' % (self.costEvaluator.inputOrder[index], 15, 6, x[index])
-				print ''
-		
+			msg=self.costEvaluator.formatParameters()
+			print msg
+			
+			# Print performance
 			msg=self.costEvaluator.formatResults()
 			print msg
 			

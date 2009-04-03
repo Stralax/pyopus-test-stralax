@@ -98,16 +98,17 @@ def main():
 	#
 	
 	# Local
-	# opt=localOptimizer(ce, xini, xlo, xhi, xstep)
+	opt=localOptimizer(ce, xini, xlo, xhi, xstep)
 	
 	# Global 
-	opt=parallelOptimizer(ce, xini, xlo, xhi, xstep)
+	# opt=parallelOptimizer(ce, xini, xlo, xhi, xstep)
 	
 	# Stopping condition (when all goals are fulfilled)
 	opt.installTrigger(OptStopWhenAllSatisfied(ce))
 	
 	# Reporter
-	opt.installTrigger(OptReportCostCorners(ce))
+	costReporter=OptReportCostCorners(ce)
+	opt.installTrigger(costReporter)
 	
 	# Visualization trigger
 	#orv=OptResponseVisualizer(vis, pe, debug=0)
@@ -143,6 +144,7 @@ def main():
 	
 	# Optimization result
 	xresult=opt.x
+	iterresult=opt.bestIter
 	
 	# Final evaluation
 	cf=ce(xresult)
@@ -153,7 +155,8 @@ def main():
 	
 	# print "Performance in corners"
 	# print pe.formatResults(outputOrder)
-	print "Final cost: "+str(cf)
+	print "\n\nFinal cost: "+str(cf)+", found in iter "+str(iterresult)+", total "+str(opt.niter)+" iteration(s)"
+	print ce.formatParameters()
 	print ce.formatResults()
 	
 	# Visualize final result
