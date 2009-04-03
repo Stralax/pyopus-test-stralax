@@ -70,11 +70,11 @@ class MNabove(MNbase):
 	def __call__(self, value):
 		return (self.goal-value)/self.norm
 	
-	def report(self, name):
+	def report(self, name, nName=12, nGoal=12, nSigGoal=3):
 		if self.goal.size!=1:
-			return "%*s  >  %-*s" % (12, name, 12, 'vector')
+			return "%*s  >  %-*s" % (nName, name, nGoal, 'vector')
 		else:
-			return "%*s  >  %-*.*e" % (12, name, 12, 3, self.goal)
+			return "%*s  >  %-*.*e" % (nName, name, nGoal, nSigGoal, self.goal)
 
 # Normalization for targets of the form value<goal. 
 class MNbelow(MNbase):
@@ -98,11 +98,11 @@ class MNbelow(MNbase):
 	def __call__(self, value):
 		return (value-self.goal)/self.norm
 	
-	def report(self, name):
+	def report(self, name, nName=12, nGoal=12, nSigGoal=3):
 		if self.goal.size!=1:
-			return "%*s  <  %-*s" % (12, name, 12, 'vector')
+			return "%*s  <  %-*s" % (nName, name, nGoal, 'vector')
 		else:
-			return "%*s  <  %-*.*e" % (12, name, 12, 3, self.goal)
+			return "%*s  <  %-*.*e" % (nName, name,nGoal, nSigGoal, self.goal)
 
 # Normalization for targets of the form goal<value<goalHigh. 
 class MNbetween(MNbase):
@@ -160,11 +160,11 @@ class MNbetween(MNbase):
 		center=(self.goal+self.goalHigh)/2
 		return where(value<center, (self.goal-value)/self.norm, (value-self.goalHigh)/self.norm)
 	
-	def report(self, name):
+	def report(self, name, nName=12, nGoal=12, nSigGoal=3):
 		if self.goal.size!=1:
-			return "%*s < > %-*s" % (12, name, 12, 'vector', 12, '')
+			return "%*s < > %-*s" % (nName, name, nGoal, 'vector')
 		else:
-			return "%*s < > %-*.*e" % (12, name, 12, 3, (self.goal+self.goalHigh)/2)
+			return "%*s < > %-*.*e" % (nName, name, nGoal, nSigGoal, (self.goal+self.goalHigh)/2)
 			
 
 # Cost shaping
@@ -482,7 +482,7 @@ class CostEvaluator:
 		
 		return True
 			
-	def formatResults(self):
+	def formatResults(self, nTargetSpec=29, nMeasureName=12, nNumber=12, nSig=3, nCornerName=6):
 		# Format output
 		output=""
 		
@@ -491,25 +491,28 @@ class CostEvaluator:
 			measure=self.perfEval.measures[measureName]
 			
 			# Format measurement target
-			targetSpec=compiled['goal'].report(measureName)
+			targetSpec=compiled['goal'].report(measureName, nMeasureName, nNumber, nSig)
 			
 			# Format worst value text
 			cornerCount=len(measure['corners'])
 			if result['worst'] is None:
 				failedCount=len(result['worst_corner_vector'])
 				statusText=compiled['reduce'].flagFailure()
-				worstText="%-*s" % (12, ("%d/%d" % ((cornerCount-failedCount), cornerCount)))
-				cornerText="%*s" % (6, " ")
+				worstText="%-*s" % (nNumber, ("%d/%d" % ((cornerCount-failedCount), cornerCount)))
+				cornerText="%*s" % (nCornerName, " ")
 			else:
 				failedCount=0
 				statusText=compiled['reduce'].flagSuccess(result['fulfilled'])
-				worstText="%*.*e" % (12, 3, result['worst'])
-				cornerText="%*s" % (6, measure['corners'][result['worst_corner']])
+				worstText="%*.*e" % (nNumber, nSig, result['worst'])
+				cornerText="%*s" % (nCornerName, measure['corners'][result['worst_corner']])
 				
 			# Format contribution text
-			contribText="%.*g" % (4, result['contribution'])
+			contribText="%.*g" % (nSig, result['contribution'])
 			
-			output+=targetSpec+" | "+statusText+" "+worstText+" "+cornerText+" : "+contribText+"\n"
+			if len(targetSpec)>nTargetSpec:
+				output+=targetSpec+"\n"+("%*s | " % (nTargetSpec, ""))+statusText+" "+worstText+" "+cornerText+" : "+contribText+"\n"
+			else:
+				output+=targetSpec+" | "+statusText+" "+worstText+" "+cornerText+" : "+contribText+"\n"
 		
 		return output
 
