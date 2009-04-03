@@ -330,7 +330,7 @@ class SpiceOpus(Simulator):
 		return self.activeResult[resIndex][0][scaleName]
 		
 	# Prepare file
-	def writeFile(self, job):
+	def writeFile(self, inputParams, job):
 		analyses=job['analyses']
 		
 		fileName=str(job['name'])+'.cir'
@@ -340,8 +340,10 @@ class SpiceOpus(Simulator):
 			
 		f=open(fileName, 'w')
 		
+		# First line
 		f.write('* Simulator input file for \''+str(job['name'])+'\'\n\n')
 
+		# Include definition
 		if 'definition' in job:
 			defs=job['definition']
 			if 'section' in defs:
@@ -349,6 +351,7 @@ class SpiceOpus(Simulator):
 			else:
 				f.write('.include \''+str(defs['file'])+'\'\n')
 		
+		# Include topology
 		if 'topology' in job:
 			topo=job['topology']
 			if 'section' in topo:
@@ -356,58 +359,77 @@ class SpiceOpus(Simulator):
 			else:
 				f.write('.include \''+str(topo['file'])+'\'\n')
 		
+		# Include model
 		if 'model' in job:
 			mod=job['model']
 			if 'section' in mod:
 				f.write('.lib \''+str(mod['file'])+'\' '+str(mod['section'])+'\n')
 			else:
 				f.write('.include \''+str(mod['file'])+'\'\n')
-				
-		if 'params' in job:
-			params=job['params']
-			haveTemperature=0
-			for (param, value) in params.iteritems():
-				if param == 'temperature':
-					haveTemperature=True
-					temperature=value
-				f.write('.param '+str(param)+'='+str(value)+'\n')
-		else:
-			params={}
 		
+		# Prepare params dictionary at job level
+		jobParams={}
+		jobParams.update(inputParams)
+		if 'params' in job:
+			jobParams.update(job['params'])
+
+		# Write parameters
+		for (param, value) in jobParams.iteritems():
+			f.write('.param '+str(param)+'='+str(value)+'\n')
+
+		# Write options
 		if 'options' in job:
 			for (option, value) in job['options'].iteritems():
 				if value is True:
 					f.write('.option '+str(option)+'\n')
 				else:
 					f.write('.option '+str(option)+'='+str(value)+'\n')
-		
+	
+		# Control block
 		f.write('\n');
 		f.write('.control\n')
 		f.write('unset *\n')
 		f.write('delete all\n\n')
 		f.write('set filetype=binary\n\n')
 		
-		if haveTemperature:
-			f.write('set temp='+str(temperature)+'\n\n')
+		# Set temperature from control block
+		if 'temperature' in jobParams:
+			f.write('set temp='+str(jobParams['temperature'])+'\n\n')
 		
+		# Handle analyses
 		for an in analyses:
 			if self.debug>0:
 				print "SI:   analysis '"+str(an['name'])+"'"
-				
+			
+			# Raise exception if definition, topology, or model is apecified 
+			# at analsysis level
 			if ('definition' in an) or ('topology' in an) or ('model' in an):
 				raise Exception, "Topology cannot be changed interactively."
+			
+			# Prepare analysis params 
+			analysisParams={}
+			analysisParams.update(jobParams)
+			
+			# Raise exception if params at analysis level contains anything more than temperature
 			if 'params' in an:
 				if len(an['params'])==1 and 'temperature' in an['params']:
 					f.write('set temp='+str(an['params']['temperature'])+'\n')
 				else:
 					raise Exception, "Parameters cannot be changed interactively."
-				
+			
+				# Update analysis params with parameters at analysis level
+				analysisParams.update(an['params'])
+			
+			# Analysis commands start here
 			f.write('* '+str(an['name'])+'\n')
+			
+			# Delete old stuff
 			# Do not unset everything
 			# f.write('unset *\n')
 			f.write('destroy all\n')
 			f.write('delete all\n')
 			
+			# Write options for analysis
 			if 'options' in an:
 				for (option, value) in an['options'].iteritems():
 					if value is True:
@@ -417,6 +439,7 @@ class SpiceOpus(Simulator):
 					else:
 						f.write('set '+str(option)+'='+str(value)+'\n')
 			
+			# Write saves for analysis
 			if 'saves' in an:
 				if 'compiledSaves' not in an: 
 					an['compiledSaves']=self.createSaves(an['saves'])
@@ -434,7 +457,7 @@ class SpiceOpus(Simulator):
 			
 			# Prepare parameters dictionary for local namespace
 			self.analysisLocals['param'].clear()
-			self.analysisLocals['param'].update(params)
+			self.analysisLocals['param'].update(analysisParams)
 			
 			# Write analysis
 			f.write('echo Running '+str(an['name'])+'\n')
@@ -444,8 +467,10 @@ class SpiceOpus(Simulator):
 		# Write quit - no need for it... it is sent to simulator's stdin
 		# f.write('set noaskquit\nquit\n')
 
+		# End control block
 		f.write('.endc\n')
 		
+		# End netlist
 		f.write('.end\n')
 		
 		f.close()
@@ -578,18 +603,18 @@ class SpiceOpus(Simulator):
 	# Run jobs
 	#
 		
-	def runJobList(self, jobList, indices=None):
+	def runJobList(self, params, jobList, indices=None):
 		if indices is None:
 			for job in jobList:
 				self.cleanup(job)
-				fileName=self.writeFile(job)
+				fileName=self.writeFile(params, job)
 				st=self.runFile(fileName)
 				self.collectResults(st, job)
 		else:
 			for i in indices:
 				job=jobList[i]
 				self.cleanup(job)
-				fileName=self.writeFile(job)
+				fileName=self.writeFile(params, job)
 				st=self.runFile(fileName)
 				self.collectResults(st, job)
 								
@@ -820,17 +845,21 @@ class SpiceOpusInteractive(SpiceOpus):
 	# Build a script for a job
 	#
 	
-	def buildScript(self, job):
+	def buildScript(self, inputParams, job):
 		if self.debug:
 			print "SI: building script for job '"+job['name']+"'"
-			
+		
+		# Script starts here
 		script='echo Preparing job: '+job['name']+'\n'
 		
+		# Select topology
 		script+='netclass select job::'+job['name']+'\n'
 		script+='netclass rebuild\n'
 		
+		# Prepare job parameters dictionary
 		jobParams={}
 		
+		# Set job parameters, update job parameters dictionary
 		if 'params' in job:
 			jobParams.update(job['params'])
 			for (name, value) in job['params'].iteritems():
@@ -839,6 +868,7 @@ class SpiceOpusInteractive(SpiceOpus):
 				else:
 					script+='let @@topdef_['+name+']='+str(value)+'\n'
 		
+		# Set options
 		if 'options' in job:
 			for (option, value) in job['options'].iteritems():
 				if value is True:
@@ -848,20 +878,31 @@ class SpiceOpusInteractive(SpiceOpus):
 				else:
 					script+='set '+str(option)+'='+str(value)+'\n'
 		
+		# Handle analyses
 		for an in job['analyses']:
 			script+='echo Preparing: '+an['name']+'\n'
-			params={}
-			params.update(jobParams)
+			
+			# Prepare analysis params
+			analysisParams={}
+			analysisParams.update(jobParams)
+			
+			# Delete old stuff
 			script+='destroy all\n'
 			script+='delete all\n'
+			
+			# Analysis level parameters
 			if 'params' in an:
-				params.update(an['params'])
+				# Update analysis params with parameters at analysis level
+				analysisParams.update(an['params'])
+				
+				# Set parameters 
 				for (name, value) in an['params'].iteritems():
 					if name=='temperature':
 						script+='set temp='+str(value)+'\n'
 					else:
 						script+='let @@topdef_['+name+']='+str(value)+'\n'
 			
+			# Set analysis level options
 			if 'options' in an:
 				for (option, value) in an['options'].iteritems():
 					if value is True:
@@ -871,8 +912,10 @@ class SpiceOpusInteractive(SpiceOpus):
 					else:
 						script+='set '+str(option)+'='+str(value)+'\n'
 		
+			# Reparse top level circuit
 			script+='scktreparse xtopinst_\n'
 		
+			# Set saves
 			if 'saves' in an:
 				if 'compiledSaves' not in an: 
 					an['compiledSaves']=self.createSaves(an['saves'])
@@ -890,16 +933,15 @@ class SpiceOpusInteractive(SpiceOpus):
 					
 			# Prepare parameters dictionary for local namespace
 			self.analysisLocals['param'].clear()
-			self.analysisLocals['param'].update(params)
+			self.analysisLocals['param'].update(analysisParams)
 			
 			# Write analysis
 			script+='echo Performing: '+str(an['name'])+'\n'
 			script+=eval(an['command'], globals(), self.analysisLocals)+'\n'
 			script+='if $(#plots) gt 1\n  set filetype=binary\n  write '+str(an['name'])+'.raw\nelse\n echo '+str(an['name'])+' analysis failed.\nend\n'
-		
+
+		# Script ends here
 		script+='echo Finished: '+job['name']+'\n'
-		
-		# print script
 		
 		return script
 		
@@ -908,7 +950,7 @@ class SpiceOpusInteractive(SpiceOpus):
 	# Run jobs
 	#
 		
-	def runJobList(self, jobList, indices=None):
+	def runJobList(self, params, jobList, indices=None):
 		if self.restartPeriod is not None and self.jobCounter>self.restartPeriod:
 			self.stopSimulator()
 			
@@ -921,14 +963,14 @@ class SpiceOpusInteractive(SpiceOpus):
 		
 		if indices is None:
 			for job in jobList:
-				script=self.buildScript(job)
+				script=self.buildScript(params, job)
 				self.sendScript(script)
 				self.collectResults(True, job)
 				self.jobCounter+=1
 		else:
 			for i in indices:
 				job=jobList[i]
-				script=self.buildScript(job)
+				script=self.buildScript(params, job)
 				self.sendScript(script)
 				self.collectResults(True, job)
 				self.jobCounter+=1

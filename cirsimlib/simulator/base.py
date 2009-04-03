@@ -42,14 +42,6 @@ class Simulator(object):
 		self.activeResult=self.results[name]
 		return self.activeResult
 
-	# Update parameters in a job list
-	def updateParameters(self, jobList, params):
-		# Update all jobs, write to 'params' dictionary of a job
-		for i in range(0,len(jobList)):
-			if 'params' not in jobList[i]:
-				jobList[i]['params']={}
-			jobList[i]['params'].update(params)
-			
 	# Job grouping criterion
 	# Returns True if jobs are compatible (can be joined)
 	# Should be overriden by derived class. 

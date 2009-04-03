@@ -236,9 +236,6 @@ class PerformanceEvaluator:
 		# Get simulator
 		simulator=self.simulator
 		
-		# Write params to jobList
-		simulator.updateParameters(self.jobList, params)
-		
 		# Reset results (measures)
 		self.results={}
 		for (measureName, measure) in self.measures.iteritems():
@@ -260,7 +257,7 @@ class PerformanceEvaluator:
 				print "PE:   Job '"+str(job['name'])+"'"
 			
 			# Run job. It should always succeed. Failure is detected through missing results. 
-			simulator.runJobList([job])
+			simulator.runJobList(params, [job])
 				
 			# Go through all analyses in a job
 			for analysis in job['analyses']:
