@@ -1,4 +1,5 @@
 # Environment handling
+import sys
 import os
 from binascii import a2b_hex, b2a_hex
 from platform import system
@@ -52,6 +53,17 @@ def init():
 		
 		# Extract hex dump and update environment
 		environ.update(extractEnv(out))
+		
+		# Get PYTHONPATH from environ and update the module search path
+		# This is needed if Python was not started from a login shell
+		# e.g. when a task is invoked in PVM. 
+		if 'PYTHONPATH' in environ:
+			for entry in environ['PYTHONPATH'].split(":"):
+				# Is the entry already present? 
+				if entry not in sys.path:
+					# No, append at the end of sys.path
+					sys.path.append(entry)
+						
 
 if __name__=='__main__':
 	# This file is being run, dump environment

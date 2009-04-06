@@ -98,10 +98,10 @@ def main():
 	#
 	
 	# Local
-	opt=localOptimizer(ce, xini, xlo, xhi, xstep)
+	# opt=localOptimizer(ce, xini, xlo, xhi, xstep)
 	
 	# Global 
-	# opt=parallelOptimizer(ce, xini, xlo, xhi, xstep)
+	opt=parallelOptimizer(ce, xini, xlo, xhi, xstep)
 	
 	# Stopping condition (when all goals are fulfilled)
 	opt.installTrigger(OptStopWhenAllSatisfied(ce))
@@ -156,6 +156,7 @@ def main():
 	# print "Performance in corners"
 	# print pe.formatResults(outputOrder)
 	print "\n\nFinal cost: "+str(cf)+", found in iter "+str(iterresult)+", total "+str(opt.niter)+" iteration(s)"
+	# Need not specify parameters. The evaluation was local so the parameters are stored in ce. 
 	print ce.formatParameters()
 	print ce.formatResults()
 	

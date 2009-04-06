@@ -522,11 +522,16 @@ class CostEvaluator:
 		
 		return output
 	
-	def formatParameters(self, nParamName=15, nNumber=15, nSig=6):
+	def formatParameters(self, x=None, nParamName=15, nNumber=15, nSig=6):
 		output=''
 		
+		if x is None:
+			paramVec=self.paramVector
+		else:
+			paramVec=x
+			
 		for index in range(0, len(self.inputOrder)):
-			output += '%*s: %*.*e\n' % (nParamName, self.inputOrder[index], nNumber, nSig, self.paramVector[index])
+			output += '%*s: %*.*e\n' % (nParamName, self.inputOrder[index], nNumber, nSig, paramVec[index])
 		
 		return output
 
@@ -582,7 +587,7 @@ class OptReportCostCorners(OptReporter):
 			# Report details
 			
 			# Print parameters
-			msg=self.costEvaluator.formatParameters()
+			msg=self.costEvaluator.formatParameters(x)
 			print msg
 			
 			# Print performance
