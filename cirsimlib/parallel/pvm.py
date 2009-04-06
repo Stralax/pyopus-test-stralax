@@ -303,7 +303,12 @@ class PVM(object):
 		if not self.alive():
 			return
 		
-		# TODO: establish mirroring when needed (before spawn, or better at the moment VM comes up in alive()). 
+		# Store localStorageMap
+		self.localStorageMap=localStorageMap
+		
+		# At this point workerMirror is None to indicate mirroring was not set up yet. 
+		self.workerMirror=None
+		
 		# Process local storage map
 		if localStorageMap is not None:
 			self.workerMirror=[]
@@ -332,10 +337,13 @@ class PVM(object):
 					if self.debug:
 						print "PVM: failed to mirror '"+masterDir+"' because it is not in PARALLEL_MIRRORED_STORAGE." 
 					
-					raise Exception, "Failed to mirror storage."
-
+					# In case of an error, disable mirroring but continue.
+					# Will raise an exception when trying to spawn. 
+					self.workerMirror=None
 		else:
+			# No mirroring needed
 			self.workerMirror=None
+		
 		# Do we need to clean up orphaned local storage? 
 		self.localStorageCleanup=localStorageCleanup
 		
@@ -603,6 +611,13 @@ class PVM(object):
 	# in a PVMMSGTAG_FUNCTION_RETURN message. 
 	# The return value of the script is the tid or None (on error)
 	def spawnFunction(self, target, function, args=(), kwargs={}, sendBack=False):
+		# Do we have to mirror storage and is mirroring working? 
+		if self.localStorageMap is not None and self.workerMirror is None:
+			# Something is wrong with mirroring. Raise an exception. 
+			raise Exception, (
+				"Mirroring needed, but environmental variables PARALLEL_MIRRORED_STORAGE and/or\n PARALLEL_LOCAL_STORAGE are incorrectly set." 
+			)
+		
 		# Get target information
 		targetHost=None
 		if target in self.pvmStatus['hosts']: 
