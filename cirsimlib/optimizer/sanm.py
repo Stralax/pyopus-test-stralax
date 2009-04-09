@@ -83,15 +83,22 @@ class SANelderMeadOptimizer(NelderMeadOptimizer):
 		
 		return vmax/density
 	
-	# Grid-restrain point
-	def gridRestrain(self, x):
+	# Bound delta from below by continuity bound
+	def continuityBound(self):
 		# Find continuous components (delta below grid continuity or 0.0)
 		rtol=abs(self.z*self.tau_r)
 		conttol=where(rtol>self.tau_a, rtol, self.tau_a)
-		ndx_cont=where((self.delta<conttol) | (self.delta==0.0))
+		ndx_cont=where((self.delta<conttol) | (self.delta==0.0))[0]
 		
 		# If below tolerance, set delta to tolerance
 		delta_work=where(self.delta>conttol, self.delta, conttol)
+		
+		return (delta_work, ndx_cont)
+		
+	# Grid-restrain point
+	def gridRestrain(self, x):
+		# Get bound delta and indices where delta was bound
+		(delta_work, ndx_cont)=self.continuityBound()
 		
 		# Grid-restrain
 		xgr=round((x-self.z)/delta_work)*delta_work+self.z
@@ -455,8 +462,8 @@ class SANelderMeadOptimizer(NelderMeadOptimizer):
 						
 						# self.plotSimplex()
 						
-						if f0!=self.simplexf[0] or (x0!=self.simplex[0,:]).any():
-							raise Exception, "x0, f0 not matching."
+						# if f0!=self.simplexf[0] or (x0!=self.simplex[0,:]).any():
+						# 	raise Exception, "x0, f0 not matching."
 						
 						# Stopping condition
 						if (self.checkFtol() and self.checkXtol()) or self.stop:

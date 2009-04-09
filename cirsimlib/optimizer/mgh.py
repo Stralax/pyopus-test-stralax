@@ -668,6 +668,7 @@ class Osborne2(MGH):
 	name="Osborne 2"
 	initial=array([1.3, 0.65, 0.65, 0.7, 0.6, 3.0, 5.0, 7.0, 2.0, 4.5, 5.5])
 	
+	# Modified last component upper limit to 1 (in paper it is 0 resulting in [0,0] which makes no sense)
 	xl=array([  1.0,   0.5,   0.0,   0.6,   0.0,   0.0,   0.0,   0.0,   0.0,  0.0,  0.0])
 	xh=array([150.0, 100.0, 100.0, 100.0, 100.0, 500.0, 500.0, 500.0, 100.0, 10.00, 1.0])
 	

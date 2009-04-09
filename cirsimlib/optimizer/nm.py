@@ -120,7 +120,7 @@ class NelderMeadOptimizer(Optimizer):
 		if self.debug:
 			print "NM: Resetting."
 
-		# Is x0 a point or a simmplex?
+		# Is x0 a point or a simplex?
 		if x0.ndim==1:
 			# Point
 			# Set x now
