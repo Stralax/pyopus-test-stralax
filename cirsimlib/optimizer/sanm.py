@@ -5,6 +5,8 @@ from nm import NelderMeadOptimizer
 from numpy import abs, argsort, where, round, sign, diag, sqrt, log, array
 from numpy.linalg import qr, det
 
+# import matplotlib.pyplot as pl
+
 __all__ = [ 'SANelderMeadOptimizer' ]
 
 import pdb
@@ -488,7 +490,7 @@ class SANelderMeadOptimizer(NelderMeadOptimizer):
 			ff=self.simplexf[i]
 			f=self.grfun(self.simplex[i,:], False)
 			
-			if ff-f!=0 and self.debug:
+			if ff!=f and self.debug:
 				print "SANM: Simplex consistency broken from member #", i
 	
 	# Log determinant consistency check (for developement purposes)
@@ -505,15 +507,16 @@ class SANelderMeadOptimizer(NelderMeadOptimizer):
 		p2=self.simplex[1,:2]
 		p3=self.simplex[2,:2]
 		
-		# hold(True)
-		# plot([p1[0]], [p1[1]], 'ro')
-		# plot([p2[0]], [p2[1]], 'go')
-		# plot([p3[0]], [p3[1]], 'bo')
-		# plot([p1[0], p2[0]], [p1[1], p2[1]], 'b')
-		# plot([p1[0], p3[0]], [p1[1], p3[1]], 'b')
-		# axis('equal')
-		# hold(False)
-		# show()
+		pl.clf()
+		pl.hold(True)
+		pl.plot([p1[0]], [p1[1]], 'ro')
+		pl.plot([p2[0]], [p2[1]], 'go')
+		pl.plot([p3[0]], [p3[1]], 'bo')
+		pl.plot([p1[0], p2[0]], [p1[1], p2[1]], 'b')
+		pl.plot([p1[0], p3[0]], [p1[1], p3[1]], 'b')
+		pl.axis('equal')
+		pl.hold(False)
+		pl.show()
 		
 		
 		
