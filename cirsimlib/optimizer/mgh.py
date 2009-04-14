@@ -2,7 +2,7 @@
 # Translated from Matlab implementation and fixed by 
 #   Arpad Buermen, 2008
 
-# Added bounds by D. M. Gay and reduced gradient computation. 
+# Added bounds by D. M. Gay. 
 #   Arpad Buermen, 2008
 
 # TODO: speedup powell singular, kowalik, brown almost, gaussian, brown and dennis, penalty II, biggs, rosex, ext pow sing, watson
@@ -340,7 +340,7 @@ class Meyer(MGH):
 	initial=array([0.02, 4000.0, 250.0])
 	
 	xl=array([0.006, 0.0, 0.0])
-	yl=array([2.0,   3e5, 3e4])
+	xh=array([2.0,   3e5, 3e4])
 	
 	y=array([ 34780.0, 28610.0, 23650.0, 19630.0, 16370.0, 13720.0, 11540.0, 9744.0, 
 				8261.0, 7030.0, 6005.0, 5147.0, 4427.0, 3820.0, 3307.0, 2872.0 ])
@@ -668,9 +668,9 @@ class Osborne2(MGH):
 	name="Osborne 2"
 	initial=array([1.3, 0.65, 0.65, 0.7, 0.6, 3.0, 5.0, 7.0, 2.0, 4.5, 5.5])
 	
-	# Modified last component upper limit to 1 (in paper it is 0 resulting in [0,0] which makes no sense)
+	# NOTE: Modified last component upper limit to 10 (in paper it is 0 resulting in [0,0] which makes no sense)
 	xl=array([  1.0,   0.5,   0.0,   0.6,   0.0,   0.0,   0.0,   0.0,   0.0,  0.0,  0.0])
-	xh=array([150.0, 100.0, 100.0, 100.0, 100.0, 500.0, 500.0, 500.0, 100.0, 10.00, 1.0])
+	xh=array([150.0, 100.0, 100.0, 100.0, 100.0, 500.0, 500.0, 500.0, 100.0, 10.00, 10.0])
 	
 	y=array([  1.366, 1.191, 1.112, 1.013,  .991, 
 				.885,  .831,  .847,  .786,  .725, 
@@ -970,6 +970,7 @@ class PenaltyII(MGH):
 				self.J[arange(self.n,self.m-1), arange(1,self.n)]=sqrt(1e-5)*exp(x[1:]/10.0)*(1.0/10.0)
 				
 			self.J[self.m-1,:]=(self.n-arange(1, self.n+1)+1.0)*2*x
+			
 
 class VariablyDimensioned(MGH):
 	name="Variably dimensioned"
@@ -1018,7 +1019,7 @@ class Trigonometric(MGH):
 		if self.n==10:
 			self.xl=array([ 0.0, 10.0, 20.0, 30.0, 40.0, 50.0, 60.0, 70.0, 80.0,  90.0])
 			self.xh=array([10.0, 20.0, 30.0, 40.0, 50.0, 60.0, 70.0, 80.0, 90.0, 100.0])
-	
+			
 	def __call__(self, x, gradient=False):
 		self.fi[0:self.n]=self.n-cos(x).sum()+arange(1, self.n+1)*(1-cos(x))-sin(x)
 		
@@ -1218,6 +1219,7 @@ class LinearFullRank(MGH):
 			self.fi[self.n:self.m]=-2.0/self.m*xsum-1.0
 		
 		if gradient:
+			self.J[:,:]=0.0
 			self.J[arange(0,self.n), arange(0,self.n)]=1.0
 			self.J+=ones([self.m, self.n])*(-2.0)/self.m
 
@@ -1314,7 +1316,7 @@ class Chebyquad(MGH):
 		elif self.n==10:
 			self.xl=array([0.0, 0.1, 0.2, 0.0, 0.0, 0.5, 0.5, 0.5, 0.5, 0.5])
 			self.xh=array([1.0, 0.2, 0.3, 0.4, 0.4, 1.0, 1.0, 1.0, 1.0, 1.0])
-	
+			
 	def __call__(self, x, gradient=False):
 		# The interval where the Chebyshev polynomials are observed is [-1,1]. 
 		# We must scale this interval to to [0,1] so x -> 2x-1. 
@@ -1340,6 +1342,10 @@ class Quadratic(MGH):
 			
 		self.initial=ones(self.n)
 		self.initial[0]=2.0
+		
+		self.xl=0.1*ones(self.n)
+		self.xl[0]=1.0
+		self.xh=100.0*ones(self.n)
 	
 	def __call__(self, x, gradient=False):
 		self.fi=x
@@ -1361,6 +1367,9 @@ class McKinnon(MGH):
 			raise Exception, "Bad n or m."
 			
 		self.initial=zeros(self.n)
+		
+		self.xl=array([-0.25, -0.25])
+		self.xh=array([10.0, 10.0])
 				
 		self.fi=None
 		self.J=None
@@ -1484,6 +1493,7 @@ if __name__=='__main__':
 		
 		xini=obj.initial
 		fini=obj.f(xini)
+		gini=obj.g(xini)
 		gini=obj.g(xini)
 		gapprox=numGradCentral(obj.f, xini, tol=1e-6, abstol=1e-6)
 		gerr=sqrt(((gini-gapprox)**2).sum())/sqrt((gini**2).sum())
