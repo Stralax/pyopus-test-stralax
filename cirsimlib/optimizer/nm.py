@@ -74,7 +74,7 @@ class NelderMeadOptimizer(Optimizer):
 		self.simplex=sim
 		
 	# Build initial simplex
-	def buildSimplex(self, x0):
+	def buildSimplex(self, x0, rel=0.05, abs=0.00025):
 		ndim=x0.shape[0]
 		sim=zeros([ndim+1, ndim])
 		sim[0,:]=x0
@@ -83,9 +83,9 @@ class NelderMeadOptimizer(Optimizer):
 			x=x0.copy()
 			c=x[i-1]
 			if c==0.0:
-				x[i-1]+=0.00025
+				x[i-1]+=abs
 			else:
-				x[i-1]+=c*0.05
+				x[i-1]+=c*rel
 			sim[i,:]=x
 		
 		return sim

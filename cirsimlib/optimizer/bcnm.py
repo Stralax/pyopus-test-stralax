@@ -3,7 +3,7 @@
 from base import BoxConstraints, Optimizer
 from sanm import SANelderMeadOptimizer
 
-from numpy import abs, argsort, zeros, where, tile, array, floor, ceil, diag, linalg, concatenate	
+from numpy import abs, log, argsort, zeros, ones, where, tile, array, floor, ceil, diag, linalg, concatenate, dot, sqrt	, sign
 
 __all__ = [ 'BCSANelderMeadOptimizer' ]
 
@@ -42,19 +42,33 @@ class BCSANelderMeadOptimizer(SANelderMeadOptimizer, BoxConstraints):
 		SANelderMeadOptimizer.setSimplex(self, sim)
 		
 	# Build initial simplex
-	def buildSimplex(self, x0):
+	def buildSimplex(self, x0, rel=0.2, abs=0.00025): 
 		npts=x0.size+1
 		# Check if point is inside constraints
 		if ((x0<tile(self.xlo, (npts, 1))) | (x0>tile(self.xhi, (npts, 1)))).any():
 			raise Exception, "Initial point violates constraints."
 		
-		return SANelderMeadOptimizer.buildSimplex(self, x0)
+		ndim=x0.shape[0]
+		sim=zeros([ndim+1, ndim])
+		sim[0,:]=x0
+		
+		c=(self.xhi-self.xlo)
+		for i in range(1,ndim+1):
+			x=x0.copy()
+			if c[i-1]==0.0:
+				x[i-1]+=abs
+			else:
+				x[i-1]+=c[i-1]*rel
+			sim[i,:]=x
+		
+		return sim
 
 	def buildGrid(self, density=10):
 		if self.debug:
 			print "BCNM: Building initial grid for initial simplex."
 			
-		return (self.xhi-self.xlo)*1.0/(2**ceil(log(density)/log(2)))
+		# return (self.xhi-self.xlo)*1.0/(2**ceil(log(density)/log(2)))
+		return (self.xhi-self.xlo)*1.0/density
 		
 	# Reset
 	def reset(self, x0):
@@ -85,7 +99,8 @@ class BCSANelderMeadOptimizer(SANelderMeadOptimizer, BoxConstraints):
 	
 	# Evaluate function approximation with boundary snapping
 	def bsgrfun(self, x, count=True):
-		return self.grfun(self.snapOnBoundary(x), count)
+		# Do grid restrainment first, then boundary snapping
+		return self.fun(self.snapOnBoundary(self.gridRestrain(x)), count)
 	
 	# Get active constraint indices (for both lower and upper bound active, the same index applies)
 	# Assumes the simplex is ordered. 
@@ -375,13 +390,13 @@ class BCSANelderMeadOptimizer(SANelderMeadOptimizer, BoxConstraints):
 					f0=self.simplexf[0]
 					
 					# Build new simplex
-					self.sim[1:,:]=v+x0
+					self.simplex[1:,:]=v+x0
 					
 					# Evaluate new points
 					for i in range(1, self.ndim+1):
 						f=self.bsgrfun(self.simplex[i,:])
 						self.simplexf[i]=f
-						if debug:
+						if self.debug:
 							print "BCNM: Iteration i="+str(self.niter)+": reshape   : f="+str(f)
 					
 					self.checkSimplex()
@@ -480,31 +495,30 @@ class BCSANelderMeadOptimizer(SANelderMeadOptimizer, BoxConstraints):
 							# Do we need a new grid?
 							if lmin < self.lam*sqrt(self.ndim)*delta_norm:
 								# New grid origin
-								self.z=self.gridRestrain(self.snapOnBoundary(x0))
-								
-								# Move x0 to grid origin to resolve inconsistency between 
-								# the old and the new grid-restrained value of f. 
-								x0=self.z.copy()
-								self.simplex[0,:]=x0
+								self.z=self.snapOnBoundary(self.gridRestrain(x0))
 								
 								# New (refined) grid
 								vmin_norm=sqrt((vmin**2).sum())/sqrt(self.ndim)
 								abs_vmin=abs(vmin)
 								newdelta=1.0/(128.0*self.lam*self.ndim)*where(abs_vmin>vmin_norm, abs_vmin, vmin_norm)
 								
-								olddelta=self.delta.copy()
+								# self.delta=2**floor(log(newdelta)/log(2))
+								self.delta=newdelta
 								
-								# Round down to the nearest power of 2
-								self.delta=2**floor(log(newdelta)/log(2))
+								# Move x0 (simplex origin) to grid origin to resolve inconsistency between 
+								# the old and the new grid-restrained value of f. 
+								self.simplex[0,:]=self.z
+								x0=self.simplex[0,:]
 								
-								# Is the new boundary-snapped grid-restrained point same as grid origin
-								if ((self.z-self.gridRestrain(self.snapOnBoundary(x0)))!=0).any():
-									# Reevaluate f at x0
+								# Is the boundary-snapped grid-restrained simplex origin same as grid origin?
+								# (note that the grid has changed)
+								if ((self.z-self.snapOnBoundary(self.gridRestrain(x0)))!=0).any():
+									# No it is not, reevaluate f at x0
 									f0=self.bsgrfun(x0)
 									self.simplexf[0]=f0
 									
 									print "BCNM: Iteration i="+str(self.niter)+": reev x0 : f="+str(f)
-								
+									
 								if self.debug:
 									print "BCNM: Iteration i="+str(self.niter)+": refine grid"
 								
@@ -680,7 +694,7 @@ if __name__=='__main__':
 	indices=range(30,35)
 	indices=range(35,len(suite))
 	indices=range(len(suite))
-	indices=range(0,5)
+	# indices=range(0,20)
 	
 	results=[None]*len(suite)
 

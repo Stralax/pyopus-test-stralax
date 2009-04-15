@@ -341,13 +341,13 @@ class SANelderMeadOptimizer(NelderMeadOptimizer):
 					f0=self.simplexf[0]
 					
 					# Build new simplex
-					self.sim[1:,:]=v+x0
+					self.simplex[1:,:]=v+x0
 					
 					# Evaluate new points
 					for i in range(1, self.ndim+1):
 						f=self.grfun(self.simplex[i,:])
 						self.simplexf[i]=f
-						if debug:
+						if self.debug:
 							print "SANM: Iteration i="+str(self.niter)+": reshape   : f="+str(f)
 					
 					# print "after ", v
