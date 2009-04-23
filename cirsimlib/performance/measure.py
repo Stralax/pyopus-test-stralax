@@ -66,7 +66,7 @@ def XatI(x, i):
 	return xa1+(xa2-xa1)*frac
 
 # Result is a vector of fractional indices i where XatI(x,i)=val 
-# and x is of given type at those indices. 
+# and x is of given slope at those indices. 
 # Slope can be 'rising', 'falling', or 'any'.
 def IatXval(x, val, slope='any'):
 	xa=array(x)
@@ -227,6 +227,7 @@ def dYdX(y,x):
 	return dYdI(y)/dYdI(x)
 
 # Integrate vector wrt scale
+# Returns an array of values. Each value is an integral from the beginning to belonging x component.
 def integYdX(y, x):
 	# Interpolating polynomial of 2nd order
 	#   indices used	for
