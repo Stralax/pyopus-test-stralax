@@ -272,6 +272,8 @@ class PerformanceEvaluator:
 					self.measureLocals['param'].update(job['params'])
 				if 'params' in analysis:
 					self.measureLocals['param'].update(analysis['params'])
+				# Update with params passed to the __call__ method 
+				self.measureLocals['param'].update(params)
 				
 				# Get corner name
 				cornerName=origin[0]
@@ -310,6 +312,7 @@ class PerformanceEvaluator:
 					try: 
 						if 'expression' in measure:
 							measureValue=eval(measure['expression'], globals(), self.measureLocals)
+							
 						elif 'script' in measure:
 							tmpLocals={}
 							tmpLocals.update(self.measureLocals)
@@ -362,6 +365,7 @@ class PerformanceEvaluator:
 					self.dependentMeasureLocals['param'].update(self.circuit['params'])
 				if 'params' in analysis:
 					self.dependentMeasureLocals['param'].update(corner['params'])
+				# Update with params passed to the __call__ method 
 				self.dependentMeasureLocals['param'].update(params)
 				self.dependentMeasureLocals['thisCorner']=cornerName
 				
