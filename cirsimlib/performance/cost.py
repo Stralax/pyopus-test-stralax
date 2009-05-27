@@ -2,7 +2,7 @@
 
 from ..optimizer.base import OptReporter, OptTrigger
 from misc import *
-from numpy import array, where, zeros, sum
+from numpy import array, where, zeros, sum, abs
 import sys
 
 __all__ = [ 'MNbase', 'MNabove', 'MNbelow', 'CSlinear2', 'CCexcluded', 'CCworst', 'CCmean', 'CostEvaluator', 
@@ -26,12 +26,12 @@ class MNbase:
 
 		if norm is None:
 			if self.goal.size==1:
-				self.norm=self.goal/10.0
+				self.norm=abs(self.goal)/10.0
 				if self.norm==0:
 					self.norm=1.0
 			else:
-				self.norm=self.goal/10.0
-				self.norm[where(self.goal==0.0)]=1.0
+				self.norm=abs(self.goal)/10.0
+				self.norm[where(self.norm==0.0)]=1.0
 		else:
 			self.norm=norm
 
@@ -116,12 +116,12 @@ class MNbetween(MNbase):
 			
 		if norm is None:
 			if self.goal.size==1:
-				self.norm=(self.goalHigh-self.goal)/10.0
+				self.norm=abs(self.goalHigh-self.goal)/10.0
 				if self.norm==0:
 					self.norm=1.0
 			else:
-				self.norm=(self.goalHigh-self.goal)/10.0
-				self.norm[where(self.goal==0.0)]=1.0
+				self.norm=abs(self.goalHigh-self.goal)/10.0
+				self.norm[where(self.norm==0.0)]=1.0
 		else:
 			self.norm=norm
 
