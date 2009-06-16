@@ -333,7 +333,7 @@ class SpiceOpus(Simulator):
 	def writeFile(self, inputParams, job):
 		analyses=job['analyses']
 		
-		fileName=str(job['name'])+'.cir'
+		fileName=self.simulatorID+"_"+str(job['name'])+'.cir'
 		
 		if self.debug>0:
 			print "SI: Writing job '"+str(job['name'])+"' to file '"+fileName+"'"
@@ -462,7 +462,7 @@ class SpiceOpus(Simulator):
 			# Write analysis
 			f.write('echo Running '+str(an['name'])+'\n')
 			f.write(eval(an['command'], globals(), self.analysisLocals)+'\n')
-			f.write('if $(#plots) gt 1\n  set filetype=binary\n  write '+str(an['name'])+'.raw\nelse\n echo '+str(an['name'])+' analysis failed.\nend\n\n')
+			f.write('if $(#plots) gt 1\n  set filetype=binary\n  write '+self.simulatorID+"_"+str(an['name'])+'.raw\nelse\n echo '+str(an['name'])+' analysis failed.\nend\n\n')
 			
 		# Write quit - no need for it... it is sent to simulator's stdin
 		# f.write('set noaskquit\nquit\n')
@@ -478,14 +478,14 @@ class SpiceOpus(Simulator):
 		return fileName
 		
 	# Cleanup before a file is run
-	def cleanup(self, job): 
+	def cleanupRAW(self, job): 
 		if self.debug>0:
 			print "SI: Cleaning up"
 		
 		# Remove old .raw files
 		for an in job['analyses']:
 			try:
-				os.remove(str(an['name'])+'.raw')
+				os.remove(simulatorID+"_"+str(an['name'])+'.raw')
 			except KeyboardInterrupt:
 				print "SI: keyboard interrupt"
 				raise
@@ -548,7 +548,7 @@ class SpiceOpus(Simulator):
 			countOK=0
 			for an in analyses:
 				name=an['name']
-				self.results[name]=raw_read(str(name)+'.raw')
+				self.results[name]=raw_read(self.simulatorID+"_"+str(name)+'.raw')
 				if self.results[name] is not None:
 					countOK+=1
 				count+=1
@@ -606,14 +606,14 @@ class SpiceOpus(Simulator):
 	def runJobList(self, params, jobList, indices=None):
 		if indices is None:
 			for job in jobList:
-				self.cleanup(job)
+				self.cleanupRAW(job)
 				fileName=self.writeFile(params, job)
 				st=self.runFile(fileName)
 				self.collectResults(st, job)
 		else:
 			for i in indices:
 				job=jobList[i]
-				self.cleanup(job)
+				self.cleanupRAW(job)
 				fileName=self.writeFile(params, job)
 				st=self.runFile(fileName)
 				self.collectResults(st, job)
@@ -628,6 +628,8 @@ class SpiceOpusInteractive(SpiceOpus):
 		self.process=None
 		self.initialized=False
 		self.terminator="---- - - ::"
+		
+		self.paramSet={}
 		
 		# self.f=open("scr.txt", "w")
 	
@@ -768,28 +770,50 @@ class SpiceOpusInteractive(SpiceOpus):
 			for an in job['analyses']:
 				an['compiledSaves']=self.createSaves(an['saves'])
 	
+		# Create a list of all parameters across all jobs
+		paramset={}
+		for job in jobList:
+			if 'params' in jobList:
+				paramset.update(jobList['params'])
+			for an in job['analyses']:
+				if 'params' in an:
+					paramset.update(an['params'])
+		
+		# Remove 'temp' parameter because it is a simulator parameter and does not have to 
+		# appear as a mparam
+		if 'temp' in paramset:
+			del paramset['temp']
+			
+		# Store parameter set
+		self.paramSet=paramset
+		
+		# Stop simulator if it is running because job optimization indicates that 
+		# the set of jobs has changed and therefore the parameters might also have changed
+		if self.simulatorRunning():
+			self.stopSimulator()
+		
+		# Mark simulator as uninitialized
+		self.initialized=False
+	
 	#
 	# Simulator initialization
 	#
 	
-	def initSimulator(self, jobList):
+	def initSimulator(self, jobList, inputParams):
 		if self.debug:
 			print "SI: initializing interactive simulator"
-		# Collect all parameters so we can dump them
-		params={}
-		for job in jobList:
-			params.update(job['params'])
-			for analysis in job['analyses']:
-				params.update(analysis['params'])
 		
 		# Build file
-		fileName="interactive.cir"
+		fileName=self.simulatorID+"_interactive.cir"
 		f=open(fileName, 'w')
 		f.write('Interactive mode top-level file\n')
 		
 		f.write('\n')
 		
-		# Params
+		# Params (the list of all params is in paramSet member)
+		params={}
+		params.update(inputParams)
+		params.update(self.paramSet)
 		for (name, value) in params.iteritems():
 			f.write('.mparam '+name+'='+str(value)+'\n')
 		
@@ -856,17 +880,20 @@ class SpiceOpusInteractive(SpiceOpus):
 		script+='netclass select job::'+job['name']+'\n'
 		script+='netclass rebuild\n'
 		
-		# Prepare job parameters dictionary
+		# Prepare job parameters dictionary, update it with inputParams
 		jobParams={}
+		jobParams.update(inputParams)
 		
-		# Set job parameters, update job parameters dictionary
+		# Set job parameters, update job parameters dictionary with job params
 		if 'params' in job:
 			jobParams.update(job['params'])
-			for (name, value) in job['params'].iteritems():
-				if name=='temperature':
-					script+='set temp='+str(value)+'\n'
-				else:
-					script+='let @@topdef_['+name+']='+str(value)+'\n'
+		
+		# Write job params
+		for (name, value) in jobParams.iteritems():
+			if name=='temperature':
+				script+='set temp='+str(value)+'\n'
+			else:
+				script+='let @@topdef_['+name+']='+str(value)+'\n'
 		
 		# Set options
 		if 'options' in job:
@@ -893,14 +920,16 @@ class SpiceOpusInteractive(SpiceOpus):
 			# Analysis level parameters
 			if 'params' in an:
 				# Update analysis params with parameters at analysis level
+				# These will be available to the user. 
 				analysisParams.update(an['params'])
 				
-				# Set parameters 
-				for (name, value) in an['params'].iteritems():
-					if name=='temperature':
-						script+='set temp='+str(value)+'\n'
-					else:
-						script+='let @@topdef_['+name+']='+str(value)+'\n'
+			# Set all parameters again. This is needed if a parameter does not appear in all
+			# analyses and can be overriden by a job parameter. 
+			for (name, value) in analysisParams.iteritems():
+				if name=='temperature':
+					script+='set temp='+str(value)+'\n'
+				else:
+					script+='let @@topdef_['+name+']='+str(value)+'\n'
 			
 			# Set analysis level options
 			if 'options' in an:
@@ -938,7 +967,7 @@ class SpiceOpusInteractive(SpiceOpus):
 			# Write analysis
 			script+='echo Performing: '+str(an['name'])+'\n'
 			script+=eval(an['command'], globals(), self.analysisLocals)+'\n'
-			script+='if $(#plots) gt 1\n  set filetype=binary\n  write '+str(an['name'])+'.raw\nelse\n echo '+str(an['name'])+' analysis failed.\nend\n'
+			script+='if $(#plots) gt 1\n  set filetype=binary\n  write '+self.simulatorID+"_"+str(an['name'])+'.raw\nelse\n echo '+str(an['name'])+' analysis failed.\nend\n'
 
 		# Script ends here
 		script+='echo Finished: '+job['name']+'\n'
@@ -958,7 +987,7 @@ class SpiceOpusInteractive(SpiceOpus):
 			self.startSimulator(),
 			
 		if not self.initialized: 
-			self.initSimulator(jobList),
+			self.initSimulator(jobList, params),
 			self.initialized=True
 		
 		if indices is None:

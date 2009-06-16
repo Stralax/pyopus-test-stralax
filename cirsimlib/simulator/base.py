@@ -1,10 +1,20 @@
 # Abstract siumulator interface
 
+from os import getpid, remove
+from socket import gethostname, gethostbyname, gethostbyname_ex
+from dircache import listdir
+
 __all__ = [ 'Simulator' ]
 
 # This class is picklable so nothing special must be done to make pickling possible. 
 
 class Simulator(object):
+	# Class variable that counts simulator instances
+	instanceNumber=0
+	
+	# Unique identifier of this simulator
+	simulatorID=None
+	
 	# Define instance variables and initialize instance
 	def __init__(self, binary, args=[], debug=0):
 		# Simulator binary and command line arguments
@@ -17,6 +27,35 @@ class Simulator(object):
 		# Results of the simulation
 		self.results={}
 		self.activeResult=None
+		
+		# Create a unique simulator identifier
+		# Get process ID (Windows, Unix)
+		pid=getpid()
+		
+		# Get host ID (IP and hostname), works only for IPv4
+		(myName, myAliases, myIPs)=gethostbyname_ex(gethostname())
+		myHostId=myName
+		
+		# Build a unique ID for this simulator
+		self.simulatorID="sim_"+myHostId+"_"+str(pid)+"_"+str(Simulator.instanceNumber)
+		
+		# Increase simulator instance number
+		Simulator.instanceNumber+=1
+	
+	# Clean up all files generated for this simulator
+	def cleanup(self):
+		# Get directory
+		dirEntries=listdir('.')
+		
+		# Find all directory entries starting with simulatorID and delete them
+		for entry in dirEntries:
+			if entry.find(self.simulatorID)==0:
+				if self.debug:
+					print "SI: removing", entry
+				try:
+					remove(entry)
+				except:
+					pass
 	
 	# In interactive simulators
 	def simulatorRunning(self):

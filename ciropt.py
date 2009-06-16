@@ -21,6 +21,8 @@ from time import time
 def localOptimizer(ce, xini, xlo, xhi, xstep):
 	# opt=BoxComplexOptimizer(ce, array(xlo), array(xhi), debug=0)
 	opt=HookeJeevesOptimizer(ce, array(xlo), array(xhi), debug=0)
+	# opt=BCSANelderMeadOptimizer(ce, array(xlo), array(xhi), debug=0)
+	
 	#opt.minstep=array(xstep)
 	
 	# Maximal number of evaluations
@@ -98,10 +100,10 @@ def main():
 	#
 	
 	# Local
-	# opt=localOptimizer(ce, xini, xlo, xhi, xstep)
+	opt=localOptimizer(ce, xini, xlo, xhi, xstep)
 	
 	# Global 
-	opt=parallelOptimizer(ce, xini, xlo, xhi, xstep)
+	# opt=parallelOptimizer(ce, xini, xlo, xhi, xstep)
 	
 	# Stopping condition (when all goals are fulfilled)
 	opt.installTrigger(OptStopWhenAllSatisfied(ce))
@@ -164,6 +166,8 @@ def main():
 	# orv.visualizer('Final: f='+str(cf))
 	
 	sim.stopSimulator()
+	
+	sim.cleanup()
 
 if __name__=='__main__':
 	main()
