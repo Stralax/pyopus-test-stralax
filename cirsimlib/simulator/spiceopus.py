@@ -46,10 +46,16 @@ import pdb
 # Hierarchy can be a string or a list of strings
 # input can be a list -> return value is a list
 #         or a string -> return value is a string
+# Outer hierarchy is the list of instances outside those listed in input.
+# It is specified from inside toward outside. 
+# Inner hierarchy is the list of instance inside those listed in input. 
+# It is specified from the innermost instance toward that one in input. 
 def ipath(objectType, input, outerHierarchy=None, innerHierarchy=None):
 	# Object type does not matter (all objects are handled in the same manner in SPICE OPUS)
 	
 	# Create outer and inner path
+	
+	# Outer hierarchy is represented by a suffix
 	if outerHierarchy is None:
 		suffStr=''
 	else:
@@ -58,6 +64,7 @@ def ipath(objectType, input, outerHierarchy=None, innerHierarchy=None):
 		else:
 			suffStr=':'+':'.join(outerHierarchy)
 	
+	# Inner hierarchy is represented by a prefix
 	if innerHierarchy is None:
 		prefStr=''
 	else:
@@ -189,10 +196,10 @@ def an_noise(start, stop, sweep, points, input, outp, outn=None, ptsSum=1):
 		outspec="v("+str(outp)+","+str(outn)+")"
 	if sweep=='lin':
 		anstr='noise '+outspec+" "+str(input)+' lin '+str(points)+" "+str(start)+" "+str(stop)+" "+str(ptsSum)
-	elif sweep=='lin':
-		anstr='noise '+outspec+" "+str(input)+' lin '+str(points)+" "+str(start)+" "+str(stop)+" "+str(ptsSum)
-	elif sweep=='lin':
-		anstr='noise '+outspec+" "+str(input)+' lin '+str(points)+" "+str(start)+" "+str(stop)+" "+str(ptsSum)
+	elif sweep=='dec':
+		anstr='noise '+outspec+" "+str(input)+' dec '+str(points)+" "+str(start)+" "+str(stop)+" "+str(ptsSum)
+	elif sweep=='oct':
+		anstr='noise '+outspec+" "+str(input)+' oct '+str(points)+" "+str(start)+" "+str(stop)+" "+str(ptsSum)
 	else:
 		raise Exception, "Bad sweep type."
 	
@@ -782,7 +789,7 @@ class SpiceOpusInteractive(SpiceOpus):
 		# Remove 'temp' parameter because it is a simulator parameter and does not have to 
 		# appear as a mparam
 		if 'temp' in paramset:
-			del paramset['temp']
+			del paramset['temperature']
 			
 		# Store parameter set
 		self.paramSet=paramset
