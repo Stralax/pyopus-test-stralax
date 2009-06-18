@@ -6,6 +6,24 @@ from dircache import listdir
 
 __all__ = [ 'Simulator' ]
 
+# Unoptimized list of jobs has one job per analysis in a corner. 
+# A job has following members:
+	# - job name (string)
+	# - definition (dict)	... a file or library section where the subcircuits subject to optimization are defined
+	# - topology (dict)		... a file or library section where the testbench circuit is defined
+	# - model (dict)		... a file or library section where the models are defined
+	# - params including temp (dict)
+	# - options (dict)
+	# - analysis (list with one entry per analysis)
+	  # - name (string)
+	  # - saves (list of strings created by sv(), si(), and sd())
+	  # - command (string that gets evaluated and produces the command for the simulator)
+
+# During job optimization definition/topology/model can move to analysis level. 
+# Optimized job description has some/all of (params, options) moved to analysis level. 
+# Analysis list can contain more than one analysis after optimization
+# compiledSaves member is added to every analysis with lists of actual saves
+
 # This class is picklable so nothing special must be done to make pickling possible. 
 
 class Simulator(object):
@@ -113,25 +131,26 @@ class Simulator(object):
 		
 		return member1 == member2
 	
-	# Moves a member dictionary to analysis level (into analysis with index index) 
-	# Analysis is not supposed to have that member. If it does it will be overwritten. 
-	def dictDown(self, job, dictName, index=0):
-		if dictName in job:
-			if 'analyses' in job and len(job['analyses'])>index:
-				job['analyses'][index][dictName]=job[dictName]
-				del job[dictName]
+	# Moves a member dictionary to analysis level (into analyses with indices listed by indices)
+	# If an analysis has a member with the same name it will be overwritten. 
+	def dictDown(self, job, dictName):
+		if dictName in job and 'analyses' in job:
+			for index in range(len(job['analyses'])):
+				job['analyses'][index][dictName]={}
+				job['analyses'][index][dictName].update(job[dictName])
+			del job[dictName]
 	
-	# Moves a member from a member dictionary to analysis level (into analysis with index index) 
-	# If analysis has no such dictionary it is created. If the member exists it is overwritten. 
-	def dictMemberDown(self, job, dictName, name, index=0):
-		if dictName in job and name in job[dictName]:
-			if 'analyses' in job and len(job['analyses'])>index:
+	# Moves a member from a member dictionary to analysis level (into analyses with listed indices) 
+	# If an analysis dictionary has a member with the same name it will be overwritten. 
+	def dictMemberDown(self, job, dictName, name):
+		if dictName in job and name in job[dictName] and 'analyses' in job:
+			for index in range(len(job['analyses'])):
 				if dictName not in job['analyses'][index]:
 					job['analyses'][index][dictName]={}
 				job['analyses'][index][dictName][name]=job[dictName][name]
-				del job[dictName][name]
-				if len(job[dictName])==0:
-					del job[dictName]
+			del job[dictName][name]
+			if len(job[dictName])==0:
+				del job[dictName]
 		
 	# Merges job2 into job1. Jobs are assumed to be compatible. 
 	# Analyses from job2 are moved to job1. 

@@ -26,21 +26,6 @@ __all__ = [ 'SpiceOpus', 'SpiceOpusInteractive' ]
 
 import pdb
 
-# Input job description (must have these members)
-	# - job name (string)
-	# - definition (dict)
-	# - topology (dict)
-	# - model (dict)
-	# - params including temp (dict)
-	# - options (dict)
-	# - analysis (list with one entry)
-	  # - name (string)
-	  # - saves (list of strings created by sv(), si(), and sd())
-	  # - command (string that gets evaluated and produces the command for the simulator)
-
-# optimized job description has some of (params, options) moved to analysis level
-# analysis list can contain more than one analysis after optimization
-# compiledSaves member is added to every analysis with lists of actual saves
 
 # Instance path management
 # Hierarchy can be a string or a list of strings
@@ -602,10 +587,6 @@ class SpiceOpus(Simulator):
 			self.dictUp(job, 'options')
 			self.dictUp(job, 'params')
 		
-			# Add save string lists
-			for an in job['analyses']:
-				an['compiledSaves']=self.createSaves(an['saves'])
-	
 	#
 	# Run jobs
 	#
@@ -773,10 +754,6 @@ class SpiceOpusInteractive(SpiceOpus):
 			self.dictUp(job, 'options')
 			self.dictUp(job, 'params')
 		
-			# Add save string lists
-			for an in job['analyses']:
-				an['compiledSaves']=self.createSaves(an['saves'])
-	
 		# Create a list of all parameters across all jobs
 		paramset={}
 		for job in jobList:
