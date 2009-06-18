@@ -195,8 +195,6 @@ class SpiceOpus(Simulator):
 	def __init__(self, binary=None, args=[], debug=0):
 		Simulator.__init__(self, binary, args, debug)
 		
-		self.opusbinary=None
-		
 		self.compile()
 	
 	# Compile
@@ -227,10 +225,13 @@ class SpiceOpus(Simulator):
 				opuspath=environ['OPUSHOME']
 			else:
 				opuspath='.'
+			
 			if platform.system()=='Windows':
-				self.opusbinary=os.path.join(opuspath, 'bin', 'spiceopus.exe')
+				opusbinary=os.path.join(opuspath, 'bin', 'spiceopus.exe')
 			else:
-				self.opusbinary=os.path.join(opuspath, 'bin', 'spiceopus.bin')
+				opusbinary=os.path.join(opuspath, 'bin', 'spiceopus.bin')
+				
+			self.binary=opusbinary
 	
 	# Get generator
 	def getGenerator(self, name):
@@ -444,7 +445,7 @@ class SpiceOpus(Simulator):
 					count+=1
 					if count == 10:
 						count=0
-						f.write('\nsave ')
+						f.write('\n')
 				f.write('\n')
 			
 			# Prepare parameters dictionary for local namespace
@@ -470,14 +471,14 @@ class SpiceOpus(Simulator):
 		return fileName
 		
 	# Cleanup before a file is run
-	def cleanupRAW(self, job): 
+	def cleanupResults(self, job): 
 		if self.debug>0:
 			print "SI: Cleaning up"
 		
 		# Remove old .raw files
 		for an in job['analyses']:
 			try:
-				os.remove(simulatorID+"_"+str(an['name'])+'.raw')
+				os.remove(self.simulatorID+"_"+str(an['name'])+'.raw')
 			except KeyboardInterrupt:
 				print "SI: keyboard interrupt"
 				raise
@@ -495,7 +496,7 @@ class SpiceOpus(Simulator):
 		try:
 			# Start simulator
 			p=subprocess.Popen(
-					[self.opusbinary, '-c']+self.cmdline+[fileName], 
+					[self.binary, '-c']+self.cmdline+[fileName], 
 					universal_newlines=True, 
 					stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.PIPE
 				)
@@ -593,18 +594,13 @@ class SpiceOpus(Simulator):
 		
 	def runJobList(self, params, jobList, indices=None):
 		if indices is None:
-			for job in jobList:
-				self.cleanupRAW(job)
-				fileName=self.writeFile(params, job)
-				st=self.runFile(fileName)
-				self.collectResults(st, job)
-		else:
-			for i in indices:
-				job=jobList[i]
-				self.cleanupRAW(job)
-				fileName=self.writeFile(params, job)
-				st=self.runFile(fileName)
-				self.collectResults(st, job)
+			indices=range(len(jobList))
+		for i in indices:
+			job=jobList[i]
+			self.cleanupResults(job)
+			fileName=self.writeFile(params, job)
+			st=self.runFile(fileName)
+			self.collectResults(st, job)
 								
 	
 class SpiceOpusInteractive(SpiceOpus):
@@ -648,7 +644,7 @@ class SpiceOpusInteractive(SpiceOpus):
 			return None
 		else:
 			self.process=subprocess.Popen(
-					[self.opusbinary, '-c']+self.cmdline, 
+					[self.binary, '-c']+self.cmdline, 
 					bufsize=-1, 
 					universal_newlines=True, 
 					stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.PIPE
@@ -941,7 +937,7 @@ class SpiceOpusInteractive(SpiceOpus):
 					count+=1
 					if count == 10:
 						count=0
-						script+='\nsave '
+						f.write('\n')
 				script+='\n'
 					
 			# Prepare parameters dictionary for local namespace
