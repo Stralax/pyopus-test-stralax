@@ -91,9 +91,9 @@ class MNbelow(MNbase):
 	# See above
 	def worstCornerIndex(self, values, corners, total=False):
 		if not total:
-			return corners[values.argmin(0)]
+			return corners[values.argmax(0)]
 		else:
-			return corners.ravel()[values.argmin()]
+			return corners.ravel()[values.argmax()]
 		
 	def __call__(self, value):
 		return (value-self.goal)/self.norm
