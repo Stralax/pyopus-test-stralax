@@ -1,5 +1,14 @@
 # SPICE OPUS simulator interface
 
+# Benchamrk result on opamp, OPUS
+#	131 iterations, best in 129, final cost -0.106015891203
+#	45.205s/50.302s = 89.9% time spent in simulator
+
+# Benchamrk result on opamp, OPUS interactive
+#	131 iterations, best in 129, final cost -0.104213303008
+#	(23.776s+13.819s)/41.856s = 89.8% time spent in simulator
+
+
 # Comparison of restart and interactive mode in python
 # py  100iter		34.978 (with cost evaluation)
 # pyi 100iter		25.140s (with cost evaluation)
@@ -296,7 +305,7 @@ class SpiceOpus(Simulator):
 		else:
 			return self.activeResult[resIndex][0]['@'+name+'['+parameter+']['+index+']']
 	
-	def res_noise(self, reference, name=None, contrib=None):
+	def res_noise(self, reference, name=None, contrib=None, resIndex=0):
 		if name is None:
 			# Input/output noise spectrum
 			if reference=='input':
@@ -937,7 +946,7 @@ class SpiceOpusInteractive(SpiceOpus):
 					count+=1
 					if count == 10:
 						count=0
-						f.write('\n')
+						script+='\n'
 				script+='\n'
 					
 			# Prepare parameters dictionary for local namespace
