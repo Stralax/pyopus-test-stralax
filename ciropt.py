@@ -80,8 +80,8 @@ def main():
 
 	# Set up simulator
 	# sim=SpiceOpus('d:/pytest/spiceopus.exe', debug=0)
-	sim=SpiceOpus(debug=0)
-	# sim=SpiceOpusInteractive(debug=0, restartPeriod=None)
+	# sim=SpiceOpus(debug=0)
+	sim=SpiceOpusInteractive(debug=0, restartPeriod=None)
 	
 	# Set up performance evaluator
 	# Evaluate only measures that are in outputOrder list. 

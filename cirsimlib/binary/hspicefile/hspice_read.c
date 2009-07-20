@@ -1,6 +1,11 @@
 // (c) Janez Puhan
 // Date: 18.5.2009
 // HSpice binary file import module
+// Modifications:
+// 1. All vector names are converted to lowercase.
+// 2. In vector names 'v(*' is converted to '*'. 
+// 3. No longer try to close a file after failed fopen (caused a crash). 
+// Author: Arpad Buermen
 
 // Note that in Windows we do not use Debug compile because we don't have the debug
 // version of Python libraries and interpreter. We use Release version instead where
@@ -578,6 +583,7 @@ static PyObject *HSpiceRead(PyObject *self, PyObject *args)
 							  "HSpiceRead: failed to extract independent variable name.\n");
 		goto failed;
 	}
+
 	scale = PyString_FromString(token);	// Get independent variable name.
 	if(scale == NULL)
 	{
@@ -603,6 +609,22 @@ static PyObject *HSpiceRead(PyObject *self, PyObject *args)
 			if(debugMode) fprintf(debugFile,
 								  "HSpiceRead: failed to extract vector names.\n");
 			goto failed;
+		}
+	}
+
+	// Process vector names: make name lowercase, remove v( in front of name
+	for(i=0; i < numOfVectors - 1; i++) {
+		int j;
+		for(j=0;name[i][j];j++) {
+			if (name[i][j]>='A' && name[i][j]<='Z') {
+				name[i][j]-='A'-'a';
+			}
+		}
+		if (name[i][0]=='v' && name[i][1]=='(') {
+			for(j=2;name[i][j];j++) {
+				name[i][j-2]=name[i][j];
+			}
+			name[i][j-2]=0;
 		}
 	}
 
@@ -707,7 +729,8 @@ static PyObject *HSpiceRead(PyObject *self, PyObject *args)
 	return list;
 
 failed:	// Error occured. Close open file, relese memory and python references.
-	fclose(f);
+	if (f)
+		fclose(f);
 	PyMem_Free(buf);
 	Py_XDECREF(date);
 	Py_XDECREF(title);
