@@ -1,8 +1,16 @@
 # HSPICE simulator interface
 
-# Benchamrk result on opamp, HSPICE
+# Benchmark result on opamp, HSPICE, Windows XP 32bit
 #	131 iterations, best in 113, final cost -0.0692397737822
 #	53.236s/57.737s = 92.2% time spent in simulator
+
+# Benchmark result on opamp, HSPICE, Linux AMD64 2CPU
+#	131 iterations, best in 113, final cost -0.0692719531626
+#	16.046s/18.014s = 89.1% time spent in simulator
+
+# Benchmark result on opamp, HSPICE, Linux AMD64 1CPU
+#	131 iterations, best in 113, final cost -0.0692719531626
+#	16.046s/18.014s = 89.1% time spent in simulator
 
 import subprocess
 from base import Simulator
