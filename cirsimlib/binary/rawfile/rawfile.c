@@ -468,7 +468,7 @@ static npy_intp readLine(FILE *f, char **buf, npy_uintp *bufSize, npy_uintp *byt
 		// How much to read? Well, bytesInBuf out of *bufSize is already full.
 
 		// Try to read
-		ptr=fgets((*buf)+*bytesInBuf, *bufSize-*bytesInBuf, f);
+		ptr=fgets((*buf)+*bytesInBuf, (int)(*bufSize-*bytesInBuf), f);
 		if (!ptr) {
 			// fgets() failed, but not out of memory
 			return 1;
@@ -749,8 +749,9 @@ static PyObject *raw_read(PyObject *self, PyObject *args) {
 	PyArrayObject *numarray=NULL;
 	PyObject *tuple=NULL, *list=NULL;
 	npy_intp padding, isComplex, count, longest, binary;
-	npy_intp *dim=NULL, dimSize=0, nDim;
-	npy_intp *dim1=NULL, dimSize1=0, nDim1;
+	npy_intp *dim=NULL, dimSize=0;
+	npy_intp *dim1=NULL, dimSize1=0; 
+	int nDim, nDim1;
 	npy_intp dimProd, i, j, ok, hasOwnDims;
 	struct FastArray *faPtr=NULL, *tmpFaPtr, *faPos;
 	npy_intp haveFlags, haveCount, haveLength, haveDims, haveVariables, haveScale;
