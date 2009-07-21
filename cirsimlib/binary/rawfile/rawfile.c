@@ -620,7 +620,7 @@ npy_intp matchInteger(char **string, npy_intp *ok) {
 /* Add dimension to dimensions array.
    Return 0 on out of memory, 1 otherwise.
  */
-npy_intp addDimension(npy_intp **dim, npy_intp *dimSize, npy_intp *nDim, npy_intp n) {
+npy_intp addDimension(npy_intp **dim, npy_intp *dimSize, int *nDim, npy_intp n) {
 	npy_intp *tmpDim, tmpSize;
 	// Add dimension to dimensions array
 	if (*nDim>=*dimSize) {
@@ -659,7 +659,7 @@ npy_intp addDimension(npy_intp **dim, npy_intp *dimSize, npy_intp *nDim, npy_int
 
    Returns 1 on OK, 0 on error or out of memory.
  */
-npy_intp readDims(char **string, npy_intp **dim, npy_intp *dimSize, npy_intp *nDim) {
+npy_intp readDims(char **string, npy_intp **dim, npy_intp *dimSize, int *nDim) {
 	npy_intp n, st;
 	npy_intp bracket=0;
 
