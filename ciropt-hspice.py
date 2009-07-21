@@ -82,7 +82,8 @@ def main():
 	# sim=SpiceOpus('d:/pytest/spiceopus.exe', debug=0)
 	# sim=SpiceOpus(debug=0)
 	# sim=SpiceOpusInteractive(debug=0, restartPeriod=None)
-	sim=Hspice('c:/synopsys/Hspice_Z-2007.03/BIN/hspice.exe', debug=0)
+	# sim=Hspice('c:/synopsys/Hspice_Z-2007.03/BIN/hspice.exe', debug=0)
+	sim=Hspice(debug=0)
 	
 	# Set up performance evaluator
 	# Evaluate only measures that are in outputOrder list. 
