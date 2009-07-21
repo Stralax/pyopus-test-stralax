@@ -80,8 +80,8 @@ def main():
 
 	# Set up simulator
 	# sim=SpiceOpus('d:/pytest/spiceopus.exe', debug=0)
-	# sim=SpiceOpus(debug=0)
-	sim=SpiceOpusInteractive(debug=0, restartPeriod=None)
+	sim=SpiceOpus(debug=0)
+	# sim=SpiceOpusInteractive(debug=0, restartPeriod=None)
 	
 	# Set up performance evaluator
 	# Evaluate only measures that are in outputOrder list. 
@@ -113,10 +113,10 @@ def main():
 	opt.installTrigger(costReporter)
 	
 	# Visualization trigger
-	#orv=OptResponseVisualizer(vis, pe, debug=0)
+	orv=OptResponseVisualizer(vis, pe, debug=0)
 	
 	# Enable visualization during optimization
-	#opt.installTrigger(orv)
+	opt.installTrigger(orv)
 
 	# 
 	# Run
@@ -163,7 +163,7 @@ def main():
 	print ce.formatResults()
 	
 	# Visualize final result
-	# orv.visualizer('Final: f='+str(cf))
+	orv.visualizer('Final: f='+str(cf))
 	
 	sim.stopSimulator()
 	

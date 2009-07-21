@@ -257,6 +257,7 @@ int getSweepInfo(int debugMode, PyObject **sweep, char *buf, int *sweepSize,
 				 PyObject **sweepValues, struct FastArray *faSweep)
 {
 	char *sweepName = NULL;
+	npy_intp dims;
 	sweepName = strtok(NULL, " \t\n");	// Get sweep parameter name.
 	if(sweepName == NULL)
 	{
@@ -278,7 +279,8 @@ int getSweepInfo(int debugMode, PyObject **sweep, char *buf, int *sweepSize,
 	else *sweepSize = atoi(&buf[sweepSizePosition2]);
 
 	// Create array for sweep parameter values.
-	*sweepValues = PyArray_SimpleNew(1, sweepSize, PyArray_DOUBLE);
+	dims=*sweepSize;
+	*sweepValues = PyArray_SimpleNew(1, &dims, PyArray_DOUBLE);
 	if(*sweepValues == NULL)
 	{
 		if(debugMode) fprintf(debugFile, "HSpiceRead: failed to create array.\n");
@@ -361,6 +363,7 @@ int readTable(FILE *f, int debugMode, const char *fileName, PyObject *sweep,
 			  struct FastArray *faPtr, char *scale, char **name, PyObject *dataList)
 {
 	int i, j, num, offset = 0, numOfColumns = numOfVectors;
+	npy_intp dims;
 	float *rawDataPos, *rawData = NULL;
 	PyObject *data = NULL; 
 
@@ -393,10 +396,11 @@ int readTable(FILE *f, int debugMode, const char *fileName, PyObject *sweep,
 	for(i = 0; i < numOfVectors; i++)
 	{
 		// Create array for i-th vector.
+		dims=num;
 		if(type == complex_var && i > 0 && i < numOfVariables)
-			tmpArray[i] = PyArray_SimpleNew(1, &num, PyArray_CDOUBLE);
+			tmpArray[i] = PyArray_SimpleNew(1, &dims, PyArray_CDOUBLE);
 		else
-			tmpArray[i] = PyArray_SimpleNew(1, &num, PyArray_DOUBLE);
+			tmpArray[i] = PyArray_SimpleNew(1, &dims, PyArray_DOUBLE);
 		if(tmpArray[i] == NULL)
 		{
 			if(debugMode)

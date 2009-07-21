@@ -41,7 +41,7 @@ __declspec(dllexport) void init_rawfile_i386()  {
 
 /* Structure for fast vector access */
 struct FastArray {
-	int isComplex;
+	npy_intp isComplex;
 	char *data;
 	char *pos;
 	Py_ssize_t stride;
@@ -49,7 +49,7 @@ struct FastArray {
 };
 
 /* Check if key-value pair is valid, return keyString by reference, return 1 for valid, 0 otherwise */
-__inline int validateKeyData(PyObject *key, PyObject *value, const char **keyString) {
+__inline npy_intp validateKeyData(PyObject *key, PyObject *value, const char **keyString) {
 	PyArrayObject *numarray;
 
 	// Check if key is a string 
@@ -102,16 +102,17 @@ __inline int validateKeyData(PyObject *key, PyObject *value, const char **keyStr
    Returns 1 on success. 
  */
 static PyObject *raw_write(PyObject *self, PyObject *args) {
-	int status=0;
+	npy_intp status=0;
 	PyObject *data, *scales;
 	const char *fileName, *dflVecName, *title, *date, *plotName, *keyString, *scaleName;
 	PyObject *binary, *append, *padding;
-	int precision, debugMode, didDflVec;
+	npy_intp didDflVec;
+	int precision, debugMode;
 	PyObject *key, *value, *dflVecKey, *dflVecValue, *longestKey, *scaleObj;
 	PyArrayObject *numarray;
 	Py_ssize_t pos, longest, len, i, j;
 	npy_intp count, *longestDims, longestNdims;
-	int isComplex; 
+	npy_intp isComplex; 
 	FILE *f=NULL;
 	struct FastArray *faPtr, *faPos;
 	double dd, di, zero=0.0;
@@ -441,8 +442,8 @@ static PyObject *raw_write(PyObject *self, PyObject *args) {
    Returns 0 if outOfMem, 1 otherwise. 
    The number of bytes in buffer is stored in bytesInBuf. -1 means read error. 
  */
-static int readLine(FILE *f, char **buf, unsigned int *bufSize, unsigned int *bytesInBuf) {
-	unsigned int tmpN; // temporary buffer size
+static npy_intp readLine(FILE *f, char **buf, npy_uintp *bufSize, npy_uintp *bytesInBuf) {
+	npy_uintp tmpN; // temporary buffer size
 	char *tmpBuf; // temporary buffer
 	char *ptr, *p; // return value of fgets() and the position of null character
 
@@ -476,7 +477,7 @@ static int readLine(FILE *f, char **buf, unsigned int *bufSize, unsigned int *by
 		p=ptr;
 		while (*p) 
 			p++;
-		(*bytesInBuf)+=(unsigned int)(p-ptr);
+		(*bytesInBuf)+=(npy_uintp)(p-ptr);
 		// Do we have a newline before null character?
 		if (*(p-1)=='\n') {
 			// Yes, we are finished. 
@@ -515,7 +516,7 @@ static int readLine(FILE *f, char **buf, unsigned int *bufSize, unsigned int *by
    Advance string pointer beyond prefix if prefix is found. 
    Return 1 if match found, 0 otherwise. 
  */
-int matchPrefix(char *prefix, char **string, int caseIndependent) {
+npy_intp matchPrefix(char *prefix, char **string, npy_intp caseIndependent) {
 	char *pp; 
 	char *p;
 
@@ -550,7 +551,7 @@ int matchPrefix(char *prefix, char **string, int caseIndependent) {
 
 /* Skips spaces and tabs. Updates string. 
  */
-int skipSpaces(char **string) {
+npy_intp skipSpaces(char **string) {
 	char *p;
 
 	p=*string;
@@ -564,7 +565,7 @@ int skipSpaces(char **string) {
 
 /* Skips all characters util a space or tab is found. 
  */
-int skipToSpace(char **string) {
+npy_intp skipToSpace(char **string) {
 	char *p;
 
 	p=*string;
@@ -577,7 +578,7 @@ int skipToSpace(char **string) {
 }
 
 /* Checks if a character is a digit. */
-int isDigit(char c) {
+npy_intp isDigit(char c) {
 	if (c>='0' && c<='9')
 		return 1;
 	else
@@ -590,9 +591,9 @@ int isDigit(char c) {
    Updates string to the point where it stopped. 
    If nothing was read (no integer) ok is set to 0. 
  */
-int matchInteger(char **string, int *ok) {
+npy_intp matchInteger(char **string, npy_intp *ok) {
 	char *pos;
-	int n;
+	npy_intp n;
 
 	// Check if this is really a number 
 	if (!isDigit(**string)) {
@@ -619,8 +620,8 @@ int matchInteger(char **string, int *ok) {
 /* Add dimension to dimensions array.
    Return 0 on out of memory, 1 otherwise.
  */
-int addDimension(int **dim, int *dimSize, int *nDim, int n) {
-	int *tmpDim, tmpSize;
+npy_intp addDimension(npy_intp **dim, npy_intp *dimSize, npy_intp *nDim, npy_intp n) {
+	npy_intp *tmpDim, tmpSize;
 	// Add dimension to dimensions array
 	if (*nDim>=*dimSize) {
 		// Need more space
@@ -628,7 +629,7 @@ int addDimension(int **dim, int *dimSize, int *nDim, int n) {
 			tmpSize=8;
 		else
 			tmpSize=(*dimSize)*2;
-		tmpDim=(int *)PyMem_Realloc(*dim, tmpSize*sizeof(int));
+		tmpDim=(npy_intp *)PyMem_Realloc(*dim, tmpSize*sizeof(npy_intp));
 		if (!tmpDim)
 			return 0;
 		*dim=tmpDim;
@@ -658,9 +659,9 @@ int addDimension(int **dim, int *dimSize, int *nDim, int n) {
 
    Returns 1 on OK, 0 on error or out of memory.
  */
-int readDims(char **string, int **dim, int *dimSize, int *nDim) {
-	int n, st;
-	int bracket=0;
+npy_intp readDims(char **string, npy_intp **dim, npy_intp *dimSize, npy_intp *nDim) {
+	npy_intp n, st;
+	npy_intp bracket=0;
 
 	// Skip whitespaces
 	skipSpaces(string);
@@ -736,26 +737,26 @@ int readDims(char **string, int **dim, int *dimSize, int *nDim) {
 static PyObject *raw_read(PyObject *self, PyObject *args) {
 	const char *fileName;
 	int debugMode;
-	int status=0;
+	npy_intp status=0;
 	FILE *f;
 	char *p, *pp, *p1, *p2, *p3, *p4, tmpc, tmpc1;
 	char *lineBuf=NULL;
-	unsigned int lineBufSize=0, bytesRead;
+	npy_uintp lineBufSize=0, bytesRead;
 	char *lineBuf1=NULL;
-	unsigned int lineBufSize1=0, bytesRead1;
+	npy_uintp lineBufSize1=0, bytesRead1;
 	PyObject *plotTitle=NULL, *plotDate=NULL, *plotName=NULL;
 	PyObject *tmpStr=NULL, *tmpArray=NULL, *data=NULL, *scales=NULL, *dflScale=NULL;
 	PyArrayObject *numarray=NULL;
 	PyObject *tuple=NULL, *list=NULL;
-	int padding, isComplex, count, longest, binary;
-	int *dim=NULL, dimSize=0, nDim;
-	int *dim1=NULL, dimSize1=0, nDim1;
-	int dimProd, i, j, ok, hasOwnDims;
+	npy_intp padding, isComplex, count, longest, binary;
+	npy_intp *dim=NULL, dimSize=0, nDim;
+	npy_intp *dim1=NULL, dimSize1=0, nDim1;
+	npy_intp dimProd, i, j, ok, hasOwnDims;
 	struct FastArray *faPtr=NULL, *tmpFaPtr, *faPos;
-	int haveFlags, haveCount, haveLength, haveDims, haveVariables, haveScale;
-	int storeResult=1;
+	npy_intp haveFlags, haveCount, haveLength, haveDims, haveVariables, haveScale;
+	npy_intp storeResult=1;
 	double dd, di, cc[2];
-	int ii;
+	npy_intp ii;
 			
 	if (!PyArg_ParseTuple(args, "si", &fileName, &debugMode)) {
 		status=1;

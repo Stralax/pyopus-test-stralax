@@ -42,7 +42,7 @@ class BCSANelderMeadOptimizer(SANelderMeadOptimizer, BoxConstraints):
 		SANelderMeadOptimizer.setSimplex(self, sim)
 		
 	# Build initial simplex
-	def buildSimplex(self, x0, rel=0.2, abs=0.00025): 
+	def buildSimplex(self, x0, rel=0.1, abs=0.00025): 
 		npts=x0.size+1
 		# Check if point is inside constraints
 		if ((x0<tile(self.xlo, (npts, 1))) | (x0>tile(self.xhi, (npts, 1)))).any():
@@ -178,7 +178,7 @@ class BCSANelderMeadOptimizer(SANelderMeadOptimizer, BoxConstraints):
 		
 		# Get bound delta and normalize it
 		(delta_work, ndx_cont)=self.continuityBound()
-		delta_work=self.delta
+		# delta_work=self.delta
 		delta_norm=sqrt(sum(delta_work**2).sum())
 		
 		# Build nInactive vectors in linear space
@@ -367,6 +367,9 @@ class BCSANelderMeadOptimizer(SANelderMeadOptimizer, BoxConstraints):
 					shrink=True
 			
 			self.checkSimplex()
+			
+			(mm,dummy)=self.activeConstraints()
+			print "Nac", mm.sum()
 			
 			# OK, it is time for shrink in the original NM algorithm
 			# We are going to reshape the simplex and do something else with the result. 
@@ -695,6 +698,7 @@ if __name__=='__main__':
 	indices=range(35,len(suite))
 	indices=range(len(suite))
 	# indices=range(0,20)
+	indices=[36]
 	
 	results=[None]*len(suite)
 
@@ -717,10 +721,10 @@ if __name__=='__main__':
 		if len(probdef)==1:
 			print "ini", prob.initial, "low", prob.xl, "high", prob.xh
 			opt.reset(ini)
-			opt.delta=opt.buildGrid(16)
+			opt.delta=opt.buildGrid(100)
 		else:
 			opt.reset(probdef[1])
-			opt.delta=opt.buildGrid(16)
+			opt.delta=opt.buildGrid(100)
 		
 		dt=clock()
 		opt.run()
@@ -734,7 +738,7 @@ if __name__=='__main__':
 			'x': opt.x, 
 			'f': opt.f, 
 			'gi': sqrt((gini**2).sum()), 
-			'ge': sqrt((gend**2).sum()), 
+			'gr': sqrt((gini**2).sum())/sqrt((gend**2).sum()), 
 			't': dt
 		}
 		
@@ -746,14 +750,14 @@ if __name__=='__main__':
 	print "\n"
 	for i in indices:
 		prob=suite[i][0]
-		print "%2d: %30s (%2d) : ni=%6d f=%16.8e gi=%11.3e ge=%11.3e  %9.1f iter/s" % (
+		print "%2d: %30s (%2d) : ni=%6d f=%16.8e gi=%11.3e gr=%11.3e  %9.1f iter/s" % (
 			i, 
 			prob.name[:30], 
 			prob.initial.size, 
 			results[i]['i'], 
 			results[i]['f'], 
 			results[i]['gi'], 
-			results[i]['ge'], 
+			results[i]['gr'], 
 			results[i]['i']/results[i]['t']
 		)
 	
