@@ -51,7 +51,7 @@ class OptTrigger(object):
 	# opt is the reference to the optimizer. 
 	# Be careful what you change in there. 
 	def __call__(self, x, f, opt, annotation=None): 
-		return (None, False)
+		return None
 
 # Basic reporter class
 # Uses only iter, x, f
