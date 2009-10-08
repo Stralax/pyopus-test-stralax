@@ -531,15 +531,6 @@ class Hspice(Simulator):
 					[self.binary]+self.cmdline+['-i', fileName, '-o', fileName[:-3]], 
 					startupinfo=info
 				)
-				
-				# In windows nothing goes to stdout so we must read the .lis file
-				# We read the .lis file only in debug mode
-				if self.debug>1:
-					f=open(fileName[:-3]+'.lis')
-					self.messages=f.read()
-					f.close()
-				else:
-					self.messages=''
 			else:
 				p=subprocess.Popen(
 					[self.binary]+self.cmdline+['-i', fileName, '-o', fileName[:-3]], 
@@ -550,12 +541,22 @@ class Hspice(Simulator):
 				# Collect output
 				self.messages=p.stdout.read()
 			
-			if self.debug>1:
-				print "SI:   messages: "+self.messages[-200:]
-			
 			# Now wait for the process to finish. If we don't wait p might get garbage-collected before the
 			# actual process finishes which can result in a crash of the interpreter. 
 			retcode=p.wait()
+			
+			# In windows nothing goes to stdout so we must read the .lis file
+			if platform.system()=='Windows':
+				# We read the .lis file only in debug mode
+				if self.debug>1:
+					f=open(fileName[:-3]+'.lis', 'r')
+					self.messages=f.read()
+					f.close()
+				else:
+					self.messages=''
+			
+			if self.debug>1:
+				print "SI:   messages: "+self.messages[-200:]
 			
 			# Check return code. Nonzero return code means that something has gone bad. 
 			# At least the simulator says so. 
@@ -592,6 +593,7 @@ class Hspice(Simulator):
 				if self.results[name] is not None:
 					countOK+=1
 				count+=1
+				pdb.set_trace()
 			
 			if self.debug>0:
 				print "SI:   "+str(countOK)+"/"+str(count)+" analyses OK"

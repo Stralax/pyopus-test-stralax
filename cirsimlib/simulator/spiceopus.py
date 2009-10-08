@@ -1,5 +1,9 @@
 # SPICE OPUS simulator interface
 
+# Benchmark result on opamp, OPUS, Windows XP 32bit AMD64 farm
+#	131 iterations, best in 129, final cost -0.106015891203
+#	33.576s/36.315s = 89.9% time spent in simulator
+
 # Benchmark result on opamp, OPUS, Windows XP 32bit
 #	131 iterations, best in 129, final cost -0.106015891203
 #	45.205s/50.302s = 89.9% time spent in simulator
@@ -12,7 +16,7 @@
 #	131 iterations, best in 129, final cost -0.106015891203
 #	34.175s/36.411s = 93.9% time spent in simulator
 
-# Benchmark result on opamp, OPUS interactive, Linux AMD64
+# Benchmark result on opamp, OPUS interactive, Linux AMD64 farm
 #	131 iterations, best in 129, final cost -0.104213303008
 #	32.550s/34.411s = 94.6% time spent in simulator
 
