@@ -593,7 +593,6 @@ class Hspice(Simulator):
 				if self.results[name] is not None:
 					countOK+=1
 				count+=1
-				pdb.set_trace()
 			
 			if self.debug>0:
 				print "SI:   "+str(countOK)+"/"+str(count)+" analyses OK"
