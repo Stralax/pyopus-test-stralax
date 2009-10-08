@@ -127,7 +127,7 @@ def filterI(i, direction='right', start=None, includeStart=False):
 			start=i.size-1
 		else:
 			raise Exception, "Bad direction."
-		
+	
 	if direction=='right':
 		if includeStart:
 			selector=i>=start
@@ -318,8 +318,8 @@ def DCswingAtGain(output, input, relLevel, type='out'):
 		raise Exception, "No crossings with specified level found."
 	
 	# Extract crossings to left and to right
-	Ileft=filterI(crossI, 'left', maxI)
-	Iright=filterI(crossI, 'right', maxI)
+	Ileft=filterI(crossI, 'left', maxI.min())
+	Iright=filterI(crossI, 'right', maxI.max())
 	
 	if Ileft.size<=0:
 		raise Exception, "No crossing to the left from the maximum found."
@@ -558,7 +558,6 @@ def _refLevel(sig, scl, t1=None, t2=None):
 		i2=i2[0]
 			
 	if i1>=i2:
-		print t1, t2, i1, i2
 		raise Exception, "Start point after end point."
 	
 	# Get reference levels
