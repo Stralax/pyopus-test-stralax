@@ -413,10 +413,14 @@ class Hspice(Simulator):
 			# Assume that 'all' is first in compiled saves list
 			if len(an['compiledSaves'])>0: 
 				# Force storing only saves if 'all' is missing
-				if an['compiledSaves'][0]!='all':
+				if an['compiledSaves'][0]!='all' and anType!='ac': 
 					# Save only those quantities that are listed under .probe
+					# This can't be done for AC analysis because probe saves only real values
 					f.write('.options probe=1\n')
 					saves=an['compiledSaves']
+				elif anType=='ac':
+					# In case of AC analysis ignore saves, save everything
+					saves=[]
 				else:
 					# Skip 'all'
 					saves=an['compiledSaves'][1:]
