@@ -2,7 +2,7 @@
 
 from numpy import array, ndarray
 
-__all__ = [ 'parameterDictionary', 'parameterVectors', 'reduceDictionary', 'reduceMeasures' ]
+__all__ = [ 'parameterDictionary', 'parameterVector', 'parameterVectors', 'reduceDictionary', 'reduceMeasures' ]
 
 import pdb
 
@@ -21,7 +21,14 @@ def parameterDictionary(inputOrder, parameterVector):
 		params[inputOrder[index]]=pv[index]
 		
 	return params
-	
+
+# Return list of float values in the order of inputOrder
+def parameterVector(inputOrder, paramDict):
+	x=[]
+	for paramName in inputOrder: 
+		x.append(paramDict[paramName])
+	return x
+
 # Return lists of float values for optimization parameters in order specified by inputOrder
 def parameterVectors(inputOrder, costInput): 
 	initVec=[]
