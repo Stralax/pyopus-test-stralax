@@ -122,9 +122,15 @@ def IatXval(x, val, slope='any'):
 def filterI(i, direction='right', start=None, includeStart=False):
 	if start is None:
 		if direction=='right':
-			start=i[0]
+			if i.size>0:
+				start=i[0]
+			else:
+				start=0
 		elif direction=='left':
-			start=i[-1]
+			if i.size>0:
+				start=i[-1]
+			else:
+				start=0
 		else:
 			raise Exception, "Bad direction."
 	
