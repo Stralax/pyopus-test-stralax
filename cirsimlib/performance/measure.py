@@ -124,7 +124,7 @@ def filterI(i, direction='right', start=None, includeStart=False):
 		if direction=='right':
 			start=0.0
 		elif direction=='left':
-			start=i.size-1
+			start=i[-1]
 		else:
 			raise Exception, "Bad direction."
 	
