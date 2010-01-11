@@ -23,7 +23,6 @@ import page_setup_xrc
 import matplotlib
 matplotlib.use('WXAgg')
 from matplotlib import rcParams
-import matplotlib.numerix as Numerix
 from matplotlib.backends.backend_agg import RendererAgg
 from matplotlib.backends.backend_wxagg import FigureCanvasWxAgg
 from matplotlib.figure import Figure
