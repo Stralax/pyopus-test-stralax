@@ -2,11 +2,11 @@
 
 from ..optimizer.base import OptReporter, OptTrigger
 from misc import *
-from numpy import array, where, zeros, sum, abs
+from numpy import concatenate, array, where, zeros, sum, abs
 import sys
 
 __all__ = [ 'MNbase', 'MNabove', 'MNbelow', 'CSlinear2', 'CCexcluded', 'CCworst', 'CCmean', 'CostEvaluator', 
-			'OptStopWhenAllSatisfied', 'OptReportCostCorners', 'OptCostAnnotator' ]
+			'OptStopWhenAllSatisfied', 'OptReportCostCorners', 'OptCostAnnotator', 'OptCostCollector' ]
 
 import pdb
 
@@ -606,3 +606,67 @@ class OptCostAnnotator(OptTrigger):
 			return self.ce.results.copy()
 		else:
 			self.ce.results=annotation
+
+#  Cost values collector
+class OptCostCollector(OptTrigger):
+	"Collect cost values"
+	
+	def __init__(self, n=None): #n - v memorji se rezervira dolzino n, ko memorje zmanjka se ponovno rezervira dolzino n
+		OptTrigger.__init__(self)
+		
+		#colletion of parameter vectors
+		self.xval=None
+		#collection of function values
+		self.fval=None
+		#n define the length of different blocks (xval, fval) to alcoate in memory
+		self.n = n
+		#memLen hold the length of blocks that are alcoated in memory
+		self.memLen = n
+		
+	def __call__(self, x, f, opt, annotation=None):
+		
+		if self.xval is None:
+			#allocate space in memory
+			self.xval = zeros([self.n,len(x)])
+			self.fval = zeros([self.n])
+			self.count = zeros([self.n])
+			self.localindex = 0 # localindex is used when trigger is not called by ppe
+		
+		if 'index' in opt.__dict__:
+			#triger called by ppe - opt.index keep the sequence index 
+			index = opt.index 
+		else:
+			#triger called by other opt not ppe
+			index = self.localindex
+			self.localindex += 1
+							
+		#check if the index is inside the already allocated space -> if not allocate new space in memory
+		while index > self.memLen-1: #index go from 0,1,2,3,.. memLen is 3 spaces (0,1,2)
+			self.xval = concatenate((self.xval, zeros([self.n,len(x)])), axis=0)
+			self.fval = concatenate((self.fval, zeros([self.n])), axis=0)
+			self.count = concatenate((self.count, zeros([self.n])), axis=0)
+			self.memLen += self.n
+				
+		#write data
+		self.xval[index] = x
+		self.fval[index] = f
+		self.count[index] += 1 
+		
+		if not self.quiet:
+			print "Index: " + str(index) + "  CeVal: " + str(f)
+					
+		return index
+
+	def finalize(self): #data postprocesing
+		#from xval, fval and count remove all spaces where count=0
+		nonZeroIndex = self.count.nonzero()
+		self.xval = self.xval[nonZeroIndex]
+		self.fval = self.fval[nonZeroIndex]
+		self.count = self.count[nonZeroIndex]
+
+	def clear(self):
+		#clear xval, fval, count and reset memLen
+		self.xval = None
+		self.fval = None
+		self.count = None
+		self.memLen = self.n
