@@ -74,7 +74,12 @@ class AxesLimits:
 		if history:
 			# Yes, get current axes range as old range
 			# Must copy because the returned value is always the same array with different contents
-			oldRange = axes.get_xlim().copy(), axes.get_ylim().copy()
+			# Need to do this because older versions of matplotlib return xlim and ylim as numpy array
+			# while newer versions return a tuple
+			try:
+				oldRange = axes.get_xlim().copy(), axes.get_ylim().copy()
+			except:
+				oldRange = axes.get_xlim(), axes.get_ylim()
 		else:
 			# No old range needed
 			oldRange = None, None
