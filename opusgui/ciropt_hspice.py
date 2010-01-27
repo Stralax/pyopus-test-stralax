@@ -16,6 +16,9 @@ from cirsimlib.wxmplplot import wxmgr
 
 from numpy import array, arange, random
 
+from traceback import format_exception, format_exception_only
+from sys import exc_info
+
 import pdb
 from cProfile import runctx
 import pstats
@@ -168,7 +171,7 @@ def run_optimization():
 	# 
 	# Run
 	#
-	
+
 	# Reset random generator
 	random.seed(0)
 	
@@ -179,7 +182,10 @@ def run_optimization():
 	try:
 		opt.run()
 	except:
+		ei=exc_info()
 		sim.stopSimulator()
+		for line in format_exception(ei[0], ei[1], ei[2]):
+			print line, 
 		raise
 		
 	print "Time needed", time()-t1
@@ -214,7 +220,7 @@ def run_optimization():
 	
 	sim.stopSimulator()
 	
-	sim.cleanup()
+	# sim.cleanup()
 
 def run_plot():
 	setup={}
@@ -247,7 +253,10 @@ def run_plot():
 	try:
 		cf=ce(x)
 	except:
+		ei=exc_info()
 		sim.stopSimulator()
+		for line in format_exception(ei[0], ei[1], ei[2]):
+			print line, 
 		raise
 		
 	#
