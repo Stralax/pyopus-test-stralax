@@ -336,7 +336,7 @@ class Hspice(Simulator):
 		
 	# Prepare files
 	# .sp is the main file
-	# ...topology.lib is generated at job optimization and contains 
+	# ...topology.lib is generated when a job is started and contains 
 	#   the topologies named top1, top2, ...
 	# ...analysis.lib is generated for every job run independently and contains 
 	#	the analyses named an.., an.., ...
@@ -656,7 +656,9 @@ class Hspice(Simulator):
 		# Get rid of all jobs except for the first one in the jobList
 		while len(jobList)>1:
 			del jobList[-1]
-		
+
+	# Write topology file
+	def writeTopology(self, jobList):
 		# Write the topology file, store topology section names in job
 		fileName=self.simulatorID+'_topology.lib'
 		
@@ -707,6 +709,7 @@ class Hspice(Simulator):
 	#
 		
 	def runJobList(self, params, jobList, indices=None):
+		self.writeTopology(jobList)
 		if indices is None:
 			indices=range(len(jobList))
 		for i in indices:
