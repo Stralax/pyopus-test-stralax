@@ -43,7 +43,14 @@ def gain2dB(x, unit='db20'):
 #------------------------------------------------------------------------------
 # Fractional indexing and cursors
 
-# i may be a vector... result is then also a vector of interpolated x values
+# XatI(x, i)
+# Input:
+#   x ... one-dimensional real vector
+#   i ... fractional index ranging from 0 to len(x)-1 (if it is a vector, the result
+#         is also a vector)
+# Output:
+#   The value (vector of values) of x at fractional index (indices) i obtained with
+#   linear interpolation.
 def XatI(x, i):
 	xLen=x.size
 	
@@ -65,9 +72,15 @@ def XatI(x, i):
 	
 	return xa1+(xa2-xa1)*frac
 
-# Result is a vector of fractional indices i where XatI(x,i)=val 
-# and x is of given slope at those indices. 
-# Slope can be 'rising', 'falling', or 'any'.
+# IatXval(x, val, slope='any')
+# Input:
+#   x     ... one-dimensional real vector
+#   val   ... scalar real value
+#   slope ... type of slope where intersection of x and val is taken into account
+#             (can be: 'rising', 'falling', or 'any')
+# Output:
+#   One-dimensional real vector of fractional indices corresponding to intersections
+#   between x and val, where x is of given slope.
 def IatXval(x, val, slope='any'):
 	xa=array(x)
 	val=array(val)
@@ -118,7 +131,19 @@ def IatXval(x, val, slope='any'):
 	
 	return unique(ii)
 	
-# Filter crossings according to start and direction
+# filterI(i, direction='right', start=None, includeStart=False)
+# Input:
+#   i            ... one-dimensional real vector of fractional indices (possibly
+#                    obtained from IatXval())
+#   direction    ... direction of search for valid indices (can be: 'left' or
+#                    'right')
+#   start        ... initial fractional index (default is i[0] for
+#                    direction='right', and i[-1] for direction='left')
+#   includeStart ... include fractional indices that are equal to start in result
+# Output:
+#   For direction 'right' ('left') returns one-dimensional real vector of filtered
+#   fractional indices that are greater (less) than start. If includeStart is True
+#   the comparison operators are greater (less) or equal than.
 def filterI(i, direction='right', start=None, includeStart=False):
 	if start is None:
 		if direction=='right':
@@ -149,15 +174,25 @@ def filterI(i, direction='right', start=None, includeStart=False):
 	
 	return i[where(selector)[0]]
 
-# Results in a subvector of x with edges corresponding to fractional indices. 
+# XatIrange(x, i1, i2=None)
+# Input:
+#   x  ... one-dimensional real vector
+#   i1 ... initial fractional index
+#   i2 ... final fractional index (if not given a value of x at i1 is returned)
+# Output:
+#   Return a subvector of x corresponding to endpoint fractional indices i1 and i2.
+#   Uses linear interpolation at endpoints.
 def XatIrange(x, i1, i2=None):
 	xLen=x.size
 	
-	if (i2<i1) or (i1<0) or (i2<0) or (i1>xLen-1) or (i2>xLen-1):
-		raise Exception, "Bad fractional index range."
+	if (i1<0) or (i1>xLen-1):
+		raise Exception, "Bad fractional index (i1)."
 	
 	if i2 is None:
 		return XatI(x, i1)
+	
+	if (i2<i1) or (i2<0) or (i2>xLen-1):
+		raise Exception, "Bad fractional index range."
 	
 	if i1==i2:
 		return XatI(x, i1)
@@ -664,7 +699,26 @@ def Tundershoot(sig, scl,
 				t1=None, t2=None, outputType='rel'):
 	return Tshoot('under', sig, scl, t1, t2, outputType);
 
-# edgeType is either 'rising' or 'falling'
+# TedgeTime(edgeType, sig, scl, lev1type='rel', lev1=0.1, lev2type='rel', lev2=0.9,
+#           t1=None, t2=None)
+# Input:
+#   edgeType ... type of edge to consider (can be 'rising' or 'falling')
+#   sig      ... one-dimensional real vector representing the signal
+#   scl      ... one-dimensional real vector representing the scale for the signal
+#   lev1type ... type of level for finding the first reference point (can be: 'abs'
+#                (absolute signal value), or 'rel' (relative signal value))
+#   lev1     ... level defining the first reference point
+#   lev2type ... type of level for finding the second reference point (can be: 'abs'
+#                (absolute signal value), or 'rel' (relative signal value))
+#   lev2     ... level defining the second reference point
+#   t1       ... starting point of scale range that is considered
+#                (default is beginning of scale)
+#   t2       ... end point of scale range that is considered
+#                (default is end of scale)
+# Output:
+#   Return the edge time (rise/fall time of a signal) between two reference points
+#   in a signal. If lev1type or lev2type is 'rel' the absolute signal value is
+#   calculated relative to the levels of the signal at t1 and t2.
 def TedgeTime(edgeType, sig, scl, 
 				lev1type='rel', lev1=0.1, 
 				lev2type='rel', lev2=0.9, 
@@ -715,12 +769,50 @@ def TedgeTime(edgeType, sig, scl,
 	
 	return delta
 
+# TriseTime(sig, scl, lev1type='rel', lev1=0.1, lev2type='rel', lev2=0.9, t1=None,
+#           t2=None)
+# Input:
+#   sig      ... one-dimensional real vector representing the signal
+#   scl      ... one-dimensional real vector representing the scale for the signal
+#   lev1type ... type of level for finding the first reference point (can be: 'abs'
+#                (absolute signal value), or 'rel' (relative signal value))
+#   lev1     ... level defining the first reference point
+#   lev2type ... type of level for finding the second reference point (can be: 'abs'
+#                (absolute signal value), or 'rel' (relative signal value))
+#   lev2     ... level defining the second reference point
+#   t1       ... starting point of scale range that is considered
+#                (default is beginning of scale)
+#   t2       ... end point of scale range that is considered
+#                (default is end of scale)
+# Output:
+#   Return the rise time between two reference points in a signal. If lev1type or
+#   lev2type is 'rel' the absolute signal value is calculated relative to the levels
+#   of the signal at t1 and t2.
 def TriseTime(sig, scl, 
 				lev1type='rel', lev1=0.1, 
 				lev2type='rel', lev2=0.9, 
 				t1=None, t2=None): 
 	return TedgeTime('rising', sig, scl, lev1type, lev1, lev2type, lev2, t1, t2)
 
+# TfallTime(sig, scl, lev1type='rel', lev1=0.1, lev2type='rel', lev2=0.9, t1=None,
+#           t2=None)
+# Input:
+#   sig      ... one-dimensional real vector representing the signal
+#   scl      ... one-dimensional real vector representing the scale for the signal
+#   lev1type ... type of level for finding the first reference point (can be: 'abs'
+#                (absolute signal value), or 'rel' (relative signal value))
+#   lev1     ... level defining the first reference point
+#   lev2type ... type of level for finding the second reference point (can be: 'abs'
+#                (absolute signal value), or 'rel' (relative signal value))
+#   lev2     ... level defining the second reference point
+#   t1       ... starting point of scale range that is considered
+#                (default is beginning of scale)
+#   t2       ... end point of scale range that is considered
+#                (default is end of scale)
+# Output:
+#   Return the fall time between two reference points in a signal. If lev1type or
+#   lev2type is 'rel' the absolute signal value is calculated relative to the levels
+#   of the signal at t1 and t2.
 def TfallTime(sig, scl, 
 				lev1type='rel', lev1=0.1, 
 				lev2type='rel', lev2=0.9, 
@@ -816,21 +908,3 @@ class Poverdrive:
 			diff=diff[0]
 		
 		return diff
-	
-
-
-		
-
-
-
-	
-	
-	
-	
-
-	
-	
-	
-	
-	
-	

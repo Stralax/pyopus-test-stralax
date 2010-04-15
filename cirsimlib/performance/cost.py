@@ -383,20 +383,30 @@ class CostEvaluator:
 					resultCorners.append(index)
 					resultVector.append(array(value))
 			
-			# If measure is a vector (numpy array) resultVector is a list of n-d arrays
-			# They must all be of same size. Joining them means we obtain another array
-			# with n+1 dimensions (the first dimension is the corner index and
-			# the remaining dimensions are measure vector indices).
+			# If measure is a vector (numpy array) resultVector is a list of n-d
+			# arrays (they do not have to be of same size, if the size does not
+			# match then the last element is multiplied until full size is reached).
+			# Joining them means we obtain another array with n+1 dimensions (the
+			# first dimension is the corner index and the remaining dimensions are
+			# measure vector indices).
+			max_dim = 0
+			for index in range(len(resultVector)):
+				if max_dim < resultVector[index].size:
+					max_dim = resultVector[index].size
+			for index in range(len(resultVector)):
+				if max_dim > resultVector[index].size:
+					tmp = zeros(max_dim - resultVector[index].size) + resultVector[index][-1]
+					resultVector[index] = concatenate((resultVector[index], tmp))
 			resultVector=array(resultVector)
 			resultCorners=array(resultCorners)
-			
+
 			# Total number of corners
 			nFailedCorners=len(failedCorners)
 			nGoodCorners=len(resultCorners)
 			nCorners=nFailedCorners+nGoodCorners
-			
+
 			# If a measure failed in some corner, the worstValueVector is simply None
-			# and the worstCornerVector is the list of corners where failure occured. 
+			# and the worstCornerVector is the list of corners where failure occured.
 
 			# Get worst value and corner(s)
 			if len(failedCorners)>0:
