@@ -981,7 +981,7 @@ class SpiceOpusInteractive(SpiceOpus):
 	#
 		
 	def runJobList(self, params, jobList, indices=None):
-		if self.restartPeriod is not None and self.jobCounter>self.restartPeriod:
+		if self.restartPeriod is not None and self.jobCounter>=self.restartPeriod:
 			self.stopSimulator()
 			
 		if not self.simulatorRunning():

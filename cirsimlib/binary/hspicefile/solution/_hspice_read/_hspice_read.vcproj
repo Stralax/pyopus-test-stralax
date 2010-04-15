@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="windows-1250"?>
 <VisualStudioProject
 	ProjectType="Visual C++"
-	Version="9.00"
+	Version="9,00"
 	Name="_hspice_read"
 	ProjectGUID="{AA5A4A68-267A-4AE9-9DFF-49B87A093195}"
 	RootNamespace="_rawfile"
@@ -118,7 +118,7 @@
 			<Tool
 				Name="VCCLCompilerTool"
 				Optimization="4"
-				AdditionalIncludeDirectories="C:\Python25\include;&quot;C:\Python25\Lib\site-packages\numpy\core\include\numpy&quot;"
+				AdditionalIncludeDirectories="C:\Python26\include;&quot;C:\Python26\Lib\site-packages\numpy\core\include\numpy&quot;"
 				PreprocessorDefinitions="WIN32;NDEBUG;_WINDOWS;_USRDLL;_RAWFILE_EXPORTS"
 				RuntimeLibrary="2"
 				UsePrecompiledHeader="0"
@@ -139,7 +139,7 @@
 				Name="VCLinkerTool"
 				OutputFile="$(OutDir)\$(ProjectName).pyd"
 				LinkIncremental="1"
-				AdditionalLibraryDirectories="C:\Python25\libs"
+				AdditionalLibraryDirectories="C:\Python26\libs"
 				GenerateDebugInformation="true"
 				SubSystem="2"
 				OptimizeReferences="2"

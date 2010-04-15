@@ -10,7 +10,7 @@ import measure as m
 from numpy import *
 import sys
 
-__all__ = [ 'PerformanceEvaluator', 'OptPerformanceAnnotator' ]
+__all__ = [ 'PerformanceEvaluator', 'OptPerformanceAnnotator', 'OptPerformanceCollector' ]
 
 
 import pdb
@@ -453,26 +453,40 @@ class OptPerformanceAnnotator(OptTrigger):
 		else:
 			pe.results=annotation
 					
+# Performance record collector
+class OptPerformanceCollector(OptTrigger):
+	"Collect performance records"
+	
+	def __init__(self, performanceEvaluator):
+		OptTrigger.__init__(self)
+		
+		# Performance evaluator object
+		self.performanceEvaluator=performanceEvaluator
+		
+		# Colletion of performance records
+		self.performance=[]
+		
+		# Local index - used when opt does not impose iteration ordering with an index member
+		self.localIndex=0
+				
+	def __call__(self, x, f, opt, annotation=None):
+		if 'index' in opt.__dict__:
+			# Iteration ordering imposed by opt
+			index = opt.index 
+		else:
+			# No iteration ordering
+			index = self.localIndex
+			self.localIndex += 1
+							
+		# Check if the index is inside the already allocated space -> if not allocate new space in memory
+		while index >= len(self.performance): 
+			newelems=len(self.performance)-index+1
+			self.performance.extend([None]*newelems)
+				
+		# write data
+		self.performance[index]=self.performanceEvaluator.results
+		
+		if not self.quiet:
+			print "Storing performance #" + str(index)
 					
-					
-					
-					
-					
-					
-					
-					
-					
-					
-					
-					
-					
-					
-					
-					
-					
-					
-					
-					
-					
-					
-					
+		return index

@@ -17,6 +17,8 @@ from base import Simulator
 from hspicefile import hspice_read
 import os
 import platform
+from sys import exc_info
+from traceback import format_exception, format_exception_only
 from ..misc.env import environ
 
 __all__ = [ 'Hspice' ] 
@@ -566,6 +568,10 @@ class Hspice(Simulator):
 			# At least the simulator says so. 
 			if retcode!=0:
 				spawnOK=False
+				
+				if self.debug>0:
+					print "SI: Spawn process FAILED"
+					
 		except KeyboardInterrupt:
 			print "SI: Keyboard interrupt"
 			
@@ -575,6 +581,15 @@ class Hspice(Simulator):
 			
 			raise
 		except:
+			if self.debug>0:
+				ei=exc_info()
+				if self.debug>1:
+					for line in format_exception(ei[0], ei[1], ei[2]):
+						print "SI: exception: "+line, 
+				else:
+					for line in format_exception_only(ei[0], ei[1]):
+						print "SI: exception: "+line, 
+
 			spawnOK=False
 		
 		return spawnOK
@@ -663,7 +678,7 @@ class Hspice(Simulator):
 		fileName=self.simulatorID+'_topology.lib'
 		
 		if self.debug>0:
-			print "SI: Writing topology file for job '"+str(job['name'])+"' to '"+fileName+"'"
+			print "SI: Writing topology file for job '"+str(jobList[0]['name'])+"' to '"+fileName+"'"
 			
 		f=open(fileName, 'w')
 		f.write('* HSPICE topology library\n\n')
