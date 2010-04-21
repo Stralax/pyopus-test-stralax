@@ -563,6 +563,8 @@ class Hspice(Simulator):
 			
 			if self.debug>1:
 				print "SI:   messages: "+self.messages[-200:]
+			elif self.debug>2:
+				print "SI:   messages: "+self.messages
 			
 			# Check return code. Nonzero return code means that something has gone bad. 
 			# At least the simulator says so. 

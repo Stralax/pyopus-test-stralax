@@ -529,6 +529,8 @@ class SpiceOpus(Simulator):
 			
 			if self.debug>1:
 				print "SI:   messages: "+self.messages[-200:]
+			elif self.debug>2:
+				print "SI:   messages: "+self.messages
 			
 			# Now wait for the process to finish. If we don't wait p might get garbage-collected before the
 			# actual process finishes which can result in a crash of the interpreter. 
