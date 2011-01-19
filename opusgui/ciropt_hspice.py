@@ -35,14 +35,14 @@ def localOptimizer(ce, xini, xlo, xhi, xstep, classObject, debugLevel):
 	
 	return opt
 
-def parallelOptimizer(ce, xini, xlo, xhi, xstep, classObject, debugLevel, storageMap=None):
+def parallelOptimizer(ce, xini, xlo, xhi, size, pop, xstep, classObject, debugLevel, storageMap=None):
 	# Set up VM
 	# pvm=PVM(debug=0, localStorageMap={'cir-opamp': 'cir-opamp'})
-	pvm=PVM(debug=vmDebug, localStorageMap=storageMap)
-	
+	pvm=PVM(debug=debugLevel['vm'], localStorageMap=storageMap)
+
 	# Optimizer
-	# opt=ParallelSADE(ce, array(xlo), array(xhi), pvm, 1000, 2, debug=0)
-	opt=classObject(ce, array(xlo), array(xhi), pvm, 1000, 2, debugLevel['optimizer'])
+	# opt=ParallelSADE(ce, array(xlo), array(xhi), popSize=size, initPop=pop, vm=pvm, maxSlaves=1000, minSlaves=2, debug=0)
+	opt=classObject(ce, array(xlo), array(xhi), popSize=size, initPop=pop, vm=pvm, maxSlaves=1000, minSlaves=2, debug=debugLevel['optimizer'])
 	opt.debugEvt=debugLevel['event']
 	
 	# If we set this to 0, master's CPU will also run one slave. 
@@ -133,7 +133,7 @@ def run_optimization():
 	if setup['method']=='local':
 		opt=localOptimizer(ce, xini, xlo, xhi, xstep,  HookeJeevesOptimizer, debugLevel)
 	elif setup['method']=='global':
-		opt=parallelOptimizer(ce, xini, xlo, xhi, xstep, ParallelSADE, storageMap, debugLevel)
+		opt=parallelOptimizer(ce, xini, xlo, xhi, 20, None, xstep, ParallelSADE, debugLevel, storageMap)
 	elif setup['method']=='heuristic':
 		opt=localOptimizer(ce, xini, xlo, xhi, xstep, BoxComplexOptimizer, debugLevel)
 	else:

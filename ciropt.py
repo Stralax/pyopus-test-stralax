@@ -38,7 +38,7 @@ def parallelOptimizer(ce, xini, xlo, xhi, xstep):
 	pvm=PVM(debug=0, localStorageMap={'cir-opamp': 'cir-opamp'})
 	
 	# Optimizer
-	opt=ParallelSADE(ce, array(xlo), array(xhi), pvm, 1000, 2, debug=0)
+	opt=ParallelSADE(ce, array(xlo), array(xhi), vm=pvm, maxSlaves=1000, minSlaves=2, debug=0)
 	opt.debugEvt=1
 	
 	# If we set this to 0, master's CPU will also run one slave. 

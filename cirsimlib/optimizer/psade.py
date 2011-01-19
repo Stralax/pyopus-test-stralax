@@ -55,7 +55,7 @@ class MsgLocalResult(Msg):
 
 
 class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
-	def __init__(self, function, xlo, xhi, vm=None, maxSlaves=10000, minSlaves=0, debug=0):
+	def __init__(self, function, xlo, xhi, popSize=20, initPop=None, vm=None, maxSlaves=10000, minSlaves=0, debug=0):
 		
 		BoxConstrainedOptimizer.__init__(self, function, xlo, xhi, debug)
 		
@@ -79,7 +79,7 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 		# Number of variables is the number of dimensions
 		
 		# Pupulation size
-		self.Np=20
+		self.Np=popSize
 		
 		# Local step probability
 		self.pLocal=0.01
@@ -102,7 +102,8 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 		self.pxmax=0.9
 		
 		# Population
-		self.population=None
+		# TODO: verify if shape of initPop matches (self.Np, self.ndim)
+		self.population=initPop
 		self.fpopulation=None
 		
 		# Temperatures and ranges
@@ -134,22 +135,24 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 	
 	# Initial population 
 	def initialPopulation(self):
-		# Random permutations of Np subintervals for every variable
-		# One column is one variable (it has Np rows)
-		perm=zeros([self.Np, self.ndim])
-		for i in range(self.ndim):
-			perm[:,i]=(permutation(self.Np))
-		
-		# Initial population (one row is one individual)
-		self.population=zeros([self.Np, self.ndim])
-		
-		# Random relative interval coordinates (0,1)
-		randNum=rand(self.Np, self.ndim)
-		
-		# Build Np points from random subintervals
-		self.population=(perm+randNum)/self.Np
-		
-		# Build functiom values vector
+		# Initialise population if not defined in __init__()
+		if self.population == None:
+			# Random permutations of Np subintervals for every variable
+			# One column is one variable (it has Np rows)
+			perm=zeros([self.Np, self.ndim])
+			for i in range(self.ndim):
+				perm[:,i]=(permutation(self.Np))
+
+			# Initial population (one row is one individual)
+			self.population=zeros([self.Np, self.ndim])
+
+			# Random relative interval coordinates (0,1)
+			randNum=rand(self.Np, self.ndim)
+
+			# Build Np points from random subintervals
+			self.population=(perm+randNum)/self.Np
+
+		# Build function values vector
 		self.fpopulation=zeros(self.Np)
 		
 		# Build indices
@@ -824,4 +827,5 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 		# Start master event loop
 		EventDrivenMS.masterEventLoop(self)
 
-	
+		# Return final population
+		return self.population

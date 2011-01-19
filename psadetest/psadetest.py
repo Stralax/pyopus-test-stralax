@@ -53,7 +53,7 @@ def runFunction(f, maxiter, fstop, nw, xlo, xhi):
 	else:
 		pvm=PVM(debug=0)
 		# Local run for less than 2 workers (0 and 1)
-		opt=ParallelSADE(f, xlo, xhi, pvm, nw, 2, debug=0)
+		opt=ParallelSADE(f, xlo, xhi, vm=pvm, maxSlaves=nw, minSlaves=2, debug=0)
 		# opt.installTrigger(Grapher())	# Not allowed for parallel run (cannot be pickled)
 		opt.installTrigger(OptReporter(onImprovement=False, onIterStep=10000))
 		opt.debugEvt=0

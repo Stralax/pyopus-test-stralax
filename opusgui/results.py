@@ -13,8 +13,8 @@ class OpusGUIresultsWriter(OptTrigger):
 		self.pe=performanceEvaluator
 		self.ce=costEvaluator
 		self.fname=filename
-		self.abstol=0
-		self.reltol=0
+		self.abstol=abstol
+		self.reltol=reltol
 		
 		self.pbest=None
 		self.cbest=None

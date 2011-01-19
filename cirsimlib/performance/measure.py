@@ -434,7 +434,21 @@ def ACgain(tf, type='db'):
 	mag=ACmag(tf, type)
 	return mag.max()
 
-# Bandwidth of a tf
+# ACbandwidth(tf, scl, filter='lp', type='db', level=-3.0)
+# Input:
+#   tf     ... transfer function (possibly obtained from ACtf())
+#   scl    ... one-dimensional real vector representing the scale for the transfer
+#              function
+#   filter ... type of filter (can be: 'lp' (lowpass), 'hp' (highpass), or 'bp'
+#              (bandpass))
+#   type   ... type of interpretation of transfer function (can be: 'db' or 'db20
+#              (transfer function in dB), 'db10' (transfer function in dBm), or
+#              'abs' (transfer function in absolute values))
+#   level  ... bandwidth edges (if type='abs' then bandwidth boundaries are at
+#              max*level, otherwise at max+level; max is maximum value of transfer
+#              function)
+# Output:
+#   Return bandwidth of transfer function.
 def ACbandwidth(tf, scl, filter='lp', type='db', level=-3.0):
 	# Magnitude
 	mag=ACmag(tf, type)
@@ -496,7 +510,7 @@ def ACbandwidth(tf, scl, filter='lp', type='db', level=-3.0):
 			raise Exception, "No crossing to the right from the maximum found."
 		
 		bwI1=bwI1.max()
-		bwI2=bwI2.man()
+		bwI2=bwI2.min()
 		
 		bw=XatI(scl, bwI2)-XatI(scl, bwI1)
 	else:
@@ -607,24 +621,54 @@ def _refLevel(sig, scl, t1=None, t2=None):
 	
 	return (i1, s1, i2, s2)
 
-# Level type is either 'abs' or 'rel'. 
-# For 'rel' the 0 and the 1 level are measured at t1 and t2. 
+# Tdelay(sig1, sig2, scl, lev1type='rel', lev1=0.5, egde1='any', skip1=0,
+#        lev2type='rel', lev2=0.5, egde2='any', skip2=0, t1=None, t2=None)
+# Input:
+#   sig1     ... one-dimensional real vector representing the first signal
+#   sig2     ... one-dimensional real vector representing the second signal
+#   scl      ... one-dimensional real vector representing the scale for the signals
+#   lev1type ... type of level for finding reference point on the first signal (can
+#                be: 'abs' (absolute signal value), or 'rel' (relative signal
+#                value), if lev1type = 'rel' then 0 and 100% level for the signal
+#                are measured at t1 and t2)
+#   lev1     ... level defining reference point on the first signal
+#   edge1    ... type of edge to consider for the first signal (can be 'rising',
+#                'falling' or 'any')
+#   skip1    ... number of edges to skip before marking the reference point for the
+#                first signal (note: only signal between t1 and t2 is taken into
+#                account)
+#   lev2type ... type of level for finding reference point on the second signal (can
+#                be: 'abs' (absolute signal value), or 'rel' (relative signal
+#                value), if lev1type = 'rel' then 0 and 100% level for the signal
+#                are measured at t1 and t2)
+#   lev2     ... level defining reference point on the second signal
+#   edge2    ... type of edge to consider for the second signal (can be 'rising',
+#                'falling' or 'any')
+#   skip1    ... number of edges to skip before marking the reference point for the
+#                second signal (note: only signal between t1 and t2 is taken into
+#                account)
+#   t1       ... starting point of scale range that is considered
+#                (default is beginning of scale)
+#   t2       ... end point of scale range that is considered
+#                (default is end of scale)
+# Output:
+#   Return time difference between two reference points (signal2 - signal1).
 def Tdelay(sig1, sig2, scl, 
 			lev1type='rel', lev1=0.5, edge1='any', skip1=0, 
 			lev2type='rel', lev2=0.5, edge2='any', skip2=0, 
 			t1=None, t2=None):
 	# Get reference levels of sig1
 	(i1, s11, i2, s12)=_refLevel(sig1, scl, t1, t2)
-	
+
 	# Get reference levels of sig2
 	s21=XatI(sig2, i1)
 	s22=XatI(sig2, i2)
-	
+
 	# Extract interesting part
 	partsig1=XatIrange(sig1, i1, i2)
 	partsig2=XatIrange(sig2, i1, i2)
 	partscl=XatIrange(scl, i1, i2)
-	
+
 	# Get level crossing for signal 1
 	if lev1type=='abs':
 		crossI1=IatXval(partsig1, lev1, edge1)
@@ -632,10 +676,10 @@ def Tdelay(sig1, sig2, scl,
 		crossI1=IatXval(partsig1, s11+(s12-s11)*lev1, edge1)
 	else:
 		raise Exception, "Bad level type for first signal."
-	
+
 	if skip1>=crossI1.size:
 		raise Exception, "No such crossing for first signal."
-	
+
 	# Get level crossing for signal 2
 	if lev2type=='abs':
 		crossI2=IatXval(partsig2, lev2, edge2)
@@ -643,15 +687,15 @@ def Tdelay(sig1, sig2, scl,
 		crossI2=IatXval(partsig2, s21+(s22-s21)*lev2, edge2)
 	else:
 		raise Exception, "Bad level type for first signal."
-	
+
 	if skip2>=crossI2.size:
 		raise Exception, "No such crossing for second signal."
-	
+
 	crossI1=crossI1[skip1]
 	crossI2=crossI2[skip2]
-	
+
 	delay=XatI(partscl, crossI2)-XatI(partscl, crossI1)
-	
+
 	return delay
 
 # measure is either 'over' or 'under'

@@ -1,6 +1,19 @@
 /* (c)2008 Arpad Buermen */
 /* SPICE raw file import/export module */
 
+// Intusoft syntax exception fixed.
+// The first variable record can appear in "Variables:" line. For instance instread of:
+//   Variables:
+//     0  frequency  frequency
+//     1  v(1)       voltage
+//       ...
+// there can also be:
+//   Variables:  0  frequency  frequency
+//     1  v(1)       voltage
+//       ...
+// Date: 11.11.2010
+// Author: Janez Puhan
+
 /* Note that in Windows we do not use Debug compile because we don't have the debug version
    of Python libraries and interpreter. We use Release version instead where optimizations
    are disabled. Such a Release version can be debugged. 
@@ -1035,6 +1048,29 @@ static PyObject *raw_read(PyObject *self, PyObject *args) {
 			// Read variable descriptions
 			for(i=0;i<count;i++) {
 				bytesRead1=0;
+				// Intusoft syntax exception handler.
+				if(i == 0)	// First record can be in "Variables:" line, or normally in next line.
+				{
+					npy_intp k;
+					for(j = 0; lineBuf[j]; j++) if(lineBuf[j] == ':') break;	// Find end of "Variables:".
+					j++;
+					for(k = j; lineBuf[j]; j++) if(!(lineBuf[j] == ' ' || lineBuf[j] == '\t' || lineBuf[j] == '\r' || lineBuf[j] == '\n')) break;
+					if(lineBuf[j])	// First record in "Variables:" line.
+					{
+						lineBufSize1 = lineBufSize;
+						lineBuf1 = (char *)PyMem_Realloc(lineBuf1, lineBufSize1);
+						if(!lineBuf1)	// Out of memory.
+						{
+							status = 1;
+							if(debugMode) fprintf(df, "raw_read: can't allocate variable line buffer.\n");
+							break;
+						}
+						strcpy(lineBuf1, &lineBuf[k]);	// Copy substring after "Variables:".
+						bytesRead1 = bytesRead - k;
+					}
+				}
+				if(!bytesRead1)
+				// End of Intusoft syntax exception handler.
 				if (!readLine(f, &lineBuf1, &lineBufSize1, &bytesRead1)) {
 					// Out of memory
 					status=1;

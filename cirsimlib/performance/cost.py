@@ -347,7 +347,7 @@ class CostEvaluator:
 			# Get performance across corners
 			performance=performances[measureName]
 			
-			# Measure ifno from measures dictionary of the performance evaluator
+			# Measure info from measures dictionary of the performance evaluator
 			measure=self.perfEval.measures[measureName]
 			cornerList=measure['corners']
 			
