@@ -260,7 +260,8 @@ class NelderMeadOptimizer(Optimizer):
 			print "NM: Finished."
 
 if __name__=='__main__':
-	from optimizer.mgh import *
+	from base import OptReporter
+	from mgh import *
 	from time import clock
 	
 	class MyReporter(OptReporter):
@@ -275,11 +276,11 @@ if __name__=='__main__':
 		def reset(self):
 			fbest=None
 			
-		def __call__(self, f, x, iter):
+		def __call__(self, x, f, opt, annot):
 			report=False
 			
 			if self.fbest is None:
-				self.lastPrintout=iter
+				self.lastPrintout=opt.niter
 				self.fbest=f
 				report=True
 			
@@ -287,15 +288,15 @@ if __name__=='__main__':
 				self.fbest=f
 				report=True
 			
-			if iter-self.lastPrintout>=self.iterSpacing: 
+			if opt.niter-self.lastPrintout>=self.iterSpacing: 
 				report=True
 			
 			if report:
 				if self.concise:
 					print "\b.", 
 				else:
-					print "%30s (%2d) iter=%-6d f=%12.4e fbest=%12.4e" % (self.name[:30], x.size, iter, f, self.fbest)
-				self.lastPrintout=iter
+					print "%30s (%2d) iter=%-6d f=%12.4e fbest=%12.4e" % (self.name[:30], x.size, opt.niter, f, self.fbest)
+				self.lastPrintout=opt.niter
 			
 
 	suite=[ 
@@ -351,7 +352,7 @@ if __name__=='__main__':
 		
 		opt=NelderMeadOptimizer(prob.f)
 		opt.maxiter=100000
-		opt.setReporter(MyReporter(prob.name, 1000, True, False))
+		opt.installTrigger(MyReporter(prob.name, 1000, True, False))
 		if len(probdef)==1:
 			opt.reset(prob.initial)
 		else:
