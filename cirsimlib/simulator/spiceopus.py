@@ -42,6 +42,7 @@ from rawfile import raw_read
 import os
 import platform
 from ..misc.env import environ
+from ..misc.debug import DbgMsgOut, DbgMsg
 
 __all__ = [ 'SpiceOpus', 'SpiceOpusInteractive' ] 
 
@@ -159,7 +160,7 @@ def an_dc(start, stop, sweep, points, name, parameter, index=None):
 			if parameter=='temperature':
 				devStr='@@@temp'
 			else:
-				raise Exception, "Bad sweep parameter."
+				raise Exception, DbgMsg("SI", "Bad sweep parameter.")
 		else:
 			devStr='@'+str(name)+'['+str(parameter)+']'
 	else:
@@ -172,7 +173,7 @@ def an_dc(start, stop, sweep, points, name, parameter, index=None):
 	elif sweep == 'oct':
 		return 'dc '+devStr+' '+str(start)+' '+str(stop)+' oct '+str(points)
 	else:
-		raise Exception, "Bad sweep type."
+		raise Exception, DbgMsg("SI", "Bad sweep type.")
 
 def an_ac(start, stop, sweep, points):
 	if sweep == 'lin':
@@ -182,7 +183,7 @@ def an_ac(start, stop, sweep, points):
 	elif sweep == 'oct':
 		return 'ac oct '+str(points)+' '+str(start)+' '+str(stop)
 	else:
-		raise Exception, "Bad sweep type."
+		raise Exception, DbgMsg("SI", "Bad sweep type.")
 		
 def an_tran(step, stop, start=0.0, maxStep=None, uic=False):
 	if uic:
@@ -207,7 +208,7 @@ def an_noise(start, stop, sweep, points, input, outp, outn=None, ptsSum=1):
 	elif sweep=='oct':
 		anstr='noise '+outspec+" "+str(input)+' oct '+str(points)+" "+str(start)+" "+str(stop)+" "+str(ptsSum)
 	else:
-		raise Exception, "Bad sweep type."
+		raise Exception, DbgMsg("SI", "Bad sweep type.")
 	
 	return anstr+"\nsetplot previous"
 
@@ -218,7 +219,12 @@ class SpiceOpus(Simulator):
 		
 		self.compile()
 	
-	# Compile
+	# Compile 
+	#   - build dictionaries of functions for evaluating save directives and building analysis scripts, 
+	#   - construct binary name for calling the simulator. If binary is explicitly given at construction
+	#     use that binary. Otherwise if OPUSHOME environmental variable is defined the binary is looked
+	#     up in OPUSHOME/bin. If OPUSHOME is not defined, the binary is looked up in the current working 
+	#     directory. Binary name depends on the OS (Windows or Linux). 
 	def compile(self):
 		# Local namespace for save directive evaluation
 		self.saveLocals={
@@ -243,31 +249,30 @@ class SpiceOpus(Simulator):
 		# Default binary based on OPUSHOME and platform
 		if self.binary is None:
 			if 'OPUSHOME' in environ:
-				opuspath=environ['OPUSHOME']
+				opuspath=os.path.join(environ['OPUSHOME'], 'bin') 
 			else:
 				opuspath='.'
 			
 			if platform.system()=='Windows':
-				opusbinary=os.path.join(opuspath, 'bin', 'spiceopus.exe')
+				opusbinary=os.path.join(opuspath, 'spiceopus.exe')
 			else:
-				opusbinary=os.path.join(opuspath, 'bin', 'spiceopus.bin')
+				opusbinary=os.path.join(opuspath, 'spiceopus.bin')
 				
 			self.binary=opusbinary
 	
-	# Get generator
-	def getGenerator(self, name):
-		if name=='v':
-			return self.res_voltage
-		elif name=='i':
-			return self.res_current
-		elif name=='p':
-			return self.res_property
-		elif name=='scale':
-			return self.res_scale
-		elif name=='ipath':
-			return ipath		
+	# Return a dictionary of functions for retrieving results and building hierarchical paths. 
+	def getGenerators(self):
+		return {
+			'v': self.res_voltage, 
+			'i': self.res_current, 
+			'p': self.res_property, 
+			'ns': self.res_noise, 
+			'scale': self.res_scale, 
+			'ipath': ipath
+		}
 	
-	# For pickling
+	# For pickling - copy object's dictionary and remove members 
+	# with references to member functions so that the object can be pickled. 
 	def __getstate__(self):
 		state=self.__dict__.copy()
 		del state['saveLocals']
@@ -275,13 +280,14 @@ class SpiceOpus(Simulator):
 		
 		return state
 	
-	# For unpickling
+	# For unpickling - update object's dictionary and rebuild members with references
+	# to member functions. Also rebuild simulator binary name. 
 	def __setstate__(self, state):
 		self.__dict__.update(state)
 		
 		self.compile()
 		
-	# Create save list
+	# Create save list for dumping in simulator input file. 
 	def createSaves(self, saveDirectives):
 		compiledList=[]
 		
@@ -290,11 +296,11 @@ class SpiceOpus(Simulator):
 			saveList=eval(saveDirective, globals(), self.saveLocals)
 
 			if type(saveList) is not list: 
-				raise Exception, "Save directives must evaluate to a list of strings."
+				raise Exception, DbgMsg("SI", "Save directives must evaluate to a list of strings.")
 				
 			for save in saveList:
 				if type(save) is not str:
-					raise Exception, "Save directives must evaluate to a list of strings."
+					raise Exception, DbgMsg("SI", "Save directives must evaluate to a list of strings.")
 			
 			compiledList+=saveList
 			
@@ -343,62 +349,56 @@ class SpiceOpus(Simulator):
 		scaleName=self.activeResult[resIndex][1]
 		return self.activeResult[resIndex][0][scaleName]
 		
-	# Prepare file
-	def writeFile(self, inputParams, job):
-		analyses=job['analyses']
-		
-		fileName=self.simulatorID+"_"+str(job['name'])+'.cir'
+	# Prepare simulator input file for running a job group with index i. 
+	def writeFile(self, i):
+		# Build file name
+		fileName=self.simulatorID+"_group"+str(i)+'.cir'
 		
 		if self.debug>0:
-			print "SI: Writing job '"+str(job['name'])+"' to file '"+fileName+"'"
+			DbgMsgOut("SI", "Writing job group '"+str(i)+"' to file '"+fileName+"'")
 			
 		f=open(fileName, 'w')
 		
 		# First line
-		f.write('* Simulator input file for \''+str(job['name'])+'\'\n\n')
-
-		# Include definition
-		if 'definition' in job:
-			defs=job['definition']
-			if 'section' in defs:
-				f.write('.lib \''+str(defs['file'])+'\' '+str(defs['section'])+'\n')
-			else:
-				f.write('.include \''+str(defs['file'])+'\'\n')
+		f.write('* Simulator input file for job group '+str(i)+'\n\n')
 		
-		# Include topology
-		if 'topology' in job:
-			topo=job['topology']
-			if 'section' in topo:
-				f.write('.lib \''+str(topo['file'])+'\' '+str(topo['section'])+'\n')
-			else:
-				f.write('.include \''+str(topo['file'])+'\'\n')
+		# Job group
+		jobGroup=self.jobGroup(i)
 		
-		# Include model
-		if 'model' in job:
-			mod=job['model']
-			if 'section' in mod:
-				f.write('.lib \''+str(mod['file'])+'\' '+str(mod['section'])+'\n')
+		# Representative job
+		repJob=self.jobList[jobGroup[0]]
+
+		# Include definitions
+		for definition in repJob['definitions']:
+			if 'section' in definition:
+				f.write('.lib \''+definition['file']+'\' '+definition['section']+'\n')
 			else:
-				f.write('.include \''+str(mod['file'])+'\'\n')
+				f.write('.include \''+definition['file']+'\'\n')
 		
-		# Prepare params dictionary at job level
-		jobParams={}
-		jobParams.update(inputParams)
-		if 'params' in job:
-			jobParams.update(job['params'])
-
-		# Write parameters
-		for (param, value) in jobParams.iteritems():
-			f.write('.param '+str(param)+'='+str(value)+'\n')
-
-		# Write options
-		if 'options' in job:
-			for (option, value) in job['options'].iteritems():
+		# Write representative options (as .option directives)
+		if 'options' in repJob:
+			for (option, value) in repJob['options'].iteritems():
 				if value is True:
-					f.write('.option '+str(option)+'\n')
+					f.write('.option '+option+'\n')
 				else:
-					f.write('.option '+str(option)+'='+str(value)+'\n')
-	
+					f.write('.option '+option+'='+str(value)+'\n')
+
+		# Prepare representative parameters dictionary. 
+		# Case: input parameters get overriden by job parameters - default
+		params={}
+		params.update(self.inputParameters)
+		if 'params' in repJob:
+			params.update(repJob['params'])
+			
+		# Case: job parameters get overriden by input parameters - unimplemented
+
+		# Write representative parameters, handle temperature as simulator option. 
+		for (param, value) in params.iteritems():
+			if param!="temperature":
+				f.write('.param '+param+'='+str(value)+'\n')
+			else:
+				f.write('.option temp='+str(value)+'\n')
+
 		# Control block
 		f.write('\n');
 		f.write('.control\n')
@@ -406,60 +406,54 @@ class SpiceOpus(Simulator):
 		f.write('delete all\n\n')
 		f.write('set filetype=binary\n\n')
 		
-		# Set temperature from control block
-		if 'temperature' in jobParams:
-			f.write('set temp='+str(jobParams['temperature'])+'\n\n')
-		
 		# Handle analyses
-		for an in analyses:
+		for j in jobGroup:
+			# Get job
+			job=self.jobList[j]
+			
+			# Get job name
 			if self.debug>0:
-				print "SI:   analysis '"+str(an['name'])+"'"
+				DbgMsgOut("SI", "  job '"+job['name']+"'")
 			
-			# Raise exception if definition, topology, or model is apecified 
-			# at analsysis level
-			if ('definition' in an) or ('topology' in an) or ('model' in an):
-				raise Exception, "Topology cannot be changed interactively."
-			
-			# Prepare analysis params 
+			# Prepare analysis params - used for evauating analysis expression. 
+			# Case: input parameters get overriden by job parameters - default
 			analysisParams={}
-			analysisParams.update(jobParams)
-			
-			# Raise exception if params at analysis level contains anything more than temperature
-			if 'params' in an:
-				if len(an['params'])==1 and 'temperature' in an['params']:
-					f.write('set temp='+str(an['params']['temperature'])+'\n')
-				else:
-					raise Exception, "Parameters cannot be changed interactively."
-			
-				# Update analysis params with parameters at analysis level
-				analysisParams.update(an['params'])
+			analysisParams.update(self.inputParameters)
+			if 'params' in job:
+				analysisParams.update(job['params'])
+				
+			# Case: job parameters get overriden by input parameters - unimplemented
 			
 			# Analysis commands start here
-			f.write('* '+str(an['name'])+'\n')
+			f.write('* '+job['name']+'\n')
 			
-			# Delete old stuff
-			# Do not unset everything
+			# Delete old results and save directives. 
+			# Do not unset old options. 
 			# f.write('unset *\n')
 			f.write('destroy all\n')
 			f.write('delete all\n')
 			
 			# Write options for analysis
-			if 'options' in an:
-				for (option, value) in an['options'].iteritems():
+			if 'options' in job:
+				for (option, value) in job['options'].iteritems():
 					if value is True:
-						f.write('set '+str(option)+'\n')
+						f.write('set '+option+'\n')
 					elif value is False:
-						f.write('unset '+str(option)+'\n')
+						f.write('unset '+option+'\n')
 					else:
-						f.write('set '+str(option)+'='+str(value)+'\n')
+						f.write('set '+option+'='+str(value)+'\n')
 			
+			# Handle temperature parameter
+			# Because job parameters 
+			if 'temperature' in job['params']:
+				f.write('set temp='+str(job['params']['temperature'])+'\n')
+				
 			# Write saves for analysis
-			if 'saves' in an:
-				if 'compiledSaves' not in an: 
-					an['compiledSaves']=self.createSaves(an['saves'])
+			if 'saves' in job:
+				saves=self.createSaves(job['saves'])
 				
 				count=0
-				for save in an['compiledSaves']:
+				for save in saves:
 					if count == 0:
 						f.write('save ')
 					f.write(save+' ')
@@ -474,9 +468,9 @@ class SpiceOpus(Simulator):
 			self.analysisLocals['param'].update(analysisParams)
 			
 			# Write analysis
-			f.write('echo Running '+str(an['name'])+'\n')
-			f.write(eval(an['command'], globals(), self.analysisLocals)+'\n')
-			f.write('if $(#plots) gt 1\n  set filetype=binary\n  write '+self.simulatorID+"_"+str(an['name'])+'.raw\nelse\n echo '+str(an['name'])+' analysis failed.\nend\n\n')
+			f.write('echo Running '+str(job['name'])+'\n')
+			f.write(eval(job['command'], globals(), self.analysisLocals)+'\n')
+			f.write('if $(#plots) gt 1\n  set filetype=binary\n  write '+self.simulatorID+'_job'+str(j)+'_'+job['name']+'.raw\nelse\n echo '+str(job['name'])+' analysis failed.\nend\n\n')
 			
 		# Write quit - no need for it... it is sent to simulator's stdin
 		# f.write('set noaskquit\nquit\n')
@@ -491,25 +485,29 @@ class SpiceOpus(Simulator):
 		
 		return fileName
 		
-	# Cleanup before a file is run
-	def cleanupResults(self, job): 
+	# Cleanup result files for job group with index i. 
+	def cleanupResults(self, i): 
 		if self.debug>0:
-			print "SI: Cleaning up"
+			DbgMsgOut("SI", "Cleaning up result for job group "+str(i))
+			
+		jobGroup=self.jobGroup(i)
 		
 		# Remove old .raw files
-		for an in job['analyses']:
+		for j in jobGroup:
+			job=self.jobList[j]
 			try:
-				os.remove(self.simulatorID+"_"+str(an['name'])+'.raw')
+				os.remove(self.simulatorID+"_job"+str(j)+'_'+job['name']+'.raw')
 			except KeyboardInterrupt:
-				print "SI: keyboard interrupt"
+				DbgMsgOut("SI", "Keyboard interrupt")
 				raise
 			except:
 				None
 		
 	# Run simulator and return status.
+	# Return (jobIndices, status). 
 	def runFile(self, fileName):
 		if self.debug>0:
-			print "SI: Running file '"+fileName+"'"
+			DbgMsgOut("SI", "Running file '"+fileName+"'")
 				
 		# Run the file
 		spawnOK=True
@@ -527,10 +525,10 @@ class SpiceOpus(Simulator):
 			# Collect output
 			self.messages=p.stdout.read()
 			
-			if self.debug>1:
-				print "SI:   messages: "+self.messages[-200:]
-			elif self.debug>2:
-				print "SI:   messages: "+self.messages
+			if self.debug>2:
+				DbgMsgOut("SI", self.messages)
+			elif self.debug>1:
+				DbgMsgOut("SI", self.messages[-400:])
 			
 			# Now wait for the process to finish. If we don't wait p might get garbage-collected before the
 			# actual process finishes which can result in a crash of the interpreter. 
@@ -541,7 +539,7 @@ class SpiceOpus(Simulator):
 			if retcode!=0:
 				spawnOK=False
 		except KeyboardInterrupt:
-			print "SI: Keyboard interrupt"
+			DbgMsgOut("SI", "Keyboard interrupt")
 			
 			# This will work in 2.6. For now it raises an exception. 
 			if p.poll() is None:
@@ -551,81 +549,137 @@ class SpiceOpus(Simulator):
 		except:
 			spawnOK=False
 		
+		if not spawnOK and self.debug>0:
+			DbgMsgOut("SI", "  run FAILED")
+			
 		return spawnOK
 	
-	# Collect results. Results are appended to current results.
-	# If runOK is False, empty results are created. 
-	def collectResults(self, runOK, job):
-		analyses=job['analyses']
-		
+	# Collect results of jobs with given indices. Results are stored in a dictionary. 
+	# If runOK is not given, the status of last run is used. 
+	# If runOK is False, 'None' results are created. 
+	def collectResults(self, indices, runOK=None):
+		if runOK is None:
+			runOK=self.lastRunStatus
+			
 		if runOK:
 			# Collect results
 			count=0
 			countOK=0
-			for an in analyses:
-				name=an['name']
-				self.results[name]=raw_read(self.simulatorID+"_"+str(name)+'.raw')
-				if self.results[name] is not None:
+			for i in indices:
+				job=self.jobList[i]
+				self.results[i]=raw_read(self.simulatorID+"_job"+str(i)+'_'+job['name']+'.raw')
+				if self.results[i] is not None:
 					countOK+=1
 				count+=1
 			
 			if self.debug>0:
-				print "SI:   "+str(countOK)+"/"+str(count)+" analyses OK"
+				DbgMsgOut("SI", "  "+str(countOK)+"/"+str(count)+" jobs OK")
 		else:
 			# Simulator failed, no results
-			if self.debug>0:
-				print "SI:   run FAILED"
-				
-			for an in analyses:
-				name=an['name']
-				self.results[name]=None
-			
+			for i in indices: 
+				self.results[i]=None
+	
+	# Return the number of job groups. 
+	def jobGroupCount(self):
+		return len(self.jobSequence)
+	
+	# Return job indices list of a jobGroup with index i. 
+	def jobGroup(self, i):
+		return self.jobSequence[i]
+
+	# Run jobs in job group. 
+	# Return (jobIndices, status). 
+	def runJobGroup(self, i):
+		# Write file for job group. 
+		filename=self.writeFile(i)
+		# Delete old results. 
+		self.cleanupResults(i)
+		# Run file
+		self.lastRunStatus=self.runFile(filename)
+		# Get job indices for jobs in this job group. 
+		jobIndices=self.jobGroup(i)
+		
+		return (jobIndices, self.lastRunStatus)
+	
 	#
 	# Job optimization
 	#
 	
-	# Job grouping criterion
-	# Two jobs can be merged (are compatible) if the following things are equal
-	#	definition
-	#	topology
-	#	model
-	#	params
-	def jobsCompatible(self, job1, job2):
-		return (self.memberDictEqual(job1, job2, 'definition') and
-				self.memberDictEqual(job1, job2, 'topology') and
-				self.memberDictEqual(job1, job2, 'model') and
-				self.memberDictEqual(job1, job2, 'params'))
-	
-	# Called before grouping
-	# Move members that can be modified by the simulator to analysis level. 
-	def preGroup(self, jobList):
-		for job in jobList:
-			self.dictDown(job, 'options')
-			self.dictMemberDown(job, 'params', 'temperature')
+	# Job sequence is defined as a list of job groups. A job group is a list of job indices. 
+	# Jobs in a job group have
+	#   - identical circuit definition, 
+	#   - identical simulator parameter values (excluding temperature which is actually a simulator option), 
+	#   - identical simulator option list, but not neccessarily identical option values. 
+	# In other words: job group members are job indices of jobs that differ only in simulator option values. 
 
-	# Called after grouping
-	# Move members that can be modified by the simulator, but need not be modified
-	# because they remain unchanged, to job level
-	def postGroup(self, jobList):
-		for job in jobList:
-			self.dictUp(job, 'options')
-			self.dictUp(job, 'params')
+	# Construct unoptimized job sequence. 
+	# Original job sequence is simply a list of lists with one member - consecutive job number. 
+	# e.g. [[0], [1], [2], ...]
+	# Jobs are not grouped, every job requires one simulator startup. 
+	def unoptimizedJobSequence(self):
+		seq=[[0]]*len(self.jobList)
+		for i in range(len(self.jobList)):
+			seq[i]=[i];
+		return seq
 		
-	#
-	# Run jobs
-	#
+	# Construct optimized job sequence. 
+	def optimizedJobSequence(self):
+		# Move temperature to options. Raise an error if temp option is found. 
+		# This way jobs that have different temperature but are otherwise joinable end up in the same group. 
+		# Also add empty dictionaries for missing entries
+		for job in self.jobList:
+			for option in job['options'].keys():
+				if option.lower()=='temp':
+					raise Exception, DbgMsg("SI", "TEMP option is not allowed. Use temperature parameter.")
+			if 'temperature' in job['params']: 
+				job['options']['temp']=job['params']['temperature']
+				del job['params']['temperature']
 		
-	def runJobList(self, params, jobList, indices=None):
-		if indices is None:
-			indices=range(len(jobList))
-		for i in indices:
-			job=jobList[i]
-			self.cleanupResults(job)
-			fileName=self.writeFile(params, job)
-			st=self.runFile(fileName)
-			self.collectResults(st, job)
-								
-	
+		# Count jobs
+		jobCount=len(self.jobList)
+		
+		# Construct a list of job indices
+		candidates=set(range(jobCount))
+		
+		# Empty job sequence
+		seq=[]
+		
+		# Repeat while we have a nonempty indices list. 
+		while len(candidates)>0:
+			# Take one job
+			i1=candidates.pop()
+			
+			# Start a new job group
+			jobGroup=[i1]
+			
+			# Compare i1-th job with all other jobs
+			peerCandidates=list(candidates)
+			for i2 in peerCandidates:
+				# Check if i1 and i2 can be joined together
+				# Compare jobs
+				if (self.jobList[i1]['definitions']==self.jobList[i2]['definitions'] and
+					self.jobList[i1]['params']==self.jobList[i2]['params'] and
+					set(self.jobList[i1]['options'].keys())==set(self.jobList[i1]['options'].keys())):
+					# Job i2 can be joined with job i1, add it to jobGroup
+					jobGroup.append(i2)
+					# Remove i2 from candidates
+					candidates.remove(i2)
+			
+			# Sort jobGroup
+			jobGroup.sort()
+			
+			# Append it to job sequence
+			seq.append(jobGroup)
+			
+		# Move temp option to parameters
+		for job in self.jobList:
+			if 'temp' in job['options']: 
+				job['params']['temperature']=job['options']['temp']
+				del job['options']['temp']
+		
+		return seq
+
+		
 class SpiceOpusInteractive(SpiceOpus):
 	def __init__(self, binary=None, args=[], restartPeriod=None, debug=0):
 		SpiceOpus.__init__(self, binary, args, debug)
