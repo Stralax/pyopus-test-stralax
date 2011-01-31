@@ -9,7 +9,6 @@ locationID=("%s_%x" % (myName, getpid()))
 
 print("Circuit simulation and design library @%s, (c)2008 Arpad Buermen" % locationID)
 
-from optimizer.base import OptReporter
 from optimizer.methods import *
 from performance import *
 
