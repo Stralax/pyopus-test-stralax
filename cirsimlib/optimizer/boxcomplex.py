@@ -1,5 +1,6 @@
 # Box's constrained simplex optimizer
 
+from ..misc.debug import DbgMsgOut, DbgMsg
 from base import BoxConstrainedOptimizer
 
 from numpy import sqrt, isinf, Inf, abs, floor, array, where, zeros, ones, argsort
@@ -13,6 +14,7 @@ class BoxComplexOptimizer(BoxConstrainedOptimizer):
 	
 	# Constructor
 	def __init__(self, function, xlo, xhi, debug=0):
+		BoxConstrainedOptimizer.__init__(self, function, xlo, xhi, debug)
 		BoxConstrainedOptimizer.__init__(self, function, xlo, xhi, debug)
 		
 		# The size of the population relative to the dimension of the problem
@@ -43,47 +45,47 @@ class BoxComplexOptimizer(BoxConstrainedOptimizer):
 		
 		# We require box constraints
 		if (self.xlo is None):
-			raise Exception, "Lower bound is not defined."
+			raise Exception, DbgMsg("BCOPT", "Lower bound is not defined.")
 		
 		if (self.xhi is None):
-			raise Exception, "Upper bound is not defined."
+			raise Exception, DbgMsg("BCOPT", "Upper bound is not defined.")
 		
 		if ((self.initial_box>1) or (self.initial_box<=0)):
-			raise Exception, "Initial box must be from (0,1]."
+			raise Exception, DbgMsg("BCOPT", "Initial box must be from (0,1].")
 		
 		if (self.population_factor<=1):
-			raise Exception, "Population factor must be greater than 1."
+			raise Exception, DbgMsg("BCOPT", "Population factor must be greater than 1.")
 		
 		if (self.reflect<=1):
-			raise Exception, "Reflection factor must be greater than 1."
+			raise Exception, DbgMsg("BCOPT", "Reflection factor must be greater than 1.")
 		
 		if ((self.contract<=0) or (self.contract>=1)):
-			raise Exception, "Contraction factor must be from (0,1)."
+			raise Exception, DbgMsg("BCOPT", "Contraction factor must be from (0,1).")
 			
 		if (self.gamma<=0):
-			raise Exception, "Minimal normalized distance for contraction must be positive."
+			raise Exception, DbgMsg("BCOPT", "Minimal normalized distance for contraction must be positive.")
 		
 		if (self.gamma_stop<=0):
-			raise Exception, "Normalized simplex size for stopping must be positive."
+			raise Exception, DbgMsg("BCOPT", "Normalized simplex size for stopping must be positive.")
 
 	# Set initial complex
 	def setComplex(self, csim):
 		self.npts=csim.shape[0]
 		if csim.ndim!=2:
-			raise Exception, "Complex must be a 2-dimensional array."
+			raise Exception, DbgMsg("BCOPT", "Complex must be a 2-dimensional array.")
 		
 		if csim.shape[1]!=self.ndim:
-			raise Exception, "Complex points must be of same dimension as bounds."
+			raise Exception, DbgMsg("BCOPT", "Complex points must be of same dimension as bounds.")
 		
 		if csim.shape[0]<self.ndim+1:
-			raise Exception, "Complex must have at least dimension+1 points."
+			raise Exception, DbgMsg("BCOPT", "Complex must have at least dimension+1 points.")
 		
 		# Complex rows are points
 		for p in csim:
 			if (p<self.xlo).any():
-				raise Exception, "One of the complex points violates lower bound."
+				raise Exception, DbgMsg("BCOPT", "One of the complex points violates lower bound.")
 			if (p>self.xhi).any():
-				raise Exception, "One of the complex points violates upper bound."
+				raise Exception, DbgMsg("BCOPT", "One of the complex points violates upper bound.")
 		
 		self.csimplexf=None
 		self.csimplex=csim
@@ -93,7 +95,7 @@ class BoxComplexOptimizer(BoxConstrainedOptimizer):
 		# Calculate number of points
 		self.npts=int(floor(self.ndim*self.population_factor))
 		if (self.npts<self.ndim+1):
-			raise Exception, "Population factor times dimension must be at least dimension+1."
+			raise Exception, DbgMsg("BCOPT", "Population factor times dimension must be at least dimension+1.")
 			
 		# Set up box for complex
 		boxw=(self.xhi-self.xlo)*self.initial_box
@@ -122,7 +124,7 @@ class BoxComplexOptimizer(BoxConstrainedOptimizer):
 	def reset(self, x0):
 		# Debug message
 		if self.debug:
-			print "Resetting complex optimizer."
+			DbgMsgOut("BCOPT", "Resetting complex optimizer.")
 		
 		# Is x0 a point or a complex?
 		if x0.ndim==1:
@@ -131,7 +133,7 @@ class BoxComplexOptimizer(BoxConstrainedOptimizer):
 			BoxConstrainedOptimizer.reset(self, x0)
 			
 			if self.debug:
-				print "Generating initial complex from initial point and random samples."
+				DbgMsgOut("BCOPT", "Generating initial complex from initial point and random samples.")
 				
 			csim=self.buildComplex(x0)
 			self.setComplex(csim)
@@ -143,7 +145,7 @@ class BoxComplexOptimizer(BoxConstrainedOptimizer):
 			self.setComplex(x0)
 			
 			if self.debug:
-				print "Using specified initial complex."
+				DbgMsgOut("BCOPT", "Using specified initial complex.")
 				
 			# Set x to first point in complex after it was checked in setComplex()
 			BoxConstrainedOptimizer.reset(self, x0[0,:])
@@ -151,7 +153,7 @@ class BoxComplexOptimizer(BoxConstrainedOptimizer):
 	def run(self):
 		# Debug message
 		if self.debug:
-			print "Starting a complex run at i="+str(self.niter)
+			DbgMsgOut("BCOPT", "Starting a complex run at i="+str(self.niter))
 		
 		# Reset stop flag
 		self.stop=False
@@ -163,7 +165,7 @@ class BoxComplexOptimizer(BoxConstrainedOptimizer):
 				self.csimplexf[i]=self.fun(self.csimplex[i,:])
 				
 				if self.debug:
-					print "Initial complex point i="+str(self.niter)+": f="+str(self.csimplexf[i])
+					DbgMsgOut("BCOPT", "Initial complex point i="+str(self.niter)+": f="+str(self.csimplexf[i]))
 		
 		# Checks
 		self.check()
@@ -185,7 +187,7 @@ class BoxComplexOptimizer(BoxConstrainedOptimizer):
 			ssize=ssize/self.npts
 			if ssize<self.gamma_stop:
 				if self.debug:
-					print "Iteration i="+str(self.niter)+": complex small enough, stopping"
+					DbgMsgOut("BCOPT", "Iteration i="+str(self.niter)+": complex small enough, stopping")
 				break
 			
 			# Worst point
@@ -205,7 +207,7 @@ class BoxComplexOptimizer(BoxConstrainedOptimizer):
 			# Evaluate
 			fr=self.fun(xr)
 			if self.debug:
-				print "Iteration i="+str(self.niter)+": reflect   : f="+str(fr)
+				DbgMsgOut("BCOPT", "Iteration i="+str(self.niter)+": reflect   : f="+str(fr))
 			
 			if fr<fw:
 				# Accept
@@ -220,7 +222,7 @@ class BoxComplexOptimizer(BoxConstrainedOptimizer):
 					fx=self.fun(xx)
 					
 					if self.debug:
-						print "Iteration i="+str(self.niter)+": contract c: f="+str(fx)
+						DbgMsgOut("BCOPT", "Iteration i="+str(self.niter)+": contract c: f="+str(fx))
 				
 				if fx<fw:
 					# Accept
@@ -235,7 +237,7 @@ class BoxComplexOptimizer(BoxConstrainedOptimizer):
 						fx=self.fun(xx)
 						
 						if self.debug:
-							print "Iteration i="+str(self.niter)+": contract b: f="+str(fx)
+							DbgMsgOut("BCOPT", "Iteration i="+str(self.niter)+": contract b: f="+str(fx))
 					
 					if fx<fw:
 						# Accept
@@ -247,56 +249,8 @@ class BoxComplexOptimizer(BoxConstrainedOptimizer):
 						self.csimplexf[-1]=fb
 						
 						if self.debug:
-							print "Iteration i="+str(self.niter)+": copy     b: f="+str(fb)
+							DbgMsgOut("BCOPT", "Iteration i="+str(self.niter)+": copy     b: f="+str(fb))
 			
 		# Debug message
 		if self.debug:
-			print "ComplexSearch finished."
-
-
-if __name__=='__main__':
-	from optimizer.mgh import *
-	from time import clock
-	
-	class MyReporter(OptReporter):
-		def __init__(self, name, iterSpacing=1):
-			self.name=name
-			self.iterSpacing=iterSpacing
-			self.fbest=None
-			self.lastPrintout=None
-		
-		def reset(self):
-			fbest=None
-			
-		def __call__(self, f, x, iter):
-			report=False
-			
-			if self.fbest is None:
-				self.lastPrintout=iter
-				self.fbest=f
-				report=True
-			
-			if self.fbest>f:
-				self.fbest=f
-				report=True
-			
-			if iter-self.lastPrintout>=self.iterSpacing: 
-				report=True
-			
-			if report:
-				print "%30s (%2d) iter=%-6d f=%12.4e fbest=%12.4e" % (self.name[:30], x.size, iter, f, self.fbest)
-				self.lastPrintout=iter
-			
-
-	prob=Rosenbrock()
-	
-	opt=BoxComplexOptimizer(prob.f, array([-10,-10]), array([10,10]))
-	opt.maxiter=100000
-	opt.reset(prob.initial)
-	opt.setReporter(MyReporter(prob.name, 1))
-	opt.run()
-	
-	print opt.x, opt.f
-			
-
-
+			DbgMsgOut("BCOPT", "ComplexSearch finished.")

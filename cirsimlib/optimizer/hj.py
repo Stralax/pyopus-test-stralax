@@ -1,8 +1,10 @@
 # Hooke-Jeves optimizer
 
-from coordinate import *
+from ..misc.debug import DbgMsgOut, DbgMsg
 
-from numpy import where, isinf, where, abs
+from coordinate import CoordinateSearchOptimizer
+
+from numpy import where, isinf, where, abs, max
 
 import pdb
 
@@ -45,13 +47,13 @@ class HookeJeevesOptimizer(CoordinateSearchOptimizer):
 		CoordinateSearchOptimizer.check(self)
 		
 		if (self.step0<=0).any():
-			raise Exception, "Initial step must be greater than 0."
+			raise Exception, DbgMsg("HJOPT", "Initial step must be greater than 0.")
 		
 		if (self.stepup<1):
-			raise Exception, "Step increase must be greater or equal 1."
+			raise Exception, DbgMsg("HJOPT", "Step increase must be greater or equal 1.")
 			
 		if (self.stepdn>=1):
-			raise Exception, "Step decrease must be less than 1."
+			raise Exception, DbgMsg("HJOPT", "Step decrease must be less than 1.")
 		
 	# Reset
 	def reset(self, x0):
@@ -69,7 +71,7 @@ class HookeJeevesOptimizer(CoordinateSearchOptimizer):
 		
 		# Debug message
 		if self.debug:
-			print "Resetting Hooke-Jeeves."
+			DbgMsgOut("HJOPT", "Resetting Hooke-Jeeves.")
 		
 		self.step=self.step0
 		self.isSpeculative=False
@@ -80,13 +82,13 @@ class HookeJeevesOptimizer(CoordinateSearchOptimizer):
 
 		# Debug message
 		if self.debug:
-			print "Done."
+			DbgMsgOut("HJOPT", "Done.")
 	
 	# Algorithm
 	def run(self):
 		# Debug message
 		if self.debug:
-			print "Starting a Hooke-Jeeves run at i="+str(self.niter)
+			DbgMsgOut("HJOPT", "Starting a Hooke-Jeeves run at i="+str(self.niter))
 		
 		# Reset stop flag
 		self.stop=False
@@ -121,7 +123,7 @@ class HookeJeevesOptimizer(CoordinateSearchOptimizer):
 				fo=ft
 				xt=xspec
 				if self.debug:
-					print "Iteration i="+str(self.niter)+": speculative step"
+					DbgMsgOut("HJOPT", "Iteration i="+str(self.niter)+": speculative step")
 			
 			# Trial steps
 			i=0
@@ -142,7 +144,7 @@ class HookeJeevesOptimizer(CoordinateSearchOptimizer):
 				fnew=self.fun(xnew)
 				# Debug message
 				if self.debug:
-					print "Iteration i="+str(self.niter)+": f="+str(ft)+" step="+str(max(abs(step)))
+					DbgMsgOut("HJOPT", "Iteration i="+str(self.niter)+": f="+str(ft)+" step="+str(max(abs(step))))
 				if fnew<ft:
 					xt=xnew
 					ft=fnew
@@ -154,7 +156,7 @@ class HookeJeevesOptimizer(CoordinateSearchOptimizer):
 				fnew=self.fun(xnew)
 				# Debug message
 				if self.debug:
-					print "Iteration i="+str(self.niter)+": f="+str(ft)+" step="+str(max(abs(step)))
+					DbgMsgOut("HJOPT", "Iteration i="+str(self.niter)+": f="+str(ft)+" step="+str(max(abs(step))))
 				if fnew<ft:
 					xt=xnew
 					ft=fnew
@@ -176,7 +178,7 @@ class HookeJeevesOptimizer(CoordinateSearchOptimizer):
 					xt=xo
 					ft=fo
 					if self.debug:
-						print "Iteration i="+str(self.niter)+": speculative step FAILED"
+						DbgMsgOut("HJOPT", "Iteration i="+str(self.niter)+": speculative step FAILED")
 				else:
 					# OK, increase step
 					step*=self.stepup
@@ -194,57 +196,11 @@ class HookeJeevesOptimizer(CoordinateSearchOptimizer):
 			# Check step size
 			if (step<self.minstep).all():
 				if self.debug:
-					print "Iteration i="+str(self.niter)+": step small enough, stopping"
+					DbgMsgOut("HJOPT", "Iteration i="+str(self.niter)+": step small enough, stopping")
 				break;
 	
 		if self.debug:
-			print "Hooke-Jeeves run finished."
+			DbgMsgOut("HJOPT", "Hooke-Jeeves run finished.")
 		
 		self.step=step		
 
-
-if __name__=='__main__':
-	from optimizer.mgh import *
-	from time import clock
-	
-	class MyReporter(OptReporter):
-		def __init__(self, name, iterSpacing=1):
-			self.name=name
-			self.iterSpacing=iterSpacing
-			self.fbest=None
-			self.lastPrintout=None
-		
-		def reset(self):
-			fbest=None
-			
-		def __call__(self, f, x, iter):
-			report=False
-			
-			if self.fbest is None:
-				self.lastPrintout=iter
-				self.fbest=f
-				report=True
-			
-			if self.fbest>f:
-				self.fbest=f
-				report=True
-			
-			if iter-self.lastPrintout>=self.iterSpacing: 
-				report=True
-			
-			if report:
-				print "%30s (%2d) iter=%-6d f=%12.4e fbest=%12.4e" % (self.name[:30], x.size, iter, f, self.fbest)
-				self.lastPrintout=iter
-			
-
-	prob=Rosenbrock()
-	
-	opt=HookeJeevesOptimizer(prob.f)
-	opt.step0=array(1e-1)
-	opt.minstep=array(1e-4)
-	opt.reset(prob.initial)
-	opt.maxiter=100000
-	opt.setReporter(MyReporter(prob.name, 1))
-	opt.run()
-	
-	print opt.x, opt.f

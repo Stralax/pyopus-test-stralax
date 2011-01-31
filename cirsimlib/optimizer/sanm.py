@@ -1,8 +1,10 @@
 # Successive approximation Nelder-Mead optimizer
 
+from ..misc.debug import DbgMsgOut, DbgMsg
+from base import Optimizer
 from nm import NelderMeadOptimizer
 
-from numpy import abs, argsort, where, round, sign, diag, sqrt, log, array
+from numpy import abs, argsort, where, round, sign, diag, sqrt, log, array, zeros, dot
 from numpy.linalg import qr, det
 
 # import matplotlib.pyplot as pl
@@ -53,23 +55,23 @@ class SANelderMeadOptimizer(NelderMeadOptimizer):
 		NelderMeadOptimizer.check(self)
 		
 		if self.lam<=0:
-			raise Exception, "lambda should be positive."
+			raise Exception, DbgMsg("SANMOPT", "lambda should be positive.")
 			
 		if self.Lam<=0:
-			raise Exception, "Lambda should be positive."
+			raise Exception, DbgMsg("SANMOPT", "Lambda should be positive.")
 			
 		if self.lam>self.Lam:
-			raise Exception, "Lambda should be greater or equal lambda."
+			raise Exception, DbgMsg("SANMOPT", "Lambda should be greater or equal lambda.")
 		
 		if self.c<0:
-			raise Exception, "c should be greater or equal zero."
+			raise Exception, DbgMsg("SANMOPT", "c should be greater or equal zero.")
 		
 		if self.tau_r<0 or self.tau_a<0:
-			raise Exception, "Relative and absolite grid continuity bounds should be positive."
+			raise Exception, DbgMsg("SANMOPT", "Relative and absolite grid continuity bounds should be positive.")
 
 	def buildGrid(self, density=10.0):
 		if self.debug:
-			print "SANM: Building initial grid for initial simplex."
+			DbgMsgOut("SANMOPT", "Building initial grid for initial simplex.")
 		# Side vectors (to the first point)
 		v=self.simplex[1:,:]-self.simplex[0,:]
 		
@@ -168,7 +170,7 @@ class SANelderMeadOptimizer(NelderMeadOptimizer):
 	def reset(self, x0):
 		# Debug message
 		if self.debug:
-			print "SANM: Resetting."
+			DbgMsgOut("SANMOPT", "Resetting.")
 
 		# Is x0 a point or a simplex?
 		if x0.ndim==1:
@@ -177,7 +179,7 @@ class SANelderMeadOptimizer(NelderMeadOptimizer):
 			NelderMeadOptimizer.reset(self, x0)
 			
 			if self.debug:
-				print "SANM: Generating initial simplex from initial point."
+				DbgMsgOut("SANMOPT", "Generating initial simplex from initial point.")
 				
 			sim=self.buildSimplex(x0)
 			self.setSimplex(sim)
@@ -190,7 +192,7 @@ class SANelderMeadOptimizer(NelderMeadOptimizer):
 			self.z=x0[0,:]
 			
 			if self.debug:
-				print "SANM: Using specified initial simplex."
+				DbgMsgOut("SANMOPT", "Using specified initial simplex.")
 				
 			# Set x to first point in simplex after it was checked in setSimplex()
 			Optimizer.reset(self, x0[0,:])
@@ -205,7 +207,7 @@ class SANelderMeadOptimizer(NelderMeadOptimizer):
 	def run(self):
 		# Debug message
 		if self.debug:
-			print "SANM: Starting a run at i="+str(self.niter)
+			DbgMsgOut("SANMOPT", "Starting a run at i="+str(self.niter))
 
 		# Checks
 		self.check()
@@ -220,7 +222,7 @@ class SANelderMeadOptimizer(NelderMeadOptimizer):
 				self.simplexf[i]=self.grfun(self.simplex[i,:])
 				
 				if self.debug:
-					print "SANM: Initial simplex point i="+str(self.niter)+": f="+str(self.simplexf[i])
+					DbgMsgOut("SANMOPT", "Initial simplex point i="+str(self.niter)+": f="+str(self.simplexf[i]))
 		
 		# Loop
 		while not self.stop:
@@ -249,14 +251,14 @@ class SANelderMeadOptimizer(NelderMeadOptimizer):
 			xr=xc+(xc-xw)*self.reflect
 			fr=self.grfun(xr)
 			if self.debug:
-				print "SANM: Iteration i="+str(self.niter)+": reflect   : f="+str(fr)
+				DbgMsgOut("SANMOPT", "Iteration i="+str(self.niter)+": reflect   : f="+str(fr))
 			
 			if fr<fb:
 				# Try expansion
 				xe=xc+(xc-xw)*self.expand
 				fe=self.grfun(xe)
 				if self.debug:
-					print "SANM: Iteration i="+str(self.niter)+": expand    : f="+str(fe)
+					DbgMsgOut("SANMOPT", "Iteration i="+str(self.niter)+": expand    : f="+str(fe))
 				
 				if fe<fr:
 					# Accept expansion
@@ -265,7 +267,7 @@ class SANelderMeadOptimizer(NelderMeadOptimizer):
 					self.logDet+=log(abs(self.expand))
 					
 					if self.debug:
-						print "SANM: Iteration i="+str(self.niter)+": accepted expansion"
+						DbgMsgOut("SANMOPT", "Iteration i="+str(self.niter)+": accepted expansion")
 				else:
 					# Accept reflection
 					self.simplex[-1,:]=xr
@@ -273,27 +275,27 @@ class SANelderMeadOptimizer(NelderMeadOptimizer):
 					self.logDet+=log(abs(self.reflect))
 					
 					if self.debug:
-						print "SANM: Iteration i="+str(self.niter)+": accepted reflection after expansion"
+						DbgMsgOut("SANMOPT", "Iteration i="+str(self.niter)+": accepted reflection after expansion")
 			elif fb<=fr and fr<fsw:
 				# Accept reflection
 				self.simplex[-1,:]=xr
 				self.simplexf[-1]=fr
 				self.logDet+=log(abs(self.reflect))
 				if self.debug:
-					print "SANM: Iteration i="+str(self.niter)+": accepted reflection"
+					DbgMsgOut("SANMOPT", "Iteration i="+str(self.niter)+": accepted reflection")
 			elif fsw<=fr and fr<fw:
 				# Try outer contraction
 				xo=xc+(xc-xw)*self.outerContract
 				fo=self.grfun(xo)
 				if self.debug:
-					print "SANM: Iteration i="+str(self.niter)+": outer con : f="+str(fo)
+					DbgMsgOut("SANMOPT", "Iteration i="+str(self.niter)+": outer con : f="+str(fo))
 				if fo<fw:
 					# Accept
 					self.simplex[-1,:]=xo
 					self.simplexf[-1]=fo
 					self.logDet+=log(abs(self.outerContract))
 					if self.debug:
-						print "SANM: Iteration i="+str(self.niter)+": accepted outer contraction"
+						DbgMsgOut("SANMOPT", "Iteration i="+str(self.niter)+": accepted outer contraction")
 				else:
 					# Shrink
 					shrink=True
@@ -302,7 +304,7 @@ class SANelderMeadOptimizer(NelderMeadOptimizer):
 				xi=xc+(xc-xw)*self.innerContract
 				fi=self.grfun(xi)
 				if self.debug:
-					print "SANM: Iteration i="+str(self.niter)+": inner con : f="+str(fi)
+					DbgMsgOut("SANMOPT", "Iteration i="+str(self.niter)+": inner con : f="+str(fi))
 				if fi<fw:
 					# Accept
 					self.simplex[-1,:]=xi
@@ -310,7 +312,7 @@ class SANelderMeadOptimizer(NelderMeadOptimizer):
 					self.logDet+=log(abs(self.innerContract))
 					
 					if self.debug:
-						print "SANM: Iteration i="+str(self.niter)+": accepted inner contraction"
+						DbgMsgOut("SANMOPT", "Iteration i="+str(self.niter)+": accepted inner contraction")
 				else:
 					# Shrink
 					shrink=True
@@ -331,8 +333,6 @@ class SANelderMeadOptimizer(NelderMeadOptimizer):
 				# Simplex is already sorted
 				(v, l)=self.sortedSideVectors()
 				if self.logDet-log(l).sum()<log(self.c)*self.ndim:
-					# print "before ", v
-					
 					# Shape not good, reshape
 					(v, self.logDet, l)=self.reshape(v)
 										
@@ -348,9 +348,7 @@ class SANelderMeadOptimizer(NelderMeadOptimizer):
 						f=self.grfun(self.simplex[i,:])
 						self.simplexf[i]=f
 						if self.debug:
-							print "SANM: Iteration i="+str(self.niter)+": reshape   : f="+str(f)
-					
-					# print "after ", v
+							DbgMsgOut("SANMOPT", "Iteration i="+str(self.niter)+": reshape   : f="+str(f))
 				
 				# Order simplex (best point first)
 				self.orderSimplex()
@@ -366,7 +364,7 @@ class SANelderMeadOptimizer(NelderMeadOptimizer):
 				xpe=xbpe+(self.expand/self.reflect-1.0)*(xbpe-xcw)
 				fpe=self.grfun(xpe)
 				if self.debug:
-					print "SANM: Iteration i="+str(self.niter)+": pseudo exp: f="+str(fpe)
+					DbgMsgOut("SANMOPT", "Iteration i="+str(self.niter)+": pseudo exp: f="+str(fpe))
 				
 				# Do we have improvement over old best point?
 				if min(fpe, fbpe)<fb:
@@ -377,10 +375,10 @@ class SANelderMeadOptimizer(NelderMeadOptimizer):
 						# Error in the paper - should be gammae/gammar, not gammae/gammar-1
 						self.logDet+=log(abs(self.expand/self.reflect))		
 						if self.debug:
-							print "SANM: Iteration i="+str(self.niter)+": accepted pseudo exp"
+							DbgMsgOut("SANMOPT", "Iteration i="+str(self.niter)+": accepted pseudo exp")
 					else: 
 						if self.debug:
-							print "SANM: Iteration i="+str(self.niter)+": accepted reshape"
+							DbgMsgOut("SANMOPT", "Iteration i="+str(self.niter)+": accepted reshape")
 				else:
 					# No improvement, enter shrink loop
 					
@@ -392,9 +390,6 @@ class SANelderMeadOptimizer(NelderMeadOptimizer):
 					if x0 is None:
 						# No reshape yet, reshape now
 						(v, l)=self.sortedSideVectors()
-						
-						# print "before ", v
-						
 						(v, self.logDet, l)=self.reshape(v)
 						
 						# Origin for building the new simplex and for shrink steps
@@ -402,9 +397,7 @@ class SANelderMeadOptimizer(NelderMeadOptimizer):
 						f0=self.simplexf[0]
 						
 						if self.debug:
-							print "SANM: Iteration i="+str(self.niter)+": reshape"
-						
-						# print "after ", v
+							DbgMsgOut("SANMOPT", "Iteration i="+str(self.niter)+": reshape")
 						
 						# This is the first shrink step
 						shrink_step=0
@@ -426,7 +419,7 @@ class SANelderMeadOptimizer(NelderMeadOptimizer):
 							l=l*self.shrink
 							self.logDet+=log(abs(self.shrink))*self.ndim
 							if self.debug:
-								print "SANM: Iteration i="+str(self.niter)+": shrink vectors"
+								DbgMsgOut("SANMOPT", "Iteration i="+str(self.niter)+": shrink vectors")
 							
 							# Find shortest side vector
 							i=argsort(l, 0, 'mergesort')
@@ -449,7 +442,7 @@ class SANelderMeadOptimizer(NelderMeadOptimizer):
 								self.delta=1.0/(128.0*self.lam*self.ndim)*where(abs_vmin>vmin_norm, abs_vmin, vmin_norm)
 								
 								if self.debug:
-									print "SANM: Iteration i="+str(self.niter)+": refine grid"
+									DbgMsgOut("SANMOPT", "Iteration i="+str(self.niter)+": refine grid")
 								
 						# Evaluate points
 						self.simplex[1:,:]=x0+v
@@ -457,7 +450,7 @@ class SANelderMeadOptimizer(NelderMeadOptimizer):
 							f=self.grfun(self.simplex[i,:])
 							self.simplexf[i]=f
 							if self.debug:
-								print "SANM: Iteration i="+str(self.niter)+(": shrink %1d: f=" % (shrink_step % 2))+str(f)
+								DbgMsgOut("SANMOPT", "Iteration i="+str(self.niter)+(": shrink %1d: f=" % (shrink_step % 2))+str(f))
 						
 						# self.checkSimplex()
 						# self.checkLogDet()
@@ -477,12 +470,12 @@ class SANelderMeadOptimizer(NelderMeadOptimizer):
 			# Check stopping condition
 			if self.checkFtol() and self.checkXtol(): 
 				if self.debug:
-					print "SANM: Iteration i="+str(self.niter)+": simplex x and f tolerance reached, stopping."
+					DbgMsgOut("SANMOPT", "Iteration i="+str(self.niter)+": simplex x and f tolerance reached, stopping.")
 				break
 			
 		# Debug message
 		if self.debug:
-			print "SANM: Finished."
+			DbgMsgOut("SANMOPT", "Finished.")
 	
 	# Simplex consistency check (for developement purposes)
 	def checkSimplex(self):
@@ -491,16 +484,15 @@ class SANelderMeadOptimizer(NelderMeadOptimizer):
 			f=self.grfun(self.simplex[i,:], False)
 			
 			if ff!=f and self.debug:
-				print "SANM: Simplex consistency broken from member #", i
+				DbgMsgOut("SANMOPT", "Simplex consistency broken from member #"+str(i))
 	
 	# Log determinant consistency check (for developement purposes)
 	def checkLogDet(self):
 		(v,l)=self.sortedSideVectors()
 		vdet=abs(det(v))
-		print " logDet=", exp(self.logDet), "  vdet=", vdet
+		DbgMsgOut("SANMOPT", " logDet="+str(exp(self.logDet))+"  vdet="+str(vdet))
 		if (1.0-exp(self.logDet)/vdet)>1e-3:
-			print "Simplex determinat consistency broken. Relative error: ", 1.0-exp(self.logDet)/vdet
-			raise Exception, ""
+			raise Exception, DbgMsG("SANMOPT", "Simplex determinat consistency broken. Relative error: %e" % (1.0-exp(self.logDet)/vdet))
 			
 	def plotSimplex(self):
 		p1=self.simplex[0,:2]
@@ -517,144 +509,3 @@ class SANelderMeadOptimizer(NelderMeadOptimizer):
 		pl.axis('equal')
 		pl.hold(False)
 		pl.show()
-		
-		
-		
-		
-
-		
-if __name__=='__main__':
-	from mgh import *
-	from time import clock
-	
-	class MyReporter(OptReporter):
-		def __init__(self, name, iterSpacing=1, concise=False, printImprovement=True):
-			self.name=name
-			self.iterSpacing=iterSpacing
-			self.concise=concise
-			self.printImprovement=printImprovement
-			self.fbest=None
-			self.lastPrintout=None
-		
-		def reset(self):
-			fbest=None
-			
-		def __call__(self, f, x, iter):
-			report=False
-			
-			if self.fbest is None:
-				self.lastPrintout=iter
-				self.fbest=f
-				report=True
-			
-			if self.fbest>f and self.printImprovement:
-				self.fbest=f
-				report=True
-			
-			if iter-self.lastPrintout>=self.iterSpacing: 
-				report=True
-			
-			if report:
-				if self.concise:
-					print "\b.", 
-				else:
-					print "%30s (%2d) iter=%-6d f=%12.4e fbest=%12.4e" % (self.name[:30], x.size, iter, f, self.fbest)
-				self.lastPrintout=iter
-			
-
-	suite=[ 
-		[ Rosenbrock() ],
-		[ FreudensteinAndRoth() ], 
-		[ PowellBadlyScaled() ], 
-		[ BrownBadlyScaled() ], 
-		[ Beale() ], 
-		[ JennrichAndSampson() ], 
-		[ McKinnon() ], 
-		[ McKinnon(), array([[0.0, 0.0], [1.0, 1.0], [(1.0+sqrt(33.0))/8.0, (1.0-sqrt(33.0))/8.0]]) ], 
-		[ HelicalValley() ], 
-		[ Bard() ], 
-		[ Gaussian() ],  
-		[ Meyer() ], 
-		[ GulfResearchAndDevelopement() ], 
-		[ Box3D() ], 
-		[ PowellSingular() ], 
-		[ Wood() ], 
-		[ KowalikAndOsborne() ], 
-		[ BrownAndDennis() ], 
-		[ Quadratic(4) ], 
-		[ PenaltyI(4) ], 
-		[ PenaltyII(4) ], 
-		[ Osborne1() ], 
-		[ BrownAlmostLinear(5) ], 
-		[ BiggsEXP6() ], 
-		[ ExtendedRosenbrock(6) ], 
-		[ BrownAlmostLinear(7) ], 
-		[ Quadratic(8) ], 
-		[ ExtendedRosenbrock(8) ], 
-		[ VariablyDimensioned(8) ], 
-		[ ExtendedPowellSingular(8) ], 
-		[ Watson() ], 
-		[ ExtendedRosenbrock(10) ], 
-		[ PenaltyI(10) ], 
-		[ PenaltyII(10) ],
-		[ Trigonometric() ], 
-		[ Osborne2() ],
-		[ ExtendedPowellSingular(12) ],
-		[ Quadratic(16) ], 
-		[ Quadratic(24) ], 
-	]
-	
-	results=[]
-	
-	# mysuite=suite[7:8]	# McKinnon (alt)
-	# mysuite=suite[0:8] # First 8 functions
-	# mysuite=suite[1:2]	# Freudenstein and Roth
-	# mysuite=[suite[3], suite[6], suite[8], suite[10], suite[16], suite[34]] # brown, mckin, helical, gaussian, kowalik, trig
-	# mysuite=[suite[8]] # helical
-	mysuite=suite
-
-	for probdef in mysuite:
-		prob=probdef[0]
-		
-		opt=SANelderMeadOptimizer(prob.f, 0)
-		opt.maxiter=100000
-		opt.setReporter(MyReporter(prob.name, 500))
-		if len(probdef)==1:
-			opt.reset(prob.initial)
-		else:
-			opt.reset(probdef[1])
-		
-		
-		dt=clock()
-		opt.run()
-		dt=clock()-dt
-		
-		gini=prob.g(prob.initial)
-		gend=prob.g(opt.x)
-		
-		result={ 
-			'i': opt.niter, 
-			'x': opt.x, 
-			'f': opt.f, 
-			'gi': sqrt((gini**2).sum()), 
-			'ge': sqrt((gend**2).sum()), 
-			't': dt
-		}
-		
-		results.append(result)
-	
-	print
-	for i in range(0, len(mysuite)):
-		prob=mysuite[i][0]
-		print "%2d: %30s (%2d): ni=%6d f=%16.8e gradient: %9.1e -> %9.1e : r=%9.1e" % (
-			i, 
-			prob.name[:30], 
-			prob.initial.size, 
-			results[i]['i'], 
-			results[i]['f'], 
-			results[i]['gi'], 
-			results[i]['ge'], 
-			results[i]['gi']/results[i]['ge'], 
-		)
-	
-		

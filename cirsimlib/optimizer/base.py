@@ -17,11 +17,13 @@
 #   reset() and check() do not evaluate the points
 #   the initial point is evaluated in run()
 
+from ..misc.debug import DbgMsgOut, DbgMsg
+
 from numpy import sqrt, isinf, Inf, where, zeros
 
 import sys
 
-__all__ = [ 'OptTrigger', 'OptReporter', 'OptStopper', 'Optimizer', 'BoxConstrainedOptimizer' ]
+__all__ = [ 'Plugin', 'Reporter', 'Stopper', 'Optimizer', 'BoxConstrainedOptimizer' ]
 
 import pdb
 
@@ -29,9 +31,9 @@ import pdb
 # pdb.set_trace()
 
 # ---------
-# Basic trigger class
-class OptTrigger(object):
-	"Basic trigger class"
+# Basic plugin class
+class Plugin(object):
+	"Basic plugin class"
 	
 	def __init__(self, quiet=False):
 		# Stop flag
@@ -56,11 +58,11 @@ class OptTrigger(object):
 # Basic reporter class
 # Uses only iter, x, f
 # No annotations are needed
-class OptReporter(OptTrigger):		
+class Reporter(Plugin):		
 	"Sample reporter class"
 	
 	def __init__(self, onImprovement=True, onIterStep=1):
-		OptTrigger.__init__(self)
+		Plugin.__init__(self)
 		
 		# onIterStep=0 turns of regular reporting
 		self.onImprovement=onImprovement
@@ -80,19 +82,19 @@ class OptReporter(OptTrigger):
 		# Report
 		if not self.quiet:
 			if (self.onImprovement and improved) or (self.onIterStep!=0 and opt.niter%self.onIterStep==0): 
-				print "iter="+str(opt.niter)+" f="+str(f)+" fbest="+str(opt.f)
+				print("iter="+str(opt.niter)+" f="+str(f)+" fbest="+str(opt.f))
 		
 		# Return annotation
 		return None
 
 # ---------
 # Basic stopper class
-class OptStopper(object):
+class Stopper(Plugin):
 	"Sample stopper class"
 	
-	# This function sets the stop attribute of the trigger if the algorithm should stop. 
+	# This function sets the stop attribute of the plugin if the algorithm should stop. 
 	# Details needed by the master to evaluate the stop condition must be returned as
-	# the annotation of this trigger. 
+	# the annotation of this plugin. 
 	def __call__(self, x, f, opt, annotation=None):
 		if annotation is not None: 
 			# Use annotation for getting the stop condition
@@ -130,8 +132,8 @@ class Optimizer(object):
 		self.bestIter=None
 		self.bestAnnotations=None
 		
-		# Triggers
-		self.triggers=[]
+		# Plugins
+		self.plugins=[]
 		
 		# Annotations
 		self.annotations=None
@@ -142,10 +144,10 @@ class Optimizer(object):
 	# Checks and initial point evaluation
 	def check(self):
 		if (self.fun is None):
-			raise Exception, "Cost function not defined."
+			raise Exception, DbgMsg("OPT", "Cost function not defined.")
 		
 		if self.maxiter is not None and self.maxiter<1:
-			raise Exception, "Maximum number of iterations must be at least 1."
+			raise Exception, DbgMsg("OPT", "Maximum number of iterations must be at least 1.")
 
 	# Evaluate initial point
 	def evaluateInitial(self):
@@ -155,15 +157,15 @@ class Optimizer(object):
 			
 			# Debug message
 			if self.debug:
-				print "OPT: Initial point f="+str(self.f)
+				DbgMsgOut("OPT", "Initial point f="+str(self.f))
 	
-	# Install trigger object
-	def installTrigger(self, trigger, index=-1):
+	# Install plugin object
+	def installPlugin(self, plugin, index=-1):
 		if index<0:
-			self.triggers.append(trigger)
-			return len(self.triggers)-1
+			self.plugins.append(plugin)
+			return len(self.plugins)-1
 		else:
-			self.triggers[index]=trigger
+			self.plugins[index]=plugin
 			return index
 	
 	# Evaluate function, handle new result if count is True
@@ -180,15 +182,15 @@ class Optimizer(object):
 		return f
 	
 	# Handle new result
-	# Calls triggers, and checks the fstop and maxiter stopping conditions. 
+	# Calls plugins, and checks the fstop and maxiter stopping conditions. 
 	# Called automatically by fun() with annotations=None
-	#   and generates None annotations for all triggers
+	#   and generates None annotations for all plugins
 	# If annotations is not None
 	#   stores given annotations in the annotations attribute. 
-	# Triggers are given their respective annotations from the annotations attribute. 
+	# Plugins are given their respective annotations from the annotations attribute. 
 	# Should be called manually on master side if the evaluation happened on a remote process 
 	# and the result (x, f) was received from a remote process. Annotations must be sent 
-	# along with the result from remote the process in order for triggers to work correctly. 
+	# along with the result from remote the process in order for plugins to work correctly. 
 	def newResult(self, x, f, annotations=None):
 		# Increase evaluation counter
 		self.niter+=1
@@ -204,9 +206,9 @@ class Optimizer(object):
 		
 		# If no annotation is given, function evaluation happened in this process
 		if annotations is None:
-			# Produce a list of None annotations for triggers
+			# Produce a list of None annotations for plugins
 			self.annotations=[]
-			for trigger in self.triggers:
+			for plugin in self.plugins:
 				self.annotations.append(None)
 		else:
 			# Put annotations in annotations list
@@ -216,46 +218,46 @@ class Optimizer(object):
 		if updated:
 			self.bestAnnotations=self.annotations
 		
-		# Annotations are set up. Call triggers. 
-		ntriggers=len(self.triggers)
-		for index in range(0,ntriggers):
-			trigger=self.triggers[index]
-			if trigger is not None:
+		# Annotations are set up. Call plugins. 
+		nplugins=len(self.plugins)
+		for index in range(0,nplugins):
+			plugin=self.plugins[index]
+			if plugin is not None:
 				stopBefore=self.stop
 				
-				self.annotations[index]=trigger(x, f, self, self.annotations[index])
+				self.annotations[index]=plugin(x, f, self, self.annotations[index])
 				
 				if self.debug and self.stop and not stopBefore: 
-					print "OPT: Run stopped by trigger object."
+					DbgMsgOut("OPT", "Run stopped by plugin object.")
 		
 		# Force stop condition on f<=fstop
 		if (self.fstop is not None) and (self.f<=self.fstop):
 			self.stop=True
 			
 			if self.debug:
-				print "OPT: Function fell below desired value. Stopping."
+				DbgMsgOut("OPT", "Function fell below desired value. Stopping.")
 		
 		# Force stop condition on niter>maxiter
 		if self.maxiter is not None and self.niter>=self.maxiter:
 			self.stop=True
 			
 			if self.debug:
-				print "OPT: Maximal number of iterations exceeded. Stopping."
+				DbgMsgOut("OPT", "Maximal number of iterations exceeded. Stopping.")
 	
 	# Reset opptimizer, set initial point
 	def reset(self, x0):
 		# Debug message
 		if self.debug:
-			print "OPT: Resetting."
+			DbgMsgOut("OPT", "Resetting.")
 			
 		# Determine dimension of the problem from initial point
 		self.ndim=x0.shape[0]
 		
 		if x0.ndim!=1:
-			raise Exception, "Initial point must be a vector."
+			raise Exception, DbgMsg("OPT", "Initial point must be a vector.")
 			
 		if x0.shape[0] != self.ndim:
-			raise Exception, "Initial point must be of same dimensionality as the bounds."
+			raise Exception, DbgMsg("OPT", "Initial point must be of same dimensionality as the bounds.")
 
 		# Store initial point
 		self.x=x0
@@ -264,10 +266,10 @@ class Optimizer(object):
 		# Reset iteration counter
 		self.niter=0
 		
-		# Reset triggers
-		for trigger in self.triggers:
-			if trigger is not None:
-				trigger.reset()
+		# Reset plugins
+		for plugin in self.plugins:
+			if plugin is not None:
+				plugin.reset()
 			
 	# Run optimizer
 	def run(self):
@@ -294,15 +296,15 @@ class BoxConstraints(Constraints):
 	def check(self):
 		if self.xlo is not None:
 			if (self.xlo.ndim!=1 or self.xhi.ndim!=1): 
-				raise Exception, "Bounds must be one-dimensional vectors."
+				raise Exception, DbgMsg("OPT", "Bounds must be one-dimensional vectors.")
 		
 		if self.xhi is not None:
 			if (self.xlo.shape[0]!=self.xhi.shape[0]):
-				raise Exception, "Bounds must match in length."
+				raise Exception, DbgMsg("OPT", "Bounds must match in length.")
 		
 		if (self.xlo is not None) and (self.xhi is not None):
 			if (self.xlo>=self.xhi).any():
-				raise Exception, "Lower bound must be below upper bound."
+				raise Exception, DbgMsg("OPT", "Lower bound must be below upper bound.")
 	
 	# Put a point inside bounds
 	def bound(self, xx):
@@ -346,17 +348,17 @@ class BoxConstrainedOptimizer(Optimizer, BoxConstraints):
 		if self.x is not None:
 			if self.xlo is not None:
 				if (self.x<self.xlo).any():
-					raise Exception, "Current point violates lower bound."
+					raise Exception, DbgMsg("OPT", "Current point violates lower bound.")
 			if self.xhi is not None:
 				if (self.x>self.xhi).any():
-					raise Exception, "Current point violates upper bound."
+					raise Exception, DbgMsg("OPT", "Current point violates upper bound.")
 		
 	# Reset opptimizer, set initial point
 	def reset(self, x0):
 		Optimizer.reset(self, x0)
 		
 		if self.debug:
-			print "BCOPT: Resetting."
+			DbgMsgOut("BCOPT", "Resetting.")
 		
 		# The dimension is now known
 		# Set default bounds to Inf, -Inf
@@ -369,10 +371,10 @@ class BoxConstrainedOptimizer(Optimizer, BoxConstraints):
 			self.xhi.fill(Inf)
 		
 		if (x0<self.xlo).any():
-			raise Exception, "Initial point violates lower bound."
+			raise Exception, DbgMsg("OPT", "Initial point violates lower bound.")
 		
 		if (x0>self.xhi).any():
-			raise Exception, "Initial point violates upper bound."\
+			raise Exception, DbgMsg("OPT", "Initial point violates upper bound.")
 		
 	# Run optimizer
 	def run(self):

@@ -1,5 +1,6 @@
 # Nelder-Mead optimizer (bound constrained)
 
+from ..misc.debug import DbgMsgOut, DbgMsg
 from base import BoxConstraints, Optimizer
 from sanm import SANelderMeadOptimizer
 
@@ -37,7 +38,7 @@ class BCSANelderMeadOptimizer(SANelderMeadOptimizer, BoxConstraints):
 			if not pointStatus.any():
 				ok=True
 		if not ok:
-			raise Exception, "All simplex points violate constraints."  
+			raise Exception, DbgMsg("BCSANMOPT", "All simplex points violate constraints.")
 			
 		SANelderMeadOptimizer.setSimplex(self, sim)
 		
@@ -46,7 +47,7 @@ class BCSANelderMeadOptimizer(SANelderMeadOptimizer, BoxConstraints):
 		npts=x0.size+1
 		# Check if point is inside constraints
 		if ((x0<tile(self.xlo, (npts, 1))) | (x0>tile(self.xhi, (npts, 1)))).any():
-			raise Exception, "Initial point violates constraints."
+			raise Exception, DbgMsg("BCSANMOPT", "Initial point violates constraints.")
 		
 		ndim=x0.shape[0]
 		sim=zeros([ndim+1, ndim])
@@ -65,7 +66,7 @@ class BCSANelderMeadOptimizer(SANelderMeadOptimizer, BoxConstraints):
 
 	def buildGrid(self, density=10):
 		if self.debug:
-			print "BCNM: Building initial grid for initial simplex."
+			DbgMsgOut("BCSANMOPT", "Building initial grid for initial simplex.")
 			
 		# return (self.xhi-self.xlo)*1.0/(2**ceil(log(density)/log(2)))
 		return (self.xhi-self.xlo)*1.0/density
@@ -74,7 +75,7 @@ class BCSANelderMeadOptimizer(SANelderMeadOptimizer, BoxConstraints):
 	def reset(self, x0):
 		# Debug message
 		if self.debug:
-			print "BCNM: Resetting bound-constrained successive approximation Nelder-Mead."
+			DbgMsgOut("BCSANMOPT", "Resetting bound-constrained successive approximation Nelder-Mead.")
 		
 		# Call SANM reset
 		SANelderMeadOptimizer.reset(self, x0)
@@ -254,7 +255,7 @@ class BCSANelderMeadOptimizer(SANelderMeadOptimizer, BoxConstraints):
 	def run(self):
 		# Debug message
 		if self.debug:
-			print "BCNM: Starting a run at i="+str(self.niter)
+			DbgMsgOut("BCSANMOPT", "Starting a run at i="+str(self.niter))
 			
 		# Checks
 		self.check()
@@ -269,7 +270,7 @@ class BCSANelderMeadOptimizer(SANelderMeadOptimizer, BoxConstraints):
 				self.simplexf[i]=self.bsgrfun(self.simplex[i,:])
 				
 				if self.debug:
-					print "BCNM: Initial simplex point i="+str(self.niter)+": f="+str(self.simplexf[i])
+					DbgMsgOut("BCSANMOPT", "Initial simplex point i="+str(self.niter)+": f="+str(self.simplexf[i]))
 		
 		# Loop
 		while not self.stop:
@@ -298,14 +299,14 @@ class BCSANelderMeadOptimizer(SANelderMeadOptimizer, BoxConstraints):
 			xr=xc+(xc-xw)*self.reflect
 			fr=self.bsgrfun(xr)
 			if self.debug:
-				print "BCNM: Iteration i="+str(self.niter)+": reflect   : f="+str(fr)
+				DbgMsgOut("BCSANMOPT", "Iteration i="+str(self.niter)+": reflect   : f="+str(fr))
 			
 			if fr<fb:
 				# Try expansion
 				xe=xc+(xc-xw)*self.expand
 				fe=self.bsgrfun(xe)
 				if self.debug:
-					print "BCNM: Iteration i="+str(self.niter)+": expand    : f="+str(fe)
+					DbgMsgOut("BCSANMOPT", "Iteration i="+str(self.niter)+": expand    : f="+str(fe))
 				
 				if fe<fr:
 					# Accept expansion
@@ -314,7 +315,7 @@ class BCSANelderMeadOptimizer(SANelderMeadOptimizer, BoxConstraints):
 					self.logDet+=log(abs(self.expand))
 					
 					if self.debug:
-						print "BCNM: Iteration i="+str(self.niter)+": accepted expansion"
+						DbgMsgOut("BCSANMOPT", "Iteration i="+str(self.niter)+": accepted expansion")
 				else:
 					# Accept reflection
 					self.simplex[-1,:]=xr
@@ -322,7 +323,7 @@ class BCSANelderMeadOptimizer(SANelderMeadOptimizer, BoxConstraints):
 					self.logDet+=log(abs(self.reflect))
 					
 					if self.debug:
-						print "BCNM: Iteration i="+str(self.niter)+": accepted reflection after expansion"
+						DbgMsgOut("BCSANMOPT", "Iteration i="+str(self.niter)+": accepted reflection after expansion")
 			elif fb<=fr and fr<fsw:
 				# Accept reflection
 				self.simplex[-1,:]=xr
@@ -330,13 +331,13 @@ class BCSANelderMeadOptimizer(SANelderMeadOptimizer, BoxConstraints):
 				self.logDet+=log(abs(self.reflect))
 				
 				if self.debug:
-					print "BCNM: Iteration i="+str(self.niter)+": accepted reflection"
+					DbgMsgOut("BCSANMOPT", "Iteration i="+str(self.niter)+": accepted reflection")
 			elif fsw<=fr and fr<fw:
 				# Try outer contraction
 				xo=xc+(xc-xw)*self.outerContract
 				fo=self.bsgrfun(xo)
 				if self.debug:
-					print "BCNM: Iteration i="+str(self.niter)+": outer con : f="+str(fo)
+					DbgMsgOut("BCSANMOPT", "Iteration i="+str(self.niter)+": outer con : f="+str(fo))
 				if fo<fw:
 					# Accept
 					self.simplex[-1,:]=xo
@@ -344,7 +345,7 @@ class BCSANelderMeadOptimizer(SANelderMeadOptimizer, BoxConstraints):
 					self.logDet+=log(abs(self.outerContract))
 					
 					if self.debug:
-						print "BCNM: Iteration i="+str(self.niter)+": accepted outer contraction"
+						DbgMsgOut("BCSANMOPT", "Iteration i="+str(self.niter)+": accepted outer contraction")
 				else:
 					# Shrink
 					shrink=True
@@ -353,7 +354,7 @@ class BCSANelderMeadOptimizer(SANelderMeadOptimizer, BoxConstraints):
 				xi=xc+(xc-xw)*self.innerContract
 				fi=self.bsgrfun(xi)
 				if self.debug:
-					print "BCNM: Iteration i="+str(self.niter)+": inner con : f="+str(fi)
+					DbgMsgOut("BCSANMOPT", "Iteration i="+str(self.niter)+": inner con : f="+str(fi))
 				if fi<fw:
 					# Accept
 					self.simplex[-1,:]=xi
@@ -361,7 +362,7 @@ class BCSANelderMeadOptimizer(SANelderMeadOptimizer, BoxConstraints):
 					self.logDet+=log(abs(self.innerContract))
 					
 					if self.debug:
-						print "BCNM: Iteration i="+str(self.niter)+": accepted inner contraction"
+						DbgMsgOut("BCSANMOPT", "Iteration i="+str(self.niter)+": accepted inner contraction")
 				else:
 					# Shrink
 					shrink=True
@@ -369,7 +370,6 @@ class BCSANelderMeadOptimizer(SANelderMeadOptimizer, BoxConstraints):
 			self.checkSimplex()
 			
 			(mm,dummy)=self.activeConstraints()
-			print "Nac", mm.sum()
 			
 			# OK, it is time for shrink in the original NM algorithm
 			# We are going to reshape the simplex and do something else with the result. 
@@ -400,7 +400,7 @@ class BCSANelderMeadOptimizer(SANelderMeadOptimizer, BoxConstraints):
 						f=self.bsgrfun(self.simplex[i,:])
 						self.simplexf[i]=f
 						if self.debug:
-							print "BCNM: Iteration i="+str(self.niter)+": reshape   : f="+str(f)
+							DbgMsgOut("BCSANMOPT", "Iteration i="+str(self.niter)+": reshape   : f="+str(f))
 					
 					self.checkSimplex()
 					
@@ -418,7 +418,7 @@ class BCSANelderMeadOptimizer(SANelderMeadOptimizer, BoxConstraints):
 				xpe=xbpe+(self.expand/self.reflect-1.0)*(xbpe-xcw)
 				fpe=self.bsgrfun(xpe)
 				if self.debug:
-					print "BCNM: Iteration i="+str(self.niter)+": pseudo exp: f="+str(fpe)
+					DbgMsgOut("BCSANMOPT", "Iteration i="+str(self.niter)+": pseudo exp: f="+str(fpe))
 				
 				# Do we have improvement over old best point?
 				if min(fpe, fbpe)<fb:
@@ -429,10 +429,10 @@ class BCSANelderMeadOptimizer(SANelderMeadOptimizer, BoxConstraints):
 						# Error in the paper - should be gammae/gammar, not gammae/gammar-1
 						self.logDet+=log(abs(self.expand/self.reflect))		
 						if self.debug:
-							print "BCNM: Iteration i="+str(self.niter)+": accepted pseudo exp"
+							DbgMsgOut("BCSANMOPT", "Iteration i="+str(self.niter)+": accepted pseudo exp")
 					else: 
 						if self.debug:
-							print "BCNM: Iteration i="+str(self.niter)+": accepted reshape"
+							DbgMsgOut("BCSANMOPT", "Iteration i="+str(self.niter)+": accepted reshape")
 						
 					self.checkSimplex()
 				else:
@@ -447,8 +447,6 @@ class BCSANelderMeadOptimizer(SANelderMeadOptimizer, BoxConstraints):
 						# No reshape yet, reshape now
 						(v, l)=self.sortedSideVectors()
 						
-						# print "before ", v
-						
 						# Get active constraints and signature
 						(mask, signature)=self.activeConstraints()
 						
@@ -459,9 +457,7 @@ class BCSANelderMeadOptimizer(SANelderMeadOptimizer, BoxConstraints):
 						f0=self.simplexf[0]
 						
 						if self.debug:
-							print "BCNM: Iteration i="+str(self.niter)+": reshape"
-						
-						# print "after ", v
+							DbgMsgOut("BCSANMOPT", "Iteration i="+str(self.niter)+": reshape")
 						
 						# This is the first shrink step
 						shrink_step=0
@@ -485,7 +481,7 @@ class BCSANelderMeadOptimizer(SANelderMeadOptimizer, BoxConstraints):
 							l=l*self.shrink
 							self.logDet+=log(abs(self.shrink))*self.ndim
 							if self.debug:
-								print "BCNM: Iteration i="+str(self.niter)+": shrink vectors"
+								DbgMsgOut("BCSANMOPT", "Iteration i="+str(self.niter)+": shrink vectors")
 							
 							# Find shortest side vector
 							i=argsort(l, 0, 'mergesort')
@@ -520,10 +516,10 @@ class BCSANelderMeadOptimizer(SANelderMeadOptimizer, BoxConstraints):
 									f0=self.bsgrfun(x0)
 									self.simplexf[0]=f0
 									
-									print "BCNM: Iteration i="+str(self.niter)+": reev x0 : f="+str(f)
+									DbgMsgOut("BCSANMOPT", "Iteration i="+str(self.niter)+": reev x0 : f="+str(f))
 									
 								if self.debug:
-									print "BCNM: Iteration i="+str(self.niter)+": refine grid"
+									DbgMsgOut("BCSANMOPT", "Iteration i="+str(self.niter)+": refine grid")
 								
 						# Evaluate points
 						self.simplex[1:,:]=x0+v
@@ -531,13 +527,13 @@ class BCSANelderMeadOptimizer(SANelderMeadOptimizer, BoxConstraints):
 							f=self.bsgrfun(self.simplex[i,:])
 							self.simplexf[i]=f
 							if self.debug:
-								print "BCNM: Iteration i="+str(self.niter)+(": shrink %1d: f=" % (shrink_step % 2))+str(f)
+								DbgMsgOut("BCSANMOPT", "Iteration i="+str(self.niter)+(": shrink %1d: f=" % (shrink_step % 2))+str(f))
 					
 						self.checkSimplex()
 						# self.checkLogDet()
 						
 						# if f0!=self.simplexf[0] or (x0!=self.simplex[0,:]).any():
-						# 	raise Exception, "x0, f0 not matching."
+						# 	raise Exception, DbgMsg("BCSANMOPT", "x0, f0 not matching.")
 						
 						# Stopping condition
 						if (self.checkFtol() and self.checkXtol()) or self.stop:
@@ -551,12 +547,12 @@ class BCSANelderMeadOptimizer(SANelderMeadOptimizer, BoxConstraints):
 			# Check stopping condition
 			if self.checkFtol() and self.checkXtol():
 				if self.debug:
-					print "BCNM: Iteration i="+str(self.niter)+": simplex x and f tolerance reached, stopping."
+					DbgMsgOut("BCSANMOPT", "Iteration i="+str(self.niter)+": simplex x and f tolerance reached, stopping.")
 				break
 				
 		# Debug message
 		if self.debug:
-			print "BCNM: Finished."
+			DbgMsgOut("BCSANMOPT", "Finished.")
 			
 	# Simplex consistency check (for developement purposes)
 	def checkSimplex(self):
@@ -565,202 +561,5 @@ class BCSANelderMeadOptimizer(SANelderMeadOptimizer, BoxConstraints):
 			f=self.bsgrfun(self.simplex[i,:], False)
 			
 			if ff!=f and self.debug:
-				print "BCNM: Simplex consistency broken from member #", i
-				raise Exception
+				raise Exception, DbgMsg("BCSANMOPT", "Simplex consistency broken from member #"+str(i))
 
-if __name__=='__main__':
-	from base import OptReporter
-	from mgh import *
-	from time import clock
-	
-	# Reduce gradient
-	def reduceGradient(x, g, xlo, xhi, tol=1e-6):
-		# Get tolerance
-		xtol=(xhi-xlo)*tol
-		
-		# Make a copy of gradient
-		gout=g.copy()
-		
-		# Check if x is at a lower bound
-		gout[where((x<=xlo+xtol) & (g<0))[0]]=0.0
-		
-		# Check if x is at a lower bound
-		gout[where((x>=xhi-xtol) & (g>0))[0]]=0.0
-		
-		return gout
-	
-	# D. M. Gay suite
-	
-	# Original
-	# suite=[ 
-	# 	[ HelicalValley(n=3) ],
-	# 	[ BiggsEXP6(n=6) ], 
-	# 	[ Gaussian(n=3) ], 
-	# 	[ PowellBadlyScaled(n=2) ], 
-	# 	[ Box3D(n=3) ], 
-	# 	[ VariablyDimensioned(n=10) ]
-	# 	[ Watson(n=9) ], 
-	# 	[ Watson(n=12) ], 
-	# 	[ PenaltyI(n=10) ], 
-	# 	[ PenaltyII(n=1) ], 
-	# 	[ PenaltyII(n=4) ], 
-	# 	[ PenaltyII(n=10) ], 
-	# 	[ BrownBadlyScaled(n=2) ], 
-	# 	[ BrownAndDennis(n=4) ], 
-	# 	[ GulfResearchAndDevelopement(n=3) ], 
-	# 	[ Trigonometric(n=10) ],
-	# 	[ ExtendedRosenbrock(n=2) ], 
-	# 	[ ExtendedPowellSingular(n=4) ], 
-	# 	[ Beale(n=2) ], 
-	# 	[ Wood(n=4) ], 
-	# 	[ Chebyquad(n=7) ], 
-	# 	[ Chebyquad(n=8) ], 
-	# 	[ Chebyquad(n=9) ], 
-	# 	[ Chebyquad(n=10) ], 
-	# 	
-	# 	[ LinearFullRank(n=5) ],
-	# 	[ LinearRank1(n=5) ], 
-	# 	[ LinearRank1ZeroColumnsAndRows(n=5) ], 
-	# 	# Rosenbrock 2 repeated
-	# 	# Helical valley 3 repeated
-	# 	# Powell singular 4 repeated
-	# 	[ FreudensteinAndRoth(n=2) ], 
-	# 	[ Bard(n=3) ], 
-	# 	[ KowalikAndOsborne(n=4) ], 
-	# 	[ Meyer(n=3) ], 
-	# 	[ Watson(n=6) ], 
-	# 	# Watson 9 repeated
-	# 	# Watson 12 repeated
-	# 	# Box 3D repeated
-	# 	[ JennrichAndSampson(n=2) ], 
-	# 	# Brown and Dennis 4 repeated
-	# 	[ Chebyquad(n=1) ], 
-	# 	# Chebyquad 8 repeated
-	# 	# Chebyquad 9 repeated
-	# 	# Chebyquad 10 repeated
-	# 	[ BrownAlmostLinear(n=10) ], 
-	# 	[ BrownAlmostLinear(n=30) ], 
-	# 	[ BrownAlmostLinear(n=40) ], 
-	# 	[ Osborne1(n=5) ], 
-	# 	[ Osborne2(n=11) ], 
-	# ]
-	
-	suite=[ 
-		[ PenaltyII(n=1) ], 
-		[ Chebyquad(n=1) ], 
-		[ PowellBadlyScaled(n=2) ], 
-		[ BrownBadlyScaled(n=2) ], 
-		[ ExtendedRosenbrock(n=2) ], 
-		[ Beale(n=2) ], 
-		[ FreudensteinAndRoth(n=2) ], 
-		[ JennrichAndSampson(n=2) ], 
-		[ HelicalValley(n=3) ],
-		[ Gaussian(n=3) ], 
-		[ Box3D(n=3) ], 
-		[ GulfResearchAndDevelopement(n=3) ], 
-		[ Bard(n=3) ], 
-		[ Meyer(n=3) ], 
-		[ PenaltyII(n=4) ], 
-		[ ExtendedPowellSingular(n=4) ], 
-		[ BrownAndDennis(n=4) ], 
-		[ Wood(n=4) ], 
-		[ KowalikAndOsborne(n=4) ], 
-		[ LinearFullRank(n=5) ],
-		[ LinearRank1(n=5) ], 
-		[ LinearRank1ZeroColumnsAndRows(n=5) ], 
-		[ Osborne1(n=5) ], 
-		[ BiggsEXP6(n=6) ], 
-		[ Watson(n=6) ], 
-		[ Chebyquad(n=7) ], 
-		[ Chebyquad(n=8) ], 
-		[ Chebyquad(n=9) ], 
-		[ Watson(n=9) ],
-		[ VariablyDimensioned(n=10) ], 
-		[ PenaltyI(n=10) ], 
-		[ PenaltyII(n=10) ], 
-		[ Trigonometric(n=10) ],
-		[ Chebyquad(n=10) ], 
-		[ BrownAlmostLinear(n=10) ], 
-		[ Osborne2(n=11) ], 
-		[ Watson(n=12) ], 
-		[ BrownAlmostLinear(n=30) ], 
-		[ BrownAlmostLinear(n=40) ], 
-		[ Quadratic(n=4) ], 
-		[ Quadratic(n=16) ], 
-		[ Quadratic(n=32) ], 
-		[ Quadratic(n=64) ]
-	]
-	
-	t1=clock()
-	
-	indices=[2]
-	indices=range(30,35)
-	indices=range(35,len(suite))
-	indices=range(len(suite))
-	# indices=range(0,20)
-	indices=[36]
-	
-	results=[None]*len(suite)
-
-	for i in indices: 
-		probdef=suite[i]
-		prob=probdef[0]
-		
-		# Some problems have xinitial violating [xl,xh]
-		# Components outside [xl,xh] are set to (xl+xh)/2
-		center=(prob.xl+prob.xh)/2
-		ind=where((prob.initial<prob.xl) | (prob.initial>prob.xh))[0]
-		ini=prob.initial.copy()
-		ini[ind]=center[ind]
-		
-		print "\nProcessing", i, ": ", prob.name, " (", prob.n, ") ", 
-		
-		opt=BCSANelderMeadOptimizer(prob.f, prob.xl, prob.xh, debug=1)
-		# opt.installTrigger(OptReporter())
-		opt.maxiter=100000
-		if len(probdef)==1:
-			print "ini", prob.initial, "low", prob.xl, "high", prob.xh
-			opt.reset(ini)
-			opt.delta=opt.buildGrid(100)
-		else:
-			opt.reset(probdef[1])
-			opt.delta=opt.buildGrid(100)
-		
-		dt=clock()
-		opt.run()
-		dt=clock()-dt
-		
-		gini=reduceGradient(prob.initial, -prob.g(prob.initial), prob.xl, prob.xh)
-		gend=reduceGradient(opt.x, -prob.g(opt.x), prob.xl, prob.xh)
-		
-		result={ 
-			'i': opt.niter, 
-			'x': opt.x, 
-			'f': opt.f, 
-			'gi': sqrt((gini**2).sum()), 
-			'gr': sqrt((gini**2).sum())/sqrt((gend**2).sum()), 
-			't': dt
-		}
-		
-		print opt.x
-		
-		results[i]=result
-		
-
-	print "\n"
-	for i in indices:
-		prob=suite[i][0]
-		print "%2d: %30s (%2d) : ni=%6d f=%16.8e gi=%11.3e gr=%11.3e  %9.1f iter/s" % (
-			i, 
-			prob.name[:30], 
-			prob.initial.size, 
-			results[i]['i'], 
-			results[i]['f'], 
-			results[i]['gi'], 
-			results[i]['gr'], 
-			results[i]['i']/results[i]['t']
-		)
-	
-	t2=clock()
-	
-	print "time=", t2-t1
