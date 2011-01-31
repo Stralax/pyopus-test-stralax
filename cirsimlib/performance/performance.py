@@ -4,29 +4,26 @@ from ..optimizer.base import OptTrigger
 from numpy import array, ndarray
 from sys import exc_info
 from traceback import format_exception, format_exception_only
+from ..simulator.table import simulators
+from ..misc.debug import DbgMsgOut, DbgMsg
 
 # Measurements
 import measure as m
 from numpy import *
 import sys
 
-__all__ = [ 'PerformanceEvaluator', 'OptPerformanceAnnotator', 'OptPerformanceCollector' ]
-
+__all__ = [ 'PerformanceEvaluator', 'PerformanceAnnotator', 'PerformanceCollector' ]
 
 import pdb
 
-
 class PerformanceEvaluator:
 	# Constructor
-	def __init__(self, simulator, circuit, analyses, corners, measures, debug=0):
-		# Simulator
-		self.simulator=simulator
-		
+	def __init__(self, heads, analyses, corners, measures, debug=0):
 		# Debug mode flag
 		self.debug=debug
 		
 		# Store problem
-		self.circuit=circuit;
+		self.heads=heads
 		self.analyses=analyses;
 		self.corners=corners;
 		self.measures=measures
@@ -36,134 +33,192 @@ class PerformanceEvaluator:
 		
 		# Compile
 		if self.debug:
-			print "PE: Compiling."
+			DbgMsgOut("PE", "Compiling.")
 			
 		self.compile()
 		
 		if self.debug:
-			print "PE: jobs count: "+str(len(self.jobList))+", analyses count: "+str(len(self.measureList))
+			DbgMsgOut("PE", "  Simulator objects (%d): " % len(self.jobListForHead))
+			for (headName, jobList) in self.jobListForHead.iteritems(): 
+				DbgMsgOut("PE", "    %s: %d analyses" % (headName, len(jobList)))
+				if self.debug>1:
+					for job in jobList:
+						DbgMsgOut("PE", "      %s" % job['name'])
 	
 	def compile(self):
-		# Local dictionary for measurement evaluation
-		self.measureLocals={
-			'v': self.simulator.getGenerator('v'), 
-			'i': self.simulator.getGenerator('i'), 
-			'p': self.simulator.getGenerator('p'), 
-			'scale': self.simulator.getGenerator('scale'), 
-			'ipath': self.simulator.getGenerator('ipath'), 
-			'param': {}
-		}
+		# Check heads for sanity and fix them if possible. 
+		for (name, head) in self.heads.iteritems():
+			if 'simulator' not in head or len(head['simulator'])<1:
+				raise Exception, DbgMsg("PE", "No simulator specified for head '%s'." % name)
+			if 'settings' not in head:
+				head['settings']={}
+			if 'moddefs' not in head or len(head['moddefs'])<1:
+				raise Exception, DbgMsg("PE", "No definitions specified for head '%s'." % name)
+			if 'options' not in head:
+				head['options']={}
+			if 'params' not in head:
+				head['params']={}
 		
-		# Local dictionary for dependent measurement evaluation
+		# Build a dictionary with head name as key containing lists of analyses that use a particular head
+		head2an={}
+		for (name, an) in self.analyses.iteritems():
+			headName=an['head']
+			# Sanity check
+			if headName not in self.heads:
+				raise Exception, DbgMsg("PE", "Head '%s' used by analysis '%s' is not defined." % (headName, name))
+			
+			if headName not in head2an:
+				head2an[headName]=[name]
+			else:
+				head2an[headName].append(name)
+
+		# Store head2an
+		self.head2an=head2an
+		
+		# Build a dictionary with analysis name as key containig lists of corners corresponding to individual analyses. 
+		# Build a dictionary with (corner,analysis) as key containing corresponding measure name lists. 
+		an2corners={}
+		key2measures={}
+		for (measureName, measure) in self.measures.iteritems():
+			anName=measure['analysis']
+			# Sanity check
+			if anName is not None and anName not in self.analyses:
+				raise Exception, DbgMsg("PE", "Analysis '%s' used by measure '%s' is not defined." % (anName, measureName))
+			
+			# Get corner name list.  
+			cornerNames=measure['corners']
+			# Make corner names unique
+			cornerNames=list(set(cornerNames))
+			# Add corners to an2corners. 
+			if anName not in an2corners:
+				an2corners[anName]=cornerNames
+			else:
+				an2corners[anName]+=cornerNames
+			# Remove duplicates
+			an2corners[anName]=list(set(an2corners[anName]))
+				
+			# Add measure to key2measures for all corners
+			for cornerName in cornerNames:
+				key=(cornerName, anName)
+				if key not in key2measures:
+					key2measures[key]=[measureName]
+				else:
+					key2measures[key].append(measureName)
+		
+		# Store an2corners and key2measures. 
+		self.an2corners=an2corners
+		self.key2measures=key2measures
+		
+		# Build joblists for all heads, remember key=(corner,analysis) for every job. 
+		jobListForHead={}
+		keyListForHead={}
+		# Go through all heads
+		for (headName, anList) in head2an.iteritems(): 
+			head=self.heads[headName]
+			# For every head go through all analyses
+			jobList=[]
+			keyList=[]
+			for anName in anList:
+				analysis=self.analyses[anName]
+				# For every analysis go through all corners
+				for cornerName in an2corners[anName]:
+					corner=self.corners[cornerName]
+					# Create job for analysis in corner
+					job={}
+					key=(cornerName, anName) 
+					
+					job['name']="C"+cornerName+"A"+anName
+					job['command']=analysis['command']
+					if 'saves' in analysis:
+						job['saves']=analysis['saves']
+					else:
+						job['saves']=[]
+										
+					# Create a list of modules by joining analysis and corner lists. 
+					modules=[]
+					if 'modules' in corner:
+						modules.extend(corner['modules'])
+					if 'modules' in analysis:
+						modules.extend(analysis['modules'])
+					# Search for duplicates. 
+					if len(modules)!=len(set(modules)):
+						raise Exception, DbgMsg("PE", "Duplicate modules in corner '%s', analysis '%s'." % (cornerName, anName))
+
+					# Translate to actual module definitions using information in the head. 
+					job['definitions']=[]
+					for module in modules: 
+						# Sanity check
+						if module not in head['moddefs']:
+							raise Exception, DbgMsg("PE", "Module '%s' used by '%s/%s' is not defined." % (module,anName, cornerName))
+							
+						job['definitions'].append(head['moddefs'][module])
+					
+					# Merge params from head, corner, and analysis. 
+					params={}
+					if 'params' in head:
+						params.update(head['params'])
+					if 'params' in corner:
+						params.update(corner['params'])
+					if 'params' in analysis:
+						params.update(analysis['params'])
+					job['params']=params
+					
+					# Merge options from head, corner, and analysis. 
+					options={}
+					if 'options' in head:
+						options.update(head['options'])
+					if 'options' in corner:
+						options.update(corner['options'])
+					if 'options' in analysis:
+						options.update(analysis['options'])
+					job['options']=params
+					# Append to job list for this head. 
+					jobList.append(job)
+					keyList.append(key)
+			
+			# Store in jobListforHead. 
+			jobListForHead[headName]=jobList
+			keyListForHead[headName]=keyList
+		
+		# Store jobListForHead and keyListForHead.  
+		self.jobListForHead=jobListForHead
+		self.keyListForHead=keyListForHead
+		
+		# Build simulator objects, one for every head. 
+		# Build Local variable dictionaries for measurement evaluation. 
+		self.simulatorForHead={}
+		self.measureLocals={}
+		for (headName, head) in self.heads.iteritems():
+			# Create simulator
+			SimulatorClass=simulators[head['simulator']]
+			simulator=SimulatorClass(**(head['settings']))
+			simulator.setJobList(jobListForHead[headName]) 
+			
+			# Local variable dictionaries for measurement evaluation, one per simulator. 
+			self.measureLocals[headName]={}
+			self.measureLocals[headName].update(simulator.getGenerators())
+			self.measureLocals[headName]['param']={}
+			
+			self.simulatorForHead[headName]=simulator
+			
+		# Local variable dictionary for dependent measurement evaluation. 
 		self.dependentMeasureLocals={
-			'ipath': self.simulator.getGenerator('ipath'), 
 			'param': {}, 
 			'result': None, 
 			'thisCorner': None
 		}
-				
-		# A map with keys of the form (cornerName, analysisName) containing 
-		# lists of measurements corresponding to keys
-		self.measureList=None
-		self.dependentMeasureList=None
-		
-		# Generate map with (corner, analysis) pairs as keys for a map containing lists of measurements
-		# Ommit measures for which analysis is not specified or None. 
-		# These are added to a special list. 
-		measureList={}
-		dependentMeasureList=[]
-		for (measureName, measure) in self.measures.iteritems():
-			if 'analysis' not in measure:
-				measure['analysis']=None
-			if measure['analysis'] is None:
-				# Measure with no analysis (based on other measures)
-				dependentMeasureList.append(measureName)
-			else:
-				# Ordinary measure (based on analysis results)
-				for cornerName in measure['corners']:
-					# Check if there is a corner named cornerName
-					if cornerName not in self.corners:
-						raise Exception, "Corner '"+cornerName+"' of measure '"+measureName+"' is not defined in the corners structure." 
-					# Check if there is an analysis named maesure['analysis']
-					if measure['analysis'] not in self.analyses:
-						raise Exception, "Analysis requred by measure '"+measureName+"' is not defined in the analyses structure." 
-					# Build a 2-tuple key (cornerName, analysisName)
-					key=(cornerName, measure['analysis'])
-					if key in measureList:
-						measureList[key].append(measureName)
-					else:
-						measureList[key]=[measureName]
-		
-		# Store measure list map
-		self.measureList=measureList
-		self.dependentMeasureList=dependentMeasureList
-		
-		# Job list for the simulator. It is generated when the problem is set
-		# and optimized. 
-		self.jobList=None
-		
-		# One job per (corner, analysis) corresponding to multiple measures
-		jobList=[]
-		count=0
-		for key in measureList.iterkeys():
-			(cornerName, analysisName)=key
-			
-			corner=self.corners[cornerName]
-			analysis=self.analyses[analysisName]
-			
-			job={}
-			name='C'+cornerName+'A'+analysisName
-			job['name']='job_'+name
-			job['definition']=self.circuit['definition']
-			job['topology']=analysis['topology']
-			job['model']=corner['model']
-			# Merge circuit, corner, and analysis params
-			job['params']={}
-			if 'params' in self.circuit:
-				job['params'].update(self.circuit['params'])
-			if 'params' in corner:
-				job['params'].update(corner['params'])
-			if 'params' in analysis:
-				job['params'].update(analysis['params'])
-			# Merge circuit, corner, and analysis options
-			job['options']={}
-			if 'options' in self.circuit:
-				job['options'].update(self.circuit['options'])
-			if 'options' in corner:
-				job['options'].update(corner['options'])
-			if 'options' in analysis:
-				job['options'].update(analysis['options'])
-			job['analyses']=[ {
-				'name': name, 
-				'origin': (cornerName, analysisName), 
-				'saves': analysis['saves'], 
-				'command': analysis['command']
-			} ]
-			
-			jobList.append(job)
-			
-		# Verify uniqueness of analysis names
-		analNameList=[]
-		for job in jobList:
-			analNameList.append(job['analyses'][0]['name'])
-		s=set(analNameList)
-		if len(analNameList)!=len(set(analNameList)):
-			raise Exception, "PE: names. Make sure you don't use 'C' or 'A' in corner/analysis names."
-		
-		# Optimize job list
-		jobList=self.simulator.optimizeJobList(jobList)
-		
-		# Store jobList
-		self.jobList=jobList
 	
 	# For pickling
 	def __getstate__(self):
 		state=self.__dict__.copy()
 		del state['measureLocals']
 		del state['dependentMeasureLocals']
-		del state['measureList']
-		del state['dependentMeasureList']
-		del state['jobList']
+		del state['head2an']
+		del state['an2corners']
+		del state['key2measures']
+		del state['jobListForHead']
+		del state['keyListForHead']
+		del state['simulatorForHead']
 		
 		return state
 	
@@ -172,6 +227,16 @@ class PerformanceEvaluator:
 		self.__dict__.update(state)
 		
 		self.compile()
+		
+	# Return simulators dictionary. 
+	def simulators(self):
+		return simulatorForHead
+	
+	# Cleanup simulator intermediate files.
+	def simulatorsCleanup(self):
+		for (headName, simulator) in self.simulatorForHead.iteritems():
+			simulator.cleanup()
+	
 	
 	def postprocessMeasure(self, measureValue, isVector):
 		# None indicates a failure, nothing further to do. 
@@ -232,173 +297,207 @@ class PerformanceEvaluator:
 		
 		return measureValue
 		
-	def __call__(self, params):
-		# Get simulator
-		simulator=self.simulator
-		
-		# Reset results (measures)
-		self.results={}
-		for (measureName, measure) in self.measures.iteritems():
-			# Only empty dictionaries, do not create entries for corners.
-			# Actually there should be no corners missing in the results structure
-			# because whenever an analysis in some corner fails all measureemnts are 
-			# set to None for that corner. If a measurement fails it is set to None. 
-			self.results[measureName]={}
-		
-		if self.debug:
-			print "PE: Evaluation started."
+	def __call__(self, inputParams):
+		if self.debug: 
+			DbgMsgOut("PE", "Evaluation started") 
 			
-		# Run analyses in one job
-		for job in self.jobList:
-			# Reset results (simulator)
-			simulator.resetResults()
+		# Go through all simulators
+		for (headName, simulator) in self.simulatorForHead.iteritems():
+			if self.debug: 
+				DbgMsgOut("PE", "  Simulator/head %s" % headName)
 			
-			if self.debug:
-				print "PE:   Job '"+str(job['name'])+"'"
+			# Clear results.
+			self.results={}
 			
-			# Run job. It should always succeed. Failure is detected through missing results. 
-			simulator.runJobList(params, [job])
+			# Get head.
+			head=self.heads[headName]
+			
+			# Get job list. 
+			jobList=self.jobListForHead[headName]
+			
+			# Get key list. 
+			keyList=self.keyListForHead[headName]
+			
+			# Set input parameters. 
+			simulator.setInputParameters(inputParams)
+			
+			# Count job groups. 
+			ngroups=simulator.jobGroupCount()
+			
+			# Go through all job groups, write file, run it and collect results
+			for i in range(ngroups):
+				# Delete old loaded results (free memory). 
+				simulator.resetResults()
 				
-			# Go through all analyses in a job
-			for analysis in job['analyses']:
-				# Get analysis origin (cornerName, original analysisName)
-				origin=analysis['origin']
+				# Run jobs in job group and collect results. 
+				(jobIndices, status)=simulator.runJobGroup(i)
 				
-				# Prepare params dictionary for local namespace
-				# Parameters are retrieved from the job structure where they were put in the preprocessign stage. 
-				# Some parameters may be in the job while others may be in the analysis sub-dictionary. 
-				self.measureLocals['param'].clear()
-				if 'params' in job:
-					self.measureLocals['param'].update(job['params'])
-				if 'params' in analysis:
-					self.measureLocals['param'].update(analysis['params'])
-				# Update with params passed to the __call__ method 
-				self.measureLocals['param'].update(params)
-				
-				# Get corner name
-				cornerName=origin[0]
-				
-				if self.debug:
-					print "PE:     Analysis '"+analysis['name']+"'"
-				
-				# Now if we don't have a result, assume that the analysis failed along with all corresponding measurements. 
-				if simulator.activateResult(analysis['name']) is None:
-					# Set corresponding measurements to None
-					for measureName in self.measureList[origin]:
-						# Store result
-						self.results[measureName][cornerName]=None
-						
-					if self.debug:
-						print "PE:     Analysis failed. All related measurement treated as failed."
+				# Go through all job indices in i-th job group. 
+				for j in jobIndices: 
+					# Get (corner, analysis) key for j-th job. 
+					key=keyList[j]
+					(cornerName, anName)=key
+					job=jobList[j]
 					
-					# Continue with next analysis
-					continue
+					# Prepare dictionary of local variables for measurement evaluation
+					locals=self.measureLocals[headName]
+					locals['param'].clear()
+					
+					# Case: input parameters get overriden by job parameters - default
+					# Update with input params
+					locals['param'].update(inputParams)
+					# Update with job params
+					locals['param'].update(job['params'])
+					
+					# Case: job parameters get overriden by input parameters - unimplemented
+					
+					# Load result (one job at a time to save memory). 
+					simulator.collectResults([j], status)
+					
+					# Do we have a result? 
+					if simulator.activateResult(j) is None: 
+						# No. 
+						# Assume all measurements that depend on this analysis have failed
+						if self.debug: 
+							DbgMsgOut("PE", "    Corner: %s, analysis %s ... FAILED" % (cornerName, anName))
+							
+						# Set corresponding measurements to None
+						for measureName in self.key2measures[key]:
+							# Store result
+							if measureName not in self.results:
+								self.results[measureName]={}
+							self.results[measureName][cornerName]=None
+							
+							if self.debug: 
+								DbgMsgOut("PE", "      %s : FAILED" % measureName)
+						
+						# Continue with next analysis
+						continue
+					else:
+						# Yes, we have a result. 
+						if self.debug: 
+							DbgMsgOut("PE", "    Corner: %s, analysis: %s ... OK" % (cornerName, anName))
+						
+						# Go through all measurements for this key. 
+						for measureName in self.key2measures[key]:
+							# Get measure. 
+							measure=self.measures[measureName]
+							
+							# Are we expecting a vector?
+							if 'vector' in measure:
+								isVector=bool(measure['vector'])
+							else:
+								isVector=False
+					
+							# TODO: maybe compile it and run it in a function so it has its own namespace
+							# Evaluate measure, catch exception that occurs during evaluation. 
+							try: 
+								if 'expression' in measure:
+									measureValue=eval(measure['expression'], globals(), locals)	
+								elif 'script' in measure:
+									tmpLocals={}
+									tmpLocals.update(locals)
+									exec measure['script'] in globals(), locals
+									measureValue=locals['__result']
+								else:
+									raise Exception, DbgMsg("PE", "No expression or script.")
+								if self.debug: 
+									DbgMsgOut("PE", "      %s OK" % measureName)
+							except KeyboardInterrupt:
+								DbgMsgOut("PE", "Keyboard interrupt.")
+								raise
+							except:
+								measureValue=None
+								if self.debug:
+									DbgMsgOut("PE", "      %s FAILED" % measureName)
+									ei=exc_info()
+									if self.debug>1:
+										for line in format_exception(ei[0], ei[1], ei[2]):
+											DbgMsgOut("PE", "        "+line) 
+									else:
+										for line in format_exception_only(ei[0], ei[1]):
+											DbgMsgOut("PE", "        "+line)
+							
+							# Store result
+							if measureName not in self.results:
+								self.results[measureName]={}
+							self.results[measureName][cornerName]=self.postprocessMeasure(measureValue, isVector)
+
+		# Handle measures that depend on other measures (analysis is None). 
+		# Prepare a copy of results structure containing results for all measures
+		# that are associated with an analysis. 
+		self.dependentMeasureLocals['result']=self.results.copy()
+		# Are there any? 
+		if None in self.an2corners:
+			# Go through all corners of anlysis None
+			for cornerName in self.an2corners[None]:
+				# Get corner. 
+				corner=self.corners[cornerName]
 				
-				# Go through all measures that must be performed for a (cornerName, analysisName) pair
-				for measureName in self.measureList[origin]:
+				if self.debug: 
+					DbgMsgOut("PE", "    Corner: %s, analysis: None" % cornerName)
+							
+				# Set thisCorner variable in local variable dictionary. 
+				self.dependentMeasureLocals['thisCorner']=cornerName
+				
+				# Go through all measures for key (cornerName, None). 
+				for measureName in self.key2measures[(cornerName, None)]:
+					# Get measure. 
 					measure=self.measures[measureName]
 					
-					if self.debug:
-						print "PE:       Measurement '"+str(measureName)+"'"
-						
 					# Are we expecting a vector?
 					if 'vector' in measure:
 						isVector=bool(measure['vector'])
 					else:
 						isVector=False
+						
+					# Prepare dictionary of local variables for measurement evaluation
+					locals=self.dependentMeasureLocals 
+					locals['param'].clear()
 					
+					# Case: input parameters get overriden by job parameters - default
+					# Update with input params
+					locals['param'].update(inputParams)
+					# Update with corner params (job params not available since this 
+					# measure is not associated with any analysis). 
+					locals['param'].update(corner['params'])
+					
+					# Case: job parameters get overriden by input parameters - unimplemented
+
 					# TODO: maybe compile it and run it in a function so it has its own namespace
 					# Evaluate measure, catch exception that occurs during evaluation. 
 					try: 
 						if 'expression' in measure:
-							measureValue=eval(measure['expression'], globals(), self.measureLocals)
-							
+							measureValue=eval(measure['expression'], globals(), locals)	
 						elif 'script' in measure:
 							tmpLocals={}
-							tmpLocals.update(self.measureLocals)
-							exec measure['script'] in globals(), tmpLocals
-							measureValue=tmpLocals['__result']
+							tmpLocals.update(locals)
+							exec measure['script'] in globals(), locals
+							measureValue=locals['__result']
 						else:
-							raise Exception, "No expression or script."
+							raise Exception, DbgMsg("PE", "No expression or script.")
+						if self.debug: 
+							DbgMsgOut("PE", "      %s OK" % measureName)
 					except KeyboardInterrupt:
-						print "PE : keyboard interrupt"
+						DbgMsgOut("PE", "Keyboard interrupt.")
 						raise
 					except:
 						measureValue=None
 						if self.debug:
+							DbgMsgOut("PE", "      %s FAILED" % measureName)
 							ei=exc_info()
 							if self.debug>1:
 								for line in format_exception(ei[0], ei[1], ei[2]):
-									print "PE:         "+line, 
+									DbgMsgOut("PE", "        "+line) 
 							else:
 								for line in format_exception_only(ei[0], ei[1]):
-									print "PE:         "+line, 
+									DbgMsgOut("PE", "        "+line)
 					
 					# Store result
+					if measureName not in self.results:
+						self.results[measureName]={}
 					self.results[measureName][cornerName]=self.postprocessMeasure(measureValue, isVector)
-		
-		# Handle measures that depend on other measures (analysis is None)
-		self.dependentMeasureLocals['result']=self.results.copy()
-		if self.debug:
-			print "PE:   Dependent measures"
-		# Go through all such measures
-		for measureName in self.dependentMeasureList:
-			# Get measure
-			measure=self.measures[measureName]
-			
-			if self.debug:
-				print "PE:     Measurement '"+str(measureName)+"'"
 				
-			# Prepare empty dictionary
-			self.results[measureName]={}
-			# Go through all corners of a measure
-			for cornerName in measure['corners']:
-				# Get corner
-				corner=self.corners[cornerName]
-				
-				if self.debug:
-					print "PE:       Corner '"+str(cornerName)+"'"
-				
-				# Prepare parameters (circuit, corner)
-				self.dependentMeasureLocals['param'].clear()
-				if 'params' in self.circuit:
-					self.dependentMeasureLocals['param'].update(self.circuit['params'])
-				if 'params' in analysis:
-					self.dependentMeasureLocals['param'].update(corner['params'])
-				# Update with params passed to the __call__ method 
-				self.dependentMeasureLocals['param'].update(params)
-				self.dependentMeasureLocals['thisCorner']=cornerName
-				
-				# Are we expecting a vector?
-				if 'vector' in measure:
-					isVector=bool(measure['vector'])
-				else:
-					isVector=False
-				
-				# Evaluate measure
-				try: 
-					if 'expression' in measure:
-						measureValue=eval(measure['expression'], globals(), self.dependentMeasureLocals)
-					elif 'script' in measure:
-						tmpLocals={}
-						tmpLocals.update(self.measureLocals)
-						exec measure['script'] in globals(), tmpLocals
-						measureValue=tmpLocals['__result']
-					else:
-						raise Exception, "No expression or script."
-				except KeyboardInterrupt:
-					print "PE : keyboard interrupt"
-					raise
-				except:
-					measureValue=None
-					if self.debug:
-						ei=exc_info()
-						for line in format_exception_only(ei[0], ei[1]):
-							print "PE:         "+line, 
-				
-				# Store result
-				self.results[measureName][cornerName]=self.postprocessMeasure(measureValue, isVector)
-		
 		return self.results
 		
 	def formatResults(self, outputOrder=None, nMeasureName=10, nCornerName=6, nResult=12, nPrec=3):
@@ -443,7 +542,7 @@ class PerformanceEvaluator:
 		return outStr
 	
 # Default annotator for performance evaluator
-class OptPerformanceAnnotator(OptTrigger):
+class PerformanceAnnotator(OptTrigger):
 	def __init__(self, pe):
 		self.pe=pe
 	
@@ -454,7 +553,7 @@ class OptPerformanceAnnotator(OptTrigger):
 			pe.results=annotation
 					
 # Performance record collector
-class OptPerformanceCollector(OptTrigger):
+class PerformanceCollector(OptTrigger):
 	"Collect performance records"
 	
 	def __init__(self, performanceEvaluator):
@@ -485,8 +584,5 @@ class OptPerformanceCollector(OptTrigger):
 				
 		# write data
 		self.performance[index]=self.performanceEvaluator.results
-		
-		if not self.quiet:
-			print "Storing performance #" + str(index)
 					
 		return index
