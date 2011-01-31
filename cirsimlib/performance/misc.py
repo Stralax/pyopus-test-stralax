@@ -1,10 +1,23 @@
 # Miscellaneous tools for setting up problems
 
+from ..misc.debug import DbgMsgOut, DbgMsg
 from numpy import array, ndarray
 
-__all__ = [ 'parameterDictionary', 'parameterVector', 'parameterVectors', 'reduceDictionary', 'reduceMeasures' ]
+__all__ = [ 'formatParameters', 'parameterDictionary', 'parameterVector', 'parameterVectors', 'reduceDictionary', 'reduceMeasures' ]
 
 import pdb
+
+# Format parameters dictionary. 
+def formatParameters(param, inputOrder=None, nParamName=15, nNumber=15, nSig=6):
+	output=''
+	
+	if inputOrder is None:
+		inputOrder=param.keys()
+		
+	for paramName in inputOrder:
+		output += '%*s: %*.*e\n' % (nParamName, paramName, nNumber, nSig, param[paramName])
+	
+	return output
 
 # Return a dictionary of float values from input parameter order and parameter vector. 
 # If parameter vector is an array it is first converted to a list. 
@@ -14,7 +27,7 @@ def parameterDictionary(inputOrder, parameterVector):
 	elif type(parameterVector) is list: 
 		pv=parameterVector
 	else:
-		raise Exception, "Parameter vector is not a vector."
+		raise Exception, DbgMsgOut("MI", "Parameter vector is not a vector.")
 	
 	params={}
 	for index in range(0, len(pv)):
@@ -29,7 +42,8 @@ def parameterVector(inputOrder, paramDict):
 		x.append(paramDict[paramName])
 	return x
 
-# Return lists of float values for optimization parameters in order specified by inputOrder
+# Return lists of float values for initial, minimal, maximal, and step value
+# for optimization parameters in order specified by inputOrder. 
 def parameterVectors(inputOrder, costInput): 
 	initVec=[]
 	loVec=[]
@@ -93,9 +107,9 @@ def reduceMeasures(measureList, measures):
 				for depMeasureName in dependsOnMeasures: 
 					# Dependency may not be a measure with no analysis
 					if 'analysis' not in measures[depMeasureName]:
-						raise Exception, "Dependent measures can't depend on dependent measures."
+						raise Exception, DbgMsgOut("MI", "Dependent measures can't depend on dependent measures.")
 					if measures[depMeasureName]['analysis'] is None:
-						raise Exception, "Dependent measures can't depend on dependent measures."
+						raise Exception, DbgMsgOut("MI", "Dependent measures can't depend on dependent measures.")
 						
 					# Add dependency 
 					if depMeasureName not in result:

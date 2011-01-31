@@ -1,6 +1,6 @@
 # Performance evaluation module
 
-from ..optimizer.base import OptTrigger
+from ..optimizer.base import Plugin
 from numpy import array, ndarray
 from sys import exc_info
 from traceback import format_exception, format_exception_only
@@ -299,7 +299,7 @@ class PerformanceEvaluator:
 		
 	def __call__(self, inputParams):
 		if self.debug: 
-			DbgMsgOut("PE", "Evaluation started") 
+			DbgMsgOut("PE", "Evaluation started.") 
 			
 		# Go through all simulators
 		for (headName, simulator) in self.simulatorForHead.iteritems():
@@ -540,9 +540,18 @@ class PerformanceEvaluator:
 					header="%*s | " % (nMeasureName, '')
 				
 		return outStr
+		
+	# Return annotator plugin. 
+	def getAnnotator(self):
+		return PerformanceAnnotator(self)
+	
+	# Return collector plugin. 
+	def getCollector(self):
+		return PerformanceCollector(self)
+		
 	
 # Default annotator for performance evaluator
-class PerformanceAnnotator(OptTrigger):
+class PerformanceAnnotator(Plugin):
 	def __init__(self, pe):
 		self.pe=pe
 	
@@ -553,7 +562,7 @@ class PerformanceAnnotator(OptTrigger):
 			pe.results=annotation
 					
 # Performance record collector
-class PerformanceCollector(OptTrigger):
+class PerformanceCollector(Plugin):
 	"Collect performance records"
 	
 	def __init__(self, performanceEvaluator):

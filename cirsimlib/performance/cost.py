@@ -1,12 +1,13 @@
 # Cost evaluation module
 
-from ..optimizer.base import OptReporter, OptTrigger
+from ..optimizer.base import Reporter, Stopper, Plugin
+from ..misc.debug import DbgMsgOut, DbgMsg
 from misc import *
 from numpy import concatenate, array, where, zeros, sum, abs
 import sys
 
 __all__ = [ 'MNbase', 'MNabove', 'MNbelow', 'CSlinear2', 'CCexcluded', 'CCworst', 'CCmean', 'CostEvaluator', 
-			'OptStopWhenAllSatisfied', 'OptReportCostCorners', 'OptCostAnnotator', 'OptCostCollector' ]
+			'StopWhenAllSatisfied', 'ReportCostCorners', 'CostAnnotator', 'CostCollector' ]
 
 import pdb
 
@@ -112,7 +113,7 @@ class MNbetween(MNbase):
 		self.goalHigh=array(goalHigh)
 		
 		if (self.goal>self.goalHigh).any():
-			raise Exception, "Lower bound is above upper bound."
+			raise Exception, DbgMsg("CE", "Lower bound is above upper bound.")
 			
 		if norm is None:
 			if self.goal.size==1:
@@ -278,8 +279,8 @@ class CostEvaluator:
 		
 		# Compile for faster evaluation
 		if self.debug:
-			print "Compiling cost objects."
-			
+			DbgMsgOut("CE", "Compiling.")
+		
 		self.compile()
 	
 	# Compile stuff for faster evaluation
@@ -289,7 +290,7 @@ class CostEvaluator:
 		for contrib in self.costDefinition: 
 			measureName=contrib['measure']
 			if self.debug:
-				print "  processing "+str(measureName)
+				DbgMsgOut("CE", "  processing "+str(measureName))
 				
 			compiledContrib={}
 			
@@ -325,7 +326,7 @@ class CostEvaluator:
 		
 	def __call__(self, paramVector):
 		if self.debug:
-			print "Evaluating cost."
+			DbgMsgOut("CE", "Evaluation started.")
 		
 		# Store parameters
 		self.paramVector=paramVector
@@ -333,8 +334,14 @@ class CostEvaluator:
 		# Create parameter dictionary
 		params=parameterDictionary(self.inputOrder, paramVector)
 		
+		if self.debug:
+			DbgMsgOut("CE", "  Evaluating measures.")
+		
 		# Evaluate performance
 		performances=self.perfEval(params)
+		
+		if self.debug:
+			DbgMsgOut("CE", "  Processing")
 		
 		# Evaluate cost function
 		results=[]
@@ -352,7 +359,7 @@ class CostEvaluator:
 			cornerList=measure['corners']
 			
 			if self.debug:
-				print "  processing "+str(measureName)
+				DbgMsgOut("CE", "    "+str(measureName))
 				
 			# If measure is a vector with m elements, it behaves as m independent measurements
 			# The worst_vector value of a measure across corners is a vector of worst values of  
@@ -540,17 +547,31 @@ class CostEvaluator:
 		else:
 			paramVec=x
 			
-		for index in range(0, len(self.inputOrder)):
-			output += '%*s: %*.*e\n' % (nParamName, self.inputOrder[index], nNumber, nSig, paramVec[index])
+		return formatParameters(parameterDictionary(self.inputOrder, paramVec), self.inputOrder, nParamName, nNumber, nSig)
+	
+	# Return annotator plugin. 
+	def getAnnotator(self):
+		return CostAnnotator(self)
+	
+	# Return collector plugin. 
+	def getCollector(self, initialSize=None):
+		return CostCollector(self, initialSize)
 		
-		return output
-
+	# Return stopper plugin that stops optimization when all requirements are satisfied. 
+	def getStopWhenAllSatisfied(self):
+		return StopWhenAllSatisfied(self)
+		
+	# Return reporter plugin. 
+	def getReporter(self, reportParameters=True):
+		return ReportCostCorners(self, reportParameters)
+		
+		
 # Stopper that stops the algorithm when all requirements are satisfied
-class OptStopWhenAllSatisfied(OptTrigger):		
+class StopWhenAllSatisfied(Stopper):		
 	"Stop when all design requirements are satisfied"
 	
 	def __init__(self, costEvaluator): 
-		OptTrigger.__init__(self)
+		Stopper.__init__(self)
 		
 		self.costEvaluator=costEvaluator
 		
@@ -565,18 +586,18 @@ class OptStopWhenAllSatisfied(OptTrigger):
 # Reporter for reporting the results of cost evaluation
 # Reports details of every best-yet cf improvement
 # One report per iterSpacing iterations without best-yet cf improvement
-class OptReportCostCorners(OptReporter):
+class ReportCostCorners(Reporter):
 	"Report worst performance measures and cost"
 	
 	def __init__(self, costEvaluator, reportParameters=True):
-		OptReporter.__init__(self)
+		Reporter.__init__(self)
 		
 		self.costEvaluator=costEvaluator
 		self.reportParameters=reportParameters
 		
 	def __call__(self, x, f, opt, annotation=None):
 		# Print basic information for every iteration
-		OptReporter.__call__(self, x, f, opt, annotation)
+		Reporter.__call__(self, x, f, opt, annotation)
 		
 		# Print details for first iteration and for every improvement
 		details=(opt.f is None) or (opt.niter==opt.bestIter)
@@ -598,16 +619,16 @@ class OptReportCostCorners(OptReporter):
 			
 			# Print parameters
 			msg=self.costEvaluator.formatParameters(x)
-			print msg
+			print(msg)
 			
 			# Print performance
 			msg=self.costEvaluator.formatResults()
-			print msg
+			print(msg)
 			
 		return annotation
-
+	
 # Default annotator for cost evaluator
-class OptCostAnnotator(OptTrigger):
+class CostAnnotator(Plugin):
 	def __init__(self, ce):
 		self.ce=ce
 	
@@ -618,7 +639,7 @@ class OptCostAnnotator(OptTrigger):
 			self.ce.results=annotation
 
 #  Cost values collector
-class OptCostCollector(OptTrigger):
+class CostCollector(Plugin):
 	"Collect cost values"
 	
 	def __init__(self, n=None): #n - v memorji se rezervira dolzino n, ko memorje zmanjka se ponovno rezervira dolzino n
@@ -661,9 +682,6 @@ class OptCostCollector(OptTrigger):
 		self.xval[index] = x
 		self.fval[index] = f
 		self.count[index] += 1 
-		
-		if not self.quiet:
-			print "Index: " + str(index) + "  CeVal: " + str(f)
 					
 		return index
 
