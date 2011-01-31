@@ -1,6 +1,7 @@
 # Test performance evaluator
 
 from cirsimlib.performance.performance import PerformanceEvaluator
+from cirsimlib.performance.misc import formatParameters
 
 heads = {
 	'opus': {
@@ -118,14 +119,14 @@ measures = {
 	# Vgs overdrive (Vgs-Vth) for mn2, mn3, and mn1. 
 	'vgs_drv': {
 		'analysis': 'op', 
-		'corners': [ 'nominal' ], 
+		'corners': [ 'nominal', 'worst_power', 'worst_speed', 'worst_one', 'worst_zero' ], 
 		'expression': "array(map(m.Poverdrive(p, 'vgs', p, 'vth'), ipath(['xmn2', 'xmn3', 'xmn1'], 'x1', 'm0')))", 
 		'vector': True
 	}, 
 	# Vds overdrive (Vds-Vdsat) for mn2, mn3, and mn1. 
 	'vds_drv': {
 		'analysis': 'op', 
-		'corners': [ 'nominal' ], 
+		'corners': [ 'nominal', 'worst_power', 'worst_speed', 'worst_one', 'worst_zero' ], 
 		'expression': "array(map(m.Poverdrive(p, 'vds', p, 'vdsat'), ipath(['xmn2', 'xmn3', 'xmn1'], 'x1', 'm0')))", 
 		'vector': True
 	}, 
@@ -143,17 +144,28 @@ measures = {
 	}
 }
 
+# Order in which mesures are printed. 
+outOrder = [ 
+	'mirr_area', 'isup', 'out_op', 
+	'vgs_drv', 'vds_drv', 
+	'swing', 
+]
+
 # Input parameters
 inParams={
 	'mirr_w': 7.46e-005, 
 	'mirr_l': 5.63e-007
 }
 
+# Order in which input parameters are printed.
+inOrder=[ 'mirr_w', 'mirr_l' ]
+
 pe=PerformanceEvaluator(heads, analyses, corners, measures, debug=2)
 
 results=pe(inParams)
 
 print("")
-print(pe.formatResults(nMeasureName=10, nCornerName=15))
+print(formatParameters(inParams, inOrder))
+print(pe.formatResults(outOrder, nMeasureName=10, nCornerName=15))
 
 pe.simulatorsCleanup()
