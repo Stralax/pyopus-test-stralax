@@ -57,7 +57,7 @@ import pdb
 # It is specified from inside toward outside. 
 # Inner hierarchy is the list of instance inside those listed in input. 
 # It is specified from the innermost instance toward that one in input. 
-def ipath(objectType, input, outerHierarchy=None, innerHierarchy=None):
+def ipath(input, outerHierarchy=None, innerHierarchy=None, objectType='inst'):
 	# Object type does not matter (all objects are handled in the same manner in SPICE OPUS)
 	
 	# Create outer and inner path
