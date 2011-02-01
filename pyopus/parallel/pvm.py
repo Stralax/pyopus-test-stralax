@@ -1,5 +1,6 @@
 # PVM launcher module
 
+from ..misc.debug import DbgMsgOut, DbgMsg
 from base import Msg, MsgTaskExit, MsgHostDelete, MsgHostAdd
 
 # If importing pvm module fails, ignore it.
@@ -7,7 +8,7 @@ from base import Msg, MsgTaskExit, MsgHostDelete, MsgHostAdd
 try:
 	import pypvm
 except ImportError:
-	pass
+	DbgMsgOut("PVM", "Failed to import pyPVM module. PVM not supported.")
 	
 import sys
 import os
@@ -16,6 +17,8 @@ import platform
 from ..misc.env import environ
 
 import pdb
+
+__all__ = [ 'PVM' ] 
 
 # At import
 # Get local and mirrored storage from environment

@@ -23,14 +23,17 @@ def runFunction(f, maxiter, fstop, nw, xlo, xhi):
 		return (maxiter, t2-t1)
 	else: 
 		# Create virtual machine object. 
-		pvm=PVM(debug=0)
+		vm=PVM(debug=0)
 		
 		# Is the virtual machine alive? 
-		if not pvm.alive() and nw>1:
-			raise Exception, "No virtual machine. Runs with nw>1 are not possible."
+		if not vm.alive() and nw>1:
+			if nw>1:
+				raise Exception, "No virtual machine. Runs with nw>1 are not possible."
+			else:
+				vm=None
 		
 		# Local run for less than minslaves=2 workers (nw=0 and nw=1). 
-		opt=ParallelSADE(f, xlo, xhi, pvm, maxSlaves=nw, minSlaves=2, debug=0)
+		opt=ParallelSADE(f, xlo, xhi, vm, maxSlaves=nw, minSlaves=2, debug=0)
 		# Reporter plugin
 		opt.installPlugin(Reporter(onImprovement=False, onIterStep=10000))
 		# Disable event debugging. 
@@ -70,15 +73,15 @@ def runFunction(f, maxiter, fstop, nw, xlo, xhi):
 		#print "\n"
 		
 		# Master will now leave PVM. 
-		if pvm.alive():
-			pvm.leave()
+		if vm:
+			vm.leave()
 		
 		# Build results tuple (x, f, niter, time)
 		results=(opt.x, opt.f, opt.niter, t2-t1)
 		
 		# Delete optimizer and virtual machine object. 
 		del opt
-		del pvm
+		del vm
 		
 		return results
 		
