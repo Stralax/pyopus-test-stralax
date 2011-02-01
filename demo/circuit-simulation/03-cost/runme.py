@@ -1,8 +1,6 @@
 # Test cost evaluator
 
-from cirsimlib.performance.cost import CostEvaluator
-from cirsimlib.performance.performance import PerformanceEvaluator
-from cirsimlib.performance.misc import parameterVectors
+from cirsimlib import *
 
 heads = {
 	'opus': {
@@ -253,7 +251,7 @@ pe=PerformanceEvaluator(heads, analyses, corners, measures, debug=0)
 ce=CostEvaluator(pe, inOrder, costDefinition, debug=1)
 
 # Initial, low, high, and step value of input parameters. 
-(xinit, xlow, xhigh, xstep)=parameterVectors(inOrder, costInput)
+(xinit, xlow, xhigh, xstep)=parameterSetup(inOrder, costInput)
 
 # Evaluate cost at x=xinit. 
 cf=ce(xinit)

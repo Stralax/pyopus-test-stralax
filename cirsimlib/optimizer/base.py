@@ -25,11 +25,6 @@ import sys
 
 __all__ = [ 'Plugin', 'Reporter', 'Stopper', 'Optimizer', 'BoxConstrainedOptimizer' ]
 
-import pdb
-
-
-# pdb.set_trace()
-
 # ---------
 # Basic plugin class
 class Plugin(object):

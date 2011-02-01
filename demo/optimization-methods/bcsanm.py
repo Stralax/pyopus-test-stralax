@@ -1,8 +1,8 @@
 # Optimize D.M Gay suite (MGH suite + bounds) with Bound Constrained Successive Approximation Nelder-Mead optimizer. 
 
-from cirsimlib.optimizer.base import Reporter
-from cirsimlib.optimizer.methods import BCSANelderMeadOptimizer
+from cirsimlib import *
 from cirsimlib.optimizer.mgh import *
+from numpy import array, sqrt, where
 from time import clock
 from sys import stdout
 
@@ -182,7 +182,7 @@ for i in indices:
 	ini=prob.initial.copy()
 	ini[ind]=center[ind]
 	
-	print("\nProcessing"+str(i)+": "+prob.name+" ("+str(prob.n)+") ")
+	print("\nProcessing "+str(i)+": "+prob.name+" ("+str(prob.n)+") ")
 	
 	opt=BCSANelderMeadOptimizer(prob.f, prob.xl, prob.xh, debug=0)
 	opt.installPlugin(MyReporter(prob.name, 100, concise=True, printImprovement=False))

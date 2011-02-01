@@ -6,8 +6,6 @@ from coordinate import CoordinateSearchOptimizer
 
 from numpy import where, isinf, where, abs, max
 
-import pdb
-
 __all__ = [ 'HookeJeevesOptimizer' ]
 
 # ---------	

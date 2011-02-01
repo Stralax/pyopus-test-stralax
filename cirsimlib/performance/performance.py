@@ -4,7 +4,7 @@ from ..optimizer.base import Plugin
 from numpy import array, ndarray
 from sys import exc_info
 from traceback import format_exception, format_exception_only
-from ..simulator.table import simulators
+from ..simulator import simulators
 from ..misc.debug import DbgMsgOut, DbgMsg
 
 # Measurements
@@ -12,7 +12,7 @@ import measure as m
 from numpy import *
 import sys
 
-__all__ = [ 'PerformanceEvaluator', 'PerformanceAnnotator', 'PerformanceCollector' ]
+__all__ = [ 'PerformanceEvaluator' ] 
 
 import pdb
 

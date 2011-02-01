@@ -1,8 +1,8 @@
 # Optimize Rosenbrock function with Hooke-Jeeves optimizer. 
 
-from cirsimlib.optimizer.methods import HookeJeevesOptimizer
-from cirsimlib.optimizer.base import Reporter
+from cirsimlib import *
 from cirsimlib.optimizer.mgh import *
+from numpy import array
 from time import clock
 
 prob=Rosenbrock()

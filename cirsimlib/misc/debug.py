@@ -1,6 +1,6 @@
 # Debug message output
 
-from cirsimlib import locationID
+from .. import locationID
 
 __all__ = [ 'DbgMsg', 'DbgMsgOut' ]
 

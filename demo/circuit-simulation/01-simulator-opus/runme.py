@@ -1,6 +1,6 @@
 # Test SpiceOpus simulator interface
 
-from cirsimlib.simulator.spiceopus import SpiceOpus
+from cirsimlib import *
 
 # Job list for simulator
 jobList=[

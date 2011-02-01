@@ -1,7 +1,6 @@
 # Test performance evaluator
 
-from cirsimlib.performance.performance import PerformanceEvaluator
-from cirsimlib.performance.misc import formatParameters
+from cirsimlib import *
 
 heads = {
 	'opus': {

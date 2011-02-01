@@ -9,6 +9,8 @@ from numpy import array, concatenate, arange, zeros, random, isfinite, log, exp,
 from numpy.random import permutation, rand
 from time import sleep, time
 
+__all__ = [ 'ParallelSADE' ] 
+
 # Messages hold normalized points
 class MsgEvaluatePoint(Msg):
 	def __init__(self, x):

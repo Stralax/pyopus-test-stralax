@@ -1,8 +1,8 @@
 # Optimize Rosenbrock function with coordinate search optimizer. 
 
-from cirsimlib.optimizer.methods import CoordinateSearchOptimizer
-from cirsimlib.optimizer.base import Reporter
+from cirsimlib import *
 from cirsimlib.optimizer.mgh import *
+from numpy import array
 from time import clock
 
 prob=Rosenbrock()

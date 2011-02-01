@@ -1,7 +1,8 @@
 # Optimize Rosenbrock function using Box complex optimizer. 
 
-from cirsimlib.optimizer.methods import BoxComplexOptimizer
+from cirsimlib import *
 from cirsimlib.optimizer.mgh import *
+from numpy import array
 from time import clock
 
 prob=Rosenbrock()

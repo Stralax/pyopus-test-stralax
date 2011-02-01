@@ -12,6 +12,46 @@ from numpy import array, dot, zeros, ones, arange, where, indices, exp, log, abs
 from scipy.special import chebyt
 from time import sleep
 
+__all__ = [ 'RandomDelay', 'MGHf', 'MGHg', 'MGHsuite', 
+	'Rosenbrock', 
+	'FreudensteinAndRoth', 
+	'PowellBadlyScaled', 
+	'BrownBadlyScaled', 
+	'Beale', 
+	'JennrichAndSampson',
+	'HelicalValley', 
+	'Bard', 
+	'Gaussian', 
+	'Meyer', 
+	'GulfResearchAndDevelopement', 
+	'Box3D', 
+	'PowellSingular', 
+	'Wood', 
+	'KowalikAndOsborne', 
+	'BrownAndDennis', 
+	'Osborne1', 
+	'BiggsEXP6', 
+	'Osborne2', 
+	'Watson', 
+	'ExtendedRosenbrock', 
+	'ExtendedPowellSingular', 
+	'PenaltyI', 
+	'PenaltyII', 
+	'VariablyDimensioned', 
+	'Trigonometric', 
+	'BrownAlmostLinear', 
+	'DiscreteBoundaryValue', 
+	'DiscreteIntegralEquation', 
+	'BroydenTridiagonal', 
+	'BroydenBanded', 
+	'LinearFullRank', 
+	'LinearRank1', 	
+	'LinearRank1ZeroColumnsAndRows', 
+	'Chebyquad', 
+	'Quadratic', 
+	'McKinnon'
+]
+
 class RandomDelay(object):
 	def __init__(self, obj, delayInterval): 
 		self.obj=obj

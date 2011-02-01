@@ -5,6 +5,29 @@
 from numpy import array, zeros, ones, sin, cos, exp, pi, sum, prod, floor, arange, sqrt	
 from numpy.random import rand
 
+__all__ = [ 'GlobalBCsuite', 
+	'Quadratic', 
+	'SchwefelA', 
+	'SchwefelB', 
+	'SchwefelC', 
+	'Rosenbrock', 
+	'Step',
+	'QuarticNoisy', 
+	'SchwefelD', 
+	'Rastrigin', 
+	'Ackley', 
+	'Griewank', 
+	'Penalty1', 
+	'Penalty2', 
+	'ShekelFoxholes', 
+	'Kowalik', 
+	'SixHump', 
+	'Branin', 
+	'GoldsteinPrice', 
+	'Hartman',  
+	'Shekel' 
+]
+
 class GlobalProblem(object):
 	initial=None
 	name=None
@@ -487,7 +510,7 @@ class Shekel(GlobalProblem):
 		for i in range(self.m):
 			self.fi-=sum(1.0/(sum((x-self.a[i,:])**2) + self.c[i]))
 
-GlobalSuite=[
+GlobalBCsuite=[
 	Quadratic, 
 	SchwefelA, 
 	SchwefelB, 

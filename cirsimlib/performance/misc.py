@@ -3,7 +3,7 @@
 from ..misc.debug import DbgMsgOut, DbgMsg
 from numpy import array, ndarray
 
-__all__ = [ 'formatParameters', 'parameterDictionary', 'parameterVector', 'parameterVectors', 'reduceDictionary', 'reduceMeasures' ]
+__all__ = [ 'formatParameters', 'parameterDictionary', 'parameterVector', 'parameterSetup', 'reduceDictionary', 'reduceMeasures' ]
 
 import pdb
 
@@ -44,7 +44,7 @@ def parameterVector(inputOrder, paramDict):
 
 # Return lists of float values for initial, minimal, maximal, and step value
 # for optimization parameters in order specified by inputOrder. 
-def parameterVectors(inputOrder, costInput): 
+def parameterSetup(inputOrder, costInput): 
 	initVec=[]
 	loVec=[]
 	hiVec=[]

@@ -1,7 +1,6 @@
 # Optimize with cost evaluator 
 
-from cirsimlib.performance import *
-from cirsimlib.optimizer import HookeJeevesOptimizer
+from cirsimlib import *
 from numpy import array
 
 heads = {
@@ -253,7 +252,7 @@ pe=PerformanceEvaluator(heads, analyses, corners, measures, debug=0)
 ce=CostEvaluator(pe, inOrder, costDefinition, debug=0)
 
 # Initial, low, high, and step value of input parameters. 
-(xinit, xlow, xhigh, xstep)=parameterVectors(inOrder, costInput)
+(xinit, xlow, xhigh, xstep)=parameterSetup(inOrder, costInput)
 
 # Optimizer (Hooke-Jeeves). xlo and xhi must be numpy arrays. 
 opt=HookeJeevesOptimizer(ce, xlo=array(xlow), xhi=array(xhigh))

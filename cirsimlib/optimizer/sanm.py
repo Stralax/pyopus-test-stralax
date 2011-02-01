@@ -11,8 +11,6 @@ from numpy.linalg import qr, det
 
 __all__ = [ 'SANelderMeadOptimizer' ]
 
-import pdb
-
 # ---------
 # Successive approximation Nelder-Mead optimizer class
 class SANelderMeadOptimizer(NelderMeadOptimizer): 
