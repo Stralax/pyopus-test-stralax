@@ -33,7 +33,7 @@ class Quadratic(GlobalProblem):
 	def __init__(self, n=30):
 		GlobalProblem.__init__(self, n)
 		if self.n<1:
-			raise Exception, "Bad n."
+			raise Exception, DbgMsg("GLTF", "Bad n.")
 		
 		self.xl=-ones(self.n)*100.0
 		self.xh=ones(self.n)*100.0
@@ -51,7 +51,7 @@ class SchwefelA(GlobalProblem):
 	def __init__(self, n=30):
 		GlobalProblem.__init__(self, n)
 		if self.n<1:
-			raise Exception, "Bad n."
+			raise Exception, DbgMsg("GLTF", "Bad n.")
 		
 		self.xl=-ones(self.n)*10.0
 		self.xh=ones(self.n)*10.0
@@ -69,7 +69,7 @@ class SchwefelB(GlobalProblem):
 	def __init__(self, n=30):
 		GlobalProblem.__init__(self, n)
 		if self.n<1:
-			raise Exception, "Bad n."
+			raise Exception, DbgMsg("GLTF", "Bad n.")
 		
 		self.xl=-ones(self.n)*100.0
 		self.xh=ones(self.n)*100.0
@@ -89,7 +89,7 @@ class SchwefelC(GlobalProblem):
 	def __init__(self, n=30):
 		GlobalProblem.__init__(self, n)
 		if self.n<1:
-			raise Exception, "Bad n."
+			raise Exception, DbgMsg("GLTF", "Bad n.")
 		
 		self.xl=-ones(self.n)*100.0
 		self.xh=ones(self.n)*100.0
@@ -107,7 +107,7 @@ class Rosenbrock(GlobalProblem):
 	def __init__(self, n=30):
 		GlobalProblem.__init__(self, n)
 		if self.n<2:
-			raise Exception, "Bad n."
+			raise Exception, DbgMsg("GLTF", "Bad n.")
 		
 		self.xl=-ones(self.n)*30.0
 		self.xh=ones(self.n)*30.0
@@ -125,7 +125,7 @@ class Step(GlobalProblem):
 	def __init__(self, n=30):
 		GlobalProblem.__init__(self, n)
 		if self.n<1:
-			raise Exception, "Bad n."
+			raise Exception, DbgMsg("GLTF", "Bad n.")
 		
 		self.xl=-ones(self.n)*100.0
 		self.xh=ones(self.n)*100.0
@@ -143,7 +143,7 @@ class QuarticNoisy(GlobalProblem):
 	def __init__(self, n=30):
 		GlobalProblem.__init__(self, n)
 		if self.n<1:
-			raise Exception, "Bad n."
+			raise Exception, DbgMsg("GLTF", "Bad n.")
 		
 		self.xl=-ones(self.n)*1.28
 		self.xh=ones(self.n)*1.28
@@ -161,7 +161,7 @@ class SchwefelD(GlobalProblem):
 	def __init__(self, n=30):
 		GlobalProblem.__init__(self, n)
 		if self.n<1:
-			raise Exception, "Bad n."
+			raise Exception, DbgMsg("GLTF", "Bad n.")
 		
 		self.xl=-ones(self.n)*500.0
 		self.xh=ones(self.n)*500.0
@@ -180,7 +180,7 @@ class Rastrigin(GlobalProblem):
 	def __init__(self, n=30):
 		GlobalProblem.__init__(self, n)
 		if self.n<1:
-			raise Exception, "Bad n."
+			raise Exception, DbgMsg("GLTF", "Bad n.")
 		
 		self.xl=-ones(self.n)*5.12
 		self.xh=ones(self.n)*5.12
@@ -198,7 +198,7 @@ class Ackley(GlobalProblem):
 	def __init__(self, n=30):
 		GlobalProblem.__init__(self, n)
 		if self.n<1:
-			raise Exception, "Bad n."
+			raise Exception, DbgMsg("GLTF", "Bad n.")
 		
 		self.xl=-ones(self.n)*32.0
 		self.xh=ones(self.n)*32.0
@@ -216,7 +216,7 @@ class Griewank(GlobalProblem):
 	def __init__(self, n=30):
 		GlobalProblem.__init__(self, n)
 		if self.n<1:
-			raise Exception, "Bad n."
+			raise Exception, DbgMsg("GLTF", "Bad n.")
 		
 		self.xl=-ones(self.n)*600.0
 		self.xh=ones(self.n)*600.0
@@ -234,7 +234,7 @@ class Penalty1(GlobalProblem):
 	def __init__(self, n=30):
 		GlobalProblem.__init__(self, n)
 		if self.n<1:
-			raise Exception, "Bad n."
+			raise Exception, DbgMsg("GLTF", "Bad n.")
 		
 		self.xl=-ones(self.n)*50.0
 		self.xh=ones(self.n)*50.0
@@ -260,7 +260,7 @@ class Penalty2(GlobalProblem):
 	def __init__(self, n=30):
 		GlobalProblem.__init__(self, n)
 		if self.n<1:
-			raise Exception, "Bad n."
+			raise Exception, DbgMsg("GLTF", "Bad n.")
 		
 		self.xl=-ones(self.n)*50.0
 		self.xh=ones(self.n)*50.0
@@ -286,7 +286,7 @@ class ShekelFoxholes(GlobalProblem):
 	def __init__(self, n=2):
 		GlobalProblem.__init__(self, n)
 		if self.n!=2:
-			raise Exception, "Bad n."
+			raise Exception, DbgMsg("GLTF", "Bad n.")
 		
 		self.a=array([
 				[-32,-16,  0, 16, 32,-32,-16,  0, 16, 32,-32,-16, 0,16,32,-32,-16, 0,16,32,-32,-16, 0,16,32],
@@ -312,7 +312,7 @@ class Kowalik(GlobalProblem):
 	def __init__(self, n=4):
 		GlobalProblem.__init__(self, n)
 		if self.n!=4:
-			raise Exception, "Bad n."
+			raise Exception, DbgMsg("GLTF", "Bad n.")
 		
 		self.a=array([0.1957,0.1947, 0.1735, 0.1600, 0.0844, 0.0627, 0.0456, 0.0342, 0.0323, 0.0235, 0.0246]);
 		self.b=1.0/array([0.25,0.5,1.0,2.0, 4.0,6.0,8.0,10.0,12.0,14.0,16.0])
@@ -335,7 +335,7 @@ class SixHump(GlobalProblem):
 	def __init__(self, n=2):
 		GlobalProblem.__init__(self, n)
 		if self.n!=2:
-			raise Exception, "Bad n."
+			raise Exception, DbgMsg("GLTF", "Bad n.")
 			
 		self.xl=-ones(self.n)*5.0
 		self.xh=ones(self.n)*5.0
@@ -354,7 +354,7 @@ class Branin(GlobalProblem):
 	def __init__(self, n=2):
 		GlobalProblem.__init__(self, n)
 		if self.n!=2:
-			raise Exception, "Bad n."
+			raise Exception, DbgMsg("GLTF", "Bad n.")
 			
 		self.xl=array([-5.0, 0])
 		self.xh=array([10.0, 15.0])
@@ -373,7 +373,7 @@ class GoldsteinPrice(GlobalProblem):
 	def __init__(self, n=2):
 		GlobalProblem.__init__(self, n)
 		if self.n!=2:
-			raise Exception, "Bad n."
+			raise Exception, DbgMsg("GLTF", "Bad n.")
 			
 		self.xl=array([-2.0, -2.0])
 		self.xh=array([2.0, 2.0])
@@ -395,7 +395,7 @@ class Hartman(GlobalProblem):
 	def __init__(self, n=3):
 		GlobalProblem.__init__(self, n)
 		if self.n!=3 and n!=6:
-			raise Exception, "Bad n."
+			raise Exception, DbgMsg("GLTF", "Bad n.")
 			
 		self.xl=zeros(self.n)
 		self.xh=ones(self.n)
@@ -449,10 +449,10 @@ class Shekel(GlobalProblem):
 		self.m=m
 		
 		if self.n!=4:
-			raise Exception, "Bad n."
+			raise Exception, DbgMsg("GLTF", "Bad n.")
 		
 		if self.m!=5 and self.m!=7 and self.m!=10:
-			raise Exception, "Bad m."
+			raise Exception, DbgMsg("GLTF", "Bad m.")
 		
 		self.xl=zeros(self.n)
 		self.xh=ones(self.n)*10.0
@@ -510,38 +510,3 @@ GlobalSuite=[
 	Shekel, 
 ]
 
-if __name__=='__main__':
-	# Create functions
-	functions=[
-		Quadratic(30), 
-		SchwefelA(30), 
-		SchwefelB(30), 
-		SchwefelC(30), 
-		Rosenbrock(30), 
-		Step(30),
-		QuarticNoisy(30), 
-		SchwefelD(30), 
-		Rastrigin(30), 
-		Ackley(30), 
-		Griewank(30), 
-		Penalty1(30), 
-		Penalty2(30), 
-		ShekelFoxholes(2), 
-		Kowalik(4), 
-		SixHump(2), 
-		Branin(2), 
-		GoldsteinPrice(2), 
-		Hartman(3), 
-		Hartman(6), 
-		Shekel(4, m=5), 
-		Shekel(4, m=7), 
-		Shekel(4, m=10)
-	]
-
-	# Go through all functions, check global minimum (f value)
-	for func in functions:
-		xglob=func.xmin
-		fglob=func.fmin
-		f=func.f(xglob)
-		print " %30s: fglob=%14.5e f=%14.5e" % (func.name, fglob, f)
-		

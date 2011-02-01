@@ -1,5 +1,6 @@
 # Parallel SADE
 
+from ..misc.debug import DbgMsgOut, DbgMsg
 from base import BoxConstrainedOptimizer
 from ..parallel.model import EventDrivenMS, MsgSlaveStarted, MsgStartup, MsgIdle
 from ..parallel.base import Msg, MsgTaskExit
@@ -177,13 +178,6 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 		
 		# Crossover probabilities
 		self.px=self.pxmax*exp(-cpx*arange(self.Np))
-		
-		# tmp=self.fpopulation.copy()
-		# tmp.sort()
-		# print "pop", tmp
-		# print "Tini", self.T 
-		# print "wini", self.w
-		# print "pxini", self.px
 		
 		# Stats
 		self.accBetter=zeros(self.Np)
@@ -473,7 +467,7 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 	def handleSlaveStarted(self, source, message): 
 		# Debug message
 		if self.debug:
-			print "PSADE: task="+self.vm.ID2str(source)+" at host="+self.vm.HID2str(self.taskHostID[source])+" is up." 
+			DbgMsgOut("PSADEOPT", "task="+self.vm.ID2str(source)+" at host="+self.vm.HID2str(self.taskHostID[source])+" is up.") 
 		
 		# Call parent's method
 		return EventDrivenMS.handleSlaveStarted(self, source, message)
@@ -496,7 +490,7 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 			
 			# Debug message
 			if self.debug:
-				print "PSADE: task="+self.vm.ID2str(id)+" down while evaluating initial population. Reassigned point "+str(ip)
+				DbgMsgOut("PSADEOPT", "task="+self.vm.ID2str(id)+" down while evaluating initial population. Reassigned point "+str(ip))
 			
 		# Call parent's method that will remove the task's structures
 		EventDrivenMS.handleTaskExit(self, source, message)
@@ -517,7 +511,7 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 			self.initialPopulation()
 			
 			if self.debug:
-				print "PSADE: master started"
+				DbgMsgOut("PSADEOPT", "Master started.") 
 		else:
 			# Slave
 			# Make triggers quiet - we are the worker, we only forward stuff to the master
@@ -526,7 +520,7 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 			
 			# Debug message
 			if self.debug:
-				print "PSADE: slave started"
+				DbgMsgOut("PSADEOPT", "slave started") 
 		
 		# Call parent's method
 		return EventDrivenMS.handleStartup(self, source, message)
@@ -554,7 +548,7 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 				
 				# Debug message
 				if self.debug:
-					print "PSADE: sending initial population point "+str(ip)+" to "+self.vm.ID2str(message.taskID)
+					DbgMsgOut("PSADEOPT", "Sending initial population point "+str(ip)+" to "+self.vm.ID2str(message.taskID))
 				
 				# Prepare EvaluatePoint message
 				return [(message.taskID, MsgEvaluatePoint(x))]
@@ -583,7 +577,7 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 			
 			# Debug message
 			if self.debug:
-				print "PSADE: sending global search point to "+self.vm.ID2str(message.taskID)
+				DbgMsgOut("PSADEOPT", "Sending global search point to "+self.vm.ID2str(message.taskID))
 			
 			# Generate a point and send it to worker
 			return [(message.taskID, MsgEvaluateGlobal(xip, xi1, delta1, delta2, self.R[itR], self.w[itR], self.px[itR]))]
@@ -599,7 +593,7 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 		return [(source, MsgResult(x, f, self.annotations))]
 	
 	# Evaluate a global search point. 
-	# Response to EvaluateLocal message. Used by slave. 
+	# Response to EvaluateGlobal message. Used by slave. 
 	# Generates a Result message and sends it back to the source (master). 
 	def handleEvaluateGlobal(self, source, message):
 		# Generate global search point
@@ -638,7 +632,7 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 		ip=self.taskStorage(source)['ip']
 			
 		if self.debug:
-			print "PSADE: received initial population point "+str(ip)+" from task="+self.vm.ID2str(source)
+			DbgMsgOut("PSADEOPT", "Received initial population point "+str(ip)+" from task="+self.vm.ID2str(source))
 			
 		# If the message was sent from None (local mode) this stuff got handled in self.fun()
 		if source is not None:
@@ -665,7 +659,7 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 		# No response to this message
 		return []
 	
-	# Handle result of a simple point evaluation. 
+	# Handle result of a global search point evaluation. 
 	# Response to a GlobalResult message. Used by master. 
 	# No response is generated. 
 	def handleGlobalResult(self, source, message): 
@@ -675,7 +669,7 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 		
 		# Debug message
 		if self.debug:
-			print "PSADE: received global search point from task="+self.vm.ID2str(source)
+			DbgMsgOut("PSADEOPT", "Received global search point from task="+self.vm.ID2str(source))
 		
 		# Get parent, temperature, wS, and pS
 		taskStorage=self.taskStorage(source)
@@ -694,7 +688,7 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 		
 		# Debug message
 		if self.debug and accepted:
-			print "PSADE: global search point accepted"
+			DbgMsgOut("PSADEOPT", "Global search point accepted")
 		
 		# Exit loop if stopping condition satisfied
 		if self.stop:
@@ -706,7 +700,7 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 			
 			# Debug message
 			if self.debug: 
-				print "PSADE: starting local search"
+				DbgMsgOut("PSADEOPT", "Starting local search")
 			
 			# Choose two random points
 			rp=permutation(self.Np)
@@ -735,7 +729,7 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 			# No response to this message
 			return []
 	
-	# Handle result of a local evaluation. 
+	# Handle result of a localsearch point evaluation. 
 	# Response to a LocalResult message. Used by master. 
 	# No response is generated. 
 	def handleLocalResult(self, source, message): 
@@ -749,13 +743,13 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 			
 			# Debug message
 			if self.debug:
-				print "PSADE: local step failed, task="+self.vm.ID2str(source)
+				DbgMsgOut("PSADEOPT", "Local step failed, task="+self.vm.ID2str(source))
 		else:
 			# Handle results
 				
 			# Debug message
 			if self.debug:
-				print "PSADE: received local search points from task="+self.vm.ID2str(source)
+				DbgMsgOut("PSADEOPT", "Received local search points from task="+self.vm.ID2str(source))
 			
 			# Get parent
 			ip=self.taskStorage(source)['ip']
@@ -782,7 +776,7 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 				
 				# Debug message
 				if self.debug:
-					print "PSADE: replacing parent with local step result" 
+					DbgMsgOut("PSADEOPT", "Replacing parent with local step result.")
 			else:
 				self.localRej+=1
 			
@@ -803,14 +797,14 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 		
 		# We require box constraints
 		if (self.xlo is None):
-			raise Exception, "Lower bound is not defined."
+			raise Exception, DbgMsg("PSADEOPT", "Lower bound is not defined.")
 		
 		if (self.xhi is None):
-			raise Exception, "Upper bound is not defined."
+			raise Exception, DbgMsg("PSADEOPT", "Upper bound is not defined.")
 		
 		# Check if constraints are finite
 		if (~isfinite(self.xlo)).any() or (~isfinite(self.xhi)).any():
-			raise Exception, "Bounds must be finite."
+			raise Exception, DbgMsg("PSADEOPT", "Bounds must be finite.")
 	
 	# Use BoxConstrainedOptimizer's reset method
 	def reset(self, x):
