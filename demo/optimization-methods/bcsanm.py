@@ -1,7 +1,7 @@
 # Optimize D.M Gay suite (MGH suite + bounds) with Bound Constrained Successive Approximation Nelder-Mead optimizer. 
 
-from cirsimlib import *
-from cirsimlib.optimizer.mgh import *
+from pyopus import *
+from pyopus.optimizer.mgh import *
 from numpy import array, sqrt, where
 from time import clock
 from sys import stdout

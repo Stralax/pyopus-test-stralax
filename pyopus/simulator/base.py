@@ -1,5 +1,5 @@
 # Abstract siumulator interface
-from cirsimlib import locationID
+from .. import locationID
 from ..misc.debug import DbgMsgOut
 from os import remove
 from dircache import listdir

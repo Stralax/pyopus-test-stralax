@@ -46,7 +46,7 @@ def init():
 		
 		# Run login shell
 		p=Popen([shell, '-l'], bufsize=-1, stdin=PIPE, stdout=PIPE, universal_newlines=True)
-		p.stdin.write('python -m cirsimlib.misc.env')
+		p.stdin.write('python -m pyopus.misc.env')
 		p.stdin.close()
 		out=p.stdout.read()
 		p.wait()

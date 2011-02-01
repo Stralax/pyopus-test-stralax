@@ -1,6 +1,6 @@
 # Test performance evaluator
 
-from cirsimlib import *
+from pyopus import *
 
 heads = {
 	'opus': {

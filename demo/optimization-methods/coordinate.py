@@ -1,7 +1,7 @@
 # Optimize Rosenbrock function with coordinate search optimizer. 
 
-from cirsimlib import *
-from cirsimlib.optimizer.mgh import *
+from pyopus import *
+from pyopus.optimizer.mgh import *
 from numpy import array
 from time import clock
 

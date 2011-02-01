@@ -1,9 +1,8 @@
-from cirsimlib import *
-from cirsimlib.optimizer.mgh import MGHf
-from cirsimlib.optimizer.glbctf import *
+from pyopus import *
+from pyopus.optimizer.mgh import MGHf
+from pyopus.optimizer.glbctf import *
 from pickle import dump, load
 from numpy import arange, array, random, ones, zeros
-from cirsimlib.parallel.pvm import PVM
 
 from time import time
 import sys

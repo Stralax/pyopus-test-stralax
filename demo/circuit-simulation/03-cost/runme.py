@@ -1,6 +1,6 @@
 # Test cost evaluator
 
-from cirsimlib import *
+from pyopus import *
 
 heads = {
 	'opus': {

@@ -1,6 +1,6 @@
 # Optimize with cost evaluator 
 
-from cirsimlib import *
+from pyopus import *
 from numpy import array
 
 heads = {
