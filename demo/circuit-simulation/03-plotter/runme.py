@@ -82,7 +82,7 @@ if __name__=='__main__':
 				"p(ipath(['xmn2', 'xmn3', 'xmn1'], 'x1', 'm0'), ['vgs', 'vth', 'vds', 'vdsat'])"
 			], 
 			'command': "dc(0, param['vdd'], 'lin', 20, 'vcom', 'dc')"
-		},
+		}
 	}
 
 	corners = {

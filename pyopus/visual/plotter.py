@@ -3,12 +3,12 @@ from ..optimizer.base import Reporter
 import re
 import sys
 
-__all__ = [ 'ResponsePlotter' ] 
+__all__ = [ 'IterationPlotter' ] 
 
 		
-class ResponsePlotter(Reporter):
+class IterationPlotter(Reporter):
 	def __init__(self, plotter):
-		OptReporter.__init__(self)
+		Reporter.__init__(self)
 		self.plotter=plotter
 				
 	def __call__(self, x, f, opt, annotation=None):
