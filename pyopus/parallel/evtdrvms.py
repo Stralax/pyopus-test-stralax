@@ -4,6 +4,8 @@ from base import Msg, MsgTaskExit, MsgHostDelete, MsgHostAdd
 from time import time
 import sys
 
+__all__ = [ 'EventDrivenMS' ] 
+
 # Define messages
 # Sent by a slave to the master immediately after startup (before event loop).
 class MsgSlaveStarted(Msg):

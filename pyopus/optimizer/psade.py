@@ -2,7 +2,7 @@
 
 from ..misc.debug import DbgMsgOut, DbgMsg
 from base import BoxConstrainedOptimizer
-from ..parallel.model import EventDrivenMS, MsgSlaveStarted, MsgStartup, MsgIdle
+from ..parallel.evtdrvms import EventDrivenMS, MsgSlaveStarted, MsgStartup, MsgIdle
 from ..parallel.base import Msg, MsgTaskExit
 
 from numpy import array, concatenate, arange, zeros, random, isfinite, log, exp, tan, pi

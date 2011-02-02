@@ -1,7 +1,7 @@
 # Parallel point evaluator, can be used for Monte-Carlo and sweeps. 
 
 from base import Optimizer
-from ..parallel.model import EventDrivenMS, MsgSlaveStarted, MsgStartup, MsgIdle
+from ..parallel.evtdrvms import EventDrivenMS, MsgSlaveStarted, MsgStartup, MsgIdle
 from ..parallel.base import Msg
 
 from numpy import random, isfinite, tile, where, abs, unique, arange, zeros, concatenate

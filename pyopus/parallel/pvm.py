@@ -8,7 +8,7 @@ from base import Msg, MsgTaskExit, MsgHostDelete, MsgHostAdd
 try:
 	import pypvm
 except ImportError:
-	DbgMsgOut("PVM", "Failed to import pyPVM module. PVM not supported.")
+	raise Exception, DbgMsg("PVM", "Failed to import pyPVM module. PVM not supported.")
 	
 import sys
 import os

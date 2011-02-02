@@ -23,21 +23,7 @@
 # Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 
 # Determine platform and load binary module
-import platform
-os_name=platform.system()
-arch_info=platform.architecture()
-if os_name=='Windows':
-	from _pypvm_core import *
-elif os_name=='Linux':
-	if arch_info[0]=='64bit':
-		from _pypvm_core_amd64 import *
-	else:
-		from _pypvm_core_i386 import *	
-else:
-	raise Exception, "Unsupported platform"
-del os_name
-del arch_info
-
+from _pypvm_core import *
 from cPickle import dumps, loads, HIGHEST_PROTOCOL
 
 #PvmDataDefault = 0

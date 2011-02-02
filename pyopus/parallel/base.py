@@ -2,6 +2,9 @@
 
 # Msg must be picklable
 
+# Nothing is imported on import *
+__all__ = [  ] 
+
 class Msg(object):
 	pass
 
