@@ -167,7 +167,7 @@
 			/>
 			<Tool
 				Name="VCPostBuildEventTool"
-				CommandLine="copy $(TargetPath) $(SolutionDir)\..\..\..\simulator"
+				CommandLine="copy $(TargetPath) $(SolutionDir)\..\..\..\pyopus\simulator"
 			/>
 		</Configuration>
 	</Configurations>

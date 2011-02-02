@@ -1,9 +1,0 @@
-AC_INIT(pypvm_coremodule.c)
-AM_INIT_AUTOMAKE(pypvm, 0.8.7)
-AM_CONFIG_HEADER(config.h)
-
-AC_PROG_CXX
-AC_PROG_INSTALL
-AM_PROG_LIBTOOL
-
-AC_OUTPUT(Makefile pypvm.spec)
