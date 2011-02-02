@@ -1,4 +1,4 @@
-# Test performance evaluator
+# Test plotter
 
 from pyopus import *
 

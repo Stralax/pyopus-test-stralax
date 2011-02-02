@@ -114,121 +114,122 @@ def reduceGradient(x, g, xlo, xhi, tol=1e-6):
 # 	[ Osborne2(n=11) ], 
 # ]
 
-suite=[ 
-	[ PenaltyII(n=1) ], 
-	[ Chebyquad(n=1) ], 
-	[ PowellBadlyScaled(n=2) ], 
-	[ BrownBadlyScaled(n=2) ], 
-	[ ExtendedRosenbrock(n=2) ], 
-	[ Beale(n=2) ], 
-	[ FreudensteinAndRoth(n=2) ], 
-	[ JennrichAndSampson(n=2) ], 
-	[ HelicalValley(n=3) ],
-	[ Gaussian(n=3) ], 
-	[ Box3D(n=3) ], 
-	[ GulfResearchAndDevelopement(n=3) ], 
-	[ Bard(n=3) ], 
-	[ Meyer(n=3) ], 
-	[ PenaltyII(n=4) ], 
-	[ ExtendedPowellSingular(n=4) ], 
-	[ BrownAndDennis(n=4) ], 
-	[ Wood(n=4) ], 
-	[ KowalikAndOsborne(n=4) ], 
-	[ LinearFullRank(n=5) ],
-	[ LinearRank1(n=5) ], 
-	[ LinearRank1ZeroColumnsAndRows(n=5) ], 
-	[ Osborne1(n=5) ], 
-	[ BiggsEXP6(n=6) ], 
-	[ Watson(n=6) ], 
-	[ Chebyquad(n=7) ], 
-	[ Chebyquad(n=8) ], 
-	[ Chebyquad(n=9) ], 
-	[ Watson(n=9) ],
-	[ VariablyDimensioned(n=10) ], 
-	[ PenaltyI(n=10) ], 
-	[ PenaltyII(n=10) ], 
-	[ Trigonometric(n=10) ],
-	[ Chebyquad(n=10) ], 
-	[ BrownAlmostLinear(n=10) ], 
-	[ Osborne2(n=11) ], 
-	[ Watson(n=12) ], 
-	[ BrownAlmostLinear(n=30) ], 
-	[ BrownAlmostLinear(n=40) ], 
-	[ Quadratic(n=4) ], 
-	[ Quadratic(n=16) ], 
-	[ Quadratic(n=32) ], 
-	[ Quadratic(n=64) ]
-]
+if __name__=='__main__':
+	suite=[ 
+		[ PenaltyII(n=1) ], 
+		[ Chebyquad(n=1) ], 
+		[ PowellBadlyScaled(n=2) ], 
+		[ BrownBadlyScaled(n=2) ], 
+		[ ExtendedRosenbrock(n=2) ], 
+		[ Beale(n=2) ], 
+		[ FreudensteinAndRoth(n=2) ], 
+		[ JennrichAndSampson(n=2) ], 
+		[ HelicalValley(n=3) ],
+		[ Gaussian(n=3) ], 
+		[ Box3D(n=3) ], 
+		[ GulfResearchAndDevelopement(n=3) ], 
+		[ Bard(n=3) ], 
+		[ Meyer(n=3) ], 
+		[ PenaltyII(n=4) ], 
+		[ ExtendedPowellSingular(n=4) ], 
+		[ BrownAndDennis(n=4) ], 
+		[ Wood(n=4) ], 
+		[ KowalikAndOsborne(n=4) ], 
+		[ LinearFullRank(n=5) ],
+		[ LinearRank1(n=5) ], 
+		[ LinearRank1ZeroColumnsAndRows(n=5) ], 
+		[ Osborne1(n=5) ], 
+		[ BiggsEXP6(n=6) ], 
+		[ Watson(n=6) ], 
+		[ Chebyquad(n=7) ], 
+		[ Chebyquad(n=8) ], 
+		[ Chebyquad(n=9) ], 
+		[ Watson(n=9) ],
+		[ VariablyDimensioned(n=10) ], 
+		[ PenaltyI(n=10) ], 
+		[ PenaltyII(n=10) ], 
+		[ Trigonometric(n=10) ],
+		[ Chebyquad(n=10) ], 
+		[ BrownAlmostLinear(n=10) ], 
+		[ Osborne2(n=11) ], 
+		[ Watson(n=12) ], 
+		[ BrownAlmostLinear(n=30) ], 
+		[ BrownAlmostLinear(n=40) ], 
+		[ Quadratic(n=4) ], 
+		[ Quadratic(n=16) ], 
+		[ Quadratic(n=32) ], 
+		[ Quadratic(n=64) ]
+	]
 
-t1=clock()
+	t1=clock()
 
-indices=[2]
-indices=range(30,35)
-indices=range(35,len(suite))
-indices=range(len(suite))
-indices=range(0,20)
-# indices=[36]
+	indices=[2]
+	indices=range(30,35)
+	indices=range(35,len(suite))
+	indices=range(len(suite))
+	indices=range(0,20)
+	# indices=[36]
 
-results=[None]*len(suite)
+	results=[None]*len(suite)
 
-for i in indices: 
-	probdef=suite[i]
-	prob=probdef[0]
-	
-	# Some problems have xinitial violating [xl,xh]
-	# Components outside [xl,xh] are set to (xl+xh)/2
-	center=(prob.xl+prob.xh)/2
-	ind=where((prob.initial<prob.xl) | (prob.initial>prob.xh))[0]
-	ini=prob.initial.copy()
-	ini[ind]=center[ind]
-	
-	print("\nProcessing "+str(i)+": "+prob.name+" ("+str(prob.n)+") ")
-	
-	opt=BCSANelderMeadOptimizer(prob.f, prob.xl, prob.xh, debug=0)
-	opt.installPlugin(MyReporter(prob.name, 100, concise=True, printImprovement=False))
-	opt.maxiter=100000
-	if len(probdef)==1:
-		opt.reset(ini)
-		opt.delta=opt.buildGrid(100)
-	else:
-		opt.reset(probdef[1])
-		opt.delta=opt.buildGrid(100)
-	
-	dt=clock()
-	opt.run()
-	dt=clock()-dt
-	
-	gini=reduceGradient(prob.initial, -prob.g(prob.initial), prob.xl, prob.xh)
-	gend=reduceGradient(opt.x, -prob.g(opt.x), prob.xl, prob.xh)
-	
-	result={ 
-		'i': opt.niter, 
-		'x': opt.x, 
-		'f': opt.f, 
-		'gi': sqrt((gini**2).sum()), 
-		'ge': sqrt((gend**2).sum()), 
-		't': dt
-	}
-	
-	print("%d evaluations" % opt.niter)
-	
-	results[i]=result
-	
+	for i in indices: 
+		probdef=suite[i]
+		prob=probdef[0]
+		
+		# Some problems have xinitial violating [xl,xh]
+		# Components outside [xl,xh] are set to (xl+xh)/2
+		center=(prob.xl+prob.xh)/2
+		ind=where((prob.initial<prob.xl) | (prob.initial>prob.xh))[0]
+		ini=prob.initial.copy()
+		ini[ind]=center[ind]
+		
+		print("\nProcessing "+str(i)+": "+prob.name+" ("+str(prob.n)+") ")
+		
+		opt=BCSANelderMeadOptimizer(prob.f, prob.xl, prob.xh, debug=0)
+		opt.installPlugin(MyReporter(prob.name, 100, concise=True, printImprovement=False))
+		opt.maxiter=100000
+		if len(probdef)==1:
+			opt.reset(ini)
+			opt.delta=opt.buildGrid(100)
+		else:
+			opt.reset(probdef[1])
+			opt.delta=opt.buildGrid(100)
+		
+		dt=clock()
+		opt.run()
+		dt=clock()-dt
+		
+		gini=reduceGradient(prob.initial, -prob.g(prob.initial), prob.xl, prob.xh)
+		gend=reduceGradient(opt.x, -prob.g(opt.x), prob.xl, prob.xh)
+		
+		result={ 
+			'i': opt.niter, 
+			'x': opt.x, 
+			'f': opt.f, 
+			'gi': sqrt((gini**2).sum()), 
+			'ge': sqrt((gend**2).sum()), 
+			't': dt
+		}
+		
+		print("%d evaluations" % opt.niter)
+		
+		results[i]=result
+		
 
-print "\n"
-for i in indices:
-	prob=suite[i][0]
-	print "%2d: %30s (%2d) : ni=%6d f=%16.8e gi=%8.1e ge=%8.1e  gr=%8.1e" % (
-		i, 
-		prob.name[:30], 
-		prob.initial.size, 
-		results[i]['i'], 
-		results[i]['f'], 
-		results[i]['gi'], 
-		results[i]['ge'], 
-		results[i]['gi']/results[i]['ge'],
-	)
+	print "\n"
+	for i in indices:
+		prob=suite[i][0]
+		print "%2d: %30s (%2d) : ni=%6d f=%16.8e gi=%8.1e ge=%8.1e  gr=%8.1e" % (
+			i, 
+			prob.name[:30], 
+			prob.initial.size, 
+			results[i]['i'], 
+			results[i]['f'], 
+			results[i]['gi'], 
+			results[i]['ge'], 
+			results[i]['gi']/results[i]['ge'],
+		)
 
-t2=clock()
+	t2=clock()
 
-print("\ntime=%f" % (t2-t1))
+	print("\ntime=%f" % (t2-t1))

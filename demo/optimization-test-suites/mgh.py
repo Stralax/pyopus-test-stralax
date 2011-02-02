@@ -42,22 +42,23 @@ def numGradForward(f, x, tol=1e-6, abstol=1e-9):
 	
 	return g
 
-print("")
-print("Function value, analytical and numerical gradient \nrelative difference at initial point\n")
-print("Syntax / gradient implementation test")
-print("No exceptions expected")
-print("Error should be around 1e-7 or less")
-print("McKinnon has large error due to")
-print("  central difference across discontinuity in second derivative")
-print("--------------------------------------------------------------")
-for cls in MGHsuite:
-	obj=cls()
-	
-	xini=obj.initial
-	fini=obj.f(xini)
-	gini=obj.g(xini)
-	gini=obj.g(xini)
-	gapprox=numGradCentral(obj.f, xini, tol=1e-6, abstol=1e-6)
-	gerr=sqrt(((gini-gapprox)**2).sum())/sqrt((gini**2).sum())
-	
-	print("%45s (%02d): f=%16.8e  gerr=%11.3e " % (obj.name, obj.n, fini, gerr))
+if __name__=='__main__':
+	print("")
+	print("Function value, analytical and numerical gradient \nrelative difference at initial point\n")
+	print("Syntax / gradient implementation test")
+	print("No exceptions expected")
+	print("Error should be around 1e-7 or less")
+	print("McKinnon has large error due to")
+	print("  central difference across discontinuity in second derivative")
+	print("--------------------------------------------------------------")
+	for cls in MGHsuite:
+		obj=cls()
+		
+		xini=obj.initial
+		fini=obj.f(xini)
+		gini=obj.g(xini)
+		gini=obj.g(xini)
+		gapprox=numGradCentral(obj.f, xini, tol=1e-6, abstol=1e-6)
+		gerr=sqrt(((gini-gapprox)**2).sum())/sqrt((gini**2).sum())
+		
+		print("%45s (%02d): f=%16.8e  gerr=%11.3e " % (obj.name, obj.n, fini, gerr))

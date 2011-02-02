@@ -230,7 +230,6 @@ problems=[
 ]
 	
 if __name__=='__main__':
-	
 	if len(sys.argv)<2:
 		print "\nNot enough arguments. Use help to get help."
 		sys.exit(1)

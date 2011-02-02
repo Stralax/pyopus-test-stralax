@@ -43,113 +43,113 @@ class MyReporter(Reporter):
 			self.lastPrintout=opt.niter
 		
 
-suite=[ 
-	[ Rosenbrock() ],
-	[ FreudensteinAndRoth() ], 
-	[ PowellBadlyScaled() ], 
-	[ BrownBadlyScaled() ], 
-	[ Beale() ], 
-	[ JennrichAndSampson() ], 
-	[ McKinnon() ], 
-	[ McKinnon(), array([[0.0, 0.0], [1.0, 1.0], [(1.0+sqrt(33.0))/8.0, (1.0-sqrt(33.0))/8.0]]) ], 
-	[ HelicalValley() ], 
-	[ Bard() ], 
-	[ Gaussian() ],  
-	[ Meyer() ], 
-	[ GulfResearchAndDevelopement() ], 
-	[ Box3D() ], 
-	[ PowellSingular() ], 
-	[ Wood() ], 
-	[ KowalikAndOsborne() ], 
-	[ BrownAndDennis() ], 
-	[ Quadratic(4) ], 
-	[ PenaltyI(4) ], 
-	[ PenaltyII(4) ], 
-	[ Osborne1() ], 
-	[ BrownAlmostLinear(5) ], 
-	[ BiggsEXP6() ], 
-	[ ExtendedRosenbrock(6) ], 
-	[ BrownAlmostLinear(7) ], 
-	[ Quadratic(8) ], 
-	[ ExtendedRosenbrock(8) ], 
-	[ VariablyDimensioned(8) ], 
-	[ ExtendedPowellSingular(8) ], 
-	[ Watson() ], 
-	[ ExtendedRosenbrock(10) ], 
-	[ PenaltyI(10) ], 
-	[ PenaltyII(10) ],
-	[ Trigonometric() ], 
-	[ Osborne2() ],
-	[ ExtendedPowellSingular(12) ],
-	[ Quadratic(16) ], 
-	[ Quadratic(24) ], 
-]
+	suite=[ 
+		[ Rosenbrock() ],
+		[ FreudensteinAndRoth() ], 
+		[ PowellBadlyScaled() ], 
+		[ BrownBadlyScaled() ], 
+		[ Beale() ], 
+		[ JennrichAndSampson() ], 
+		[ McKinnon() ], 
+		[ McKinnon(), array([[0.0, 0.0], [1.0, 1.0], [(1.0+sqrt(33.0))/8.0, (1.0-sqrt(33.0))/8.0]]) ], 
+		[ HelicalValley() ], 
+		[ Bard() ], 
+		[ Gaussian() ],  
+		[ Meyer() ], 
+		[ GulfResearchAndDevelopement() ], 
+		[ Box3D() ], 
+		[ PowellSingular() ], 
+		[ Wood() ], 
+		[ KowalikAndOsborne() ], 
+		[ BrownAndDennis() ], 
+		[ Quadratic(4) ], 
+		[ PenaltyI(4) ], 
+		[ PenaltyII(4) ], 
+		[ Osborne1() ], 
+		[ BrownAlmostLinear(5) ], 
+		[ BiggsEXP6() ], 
+		[ ExtendedRosenbrock(6) ], 
+		[ BrownAlmostLinear(7) ], 
+		[ Quadratic(8) ], 
+		[ ExtendedRosenbrock(8) ], 
+		[ VariablyDimensioned(8) ], 
+		[ ExtendedPowellSingular(8) ], 
+		[ Watson() ], 
+		[ ExtendedRosenbrock(10) ], 
+		[ PenaltyI(10) ], 
+		[ PenaltyII(10) ],
+		[ Trigonometric() ], 
+		[ Osborne2() ],
+		[ ExtendedPowellSingular(12) ],
+		[ Quadratic(16) ], 
+		[ Quadratic(24) ], 
+	]
 
-t1=clock()
+	t1=clock()
 
-results=[]
+	results=[]
 
-for probdef in suite:
-	# Take problem function. 
-	prob=probdef[0]
-	
-	# Write a message. 
-	print("\nProcessing: "+prob.name+" ("+str(prob.n)+") ") 
-	
-	# Create optimizer object. 
-	opt=NelderMeadOptimizer(prob.f)
-	opt.maxiter=100000
-	
-	# Install custom reporter plugin. Print dot for 1000 evaluations. 
-	opt.installPlugin(MyReporter(prob.name, 1000, concise=True, printImprovement=False))
-	
-	# If problem has a custom initial simplex, set it. 
-	if len(probdef)==1:
-		opt.reset(prob.initial)
-	else:
-		# Custom simplex (for McKinnon) 
-		opt.reset(probdef[1])
-	
-	# Start timing, run, measure time. 
-	dt=clock()
-	opt.run()
-	dt=clock()-dt
-	
-	# Write number of function evaluations. 
-	print(" %d evaluations" % opt.niter)
-	
-	# Calculate initial and final gradient
-	gini=prob.g(prob.initial)
-	gend=prob.g(opt.x)
-	
-	# Store results for this problem. 
-	result={ 
-		'i': opt.niter, 
-		'x': opt.x, 
-		'f': opt.f, 
-		'gi': sqrt((gini**2).sum()), 
-		'ge': sqrt((gend**2).sum()), 
-		't': dt
-	}
-	results.append(result)
+	for probdef in suite:
+		# Take problem function. 
+		prob=probdef[0]
+		
+		# Write a message. 
+		print("\nProcessing: "+prob.name+" ("+str(prob.n)+") ") 
+		
+		# Create optimizer object. 
+		opt=NelderMeadOptimizer(prob.f)
+		opt.maxiter=100000
+		
+		# Install custom reporter plugin. Print dot for 1000 evaluations. 
+		opt.installPlugin(MyReporter(prob.name, 1000, concise=True, printImprovement=False))
+		
+		# If problem has a custom initial simplex, set it. 
+		if len(probdef)==1:
+			opt.reset(prob.initial)
+		else:
+			# Custom simplex (for McKinnon) 
+			opt.reset(probdef[1])
+		
+		# Start timing, run, measure time. 
+		dt=clock()
+		opt.run()
+		dt=clock()-dt
+		
+		# Write number of function evaluations. 
+		print(" %d evaluations" % opt.niter)
+		
+		# Calculate initial and final gradient
+		gini=prob.g(prob.initial)
+		gend=prob.g(opt.x)
+		
+		# Store results for this problem. 
+		result={ 
+			'i': opt.niter, 
+			'x': opt.x, 
+			'f': opt.f, 
+			'gi': sqrt((gini**2).sum()), 
+			'ge': sqrt((gend**2).sum()), 
+			't': dt
+		}
+		results.append(result)
 
-# Print summary. Last column is iterations per second. 
-print("\n")
-for i in range(0, len(suite)):
-	prob=suite[i][0]
-	print("%30s (%2d) : ni=%6d f=%16.8e gi=%11.3e ge=%11.3e  it/s=%11.3e" % (
-			prob.name[:30], 
-			prob.initial.size, 
-			results[i]['i'], 
-			results[i]['f'], 
-			results[i]['gi'], 
-			results[i]['ge'], 
-			results[i]['i']/results[i]['t']
+	# Print summary. Last column is iterations per second. 
+	print("\n")
+	for i in range(0, len(suite)):
+		prob=suite[i][0]
+		print("%30s (%2d) : ni=%6d f=%16.8e gi=%11.3e ge=%11.3e  it/s=%11.3e" % (
+				prob.name[:30], 
+				prob.initial.size, 
+				results[i]['i'], 
+				results[i]['f'], 
+				results[i]['gi'], 
+				results[i]['ge'], 
+				results[i]['i']/results[i]['t']
+			)
 		)
-	)
 
-t2=clock()
+	t2=clock()
 
-print("\ntime=%f" % (t2-t1))
+	print("\ntime=%f" % (t2-t1))
 
-	
+		

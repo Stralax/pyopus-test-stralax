@@ -1,4 +1,4 @@
-# Optimize with cost evaluator 
+# Optimize with cost evaluator and iteration plotter
 
 from pyopus import *
 from numpy import array

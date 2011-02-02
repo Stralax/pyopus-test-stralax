@@ -5,12 +5,13 @@ from pyopus.optimizer.mgh import *
 from numpy import array
 from time import clock
 
-prob=Rosenbrock()
-opt=HookeJeevesOptimizer(prob.f, debug=1)
-opt.step0=array(1e-1)
-opt.minstep=array(1e-4)
-opt.reset(Rosenbrock.initial)
-opt.maxiter=100000
-opt.run()
+if __name__=='__main__':
+	prob=Rosenbrock()
+	opt=HookeJeevesOptimizer(prob.f, debug=1)
+	opt.step0=array(1e-1)
+	opt.minstep=array(1e-4)
+	opt.reset(Rosenbrock.initial)
+	opt.maxiter=100000
+	opt.run()
 
-print("x=%s f=%e" % (str(opt.x), opt.f))
+	print("x=%s f=%e" % (str(opt.x), opt.f))
