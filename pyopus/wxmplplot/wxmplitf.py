@@ -30,7 +30,7 @@ from matplotlib.figure import Figure
 __version__ = '1.0'
 
 __all__ = ['PlotPanel', 'PlotFrame', 'FigurePrinter', 'EVT_POINT', 'EVT_SELECTION', 'EVT_CLOSEALL']
-# 'StripCharter', 'Channel',
+
 
 
 # Stores the zoom history and alters the Y and Y limits

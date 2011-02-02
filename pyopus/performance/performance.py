@@ -121,61 +121,62 @@ class PerformanceEvaluator:
 			for anName in anList:
 				analysis=self.analyses[anName]
 				# For every analysis go through all corners
-				for cornerName in an2corners[anName]:
-					corner=self.corners[cornerName]
-					# Create job for analysis in corner
-					job={}
-					key=(cornerName, anName) 
-					
-					job['name']="C"+cornerName+"A"+anName
-					job['command']=analysis['command']
-					if 'saves' in analysis:
-						job['saves']=analysis['saves']
-					else:
-						job['saves']=[]
-										
-					# Create a list of modules by joining analysis and corner lists. 
-					modules=[]
-					if 'modules' in corner:
-						modules.extend(corner['modules'])
-					if 'modules' in analysis:
-						modules.extend(analysis['modules'])
-					# Search for duplicates. 
-					if len(modules)!=len(set(modules)):
-						raise Exception, DbgMsg("PE", "Duplicate modules in corner '%s', analysis '%s'." % (cornerName, anName))
+				if anName in an2corners:
+					for cornerName in an2corners[anName]:
+						corner=self.corners[cornerName]
+						# Create job for analysis in corner
+						job={}
+						key=(cornerName, anName) 
+						
+						job['name']="C"+cornerName+"A"+anName
+						job['command']=analysis['command']
+						if 'saves' in analysis:
+							job['saves']=analysis['saves']
+						else:
+							job['saves']=[]
+											
+						# Create a list of modules by joining analysis and corner lists. 
+						modules=[]
+						if 'modules' in corner:
+							modules.extend(corner['modules'])
+						if 'modules' in analysis:
+							modules.extend(analysis['modules'])
+						# Search for duplicates. 
+						if len(modules)!=len(set(modules)):
+							raise Exception, DbgMsg("PE", "Duplicate modules in corner '%s', analysis '%s'." % (cornerName, anName))
 
-					# Translate to actual module definitions using information in the head. 
-					job['definitions']=[]
-					for module in modules: 
-						# Sanity check
-						if module not in head['moddefs']:
-							raise Exception, DbgMsg("PE", "Module '%s' used by '%s/%s' is not defined." % (module,anName, cornerName))
-							
-						job['definitions'].append(head['moddefs'][module])
-					
-					# Merge params from head, corner, and analysis. 
-					params={}
-					if 'params' in head:
-						params.update(head['params'])
-					if 'params' in corner:
-						params.update(corner['params'])
-					if 'params' in analysis:
-						params.update(analysis['params'])
-					job['params']=params
-					
-					# Merge options from head, corner, and analysis. 
-					options={}
-					if 'options' in head:
-						options.update(head['options'])
-					if 'options' in corner:
-						options.update(corner['options'])
-					if 'options' in analysis:
-						options.update(analysis['options'])
-					job['options']=params
-					# Append to job list for this head. 
-					jobList.append(job)
-					keyList.append(key)
-			
+						# Translate to actual module definitions using information in the head. 
+						job['definitions']=[]
+						for module in modules: 
+							# Sanity check
+							if module not in head['moddefs']:
+								raise Exception, DbgMsg("PE", "Module '%s' used by '%s/%s' is not defined." % (module,anName, cornerName))
+								
+							job['definitions'].append(head['moddefs'][module])
+						
+						# Merge params from head, corner, and analysis. 
+						params={}
+						if 'params' in head:
+							params.update(head['params'])
+						if 'params' in corner:
+							params.update(corner['params'])
+						if 'params' in analysis:
+							params.update(analysis['params'])
+						job['params']=params
+						
+						# Merge options from head, corner, and analysis. 
+						options={}
+						if 'options' in head:
+							options.update(head['options'])
+						if 'options' in corner:
+							options.update(corner['options'])
+						if 'options' in analysis:
+							options.update(analysis['options'])
+						job['options']=params
+						# Append to job list for this head. 
+						jobList.append(job)
+						keyList.append(key)
+				
 			# Store in jobListforHead. 
 			jobListForHead[headName]=jobList
 			keyListForHead[headName]=keyList

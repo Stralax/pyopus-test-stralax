@@ -1,6 +1,6 @@
 # Debug message output
 
-from .. import locationID
+from ..id import locationID
 
 __all__ = [ 'DbgMsg', 'DbgMsgOut' ]
 

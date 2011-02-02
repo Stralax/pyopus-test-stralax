@@ -13,4 +13,3 @@ from ppe import *
 import mgh
 import glbctf
 
-print "Optimizer module, (c)2008 Arpad Buermen"

@@ -1,5 +1,5 @@
-from ..optimizer.base import OptReporter
-from ..wxmplplot.plotitf import \
+from ..misc.debug import *
+from ..wxmplplot import \
 	figure, getAllFigures, setFigure, axes, subplot, setAxes, clearAxes, repaintFigure, \
 	figureTitle, windowTitle, plot, xlabel, ylabel, title, legend, grid, \
 	setXlim, setYlim, setAxesXscale, setAxesYscale, init, setTalkback
@@ -7,7 +7,9 @@ from ..wxmplplot.plotitf import \
 import re
 import sys
 
-class ResponseVisualizer(object):
+__all__ = [ 'WxMplPlotter' ] 
+
+class WxMplPlotter(object):
 	log2minors=[2**(x/12.0)-1 for x in range(12)]
 	log10minors=range(10)
 	
@@ -23,8 +25,13 @@ class ResponseVisualizer(object):
 		self.tracesOnAxes={}
 		self.compiledCornerNames={}
 		
+		if self.debug:
+			DbgMsgOut("WxMplPL", "Compiling.")
 		self.compile()
 	
+	def performanceEvaluator(self):
+		return self.pe
+		
 	def compile(self):
 		# Prepare a list of traces for every (plot, axes) pair
 		self.tracesOnAxes={}
@@ -54,7 +61,8 @@ class ResponseVisualizer(object):
 		# Build a list of result indices corresponding to desired corners for every trace
 		# Build a list of corner names
 		
-		# Get the complete list of corners for a particular trace
+		# Get the complete list of corners for a particular trace. 
+		# Use x-axis vector for extracting the corners list. 
 		self.compiledCornerNames={}
 		for (traceName, trace) in self.setup['traces'].iteritems():
 			xresult=trace['xresult']
@@ -64,9 +72,9 @@ class ResponseVisualizer(object):
 				allCornerNames=self.pe.measures[xresult]['corners']
 			else:
 				allCornerNames=[]
-
+			
 			# Get initial set of corner names
-			if 'corners' in trace:
+			if 'corners' in trace and len(trace['corners'])>0:
 				desiredCornerNames=set(trace['corners'])
 			else:
 				desiredCornerNames=set(allCornerNames)
@@ -134,19 +142,18 @@ class ResponseVisualizer(object):
 				if graphName not in self.plotTags:
 					# Add graph name to the list of graphs to create
 					if self.debug:
-						print "RV: added missing graph (not in tag list) '"+graphName+"'"
+						DbgMsgOut("WxMplPL", "Added missing graph (not in tag list) '"+graphName+"'.")
 					graphsToCreate.append(graphName)
 				elif self.plotTags[graphName] not in taglist:
 					# Add graph name to the list of graphs to create
 					if self.debug:
-						print "RV: added missing graph (not on screen) '"+graphName+"'"
-					print "added mising tag", graphName
+						DbgMsgOut("WxMplPL", "Added missing graph (not on screen) '"+graphName+"'.")
 					graphsToCreate.append(graphName)
 			
 			# OK, now create graphs and store the tags
 			for graphName in graphsToCreate:
 				if self.debug:
-					print "RV:   adding axes to graph '"+graphName+"'"
+					DbgMsgOut("WxMplPL", "  Adding axes to graph '"+graphName+"'")
 				graph=self.setup['graphs'][graphName]
 				
 				tag=figure(None, **(graph['shape']))
@@ -159,7 +166,7 @@ class ResponseVisualizer(object):
 				axesDict={}
 				for (axName, ax) in graph['axes'].iteritems():
 					if self.debug:
-						print "RV:     '"+axName+"'"
+						DbgMsgOut("WxMplPL", "    '"+axName+"'")
 					opt=ax.get('options', {})
 					# Handle polar axes
 					if ax.get('grid', None)=='polar':
@@ -185,7 +192,7 @@ class ResponseVisualizer(object):
 		# Go through all graphs
 		for (graphName, graph) in self.setup['graphs'].iteritems():
 			if self.debug:
-				print "RV: refreshing graph '"+graphName+"'"
+				DbgMsgOut("WxMplPL", "Refreshing graph '"+graphName+"'")
 				
 			# Activate graph
 			tag=self.plotTags[graphName]
@@ -194,7 +201,7 @@ class ResponseVisualizer(object):
 			# Go through axes and add data. 
 			for (axName, axtag) in self.plotAxes[tag].iteritems(): 
 				if self.debug:
-					print "RV:   refreshing axes '"+axName+"'"
+					DbgMsgOut("WxMplPL", "  Refreshing axes '"+axName+"'")
 					
 				# Activate axes
 				setAxes(axtag)
@@ -208,7 +215,7 @@ class ResponseVisualizer(object):
 				# Go through all traces on these axes
 				for traceName in self.tracesOnAxes[(graphName, axName)]: 
 					if self.debug:
-						print "RV:     refreshing trace '"+traceName+"'"
+						DbgMsgOut("WxMplPL", "    Refreshing trace '"+traceName+"'")
 						
 					trace=self.setup['traces'][traceName]
 					xresult=trace['xresult']
@@ -217,7 +224,7 @@ class ResponseVisualizer(object):
 					# Go through all corners
 					for cornerName in self.compiledCornerNames[traceName]: 
 						if self.debug:
-							print "RV:       in corner '"+cornerName+"'"
+							DbgMsgOut("WxMplPL", "      in corner '"+cornerName+"'")
 							
 						# Get xresult and yresult
 						if xresult in self.pe.results and cornerName in self.pe.results[xresult]: 
@@ -241,7 +248,7 @@ class ResponseVisualizer(object):
 							plot(x, y, **style)
 				
 				if self.debug:
-					print "RV:   finalizing axes settings for '"+axName+"'"
+					DbgMsgOut("WxMplPL", "  Finalizing axes settings for '"+axName+"'")
 					
 				# Handle log scale
 				if ax.get('grid', None)=='polar':
@@ -325,7 +332,7 @@ class ResponseVisualizer(object):
 			# TODO: xlimits and ylimits on polar axes
 			
 			if self.debug:
-				print "RV: finalizing graph '"+graphName+"'"
+				DbgMsgOut("WxMplPL", "Finalizing graph '"+graphName+"'.")
 				
 			# Set plot and window title
 			if len(prefixText)>0:
@@ -346,40 +353,3 @@ class ResponseVisualizer(object):
 		# Turn on refresh on all figures simultaneously
 		repaintFigure(True, self.plotTags.values())
 		
-class OptResponseVisualizer(OptReporter):
-	def __init__(self, setup, performanceEvaluator, debug=0):
-		OptReporter.__init__(self)
-		self.pe=performanceEvaluator
-		self.visualizer=ResponseVisualizer(setup, performanceEvaluator, debug) 
-				
-	def __call__(self, x, f, opt, annotation=None):
-		# Update best no matter what the annotation is 
-		if opt.f is None or opt.niter==opt.bestIter: 
-			
-			# Write annotation
-			if annotation is not None:
-				self.pe.results=annotation
-				
-			# Report (plot)
-			if not self.quiet:
-				self.visualizer('iter='+str(opt.niter), 'f='+str(f))
-		
-		# Return annotation
-		return self.pe.results
-			
-		
-			
-			
-			
-			
-			
-			
-			
-			
-			
-			
-			
-			
-			
-			
-			

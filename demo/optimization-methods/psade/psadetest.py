@@ -7,12 +7,6 @@ from numpy import arange, array, random, ones, zeros
 from time import time
 import sys
 
-try:
-	from pyopus.parallel.pvm import PVM
-	havePVM=True
-except:
-	havePVM=False
-
 
 # Runs PSADE on function f with nw workers. nw=0 means the run is local (no PVM needed). 
 # If nw=0 the run is stopped after maxiter evaluations, otherwise the run stops when
@@ -30,9 +24,9 @@ def runFunction(f, maxiter, fstop, nw, xlo, xhi):
 		return (maxiter, t2-t1)
 	else: 
 		# Create virtual machine object. 
-		if havePVM:
+		try:
 			vm=PVM(debug=0)
-		else:
+		except:
 			vm=None
 		
 		# Is the virtual machine alive? 

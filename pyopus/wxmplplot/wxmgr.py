@@ -2,6 +2,7 @@
 # Copyright 2008 Arpad Buermen
 
 import threading
+# Use multiprocessing, if available. 
 try:
 	import multiprocessing
 	use_multiprocessing=True
