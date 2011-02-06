@@ -146,7 +146,7 @@ class ControlWindow(wx.Frame):
 		Returns None if no plot window is active. 
 		"""
 		
-		return self.activePlotWindowTag, 
+		return self.activePlotWindowTag
 	
 	def GetAllPlotWindows(self):
 		"""

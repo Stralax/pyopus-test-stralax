@@ -2,7 +2,7 @@ from ..misc.debug import *
 from ..wxmplplot import \
 	figure, getAllFigures, setFigure, axes, subplot, setAxes, clearAxes, repaintFigure, \
 	figureTitle, windowTitle, plot, xlabel, ylabel, title, legend, grid, \
-	setXlim, setYlim, setAxesXscale, setAxesYscale, init, setTalkback
+	setXlim, setYlim, setXAxisScale, setYAxisScale, init, setTalkback
 
 import re
 import sys
@@ -282,7 +282,7 @@ class WxMplPlotter(object):
 								kwargs['subsx']=self.log2minors
 						else:
 							type='linear'
-					setAxesXscale(type, **kwargs)
+					setXAxisScale(type, **kwargs)
 					
 					# y-axis
 					yscale=ax.get('yscale', None) 
@@ -308,7 +308,7 @@ class WxMplPlotter(object):
 								kwargs['subsy']=self.log2minors
 						else:
 							type='linear'
-					setAxesYscale(type, **kwargs)
+					setYAxisScale(type, **kwargs)
 					
 				# Labels, title, legend, grid
 				ax=graph['axes'][axName]

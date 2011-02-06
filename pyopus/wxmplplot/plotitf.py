@@ -13,7 +13,7 @@ __all__ = [ 'init', 'shutdown', 'setTalkback', 'updateRCParams',
 			'showFigure', 'raiseFigure', 'repaintFigure', 
 			'figureTitle', 'windowTitle', 
 			'axes', 'subplot', 'setAxes', 'getAxes', 'getAllAxes', 'deleteAxes', 'clearAxes', 'hold', 
-			'setAxesXscale', 'setAxesYscale'
+			'setXAxisScale', 'setYAxisScale'
 		]
 
 # TODO: plot axrlines, axthetalines, get/set thetalim
@@ -317,7 +317,7 @@ def hold(on=True):
 		}
 	)
 
-def setAxesXscale(*args, **kwargs):
+def setXAxisScale(*args, **kwargs):
 	# Set axes scale
 	# See axes.set_xscale()
 	return GUIctl.SendMessage({
@@ -327,7 +327,7 @@ def setAxesXscale(*args, **kwargs):
 		}
 	)
 
-def setAxesYscale(*args, **kwargs):
+def setYAxisScale(*args, **kwargs):
 	# Set axes scale
 	# See axes.set_yscale()
 	return GUIctl.SendMessage({
