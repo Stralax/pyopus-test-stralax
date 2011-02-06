@@ -6,14 +6,14 @@ from matplotlib import rcParams
 
 __all__ = [ 'init', 'shutdown', 'setTalkback', 'updateRCParams', 
 			'plot', 'semilogx', 'semilogy', 'loglog', 
+			'setXAxisScale', 'setYAxisScale', 
 			'grid', 'xgridline', 'ygridline', 
 			'getXlim', 'getYlim', 'getRlim', 'setXlim', 'setYlim', 'setRlim', 'autoscale', 
 			'legend', 'xlabel', 'ylabel', 'title', 'text', 'annotate', 
 			'figure', 'setFigure', 'getFigure', 'getAllFigures', 'closeFigure', 'closeAllFigures', 'clearFigure', 
 			'showFigure', 'raiseFigure', 'repaintFigure', 
 			'figureTitle', 'windowTitle', 
-			'axes', 'subplot', 'setAxes', 'getAxes', 'getAllAxes', 'deleteAxes', 'clearAxes', 'hold', 
-			'setXAxisScale', 'setYAxisScale'
+			'axes', 'subplot', 'setAxes', 'getAxes', 'getAllAxes', 'deleteAxes', 'clearAxes', 'hold'
 		]
 
 # TODO: plot axrlines, axthetalines, get/set thetalim

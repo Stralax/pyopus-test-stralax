@@ -14,7 +14,7 @@ if __name__ == '__main__':
 
 	# Create first figure (plot window). This is now the active figure. 
 	# Tag is assigned automatically by the system. 
-	f1=pyopl.figure(None, windowTitle="Figure 1 - single axes", figpx=(600,400), dpi=100)	
+	f1=pyopl.figure(None, windowTitle="Figure - single axes", figpx=(600,400), dpi=100)	
 	print("Figure tag: "+str(f1))
 	
 	# Disable active figure updates while we are preparing its contents. 
