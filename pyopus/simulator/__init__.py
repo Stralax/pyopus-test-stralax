@@ -1,6 +1,8 @@
 from spiceopus import *
+from hspice import *
 
 simulators={
-	'SpiceOpus': SpiceOpus
+	'SpiceOpus': SpiceOpus, 
+	'HSpice': HSpice
 }
 

@@ -8,8 +8,8 @@ if __name__=='__main__':
 		{	# First job - op analysis
 			'name': 'dcop', 
 			'definitions': [
-				{ 'file': 'cmos180n.lib', 'section': 'tm' }, 
-				{ 'file': 'opamp.cir' }
+				{ 'file': 'hs-cmos180n.lib', 'section': 'tm' }, 
+				{ 'file': 'hs-opamp.cir' }
 			], 
 			'params': {
 				'vdd': 1.8, 
@@ -25,8 +25,8 @@ if __name__=='__main__':
 		{	# Second job - op analysis with different temperature
 			'name': 'dcop100', 
 			'definitions': [
-				{ 'file': 'cmos180n.lib', 'section': 'tm' }, 
-				{ 'file': 'opamp.cir' }
+				{ 'file': 'hs-cmos180n.lib', 'section': 'tm' }, 
+				{ 'file': 'hs-opamp.cir' }
 			], 
 			'params': {
 				'vdd': 1.6, 
@@ -42,8 +42,8 @@ if __name__=='__main__':
 		{	# Third job - op analysis with different supply voltage
 			'name': 'dcopv33', 
 			'definitions': [
-				{ 'file': 'cmos180n.lib', 'section': 'tm' }, 
-				{ 'file': 'opamp.cir' }
+				{ 'file': 'hs-cmos180n.lib', 'section': 'tm' }, 
+				{ 'file': 'hs-opamp.cir' }
 			], 
 			'params': {
 				'vdd': 2.0, 
@@ -59,8 +59,8 @@ if __name__=='__main__':
 		{	# Fourth job - op analysis with different library
 			'name': 'dcopff', 
 			'definitions': [
-				{ 'file': 'cmos180n.lib', 'section': 'ws' }, 
-				{ 'file': 'opamp.cir' }
+				{ 'file': 'hs-cmos180n.lib', 'section': 'ws' }, 
+				{ 'file': 'hs-opamp.cir' }
 			], 
 			'params': {
 				'vdd': 2.0, 
@@ -73,11 +73,11 @@ if __name__=='__main__':
 			], 
 			'command': 'op()'
 		}, 
-		{	# Fourth job - op analysis with different library
+		{	# Fifth job - op analysis with different library
 			'name': 'dcopff100', 
 			'definitions': [
-				{ 'file': 'cmos180n.lib', 'section': 'ws' }, 
-				{ 'file': 'opamp.cir' }
+				{ 'file': 'hs-cmos180n.lib', 'section': 'ws' }, 
+				{ 'file': 'hs-opamp.cir' }
 			], 
 			'params': {
 				'vdd': 2.0, 
@@ -99,16 +99,17 @@ if __name__=='__main__':
 	}
 
 	# Create simulator
-	sim=SpiceOpus(debug=1)
+	sim=HSpice(debug=2)
 
 	# Set job list and optimize it
 	sim.setJobList(jobList)
 
-	# Print optimized job groups 
-	ngroups=sim.jobGroupCount()
+	# Print optimized job groups - need to get them manually from simulator
+	# because the simulator behaves officially as if there was only one job group. 
+	jobSeq=sim.jobSequence
 	print("\nJob Groups:")
-	for i in range(ngroups):
-		group=sim.jobGroup(i)
+	for i in range(len(jobSeq)):
+		group=jobSeq[i]
 		gstr=''
 		for j in group:
 			gstr+=" %d (%s), " % (j, jobList[j]['name'])
@@ -119,6 +120,7 @@ if __name__=='__main__':
 	sim.setInputParameters(inParams)
 
 	# Go through all job groups, write file, run it and collect results
+	ngroups=sim.jobGroupCount()
 	for i in range(ngroups):
 		# Delete old loaded results (free memory). 
 		sim.resetResults()

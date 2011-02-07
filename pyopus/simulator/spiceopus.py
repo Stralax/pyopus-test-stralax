@@ -44,7 +44,7 @@ import platform
 from ..misc.env import environ
 from ..misc.debug import DbgMsgOut, DbgMsg
 
-__all__ = [ 'SpiceOpus', 'SpiceOpusInteractive' ] 
+__all__ = [ 'SpiceOpus' ] 
 
 import pdb
 
@@ -160,7 +160,7 @@ def an_dc(start, stop, sweep, points, name, parameter, index=None):
 			if parameter=='temperature':
 				devStr='@@@temp'
 			else:
-				raise Exception, DbgMsg("SI", "Bad sweep parameter.")
+				raise Exception, DbgMsg("SOSI", "Bad sweep parameter.")
 		else:
 			devStr='@'+str(name)+'['+str(parameter)+']'
 	else:
@@ -173,7 +173,7 @@ def an_dc(start, stop, sweep, points, name, parameter, index=None):
 	elif sweep == 'oct':
 		return 'dc '+devStr+' '+str(start)+' '+str(stop)+' oct '+str(points)
 	else:
-		raise Exception, DbgMsg("SI", "Bad sweep type.")
+		raise Exception, DbgMsg("SOSI", "Bad sweep type.")
 
 def an_ac(start, stop, sweep, points):
 	if sweep == 'lin':
@@ -183,7 +183,7 @@ def an_ac(start, stop, sweep, points):
 	elif sweep == 'oct':
 		return 'ac oct '+str(points)+' '+str(start)+' '+str(stop)
 	else:
-		raise Exception, DbgMsg("SI", "Bad sweep type.")
+		raise Exception, DbgMsg("SOSI", "Bad sweep type.")
 		
 def an_tran(step, stop, start=0.0, maxStep=None, uic=False):
 	if uic:
@@ -208,7 +208,7 @@ def an_noise(start, stop, sweep, points, input, outp, outn=None, ptsSum=1):
 	elif sweep=='oct':
 		anstr='noise '+outspec+" "+str(input)+' oct '+str(points)+" "+str(start)+" "+str(stop)+" "+str(ptsSum)
 	else:
-		raise Exception, DbgMsg("SI", "Bad sweep type.")
+		raise Exception, DbgMsg("SOSI", "Bad sweep type.")
 	
 	return anstr+"\nsetplot previous"
 
@@ -296,11 +296,11 @@ class SpiceOpus(Simulator):
 			saveList=eval(saveDirective, globals(), self.saveLocals)
 
 			if type(saveList) is not list: 
-				raise Exception, DbgMsg("SI", "Save directives must evaluate to a list of strings.")
+				raise Exception, DbgMsg("SOSI", "Save directives must evaluate to a list of strings.")
 				
 			for save in saveList:
 				if type(save) is not str:
-					raise Exception, DbgMsg("SI", "Save directives must evaluate to a list of strings.")
+					raise Exception, DbgMsg("SOSI", "Save directives must evaluate to a list of strings.")
 			
 			compiledList+=saveList
 			
@@ -355,7 +355,7 @@ class SpiceOpus(Simulator):
 		fileName=self.simulatorID+"_group"+str(i)+'.cir'
 		
 		if self.debug>0:
-			DbgMsgOut("SI", "Writing job group '"+str(i)+"' to file '"+fileName+"'")
+			DbgMsgOut("SOSI", "Writing job group '"+str(i)+"' to file '"+fileName+"'")
 			
 		f=open(fileName, 'w')
 		
@@ -413,7 +413,7 @@ class SpiceOpus(Simulator):
 			
 			# Get job name
 			if self.debug>0:
-				DbgMsgOut("SI", "  job '"+job['name']+"'")
+				DbgMsgOut("SOSI", "  job '"+job['name']+"'")
 			
 			# Prepare analysis params - used for evauating analysis expression. 
 			# Case: input parameters get overriden by job parameters - default
@@ -488,7 +488,7 @@ class SpiceOpus(Simulator):
 	# Cleanup result files for job group with index i. 
 	def cleanupResults(self, i): 
 		if self.debug>0:
-			DbgMsgOut("SI", "Cleaning up result for job group "+str(i))
+			DbgMsgOut("SOSI", "Cleaning up result for job group "+str(i))
 			
 		jobGroup=self.jobGroup(i)
 		
@@ -498,7 +498,7 @@ class SpiceOpus(Simulator):
 			try:
 				os.remove(self.simulatorID+"_job"+str(j)+'_'+job['name']+'.raw')
 			except KeyboardInterrupt:
-				DbgMsgOut("SI", "Keyboard interrupt")
+				DbgMsgOut("SOSI", "Keyboard interrupt")
 				raise
 			except:
 				None
@@ -507,7 +507,7 @@ class SpiceOpus(Simulator):
 	# Return (jobIndices, status). 
 	def runFile(self, fileName):
 		if self.debug>0:
-			DbgMsgOut("SI", "Running file '"+fileName+"'")
+			DbgMsgOut("SOSI", "Running file '"+fileName+"'")
 				
 		# Run the file
 		spawnOK=True
@@ -526,9 +526,9 @@ class SpiceOpus(Simulator):
 			self.messages=p.stdout.read()
 			
 			if self.debug>2:
-				DbgMsgOut("SI", self.messages)
+				DbgMsgOut("SOSI", self.messages)
 			elif self.debug>1:
-				DbgMsgOut("SI", self.messages[-400:])
+				DbgMsgOut("SOSI", self.messages[-400:])
 			
 			# Now wait for the process to finish. If we don't wait p might get garbage-collected before the
 			# actual process finishes which can result in a crash of the interpreter. 
@@ -539,7 +539,7 @@ class SpiceOpus(Simulator):
 			if retcode!=0:
 				spawnOK=False
 		except KeyboardInterrupt:
-			DbgMsgOut("SI", "Keyboard interrupt")
+			DbgMsgOut("SOSI", "Keyboard interrupt")
 			
 			# This will work in 2.6. For now it raises an exception. 
 			if p.poll() is None:
@@ -550,7 +550,7 @@ class SpiceOpus(Simulator):
 			spawnOK=False
 		
 		if not spawnOK and self.debug>0:
-			DbgMsgOut("SI", "  run FAILED")
+			DbgMsgOut("SOSI", "  run FAILED")
 			
 		return spawnOK
 	
@@ -565,19 +565,19 @@ class SpiceOpus(Simulator):
 			# Collect results
 			count=0
 			countOK=0
-			for i in indices:
-				job=self.jobList[i]
-				self.results[i]=raw_read(self.simulatorID+"_job"+str(i)+'_'+job['name']+'.raw')
-				if self.results[i] is not None:
+			for jobIndex in indices:
+				job=self.jobList[jobIndex]
+				self.results[jobIndex]=raw_read(self.simulatorID+"_job"+str(jobIndex)+'_'+job['name']+'.raw')
+				if self.results[jobIndex] is not None:
 					countOK+=1
 				count+=1
 			
 			if self.debug>0:
-				DbgMsgOut("SI", "  "+str(countOK)+"/"+str(count)+" jobs OK")
+				DbgMsgOut("SOSI", "  "+str(countOK)+"/"+str(count)+" jobs OK")
 		else:
 			# Simulator failed, no results
-			for i in indices: 
-				self.results[i]=None
+			for jobIndex in indices: 
+				self.results[jobIndex]=None
 	
 	# Return the number of job groups. 
 	def jobGroupCount(self):
@@ -592,10 +592,13 @@ class SpiceOpus(Simulator):
 	def runJobGroup(self, i):
 		# Write file for job group. 
 		filename=self.writeFile(i)
+		
 		# Delete old results. 
 		self.cleanupResults(i)
+		
 		# Run file
 		self.lastRunStatus=self.runFile(filename)
+		
 		# Get job indices for jobs in this job group. 
 		jobIndices=self.jobGroup(i)
 		
@@ -630,7 +633,7 @@ class SpiceOpus(Simulator):
 		for job in self.jobList:
 			for option in job['options'].keys():
 				if option.lower()=='temp':
-					raise Exception, DbgMsg("SI", "TEMP option is not allowed. Use temperature parameter.")
+					raise Exception, DbgMsg("SOSI", "TEMP option is not allowed. Use temperature parameter.")
 			if 'temperature' in job['params']: 
 				job['options']['temp']=job['params']['temperature']
 				del job['params']['temperature']
@@ -656,7 +659,10 @@ class SpiceOpus(Simulator):
 			peerCandidates=list(candidates)
 			for i2 in peerCandidates:
 				# Check if i1 and i2 can be joined together
-				# Compare jobs
+				# Compare jobs, join them if all of the following holds  
+				# - definitions are identical
+				# - parameters are identical
+				# - the list of options is identical, but not neccessarily the values
 				if (self.jobList[i1]['definitions']==self.jobList[i2]['definitions'] and
 					self.jobList[i1]['params']==self.jobList[i2]['params'] and
 					set(self.jobList[i1]['options'].keys())==set(self.jobList[i1]['options'].keys())):
@@ -678,386 +684,3 @@ class SpiceOpus(Simulator):
 				del job['options']['temp']
 		
 		return seq
-
-		
-class SpiceOpusInteractive(SpiceOpus):
-	def __init__(self, binary=None, args=[], restartPeriod=None, debug=0):
-		SpiceOpus.__init__(self, binary, args, debug)
-		
-		self.restartPeriod=restartPeriod
-		self.jobCounter=0
-		self.process=None
-		self.initialized=False
-		self.terminator="---- - - ::"
-		
-		self.paramSet={}
-		
-		# self.f=open("scr.txt", "w")
-	
-	# Destructor - not allowed due to circular references
-	# def __del__(self):
-	# 	# Stop simulator
-	# 	self.stopSimulator()
-	# 	print "Deleting"
-	
-	#
-	# Interactive mode test, startup, shutdown
-	#
-	
-	def simulatorRunning(self):
-		if self.process is None:
-			if self.debug:
-				print "SI: simulator not running, no process"
-			return False
-		elif self.process.poll() is not None:
-			if self.debug:
-				print "SI: simulator not running, process exit detected"
-			return False
-		else:
-			return True
-	
-	def startSimulator(self):
-		if self.simulatorRunning(): 
-			return None
-		else:
-			self.process=subprocess.Popen(
-					[self.binary, '-c']+self.cmdline, 
-					bufsize=-1, 
-					universal_newlines=True, 
-					stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.PIPE
-				)
-			
-			if self.process.poll() is not None:
-				# Startup failed
-				if self.debug:
-					print "SI: simulator startup failed"
-				self.process=None
-				return None
-			
-			if self.debug:
-				print "SI: simulator started"
-				
-			# Not initialized
-			self.initialized=False
-			
-			# Set job counter to 0
-			self.jobCounter=0
-			
-			# Set the prompt
-			return self.sendScript('set prompt=\'\\> \'\necho * Commands are now accepted from a pipe...\n')
-	
-	def stopSimulator(self):
-		if not self.simulatorRunning():
-			return None
-		else:
-			txt=self.sendScript('set noaskquit\nquit\n')
-			# self.process.stdin.close()
-			self.process.wait()
-			self.process=None
-			if self.debug:
-				print "SI: simulator stopped"
-			return txt
-			
-	#
-	# Interactive mode IO
-	#
-	
-	def readUntilTerminator(self): 
-		if not self.simulatorRunning():
-			return None
-		else:
-			txt=''
-			while True:
-				line=self.process.stdout.readline()
-				if line=='':
-					# EOF
-					break;
-				elif line[-(len(self.terminator)+1):-1]==self.terminator:
-					# Done
-					break
-				else:
-					line=line.lstrip('> ')
-					
-					if self.debug>1:
-						print "SI  : "+line, 
-						
-					txt+=line
-				
-			return txt
-			
-	def sendScript(self, script):
-		if not self.simulatorRunning():
-			return None
-		else:
-			if self.debug>2:
-				print "SI  : SCRIPT\n"+script+"SI  : END SCRIPT\n"
-			self.process.stdin.write(script+'\necho \''+self.terminator+'\'\n')
-			self.process.stdin.flush()
-			output=self.readUntilTerminator()
-			# self.f.write(script)
-			
-			return output
-	
-	#
-	# Job optimization
-	#
-	
-	# Job grouping criterion
-	# Two jobs can be merged (are compatible) if the following things are equal
-	#	definition
-	#	topology
-	#	model
-	def jobsCompatible(self, job1, job2):
-		return (self.memberDictEqual(job1, job2, 'definition') and
-				self.memberDictEqual(job1, job2, 'topology') and
-				self.memberDictEqual(job1, job2, 'model'))
-	
-	# Called before grouping
-	# Move members that can be modified by the simulator to analysis level. 
-	def preGroup(self, jobList):
-		for job in jobList:
-			self.dictDown(job, 'options')
-			self.dictDown(job, 'params')
-
-	# Called after grouping
-	# Move members that can be modified by the simulator, but need not be modified
-	# because they remain unchanged, to job level
-	def postGroup(self, jobList):
-		for job in jobList:
-			self.dictUp(job, 'options')
-			self.dictUp(job, 'params')
-		
-		# Create a list of all parameters across all jobs
-		paramset={}
-		for job in jobList:
-			if 'params' in jobList:
-				paramset.update(jobList['params'])
-			for an in job['analyses']:
-				if 'params' in an:
-					paramset.update(an['params'])
-		
-		# Remove 'temp' parameter because it is a simulator parameter and does not have to 
-		# appear as a mparam
-		if 'temp' in paramset:
-			del paramset['temperature']
-			
-		# Store parameter set
-		self.paramSet=paramset
-		
-		# Stop simulator if it is running because job optimization indicates that 
-		# the set of jobs has changed and therefore the parameters might also have changed
-		if self.simulatorRunning():
-			self.stopSimulator()
-		
-		# Mark simulator as uninitialized
-		self.initialized=False
-	
-	#
-	# Simulator initialization
-	#
-	
-	def initSimulator(self, jobList, inputParams):
-		if self.debug:
-			print "SI: initializing interactive simulator"
-		
-		# Build file
-		fileName=self.simulatorID+"_interactive.cir"
-		f=open(fileName, 'w')
-		f.write('Interactive mode top-level file\n')
-		
-		f.write('\n')
-		
-		# Params (the list of all params is in paramSet member)
-		params={}
-		params.update(inputParams)
-		params.update(self.paramSet)
-		for (name, value) in params.iteritems():
-			f.write('.mparam '+name+'='+str(value)+'\n')
-		
-		f.write('\n')
-		
-		# Definition (assumed to be equal for all jobs)
-		if 'definition' in jobList[0]:
-			defs=jobList[0]['definition']
-			if 'section' in defs:
-				f.write('.lib \''+str(defs['file'])+'\' '+str(defs['section'])+'\n')
-			else:
-				f.write('.include \''+str(defs['file'])+'\'\n')
-		
-		f.write('\n')
-		
-		# Model/topology netclasses
-		for job in jobList:
-			f.write('.netclass job '+job['name']+'\n')
-			
-			mod=job['model']
-			if 'section' in mod:
-				f.write('.lib \''+str(mod['file'])+'\' '+str(mod['section'])+'\n')
-			else:
-				f.write('.include \''+str(mod['file'])+'\'\n')
-			
-			topo=job['topology']
-			if 'section' in topo:
-				f.write('.lib \''+str(topo['file'])+'\' '+str(topo['section'])+'\n')
-			else:
-				f.write('.include \''+str(topo['file'])+'\'\n')
-				
-			f.write('.endn\n')
-		
-		f.write('\n')
-		
-		# Control block (set behavior)
-		f.write('.control\n')
-		f.write('set manualscktreparse\n')
-		f.write('echo Initialization finished.\n')
-		f.write('.endc\n')
-		
-		f.write('\n')
-		
-		# End
-		f.write('.end\n')
-		
-		f.close()
-		
-		# Send it to the simulator
-		return self.sendScript('source \''+fileName+'\'\n')
-	
-	#
-	# Build a script for a job
-	#
-	
-	def buildScript(self, inputParams, job):
-		if self.debug:
-			print "SI: building script for job '"+job['name']+"'"
-		
-		# Script starts here
-		script='echo Preparing job: '+job['name']+'\n'
-		
-		# Select topology
-		script+='netclass select job::'+job['name']+'\n'
-		script+='netclass rebuild\n'
-		
-		# Prepare job parameters dictionary, update it with inputParams
-		jobParams={}
-		jobParams.update(inputParams)
-		
-		# Set job parameters, update job parameters dictionary with job params
-		if 'params' in job:
-			jobParams.update(job['params'])
-		
-		# Write job params
-		for (name, value) in jobParams.iteritems():
-			if name=='temperature':
-				script+='set temp='+str(value)+'\n'
-			else:
-				script+='let @@topdef_['+name+']='+str(value)+'\n'
-		
-		# Set options
-		if 'options' in job:
-			for (option, value) in job['options'].iteritems():
-				if value is True:
-					script+='set '+str(option)+'\n'
-				elif value is False:
-					script+='unset '+str(option)+'\n'
-				else:
-					script+='set '+str(option)+'='+str(value)+'\n'
-		
-		# Handle analyses
-		for an in job['analyses']:
-			script+='echo Preparing: '+an['name']+'\n'
-			
-			# Prepare analysis params
-			analysisParams={}
-			analysisParams.update(jobParams)
-			
-			# Delete old stuff
-			script+='destroy all\n'
-			script+='delete all\n'
-			
-			# Analysis level parameters
-			if 'params' in an:
-				# Update analysis params with parameters at analysis level
-				# These will be available to the user. 
-				analysisParams.update(an['params'])
-				
-			# Set all parameters again. This is needed if a parameter does not appear in all
-			# analyses and can be overriden by a job parameter. 
-			for (name, value) in analysisParams.iteritems():
-				if name=='temperature':
-					script+='set temp='+str(value)+'\n'
-				else:
-					script+='let @@topdef_['+name+']='+str(value)+'\n'
-			
-			# Set analysis level options
-			if 'options' in an:
-				for (option, value) in an['options'].iteritems():
-					if value is True:
-						script+='set '+str(option)+'\n'
-					elif value is False:
-						script+='unset '+str(option)+'\n'
-					else:
-						script+='set '+str(option)+'='+str(value)+'\n'
-		
-			# Reparse top level circuit
-			script+='scktreparse xtopinst_\n'
-		
-			# Set saves
-			if 'saves' in an:
-				if 'compiledSaves' not in an: 
-					an['compiledSaves']=self.createSaves(an['saves'])
-				
-				count=0
-				for save in an['compiledSaves']:
-					if count == 0:
-						script+='save '
-					script+=save+' '
-					count+=1
-					if count == 10:
-						count=0
-						script+='\n'
-				script+='\n'
-					
-			# Prepare parameters dictionary for local namespace
-			self.analysisLocals['param'].clear()
-			self.analysisLocals['param'].update(analysisParams)
-			
-			# Write analysis
-			script+='echo Performing: '+str(an['name'])+'\n'
-			script+=eval(an['command'], globals(), self.analysisLocals)+'\n'
-			script+='if $(#plots) gt 1\n  set filetype=binary\n  write '+self.simulatorID+"_"+str(an['name'])+'.raw\nelse\n echo '+str(an['name'])+' analysis failed.\nend\n'
-
-		# Script ends here
-		script+='echo Finished: '+job['name']+'\n'
-		
-		return script
-		
-		
-	#
-	# Run jobs
-	#
-		
-	def runJobList(self, params, jobList, indices=None):
-		if self.restartPeriod is not None and self.jobCounter>=self.restartPeriod:
-			self.stopSimulator()
-			
-		if not self.simulatorRunning():
-			self.startSimulator(),
-			
-		if not self.initialized: 
-			self.initSimulator(jobList, params),
-			self.initialized=True
-		
-		if indices is None:
-			for job in jobList:
-				script=self.buildScript(params, job)
-				self.sendScript(script)
-				self.collectResults(True, job)
-				self.jobCounter+=1
-		else:
-			for i in indices:
-				job=jobList[i]
-				script=self.buildScript(params, job)
-				self.sendScript(script)
-				self.collectResults(True, job)
-				self.jobCounter+=1
-	

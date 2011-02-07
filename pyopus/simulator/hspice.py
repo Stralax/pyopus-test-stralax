@@ -12,6 +12,7 @@
 #	131 iterations, best in 113, final cost -0.0692719531626
 #	16.046s/18.014s = 89.1% time spent in simulator
 
+from ..misc.debug import DbgMsgOut, DbgMsg
 import subprocess
 from base import Simulator
 from hspicefile import hspice_read
@@ -21,7 +22,7 @@ from sys import exc_info
 from traceback import format_exception, format_exception_only
 from ..misc.env import environ
 
-__all__ = [ 'Hspice' ] 
+__all__ = [ 'HSpice' ] 
 
 import pdb
 
@@ -29,7 +30,7 @@ import pdb
 # Hierarchy can be a string or a list of strings
 # input can be a list -> return value is a list
 #         or a string -> return value is a string
-def ipath(objectType, input, outerHierarchy=None, innerHierarchy=None):
+def ipath(input, outerHierarchy=None, innerHierarchy=None, objectType='inst'):
 	# Object type does not matter (all objects are handled in the same manner in HSPICE)
 	
 	# Create outer and inner path
@@ -192,7 +193,7 @@ def an_noise(start, stop, sweep, points, input, outp, outn=None, ptsSum=1):
 	
 	return ('noise', 'ac', anstr+'\n.noise '+outspec+' '+input)
 
-class Hspice(Simulator):
+class HSpice(Simulator):
 	# Constructor
 	def __init__(self, binary=None, args=[], debug=0):
 		Simulator.__init__(self, binary, args, debug)
@@ -234,17 +235,15 @@ class Hspice(Simulator):
 			self.binary=hspicebinary
 	
 	# Get generator
-	def getGenerator(self, name):
-		if name=='v':
-			return self.res_voltage
-		elif name=='i':
-			return self.res_current
-		elif name=='p':
-			return self.res_property
-		elif name=='scale':
-			return self.res_scale
-		elif name=='ipath':
-			return ipath		
+	def getGenerators(self, name):
+		return {
+			'v': self.res_voltage, 
+			'i': self.res_current, 
+			'p': self.res_property, 
+			'ns': self.res_noise, 
+			'scale': self.res_scale, 
+			'ipath': ipath
+		}
 	
 	# For pickling
 	def __getstate__(self):
@@ -339,18 +338,23 @@ class Hspice(Simulator):
 	# Prepare files
 	# .sp is the main file
 	# ...topology.lib is generated when a job is started and contains 
-	#   the topologies named top1, top2, ...
+	#   the topologies named top0, top1, ...
 	# ...analysis.lib is generated for every job run independently and contains 
 	#	the analyses named an.., an.., ...
-	def writeFile(self, inputParams, job):
-		# Analyses listed
-		analyses=job['analyses']
+	# Prepare simulator input file for running a job group with index i. 
+	# Creates an analyses library file and a main input file. 
+	# Topologies library file is created once for every job list.  
+	def writeFile(self, i):
+		# Because the user is always presented with only one job group, 
+		# raise exception if i is not 0. 
+		if i!=0:
+			raise Exception, DbgMsg("HSSI", "Bad job group index (not 0).")
 		
 		# Write analysis file
 		analysisFileName=self.simulatorID+'_analysis.lib'
 		
 		if self.debug>0:
-			print "SI: Writing analyses for job '"+str(job['name'])+"' to '"+analysisFileName+"'"
+			DbgMsgOut("HSSI", "Writing analyses to '"+analysisFileName+"'.") 
 		
 		f=open(analysisFileName, 'w')
 		f.write('* HSPICE analysis library\n\n')
@@ -358,17 +362,32 @@ class Hspice(Simulator):
 		# Prepare file ending counter
 		anCodeCount={}
 		
-		# Handle analyses
-		for an in analyses:
+		# Prepare file ending list for jobs. 
+		self.jobIndex2fileEnding=[""]*len(self.jobList)
+		
+		# Traverse all jobs in flas job sequence. 
+		for jobIndex in self.flatJobSequence: 
+			# Get job. 
+			job=self.jobList[jobIndex]
+			
 			if self.debug>0:
-				print "SI:   analysis '"+str(an['name'])+"'"
+				DbgMsgOut("HSSI", "  '"+str(job['name'])+"'")
 				
+			# Prepare analysis params - used for evauating analysis expression. 
+			# Case: input parameters get overriden by job parameters - default
+			analysisParams={}
+			analysisParams.update(self.inputParameters)
+			if 'params' in job:
+				analysisParams.update(job['params'])
+				
+			# Case: job parameters get overriden by input parameters - unimplemented
+			
 			# Prepare parameters dictionary for local namespace
 			self.analysisLocals['param'].clear()
-			self.analysisLocals['param'].update(an['params'])
+			self.analysisLocals['param'].update(analysisParams)
 			
 			# Evaluate analysis statement
-			(anType, anCode, anCommand)=eval(an['command'], globals(), self.analysisLocals)
+			(anType, anCode, anCommand)=eval(job['command'], globals(), self.analysisLocals)
 			
 			# File ending
 			if anCode not in anCodeCount:
@@ -378,19 +397,14 @@ class Hspice(Simulator):
 			fileEnding=anCode+str(anCodeCount[anCode])
 			
 			# Store file ending
-			an['fileEnding']=fileEnding
+			self.jobIndex2fileEnding[jobIndex]=fileEnding 
 						
-			# Generate saves 
-			if 'saves' in an:
-				if 'compiledSaves' not in an: 
-					an['compiledSaves']=self.createSaves(an['saves'])
-		
-			f.write('* Analysis: '+an['name']+'\n')
+			f.write('* Analysis: '+job['name']+'\n')
 			f.write('.lib an'+fileEnding+'\n')
 			
 			# Write options
-			if 'options' in an:
-				for (option, value) in an['options'].iteritems():
+			if 'options' in job:
+				for (option, value) in job['options'].iteritems():
 					if value is True:
 						f.write('.options '+str(option)+'=1\n')
 					elif value is False:
@@ -402,30 +416,31 @@ class Hspice(Simulator):
 			f.write('.options post=1\n')
 			
 			# Write parameters
-			paramDict={}
-			paramDict.update(inputParams)
-			paramDict.update(an['params'])
-			for (name, value) in paramDict.iteritems():
+			for (name, value) in analysisParams.iteritems():
 				if name=='temperature':
 					f.write('.temp '+str(value)+'\n')
 				else:
 					f.write('.param '+name+'='+str(value)+'\n')
 			
+			# Generate saves 
+			if 'saves' in job:
+				savesList=self.createSaves(job['saves'])
+		
 			# Write saves
 			# Assume that 'all' is first in compiled saves list
-			if len(an['compiledSaves'])>0: 
+			if len(savesList)>0: 
 				# Force storing only saves if 'all' is missing
-				if an['compiledSaves'][0]!='all' and anType!='ac': 
+				if savesList[0]!='all' and anType!='ac': 
 					# Save only those quantities that are listed under .probe
 					# This can't be done for AC analysis because probe saves only real values
 					f.write('.options probe=1\n')
-					saves=an['compiledSaves']
+					saves=savesList
 				elif anType=='ac':
 					# In case of AC analysis ignore saves, save everything
 					saves=[]
 				else:
 					# Skip 'all'
-					saves=an['compiledSaves'][1:]
+					saves=savesList[1:]
 				
 				# Are there any saves left
 				if len(saves)>0:
@@ -447,47 +462,50 @@ class Hspice(Simulator):
 			f.write('.endl an'+fileEnding+'\n\n')
 			
 		f.close()
-		
+
 		# Write main file
 		fileName=self.simulatorID+'.sp'
 		
 		if self.debug>0:
-			print "SI: Writing top level file for job '"+str(job['name'])+"' to '"+fileName+"'"
+			DbgMsgOut("HSSI", "Writing top level file to '"+fileName+"'.")
 		
 		f=open(fileName, 'w')
 		
 		# First line
-		f.write('* Simulator input file for \''+str(job['name'])+'\'\n\n')
+		f.write('* HSPICE simulator input file.\n\n')
 		
 		# Add dummy parameter for operating point calculation
 		f.write('.param dummy___=0\n\n')
 		
 		# Add analyses
 		first=True
-		for an in analyses:
+		for jobIndex in self.flatJobSequence:
+			# Get job. 
+			job=self.jobList[jobIndex]
+			
 			if self.debug>0:
-				print "SI:   analysis '"+str(an['name'])+"'"
+				DbgMsgOut("HSSI", "  '"+str(job['name'])+"'")
 			
 			# Set alter or title
-			f.write('* Analysis: '+an['name']+'\n')
+			f.write('* Analysis: '+job['name']+'\n')
 			if first:
-				f.write('.title '+an['name']+'\n')
+				f.write('.title '+job['name']+'\n')
 				
 			else:
-				f.write('.alter '+an['name']+'\n')
+				f.write('.alter '+job['name']+'\n')
 			
 			# Write topology
-			if first or an['topologyIndex']!=topologyIndex:
+			if first or self.jobIndex2topologyIndex[jobIndex]!=topologyIndex:
 				if not first:
 					# For any topology change, delete the old topology
 					f.write('.del lib \''+self.simulatorID+'_topology.lib\' top'+str(topologyIndex)+'\n')
-				topologyIndex=an['topologyIndex']
+				topologyIndex=self.jobIndex2topologyIndex[jobIndex]
 				f.write('.lib \''+self.simulatorID+'_topology.lib\' top'+str(topologyIndex)+'\n')
 			
 			# Write analysis
 			if not first:
 				f.write('.del lib \''+self.simulatorID+'_analysis.lib\' an'+fileEnding+'\n')
-			fileEnding=an['fileEnding']
+			fileEnding=self.jobIndex2fileEnding[jobIndex]
 			f.write('.lib \''+self.simulatorID+'_analysis.lib\' an'+fileEnding+'\n\n')
 			
 			# Handled first analysis
@@ -500,18 +518,65 @@ class Hspice(Simulator):
 		f.close()
 
 		return fileName
+
+	# Write topology file, one topology per one jobgroup. 
+	def writeTopology(self):
+		# Write the topology file, store topology section names in job
+		fileName=self.simulatorID+'_topology.lib'
 		
-	# Cleanup before a file is run TODO... this one works for spice opus
-	def cleanupResults(self, job): 
 		if self.debug>0:
-			print "SI: Cleaning up"
+			DbgMsgOut("HSSI", "Writing topology file to '"+fileName+"'.")
+		
+		f=open(fileName, 'w')
+		f.write('* HSPICE topology library\n\n')
+		
+		# Prepare topology index list for jobs. 
+		self.jobIndex2topologyIndex=[0]*len(self.jobList)
+		
+		# Traverse all job groups
+		topologyIndex=0
+		for jobGroup in self.jobSequence:
+			# Get representative job (first in job group)
+			jobIndex=jobGroup[0]
+			job=self.jobList[jobIndex] 
+			
+			f.write('.lib top'+str(topologyIndex)+'\n')
+			
+			# Go through all definitions
+			for definition in job['definitions']:
+				if 'section' in definition:
+					f.write('.lib \''+definition['file']+'\' '+definition['section']+'\n')
+				else:
+					f.write('.include \''+definition['file']+'\'\n')
+			
+			# Store topology index for all jobs in this group. 
+			for jobIndex in jobGroup:
+				self.jobIndex2topologyIndex[jobIndex]=topologyIndex
+			
+			f.write('.endl top'+str(topologyIndex)+'\n\n')
+			
+			# Next topology index
+			topologyIndex+=1
+		
+		f.close()
+		
+	# Cleanup result files for job group with index i. 
+	def cleanupResults(self, i): 
+		# Because the user is always presented with only one job group, 
+		# raise exception if i is not 0. 
+		if i!=0:
+			raise Exception, DbgMsg("HSSI", "Bad job group index (not 0).")
+		
+		if self.debug>0:
+			DbgMsgOut("HSSI", "Cleaning up.")
 		
 		# Remove old results files
-		for an in job['analyses']:
+		for jobIndex in self.flatJobSequence:
+			fileEnding=self.jobIndex2fileEnding[jobIndex]
 			try:
-				os.remove(self.simulatorID+'.'+an['fileEnding'])
+				os.remove(self.simulatorID+'.'+fileEnding)
 			except KeyboardInterrupt:
-				print "SI: keyboard interrupt"
+				DbgMsgOut("HSSI", "Keyboard interrupt.")
 				raise
 			except:
 				None
@@ -520,7 +585,7 @@ class Hspice(Simulator):
 	# Run simulator and return status.
 	def runFile(self, fileName):
 		if self.debug>0:
-			print "SI: Running file '"+fileName+"'"
+			DbgMsgOut("HSSI", "Running file '"+fileName+"'.") 
 				
 		# Run the file
 		spawnOK=True
@@ -561,10 +626,10 @@ class Hspice(Simulator):
 				else:
 					self.messages=''
 			
-			if self.debug>1:
-				print "SI:   messages: "+self.messages[-200:]
-			elif self.debug>2:
-				print "SI:   messages: "+self.messages
+			if self.debug>2:
+				DbgMsgOut("HSSI", self.messages)
+			elif self.debug>1:
+				DbgMsgOut("HSSI", self.messages[-400:])
 			
 			# Check return code. Nonzero return code means that something has gone bad. 
 			# At least the simulator says so. 
@@ -572,10 +637,10 @@ class Hspice(Simulator):
 				spawnOK=False
 				
 				if self.debug>0:
-					print "SI: Spawn process FAILED"
+					DbgMsgOut("HSSI", "Spawn process FAILED.") 
 					
 		except KeyboardInterrupt:
-			print "SI: Keyboard interrupt"
+			DbgMsgOut("HSSI", "Keyboard interrupt.") 
 			
 			# This will work in 2.6. For now it raises an exception. 
 			if p.poll() is None:
@@ -587,153 +652,152 @@ class Hspice(Simulator):
 				ei=exc_info()
 				if self.debug>1:
 					for line in format_exception(ei[0], ei[1], ei[2]):
-						print "SI: exception: "+line, 
+						DbgMsgOut("HSSI", "Exception: "+line) 
 				else:
 					for line in format_exception_only(ei[0], ei[1]):
-						print "SI: exception: "+line, 
+						DbgMsgOut("HSSI", "Exception: "+line) 
 
 			spawnOK=False
 		
+		if not spawnOK and self.debug>0:
+			DbgMsgOut("HSSI", "  run FAILED")
+		
 		return spawnOK
 	
-	# Collect results. Results are appended to current results.
-	# If runOK is False, empty results are created. 
-	def collectResults(self, runOK, job):
-		analyses=job['analyses']
+	# Collect results of jobs with given indices. Results are stored in a dictionary. 
+	# If runOK is not given, the status of last run is used. 
+	# If runOK is False, 'None' results are created. 
+	def collectResults(self, indices, runOK=None):
+		if runOK is None:
+			runOK=self.lastRunStatus
 		
 		if runOK:
 			# Collect results
 			count=0
 			countOK=0
+			if self.debug>1: 
+				DbgMsgOut("HSSI", "Reading results")
+				
+			for jobIndex in indices:
+				job=self.jobList[jobIndex]
+				fileEnding=self.jobIndex2fileEnding[jobIndex]
 			
-			for an in analyses:
-				name=an['name']
 				if self.debug>1: 
-					print "SI:   reading "+self.simulatorID+'.'+an['fileEnding']
-				self.results[name]=hspice_read(self.simulatorID+'.'+an['fileEnding'])
-				if self.results[name] is not None:
+					DbgMsgOut("HSSI", "  from '"+self.simulatorID+'.'+fileEnding+"' for job '"+job["name"]+"'.")
+				
+				self.results[jobIndex]=hspice_read(self.simulatorID+'.'+fileEnding)
+				if self.results[jobIndex] is not None:
 					countOK+=1
 				count+=1
 			
 			if self.debug>0:
-				print "SI:   "+str(countOK)+"/"+str(count)+" analyses OK"
+				DbgMsgOut("HSSI", "  "+str(countOK)+"/"+str(count)+" analyses OK")
 		else:
 			# Simulator failed, no results
-			if self.debug>0:
-				print "SI:   run FAILED"
-				
-			for an in analyses:
-				name=an['name']
-				self.results[name]=None
+			for jobIndex in indices:
+				self.results[jobIndex]=None
 			
+	# Return the number of job groups. 
+	def jobGroupCount(self):
+		return 1
+	
+	# Return job indices list of a jobGroup with index i. 
+	def jobGroup(self, i):
+		# Because the user is always presented with only one job group, 
+		# raise exception if i is not 0. 
+		if i!=0:
+			raise Exception, DbgMsg("HSSI", "Bad job group index (not 0).")
+		
+		return self.flatJobSequence
+
+	# Run jobs in job group. 
+	# Return (jobIndices, status). 
+	def runJobGroup(self, i):
+		# Because the user is always presented with only one job group, 
+		# raise exception if i is not 0. 
+		if i!=0:
+			raise Exception, DbgMsg("HSSI", "Bad job group index (not 0).")
+		
+		# If job list is fresh, write topology file. Mark job list as not freash. 
+		if self.jobListFresh:
+			self.writeTopology()
+			self.jobListFresh=False
+		
+		# Write file for job group. 
+		filename=self.writeFile(i)
+		
+		# Delete old results. 
+		self.cleanupResults(i)
+		
+		# Run file
+		self.lastRunStatus=self.runFile(filename)
+		
+		# Get job indices for jobs in this job group. 
+		jobIndices=self.jobGroup(i)
+		
+		return (jobIndices, self.lastRunStatus)
+
 	#
 	# Job optimization
 	#
 	
-	# Job grouping criterion
-	# Two jobs can be merged (are compatible) if the following things are equal
-	#	definition
-	#	topology
-	#	model
-	def jobsCompatible(self, job1, job2):
-		return (self.memberDictEqual(job1, job2, 'definition') and
-				self.memberDictEqual(job1, job2, 'topology') and
-				self.memberDictEqual(job1, job2, 'model'))
+	# At job optimization (if requested) HSPICE groups jobs by definitions list. 
+	# At runtime, however, only one job group is presented to the caller. 
+	# This job group contains jobs from merged jobs groups. 
 	
-	# Called before grouping
-	# Move members that can be modified by the simulator to analysis level. 
-	def preGroup(self, jobList):
-		for job in jobList:
-			self.dictDown(job, 'params')
-			self.dictDown(job, 'options')
+	# Construct unoptimized job sequence. 
+	# Original job sequence is simply a list of lists with one member - consecutive job number. 
+	# e.g. [[0], [1], [2], ...]
+	# Jobs are not grouped, every job requires its own topology section in topologies file. 
+	def unoptimizedJobSequence(self):
+		seq=[[0]]*len(self.jobList)
+		for i in range(len(self.jobList)):
+			seq[i]=[i];
 		
-
-	# Called after grouping
-	# Move members that can be modified by the simulator, but need not be modified
-	# because they remain unchanged, to job level
-	def postGroup(self, jobList):
-		# HSPICE can also modify topology and model. We grouped the jobs so
-		# that jobs with same topology and model become one job. 
-		# Now we can further group them into one big job. In this job
-		# all analyses will be ordered so that analyses with the same 
-		# topology and model are listed in an uninterrupted sequence. 
+		# Store flat job sequence, so we don't have to rebuild it every time. 
+		self.flatJobSequence=self.jobList
 		
-		# Move definition, topology, and model to analysis level
-		for job in jobList:
-			self.dictDown(job, 'definition')
-			self.dictDown(job, 'topology')
-			self.dictDown(job, 'model')
+		return seq
+	
+	# Construct optimized job sequence. 
+	def optimizedJobSequence(self):
+		# Count jobs
+		jobCount=len(self.jobList)
 		
-		# Now everything is at analysis level. Group all jobs in one big job. 
-		resultingJob={'name': 'hspicejob', 'analyses': []}
-		for job in jobList[1:]:
-			jobList[0]['analyses']+=job['analyses']
-		jobList[0]['name']='hspicejob'
+		# Construct a list of job indices
+		candidates=set(range(jobCount))
 		
-		# Get rid of all jobs except for the first one in the jobList
-		while len(jobList)>1:
-			del jobList[-1]
-
-	# Write topology file
-	def writeTopology(self, jobList):
-		# Write the topology file, store topology section names in job
-		fileName=self.simulatorID+'_topology.lib'
+		# Empty job sequence
+		seq=[]
 		
-		if self.debug>0:
-			print "SI: Writing topology file for job '"+str(jobList[0]['name'])+"' to '"+fileName+"'"
+		# Repeat while we have a nonempty indices list. 
+		while len(candidates)>0:
+			# Take one job
+			i1=candidates.pop()
 			
-		f=open(fileName, 'w')
-		f.write('* HSPICE topology library\n\n')
-		analysis=jobList[0]['analyses'][0]
-		currentSignature=()
-		topologyIndex=0
-		for analysis in jobList[0]['analyses']:
-			signature=(analysis['definition'], analysis['topology'], analysis['model'])
-			if signature!=currentSignature:
-				topologyIndex+=1
-				
-				f.write('.lib top'+str(topologyIndex)+'\n')
-				
-				defs=analysis['definition']
-				if 'section' in defs:
-					f.write('.lib \''+str(defs['file'])+'\' '+str(defs['section'])+'\n')
-				else:
-					f.write('.include \''+str(defs['file'])+'\'\n')
-					
-				topo=analysis['topology']
-				if 'section' in topo:
-					f.write('.lib \''+str(topo['file'])+'\' '+str(topo['section'])+'\n')
-				else:
-					f.write('.include \''+str(topo['file'])+'\'\n')
-				
-				mod=analysis['model']
-				if 'section' in mod:
-					f.write('.lib \''+str(mod['file'])+'\' '+str(mod['section'])+'\n')
-				else:
-					f.write('.include \''+str(mod['file'])+'\'\n')
-
-				f.write('.endl top'+str(topologyIndex)+'\n\n')
-				
-				currentSignature=signature
-				
-				analysis['topologyIndex']=topologyIndex
-			else:
-				analysis['topologyIndex']=topologyIndex
-		f.close()
+			# Start a new job group
+			jobGroup=[i1]
+			
+			# Compare i1-th job with all other jobs
+			peerCandidates=list(candidates)
+			for i2 in peerCandidates:
+				# Check if i1 and i2 can be joined together
+				# Compare jobs, join them if the definitions are identical.  
+				if (self.jobList[i1]['definitions']==self.jobList[i2]['definitions']):
+					# Job i2 can be joined with job i1, add it to jobGroup
+					jobGroup.append(i2)
+					# Remove i2 from candidates
+					candidates.remove(i2)
+			
+			# Sort jobGroup
+			jobGroup.sort()
+			
+			# Append it to job sequence
+			seq.append(jobGroup)
 		
-	#
-	# Run jobs
-	#
-		
-	def runJobList(self, params, jobList, indices=None):
-		self.writeTopology(jobList)
-		if indices is None:
-			indices=range(len(jobList))
-		for i in indices:
-			job=jobList[i]
-			self.cleanupResults(job)
-			fileName=self.writeFile(params, job)
-			st=self.runFile(fileName)
-			self.collectResults(st, job)
-								
-	
+		# Store flat job sequence, so we don't have to rebuild it every time. 
+		self.flatJobSequence=[]
+		for jobGroup in seq:
+			self.flatJobSequence.extend(jobGroup)
+				
+		return seq
