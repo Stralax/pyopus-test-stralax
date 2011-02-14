@@ -146,6 +146,8 @@ class HookeJeevesOptimizer(CoordinateSearchOptimizer):
 				if fnew<ft:
 					xt=xnew
 					ft=fnew
+				if self.stop:
+					break;
 				
 				# -step	
 				xnew=xtmp.copy()
@@ -158,6 +160,8 @@ class HookeJeevesOptimizer(CoordinateSearchOptimizer):
 				if fnew<ft:
 					xt=xnew
 					ft=fnew
+				if self.stop:
+					break;
 				
 				#  Speculative step failed
 				if isSpeculative and not (ft<fo):
@@ -166,6 +170,9 @@ class HookeJeevesOptimizer(CoordinateSearchOptimizer):
 				# Next dimension
 				i+=1
 			
+			if self.stop:
+				break;
+				
 			# Check if we need to change the step
 			if isSpeculative:
 				# Speculative step
