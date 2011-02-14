@@ -1,6 +1,5 @@
-from cirsimlib import *
-from cirsimlib.parallel.pvm import PVM
-from cirsimlib.optimizer.mgh import *
+from pyopus import *
+from pyopus.optimizer.mgh import *
 
 from numpy import array, random, mgrid, concatenate
 
@@ -17,32 +16,40 @@ def testalg(f, maxiter, nw, chunkSize):
 	
 		return (maxiter, t2-t1)
 	else:
-		pvm=PVM(debug=0)
+		try:
+			vm=PVM(debug=0)
+		except:
+			vm=None
 		
 		# generator=GenUniform(array([-10.0, -10.0]), array([10.0, 10.0]))
 		
 		# generator=GenNormal(array([0.0, 0.0]), array([10.0, 10.0]))
 		
-		# Grid [-10,10)x[-10,10), 0.25 step
+		# 2D Rosenbrock, evaluate points on a grid covering [-10,10)x[-10,10), 
+		# stepx=stepy=0.25
 		gr=mgrid[-10:10:0.25,-10:10:0.25]
 		xgr=gr[0]
 		ygr=gr[1]
 		shp=xgr.shape
+		# Reshape x and y grid from 2D array to 1D array
 		nshp=(xgr.size,1)
+		# Create 1D array of points on the grid
 		pts=concatenate((xgr.reshape(nshp),ygr.reshape(nshp)),1)
 		generator=GenPointSet(pts)
 		
-		ppe=ParallelPointEvaluator(f, [generator], pvm, nw, 0, debug=1)
-		ppe.installTrigger(OptReporter())
+		ppe=ParallelPointEvaluator(f, [generator], vm, nw, 0, debug=1)
+		ppe.installPlugin(Reporter())
 		
-		ppe.debugEvt=1
-		# Master takes 2 CPUs
+		# Event debugging
+		ppe.debugEvt=0
+		
+		# Master takes 2 CPUs, no workers on master computer if it has two or less cores. 
 		ppe.masterCPUweight=2
 		ppe.maxiter=maxiter
 		ppe.chunkSize=chunkSize
+		
 		# No need for reset (no initial point)
 		# generator is reset when master loop is entered
-		
 		ppe.run()
 		
 		return (ppe.runIter, ppe.tRun)
@@ -104,14 +111,14 @@ if __name__=='__main__':
 		
 		print """
 Syntax: 
-	ppetest.py run Nworkers Niter ChunkSize DelayExpr
-		Runs with given number of workers, generates Niter points, 
+	ppetest.py run Nworkers Maxiter ChunkSize DelayExpr
+		Runs with given number of workers, generates Maxiter points (up to, (20*4+1)**2)
 		processes them in chunks of size ChunkSize, 
-		uses delay delayExpr for one point 
+		uses delay delayExpr=[min,max] for calculating random evaluation delay of one point 
 		
-		Default Nworkers=1000, Niter=1000, ChunkSize=1, DelayExpr=None
+		Default Nworkers=1000, Maxiter=1000, ChunkSize=1, DelayExpr=None
 		
-		A realistic delay is "[0.000625, 0.00125]"
+		A realistic delay expression is "[0.000625, 0.00125]"
 """
 	
 # Random delay unif(max/2,max)

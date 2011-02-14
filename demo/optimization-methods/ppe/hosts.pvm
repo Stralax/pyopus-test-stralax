@@ -1,25 +1,17 @@
 # PVM host file
 
 # Defaults for the master (must make python interpreter accessible through ep path)
-# PYTHONPATH is inherited by adding PVM_EXPORT=PYTHONPATH to the environment (in .bashrc)
 
-# For master on i386
+# Master and workers have core speed 1 (speed refers to relative speed of a single processor). 
+# Processes spawned by pvm will wake up in /home/arpadb/pytest (specified by wd). 
 * sp=1 lo=arpadb ep=/bin:/usr/bin:/usr/local/bin wd=/home/arpadb/pytest
 
-# For master on AMD64
-# * sp=2 lo=arpadb ep=/bin:/usr/bin:/usr/local/bin wd=/home/arpadb/pytest
-
-# worker00 (queen), force duplicate
-# $worker00 sp=1000 lo=arpadb ep=/home/arpadb/pvm-example wd=/home/arpadb
-
-# Remote workers - with default options (speed refers to relative speed of a single processor)
-#worker01 sp=1
-worker02 sp=1
-worker03 sp=1
-worker04 sp=1
-worker05 sp=1
-#worker06 sp=1
-#worker20 sp=2
-#worker21 sp=2
-#worker22 sp=2
-#worker23 sp=2
+# Remote workers - with default options 
+worker31 sp=1
+worker32 sp=1
+worker33 sp=1
+worker34 sp=1
+worker35 sp=1
+worker36 sp=1
+worker37 sp=1
+worker38 sp=1
