@@ -469,7 +469,7 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 	def handleSlaveStarted(self, source, message): 
 		# Debug message
 		if self.debug:
-			DbgMsgOut("PSADEOPT", "task="+self.vm.ID2str(source)+" at host="+self.vm.HID2str(self.taskHostID[source])+" is up.") 
+			DbgMsgOut("PSADEOPT", "Task "+str(source)+" is up.") 
 		
 		# Call parent's method
 		return EventDrivenMS.handleSlaveStarted(self, source, message)
@@ -492,7 +492,7 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 			
 			# Debug message
 			if self.debug:
-				DbgMsgOut("PSADEOPT", "task="+self.vm.ID2str(id)+" down while evaluating initial population. Reassigned point "+str(ip))
+				DbgMsgOut("PSADEOPT", "Task "+str(id)+" down while evaluating initial population. Reassigned point "+str(ip))
 			
 		# Call parent's method that will remove the task's structures
 		EventDrivenMS.handleTaskExit(self, source, message)
@@ -522,7 +522,7 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 			
 			# Debug message
 			if self.debug:
-				DbgMsgOut("PSADEOPT", "slave started") 
+				DbgMsgOut("PSADEOPT", "Slave started.") 
 		
 		# Call parent's method
 		return EventDrivenMS.handleStartup(self, source, message)
@@ -550,7 +550,7 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 				
 				# Debug message
 				if self.debug:
-					DbgMsgOut("PSADEOPT", "Sending initial population point "+str(ip)+" to "+self.vm.ID2str(message.taskID))
+					DbgMsgOut("PSADEOPT", "Sending initial population point "+str(ip)+" to task "+str(message.taskID))
 				
 				# Prepare EvaluatePoint message
 				return [(message.taskID, MsgEvaluatePoint(x))]
@@ -579,7 +579,7 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 			
 			# Debug message
 			if self.debug:
-				DbgMsgOut("PSADEOPT", "Sending global search point to "+self.vm.ID2str(message.taskID))
+				DbgMsgOut("PSADEOPT", "Sending global search point to task "+str(message.taskID))
 			
 			# Generate a point and send it to worker
 			return [(message.taskID, MsgEvaluateGlobal(xip, xi1, delta1, delta2, self.R[itR], self.w[itR], self.px[itR]))]
@@ -634,7 +634,7 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 		ip=self.taskStorage(source)['ip']
 			
 		if self.debug:
-			DbgMsgOut("PSADEOPT", "Received initial population point "+str(ip)+" from task="+self.vm.ID2str(source))
+			DbgMsgOut("PSADEOPT", "Received initial population point "+str(ip)+" from task "+str(source))
 			
 		# If the message was sent from None (local mode) this stuff got handled in self.fun()
 		if source is not None:
@@ -671,7 +671,7 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 		
 		# Debug message
 		if self.debug:
-			DbgMsgOut("PSADEOPT", "Received global search point from task="+self.vm.ID2str(source))
+			DbgMsgOut("PSADEOPT", "Received global search point from task "+str(source))
 		
 		# Get parent, temperature, wS, and pS
 		taskStorage=self.taskStorage(source)
@@ -690,7 +690,7 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 		
 		# Debug message
 		if self.debug and accepted:
-			DbgMsgOut("PSADEOPT", "Global search point accepted")
+			DbgMsgOut("PSADEOPT", "Global search point accepted.")
 		
 		# Exit loop if stopping condition satisfied
 		if self.stop:
@@ -702,7 +702,7 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 			
 			# Debug message
 			if self.debug: 
-				DbgMsgOut("PSADEOPT", "Starting local search")
+				DbgMsgOut("PSADEOPT", "Starting local search.")
 			
 			# Choose two random points
 			rp=permutation(self.Np)
@@ -745,13 +745,13 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 			
 			# Debug message
 			if self.debug:
-				DbgMsgOut("PSADEOPT", "Local step failed, task="+self.vm.ID2str(source))
+				DbgMsgOut("PSADEOPT", "Local step failed, task "+str(source))
 		else:
 			# Handle results
 				
 			# Debug message
 			if self.debug:
-				DbgMsgOut("PSADEOPT", "Received local search points from task="+self.vm.ID2str(source))
+				DbgMsgOut("PSADEOPT", "Received local search points from task "+str(source))
 			
 			# Get parent
 			ip=self.taskStorage(source)['ip']

@@ -1,5 +1,5 @@
 from pyopus import *
-from pyopus.optimizer.mgh import MGHf
+from pyopus.optimizer.mgh import *
 from pyopus.optimizer.glbctf import *
 from pickle import dump, load
 from numpy import arange, array, random, ones, zeros
