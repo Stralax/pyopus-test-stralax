@@ -1,5 +1,6 @@
 # Parallel point evaluator, can be used for Monte-Carlo and sweeps. 
 
+from ..misc.debug import DbgMsgOut, DbgMsg
 from base import Optimizer
 from ..parallel.evtdrvms import EventDrivenMS, MsgSlaveStarted, MsgStartup, MsgIdle
 from ..parallel.base import Msg
@@ -42,10 +43,10 @@ class GenUniform(PointGenerator):
 		self.xhi=xhi
 		
 		if len(xlo.shape)!=1 or len(xhi.shape)!=1:
-			raise Exception, "Lower/upper bound must be a vector." 
+			raise Exception, DbgMsg("PPE", "Lower/upper bound must be a vector.") 
 		
 		if xlo.shape[0]!=xhi.shape[0]:
-			raise Exception, "Lower/upper bound must have matching shape." 
+			raise Exception, DbgMsg("PPE", "Lower/upper bound must have matching shape.") 
 			
 		self.ndim=xlo.shape[0]
 	
@@ -73,16 +74,16 @@ class GenNormal(PointGenerator):
 		self.xtruncate=xtruncate
 		
 		if len(xmean.shape)!=1: 
-			raise Exception, "Mean must be a vector." 
+			raise Exception, DbgMsg("PPE", "Mean must be a vector.") 
 		
 		if len(xstdev.shape)!=1:
-			raise Exception, "Standard deviation must be a vector." 
+			raise Exception, DbgMsg("PPE", "Standard deviation must be a vector.") 
 		
 		if xtruncate is not None and xtruncate<=0:
-			raise Exception, "Truncation factor must be positive." 
+			raise Exception, DbgMsg("PPE", "Truncation factor must be positive.")
 		
 		if xmean.shape[0]!=xstdev.shape[0]:
-			raise Exception, "Mean/stdev must have matching shape." 
+			raise Exception, DbgMsg("PPE", "Mean/stdev must have matching shape.") 
 		
 		self.ndim=xmean.shape[0]
 	
@@ -266,7 +267,7 @@ class ParallelPointEvaluator(Optimizer, EventDrivenMS):
 	def handleSlaveStarted(self, source, message): 
 		# Debug message
 		if self.debug:
-			print "PPE: started task="+self.vm.ID2str(source)+" host="+self.vm.HID2str(self.taskHostID[source])
+			DbgMsgOut("PPE", "Started slave task "+str(source))
 		
 		# Timing for n>0 workers
 		self.startedCount+=1
@@ -295,7 +296,7 @@ class ParallelPointEvaluator(Optimizer, EventDrivenMS):
 			# Debug message
 			if self.debug:
 				indices=job[0]
-				print "PPE: task="+self.vm.ID2str(id)+" down. Reassigned chunk "+str(indices.min())+".."+str(indices.max())
+				DbgMsgOut("PPE", "Task "+str(id)+" down. Reassigned chunk "+str(indices.min())+".."+str(indices.max()))
 			
 		# Call parent's method that will remove the task's structures
 		EventDrivenMS.handleTaskExit(self, source, message)
@@ -310,7 +311,7 @@ class ParallelPointEvaluator(Optimizer, EventDrivenMS):
 		if message.taskID is not None:
 			# Debug message
 			if self.debug:
-				print "PPE: slave started"
+				DbgMsgOut("PPE", "Slave started")
 			
 			# Make triggers quiet - we are the worker, we only forward stuff to the master
 			for trigger in self.triggers:
@@ -372,7 +373,7 @@ class ParallelPointEvaluator(Optimizer, EventDrivenMS):
 				self.noMoreChunks=True
 			
 				if self.debug:
-					print "PPE: Stopped producing points." 
+					DbgMsgOut("PPE", "Stopped producing points.") 
 		else:
 			# Stopped generating chunks
 			(indices, chunk)=(None, None)
@@ -385,7 +386,7 @@ class ParallelPointEvaluator(Optimizer, EventDrivenMS):
 				self.stop=True
 				
 				if self.debug:
-					print "PPE: Finished." 
+					DbgMsgOut("PPE", "Finished.") 
 			
 			# Exit loop on stop
 			if self.stop:
@@ -405,7 +406,7 @@ class ParallelPointEvaluator(Optimizer, EventDrivenMS):
 			self.generatedCount+=indices.size
 			
 			if self.debug:
-				print "PPE: chunk "+str(indices.min())+".."+str(indices.max())+" sent to "+self.vm.ID2str(message.taskID)
+				DbgMsgOut("PPE", "Chunk "+str(indices.min())+".."+str(indices.max())+" sent to "+str(message.taskID))
 					
 			# Dispatch chunk
 			return [(message.taskID, MsgEvaluateChunk(indices, chunk))]
@@ -443,7 +444,7 @@ class ParallelPointEvaluator(Optimizer, EventDrivenMS):
 		annotations=message.annotations	# This is a list of annotations
 			
 		if self.debug:
-			print "PPE: received from "+self.vm.ID2str(source)
+			DbgMsgOut("PPE", "Received results from "+str(source))
 			
 		# Decrease the number of chunks in evaluation
 		self.chunksInEvaluation-=1
@@ -483,5 +484,5 @@ class ParallelPointEvaluator(Optimizer, EventDrivenMS):
 		self.runIter=self.niter-self.runIter
 		
 		if self.debug:
-			print "Iterations: ", self.runIter, " time: ", self.tRun
-			print self.runIter/self.tRun, "iterations/s"
+			DbgMsgOut("PPE", "Iterations: "+str(self.runIter)+" time: "+str(self.tRun))
+			DbgMsgOut("PPE", str(self.runIter/self.tRun)+" iterations/s")
