@@ -579,7 +579,7 @@ def main(simulator, method, nworkers, visualizeRun):
 				'axes': 'dc', 
 				'xresult': 'dcvin',
 				'yresult': 	'dcvout', 
-				'corners': [ 'nom' ],	# If  no corners are specified , all corners where xresult is evaluated are plotted
+				'corners': [ 'nom', 'vddhi', 'vddlo' ],	# If  no corners are specified , all corners where xresult is evaluated are plotted
 				'style': {	# Style is defined by style patterns that match the (graph, axis, corner, trace) tuple
 					'linestyle': '-',
 					'marker': '.', 
