@@ -579,7 +579,7 @@ class StopWhenAllSatisfied(Stopper):
 			opt.stop=opt.stop or self.costEvaluator.allBelowOrAtZero()
 		else:
 			opt.stop=opt.stop or annotation
-
+		
 		return opt.stop
 
 # Reporter for reporting the results of cost evaluation

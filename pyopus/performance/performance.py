@@ -233,11 +233,11 @@ class PerformanceEvaluator:
 	def simulators(self):
 		return simulatorForHead
 	
-	# Cleanup simulator intermediate files.
-	def simulatorsCleanup(self):
+	# Cleanup simulator intermediate files and stop interactive simulators. 
+	def finalize(self):
 		for (headName, simulator) in self.simulatorForHead.iteritems():
 			simulator.cleanup()
-	
+			simulator.stopSimulator()
 	
 	def postprocessMeasure(self, measureValue, isVector):
 		# None indicates a failure, nothing further to do. 
