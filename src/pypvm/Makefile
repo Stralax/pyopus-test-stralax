@@ -8,7 +8,7 @@ LINKOPTS=-shared
 LINKLIBS=-lpvm3 -lfpvm3 -lgpvm3 -lpvmtrc
 LIBNAME=_pypvm_core
 SOURCE=pypvm_coremodule.c
-INSTALLDIR=../../parallel
+INSTALLDIR=../../pyopus/parallel
 
 all: $(LIBNAME).so
 

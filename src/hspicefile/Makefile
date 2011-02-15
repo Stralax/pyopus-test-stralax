@@ -8,7 +8,7 @@ LINKOPTS=-shared
 LINKLIBS=
 LIBNAME=_hspice_read
 SOURCE=hspice_read.c
-INSTALLDIR=../../simulator
+INSTALLDIR=../../pyopus/simulator
 
 all: $(LIBNAME).so
 

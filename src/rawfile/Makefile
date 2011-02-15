@@ -8,7 +8,7 @@ LINKOPTS=-shared
 LINKLIBS=
 LIBNAME=_rawfile
 SOURCE=rawfile.c
-INSTALLDIR=../../simulator
+INSTALLDIR=../../pyopus/simulator
 
 all: library
 
