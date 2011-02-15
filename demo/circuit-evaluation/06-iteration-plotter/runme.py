@@ -475,4 +475,4 @@ if __name__=='__main__':
 	print("Performance in corners")
 	print(pe.formatResults(outOrder, nMeasureName=10, nCornerName=15))
 
-	pe.simulatorsCleanup()
+	pe.finalize()

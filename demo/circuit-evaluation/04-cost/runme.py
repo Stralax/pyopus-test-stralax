@@ -262,4 +262,4 @@ if __name__=='__main__':
 	print(ce.formatParameters())
 	print(ce.formatResults(nMeasureName=10, nCornerName=15))
 
-	pe.simulatorsCleanup()
+	pe.finalize()

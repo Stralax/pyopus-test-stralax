@@ -168,4 +168,4 @@ if __name__=='__main__':
 	print(formatParameters(inParams, inOrder))
 	print(pe.formatResults(outOrder, nMeasureName=10, nCornerName=15))
 
-	pe.simulatorsCleanup()
+	pe.finalize()

@@ -349,4 +349,4 @@ if __name__=='__main__':
 
 	plotter()
 
-	pe.simulatorsCleanup()
+	pe.finalize()
