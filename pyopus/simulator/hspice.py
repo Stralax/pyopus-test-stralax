@@ -235,7 +235,7 @@ class HSpice(Simulator):
 			self.binary=hspicebinary
 	
 	# Get generator
-	def getGenerators(self, name):
+	def getGenerators(self):
 		return {
 			'v': self.res_voltage, 
 			'i': self.res_current, 
@@ -642,11 +642,13 @@ class HSpice(Simulator):
 		except KeyboardInterrupt:
 			DbgMsgOut("HSSI", "Keyboard interrupt.") 
 			
-			# This will work in 2.6. For now it raises an exception. 
-			if p.poll() is None:
+			# Will raise an exception if process exits before kill() is called.
+			try:
 				p.kill()
+			except:
+				pass
 			
-			raise
+			raise KeyboardInterrupt
 		except:
 			if self.debug>0:
 				ei=exc_info()

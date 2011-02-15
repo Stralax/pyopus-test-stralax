@@ -541,11 +541,13 @@ class SpiceOpus(Simulator):
 		except KeyboardInterrupt:
 			DbgMsgOut("SOSI", "Keyboard interrupt")
 			
-			# This will work in 2.6. For now it raises an exception. 
-			if p.poll() is None:
+			# Will raise an exception if process exits before kill() is called.
+			try:
 				p.kill()
+			except:
+				pass
 			
-			raise
+			raise KeyboardInterrupt
 		except:
 			spawnOK=False
 		
