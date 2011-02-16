@@ -1,19 +1,4 @@
-# Determine platform and load binary module
-import platform
-os_name=platform.system()
-arch_info=platform.architecture()
-if os_name=='Windows':
-	import _rawfile
-elif os_name=='Linux':
-	if arch_info[0]=='64bit':
-		import _rawfile_amd64 as _rawfile
-	else:
-		import _rawfile_i386 as _rawfile	
-else:
-	raise Exception, "Unsupported platform"
-del os_name
-del arch_info
-
+import _rawfile
 from numpy import array
 from time import strftime
 

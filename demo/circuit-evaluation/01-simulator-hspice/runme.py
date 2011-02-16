@@ -99,7 +99,7 @@ if __name__=='__main__':
 	}
 
 	# Create simulator
-	sim=HSpice(debug=2)
+	sim=HSpice(debug=1)
 
 	# Set job list and optimize it
 	sim.setJobList(jobList)
@@ -139,29 +139,3 @@ if __name__=='__main__':
 		print("")
 
 	sim.cleanup()
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

@@ -3,60 +3,10 @@
 from ..misc.debug import DbgMsgOut, DbgMsg
 from numpy import array, ndarray
 
-__all__ = [ 'formatParameters', 'parameterDictionary', 'parameterVector', 'parameterSetup', 'reduceDictionary', 'reduceMeasures' ]
+__all__ = [ 'reduceDictionary', 'reduceMeasures' ]
 
 import pdb
 
-# Format parameters dictionary. 
-def formatParameters(param, inputOrder=None, nParamName=15, nNumber=15, nSig=6):
-	output=''
-	
-	if inputOrder is None:
-		inputOrder=param.keys()
-		
-	for paramName in inputOrder:
-		output += '%*s: %*.*e\n' % (nParamName, paramName, nNumber, nSig, param[paramName])
-	
-	return output
-
-# Return a dictionary of float values from input parameter order and parameter vector. 
-# If parameter vector is an array it is first converted to a list. 
-def parameterDictionary(inputOrder, parameterVector): 
-	if type(parameterVector) is ndarray:
-		pv=list(parameterVector)
-	elif type(parameterVector) is list: 
-		pv=parameterVector
-	else:
-		raise Exception, DbgMsgOut("MI", "Parameter vector is not a vector.")
-	
-	params={}
-	for index in range(0, len(pv)):
-		params[inputOrder[index]]=pv[index]
-		
-	return params
-
-# Return list of float values in the order of inputOrder
-def parameterVector(inputOrder, paramDict):
-	x=[]
-	for paramName in inputOrder: 
-		x.append(paramDict[paramName])
-	return x
-
-# Return lists of float values for initial, minimal, maximal, and step value
-# for optimization parameters in order specified by inputOrder. 
-def parameterSetup(inputOrder, costInput): 
-	initVec=[]
-	loVec=[]
-	hiVec=[]
-	stepVec=[]
-	for paramName in inputOrder: 
-		initVec.append(costInput[paramName]['init'])
-		loVec.append(costInput[paramName]['lo'])
-		hiVec.append(costInput[paramName]['hi'])
-		stepVec.append(costInput[paramName]['step'])
-	
-	return (initVec, loVec, hiVec, stepVec)
-	
 # Returns reduced dictionary with references to original dictionary entries
 def reduceDictionary(keys, d):
 	dnew={}

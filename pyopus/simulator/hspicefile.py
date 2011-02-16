@@ -1,19 +1,4 @@
-# Determine platform and load binary module
-import platform
-os_name=platform.system()
-arch_info=platform.architecture()
-if os_name=='Windows':
-	import _hspice_read
-elif os_name=='Linux':
-	if arch_info[0]=='64bit':
-		import _hspice_read_amd64 as _hspice_read
-	else:
-		import _hspice_read_i386 as _hspice_read
-else:
-	raise Exception, "Unsupported platform"
-del os_name
-del arch_info
-
+import _hspice_read
 from numpy import array
 from time import strftime
 
