@@ -2,7 +2,6 @@
 
 from ..optimizer.base import Reporter, Stopper, Plugin
 from ..misc.debug import DbgMsgOut, DbgMsg
-from misc import *
 from numpy import concatenate, array, ndarray, where, zeros, sum, abs
 import sys
 

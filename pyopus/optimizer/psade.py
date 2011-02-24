@@ -58,7 +58,7 @@ class MsgLocalResult(Msg):
 
 
 class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
-	def __init__(self, function, xlo, xhi, vm=None, maxSlaves=10000, minSlaves=0, debug=0):
+	def __init__(self, function, xlo, xhi, vm=None, maxSlaves=None, minSlaves=0, loadRatio=1, debug=0):
 		
 		BoxConstrainedOptimizer.__init__(self, function, xlo, xhi, debug)
 		
@@ -68,17 +68,9 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 			debugEvt=0
 			
 		# This will call the fillHandlerTable() method of ParallelSADE. 
-		EventDrivenMS.__init__(self, maxSlaves, minSlaves, vm, debugEvt)
+		EventDrivenMS.__init__(self, vm=vm, maxSlaves=maxSlaves, minSlaves=minSlaves, loadRatio=loadRatio, debug=debugEvt, 
+								slaveIdleMessages=True, localIdleMessages=True)
 
-		# VM manager
-		self.vm=vm
-		
-		# This will emulate slaveIdle messages for idle slaves
-		self.slaveIdleMessages=True
-		
-		# This will emulate localIdle messages (local run)
-		self.localIdleMessages=True
-		
 		# Number of variables is the number of dimensions
 		
 		# Pupulation size
@@ -516,9 +508,9 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 				DbgMsgOut("PSADEOPT", "Master started.") 
 		else:
 			# Slave
-			# Make triggers quiet - we are the worker, we only forward stuff to the master
-			for trigger in self.triggers:
-				trigger.setQuiet(True)
+			# Make plugins quiet - we are the worker, we only forward stuff to the master
+			for plugin in self.plugins:
+				plugin.setQuiet(True)
 			
 			# Debug message
 			if self.debug:
