@@ -13,85 +13,62 @@ import sys
 # function value becomes smaller than fstop. 
 # If nw<0 maxiter function evaluations at optimum are performed. Useful for timing. 
 # Return tuple (number of evaluations, time needed). 
-def runFunction(f, maxiter, fstop, nw, xlo, xhi):
-	if nw<0:
-		t1=time()
-		for iter in range(0,maxiter):
-			print iter+1
-			f(xlo)
-		t2=time()
-	
-		return (maxiter, t2-t1)
-	else: 
-		# Create virtual machine object. 
-		try:
-			vm=PVM(debug=0)
-		except:
+def runFunction(f, maxiter, fstop, nw, xlo, xhi, vm):
+	# Is the virtual machine alive? 
+	if vm is None:
+		if nw>1:
+			raise Exception, "No virtual machine. Runs with nw>1 are not possible."
+		else:
 			vm=None
-		
-		# Is the virtual machine alive? 
-		if vm is None:
-			if nw>1:
-				raise Exception, "No virtual machine. Runs with nw>1 are not possible."
-			else:
-				vm=None
-		
-		# Local run for less than minslaves=2 workers (nw=0 and nw=1). 
-		opt=ParallelSADE(f, xlo, xhi, vm, maxSlaves=nw, minSlaves=2, debug=0)
-		# Reporter plugin
-		opt.installPlugin(Reporter(onImprovement=False, onIterStep=10000))
-		# Disable event debugging. 
-		opt.debugEvt=0
-		# Master task behaves as if it needs 2 CPUs. 
-		# This means that here are no workers on master machines with 1 or 2 CPUs
-		opt.masterCPUweight=2
-		# Set maximum number of iterations. 
-		opt.maxiter=maxiter
-		# Set function value where optimization will stop. 
-		opt.fstop=fstop
-		
-		# Reset optimizer, set initial point 
-		# (it is ignored anyway as PSADE builds its own initial population)
-		opt.reset(xlo)
-		
-		# Run and time
-		t1=time()
-		opt.run()
-		t2=time()
-		
-		# Print accounting information
-		#print "\n\nDistributions:"
-		#print "T", opt.T
-		#print "\nacc better", opt.accBetter
-		#print "\nacc worse", opt.accWorse
-		#print "\nrej", opt.rej
-		#print "\nsum", opt.accBetter+opt.accWorse+opt.rej
-		#print "\nparent count", opt.parentCount
-		#print "\n\nSums:"
-		#print "acc better", opt.accBetter.sum()
-		#print "acc worse", opt.accWorse.sum()
-		#print "rej", opt.rej.sum()
-		#print "sum", (opt.accBetter+opt.accWorse+opt.rej).sum()
-		#print "local acc", opt.localAcc
-		#print "local rej ", opt.localRej
-		#print "\n"
-		
-		# Master will now leave PVM. 
-		if vm is not None:
-			vm.leave()
-		
-		# Build results tuple (x, f, niter, time)
-		results=(opt.x, opt.f, opt.niter, t2-t1)
-		
-		# Delete optimizer and virtual machine object. 
-		del opt
-		del vm
-		
-		return results
+	
+	# Local run for less than minslaves=2 workers (nw=0 and nw=1). 
+	opt=ParallelSADE(f, xlo, xhi, vm, maxSlaves=nw, minSlaves=2, debug=0)
+	# Reporter plugin
+	opt.installPlugin(Reporter(onImprovement=False, onIterStep=10000))
+
+	# Set maximum number of iterations. 
+	opt.maxiter=maxiter
+	# Set function value where optimization will stop. 
+	opt.fstop=fstop
+	
+	# Reset optimizer, set initial point 
+	# (it is ignored anyway as PSADE builds its own initial population)
+	opt.reset(xlo)
+	
+	# Run and time
+	t1=time()
+	opt.run()
+	t2=time()
+	
+	# Print accounting information
+	#print "\n\nDistributions:"
+	#print "T", opt.T
+	#print "\nacc better", opt.accBetter
+	#print "\nacc worse", opt.accWorse
+	#print "\nrej", opt.rej
+	#print "\nsum", opt.accBetter+opt.accWorse+opt.rej
+	#print "\nparent count", opt.parentCount
+	#print "\n\nSums:"
+	#print "acc better", opt.accBetter.sum()
+	#print "acc worse", opt.accWorse.sum()
+	#print "rej", opt.rej.sum()
+	#print "sum", (opt.accBetter+opt.accWorse+opt.rej).sum()
+	#print "local acc", opt.localAcc
+	#print "local rej ", opt.localRej
+	#print "\n"
+	
+	# Build results tuple (x, f, niter, time)
+	results=(opt.x, opt.f, opt.niter, t2-t1)
+	
+	# Delete optimizer and virtual machine object. 
+	del opt
+	del vm
+	
+	return results
 		
 # delay 10m..20m
 # Run suite of functions. 
-def runSuite(nWorkers, nTrials, delay=None, indices=None):
+def runSuite(nWorkers, nTrials, delay=None, indices=None, vm=None):
 	# Default is all functions
 	if indices is None:
 		indices=range(len(problems))
@@ -128,7 +105,7 @@ def runSuite(nWorkers, nTrials, delay=None, indices=None):
 			
 			# Run function
 			print("\n\nRunning ("+str(ndx+1)+") "+function.name+" : trial "+str(trial+1))
-			(xres, fres[trial, ndx], ni[trial, ndx], dt[trial, ndx])=runFunction(f, maxiter, fstop, nWorkers, xlo, xhi)
+			(xres, fres[trial, ndx], ni[trial, ndx], dt[trial, ndx])=runFunction(f, maxiter, fstop, nWorkers, xlo, xhi, vm)
 			print("%2d: %30s %02dD fmin=%-14.5e ni=%6d f=%-14.5e   %.1f iter/s" % 
 				(ndx+1, function.name, function.n, function.fmin, ni[trial, ndx], fres[trial, ndx], ni[trial, ndx]*1.0/dt[trial, ndx]))
 	
@@ -230,15 +207,22 @@ problems=[
 ]
 	
 if __name__=='__main__':
+	try:
+		from pyopus.parallel.pvm import PVM
+		vm=PVM(debug=0)
+		vm.spawnerBarrier()
+	except:
+		vm=None
+		
 	if len(sys.argv)<2:
-		print "\nNot enough arguments. Use help to get help."
+		print("\nNot enough arguments. Use help to get help.")
 		sys.exit(1)
 	
 	action=sys.argv[1]
 	
 	if action=="run":
 		if len(sys.argv)>=3:
-			nw=int(sys.argv[2])
+			nw=eval(sys.argv[2])
 		else:
 			nw=0
 		
@@ -257,7 +241,7 @@ if __name__=='__main__':
 		else:
 			indices=None
 		
-		runSuite(nw, ntrials, delay, indices)
+		runSuite(nw, ntrials, delay, indices, vm)
 	elif action=="analyze":
 		if len(sys.argv)>=3:
 			nw=int(sys.argv[2])
@@ -279,22 +263,30 @@ if __name__=='__main__':
 		speedup(nw, nwr)
 	else:
 		if action!="help":
-			print "Bad option."
+			print("Bad option.")
 		
-		print """
+		print("""
 Syntax: 
-	psadetest.py run Nworkers Ntrials delayExpr indicesExpr
-		Runs witn given number of workers and trials, saves results to summaryNworkers.dat
-		  Default Ntrials=1, Nworkers=0
-		delayExpr evaluates to a list of two floats (min and max delay in seconds)
-		  If ommited or None no delay is inserted. 
-		indicesExpr evaluates to a list of integers representing problem numbers. 
-		  If ommited all problems are run. 
-		fstop is used if Nworkers>0. With Nworkers=0 the algorithm runs until maxiter iterations. 
-	psadetest.py analyze Nworkers
-		Analyzes summaryNworkers.dat
-	psadetest.py speedup Nworkers Nworkers_reference
-		Analyzes average speedups for Nworkers wrt Nworkers_reference. 
-		Takes into account only those runs where global minimum was found (below fmin). 
-"""
+  psadetest.py run Nworkers Ntrials delayExpr indicesExpr
+    Runs witn given number of workers and trials, 
+    saves results to summaryNworkers.dat
+      Default: Ntrials=1, Nworkers=0
+      Nworkers=None fills all free slots in the VM
+    delayExpr evaluates to a list of two floats 
+	(min and max delay in seconds)
+      If ommited or None no delay is inserted. 
+    indicesExpr evaluates to a list of integers 
+    representing problem numbers. 
+      If ommited all problems are run. 
+    fstop is used if Nworkers>0. With Nworkers=0 the 
+    algorithm runs until maxiter iterations. 
+  	
+  psadetest.py analyze Nworkers
+    Analyzes summaryNworkers.dat
+  	
+  psadetest.py speedup Nworkers Nworkers_reference
+    Analyzes average speedups for Nworkers wrt Nworkers_reference. 
+    Takes into account only those runs where global minimum was 
+    found (below fmin). 
+""")
 			
