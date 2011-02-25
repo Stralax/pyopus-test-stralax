@@ -1,6 +1,0 @@
-Add rest of PVM functions.
-Add new 3.4 stuff (see pvm web page).
-
-Finish converting to gnu build system (wait for Python support).
-python1.5 is hard coded into spec.in file.  Building dynamic python
-object is hard coded in Makefile.am.  Add INSTALL file.
