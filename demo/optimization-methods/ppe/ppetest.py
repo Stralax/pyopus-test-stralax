@@ -23,6 +23,7 @@ def testalg(f, maxiter, nw, chunkSize, vm):
 	# generator=GenNormal(array([0.0, 0.0]), array([10.0, 10.0]))
 	
 	ppe=ParallelPointEvaluator(f, [generator], maxSlaves=nw, vm=vm, debug=0)
+	ppe.debugEvt=1
 	ppe.installPlugin(Reporter())
 	
 	ppe.maxiter=maxiter
@@ -43,6 +44,7 @@ if __name__=='__main__':
 		vm=PVM(debug=0)
 		vm.spawnerBarrier()
 	except:
+		print("Failed to initialize PVM. Only local runs possible.")
 		vm=None
 
 	random.seed(0)

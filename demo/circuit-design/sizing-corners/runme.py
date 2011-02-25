@@ -669,17 +669,16 @@ def main(simulator, method, nworkers, visualizeRun):
 	}
 	
 	# Prepare virtual machine
-	if nworkers>0:
-		try:
-			from pyopus.parallel.pvm import PVM
-			vm=PVM(debug=0, localStorageMap={'*': '.'})
-			vm.spawnerBarrier()
-		except:
-			print("Failed to initialize PVM.")
-			sys.exit(1)
-	else:
+	try:
+		from pyopus.parallel.pvm import PVM
+		vm=PVM(debug=0)
+		vm.spawnerBarrier()
+		vm.setSpawn(mirrorMap={'*':'.'})
+	except:
+		raise
+		print("Failed to initialize PVM. Only local runs possible.")
 		vm=None
-	
+
 	# Update measures with visualisation measures
 	measures.update(visMeasures)
 
@@ -713,9 +712,8 @@ def main(simulator, method, nworkers, visualizeRun):
 		opt=BCSANelderMeadOptimizer(ce, array(xlo), array(xhi), debug=0)
 		opt.maxiter=1000
 	elif method=="psade":
-		opt=ParallelSADE(ce, array(xlo), array(xhi), vm, 1000, 2, debug=0)
+		opt=ParallelSADE(ce, array(xlo), array(xhi), vm, nworkers, 2, debug=0)
 		opt.debugEvt=1			# Event debugging
-		opt.masterCPUweight=2	# Master takes 2 CPUs
 		opt.maxiter=100000
 	else:
 		print("Unknown method '"+method+"'.")
@@ -791,7 +789,7 @@ if __name__=='__main__':
 		
 		# Number of workers
 		if len(sys.argv)>4:
-			nworkers=int(sys.argv[4])
+			nworkers=eval(sys.argv[4])
 		else:
 			# Default is 1
 			nworkers=0
@@ -812,18 +810,18 @@ if __name__=='__main__':
 Syntax: 
 runme.py help
 runme.py run <simulator> <method> <nworkers> <visualize>
-	simulator: 
-		hspice 
-		spiceopus - default
-	method: hj (Hooke-Jeeves) - default
-		bc (Box complex - Box constrained simplex)
-		bcsa (Bound constrained successive approximation Nelder Mead)
-		psade (Parallel simulated annealing with differential evolution - global)
-	nworkers
-		0  .. local run - default
-		>0 .. parallel run (requires running PVM)
-	visualize
-		runvis   .. display circuit's performance plots for every improved circuit
-		finalvis .. display circuit's performance plots for final circuit - default
-		novis    .. no performace plots - default
+  simulator: 
+    hspice 
+    spiceopus - default
+  method: hj (Hooke-Jeeves) - default
+    bc (Box complex - Box constrained simplex)
+    bcsa (Bound constrained successive approximation Nelder Mead)
+    psade (Parallel simulated annealing with differential evolution)
+  nworkers
+    0  .. local run - default
+    >0 .. parallel run (requires running PVM)
+  visualize
+    runvis   .. display performance plots for every improved circuit
+    finalvis .. display performance plots for final circuit (default)
+    novis    .. no performace plots - default
 """

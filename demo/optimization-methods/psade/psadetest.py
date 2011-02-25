@@ -212,6 +212,7 @@ if __name__=='__main__':
 		vm=PVM(debug=0)
 		vm.spawnerBarrier()
 	except:
+		print("Failed to initialize PVM. Only local runs possible.")
 		vm=None
 		
 	if len(sys.argv)<2:
