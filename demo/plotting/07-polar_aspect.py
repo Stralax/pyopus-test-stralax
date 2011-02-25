@@ -44,7 +44,7 @@ if __name__ == '__main__':
 	# Expand by 20%
 	pyopl.setRlim(rl*1.2)
 	
-	pyopl.title('Equal aspect ration, polar plot r=r(t)')
+	pyopl.title('Equal aspect ratio, polar plot r=r(t)')
 	pyopl.hold(False)
 	
 	# Enable repainting

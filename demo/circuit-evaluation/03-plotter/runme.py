@@ -1,6 +1,7 @@
 # Test plotter
 
 from pyopus import *
+from pyopus.visual.wxmplplotter import WxMplPlotter
 
 # Need to protect this from being evaluated at import. 
 # If not, we get an infinite loop when multiprocessing forks the gui thread. 

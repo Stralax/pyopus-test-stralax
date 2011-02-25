@@ -668,6 +668,18 @@ def main(simulator, method, nworkers, visualizeRun):
 		},
 	}
 	
+	# Prepare virtual machine
+	if nworkers>0:
+		try:
+			from pyopus.parallel.pvm import PVM
+			vm=PVM(debug=0, localStorageMap={'*': '.'})
+			vm.spawnerBarrier()
+		except:
+			print("Failed to initialize PVM.")
+			sys.exit(1)
+	else:
+		vm=None
+	
 	# Update measures with visualisation measures
 	measures.update(visMeasures)
 
@@ -686,17 +698,9 @@ def main(simulator, method, nworkers, visualizeRun):
 	(xini, xlo, xhi, xstep)=parameterSetup(inputOrder, costInput)
 	
 	# Plotter for plotting the performance
-	plotter=WxMplPlotter(vis, pe)
-
-	# Prepare virtual machine
-	if nworkers>0:
-		try:
-			vm=PVM(debug=0, localStorageMap={'cir-opamp': 'cir-opamp'})
-		except:
-			print("Failed to initialize PVM.")
-			sys.exit(1)
-	else:
-		vm=None
+	if visualizeRun!='novis':
+		from pyopus.visual.wxmplplotter import WxMplPlotter
+		plotter=WxMplPlotter(vis, pe)
 
 	# Select method
 	if method=="hj":
@@ -793,7 +797,6 @@ if __name__=='__main__':
 			nworkers=0
 		
 		# Visualize run
-		
 		if len(sys.argv)>5:
 			visualizeRun=sys.argv[5]
 		else: 

@@ -1,8 +1,8 @@
-from spiceopus import *
-from hspice import *
+# Export nothing by default. 
+__all__=[ ]
 
+# Table that resolves simulator object name to module in pyopus.simulator
 simulators={
-	'SpiceOpus': SpiceOpus, 
-	'HSpice': HSpice
+	'SpiceOpus': 'spiceopus', 
+	'HSpice': 'hspice'
 }
-

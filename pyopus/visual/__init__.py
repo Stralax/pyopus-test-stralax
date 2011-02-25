@@ -1,7 +1,2 @@
-from ..misc.debug import *
+# Import only portable stuff.
 from plotter import *
-
-try:
-	from wxmplplotter import *
-except:
-	DbgMsgOut("pyOpus", "Wx matplotlib plotter support disabled.")

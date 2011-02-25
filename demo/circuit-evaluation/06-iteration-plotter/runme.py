@@ -1,6 +1,7 @@
 # Optimize with cost evaluator and iteration plotter
 
 from pyopus import *
+from pyopus.visual.wxmplplotter import WxMplPlotter
 from numpy import array
 
 # Need to protect this from being evaluated at import. 

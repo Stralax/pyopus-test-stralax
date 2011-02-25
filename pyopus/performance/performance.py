@@ -190,8 +190,14 @@ class PerformanceEvaluator:
 		self.simulatorForHead={}
 		self.measureLocals={}
 		for (headName, head) in self.heads.iteritems():
+			# Get simulator class
+			try:
+				objectName=head['simulator']
+				SimulatorClass=__import__("pyopus.simulator."+simulators[objectName], globals(), locals(), [objectName]).__dict__[objectName]
+			except:
+				raise Exception, DbgMsg("PE", "Simulator '"+head['simulator']+"' not found.")
+			
 			# Create simulator
-			SimulatorClass=simulators[head['simulator']]
 			simulator=SimulatorClass(**(head['settings']))
 			simulator.setJobList(jobListForHead[headName]) 
 			

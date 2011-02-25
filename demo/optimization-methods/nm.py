@@ -43,6 +43,7 @@ class MyReporter(Reporter):
 			self.lastPrintout=opt.niter
 		
 
+if __name__=='__main__':
 	suite=[ 
 		[ Rosenbrock() ],
 		[ FreudensteinAndRoth() ], 

@@ -1,6 +1,7 @@
 # Test SpiceOpus simulator interface
 
 from pyopus import *
+from pyopus.simulator.hspice import HSpice
 
 if __name__=='__main__':
 	# Job list for simulator
