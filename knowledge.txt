@@ -1,0 +1,4 @@
+If multiprocessing fails, check if /dev/shm is mounted. 
+Mount with
+	mount tmpfs /dev/shm -t tmpfs
+
