@@ -1,27 +1,30 @@
 #!/usr/bin/env python
 
 from distutils.core import setup, Extension
-from distutils.sysconfig import get_python_inc
+from distutils.sysconfig import get_python_inc, PREFIX
 from platform import system
 import os
 
+# Detect platform, set up include directories and preprocessor macros 
 if system()=='Windows':
 	define_macros=[('WINDOWS', None)]
+	include_dirs=[os.path.join(PREFIX, 'Lib', 'site-packages', 'numpy', 'core', 'include', 'numpy')]
 else:
 	define_macros=[('LINUX', None)]
-
+	include_dirs=[os.path.join(get_python_inc(plat_specific=1), 'numpy')]
+	
 # Extensions for all platforms
 ext_modules=[
 	Extension(
 		'pyopus.simulator._rawfile', 
 		['src/rawfile/rawfile.c'], 
-		include_dirs=[os.path.join(get_python_inc(plat_specific=1), 'numpy')], 
+		include_dirs=include_dirs, 
 		define_macros=define_macros
 	), 
 	Extension(
 		'pyopus.simulator._hspice_read', 
 		['src/hspicefile/hspice_read.c'], 
-		include_dirs=[os.path.join(get_python_inc(plat_specific=1), 'numpy')], 
+		include_dirs=include_dirs, 
 		define_macros=define_macros
 	)
 ]
@@ -38,6 +41,7 @@ if system()!='Windows':
 		)
 	)
 
+# Settings
 setup(name='PyOpus',
 	version='0.6',
 	description='A simulation-based optimization library',
