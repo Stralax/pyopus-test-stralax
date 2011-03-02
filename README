@@ -1,0 +1,15 @@
+Uses code from following packages
+- PyPVM by W. Michael Petullo and Gregory D. Baker
+- wxMpl by Ken McIvor
+
+See src/*.zip and src/*.tar.gz for details. 
+
+
+Windows specifics:
+1. PVM is not supported.
+
+
+Tips
+1. If multiprocessing module fails to work, check if /dev/shm is mounted. 
+   Mount with
+     mount tmpfs /dev/shm -t tmpfs
