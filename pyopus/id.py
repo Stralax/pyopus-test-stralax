@@ -1,9 +1,11 @@
 from os import getpid
 from socket import gethostname
 
-__all__ = [ 'locationID' ] 
+__all__ = [ 'locationID', 'revision' ] 
 
-revision="$Rev$"
+revision_str="$Rev$"
+
+revision=int(revision_str.split(' ')[1])
 
 # Unique location fingerprint for debug output
 # Get host ID (IP and hostname), works only for IPv4
