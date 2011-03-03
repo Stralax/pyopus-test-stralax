@@ -1,12 +1,37 @@
-Uses code from following packages
+Windows binary tested under Windows 7 (64-bit)
+  - Python 2.6.4 (32-bit)
+  - wxPython 2.8 (32-bit)
+  - MatPlotLib 0.99.1 (32-bit)
+  - NumPy 1.3.0 (32-bit)
+  - SciPy 0.7.1 (32-bit)
+
+Linux binary tested under Debian Squeeze (64-bit)
+  - Python 2.6.6
+  - wxPython 2.8.10.1 (gtk2-unicode)
+  - MatPlotLib 0.99.3
+  - NumPy 1.4.1
+  - SciPy 0.7.2
+  - PVM 3.4.5
+
+
+Building the Windows version
+  - Tested with 32-bit Python only. 
+  - Use the compiler from Visual Studio 2008. 
+  
+Building the Linux version
+  - Compiler: gcc 4.4
+  - Requires PVM libraries to be installed on the system. 
+
+	
+Windows specifics:
+  - PVM is not supported.
+
+
+PyOpus uses code from following packages
 - PyPVM by W. Michael Petullo and Gregory D. Baker
 - wxMpl by Ken McIvor
 
-See src/*.zip and src/*.tar.gz for details. 
-
-
-Windows specifics:
-1. PVM is not supported.
+See src/*.zip and src/*.tar.gz for details on licenses. 
 
 
 Tips
