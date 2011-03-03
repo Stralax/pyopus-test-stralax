@@ -3,6 +3,7 @@
 
 from wxmgr import *
 from matplotlib import rcParams
+import os
 
 __all__ = [ 'init', 'shutdown', 'setTalkback', 'updateRCParams', 
 			'plot', 'semilogx', 'semilogy', 'loglog', 
@@ -11,7 +12,7 @@ __all__ = [ 'init', 'shutdown', 'setTalkback', 'updateRCParams',
 			'getXlim', 'getYlim', 'getRlim', 'setXlim', 'setYlim', 'setRlim', 'autoscale', 
 			'legend', 'xlabel', 'ylabel', 'title', 'text', 'annotate', 
 			'figure', 'setFigure', 'getFigure', 'getAllFigures', 'closeFigure', 'closeAllFigures', 'clearFigure', 
-			'showFigure', 'raiseFigure', 'repaintFigure', 
+			'showFigure', 'raiseFigure', 'repaintFigure', 'saveFigure', 
 			'figureTitle', 'windowTitle', 
 			'axes', 'subplot', 'setAxes', 'getAxes', 'getAllAxes', 'deleteAxes', 'clearAxes', 'hold'
 		]
@@ -428,6 +429,16 @@ def repaintFigure(on=True, tag=None):
 	return GUIctl.SendMessage({
 			'cmd':['plot', 'enablerepaint'], 
 			'args': ( on, tag ), 
+			'kwargs': {}
+		}
+	)
+
+def saveFigure(fileName, tag=None):
+	# Saves a figure to a file. 
+	# Send full path (gui process may not have the same working directory). 
+	return GUIctl.SendMessage({
+			'cmd':['plot', 'savefigure'], 
+			'args': ( os.path.realpath(fileName), tag ), 
 			'kwargs': {}
 		}
 	)

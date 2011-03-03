@@ -16,7 +16,7 @@ import traceback
 from matplotlib import rcParams
 from matplotlib.lines import Line2D
 
-import wx
+import wx 
 from wxmplitf import *
 
 __all__ = [ 'ControlWindow', 'GUIfactory', 'ControlEvent', 
@@ -92,6 +92,7 @@ class ControlWindow(wx.Frame):
 		
 	def InitInterpreter(self):
 		self.cmdtab={
+			'exit':				self.ExitInterpreter, 
 			'updatercparams':		self.UpdateRCParams, 
 			'new':				self.NewPlotWindow, 
 			'set':				self.ActivatePlotWindow, 
@@ -112,10 +113,15 @@ class ControlWindow(wx.Frame):
 			'subplot':			self.NewSubplot, 
 			'delaxes':			self.DeleteAxes, 
 			'clearaxes':		self.ClearAxes, 
+			'savefigure':		self.SaveFigure, 
 			'onfigure':			self.DoOnFigure, 
 			'onaxes':			self.DoOnAxes
-			
 		}
+		
+	def ExitInterpreter(self):
+		"""Exits the interpreter (GUI thread).
+		"""
+		self.Close()
 	
 	def UpdateRCParams(self, dict):
 		"""Update the rcParams structure with the given dictionary.
@@ -555,6 +561,33 @@ class ControlWindow(wx.Frame):
 		else:
 			return False
 	
+	def SaveFigure(self, fileName, tag=None):
+		"""
+		Saves plot window with given tag to a file named by fileName. 
+		File type is determined from extension. 
+		None tag stands for active figure. 
+		See print_figure() method of FigureCanvasWxAgg. 
+		Returns True on success. 
+		"""
+		
+		# Default tag (active plot window)
+		if tag is None:
+			tag=self.activePlotWindowTag
+		
+		# Get window (PlotFrame)
+		if tag is not None and tag in self.plotWindows:
+			window=self.plotWindows[tag]['obj']
+		else:
+			return False
+		
+		# Get panel (PlotPanel)
+		fig=window.get_panel()
+		
+		# Save to file
+		fig.print_figure(fileName)
+		
+		return True
+		
 	def DoOnFigure(self, *args, **kwargs):
 		"""
 		Runs a method of the figure object. 
@@ -567,7 +600,7 @@ class ControlWindow(wx.Frame):
 		else:
 			return None
 			
-		# Get window and its figure
+		# Get window (PlotFrame) and its figure (PlotPanel)
 		window=self.plotWindows[tag]['obj']
 		fig=window.get_figure()
 		
@@ -859,7 +892,14 @@ class GUIControl(object):
 				return response
 		else:
 			return None
-
+	
+	def StopGUI(self):
+		self.SendMessage({
+				'cmd':['plot', 'exit'], 
+				'args': [], 
+				'kwargs': {}
+			}
+		)
 
 class GUIControlThreading(GUIControl):
 	def __init__(self, redirect=False):
