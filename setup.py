@@ -61,7 +61,7 @@ simulator.
 
 PyOpus provides an extensible library of postprocessing functions which 
 enable you to easily extract performance measures like gain, bandwidth, rise 
-time, slew-rate, ... from simulation results. 
+time, slew-rate, etc. from simulation results. 
 
 The collected performance measures can be further post-processed to obtain
 a user-defined cost function which can be used for guiding the optimization
