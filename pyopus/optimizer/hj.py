@@ -59,9 +59,10 @@ class HookeJeevesOptimizer(CoordinateSearchOptimizer):
 		
 		if self.step0 is None:
 			# Default initial step is 1/10 of width
+			# If some coordinate is unbound, the step is 0.1. 
 			self.step0=(self.xhi-self.xlo)/10.0
 			inf_index=where(isinf(self.step0))
-			self.step0[inf_index]=abs(x0[inf_index])/10.0
+			self.step0[inf_index]=0.1
 		
 		if self.minstep is None:
 			# Default stopping step is 1/10 of initial step

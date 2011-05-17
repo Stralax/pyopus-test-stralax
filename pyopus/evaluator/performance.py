@@ -17,6 +17,9 @@ __all__ = [ 'PerformanceEvaluator' ]
 import pdb
 
 class PerformanceEvaluator:
+	"""
+	Hello world.
+	"""
 	# Constructor
 	def __init__(self, heads, analyses, corners, measures, debug=0):
 		# Debug mode flag

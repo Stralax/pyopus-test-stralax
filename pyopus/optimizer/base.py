@@ -287,6 +287,8 @@ class BoxConstraints(Constraints):
 		self.xlo=xlo
 		self.xhi=xhi
 		
+		# Warning - normalization and denormalization will work only after normScaling and normOrigin are set. 
+		
 	# Checks
 	def check(self):
 		if self.xlo is not None:
@@ -310,21 +312,18 @@ class BoxConstraints(Constraints):
 		xx[pos]=self.xhi[pos]
 	
 	# Calculate normalized distance
-	# Useful only if box has finite dimensions
-	# No normalization done on coordinates with at least one infinite bound
+	# Use normalization settings 
 	def normDist(self, x, y):
 		d=(x-y)
-		nrm=self.xhi-self.xlo
-		nrm[where(isinf(nrm))]=1
-		return sqrt(sum((d/nrm)**2))
+		return sqrt(sum((d/self.normScale)**2))
 	
-	# Normalize to [0,1]
+	# Normalize to [0,1] using normScale and normOrigin 
 	def normalize(self, x):
-		return (x-self.xlo)/(self.xhi-self.xlo)
+		return (x-self.normOrigin)/self.normScale
 	
-	# Denormalize from [0,1]
+	# Denormalize from [0,1] using normScale and normOrigin 
 	def denormalize(self, xn):
-		return xn*(self.xhi-self.xlo)+self.xlo
+		return xn*self.normScale+self.normOrigin
 		
 # ---------
 # Box-constrained optimizer class
@@ -339,6 +338,7 @@ class BoxConstrainedOptimizer(Optimizer, BoxConstraints):
 	# Checks
 	def check(self):
 		BoxConstraints.check(self)
+		Optimizer.check(self)
 		
 		if self.x is not None:
 			if self.xlo is not None:
@@ -370,6 +370,34 @@ class BoxConstrainedOptimizer(Optimizer, BoxConstraints):
 		
 		if (x0>self.xhi).any():
 			raise Exception, DbgMsg("OPT", "Initial point violates upper bound.")
+		
+		# Normalization (defaults to low-high range)
+		self.normScale=self.xhi-self.xlo
+		self.normOrigin=self.xlo
+				
+		# Update normalization origin and scaling for unbound coordinates based on initial point. 
+		# If we have no lower bound
+		#   scaling is 2*(upper_bound-xi)
+		#   origin is xi-scaling/2
+		# If we have no upper bound
+		#   scaling is 2*(xi-lower_bound)
+		#   origin is lower_bound
+		# If we have no bounds at all
+		#   scaling is 2.0
+		#   origin is xi
+		ndx=where(isinf(self.xlo) & ~isinf(self.xhi))
+		if len(ndx[0])>0:
+			self.normScale[ndx]=2*(self.xhi[ndx]-x0[ndx])
+			self.normOrigin[ndx]=x0[ndx]-self.normScale[ndx]/2.0
+		
+		ndx=where(~isinf(self.xlo) & isinf(self.xhi))
+		if len(ndx[0])>0:
+			self.normScale[ndx]=2*(x0[ndx]-self.xlo[ndx])
+			
+		ndx=where(isinf(self.xlo) & isinf(self.xhi))
+		if len(ndx[0])>0:
+			self.normScale[ndx]=x0[ndx]*0.0+2.0
+			self.normOrigin[ndx]=x0[ndx]
 		
 	# Run optimizer
 	def run(self):
