@@ -2,12 +2,118 @@
 """
 System performance evaluation module
 
-A **performance measure** is a scalar giving an aspect of the performance of some simulated system. 
+A **problem module** is a fragment of simulated system description. Usually it corresponds to a 
+file or a section of a library file. 
 
-A **corner** is a set of operating conditions under which the system is simulated. Typically a 
-system is simulated across several corners. 
+**Performance measure ordering** is a list of performance measure names that defines the order 
+of performance measures. 
+
+The **heads** data structure provides the list of simulators with corresponding problem 
+modules. The **analyses** data structure specifies the analyses 
+that will be performed by the listed simulators. The **corners** data structure specifies the 
+corners across which the systems will be evaluated. The **measures** data structure describes 
+the performance measures which are extracted from simulation results. 
 
 
+The **heads** data structure is a dictionary with head name for key. The values are also 
+dictionaries describing a simulator and its problem using the following keys:
+
+* ``simulator`` - the name of the simulator to use (see :attr:`pyopus.simulator.simulators` 
+  attribute for the list of available simulators)
+* ``settings`` - a dictionary specifying the keyword arguments passed to the simulator object's 
+  constructor 
+* ``moddefs`` - definition of problem modules 
+* ``options`` - simulator options valid for all analyses performed in this simulator. This is a 
+  dictionary with option name for key. 
+* ``params`` - problem parameters valid for all analyses performed in this simulator. This is a 
+  dictionary with parameter name for key. 
+
+The definition of problem modules in the ``moddefs`` dictionary member are themselves dictionaries 
+with problem module name for key. Values are dictionaries using the following keys for describing 
+a problem module 
+
+* ``file`` - file name in which the problem module is described
+* ``sections`` - file section name where the problem module description can be bound
+
+Specifying only the ``file`` member translates into an ``.include`` simulator input directive 
+(or its equivalent). If additionally the ``section`` member is also specified the result is
+a ``.lib`` directive (or its equivalent). 
+
+
+The **analyses** data structure is a dictionary with analysis name for key. The values are also 
+dictionaries describing an analysis using the following dictionary keys:
+
+* ``head`` - the name of the head (simulator+) that will be used for this analysis
+* ``modules`` - the list of problem module names that apply only to this analysis 
+* ``options`` - simulator options that apply only to this analyses. This is a dictionary with 
+  option name for key. 
+* ``params`` - problem parameters that apply only to this analysis. This is a dictionary with 
+  parameter name for key. 
+* ``saves`` - a list of strings which evaluate to save directives specifying what simulated 
+  quantities should be included in simulator's output. See individual simulator classes in the 
+  :mod:`pyopus.simulator` module for the available save directive generator functions. 
+* ``command`` - a string which evaluates to the analysis directive for the simulator. See 
+  individual simulator classes in the :mod:`pyopus.simulator` module for the available analysis 
+  directive generator functions. 
+  
+The environment in which the strings in the ``saves`` member and the string in the ``command`` 
+member are evaluated is simulator-dependent. See individual simulator classes in the 
+:mod:`pyopus.simulator` module for details. 
+
+The environment in which the ``command`` string is evaluated has a member named ``param``. It is a
+dictionary containing all problem parameters used in the analysis. 
+
+
+The **corners** data structure is a dictionary with corner name for key. The values are also 
+dictionaries describing individual corners using the following dictionary keys: 
+
+* ``modules`` - the list of problem module names that apply only to this corner
+* ``params`` - a dictionary with the problem parameters that apply only to this corner
+
+
+The **measures** data structure is a dictionary with performance measure name for key. The values 
+are also dictionaries describing individual performance measures using the following dictionary 
+keys
+
+* ``analysis`` - the name of the analysis that produces the results from which the performance 
+  measure's value is extracted
+* ``corners`` - the list of corner names across which the performance measure is evaluated. 
+  Corner indices obtained from the :meth:`~pyopus.evaluator.cost.MNbase.worstCornerIndex` method 
+  of normalization objects (defined in the :mod:`pyopus.evaluator.cost` module) can be converted 
+  to corner names by looking up the corresponding members of this list. 
+* ``expression`` - a string specifying a Python expression that evaluates to the performance 
+  measure's value
+* ``script`` - a string specyfying a Python script that stores the performance measure's value in 
+  a variable named ``__result``
+* ``vector`` - a boolean flag which specifies that a performance measure's value may be a vector. 
+  If it is ``False`` and the obtained performance measure value is not a scalar the evaluation is 
+  considered as a failure. 
+
+If both ``expression`` and ``script`` are given the ``script`` is ignored. 
+
+If the ``analysis`` member is ``None`` the performance measure is a dependent performance measure 
+and is evaluated after all other (independent) performance measure have been evaluated. Dependent 
+performance measures can access the values of independent performance measures through the
+``result`` data structure. 
+
+
+``expression`` and ``script`` are evaluated in an environment with the following members: 
+
+* ``m`` - a reference to the :mod:`pyopus.evaluator.measure` module providing a set of functions 
+  for extracting common performance measures from simulated response
+* ``np`` - a reference to the NumPy module
+* ``param`` - a dictionary with the values of problem parameters that apply to the particular 
+  analysis and corner used for obtaining the simulated response form which the performance measure 
+  is being extracted
+* ``result`` - a dictionary of dictionaries available to dependent performance measures only. 
+  The first key is the performance measure name and the second key is the corner name. The values
+  represent performance measure values. If a value is ``None`` the evaluation of the 
+  independent performance measure failed in that corner. 
+* ``thisCorner`` - a string that reflects the name of the corner in which the dependent performance 
+  measure is currently under evaluation. Not available for independent performance measures. 
+  
+Beside these members every simulator object provides additional members for accessing simulation 
+results. See individual simulator classes in the :mod:`pyopus.simulator` module for details. 
 """
 
 from ..optimizer.base import Plugin
@@ -17,18 +123,70 @@ from traceback import format_exception, format_exception_only
 from ..simulator import simulators
 from ..misc.debug import DbgMsgOut, DbgMsg
 
-# Measurements
+# Measurements and NumPy
 import measure as m
-from numpy import *
+import numpy as np
+
 import sys
 
-__all__ = [ 'PerformanceEvaluator' ] 
+__all__ = [ 'PerformanceEvaluator', 'PerformanceAnnotator', 'PerformanceCollector' ] 
 
 import pdb
 
 class PerformanceEvaluator:
 	"""
-	Hello world.
+	Performance evaluator class. Obejcts of this class are callable. The calling convention is 
+	``object(paramDictionary)`` where *paramDictionary* is a dictionary of input parameter values. 
+	The return value is a dictionary of dictionaries where the first key represents the performance 
+	measure name and the second key represents the corner name. The dictionary holds the values of 
+	performance measure values across corners. If some value is ``None`` the performance measure 
+	evaluation failed for that corner. The return value is also stored in the *results* attribute 
+	of the :class:`PermormanceEvaluator` object. 
+	
+	*heads*, *analyses*, *corners*, and *measures* specify the heads, the analyses, the corners, 
+	and the performance measures. 
+	
+	If *debug* is set to a nonzero value debug messages are generated at the standard output. 
+	Two debug levels are available (1 and 2). A higher *debug* value results in greater verbosity 
+	of the debug messages. 
+	
+	Objects of this class construct a list of simulator objects based on the *heads* data 
+	structure. Every simulator object performs the analyses which list the corresponding head
+	under ``head`` in the analysis description. 
+	
+	Every analysis is performed across the set of corners obtained as the union of ``corners`` 
+	found in the descriptions of performance measures that list the corresponding analysis as 
+	their ``analysis``. 
+	
+	The problem description for an analysis in a corner is constructed from problem description 
+	modules specified in the corresponding entries in *corners*, and *analyses* data structures 
+	The description of the problem modules is taken from the *heads* data structure entry 
+	corresponding to the ``head`` specified in the description of the analysis (*analysis* data 
+	structure). 
+	
+	Problem parameters for an analysis in a particular corner are obtained as the union of
+
+	* the input parameters dictionary specified when an object of the 
+	  :class:`PerformanceEvaluator` class is called 
+	* the ``params`` dictionary of the *heads* data structure entry corresponding to the analysis
+	* the ``params`` dictionary of the *corners* data structure entry corresponding to the corner
+	* the ``params`` dictionary of the *analyses* data structure entry corresponding to the 
+	  analysis
+	
+	If a parameter appears across multiple dictionaries the entries in the input parameter 
+	dictionary have the lowest priority and the entries in the ``params`` dictionary of the 
+	*analyses* have the highest priority. 
+	
+	A similar priority is applied to simulator options specified in the ``options`` dictionaries 
+	(the values from *heads* have the lowest priority and the values from *analyses* have the 
+	highest priority). 
+	
+	Independent performance measures (the ones with ``analysis`` not equal to ``None``) are 
+	evaluated before dependent performance measures (the ones with ``analysis`` set to ``None``). 
+	
+	The evaluation results are stored in a dictionary of dictionaries with performance measure 
+	name as the first key and corner name as the second key. ``None`` indicates that the 
+	performance measure evaluation failed in the corresponding corner. 
 	"""
 	# Constructor
 	def __init__(self, heads, analyses, corners, measures, debug=0):
@@ -48,7 +206,7 @@ class PerformanceEvaluator:
 		if self.debug:
 			DbgMsgOut("PE", "Compiling.")
 			
-		self.compile()
+		self._compile()
 		
 		if self.debug:
 			DbgMsgOut("PE", "  Simulator objects (%d): " % len(self.jobListForHead))
@@ -58,8 +216,11 @@ class PerformanceEvaluator:
 					for job in jobList:
 						DbgMsgOut("PE", "      %s" % job['name'])
 	
-	def compile(self):
-		# Check heads for sanity and fix them if possible. 
+	def _compile(self):
+		"""
+		Prepares internal structures for faster processing. 
+		This function should never be called by the user. 
+		"""
 		for (name, head) in self.heads.iteritems():
 			if 'simulator' not in head or len(head['simulator'])<1:
 				raise Exception, DbgMsg("PE", "No simulator specified for head '%s'." % name)
@@ -246,19 +407,36 @@ class PerformanceEvaluator:
 	def __setstate__(self, state):
 		self.__dict__.update(state)
 		
-		self.compile()
+		self._compile()
 		
 	# Return simulators dictionary. 
 	def simulators(self):
+		"""
+		Returns the dictionary with head name for key holding the corresponding simulator objects. 
+		"""
 		return simulatorForHead
 	
 	# Cleanup simulator intermediate files and stop interactive simulators. 
 	def finalize(self):
+		"""
+		Removes all intermediate simulator files and stops all interactive simulators. 
+		"""
 		for (headName, simulator) in self.simulatorForHead.iteritems():
 			simulator.cleanup()
 			simulator.stopSimulator()
 	
-	def postprocessMeasure(self, measureValue, isVector):
+	def _postprocessMeasure(self, measureValue, isVector):
+		"""
+		Postprocesses *measureValue* obtained by evaluating the ``script`` or the ``expression`` 
+		string describing the measurement. 
+		
+		1. Converts the result to an array. 
+		2. Signals an error if the array type is complex. 
+		3. Converts the array of values to a double floating point array. 
+		4. If the array is empty (size==0) signals an error. 
+		5. Signals an error if *isVector* is ``False`` and the array has size>1. 
+		6. Scalarizes array (makes it a 0D array) if *isVector* is ``False``. 
+		"""
 		# None indicates a failure, nothing further to do. 
 		if measureValue is not None:
 			# Pack it in an array
@@ -441,7 +619,7 @@ class PerformanceEvaluator:
 							# Store result
 							if measureName not in self.results:
 								self.results[measureName]={}
-							self.results[measureName][cornerName]=self.postprocessMeasure(measureValue, isVector)
+							self.results[measureName][cornerName]=self._postprocessMeasure(measureValue, isVector)
 
 		# Handle measures that depend on other measures (analysis is None). 
 		# Prepare a copy of results structure containing results for all measures
@@ -516,11 +694,21 @@ class PerformanceEvaluator:
 					# Store result
 					if measureName not in self.results:
 						self.results[measureName]={}
-					self.results[measureName][cornerName]=self.postprocessMeasure(measureValue, isVector)
+					self.results[measureName][cornerName]=self._postprocessMeasure(measureValue, isVector)
 				
 		return self.results
 		
 	def formatResults(self, outputOrder=None, nMeasureName=10, nCornerName=6, nResult=12, nPrec=3):
+		"""
+		Formats a string representing the results obtained with the last call to this object. 
+		Generates one line for every performance measure evaluation in a corner. 
+		
+		*outputOrder* (if given) specifies the order in which the performance measures are listed. 
+		*nMeasureName* specifies the formatting width for the performance measure name. 
+		*nCornerName* specifies the formatting width for the corner name. 
+		*nResult* and *nPrec* specify the formatting width and the number of significant digits 
+		for the performance measure value. 
+		"""
 		# List of measurement names
 		if outputOrder is None:
 			# Default is sorted by name
@@ -563,17 +751,42 @@ class PerformanceEvaluator:
 		
 	# Return annotator plugin. 
 	def getAnnotator(self):
+		"""
+		Returns an object of the :class:`PerformanceAnnotator` class which can be used as a plugin 
+		for iterative algorithms. The plugin takes care of cost function details (*results* 
+		attribute) propagation from the machine where the evaluation of the cost function takes 
+		place to the machine where the evaluation was requested (usually the master). 
+		"""
 		return PerformanceAnnotator(self)
 	
 	# Return collector plugin. 
 	def getCollector(self):
+		"""
+		Returns an object of the :class:`PerformanceCollector` class which can be used as a plugin 
+		for iterative algorithms. The plugin gathers performance information from the *results* 
+		attribute of the :class:`PerformanceEvaluator` object across iterations of the algorithm. 
+		"""
 		return PerformanceCollector(self)
 		
 	
 # Default annotator for performance evaluator
 class PerformanceAnnotator(Plugin):
-	def __init__(self, pe):
-		self.pe=pe
+	"""
+	A subclass of the :class:`~pyopus.optimizer.base.Plugin` iterative algorithm plugin class. 
+	This is a callable object whose job is to
+	
+	* produce an annotation (details of the evaluated performance) stored in the 
+	  *performanceEvaluator* object (when invoked with ``None`` for *annotation*)
+	* update the *performanceEvaluator* object with the given annotation (when invoked with an 
+	  *annotation* that is not ``None``)
+	
+	Annotation is a copy of the *results* attribute of *performanceEvaluator*. 
+	
+	Annotators are used for propagating the details of the cost function from the machine where the
+	evaluation takes place to the machine where the evaluation was requested (usually the master). 
+	"""
+	def __init__(self, performanceEvaluator):
+		self.pe=performanceEvaluator
 	
 	def __call__(self, x, f, opt, annotation=None):
 		if annotation is None:
@@ -583,7 +796,24 @@ class PerformanceAnnotator(Plugin):
 					
 # Performance record collector
 class PerformanceCollector(Plugin):
-	"Collect performance records"
+	"""
+	A subclass of the :class:`~pyopus.optimizer.base.Plugin` iterative algorithm plugin class. 
+	This is a callable object invoked at every iteration of the algorithm. It collects the 
+	summary of the evaluated performance measures from the *results* attribute of the 
+	*performanceEvaluator* object (member of the :class:`PerformanceEvaluator` class). 
+	
+	Let niter denote the number of stored iterations. The *results* structures are stored in a 
+	list where the index of an entry represents the iteration number. The list can be obtained 
+	from the *performance* attribute of the :class:`PerformanceCollector` object. 
+	
+	Some iterative algorithms do not evaluate iterations sequentially. Such algorithms denote the 
+	iteration number with the *index* attribute. If the *index* attribute is not present in the
+	iterative algorithm object the internal iteration counter of the :class:`PerformanceCollector` 
+	is used. 
+	
+	If iterations are not performed sequentially the *performance* list may contain gaps where 
+	no valid *results* structure is found. Such gaps are denoted by ``None``.
+	"""
 	
 	def __init__(self, performanceEvaluator):
 		OptTrigger.__init__(self)
@@ -615,3 +845,11 @@ class PerformanceCollector(Plugin):
 		self.performance[index]=self.performanceEvaluator.results
 					
 		return index
+		
+	def reset(self):
+		"""
+		Clears the *performance* attribute. 
+		"""
+		
+		self.performance=[]
+		

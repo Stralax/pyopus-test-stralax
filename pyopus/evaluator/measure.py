@@ -1,36 +1,72 @@
 # Measurements module 
+"""
+Performance measure extraction module. 
+
+All functions in this module do one of the following things:
+
+* return an object of a Python numeric type (int, float, or complex)
+* return an n-dimensional array (where n can be 0) of int, float or complex type
+* return None to indicate a failure
+* raise an exception to indicate a more severe failure
+"""
 
 from numpy import array, floor, ceil, where, hstack, unique, abs, arctan, pi, NaN, log10
 from scipy import angle, unwrap
 
 import pdb
 
-#------------------------------------------------------------------------------
-# All functions must do one of the following
-#   - return python numeric type (int, float, or complex)
-#   - return n-D array (where n can be 0) of int, float or complex type
-#	- return None to indicate a failure
-#	- raise an exception to indicate a more severe failure
+__all__ = [ 'Deg2Rad', 'Rad2Deg', 'dB2gain', 'gain2dB', 'XatI', 'IatXval', 'filterI', 'XatIrange', 
+			'dYdI', 'dYdX', 'integYdX', 'DCgain', 'DCswingAtGain', 'ACcircle', 'ACtf', 'ACmag', 
+			'ACphase', 'ACgain' ,'ACbandwidth', 'ACphaseMargin', 'ACgainMargin' ]
 
 #------------------------------------------------------------------------------
 # Conversions
-def Deg2Rad(x):
-	return x/180.0*pi
 
-def Rad2Deg(x):
-	return x*180.0/pi
+def Deg2Rad(degrees):
+	"""
+	Converts degrees to radians. 
+	"""
+	return degrees/180.0*pi
 
-def dB2gain(x, unit='db20'):
+	
+def Rad2Deg(radians):
+	"""
+	Converts radians to degrees. 
+	"""
+	return radians*180.0/pi
+
+	
+def dB2gain(db, unit='db20'):
+	"""
+	Converts gain magnitude in decibels to gain as a factor. 
+	
+	*unit* is the type of decibels to convert from:  
+	
+	* ``db`` and ``db20`` are equivalent and should be used when the conversion of voltage/current 
+	  gain decibels is required (20dB = gain factor of 10.0). 
+	* ``db10`` should be used for power gain decibels conversion (10dB = gain factor of 10.0)
+	"""
 	if unit=='db':
-		return 10.0**(x/20.0)
+		return 10.0**(db/20.0)
 	elif unit=='db20':
-		return 10.0**(x/20.0)
+		return 10.0**(db/20.0)
 	elif unit=='db10':
-		return 10.0**(x/10.0)
+		return 10.0**(db/10.0)
 	else:
 		raise Exception, "Bad magnitude unit."
 
+		
 def gain2dB(x, unit='db20'):
+	"""
+	Converts gain as a factor to magnitude in decibels. 
+	
+	*unit* is the type of decibels to convert to:  
+	
+	* ``db`` and ``db20`` are equivalent and should be used when the conversion to voltage/current 
+	  gain decibels is required (gain factor of 10.0 = 20dB). 
+	* ``db10`` should be used for conversion to power gain decibels conversion 
+	  (gain factor of 10.0 = 10dB)
+	"""
 	if unit=='db':
 		return 20.0*log10(x)
 	elif unit=='db20':
@@ -40,18 +76,22 @@ def gain2dB(x, unit='db20'):
 	else:
 		raise Exception, "Bad magnitude unit."
 
+		
 #------------------------------------------------------------------------------
 # Fractional indexing and cursors
 
-# XatI(x, i)
-# Input:
-#   x ... one-dimensional real vector
-#   i ... fractional index ranging from 0 to len(x)-1 (if it is a vector, the result
-#         is also a vector)
-# Output:
-#   The value (vector of values) of x at fractional index (indices) i obtained with
-#   linear interpolation.
 def XatI(x, i):
+	"""
+	Returns the value in 1-dimensional array *x* corresponding to fractional index *i*. 
+	This operation is equivalent to a table lookup with linear interpolation where the first 
+	column of the table represents the index (*i) and the second column holds the components of 
+	*x*. 
+	
+	If *i* is a 1-dimensional array the return value is an array of the same shape holding the 
+	results of table lookups corresponding to fractional indices in array *i*. 
+	
+	*i* must satisfy 0 <= *i* <= x.size-1. 
+	"""
 	xLen=x.size
 	
 	xa=array(x)
@@ -72,16 +112,26 @@ def XatI(x, i):
 	
 	return xa1+(xa2-xa1)*frac
 
-# IatXval(x, val, slope='any')
-# Input:
-#   x     ... one-dimensional real vector
-#   val   ... scalar real value
-#   slope ... type of slope where intersection of x and val is taken into account
-#             (can be: 'rising', 'falling', or 'any')
-# Output:
-#   One-dimensional real vector of fractional indices corresponding to intersections
-#   between x and val, where x is of given slope.
+
 def IatXval(x, val, slope='any'):
+	"""
+	Returns a 1-dimensional array of fractional indices corresponding places in vector *x* where 
+	the linearly interpolated value is equal to *val*. These are the crossings of function 
+	f(i)=x(i) with g(i)=val. *slope* specifies what kind of crossings are returned:
+	
+	* ``any`` - return all crossings
+	* ``rising`` - return only crossings where the slope of f(i) is positive or zero
+	* ``falling`` - return only crossings where the slope of f(i) is negative or zero
+	
+	This function corresponds to a reverse table lookup with linear interpolation where the first 
+	folumn of the table contains the index and the second column contains the corresponding 
+	values of *x*. The reverse lookup finds the fractional indices coresponding to *val* in the 
+	second column of the table. 
+	
+	There can be no crossings (empty return array) or more than one crossing (return array size>1). 
+	
+	The fractional indices are returned in an increasing sequence. 
+	"""
 	xa=array(x)
 	val=array(val)
 	
@@ -131,20 +181,27 @@ def IatXval(x, val, slope='any'):
 	
 	return unique(ii)
 	
-# filterI(i, direction='right', start=None, includeStart=False)
-# Input:
-#   i            ... one-dimensional real vector of fractional indices (possibly
-#                    obtained from IatXval())
-#   direction    ... direction of search for valid indices (can be: 'left' or
-#                    'right')
-#   start        ... initial fractional index (default is i[0] for
-#                    direction='right', and i[-1] for direction='left')
-#   includeStart ... include fractional indices that are equal to start in result
-# Output:
-#   For direction 'right' ('left') returns one-dimensional real vector of filtered
-#   fractional indices that are greater (less) than start. If includeStart is True
-#   the comparison operators are greater (less) or equal than.
+
 def filterI(i, direction='right', start=None, includeStart=False):
+	"""
+	Returns a 1-dimensional array of fractional indices obtained by processing fractional indices
+	given in *i*. 
+	
+	If *direction* is ``right`` *i* is traversed from lower to higher indices. Only the indices 
+	from *i* that are greater than *start* are included in the return value.
+	
+	If *direction* is ``left`` *i* is traversed from higher to lower indices. Only the indices 
+	from *i* that are less than *start* are included in the return value. 
+	
+	The filtered indices are returned in the same order as they appear in *i*. 
+	
+	If *includeStart* is ``True`` the *greater than* and *less than* comparison operators are 
+	replaced by *greater than or equal to* and *less than or equal to*. This includes indices 
+	which are equal to *start* in the return value. 
+	
+	If *start* is not given, it defaults to ``i[0]`` if *direction* is ``right`` and ``i[-1]`` if 
+	*direction* is ``left``. 
+	"""
 	if start is None:
 		if direction=='right':
 			if i.size>0:
@@ -174,15 +231,23 @@ def filterI(i, direction='right', start=None, includeStart=False):
 	
 	return i[where(selector)[0]]
 
-# XatIrange(x, i1, i2=None)
-# Input:
-#   x  ... one-dimensional real vector
-#   i1 ... initial fractional index
-#   i2 ... final fractional index (if not given a value of x at i1 is returned)
-# Output:
-#   Return a subvector of x corresponding to endpoint fractional indices i1 and i2.
-#   Uses linear interpolation at endpoints.
+
 def XatIrange(x, i1, i2=None):
+	"""
+	Returns a subvector (1-dimensional array) of a vector given by 1-dimensional array *x*. 
+	The endpoints of the subvector correspond to fractional indices *i1* and *i2*. 
+	
+	If *i2* is not given the return value is the same as the return value of ``XatI(x, i1)``. 
+	
+	*i1* and *i2* must satisfy 
+	
+	* 0 <= *i1* <= x.size-1
+	* 0 <= *i2* <= x.size-1
+	* *i1* <= *i2*
+	
+	If the endpoints do not correspond to integer indices the subvector endpoints are obtained 
+	with linear interpolation (see :func:`XatI` function). 
+	"""
 	xLen=x.size
 	
 	if (i1<0) or (i1>xLen-1):
@@ -226,6 +291,11 @@ def XatIrange(x, i1, i2=None):
 
 # Derivative wrt integer index
 def dYdI(y):
+	"""
+	Returns the derivative of 1-dimensional vector *y* with respect to its index. 
+
+	Uses 2nd order polynomial interpolation before the actual derivative is calculated. 
+	"""
 	# Interpolating polynomial of 2nd order
 	#   indices used	for
 	#   0, 1, 2 		0 and 1
@@ -263,13 +333,27 @@ def dYdI(y):
 	# Done
 	return hstack((dylo, coreVector, dyhi))
 
-# Derivative wrt vector
-def dYdX(y,x):
+
+def dYdX(y, x):
+	"""
+	Derivative of a 1-dimensional vector *y* with respect to the 1-dimensional vector *x*. 
+	The arrays representing *y* and *x* must be of the same size. 
+	"""
 	return dYdI(y)/dYdI(x)
+
 
 # Integrate vector wrt scale
 # Returns an array of values. Each value is an integral from the beginning to belonging x component.
 def integYdX(y, x):
+	"""
+	Integral of a 1-dimensional vector *x* with respect to its scale given by a 1-dimensional 
+	vector *x*. The arrays representing *y* and *x* must be of the same size. 
+	
+	Uses 2nd order polynomial interpolation before the actual integral is calculated. 
+	
+	The lower limit for integration is ``x[0]`` while the pints in *x* define the upper limits.
+	This means that the first point of the result (the one corresponding to ``x[0]``) is 0. 
+	"""
 	# Interpolating polynomial of 2nd order
 	#   indices used	for
 	#   0, 1, 2 		0 and 1
@@ -328,16 +412,32 @@ def integYdX(y, x):
 #------------------------------------------------------------------------------	
 # DC measurements
 
-# Maximal gain
 def DCgain(output, input):
+	"""
+	Returns the maximal gain (slope) of a nonlinear transfer function *output(input*). 
+	
+	*output* and *input* are 1-dimensional arrays of the same size. 
+	"""
 	# Get gain
 	A=dYdX(output, input)
 	
 	# Return maximum
 	return A.max()
 
-# Swing at relative gain decrease
+
 def DCswingAtGain(output, input, relLevel, type='out'):
+	"""
+	Returns the *input* or *output* interval corresponding to the range where the gain (slope) of 
+	*output(input)* is above *relLevel* times maximal slope. Only *rellevel* < 1 makes sense in 
+	this measurement. 
+	
+	*type* specifies what to return
+	
+	* ``out`` - return the *output* values interval 
+	* ``in`` - return the *input* values interval
+	
+	*relLevel* must satisfy 0 <= *relLevel* <= 1. 
+	"""
 	# Check
 	if (relLevel<=0) or (relLevel>=1):
 		raise Exception, "Bad relative level."
@@ -386,8 +486,13 @@ def DCswingAtGain(output, input, relLevel, type='out'):
 #------------------------------------------------------------------------------
 # AC measurements
 
-# Full circle in given units
 def ACcircle(unit='deg'):
+	"""
+	Returns the full circle in units specified by *unit*
+	
+	* ``deg`` - return 360
+	* ``rad`` - return 2*``pi``
+	"""
 	if unit=='deg':
 		return 360
 	elif unit=='rad':
@@ -395,12 +500,23 @@ def ACcircle(unit='deg'):
 	else:
 		raise Exception, "Bad angle unit."
 
-# AC transfer function
+		
 def ACtf(output, input):
+	"""
+	Return the transfer function *output/input* where *output* and *input* are 
+	complex vectors of the same size representing the systems response at various frequencies. 
+	"""
 	return array(output)/array(input)
 
-# Magnitude of a tf 
+	
 def ACmag(tf, unit='db'):
+	"""
+	Return the magnitude in desired *unit* of a small signal tranfer function *tf*. 
+	
+	* ``db`` and ``db20`` stand for voltage/current gain decibels where 20dB = gain factor of 10.0 
+	* ``db10`` stands for voltage/current gain decibels where 10dB = gain factor of 10.0 
+	* ``abs`` stands for gain factor
+	"""
 	mag=abs(array(tf))
 	if (unit=='db') or (unit=='db20'):
 		return 20*log10(mag)
@@ -411,9 +527,17 @@ def ACmag(tf, unit='db'):
 	else:
 		raise Exception, "Bad magnitude unit."
 
-# Phase of a tf
-# Negative unwrapTol turns unwrapping off. 
+
 def ACphase(tf, unit='deg', unwrapTol=0.5):
+	"""
+	Return the phase in desired *unit* of a transfer function *tf*
+	
+	* ``deg`` stands for degrees
+	* ``rad`` stands for radians
+	
+	The phase is unwrapped (discontinuities are stiched together to make it continuous). 
+	The tolerance of the unwrapping (in radians) is *unwrapTol* times ``pi``. 
+	"""
 	# Get argument
 	ph=angle(tf)
 	
@@ -429,21 +553,49 @@ def ACphase(tf, unit='deg', unwrapTol=0.5):
 	else:
 		raise Exception, "Bad phase unit."
 
-# Gain of a tf (maximal value of tf magnitude)
-def ACgain(tf, type='db'):
+		
+def ACgain(tf, unit='db'):
+	"""
+	Returns the maximal gain magnitude of a transfer function in units given by *unit*
+	
+	* ``db`` and ``db20`` stand for voltage/current gain decibels where 20dB = gain factor of 10.0
+	* ``db10`` stands for power gain decibels where 10dB = gain factor of 10.0
+	* ``abs`` stands for gain factor
+	"""
 	mag=ACmag(tf, type)
 	return mag.max()
 
-# Bandwidth of a tf
-def ACbandwidth(tf, scl, filter='lp', type='db', level=-3.0):
+
+def ACbandwidth(tf, scl, filter='lp', levelType='db', level=-3.0):
+	"""
+	Return the bandwidth of a transfer function *tf* on frequency scale *scl*. *tf* and *scl* 
+	must be 1-dimensional arrays of teh same size. 
+	
+	The type of the transfer function is given by *filter* where 
+	
+	* ``lp`` stands for low-pass (return frequency at *level*)
+	* ``hp`` stands for high-pass (return frequency at *level*)
+	* ``bp`` stands for band-pass (return bandwidth at *level*)
+	
+	*levelType* gives the units for the *level* argument. Allowed values for *levelType* are 
+	
+	* ``db`` and ``db20`` stand for voltage/current gain decibels where 20dB = gain factor of 10.0
+	* ``db10`` stands for power gain decibels where 10dB = gain factor of 10.0
+	* ``abs`` stands for gain factor
+
+	*level* specifies the level at which the bandwidth should be measured. For ``db``, ``db10``, 
+	and ``db20`` *levelType* the level is relative to the maximal gain and is added to the maximal 
+	gain. For ``abs`` *levelType* the level is a factor with which the maximal gain factor must be 
+	multiplied to obtain the gain factor level at which the bandwidth should be measured. 
+	"""
 	# Magnitude
-	mag=ACmag(tf, type)
+	mag=ACmag(tf, levelType)
 	
 	# Reference level
 	ref=mag.max()
 	
 	# Crossing level
-	if type=='abs':
+	if levelType=='abs':
 		cross=ref*level
 	else:
 		cross=ref+level
@@ -504,8 +656,14 @@ def ACbandwidth(tf, scl, filter='lp', type='db', level=-3.0):
 	
 	return bw
 
-# Unity gain bandwidth of a tf
+
 def ACugbw(tf, scl):
+	"""
+	Returns teh uniti-gain bandwidth of a transfer function *tf* on frequency scale *scl*. 
+	1-dimensional arrays *tf* and *scl* must be of the same size. 
+	
+	The return value is the frequency at which the transfer function reaches 1.0 (0dB). 
+	"""
 	# Magnitude
 	mag=ACmag(tf, 'db')
 	
@@ -526,8 +684,21 @@ def ACugbw(tf, scl):
 	
 	return ugbw
 
-# Phase margin of a tf
+
 def ACphaseMargin(tf, unit='deg', unwrapTol=0.5):
+	"""
+	Returns the phase margin of a transfer function given by 1-dimensional array *tf*. Uses 
+	*unwrapTol* as the unwrap tolerance for phase (see :func:`ACphase`). The phase margin is 
+	returned in units given by *unit* where
+	
+	* ``deg`` stands for degrees
+	* ``rad`` stands for radians
+	
+	The phase margin (in degrees) is the amount the phase at the point where the transfer function 
+	magnitude reaches 0dB should be decreased to become equal to -180. 
+	
+	For stable systems the phase margin is >0. 
+	"""
 	# Magnitude
 	mag=ACmag(tf, 'db')
 	
@@ -552,6 +723,20 @@ def ACphaseMargin(tf, unit='deg', unwrapTol=0.5):
 
 # Gain margin of a tf
 def ACgainMargin(tf, unit='db', unwrapTol=0.5):
+	"""
+	Returns the gain margin of a transfer function given by 1-dimensional array *tf*. Uses 
+	*unwrapTol* as the unwrap tolerance for phase (see :func:`ACphase`). The gain margin is 
+	returned in units given by *unit* where
+	
+	* ``db`` and ``db20`` stand for voltage/current gain decibels where 20dB = gain factor of 10.0
+	* ``db10`` stands for power gain decibels where 10dB = gain factor of 10.0
+	* ``abs`` stands for gain factor
+	
+	The phase margin (in voltage/current gain decibels) is the amount the gain at the point where
+	phase reaches -180 degrees should be increased to become equal to 0. 
+	
+	For stable systems the gain margin is >0. 
+	"""
 	# Magnitude
 	mag=ACmag(tf, 'abs')
 	

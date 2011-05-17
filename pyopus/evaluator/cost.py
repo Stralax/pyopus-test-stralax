@@ -40,8 +40,8 @@ Every **parameter description** is a dictionary with the following members:
 A **parameter dictionary** is a dictionary with parameter name as key holding the values of 
 parameters. 
 
-The **ordering of parameters** is a list of strings representing parameter names that defines 
-the ordering of parameters. 
+The **ordering of parameters** is a list of parameter names that defines the order in which 
+parameter values apper in a parameter vector.
 
 A **parameter vector** is a list of parameter values where the values are ordered according to a 
 given **ordering of input parameters**. 
@@ -541,7 +541,8 @@ class CostEvaluator:
 	class which is used for evaluating the performance measures of the system. *inputOrder* is the 
 	ordering of system's input parameters. *costDefinition* is the cost function description. 
 	
-	If *debug* is set to a value greater than 0, debug messages are generated at standard output. 
+	If *debug* is set to a value greater than 0, debug messages are generated at the standard 
+	output. 
 	
 	Objects of this class store the details of the last evaluated cost function value in the 
 	*results* attribute which is a list (one member for every cost function component) of 
@@ -611,8 +612,8 @@ class CostEvaluator:
 	# Compile stuff for faster evaluation
 	def _compile(self):
 		"""
-		Prepares internal structures for faster processing. This function should never be called by 
-		the user. 
+		Prepares internal structures for faster processing. 
+		This function should never be called by the user. 
 		"""
 		# Defaults, compilation
 		self.compiled=[]
@@ -859,7 +860,7 @@ class CostEvaluator:
 	def formatResults(self, nTargetSpec=29, nMeasureName=12, nNumber=12, nSig=3, nCornerName=6):
 		"""
 		Formats a string representing the results obtained with the last call to this object. Only 
-		teh worst performance across corners along with the corresponding cost function component 
+		the worst performance across corners along with the corresponding cost function component 
 		values is reported. Generates one line for every cost function component. 
 		
 		*nTargetSpec* specifies the formatting width for the target specification (specified by the
@@ -962,9 +963,9 @@ class CostEvaluator:
 # Stopper that stops the algorithm when all requirements are satisfied
 class StopWhenAllSatisfied(Stopper):		
 	"""
-	A subclass of the :class:`~pyopus.optimizer.base.Stopper` iterative algorithm plugin that stops 
-	the algorithm when the :meth:`CostEvaluator.allBelowOrAtZero` method of the *costEvaluator* 
-	object returns ``True``. 
+	A subclass of the :class:`~pyopus.optimizer.base.Stopper` iterative algorithm plugin class 
+	that stops the algorithm when the :meth:`CostEvaluator.allBelowOrAtZero` method of the 
+	*costEvaluator* object returns ``True``. 
 	"""
 	def __init__(self, costEvaluator): 
 		Stopper.__init__(self)
@@ -985,11 +986,11 @@ class StopWhenAllSatisfied(Stopper):
 # One report per iterSpacing iterations without best-yet cf improvement
 class ReportCostCorners(Reporter):
 	"""
-	A subclass of the :class:`~pyopus.optimizer.base.Reporter` iterative algorithm plugin that 
-	reports the details of the last evaluated cost function value obtained by the *costEvaluator* 
-	object. Uses the :meth:`CostEvaluator.reportParameters` and :meth:`CostEvaluator.formatResults` 
-	methods of *costEvaluator* for obtaining the output that is printed at first iteration and 
-	every time the cost function value decreases. 
+	A subclass of the :class:`~pyopus.optimizer.base.Reporter` iterative algorithm plugin class 
+	that reports the details of the last evaluated cost function value obtained by the 
+	*costEvaluator* object. Uses the :meth:`CostEvaluator.reportParameters` and 
+	:meth:`CostEvaluator.formatResults` methods of *costEvaluator* for obtaining the output that 
+	is printed at first iteration and every time the cost function value decreases. 
 	
 	If *reportParameters* is ``True`` the report includes the corresponding input parameter values. 
 	
@@ -1039,7 +1040,7 @@ class ReportCostCorners(Reporter):
 # Default annotator for cost evaluator
 class CostAnnotator(Plugin):
 	"""
-	A subclass of the :class:`~pyopus.optimizer.base.Plugin` iterative algorithm plugin. 
+	A subclass of the :class:`~pyopus.optimizer.base.Plugin` iterative algorithm plugin class. 
 	This is a callable object whose job is to
 	
 	* produce an annotation (details of the cost function value) stored in the *costEvaluator* 
@@ -1065,7 +1066,7 @@ class CostAnnotator(Plugin):
 # Cost function and input parameter collector
 class CostCollector(Plugin):
 	"""
-	A subclass of the :class:`~pyopus.optimizer.base.Plugin` iterative algorithm plugin. 
+	A subclass of the :class:`~pyopus.optimizer.base.Plugin` iterative algorithm plugin class. 
 	This is a callable object invoked at every iteration of the algorithm. It collects the input 
 	parameter vector (n components) and the cost function value. 
 	

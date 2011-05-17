@@ -6,3 +6,6 @@ simulators={
 	'SpiceOpus': 'spiceopus', 
 	'HSpice': 'hspice'
 }
+"""
+Hello world
+"""
