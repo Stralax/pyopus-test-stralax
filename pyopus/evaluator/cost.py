@@ -59,7 +59,7 @@ import sys
 
 __all__ = [ 'formatParameters', 'parameterDictionary', 'parameterVector', 'parameterSetup', 
 	'MNbase', 'MNabove', 'MNbelow', 'CSlinear2', 'CCbase', 'CCexcluded', 'CCworst', 'CCmean', 
-	'CostEvaluator', 'CostAnnotator', 'CostCollector' ] 
+	'CostEvaluator', 'CostAnnotator', 'CostCollector', 'ReportCostCorners' ] 
 
 import pdb
 
@@ -109,9 +109,9 @@ def parameterVector(inputOrder, paramDict):
 
 def parameterSetup(inputOrder, costInput): 
 	"""
-	Return tuple (initVec, loVec, hiVec, stepVec) specifying the lists of initial, low, high, and 
-	stepvalues for every parameter. Parameter order is given by the *inputOrder* while the values 
-	are taken from the cost function input description given by *costInput*. 
+	Returns tuple (*initVec*, *loVec*, *hiVec*, *stepVec*) specifying the lists of initial, low, 
+	high, and stepvalues for every parameter. Parameter order is given by the *inputOrder* while 
+	the values are taken from the cost function input description given by *costInput*. 
 	"""
 	initVec=[]
 	loVec=[]
@@ -542,7 +542,7 @@ class CostEvaluator:
 	of input parameters is given at object construction. The return value is the value of the cost 
 	function. 
 	
-	*perfEval* is an object of the :class:`pyopus.performance.performance.PerformanceEvaluator` 
+	*perfEval* is an object of the :class:`~pyopus.evaluator.performance.PerformanceEvaluator` 
 	class which is used for evaluating the performance measures of the system. *inputOrder* is the 
 	ordering of system's input parameters. *costDefinition* is the cost function description. 
 	
@@ -584,7 +584,7 @@ class CostEvaluator:
 	
 	Corner indices refer to corners as they are defined by the *corners* argument 
 	(a list of corner descriptions) to the constructor of *perfEval* object 
-	(see :class:`pyopus.performance.performance.PerformanceEvaluator` class). 
+	(see :class:`~pyopus.evaluator.performance.PerformanceEvaluator` class). 
 	
 	The *paramVector* attribute holds the input parameter values passed at the last call to this 
 	object. 
@@ -827,9 +827,11 @@ class CostEvaluator:
 		
 	def allFulfilled(self):
 		"""
-		Returns ``True`` if all performance measures obtained with the last call to this object
-		were successfully evaluated and fulfill the corresponding goals. 
-		Returns ``False`` otherwise. 
+		Returns ``True`` if the performance measures corresponding to all cost function components
+		that were evaluated with the last call to this object were successfully evaluated and 
+		fulfill their corresponding goals. All cost function components are taken into account, 
+		even those with the :class:`CCexcluded` corner 
+		reduction. 
 		"""
 		for result in self.results:
 			if not result['fulfilled']:
@@ -840,8 +842,18 @@ class CostEvaluator:
 	def allBelowOrAtZero(self):
 		"""
 		Returns ``True`` if all cost contributions obtained with the last call to this object 
-		are smaller than zero. 
-		Returns ``False`` otherwise. 
+		are not greater than zero. Assuming that the following holds: 
+		
+		* normalization produces positive values for satisfied goals and negative values for 
+		  unsatisfied goals
+		* normalization returns a positive value in case of a failure to evaluate a performance 
+		  measure (*failed* is greater than 0)
+		* cost function shaping is nondecreasing and is greater than zero for positive normalized 
+		  performance measures
+		
+		the return value is ``True``, if all performance measures that appear in cost function 
+		components not using the :class:`CCexcluded` corner reduction satisfy their 
+		goals.
 		"""
 		for result in self.results:
 			if result['contribution']>0:
@@ -851,8 +863,10 @@ class CostEvaluator:
 			
 	def formatResults(self, nTargetSpec=29, nMeasureName=12, nNumber=12, nSig=3, nCornerName=6):
 		"""
-		Formats a string representing the results obtained with the last call to this object. 
-		Generates one line for every cost function component. 
+		Formats a string representing the results obtained with the last call to this object. Only 
+		teh worst performance across corners along with the corresponding cost function component 
+		values is reported. Generates one line for every cost function component. 
+		
 		*nTargetSpec* specifies the formatting width for the target specification (specified by the
 		corresponding normalization object) of which *nMeasureName* is used for the name of the
 		performance measure. *nNumber* and *nSig* specify the width of the formatting and the 
@@ -911,10 +925,9 @@ class CostEvaluator:
 	def getAnnotator(self):
 		"""
 		Returns an object of the :class:`CostAnnotator` class which can be used as a plugin for 
-		iterative algorithms. The plugin takes care of cost function details (*results* and 
-		*paramVector* attributes) propagation from the machine where the evaluation of the 
-		cost function takes place to the machien where the evaluation was requested 
-		(usually the master). 
+		iterative algorithms. The plugin takes care of cost function details (*results* attribute) 
+		propagation from the machine where the evaluation of the cost function takes place to the 
+		machine where the evaluation was requested (usually the master). 
 		"""
 		return CostAnnotator(self)
 	
@@ -932,17 +945,32 @@ class CostEvaluator:
 		
 	# Return stopper plugin that stops optimization when all requirements are satisfied. 
 	def getStopWhenAllSatisfied(self):
+		"""
+		Returns an object of the :class:`StopWhenAllSatisfied` class which can be used as a plugin 
+		for iterative algorithms. The plugin signals the iterative algorithm to stop when all 
+		cost contributions obtained with the last call to this :class:`CostEvaluator` object 
+		are smaller than zero (when the :meth:`allBelowOrAtZero` method returns ``True``). 
+		"""
 		return StopWhenAllSatisfied(self)
 		
 	# Return reporter plugin. 
 	def getReporter(self, reportParameters=True):
+		"""
+		Returns an object of the :class:`ReportCostCorners` class which can be used as a plugin 
+		for iterative algorithms. Every time an iterative algorithm calls this 
+		:class:`CostEvaluator` object the reporter is invoked and prints the details of the cost 
+		function components. 
+		"""
 		return ReportCostCorners(self, reportParameters)
 		
 		
 # Stopper that stops the algorithm when all requirements are satisfied
 class StopWhenAllSatisfied(Stopper):		
-	"Stop when all design requirements are satisfied"
-	
+	"""
+	A subclass of the :class:`~pyopus.optimizer.base.Stopper` iterative algorithm plugin that stops 
+	the algorithm when the :meth:`CostEvaluator.allBelowOrAtZero` method of the *costEvaluator* 
+	object returns ``True``. 
+	"""
 	def __init__(self, costEvaluator): 
 		Stopper.__init__(self)
 		
@@ -956,11 +984,23 @@ class StopWhenAllSatisfied(Stopper):
 		
 		return opt.stop
 
+		
 # Reporter for reporting the results of cost evaluation
 # Reports details of every best-yet cf improvement
 # One report per iterSpacing iterations without best-yet cf improvement
 class ReportCostCorners(Reporter):
-	"Report worst performance measures and cost"
+	"""
+	A subclass of the :class:`~pyopus.optimizer.base.Reporter` iterative algorithm plugin that 
+	reports the details of the last evaluated cost function value obtained by the *costEvaluator* 
+	object. Uses the :meth:`CostEvaluator.reportParameters` and :meth:`CostEvaluator.formatResults` 
+	methods of *costEvaluator* for obtaining the output that is printed at first iteration and 
+	every time the cost function value decreases. 
+	
+	If *reportParameters* is ``True`` the report includes the corresponding input parameter values. 
+	
+	The :class:`ReportCostCorners` takes care of annotations (i.e. once it is installed in an 
+	iterative algorithm no further :class:`CostAnnotator` is needed). 
+	"""
 	
 	def __init__(self, costEvaluator, reportParameters=True):
 		Reporter.__init__(self)
@@ -1000,13 +1040,25 @@ class ReportCostCorners(Reporter):
 			
 		return annotation
 	
+	
 # Default annotator for cost evaluator
 class CostAnnotator(Plugin):
 	"""
-	Hello world. 
+	A subclass of the :class:`~pyopus.optimizer.base.Plugin` iterative algorithm plugin. 
+	This is a callable object whose job is to
+	
+	* produce an annotation (details of the cost function value) stored in the *costEvaluator* 
+	  object (when invoked with ``None`` for *annotation*)
+	* update the *costEvaluator* object with the given annotation (when invoked with an 
+	  *annotation* that is not ``None``)
+	
+	Annotation is a copy of the *results* attribute of *costEvaluator*. 
+	
+	Annotators are used for propagating the details of the cost function from the machine where the
+	evaluation takes place to the machine where the evaluation was requested (usually the master). 
 	"""
-	def __init__(self, ce):
-		self.ce=ce
+	def __init__(self, costEvaluator):
+		self.ce=costEvaluator
 	
 	def __call__(self, x, f, opt, annotation=None):
 		if annotation is None:
@@ -1014,63 +1066,87 @@ class CostAnnotator(Plugin):
 		else:
 			self.ce.results=annotation
 
-#  Cost values collector
+			
+# Cost function and input parameter collector
 class CostCollector(Plugin):
-	"Collect cost values"
+	"""
+	A subclass of the :class:`~pyopus.optimizer.base.Plugin` iterative algorithm plugin. 
+	This is a callable object invoked at every iteration of the algorithm. It collects the input 
+	parameter vector (n components) and the cost function value. 
 	
-	def __init__(self, n=10): #n - v memorji se rezervira dolzino n, ko memorje zmanjka se ponovno rezervira dolzino n
+	Let niter denote the number of stored iterations. The input parameter values are stored in the 
+	*xval* attribute which is an array of shape (niter, n) while the cost function values are 
+	stored in the *fval* attribute (array with shape (niter)). 
+	
+	Some iterative algorithms do not evaluate iterations sequentially. Such algorithms denote the 
+	iteration number with the *index* attribute. If the *index* attribute is not present in the
+	iterative algorithm object the internal iteration counter of the :class:`CostCollector` is 
+	used. 
+	
+	The first index in the *xval* and *fval* arrays is the iteration index. If iterations are 
+	not performed sequentially these two arrays may contain gaps where no valid input parameter or 
+	cost function value is found. The gaps are denoted by the *valid* array (of shape (niter)) 
+	where zeros denote a gap. 
+	
+	*xval*, *fval*, and *valid* arrays are resized in chunks of size *chunkSize*. 
+	"""
+	def __init__(self, chunkSize=100): 
 		OptTrigger.__init__(self)
 		
-		#colletion of parameter vectors
 		self.xval=None
-		#collection of function values
 		self.fval=None
-		#n define the length of different blocks (xval, fval) to alcoate in memory
-		self.n = n
-		#memLen hold the length of blocks that are alcoated in memory
-		self.memLen = n
+		self.n = chunkSize
+		self.memLen = chunkSize
 		
 	def __call__(self, x, f, opt, annotation=None):
-		
 		if self.xval is None:
 			#allocate space in memory
 			self.xval = zeros([self.n,len(x)])
 			self.fval = zeros([self.n])
-			self.count = zeros([self.n])
-			self.localindex = 0 # localindex is used when trigger is not called by ppe
+			self.valid = zeros([self.n])
+			self.localindex = 0 
 		
 		if 'index' in opt.__dict__:
-			#triger called by ppe - opt.index keep the sequence index 
 			index = opt.index 
 		else:
-			#triger called by other opt not ppe
 			index = self.localindex
 			self.localindex += 1
 							
 		#check if the index is inside the already allocated space -> if not allocate new space in memory
-		while index > self.memLen-1: #index go from 0,1,2,3,.. memLen is 3 spaces (0,1,2)
+		while index >= self.memLen: 
 			self.xval = concatenate((self.xval, zeros([self.n,len(x)])), axis=0)
 			self.fval = concatenate((self.fval, zeros([self.n])), axis=0)
-			self.count = concatenate((self.count, zeros([self.n])), axis=0)
+			self.valid = concatenate((self.valid, zeros([self.n])), axis=0)
 			self.memLen += self.n
 				
 		#write data
 		self.xval[index] = x
 		self.fval[index] = f
-		self.count[index] += 1 
+		self.valid[index] += 1 
 					
-		return index
+		return None
 
-	def finalize(self): #data postprocesing
-		#from xval, fval and count remove all spaces where count=0
-		nonZeroIndex = self.count.nonzero()
-		self.xval = self.xval[nonZeroIndex]
-		self.fval = self.fval[nonZeroIndex]
-		self.count = self.count[nonZeroIndex]
+	def finalize(self): 
+		"""
+		Removes the space beyond the recorded iteration with highest iteration number. 
+		This space was reserved for the last chunk, but the highest recorded iteration may not be 
+		the one recorded at the end of the chunk. 
+		
+		Must be called after the iterative algorithm is stopped. 
+		"""
+		
+		nonZeroIndex = self.valid.nonzero()
+		lastIndex=nonZeroIndex[0].max()+1
+		self.xval = self.xval[0:lastIndex][:]
+		self.fval = self.fval[0:lastIndex]
+		self.valid = self.valid[0:lastIndex]
 
-	def clear(self):
-		#clear xval, fval, count and reset memLen
+	def reset(self):
+		"""
+		Clears the *xval*, *fval*, and *valid* attributes. 
+		"""
+		
 		self.xval = None
 		self.fval = None
-		self.count = None
+		self.valid = None
 		self.memLen = self.n
