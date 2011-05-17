@@ -2,11 +2,6 @@
 """
 Cost function management module. 
 
-A **performance measure** is a scalar giving an aspect of the performance of some simulated system. 
-
-A **corner** is a set of operating conditions under which the system is simulated. Typically a 
-system is simulated across several corners. 
-
 **Normalization** is the process where a performance measure is scaled in such way that values 
 not satifying the goal result in normalized values smaller than 0. If the performance measure value 
 exceeds the goal the normalized value is greater than 0. 

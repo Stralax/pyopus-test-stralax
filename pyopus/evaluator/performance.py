@@ -1,4 +1,14 @@
 # Performance evaluation module
+"""
+System performance evaluation module
+
+A **performance measure** is a scalar giving an aspect of the performance of some simulated system. 
+
+A **corner** is a set of operating conditions under which the system is simulated. Typically a 
+system is simulated across several corners. 
+
+
+"""
 
 from ..optimizer.base import Plugin
 from numpy import array, ndarray
