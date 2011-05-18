@@ -1,4 +1,19 @@
-# Environment handling
+"""
+This module portably handles environmental varibales. On some systems (Windows) the environment is 
+the same for all applications. In Linux the environment depends on the type of the shell 
+(login or non-login). 
+
+Usually only the login shell provides the full environment. This module imports the environmental 
+variables by spawaning user's login shell and collecting the environment from it. 
+
+Under Windows this is a trivial module. After being imported under Linux this module spawns a 
+login shell, runs ``python env.py`` and collects the environment on standard output. 
+
+If this module is run (with ``python env.py``) it dumps the environment in form of a hex dumped 
+(:func:`binascii.b2a_hex`) and pickled dictionary (:func:`cPickle.dumps`) to standard output and 
+exits. 
+"""
+
 import sys
 import os
 from binascii import a2b_hex, b2a_hex
@@ -8,7 +23,8 @@ from cPickle import dumps, loads
 
 __all__ = [ 'environ' ]
 
-environ={}
+environ={}	
+"A dictionary with variable name for key  holding the login shell's environment."
 
 # Internal stuff
 prefix="---- Environment ----"
@@ -16,12 +32,21 @@ suffix="---- End of environemnt ----"
 	
 # Dump hex environment to stdout, start with prefix, end with suffix
 def dumpEnv():
+	"""
+	Dumps the string from ``prefix``, the :func:`binascii.b2a_hex` encoded and pickled 
+	(:func:`cPickle.dumps`) dictionary :attr:`os.environ`, and the string from ``suffix``. 
+	"""
 	print prefix
 	print b2a_hex(dumps(os.environ))
 	print suffix
 
 # Extract environment from string
 def extractEnv(txt):
+	"""
+	Extracts environment from string. The environment is found between ``prefix`` and ``suffix``. 
+	The environment is decoded using :func:`binascii.a2b_hex` and unpickled with 
+	:func:``cPickle.loads`. 
+	"""
 	# Find prefix and suffix
 	start=txt.rfind(prefix)+len(prefix)
 	end=txt.rfind(suffix)
@@ -29,6 +54,10 @@ def extractEnv(txt):
 
 # Collect environment (Unix/Windows)
 def init():
+	"""
+	Initializes the module. Under windows simply copies :attr:`os.environ` to :attr:`environ`. 
+	Under Linux it spawns a login shell, dumps its environment, and puts it in :attr:`environ`. 
+	"""
 	if system()=='Windows':
 		# Windows
 		# This is easy. Just get the environment. It is always there. 

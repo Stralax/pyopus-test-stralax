@@ -1,6 +1,6 @@
 # Cost evaluation module
 """
-Cost function management module. 
+Cost function management module (subsystem name: CE)
 
 **Normalization** is the process where a performance measure is scaled in such way that values 
 not satifying the goal result in normalized values smaller than 0. If the performance measure value 

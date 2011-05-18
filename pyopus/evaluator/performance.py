@@ -1,6 +1,6 @@
 # Performance evaluation module
 """
-System performance evaluation module
+System performance evaluation module (subsystem name: PE)
 
 A **problem module** is a fragment of simulated system description. Usually it corresponds to a 
 file or a section of a library file. 

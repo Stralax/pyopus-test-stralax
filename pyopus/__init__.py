@@ -1,17 +1,17 @@
 """
-PyOpus is a library for simulation-based circuit optimization. It provides
+PyOPUS is a library for simulation-based circuit optimization. It provides
 several optimization algorithms (Coordinate Search, Hooke-Jeeves,
 Nelder-Mead Simplex, Successive Approximation Simplex, PSADE (global), ...).
 Optimization algorithms can be fitted with plugins that are triggered at
 every function evaluation and have full access to the internals of the
 optimization algorithm.
 
-PyOpus currently supports SpiceOpus and HSPICE (supports OP, DC, AC, TRAN,
+PyOPUS currently supports SpiceOpus and HSPICE (supports OP, DC, AC, TRAN,
 and NOISE analyses, supports collecting of device properties like Vdsat).
 The simulator interface is simple can be easily extended to support any
 simulator.
 
-PyOpus provides an extensible library of postprocessing functions which
+PyOPUS provides an extensible library of postprocessing functions which
 enable you to easily extract performance measures like gain, bandwidth, rise
 time, slew-rate, etc. from simulation results.
 
@@ -32,7 +32,7 @@ supports it (e.g. PVM).
 Currently only the Parallel Point Evaluator (e.g. Monte-Carlo) and the PSADE
 (global optimization) method support parallel runs across multiple computers.
 
-PyOpus provides a plotting mechanism based on MatPlotLib and wxPython which
+PyOPUS provides a plotting mechanism based on MatPlotLib and wxPython which
 has an interface and capabilities similar to those available in Matlab.
 The plots are handled by a separate thread so you can write your programs
 just like you are were used to in Matlab. The plotting capability is used in
