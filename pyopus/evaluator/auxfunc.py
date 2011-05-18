@@ -1,4 +1,4 @@
-# Miscellaneous tools for setting up problems
+# Miscellaneous tools for setting up problems - deprecated
 
 from ..misc.debug import DbgMsgOut, DbgMsg
 from numpy import array, ndarray

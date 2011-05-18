@@ -8,6 +8,11 @@ All functions in this module do one of the following things:
 * return an n-dimensional array (where n can be 0) of int, float or complex type
 * return None to indicate a failure
 * raise an exception to indicate a more severe failure
+
+All signals x(t) are defined in tabular form which means that a signal is fully defined with two 
+columns of values (1-dimensional arrays) of the same size. One column is the **scale** which
+represents the values of the scale (t) while the other column represents the values of the 
+signal (x) corresponding to the scale points. 
 """
 
 from numpy import array, floor, ceil, where, hstack, unique, abs, arctan, pi, NaN, log10
@@ -17,7 +22,9 @@ import pdb
 
 __all__ = [ 'Deg2Rad', 'Rad2Deg', 'dB2gain', 'gain2dB', 'XatI', 'IatXval', 'filterI', 'XatIrange', 
 			'dYdI', 'dYdX', 'integYdX', 'DCgain', 'DCswingAtGain', 'ACcircle', 'ACtf', 'ACmag', 
-			'ACphase', 'ACgain' ,'ACbandwidth', 'ACphaseMargin', 'ACgainMargin' ]
+			'ACphase', 'ACgain' ,'ACbandwidth', 'ACphaseMargin', 'ACgainMargin', 
+			'Tdelay', 'Tshoot', 'Tovershoot', 'Tundershoot', 'TedgeTime', 'TriseTime', 'TfallTime', 
+			'TslewRate', 'TsettlingTime', 'Poverdrive' ]
 
 #------------------------------------------------------------------------------
 # Conversions
@@ -764,8 +771,15 @@ def ACgainMargin(tf, unit='db', unwrapTol=0.5):
 #------------------------------------------------------------------------------
 # Transient measurements
 
-# Returns the indices at scl=t1 and scl=t2, and the coresponding values of sig
 def _refLevel(sig, scl, t1=None, t2=None):
+	"""
+	In signal *sig* with scale *scl* looks up the points where scale is equal to *t1* and *t2*. 
+	The default values of *t1* and *t2* are the first and the last value in *scl. 
+	
+	Returns a tuple (i1, s1, i2, s2) where i1 and i2 represent the fractional indices of the
+	two points in signal (or scale) while s1 and s2 represent the values of the signal at those
+	two points. 
+	"""
 	# Get interesting part in terms of indices
 	if t1 is None:
 		i1=0
@@ -792,12 +806,39 @@ def _refLevel(sig, scl, t1=None, t2=None):
 	
 	return (i1, s1, i2, s2)
 
-# Level type is either 'abs' or 'rel'. 
-# For 'rel' the 0 and the 1 level are measured at t1 and t2. 
+
 def Tdelay(sig1, sig2, scl, 
 			lev1type='rel', lev1=0.5, edge1='any', skip1=0, 
 			lev2type='rel', lev2=0.5, edge2='any', skip2=0, 
 			t1=None, t2=None):
+	"""
+	Calculates the delay of signal *sig2* with respect to signal *sig1*. Both signals share a 
+	common scale *scl*. The delay is the difference in scale between the point where *sig2* 
+	reaches level *lev2*. *edge2* defines the type of crossing between *sig2* and *lev2* 
+	
+	* ``rising`` - the slope of *sig2* is positive or zero at the crossing
+	* ``falling`` - the slope of *sig2* is negative or zero at the crossing
+	* ``any`` - the slope of *sig2* does not matter
+	
+	*skip2* specifies how many crossings since the beginning of *sig2* are skipped before the 
+	crossing that is used as the point in *sig2* is reached. 0 means that the first crossing is 
+	used as the point in *sig2*. 
+	
+	Similarly the point in *sig1* is defined with *lev1*, *edge1*, and *skip1*. 
+	
+	*t1* and *t2* are the points on the scale defining the beginning and the end of the part of 
+	*sig1* and *sig2* which is used in the calculation of the delay. *skip1* and *skip2* are 
+	counted from point *t1* on the scale. The default values of *t1* and *t2* are the first and 
+	the last value in *scl*. 
+	
+	If *lev1type* is ``abs`` *lev1* specifies the value of teh signal at the crossing. If 
+	*lev1type* is ``rel`` *lev1* specifies teh relative value of the signal (between 0.0 and 1.0) 
+	where the 0.0 level is defined as the *sig1* level at point *t1* on the scale while the 
+	1.0 level is defined as the *sig1* level at point *t2* on the scale. If *t1* and *t2* are not 
+	given the 0.0 and 1.0 relative levels are taken at the beginning and the end of *sig2*. 
+	
+	Similarly *lev2type* defines the meaning of *lev2* with respect to *sig2*, *t1*, and *t2*. 
+	"""
 	# Get reference levels of sig1
 	(i1, s11, i2, s12)=_refLevel(sig1, scl, t1, t2)
 	
@@ -839,11 +880,30 @@ def Tdelay(sig1, sig2, scl,
 	
 	return delay
 
-# measure is either 'over' or 'under'
-# type is either 'abs' or 'rel'.
-# For 'rel' the 0 and the 1 level are measured at t1 and t2. 
+
 def Tshoot(measureType, sig, scl, 
 			t1=None, t2=None, outputType='rel'): 
+	"""
+	Gets the overshoot or the undershoot of signal *sig* with scale *scl*. The over/undershoot is 
+	measured on the scale interval between *t1* and *t2*. If *t1* and *t2* are not given the whole 
+	signal *sig1* is used in the measurement. 
+	
+	The 0.0 and 1.0 relative levels in the signal are defined as the values of *sig* at points 
+	*t1* and *t2* on the scale. The default values of *t1* and *t2* are the first and the last 
+	value in *scl*. 
+	
+	Overshoot is the amount the signal rises above the 1.0 relative level on the observed scale
+	interval defined by *t1* and *t2*. Undershoot is the amount the signal falls below the 0.0 
+	relative level on the observed scale interval. 
+	
+	If *measureType* is set to ``over``, overshoot is measured and the function expects the signal 
+	level at *t1* to be lower than the signal level at *t2*. If *measureType* is ``under`` the 
+	opposite must hold. 
+	
+	Over/undershoot can be measured as relative (when *outputType* is ``rel``) or absolute (when 
+	*outputType* is ``abs``). Abolute values reflect actual signal values while relative values are 
+	measured with respect to the 0.0 and 1.0 relative signal level. 
+	"""
 	# Get reference levels
 	(i1, s1, i2, s2)=_refLevel(sig, scl, t1, t2)
 	
@@ -876,38 +936,47 @@ def Tshoot(measureType, sig, scl,
 	else:
 		raise Exception, "Bad output type."
 
+		
 def Tovershoot(sig, scl, 
 				t1=None, t2=None, outputType='rel'):
+	"""
+	An alias for :func:`Tshoot` with *measureType* set to ``over``. 
+	"""
 	return Tshoot('over', sig, scl, t1, t2, outputType);
 
+	
 def Tundershoot(sig, scl, 
 				t1=None, t2=None, outputType='rel'):
+	"""
+	An alias for :func:`Tshoot` with *measureType* set to ``under``.  
+	"""
 	return Tshoot('under', sig, scl, t1, t2, outputType);
 
-# TedgeTime(edgeType, sig, scl, lev1type='rel', lev1=0.1, lev2type='rel', lev2=0.9,
-#           t1=None, t2=None)
-# Input:
-#   edgeType ... type of edge to consider (can be 'rising' or 'falling')
-#   sig      ... one-dimensional real vector representing the signal
-#   scl      ... one-dimensional real vector representing the scale for the signal
-#   lev1type ... type of level for finding the first reference point (can be: 'abs'
-#                (absolute signal value), or 'rel' (relative signal value))
-#   lev1     ... level defining the first reference point
-#   lev2type ... type of level for finding the second reference point (can be: 'abs'
-#                (absolute signal value), or 'rel' (relative signal value))
-#   lev2     ... level defining the second reference point
-#   t1       ... starting point of scale range that is considered
-#                (default is beginning of scale)
-#   t2       ... end point of scale range that is considered
-#                (default is end of scale)
-# Output:
-#   Return the edge time (rise/fall time of a signal) between two reference points
-#   in a signal. If lev1type or lev2type is 'rel' the absolute signal value is
-#   calculated relative to the levels of the signal at t1 and t2.
+
 def TedgeTime(edgeType, sig, scl, 
 				lev1type='rel', lev1=0.1, 
 				lev2type='rel', lev2=0.9, 
 				t1=None, t2=None): 
+	"""
+	Measures rise or fall time (scale interval) of signal *sig* on scale *scl*. The value of the 
+	*edgeType* parameter determines the type of the measurement 
+	
+	* ``rising`` - measures rise time
+	* ``falling`` - measures fall time
+	
+	*t1* and *t2* specify the scale interval on which the measurement takes place. Their default 
+	values correspond to the first and the last value in *scl. The values of the signal at *t1* and 
+	*t2* define the 0.0 and the 1.0 relative signal value. 
+	
+	*lev1type* and *lev* specify the point at which the signal rise/fall begins. If *lev1type* is 
+	``abs`` the level specified by *lev1* is the actual signal value. If *lev1type* is ``rel`` the 
+	value given by *lev1* is a relative signal value. 
+	
+	Similarly *lev2type* and *lev2* apply to the point at which the signal rise/fall ends. 
+	
+	*lev1type*, *lev1*, *lev2type*, and *lev2* are by default set to measure the 10%..90% 
+	rise/fall time. 
+	"""	
 	# Get reference levels
 	(i1, s1, i2, s2)=_refLevel(sig, scl, t1, t2)
 
@@ -954,61 +1023,39 @@ def TedgeTime(edgeType, sig, scl,
 	
 	return delta
 
-# TriseTime(sig, scl, lev1type='rel', lev1=0.1, lev2type='rel', lev2=0.9, t1=None,
-#           t2=None)
-# Input:
-#   sig      ... one-dimensional real vector representing the signal
-#   scl      ... one-dimensional real vector representing the scale for the signal
-#   lev1type ... type of level for finding the first reference point (can be: 'abs'
-#                (absolute signal value), or 'rel' (relative signal value))
-#   lev1     ... level defining the first reference point
-#   lev2type ... type of level for finding the second reference point (can be: 'abs'
-#                (absolute signal value), or 'rel' (relative signal value))
-#   lev2     ... level defining the second reference point
-#   t1       ... starting point of scale range that is considered
-#                (default is beginning of scale)
-#   t2       ... end point of scale range that is considered
-#                (default is end of scale)
-# Output:
-#   Return the rise time between two reference points in a signal. If lev1type or
-#   lev2type is 'rel' the absolute signal value is calculated relative to the levels
-#   of the signal at t1 and t2.
+
 def TriseTime(sig, scl, 
 				lev1type='rel', lev1=0.1, 
 				lev2type='rel', lev2=0.9, 
 				t1=None, t2=None): 
+	"""
+	An alias for :func:`TedgeTime` with *edgeType* set to ``rising``. 
+	"""
 	return TedgeTime('rising', sig, scl, lev1type, lev1, lev2type, lev2, t1, t2)
 
-# TfallTime(sig, scl, lev1type='rel', lev1=0.1, lev2type='rel', lev2=0.9, t1=None,
-#           t2=None)
-# Input:
-#   sig      ... one-dimensional real vector representing the signal
-#   scl      ... one-dimensional real vector representing the scale for the signal
-#   lev1type ... type of level for finding the first reference point (can be: 'abs'
-#                (absolute signal value), or 'rel' (relative signal value))
-#   lev1     ... level defining the first reference point
-#   lev2type ... type of level for finding the second reference point (can be: 'abs'
-#                (absolute signal value), or 'rel' (relative signal value))
-#   lev2     ... level defining the second reference point
-#   t1       ... starting point of scale range that is considered
-#                (default is beginning of scale)
-#   t2       ... end point of scale range that is considered
-#                (default is end of scale)
-# Output:
-#   Return the fall time between two reference points in a signal. If lev1type or
-#   lev2type is 'rel' the absolute signal value is calculated relative to the levels
-#   of the signal at t1 and t2.
+
 def TfallTime(sig, scl, 
 				lev1type='rel', lev1=0.1, 
 				lev2type='rel', lev2=0.9, 
 				t1=None, t2=None): 
+	"""
+	An alias for :func:`TedgeTime` with *edgeType* set to ``falling``. 
+	"""
 	return TedgeTime('falling', sig, scl, lev1type, lev1, lev2type, lev2, t1, t2)
 
-# edgeType is 'rising' or 'falling'
+	
 def TslewRate(edgeType, sig, scl, 
 				lev1type='rel', lev1=0.1, 
 				lev2type='rel', lev2=0.9, 
 				t1=None, t2=None): 
+	""" 
+	Measures the slew rate of a signal. The slew rate is defined as the quotient dx/dt where dx 
+	denotes the signal difference between the beginning and the end of signal's rise/fall, while 
+	dt denotes the rise/fall time. Slew rate is positive for thes rising edge of teh signal and 
+	negative for the falling edge of teh signal. 
+	
+	See :func:`TedgeTime` for the explanation of the function's parameters. 
+	"""
 	# Get reference levels
 	(i1, s1, i2, s2)=_refLevel(sig, scl, t1, t2)
 	sigDelta=s2-s1
@@ -1022,11 +1069,27 @@ def TslewRate(edgeType, sig, scl,
 	# Get slew rate
 	return abs(sigDelta)/dt
 
-# Measured from t1
-# tolType is 'abs' or 'rel'
+
 def TsettlingTime(sig, scl, 
 					tolType='rel', tol=0.05, 
 					t1=None, t2=None):
+	"""
+	Measures the time (scale interval on scale *scl*) in which signal *sig* settles within some 
+	prescribed tolerance of its final value. 
+	
+	*t1* and *t2* define the scale interval within which the settling time is measured. The 
+	default values of *t1* and *t2* are the first and the last value of *scl*. The final signal 
+	value if the value of the signal corresponding to point *t2* on the scale. 
+	
+	The 0.0 and the 1.0 relative signal levels are defined as signal levels at points *t1* and *t2* 
+	on the scale. 
+	
+	If *tolType* is ``abs`` the settling time is measured from *t1* to the point at which the 
+	signal remains within *tol* of its final value at *t2*. 
+	
+	If *tolType* is ``rel`` the settling tolerance is defined as *tol* times the difference between 
+	the signal levels corresponding to the 0.0 and 1.0 relative signal level. 
+	"""
 	# Get reference levels
 	(i1, s1, i2, s2)=_refLevel(sig, scl, t1, t2)
 	sigDelta=s2-s1
@@ -1069,6 +1132,48 @@ def TsettlingTime(sig, scl,
 #   e.g. Vgs-Vth
 
 class Poverdrive:
+	"""
+	Calculates the difference between the values obtained from two driver functions. 
+	
+	Objects of this class are callable. The calling convention is ``object(name)``. 
+	When called it returns the difference between the values returned by a call to *driver1* 
+	with arguments (name, p1) and the value returned by a call to *driver2* with arguments 
+	(name, p2). The difference is returned as an array. If the size of the array is 1, it is 
+	returned as a scalar (0-dimensional array). 
+	
+	:class:`Poverdrive` can be used for calculating the Vgs-Vth difference of one or more MOS 
+	transistors by defining the measurement script in the following way:: 
+	
+		obj=m.Poverdrive(p, 'vgs', p, 'vth')
+		retval=map(obj, ['mn2', 'mn3', 'mn9'])
+		__result=np.array(retval)
+		
+	
+	The :func:`map` Python builtin function calls the :class:`Poverdrive` object ``obj`` 3 times, 
+	once for every member of the list ``['mn2', 'mn3', 'mn9']`` and collects the return values in 
+	a list which is then returned by ``map`` and stored in ``retval``. 
+	
+	A call to :class:`Poverdrive` object ``obj`` with argument ``mn2`` returns the result of::
+		
+		p('mn2', 'vgs')-p('mn2', 'vth')
+	
+	which is actually the difference between the Vgs and the threshold voltage of MOS transistor 
+	``mn1``. So ``retval`` is a list holding the values of the difference between 
+	Vgs and the threshold voltage of transistors listed in ``['mn2', 'mn3', 'mn9']``. 
+	
+	Finally the list is converted to an array because the 
+	:class:`~pyopus.evaluator.performance.PerformanceEvaluator` object can's handle lists. 
+	
+	The previous measurement script could also be written as a measurement expression::
+	
+		np.array(map(m.Poverdrive(p, 'vgs', p, 'vth'), ['mn2', 'mn3', 'mn9']))
+		
+	Note that during measurement evaluation 
+	(when a :class:`~pyopus.evaluator.performance.PerformanceEvaluator` object is called) 
+	the function :func:`p` accesses device properties calculated by the simulator while 
+	the :mod:`pyopus.evaluator.measure` and :mod:`numpy` modules are available as ``m`` and 
+	``np``. 
+	"""
 	def __init__(self, driver1, p1, driver2, p2): 
 		self.driver1=driver1
 		self.p1=p1
