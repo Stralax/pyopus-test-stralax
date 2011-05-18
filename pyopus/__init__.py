@@ -37,7 +37,26 @@ has an interface and capabilities similar to those available in Matlab.
 The plots are handled by a separate thread so you can write your programs
 just like you are were used to in Matlab. The plotting capability is used in
 the visual module that enables the programmer to visualize the simulation
-results after or even during the optimization run.
+results after or even during the optimization run. 
+
+Most functions and classes are imported into the main PyOPUS module. Only 
+non-generic components (i.e. simulator classes, virtual machine abstractions, 
+and plotting modules) are not imported automatically .  
+
+So instead of using::
+	
+	from pyopus.evaluator.cost import CostEvaluator
+	
+You could simply write::
+
+	from pyopus import CostEvaluator
+	
+Non-generic components (like PVM or simulator classes) must be imported explicitly 
+from the module where they are defined::
+
+	from pyopus.simulator.spiceopus import SpiceOpus
+	from pyopus.parallel.pvm import PVM
+
 """
 
 from misc.id import revision, locationID
