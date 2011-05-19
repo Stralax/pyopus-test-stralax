@@ -1,5 +1,8 @@
 # Miscellaneous stuff
 """
-Misclellaneous functions module. 
+**Misclellaneous functions module**
+
+Only the members of the :mod:`~pyopus.misc.id` submodule are automatically imported into the main 
+PyOPUS module. 
 """
 

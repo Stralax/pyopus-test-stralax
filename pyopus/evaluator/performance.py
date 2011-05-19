@@ -1,6 +1,6 @@
 # Performance evaluation module
 """
-System performance evaluation module (subsystem name: PE)
+**System performance evaluation module (PyOPUS subsystem name: PE)**
 
 A **problem module** is a fragment of simulated system description. Usually it corresponds to a 
 file or a section of a library file. 
@@ -18,8 +18,8 @@ the performance measures which are extracted from simulation results.
 The **heads** data structure is a dictionary with head name for key. The values are also 
 dictionaries describing a simulator and its problem using the following keys:
 
-* ``simulator`` - the name of the simulator to use (see :attr:`pyopus.simulator.simulators` 
-  attribute for the list of available simulators)
+* ``simulator`` - the name of the simulator to use (see :data:`pyopus.simulator.simulators` 
+  member for the list of available simulators)
 * ``settings`` - a dictionary specifying the keyword arguments passed to the simulator object's 
   constructor 
 * ``moddefs`` - definition of problem modules 
@@ -140,7 +140,7 @@ class PerformanceEvaluator:
 	The return value is a dictionary of dictionaries where the first key represents the performance 
 	measure name and the second key represents the corner name. The dictionary holds the values of 
 	performance measure values across corners. If some value is ``None`` the performance measure 
-	evaluation failed for that corner. The return value is also stored in the *results* attribute 
+	evaluation failed for that corner. The return value is also stored in the *results* member 
 	of the :class:`PermormanceEvaluator` object. 
 	
 	*heads*, *analyses*, *corners*, and *measures* specify the heads, the analyses, the corners, 
@@ -753,8 +753,8 @@ class PerformanceEvaluator:
 	def getAnnotator(self):
 		"""
 		Returns an object of the :class:`PerformanceAnnotator` class which can be used as a plugin 
-		for iterative algorithms. The plugin takes care of cost function details (*results* 
-		attribute) propagation from the machine where the evaluation of the cost function takes 
+		for iterative algorithms. The plugin takes care of cost function details (:data:`results` 
+		member) propagation from the machine where the evaluation of the cost function takes 
 		place to the machine where the evaluation was requested (usually the master). 
 		"""
 		return PerformanceAnnotator(self)
@@ -763,8 +763,9 @@ class PerformanceEvaluator:
 	def getCollector(self):
 		"""
 		Returns an object of the :class:`PerformanceCollector` class which can be used as a plugin 
-		for iterative algorithms. The plugin gathers performance information from the *results* 
-		attribute of the :class:`PerformanceEvaluator` object across iterations of the algorithm. 
+		for iterative algorithms. The plugin gathers performance information from the 
+		:data:`results` member of the :class:`PerformanceEvaluator` object across iterations of 
+		the algorithm. 
 		"""
 		return PerformanceCollector(self)
 		
@@ -780,7 +781,7 @@ class PerformanceAnnotator(Plugin):
 	* update the *performanceEvaluator* object with the given annotation (when invoked with an 
 	  *annotation* that is not ``None``)
 	
-	Annotation is a copy of the *results* attribute of *performanceEvaluator*. 
+	Annotation is a copy of the :data:`results` member of *performanceEvaluator*. 
 	
 	Annotators are used for propagating the details of the cost function from the machine where the
 	evaluation takes place to the machine where the evaluation was requested (usually the master). 
@@ -799,15 +800,15 @@ class PerformanceCollector(Plugin):
 	"""
 	A subclass of the :class:`~pyopus.optimizer.base.Plugin` iterative algorithm plugin class. 
 	This is a callable object invoked at every iteration of the algorithm. It collects the 
-	summary of the evaluated performance measures from the *results* attribute of the 
+	summary of the evaluated performance measures from the :data:`results` member of the 
 	*performanceEvaluator* object (member of the :class:`PerformanceEvaluator` class). 
 	
 	Let niter denote the number of stored iterations. The *results* structures are stored in a 
 	list where the index of an entry represents the iteration number. The list can be obtained 
-	from the *performance* attribute of the :class:`PerformanceCollector` object. 
+	from the :data:`performance` member of the :class:`PerformanceCollector` object. 
 	
 	Some iterative algorithms do not evaluate iterations sequentially. Such algorithms denote the 
-	iteration number with the *index* attribute. If the *index* attribute is not present in the
+	iteration number with the :data:`index` member. If the :data:`index` is not present in the
 	iterative algorithm object the internal iteration counter of the :class:`PerformanceCollector` 
 	is used. 
 	
@@ -848,7 +849,7 @@ class PerformanceCollector(Plugin):
 		
 	def reset(self):
 		"""
-		Clears the *performance* attribute. 
+		Clears the :data:`performance` member. 
 		"""
 		
 		self.performance=[]

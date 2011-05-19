@@ -1,6 +1,6 @@
 # Cost evaluation module
 """
-Cost function management module (subsystem name: CE)
+**Cost function management module (PyOPUS subsystem name: CE)**
 
 **Normalization** is the process where a performance measure is scaled in such way that values 
 not satifying the goal result in normalized values smaller than 0. If the performance measure value 
@@ -545,7 +545,7 @@ class CostEvaluator:
 	output. 
 	
 	Objects of this class store the details of the last evaluated cost function value in the 
-	*results* attribute which is a list (one member for every cost function component) of 
+	:data:`results` member which is a list (one member for every cost function component) of 
 	dictionaries with the following members:
 	
 	* ``worst`` - the worst value of corresponding performance mesure across corners where the 
@@ -582,7 +582,7 @@ class CostEvaluator:
 	(a list of corner descriptions) to the constructor of *perfEval* object 
 	(see :class:`~pyopus.evaluator.performance.PerformanceEvaluator` class). 
 	
-	The *paramVector* attribute holds the input parameter values passed at the last call to this 
+	The :data:`paramVector` member holds the input parameter values passed at the last call to this 
 	object. 
 	"""
 	# Constructor
@@ -921,9 +921,9 @@ class CostEvaluator:
 	def getAnnotator(self):
 		"""
 		Returns an object of the :class:`CostAnnotator` class which can be used as a plugin for 
-		iterative algorithms. The plugin takes care of cost function details (*results* attribute) 
-		propagation from the machine where the evaluation of the cost function takes place to the 
-		machine where the evaluation was requested (usually the master). 
+		iterative algorithms. The plugin takes care of cost function details (:data:`results`
+		member) propagation from the machine where the evaluation of the cost function takes place 
+		to the machine where the evaluation was requested (usually the master). 
 		"""
 		return CostAnnotator(self)
 	
@@ -1048,7 +1048,7 @@ class CostAnnotator(Plugin):
 	* update the *costEvaluator* object with the given annotation (when invoked with an 
 	  *annotation* that is not ``None``)
 	
-	Annotation is a copy of the *results* attribute of *costEvaluator*. 
+	Annotation is a copy of the :data:`results` member of *costEvaluator*. 
 	
 	Annotators are used for propagating the details of the cost function from the machine where the
 	evaluation takes place to the machine where the evaluation was requested (usually the master). 
@@ -1071,12 +1071,12 @@ class CostCollector(Plugin):
 	parameter vector (n components) and the cost function value. 
 	
 	Let niter denote the number of stored iterations. The input parameter values are stored in the 
-	*xval* attribute which is an array of shape (niter, n) while the cost function values are 
-	stored in the *fval* attribute (array with shape (niter)). 
+	:data:`xval` member which is an array of shape (niter, n) while the cost function values are 
+	stored in the :data:`fval` member (array with shape (niter)). 
 	
 	Some iterative algorithms do not evaluate iterations sequentially. Such algorithms denote the 
-	iteration number with the *index* attribute. If the *index* attribute is not present in the
-	iterative algorithm object the internal iteration counter of the :class:`CostCollector` is 
+	iteration number with the :data:`index` member. If the :data:`index` member is not present in 
+	the iterative algorithm object the internal iteration counter of the :class:`CostCollector` is 
 	used. 
 	
 	The first index in the *xval* and *fval* arrays is the iteration index. If iterations are 
@@ -1139,7 +1139,7 @@ class CostCollector(Plugin):
 
 	def reset(self):
 		"""
-		Clears the *xval*, *fval*, and *valid* attributes. 
+		Clears the :data:`xval`, :data:`fval`, and :data:`valid` members.
 		"""
 		
 		self.xval = None

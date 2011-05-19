@@ -1,4 +1,6 @@
 """
+**Login shell environment access module**
+
 This module portably handles environmental varibales. On some systems (Windows) the environment is 
 the same for all applications. In Linux the environment depends on the type of the shell 
 (login or non-login). 
@@ -24,7 +26,11 @@ from cPickle import dumps, loads
 __all__ = [ 'environ' ]
 
 environ={}	
-"A dictionary with variable name for key  holding the login shell's environment."
+"""
+A dictionary with variable name for key  holding the login shell's environment.
+
+Not automatically imported to the main PyOPUS module. 
+"""
 
 # Internal stuff
 prefix="---- Environment ----"

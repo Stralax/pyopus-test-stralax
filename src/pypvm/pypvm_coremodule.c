@@ -96,7 +96,10 @@ static int was_error(int info) {
 }
 
 
-static char pypvm_hostinfo__doc[] = "Returns a list (one tuple for each host in the virtual machine) - each tuple\n is (task id of pvm daemon,hostname,architecture,speed).  \n\n This is a subset of the information that can be retrieved with pypvm.config()\n ";
+static char pypvm_hostinfo__doc[] = 
+"Returns a list (one tuple for each host in the virtual machine) - each tuple\n"
+"is (*task id of pvm daemon*, *hostname*, *architecture*, *speed*).\n\n"
+"This is a subset of the information that can be retrieved with pypvm.config()\n";
 
 static PyObject * pypvm_hostinfo (PyObject *self, PyObject *args, PyObject* keywords) {
   struct pvmhostinfo *hinfo;
@@ -134,7 +137,10 @@ static PyObject * pypvm_hostinfo (PyObject *self, PyObject *args, PyObject* keyw
 
 
 
-static char pypvm_narch__doc[]= "pypvm.narch() returns a count of the number of different data formats\nbeing used (narch = number of architectures).  This is a subset of\nthe information returned by pypvm.config()\n";
+static char pypvm_narch__doc[]= 
+"pypvm.narch() returns a count of the number of different data formats\n"
+"being used (narch = number of architectures).  This is a subset of\n"
+"the information returned by pypvm.config()\n";
 
 static PyObject * pypvm_narch(PyObject * self, PyObject * args, PyObject * keywords) {
   struct pvmhostinfo *hinfo;
@@ -158,7 +164,23 @@ static PyObject * pypvm_narch(PyObject * self, PyObject * args, PyObject * keywo
 
 
 
-static char pypvm_config__doc[] = "pypvm.config() returns a three element tuple\n - the number of hosts in the PVM cluster\n - the number of architectures in the cluster\n - a list of dictionaries giving information about each machine in\n the cluster.\n\n Each dictionary has keys \n - dtid\n - hostname\n - arch\n - speed\n\nNote that the speed field may have no particularly relationship\n with reality,  as it just reporting the number stored in the\n startup hostsfile for the master pvmd.  Read the pvmd3 man\n pages for more information.\n\n The information provided by pypvm.config is also available through\n pypvm.hostinfo and pypvm.narch.";
+static char pypvm_config__doc[] = 
+"pypvm.config() returns a three element tuple\n\n"
+" * the number of hosts in the PVM cluster\n"
+" * the number of architectures in the cluster\n"
+" * a list of dictionaries giving information about each machine in the cluster.\n\n"
+"Each dictionary has keys \n\n"
+" * dtid\n"
+" * hostname\n"
+" * arch\n"
+" * speed\n\n"
+"Note that the speed field may have no particularly relationship\n"
+"with reality, as it just reporting the number stored in the\n"
+"startup hostsfile for the master pvmd. Read the pvmd3 man\n"
+"pages for more information.\n\n"
+"The information provided by pypvm.config is also available through\n"
+"pypvm.hostinfo and pypvm.narch.";
+
 static PyObject * pypvm_config (PyObject *self, PyObject *args, PyObject * keywords) {
   int info;
   int nhosts, narchs, i;
@@ -187,7 +209,14 @@ static PyObject * pypvm_config (PyObject *self, PyObject *args, PyObject * keywo
 }
 
 
-static char pypvm_tasks__doc[] = "Returns a list (one tuple for each task) of all tasks running in the \nvirtual machine.  Each tuple is (task id, parent task id, task id of\nthe pvm daemon on the tasks' machine,flags it was called with,\n the name of the task, and the process id of the task).\n\n If called with a tid as an argument,  it will just return that tasks\n info;  if called with the tid of a pvm daemon,  it will return all\n the tasks on that host.\n";
+static char pypvm_tasks__doc[] = 
+"Returns a list (one tuple for each task) of all tasks running in the \n"
+"virtual machine.  Each tuple is (*task id*, *parent task id*, *task id of\n"
+"the pvm daemon on the tasks' machine*, *flags it was called with*,\n"
+"*the name of the task*, *and the process id of the task*).\n\n"
+"If called with a tid as an argument,  it will just return that tasks\n"
+"info;  if called with the tid of a pvm daemon,  it will return all\n"
+"the tasks on that host.\n";
 
 static PyObject * pypvm_tasks (PyObject* self,PyObject* args, PyObject * keywords) {
   struct pvmtaskinfo * taskinfo;
@@ -228,7 +257,22 @@ static PyObject * pypvm_tasks (PyObject* self,PyObject* args, PyObject * keyword
 /* -------------------------------------------------------------------------- */
 
 
-static char pypvm_addhosts__doc[] = "pypvm.addhosts(hostlist) adds the computers named in [hostlist] to the\n configuration of computers making up the virtual machine.  The names\n should have the same syntax as lines of a pvmd hostfile (see man page\n for pvmd3): A hostname followed by options of the form xx=y.\n\npypvm.addhosts returns a list;  this list will (hopefully) just contain\n zeros.  However, if any of them are negative numbers,  they are indicative that the addhost operation failed on that corresponding\n machine.  The return results are equal to members of of the pypvm.results\n dictionary.\n pypvm.results['BadParam']  =>     bad hostname syntax.\n pypvm.results['NoHost']    =>     no such host.\n pypvm.results['CantStart'] =>     failed to start pvmd on host.\n pypvm.results['DupHost']   =>     host already configured.\n pypvm.results['BadVersion']=>     pvmd protocol versions don't match.\n pypvm.results['OutOfRes']  =>     PVM has run out of system resources.\n ";
+static char pypvm_addhosts__doc[] = 
+"pypvm.addhosts(hostlist) adds the computers named in [hostlist] to the\n"
+"configuration of computers making up the virtual machine.  The names\n"
+"should have the same syntax as lines of a pvmd hostfile (see man page\n"
+"for pvmd3): A hostname followed by options of the form xx=y.\n\n"
+"pypvm.addhosts returns a list;  this list will (hopefully) just contain\n"
+"zeros.  However, if any of them are negative numbers,  they are indicative"
+"that the addhost operation failed on that corresponding\n"
+"machine.  The return results are equal to members of of the pypvm.results\n"
+"dictionary.\n\n"
+"* ``pypvm.results['BadParam']``   =>     bad hostname syntax.\n"
+"* ``pypvm.results['NoHost']``     =>     no such host.\n"
+"* ``pypvm.results['CantStart']``  =>     failed to start pvmd on host.\n"
+"* ``pypvm.results['DupHost']``    =>     host already configured.\n"
+"* ``pypvm.results['BadVersion']`` =>     pvmd protocol versions don't match.\n"
+"* ``pypvm.results['OutOfRes']``   =>     PVM has run out of system resources.\n";
 
 static PyObject * pypvm_addhosts(PyObject *self, PyObject *args, PyObject *keywords) {
     int num_hosts, i, *infos;
@@ -276,7 +320,18 @@ static PyObject * pypvm_addhosts(PyObject *self, PyObject *args, PyObject *keywo
 }
 
 
-static char pypvm_archcode__doc[] = "The routine pypvm.archcode() returns an integer given an architecture\nname.  The code returned identifies machines with compatible binary\ndata formats.  For example, SUN4 and RS6K have the same code, while\nALPHA has a different one (because a few datatypes have different\nsizes).  This lets you know when you can get away with using\npypvm.data.raw instead of the default encoding to pass messages between\ntasks on two machines.\n\nNaturally, you shouldn't assume the values returned by pvm_archcode\nare etched in stone; the numbers have no intrinsic meaning except that\nif two different arch names map to the same value then they're\ncompatible.  ";
+static char pypvm_archcode__doc[] = 
+"The routine pypvm.archcode() returns an integer given an architecture\n"
+"name.  The code returned identifies machines with compatible binary\n"
+"data formats.  For example, SUN4 and RS6K have the same code, while\n"
+"ALPHA has a different one (because a few datatypes have different\n"
+"sizes).  This lets you know when you can get away with using\n"
+"pypvm.data.raw instead of the default encoding to pass messages between\n"
+"tasks on two machines.\n\n"
+"Naturally, you shouldn't assume the values returned by pvm_archcode\n"
+"are etched in stone; the numbers have no intrinsic meaning except that\n"
+"if two different arch names map to the same value then they're\n"
+"compatible.  ";
 
 static PyObject *pypvm_archcode(PyObject *self,PyObject *args, PyObject * keywords) 
 { 
@@ -298,7 +353,10 @@ static PyObject *pypvm_archcode(PyObject *self,PyObject *args, PyObject * keywor
 }
 
 
-static char pypvm_barrier__doc[] = "pypvm.barrier(group,count)\n\nThe routine pypvm.barrier blocks the calling process until [count] members\nof the [group] have called pypvm.barrier.";
+static char pypvm_barrier__doc[] = 
+"pypvm.barrier(*group*, *count*)\n\n"
+"The routine pypvm.barrier blocks the calling process until *count* members\n"
+"of the *group* have called pypvm.barrier.";
 
 
 static PyObject *pypvm_barrier(PyObject *self, PyObject *args, PyObject * keywords) {
@@ -317,7 +375,9 @@ static PyObject *pypvm_barrier(PyObject *self, PyObject *args, PyObject * keywor
     return_none(info);
 }
 
-static char pypvm_bcast__doc[] = "pypvm.bcast(group,msgtag)\n\nBroadcasts the data in the active message buffer to the processes in [group]\n";
+static char pypvm_bcast__doc[] = 
+"pypvm.bcast(*group*, *msgtag*)\n\n"
+"Broadcasts the data in the active message buffer to the processes in *group*\n";
 
 static PyObject *pypvm_bcast(PyObject *self, PyObject *args, PyObject * keywords) {
     int  info;
@@ -335,7 +395,14 @@ static PyObject *pypvm_bcast(PyObject *self, PyObject *args, PyObject * keywords
     return_none(info);
 }
 
-static char pypvm_bufinfo__doc[] = "pypvm.bufinfo(bufid) returns a tuple of information about a message buffer -\n(bytes,msgtag,tid) where \n\n [bytes] is an integer returning the length in bytes of the entire message.\n [msgtag] is an integer returning the message label.  Useful when the message\nwas received with a wildcard msgtag\n [tid] is an integer returning the source of the message.  Useful when the \nmessage was received with a wildcard tid.\n";
+static char pypvm_bufinfo__doc[] = 
+"pypvm.bufinfo(*bufid*) returns a tuple of information about a message buffer -\n"
+"(*bytes*, *msgtag*, *tid*) where \n\n"
+"* *bytes* is an integer returning the length in bytes of the entire message.\n"
+"* *msgtag* is an integer returning the message label.  Useful when the message\n"
+"  was received with a wildcard msgtag\n"
+"* *tid* is an integer returning the source of the message.  Useful when the \n"
+"  message was received with a wildcard tid.\n";
 
 static PyObject *pypvm_bufinfo(PyObject *self, PyObject *args, PyObject * keywords) {
     PyObject * resultobj;
@@ -359,7 +426,17 @@ static PyObject *pypvm_bufinfo(PyObject *self, PyObject *args, PyObject * keywor
 /* The pvm3.h header file seems to indicate that this function is only
    available on systems for which EOF is defined. */
 
-static char pypvm_catchout__doc[] = "pypvm.catchout(file) causes the calling task (the parent)  to catch output \nfrom tasks spawned after the call to pypvm.catchout().  Characters printed \non stdout or stderr in children tasks are collected by the pvmds and sent \nin control messages to the parent task, which tags each line and appends  \nit to the specified file.  Output from grandchildren (spawned by children) \ntasks is also  collected,  provided the children don't reset PvmOutputTid.\n\nIf [file] is not specified,  or is None,  output collection is turned off.\n\nIf pypvm.exit() is called while output collection is in effect, it will block \nuntil all tasks sending it output have exited, in order to print all their \noutput.  To avoid this, turn collection off first.";
+static char pypvm_catchout__doc[] = 
+"pypvm.catchout(*file*) causes the calling task (the parent)  to catch output \n"
+"from tasks spawned after the call to pypvm.catchout().  Characters printed \n"
+"on stdout or stderr in children tasks are collected by the pvmds and sent \n"
+"in control messages to the parent task, which tags each line and appends  \n"
+"it to the specified *file*.  Output from grandchildren (spawned by children) \n"
+"tasks is also  collected,  provided the children don't reset PvmOutputTid.\n\n"
+"If *file* is not specified,  or is ``None``,  output collection is turned off.\n\n"
+"If pypvm.exit() is called while output collection is in effect, it will block \n"
+"until all tasks sending it output have exited, in order to print all their \n"
+"output.  To avoid this, turn collection off first.";
 /* ' */
 static PyObject *pypvm_catchout(PyObject * self, PyObject * args, PyObject *keywords)
 {
@@ -386,7 +463,9 @@ static PyObject *pypvm_catchout(PyObject * self, PyObject * args, PyObject *keyw
 
 
 
-static char pypvm_delete__doc[]= "pypvm.delete(name,index)  deletes entry <name, index> from the database ;\nsee pvm_insert(3PVM) for a description of this database. \n";
+static char pypvm_delete__doc[]= 
+"pypvm.delete(*name*, *index*)  deletes entry <*name*, *index*> from the database ;\n"
+"see pvm_insert(3PVM) for a description of this database. \n";
 
 static PyObject *pypvm_delete(PyObject *self, PyObject *args, PyObject * keywords) {
     int  cc;
@@ -402,7 +481,13 @@ static PyObject *pypvm_delete(PyObject *self, PyObject *args, PyObject * keyword
     return_none(cc);
 }
 
-static char pypvm_delhosts__doc[] = "pypvm.delhosts(hostlist) deletes the computers pointed to in [hostlist]\nfrom the existing configuration of computers mak­ ing up the virtual\nmachine.  All PVM processes and the pvmd running on these computers\nare killed as the computer is deleted.\n\nThe returned array can checked to determine which host caused the error,\nand compared against the elements in the pypvm.results dictionary.\n";
+static char pypvm_delhosts__doc[] = 
+"pypvm.delhosts(*hostlist*) deletes the computers pointed to in *hostlist*\n"
+"from the existing configuration of computers making up the virtual\n"
+"machine. All PVM processes and the pvmd running on these computers\n"
+"are killed as the computer is deleted.\n\n"
+"The returned array can checked to determine which host caused the error,\n"
+"and compared against the elements in the pypvm.results dictionary.\n";
 
 static PyObject * pypvm_delhosts(PyObject *self, PyObject* args, PyObject *keywords) {
   int return_result;
@@ -447,7 +532,10 @@ static PyObject * pypvm_delhosts(PyObject *self, PyObject* args, PyObject *keywo
   return (info_list);
 }
 
-static char pypvm_exit__doc[]= "The routine pypvm.exit() tells the local pvmd that this process is leaving PVM.  \nThis routine does not kill the process, which can continue to perform tasks just \nlike any other serial process.\n";
+static char pypvm_exit__doc[]= 
+"The routine pypvm.exit() tells the local pvmd that this process is leaving PVM.  \n"
+"This routine does not kill the process, which can continue to perform tasks just \n"
+"like any other serial process.\n";
 
 static PyObject *pypvm_exit(PyObject *self, PyObject *args, PyObject * keywords) {
     int  result;
@@ -458,7 +546,10 @@ static PyObject *pypvm_exit(PyObject *self, PyObject *args, PyObject * keywords)
     return_none(result);
 }
 
-static char pypvm_export__doc[]="pypvm.export(name) is provided for convenience in editing the environment  \nvariable PVM_EXPORT, while maintaining the colon-separated list syntax it\nrequires.\n";
+static char pypvm_export__doc[]=
+"pypvm.export(*name*) is provided for convenience in editing the environment  \n"
+"variable PVM_EXPORT, while maintaining the colon-separated list syntax it\n"
+"requires.\n";
 
 static PyObject *pypvm_export(PyObject *self, PyObject *args, PyObject * keywords) {
   int  cc;
@@ -473,7 +564,10 @@ static PyObject *pypvm_export(PyObject *self, PyObject *args, PyObject * keyword
   return_none(cc);
 }
 
-static char pypvm_freebuf__doc[]= "The routine pypvm.freebuf( bufid ) frees\nthe memory associated with the message buffer identified by bufid.\nMessage buffers are created by pypvm.mkbuf, pypvm.initsend, and pypvm.recv.\n";
+static char pypvm_freebuf__doc[]= 
+"The routine pypvm.freebuf(*bufid*) frees\n"
+"the memory associated with the message buffer identified by *bufid*.\n"
+"Message buffers are created by pypvm.mkbuf, pypvm.initsend, and pypvm.recv.\n";
 
 static PyObject *pypvm_freebuf(PyObject *self, PyObject *args, PyObject * keywords) {
     int  info;
@@ -519,7 +613,9 @@ static PyObject *pypvm_getfds(PyObject *self, PyObject *args) {
 }
 */
 
-static char pypvm_getinst__doc[]="pypvm.getinst(group,tid) returns the instance number in [group] of a\nPVM process identified by [tid]";
+static char pypvm_getinst__doc[]=
+"pypvm.getinst(*group*, *tid*) returns the instance number in *group* of a\n"
+"PVM process identified by *tid*";
 
 
 static PyObject *pypvm_getinst(PyObject *self, PyObject *args, PyObject * keywords) {
@@ -542,7 +638,11 @@ static PyObject *pypvm_getinst(PyObject *self, PyObject *args, PyObject * keywor
 
 #ifdef PVM33COMPAT
 
-char pypvm_getmwid__doc[] = "pypvm.getmwid(bufid) gets the wait ID of a message.\nA wait identifier is part of a message (like  the  source, destination, tag and body). \nIt is used to match a reply to the corresponding request. The default wait ID for a \nmessage is zero (none). \n";
+char pypvm_getmwid__doc[] = 
+"pypvm.getmwid(*bufid*) gets the wait ID of a message.\n"
+"A wait identifier is part of a message (*like  the  source*, *destination*, *tag*, and *body*). \n"
+"It is used to match a reply to the corresponding request. The default wait ID for a \n"
+"message is zero (``None``). \n";
 
 static PyObject *pypvm_getmwid(PyObject *self, PyObject *args, PyObject * keywords) {
     int  info;
@@ -559,7 +659,27 @@ static PyObject *pypvm_getmwid(PyObject *self, PyObject *args, PyObject * keywor
 
 #endif
 
-static char pypvm_getopt__doc[] = "pypvm.getopt(what) returns the value of the specified option in PVM.\nFor a discussion of options and values, see the pvm_setopt man page.\n\nThe permissible values of [what] are in the pypvm.opt dictionary:\n  pypvm.opt['Route']            1    Message routing policy\n  pypvm.opt['DebugMask']        2    Libpvm debug mask\n  pypvm.opt['AutoErr']          3    Auto error reporting\n  pypvm.opt['OutputTid']        4    Stdout destination for children\n  pypvm.opt['OutputCode']       5    Output message tag\n  pypvm.opt['TraceTid']         6    Trace data destination for children\n  pypvm.opt['TraceCode']        7    Trace message tag\n  pypvm.opt['FragSize']         8    Message fragment size\n  pypvm.opt['ResvTids']         9    Allow messages to reserved tags and TIDs\n  pypvm.opt['SelfOutputTid']   10    Stdout destination\n  pypvm.opt['SelfOutputCode']  11    Output message tag\n  pypvm.opt['SelfTraceTid']    12    Trace data destination\n  pypvm.opt['SelfTraceCode']   13    Trace message tag\n  pypvm.opt['ShowTids']        14    pvm_catchout prints task ids with output\n  pypvm.opt['PollType']        15    Message wait policy (shared memory)\n  pypvm.opt['PollTime']        16    Message spinwait duration\n\nExample:\n pypvm.getopt(pypvm.opt['FragSize'])\n";
+static char pypvm_getopt__doc[] = 
+"pypvm.getopt(what) returns the value of the specified option in PVM.\n"
+"For a discussion of options and values, see the pvm_setopt man page.\n\n"
+"The permissible values of *what* are in the pypvm.opt dictionary:\n\n"
+"* ``pypvm.opt['Route']``          ...  1  ...  Message routing policy\n"
+"* ``pypvm.opt['DebugMask']``      ...  2  ...  Libpvm debug mask\n"
+"* ``pypvm.opt['AutoErr']``        ...  3  ...  Auto error reporting\n"
+"* ``pypvm.opt['OutputTid']``      ...  4  ...  Stdout destination for children\n"
+"* ``pypvm.opt['OutputCode']``     ...  5  ...  Output message tag\n"
+"* ``pypvm.opt['TraceTid']``       ...  6  ...  Trace data destination for children\n"
+"* ``pypvm.opt['TraceCode']``      ...  7  ...  Trace message tag\n"
+"* ``pypvm.opt['FragSize']``       ...  8  ...  Message fragment size\n"
+"* ``pypvm.opt['ResvTids']``       ...  9  ...  Allow messages to reserved tags and TIDs\n"
+"* ``pypvm.opt['SelfOutputTid']``  ... 10  ...  Stdout destination\n"
+"* ``pypvm.opt['SelfOutputCode']`` ... 11  ...  Output message tag\n"
+"* ``pypvm.opt['SelfTraceTid']``   ... 12  ...  Trace data destination\n"
+"* ``pypvm.opt['SelfTraceCode']``  ... 13  ...  Trace message tag\n"
+"* ``pypvm.opt['ShowTids']``       ... 14  ...  pvm_catchout prints task ids with output\n"
+"* ``pypvm.opt['PollType']``       ... 15  ...  Message wait policy (shared memory)\n"
+"* ``pypvm.opt['PollTime']``       ... 16  ...  Message spinwait duration\n\n"
+"Example:\n pypvm.getopt(pypvm.opt['FragSize'])\n";
 
 static PyObject *pypvm_getopt(PyObject *self, PyObject *args, PyObject * keywords) {
     int what, val;
@@ -576,7 +696,8 @@ static PyObject *pypvm_getopt(PyObject *self, PyObject *args, PyObject * keyword
 
 
 
-static char pypvm_getrbuf__doc[] = "pypvm.getrbuf() returns  the message buffer identifier for the active receive buffer.\n";
+static char pypvm_getrbuf__doc[] = 
+"pypvm.getrbuf() returns  the message buffer identifier for the active receive buffer.\n";
 
 static PyObject *pypvm_getrbuf(PyObject *self, PyObject *args, PyObject * keywords) 
 {
@@ -591,7 +712,8 @@ static PyObject *pypvm_getrbuf(PyObject *self, PyObject *args, PyObject * keywor
     return resultobj;
 }
 
-static char pypvm_getsbuf__doc[] ="pypvm.getsbuf() returns  the message buffer identifier for the active send buffer.";
+static char pypvm_getsbuf__doc[] =
+"pypvm.getsbuf() returns  the message buffer identifier for the active send buffer.";
 
 static PyObject *pypvm_getsbuf(PyObject *self, PyObject *args, PyObject * keywords) {
     PyObject * resultobj;
@@ -606,7 +728,9 @@ static PyObject *pypvm_getsbuf(PyObject *self, PyObject *args, PyObject * keywor
 }
 
 
-static char pypvm_gettid__doc[]="pypvm.gettid(group,instance) returns the tid of the process identified by\n[group] and [instance].   \n";
+static char pypvm_gettid__doc[]=
+"pypvm.gettid(*group*, *instance*) returns the tid of the process identified by\n"
+"*group* and *instance*.   \n";
 static PyObject *pypvm_gettid(PyObject *self, PyObject *args, PyObject * keywords) {
     PyObject * resultobj;
     int  tid;
@@ -624,7 +748,8 @@ static PyObject *pypvm_gettid(PyObject *self, PyObject *args, PyObject * keyword
     return resultobj;
 }
 
-static char pypvm_gsize__doc[]="pypvm.gsize(group) returns the number of members presently in [group].";
+static char pypvm_gsize__doc[]=
+"pypvm.gsize(*group*) returns the number of members presently in *group*.";
 static PyObject *pypvm_gsize(PyObject *self, PyObject *args, PyObject * keywords) {
     PyObject * resultobj;
     int  result;
@@ -641,7 +766,8 @@ static PyObject *pypvm_gsize(PyObject *self, PyObject *args, PyObject * keywords
     return resultobj;
 }
 
-static char pypvm_halt__doc[]="pypvm.halt() shuts down the entire PVM system.";
+static char pypvm_halt__doc[]=
+"pypvm.halt() shuts down the entire PVM system.";
 static PyObject *pypvm_halt(PyObject *self, PyObject *args, PyObject * keywords) {
     int  result;
 
@@ -651,7 +777,11 @@ static PyObject *pypvm_halt(PyObject *self, PyObject *args, PyObject * keywords)
     return_none(result);
 }
 
-static char pypvm_initsend__doc[]="pypvm.initsend(encoding) / pypvm.initsend() clears the default send buffer and \nspecify message encoding to be [encoding]/default.  Valid encoding values are \nin pypvm.data and can be either pypvm.data['default'],  pypvm.data['raw'] or \npypvm.data['inplace'].  I don't recommend using inplace with this version of PyPVM.";
+static char pypvm_initsend__doc[]=
+"pypvm.initsend(*encoding*) / pypvm.initsend() clears the default send buffer and \n"
+"specify message encoding to be *encoding*/default.  Valid encoding values are \n"
+"in pypvm.data and can be either ``pypvm.data['default']``,  ``pypvm.data['raw']`` or \n"
+"``pypvm.data['inplace']``.  I don't recommend using ``inplace`` with this version of PyPVM.";
 
 static PyObject *pypvm_initsend(PyObject *self, PyObject *args, PyObject * keywords) {
     PyObject * resultobj;
@@ -671,7 +801,12 @@ static PyObject *pypvm_initsend(PyObject *self, PyObject *args, PyObject * keywo
 }
 
 
-static char pypvm_insert__doc[]="pypvm.insert(name,index,data) stores data in the simple database maintained by\nthe master pvmd , which can  be used to store values such as tids and make them accessible\nanywhere within a virtual machine. This is useful when building an application\nsuch as the group server, which must advertise its task id so clients can register\nsend messages to register.  [data] (an integer) gets stoed as the entry <[name], [index]>.\n";
+static char pypvm_insert__doc[]=
+"pypvm.insert(*name*, *index*, *data*) stores data in the simple database maintained by\n"
+"the master pvmd , which can  be used to store values such as tids and make them accessible\n"
+"anywhere within a virtual machine. This is useful when building an application\n"
+"such as the group server, which must advertise its task id so clients can register\n"
+"send messages to register.  *data* (an integer) gets stoed as the entry <*name*, *index*>.\n";
 static PyObject *pypvm_insert(PyObject *self, PyObject *args, PyObject * keywords) {
     PyObject * resultobj;
     int  cc;
@@ -690,7 +825,8 @@ static PyObject *pypvm_insert(PyObject *self, PyObject *args, PyObject * keyword
 }
 
 
-static char pypvm_joingroup__doc[]="pypvm.joingroup(group) enrolls the calling process in [group]";
+static char pypvm_joingroup__doc[]=
+"pypvm.joingroup(*group*) enrolls the calling process in *group*";
 
 static PyObject *pypvm_joingroup(PyObject *self, PyObject *args, PyObject * keywords) {
     PyObject * resultobj;
@@ -708,7 +844,8 @@ static PyObject *pypvm_joingroup(PyObject *self, PyObject *args, PyObject * keyw
     return resultobj;
 }
 
-static char pypvm_kill__doc[]="pypvm.kill(tid) sends a terminate (SIGTERM) signal to the PVM process [tid]. ";
+static char pypvm_kill__doc[]=
+"pypvm.kill(*tid*) sends a terminate (SIGTERM) signal to the PVM process *tid*. ";
 static PyObject *pypvm_kill(PyObject *self, PyObject *args, PyObject * keywords) {
     int  info;
     int  tid;
@@ -721,7 +858,11 @@ static PyObject *pypvm_kill(PyObject *self, PyObject *args, PyObject * keywords)
     return_none(info);
 }
 
-static char pypvm_lookup__doc[]="pypvm.lookup(name,index) retrieves data stored in the location given by\n<[name],[index]>.  If index is -1, the  data  stored  at  the first \nexisting index in the named class is returned. \n\nSee pvm_insert(3PVM) (or pypvm.insert.__doc__) for a description of this database.  \n";
+static char pypvm_lookup__doc[]=
+"pypvm.lookup(*name*, *index*) retrieves data stored in the location given by\n"
+"<*name*,*index*>.  If *index* is -1, the  data  stored  at  the first \n"
+"existing *index* in the named class is returned. \n\n"
+"See pvm_insert(3PVM) (or pypvm.insert.__doc__) for a description of this database.  \n";
 
 static PyObject *pypvm_lookup(PyObject *self, PyObject *args, PyObject * keywords) {
     PyObject * resultobj;
@@ -740,7 +881,8 @@ static PyObject *pypvm_lookup(PyObject *self, PyObject *args, PyObject * keyword
     return resultobj;
 }
 
-static char pypvm_lvgroup__doc[]="pypvm.lvgroup(group) unenrolls the calling process from a named [group].  ";
+static char pypvm_lvgroup__doc[]=
+"pypvm.lvgroup(*group*) unenrolls the calling process from a named *group*.  ";
 
 static PyObject *pypvm_lvgroup(PyObject *self, PyObject *args, PyObject * keywords) {
     int  info;
@@ -756,7 +898,11 @@ static PyObject *pypvm_lvgroup(PyObject *self, PyObject *args, PyObject * keywor
     return_none(info);
 }
 
-static char pypvm_mcast__doc[] = "pypvm.mcast(tids,msgtag) multicasts a message stored in the active send\nbuffer to the tasks specified in the [tids] list.  The message is not\nsent to the caller even if listed in [tids].  The content of the\nmessage can be distinguished by [msgtag].";
+static char pypvm_mcast__doc[] = 
+"pypvm.mcast(*tids*, *msgtag*) multicasts a message stored in the active send\n"
+"buffer to the tasks specified in the *tids* list.  The message is not\n"
+"sent to the caller even if listed in *tids*.  The content of the\n"
+"message can be distinguished by *msgtag*.";
 
 static PyObject *pypvm_mcast(PyObject *self, PyObject *args, PyObject * keywords) {
     PyObject *tids_list, *tid;
@@ -792,7 +938,10 @@ static PyObject *pypvm_mcast(PyObject *self, PyObject *args, PyObject * keywords
 }
 
 
-static char pypvm_mkbuf__doc[]="pypvm.mkbuf(encoding) creates a new message buffer. Valid encoding values are\nin pypvm.data and can be either default,  raw or inplace.  I don't recommend\nusing inplace with this version of PyPVM.  The encoding argument is optional.";
+static char pypvm_mkbuf__doc[]=
+"pypvm.mkbuf(*encoding*) creates a new message buffer. Valid encoding values are\n"
+"in ``pypvm.data`` and can be either ``default``,  ``raw`` or ``inplace``.  I don't recommend\n"
+"using ``inplace`` with this version of PyPVM.  The encoding argument is optional.";
 static PyObject *pypvm_mkbuf(PyObject *self, PyObject *args, PyObject * keywords) {
     PyObject * resultobj;
     int  bufid;
@@ -809,7 +958,15 @@ static PyObject *pypvm_mkbuf(PyObject *self, PyObject *args, PyObject * keywords
 return resultobj;
 }
 
-static char pypvm_mstat__doc[]="pypvm.mstat(host) returns the status of a host in the virtual machine.\n\n   value               MEANING\n   PvmOk               host is OK\n   PvmNoHost           host is not in virtual machine\n   PvmHostFail         host is unreachable (and thus possibly failed)";
+static char pypvm_mstat__doc[]=
+"pypvm.mstat(*host*) returns the status of a *host* in the virtual machine.\n\n"
+"   ===========         ================================================\n"
+"   value               MEANING\n"
+"   ===========         ================================================\n"
+"   PvmOk               *host* is OK\n"
+"   PvmNoHost           *host* is not in virtual machine\n"
+"   PvmHostFail         *host* is unreachable (and thus possibly failed)\n"
+"   ===========         ================================================\n";
 
 static PyObject *pypvm_mstat(PyObject *self, PyObject *args, PyObject * keywords) {
     PyObject * resultobj;
@@ -826,7 +983,8 @@ static PyObject *pypvm_mstat(PyObject *self, PyObject *args, PyObject * keywords
     return resultobj;
 }
 
-static char pypvm_mytid__doc[]="pypvm.mytid() returns the tid of the calling process.";
+static char pypvm_mytid__doc[]=
+"pypvm.mytid() returns the tid of the calling process.";
 
 static PyObject *pypvm_mytid(PyObject *self, PyObject *args, PyObject * keywords) {
     PyObject * resultobj;
@@ -840,7 +998,16 @@ static PyObject *pypvm_mytid(PyObject *self, PyObject *args, PyObject * keywords
     return resultobj;
 }
 
-static char pypvm_nrecv__doc[]="pypvm.nrecv(tid,msgtag) is a non-blocking receive.\n\nThe  routine  pypvm.nrecv  checks  to  see if a message with\nlabel msgtag has arrived from tid.  and  also  clears  the\ncurrent  receive  buffer if any, If a matching message has\narrived pypvm.nrecv immediately places the message in a  new\nactive  receive  buffer, and returns the buffer identifier\nin bufid.\n\nIf the requested message has not arrived,  then  pypvm.nrecv\nimmediately  returns  with  a  0  in bufid. \n\nA -1 or a missing in msgtag or tid matches anything. \n";
+static char pypvm_nrecv__doc[]=
+"pypvm.nrecv(*tid*, *msgtag*) is a non-blocking receive.\n\n"
+"The  routine  pypvm.nrecv  checks  to  see if a message with\n"
+"label *msgtag* has arrived from *tid*  and  also  clears  the\n"
+"current  receive  buffer if any, If a matching message has\n"
+"arrived pypvm.nrecv immediately places the message in a  new\n"
+"active  receive  buffer, and returns the buffer identifier\n"
+"in bufid.\n\nIf the requested message has not arrived,  then  pypvm.nrecv\n"
+"immediately  returns  with  a  0  in bufid. \n\n"
+"A -1 or a missing in *msgtag* or *tid* matches anything. \n";
 
 static PyObject *pypvm_nrecv(PyObject *self, PyObject *args, PyObject * keywords) {
     PyObject * resultobj;
@@ -859,7 +1026,39 @@ static PyObject *pypvm_nrecv(PyObject *self, PyObject *args, PyObject * keywords
     return resultobj;
 }
 
-static char pypvm_notify__doc[]= "\npypvm.notify(what,msgtag,[tids],[count]) requests PVM to notify the caller on\ndetecting certain events.  One or more notify messages (see below) are\nsent by PVM back to the calling task.  The messages have tag [msgtag]\nsupplied to notify.\n\n[what] is the type  of  event  to  trigger   the   notification.\nPresently one of:\n pypvm.notifyDict['TaskExit']   =>      Task exits or is killed\n pypvm.notifyDict['HostDelete'] =>      Host is deleted or crashes\n pypvm.notifyDict['HostAdd']    =>      New host is added\n\n[msgtag]  Message tag to be used in notification.\n\n[tids] For TaskExit and HostDelete, of list of task ov pvmd TIDs\nto be notified about.  It is not used when [what] is HostAdd.\n\n[count] for HostAdd,  it determines how many messages will be sent.\nIt is not used for TaskExit or HostDelete.\n\nThe notification messages have the following format:\n\npypvm.notifyDict['TaskExit']\n  One notify message for  each  TID  requested.   The\n  message  body contains a single TID of exited task.\n\npypvm.notifyDict['HostDelete']\n  One notify message for  each  TID  requested.   The message  body \n  contains a single pvmd-TID of exited pvmd.\n\npypvm.notifyDict['HostAdd']\n count notify messages are sent, one each time the local pvmd's host\n table is updated.  The message body contains an integer length\n followed by a list of pvmd-TIDs of new pvmds.  The counter of HostAdd\n messages yet to be sent is replaced by successive calls to pvm_notify.\n Specifying a count of -1 turns on PvmHostAdd messages until a future\n notify; a count of zero disables them.  count defaults to 0.\n\nTIDs in the notify messages are packed as integers.  The calling task\nis responsible for receiving messages with the specified tag and\ntaking appropriate action.  Future versions of PVM may expand the list\nof available notification events.\n";
+static char pypvm_notify__doc[]= 
+"pypvm.notify(*what*, *msgtag*, *tids*, *count*) requests PVM to notify the caller on\n"
+"detecting certain events.  One or more notify messages (see below) are\n"
+"sent by PVM back to the calling task.  The messages have tag *msgtag*\n"
+"supplied to notify.\n\n"
+"*what* is the type  of  event  to  trigger   the   notification.\n"
+"Presently one of:\n\n"
+"* pypvm.notifyDict['TaskExit']   =>      Task exits or is killed\n"
+"* pypvm.notifyDict['HostDelete'] =>      Host is deleted or crashes\n"
+"* pypvm.notifyDict['HostAdd']    =>      New host is added\n\n"
+"*msgtag*  Message tag to be used in notification.\n\n"
+"*tids* For TaskExit and HostDelete, list of task of pvmd TIDs\n"
+"to be notified about.  It is not used when *what* is HostAdd.\n\n"
+"*count* for HostAdd,  it determines how many messages will be sent.\n"
+"It is not used for TaskExit or HostDelete.\n\n"
+"The notification messages have the following format:\n\n"
+"* pypvm.notifyDict['TaskExit']\n"
+"  One notify message for  each  TID  requested.   The\n"
+"  message  body contains a single TID of exited task.\n\n"
+"* pypvm.notifyDict['HostDelete']\n"
+"  One notify message for  each  TID  requested.   The message  body \n"
+"  contains a single pvmd-TID of exited pvmd.\n\n"
+"* pypvm.notifyDict['HostAdd']\n"
+"  count notify messages are sent, one each time the local pvmd's host\n"
+"  table is updated.  The message body contains an integer length\n"
+"  followed by a list of pvmd-TIDs of new pvmds.  The counter of HostAdd\n"
+"  messages yet to be sent is replaced by successive calls to pvm_notify.\n"
+"  Specifying a count of -1 turns on PvmHostAdd messages until a future\n"
+"  notify; a count of zero disables them.  count defaults to 0.\n\n"
+"TIDs in the notify messages are packed as integers.  The calling task\n"
+"is responsible for receiving messages with the specified tag and\n"
+"taking appropriate action.  Future versions of PVM may expand the list\n"
+"of available notification events.\n";
  /* " ' 
   */
 
@@ -903,7 +1102,8 @@ static PyObject * pypvm_notify(PyObject * self, PyObject * args, PyObject * keyw
 
 }
 
-static char pypvm_parent__doc[]="\npypvm.parent() returns the tid of the process that spawned the calling process.    \n";
+static char pypvm_parent__doc[]=
+"\npypvm.parent() returns the tid of the process that spawned the calling process.    \n";
 
 static PyObject *pypvm_parent(PyObject *self, PyObject *args, PyObject * keywords) {
     PyObject * resultobj;
@@ -917,7 +1117,11 @@ static PyObject *pypvm_parent(PyObject *self, PyObject *args, PyObject * keyword
     return resultobj;
 }
 
-static char pypvm_perror__doc[]="\npvm_perror(msg) returns the error message of the last PVM call. The user can\n(optionally) use msg to add additional information  to  the error message, \nfor example, its location.  I can't imagine this function being used all that\noften.\n";
+static char pypvm_perror__doc[]=
+"\npvm_perror(*msg*) returns the error message of the last PVM call. The user can\n"
+"(optionally) use *msg* to add additional information  to  the error message, \n"
+"for example, its location.  I can't imagine this function being used all that\n"
+"often.\n";
 
 /* Hmm... should this function be used as the detail field for raised exceptions? */
 static PyObject *pypvm_perror(PyObject *self, PyObject *args, PyObject * keywords) {
@@ -961,7 +1165,13 @@ static PyObject * pack_one_object(PyObject *object) {
   return_none(info);
 }
 
-static char pypvm_pack_by_type__doc[]="\npypvm.pack_by_type(arg) packs the active message buffer with the\ncontents of [arg].  [arg] will probably be a list, although it can be\na single value.  At the moment, only ints, floats and strings can be\npacked (they get packed with pvm_pkint, pvm_pkdbl and pvm_pkstr\nrespectively - the programmer has no control over this... future\nversions will see improvements)\n";
+static char pypvm_pack_by_type__doc[]=
+"\npypvm.pack_by_type(*arg*) packs the active message buffer with the\n"
+"contents of *arg*.  *arg* will probably be a list, although it can be\n"
+"a single value.  At the moment, only ints, floats and strings can be\n"
+"packed (they get packed with pvm_pkint, pvm_pkdbl and pvm_pkstr\n"
+"respectively - the programmer has no control over this... future\n"
+"versions will see improvements)\n";
 /* The Python function defined by pypvm_pack takes one argument,
    hopefully a list. */
 static PyObject *pypvm_pack_by_type(PyObject *self,PyObject *args, PyObject * keywords) {
@@ -993,7 +1203,14 @@ static PyObject *pypvm_pack_by_type(PyObject *self,PyObject *args, PyObject * ke
 
 
 
-static char pypvm_pk__doc[]="\nThe family of functions pypvm.pk*(list,[stride]) take a list ([list])\nand sends them as an array of whatever type is given in the argument\n(byte, short, int, long, float, or double).  [stride] defaults to \n1,  and is the separation to use.\n\nOne day in the future (not now) these functions will have one-argument\nforms so that if the argument given is not a list,  that it will pack\nit as if it were a one-element list.\n";
+static char pypvm_pk__doc[]=
+"\nThe family of functions pypvm.pk*(*list*, *stride*) take a *list*\n"
+"and sends them as an array of whatever type is given in the argument\n"
+"(byte, short, int, long, float, or double).  *stride* defaults to \n"
+"1,  and is the separation to use.\n\n"
+"One day in the future (not now) these functions will have one-argument\n"
+"forms so that if the argument given is not a list,  that it will pack\n"
+"it as if it were a one-element list.\n";
 /* " */
 
 
@@ -1226,7 +1443,10 @@ static PyObject * pypvm_pkstr(PyObject * self, PyObject * args, PyObject * keywo
   return_none(info);
 }
 
-static char pypvm_pkbytestr__doc[] = "pypvm.pkbytestr(str) packs the string [str].\nThe string can contain null characters, because it\n gets packed as a sequence of bytes.";
+static char pypvm_pkbytestr__doc[] = 
+"pypvm.pkbytestr(*str*) packs the string *str*.\n"
+"The string can contain null characters, because it\n"
+"gets packed as a sequence of bytes.";
 
 static PyObject * pypvm_pkbytestr(PyObject * self, PyObject * args, PyObject * keywords) {
   char *str;
@@ -1248,7 +1468,12 @@ static PyObject * pypvm_pkbytestr(PyObject * self, PyObject * args, PyObject * k
 
 
 
-static char pypvm_probe__doc[]="\npypvm.probe(tid,msgtag) checks  to  see if a message with label msgtag has \narrived from tid.  If a matching  message has  arrived  pypvm.probe  \nreturns a buffer identifier.  This bufid can be used in a  pypvm.bufinfo  \ncall  to determine information about the message such as its source\n       and length.                             \n";
+static char pypvm_probe__doc[]=
+"\npypvm.probe(*tid*, *msgtag*) checks  to  see if a message with label *msgtag* has \n"
+"arrived from *tid*.  If a matching  message has  arrived  pypvm.probe  \n"
+"returns a buffer identifier.  This bufid can be used in a  pypvm.bufinfo  \n"
+"call  to determine information about the message such as its source\n"
+"and length.                             \n";
 
 static PyObject *pypvm_probe(PyObject *self, PyObject *args, PyObject * keywords) {
     PyObject * resultobj;
@@ -1269,7 +1494,10 @@ static PyObject *pypvm_probe(PyObject *self, PyObject *args, PyObject * keywords
     return resultobj;
 }
 
-static char pypvm_pstat__doc[]="\npypvm.pstat(tid) returns the status of the process identified by [tid].\nAlso  note that pypvm.notify() can be used to notify the caller that a task \nhas failed.  \n";
+static char pypvm_pstat__doc[]=
+"\npypvm.pstat(*tid*) returns the status of the process identified by *tid*.\n"
+"Also  note that pypvm.notify() can be used to notify the caller that a task \n"
+"has failed.  \n";
 
 static PyObject *pypvm_pstat(PyObject *self, PyObject *args, PyObject * keywords) {
     PyObject * resultobj;
@@ -1286,7 +1514,12 @@ static PyObject *pypvm_pstat(PyObject *self, PyObject *args, PyObject * keywords
     return resultobj;
 }
 
-static char pypvm_recv__doc[]="pypvm.recv(tid,msgtag) blocks the process until a message with label \n[msgtag] has arrived from [tid].  pypvm.recv() then places the message \nin a new active receive buffer, which also clears the current receive buffer.\n[tid] and [msgtag] can be -1,  meaning \"match anything\", which is the default\nif either is not mentioned.\n";
+static char pypvm_recv__doc[]=
+"pypvm.recv(*tid*, *msgtag*) blocks the process until a message with label \n"
+"*msgtag* has arrived from *tid*.  pypvm.recv() then places the message \n"
+"in a new active receive buffer, which also clears the current receive buffer.\n"
+"*tid* and *msgtag* can be -1,  meaning \"match anything\", which is the default\n"
+"if either is not mentioned.\n";
 
 static PyObject *pypvm_recv(PyObject *self, PyObject *args, PyObject *kwds) {
     PyObject * resultobj;
@@ -1306,7 +1539,9 @@ static PyObject *pypvm_recv(PyObject *self, PyObject *args, PyObject *kwds) {
     return resultobj;
 }
 
-static char pypvm_reg_tasker__doc[]="Registers the calling task as a PVM task starter. This function is for \nfolks who are writing stuff like debugger servers and so on. \n";
+static char pypvm_reg_tasker__doc[]=
+"Registers the calling task as a PVM task starter. This function is for \n"
+"folks who are writing stuff like debugger servers and so on. \n";
 
 static PyObject *pypvm_reg_tasker(PyObject *self, PyObject *args, PyObject * keywords) {
     PyObject * resultobj;
@@ -1318,7 +1553,10 @@ static PyObject *pypvm_reg_tasker(PyObject *self, PyObject *args, PyObject * key
     return_none(cc); 
 }
 
-static char pypvm_send__doc[]="\npypvm.send(tid,msgtag) sends a message stored in the active send buffer\nto the PVM process identified by [tid].  [msgtag] is  used to label the \ncontent of the message.\n";
+static char pypvm_send__doc[]=
+"\npypvm.send(*tid*, *msgtag*) sends a message stored in the active send buffer\n"
+"to the PVM process identified by *tid*.  *msgtag* is  used to label the \n"
+"content of the message.\n";
 
 static PyObject *pypvm_send(PyObject *self, PyObject *args, PyObject * keywords) {
     PyObject * resultobj;
@@ -1334,7 +1572,9 @@ static PyObject *pypvm_send(PyObject *self, PyObject *args, PyObject * keywords)
     return_none(info);
 }
 
-static char pypvm_sendsig__doc[]="pypvm.sendsig(tid,signum) sends the signal number [signum] to the PVM\nprocess identified by [tid]. \n";
+static char pypvm_sendsig__doc[]=
+"pypvm.sendsig(*tid*, *signum*) sends the signal number *signum* to the PVM\n"
+"process identified by *tid*. \n";
 
 static PyObject *pypvm_sendsig(PyObject *self, PyObject *args, PyObject * keywords) {
     PyObject * resultobj;
@@ -1352,7 +1592,8 @@ static PyObject *pypvm_sendsig(PyObject *self, PyObject *args, PyObject * keywor
 
 
 #ifdef PVM33COMPAT
-static char pypvm_setmwid__doc[]="pypvm.setmwid(bufid,waitid) assigns a new wait ID to a message buffer.";
+static char pypvm_setmwid__doc[]=
+"pypvm.setmwid(*bufid*, *waitid*) assigns a new wait ID to a message buffer.";
 
 static PyObject *pypvm_setmwid(PyObject *self, PyObject *args, PyObject * keywords) {
     PyObject * resultobj;
@@ -1371,7 +1612,32 @@ static PyObject *pypvm_setmwid(PyObject *self, PyObject *args, PyObject * keywor
 #endif
 
 
-static char pypvm_setopt__doc[]="\npypvm.setopt(what,value) is a general purpose function used\nto set miscellaneous options in the PVM library.  The previous\nvalue is returned.\n\n[what] is an integer defining what to set.  One of:\n  pypvm.opt['Route']            1    Message routing policy\n  pypvm.opt['DebugMask']        2    Libpvm debug mask\n  pypvm.opt['AutoErr']          3    Auto error reporting\n  pypvm.opt['OutputTid']        4    Stdout destination for children\n  pypvm.opt['OutputCode']       5    Output message tag\n  pypvm.opt['TraceTid']         6    Trace data destination for children\n  pypvm.opt['TraceCode']        7    Trace message tag\n  pypvm.opt['FragSize']         8    Message fragment size\n  pypvm.opt['ResvTids']         9    Allow messages to reserved tags and TIDs\n  pypvm.opt['SelfOutputTid']   10    Stdout destination\n  pypvm.opt['SelfOutputCode']  11    Output message tag\n  pypvm.opt['SelfTraceTid']    12    Trace data destination\n  pypvm.opt['SelfTraceCode']   13    Trace message tag\n  pypvm.opt['ShowTids']        14    pvm_catchout prints task ids with output\n  pypvm.opt['PollType']        15    Message wait policy (shared memory)\n  pypvm.opt['PollTime']        16    Message spinwait duration\n\n[val] Integer specifying new setting of option. Usually this is just any\nold number,  but there are some predefined values for pypvm.opt['Route']:\n  pypvm.opt['DontRoute']        1    Don't request or grant connections\n  pypvm.opt['AllowDirect']      2    (Default) Don't request but allow\n  pypvm.opt['RouteDirect']      3    Request and allow connections\n";
+static char pypvm_setopt__doc[]=
+"\npypvm.setopt(*what*, *value*) is a general purpose function used\n"
+"to set miscellaneous options in the PVM library.  The previous\n"
+"value is returned.\n\n"
+"*what* is an integer defining what to set.  One of:\n\n"
+"* ``pypvm.opt['Route']``          ...  1 ...   Message routing policy\n"
+"* ``pypvm.opt['DebugMask']``      ...  2 ...   Libpvm debug mask\n"
+"* ``pypvm.opt['AutoErr']``        ...  3 ...   Auto error reporting\n"
+"* ``pypvm.opt['OutputTid']``      ...  4 ...   Stdout destination for children\n"
+"* ``pypvm.opt['OutputCode']``     ...  5 ...   Output message tag\n"
+"* ``pypvm.opt['TraceTid']``       ...  6 ...   Trace data destination for children\n"
+"* ``pypvm.opt['TraceCode']``      ...  7 ...   Trace message tag\n"
+"* ``pypvm.opt['FragSize']``       ...  8 ...   Message fragment size\n"
+"* ``pypvm.opt['ResvTids']``       ...  9 ...   Allow messages to reserved tags and TIDs\n"
+"* ``pypvm.opt['SelfOutputTid']``  ... 10 ...   Stdout destination\n"
+"* ``pypvm.opt['SelfOutputCode']`` ... 11 ...   Output message tag\n"
+"* ``pypvm.opt['SelfTraceTid']``   ... 12 ...   Trace data destination\n"
+"* ``pypvm.opt['SelfTraceCode']``  ... 13 ...   Trace message tag\n"
+"* ``pypvm.opt['ShowTids']``       ... 14 ...   pvm_catchout prints task ids with output\n"
+"* ``pypvm.opt['PollType']``       ... 15 ...   Message wait policy (shared memory)\n"
+"* ``pypvm.opt['PollTime']``       ... 16 ...   Message spinwait duration\n\n"
+"*val* Integer specifying new setting of option. Usually this is just any\n"
+"old number,  but there are some predefined values for ``pypvm.opt['Route']``:\n\n"
+"*  ``pypvm.opt['DontRoute']``      ...  1 ...   Don't request or grant connections\n"
+"*  ``pypvm.opt['AllowDirect']``    ...  2 ...   (Default) Don't request but allow\n"
+"*  ``pypvm.opt['RouteDirect']``    ...  3 ...   Request and allow connections\n";
 /* ' " */
 static PyObject *pypvm_setopt(PyObject *self, PyObject *args, PyObject *keywords) {  
   int what, val, oldval;
@@ -1386,7 +1652,9 @@ static PyObject *pypvm_setopt(PyObject *self, PyObject *args, PyObject *keywords
 }
 
 
-static char pypvm_setrbuf__doc[]="pypvm.setrbuf(bufid) switches the active receive buffer to bufid and returns \nthe previous buffer id.";
+static char pypvm_setrbuf__doc[]=
+"pypvm.setrbuf(*bufid*) switches the active receive buffer to bufid and returns \n"
+"the previous buffer id.";
 static PyObject *pypvm_setrbuf(PyObject *self, PyObject *args, PyObject * keywords) {
     PyObject * resultobj;
     int  oldbufid;
@@ -1403,7 +1671,9 @@ static PyObject *pypvm_setrbuf(PyObject *self, PyObject *args, PyObject * keywor
     return resultobj;
 }
 
-static char pypvm_setsbuf__doc[]="pypvm.setsbuf(bufid) switches the active send buffer to bufid and returns \nthe previous buffer id.";
+static char pypvm_setsbuf__doc[]=
+"pypvm.setsbuf(*bufid*) switches the active send buffer to bufid and returns \n"
+"the previous buffer id.";
 
 static PyObject *pypvm_setsbuf(PyObject *self, PyObject *args, PyObject * keywords) {
     PyObject * resultobj;
@@ -1421,7 +1691,9 @@ static PyObject *pypvm_setsbuf(PyObject *self, PyObject *args, PyObject * keywor
     return resultobj;
 }
 
-static char pypvm_spawn__doc[]="pypvm.spawn(task,argv,flag, where, ntasks) starts [ntask] copies of the \nexecutable named [task].  The tids are returned in a list.\n";
+static char pypvm_spawn__doc[]=
+"pypvm.spawn(*task*, *argv*, *flag*, *where*, *ntasks*) starts *ntask* copies of the \n"
+"executable named *task*.  The tids are returned in a list.\n";
 
 static PyObject *pypvm_spawn(PyObject *self, PyObject *args, PyObject * keywords) {
     PyObject * resultobj;
@@ -1493,7 +1765,9 @@ static PyObject *pypvm_start_pvmd(PyObject *self, PyObject *args) {
     return resultobj;
 }
 */
-static char pypvm_tidtohost__doc[]="pypvm.tidtohost(tid) returns the tid of the daemon process on the host running\nthe process identified by [tid] is located.\n";
+static char pypvm_tidtohost__doc[]=
+"pypvm.tidtohost(*tid*) returns the *tid* of the daemon process on the host running\n"
+"the process identified by *tid* is located.\n";
 
 static PyObject *pypvm_tidtohost(PyObject *self, PyObject *args, PyObject * keywords) {
     PyObject * resultobj;
@@ -1510,7 +1784,17 @@ static PyObject *pypvm_tidtohost(PyObject *self, PyObject *args, PyObject * keyw
     return resultobj;
 }
 
-char pypvm_trecv__doc[] = "\npypvm.trecv(timeout,msgtag,tid) blocks the process until a message with\nlabel [msgtag] has arrived from [tid].  pypvm.trecv then places the\nmessage in a new active receive buffer, also clearing the current\nreceive buffer.  If no matching message arrives within the specified\nwaiting time [timeout] (in seconds), pypvm.trecv returns without a\nmessage.\n\nAs usual [tid] and [msgtag] can be -1,  which is the default if either\nare missing.\n\npypvm.trecv returns the bufid of the new active receive buffer.\nNote that the order of arguments here is different to the pvm_trecv call,\nwhich puts the arguments in the opposite order.";
+char pypvm_trecv__doc[] = 
+"\npypvm.trecv(*timeout*, *msgtag*, *tid*) blocks the process until a message with\n"
+"label *msgtag* has arrived from *tid*.  pypvm.trecv then places the\n"
+"message in a new active receive buffer, also clearing the current\n"
+"receive buffer.  If no matching message arrives within the specified\n"
+"waiting time *timeout* (in seconds), pypvm.trecv returns without a\n"
+"message.\n\nAs usual *tid* and *msgtag* can be -1,  which is the default if either\n"
+"are missing.\n\n"
+"pypvm.trecv returns the bufid of the new active receive buffer.\n"
+"Note that the order of arguments here is different to the pvm_trecv call,\n"
+"which puts the arguments in the opposite order.";
 
 static PyObject *pypvm_trecv(PyObject *self, PyObject *args, PyObject *keywords) {
     int tid = -1, msgtag = -1, bufid;
@@ -1536,7 +1820,10 @@ static PyObject *pypvm_trecv(PyObject *self, PyObject *args, PyObject *keywords)
 
 }
 
-static char pypvm_unexport__doc[]="\npypvm.unexport(name) is provided for convenience in editing the environment  \nvariable PVM_EXPORT, while maintaining the colon-separated list syntax it\nrequires.\n";
+static char pypvm_unexport__doc[]=
+"\npypvm.unexport(*name*) is provided for convenience in editing the environment  \n"
+"variable PVM_EXPORT, while maintaining the colon-separated list syntax it\n"
+"requires.\n";
 
 static PyObject *pypvm_unexport(PyObject *self, PyObject *args, PyObject * keywords) {
     PyObject * resultobj;
@@ -1559,7 +1846,12 @@ static PyObject *pypvm_unpack(PyObject *self, PyObject *args, PyObject *keywords
 }
 
 
-static char pypvm_upklong__doc[]= "Each of the pypvm.upk*(nitem,stride) routines unpacks an array of  the\ngiven data type from the active receive buffer.  The arguments for each \nof the routines are a pointer to the  array to  be  unpacked  into, \n[nitem] which is the total number of items to unpack, and the (optional)\n[stride] which is the stride to use when unpacking.";
+static char pypvm_upklong__doc[]= 
+"Each of the pypvm.upk*(*nitem*, *stride*) routines unpacks an array of  the\n"
+"given data type from the active receive buffer.  The arguments for each \n"
+"of the routines are a pointer to the  array to  be  unpacked  into, \n"
+"*nitem* which is the total number of items to unpack, and the (optional)\n"
+"*stride* which is the stride to use when unpacking.";
 
 static PyObject *pypvm_upklong(PyObject *self, PyObject *args, PyObject *keywords) {
   PyObject * resultobj,*currentobj;
@@ -1586,7 +1878,12 @@ static PyObject *pypvm_upklong(PyObject *self, PyObject *args, PyObject *keyword
 
 
 
-static char pypvm_upkint__doc[]="Each of the pypvm.upk*(nitem,stride) routines unpacks an array of  the\ngiven data type from the active receive buffer.  The arguments for each \nof the routines are a pointer to the  array to  be  unpacked  into, \n[nitem] which is the total number of items to unpack, and the (optional)\n[stride] which is the stride to use when unpacking.";
+static char pypvm_upkint__doc[]=
+"Each of the pypvm.upk*(*nitem*, *stride*) routines unpacks an array of  the\n"
+"given data type from the active receive buffer.  The arguments for each \n"
+"of the routines are a pointer to the  array to  be  unpacked  into, \n"
+"*nitem* which is the total number of items to unpack, and the (optional)\n"
+"*stride* which is the stride to use when unpacking.";
  
 
 static PyObject *pypvm_upkint(PyObject *self, PyObject *args, PyObject *keywords) {
@@ -1617,8 +1914,12 @@ static PyObject *pypvm_upkint(PyObject *self, PyObject *args, PyObject *keywords
 
 
 
-static char pypvm_upkbyte__doc[]="Each of the pypvm.upk*(nitem,stride) routines unpacks an array of  the\ngiven data type from the active receive buffer.  The arguments for each \nof the routines are a pointer to the  array to  be  unpacked  into, \n[nitem] which is the total number of items to unpack, and the (optional)\n[stride] which is the stride to use when unpacking.";
- 
+static char pypvm_upkbyte__doc[]=
+"Each of the pypvm.upk*(*nitem*, *stride*) routines unpacks an array of  the\n"
+"given data type from the active receive buffer.  The arguments for each \n"
+"of the routines are a pointer to the  array to  be  unpacked  into, \n"
+"*nitem* which is the total number of items to unpack, and the (optional)\n"
+"*stride* which is the stride to use when unpacking."; 
 
 static PyObject *pypvm_upkbyte(PyObject *self, PyObject *args, PyObject *keywords) {
   PyObject * resultobj,*currentobj;
@@ -1649,8 +1950,12 @@ static PyObject *pypvm_upkbyte(PyObject *self, PyObject *args, PyObject *keyword
 
 
 
-static char pypvm_upkshort__doc[]="Each of the pypvm.upk*(nitem,stride) routines unpacks an array of  the\ngiven data type from the active receive buffer.  The arguments for each \nof the routines are a pointer to the  array to  be  unpacked  into, \n[nitem] which is the total number of items to unpack, and the (optional)\n[stride] which is the stride to use when unpacking.";
- 
+static char pypvm_upkshort__doc[]=
+"Each of the pypvm.upk*(*nitem*, *stride*) routines unpacks an array of  the\n"
+"given data type from the active receive buffer.  The arguments for each \n"
+"of the routines are a pointer to the  array to  be  unpacked  into, \n"
+"*nitem* which is the total number of items to unpack, and the (optional)\n"
+"*stride* which is the stride to use when unpacking."; 
 
 static PyObject *pypvm_upkshort(PyObject *self, PyObject *args, PyObject *keywords) {
   PyObject * resultobj,*currentobj;
@@ -1677,7 +1982,12 @@ static PyObject *pypvm_upkshort(PyObject *self, PyObject *args, PyObject *keywor
 
 
 
-static char pypvm_upkfloat__doc[]="Each of the pypvm.upk*(nitem,stride) routines unpacks an array of  the\ngiven data type from the active receive buffer.  The arguments for each \nof the routines are a pointer to the  array to  be  unpacked  into, \n[nitem] which is the total number of items to unpack, and the (optional)\n[stride] which is the stride to use when unpacking.";
+static char pypvm_upkfloat__doc[]=
+"Each of the pypvm.upk*(*nitem*, *stride*) routines unpacks an array of  the\n"
+"given data type from the active receive buffer.  The arguments for each \n"
+"of the routines are a pointer to the  array to  be  unpacked  into, \n"
+"*nitem* which is the total number of items to unpack, and the (optional)\n"
+"*stride* which is the stride to use when unpacking.";
 
 static PyObject *pypvm_upkfloat(PyObject *self, PyObject *args, PyObject *keywords) {
   PyObject * resultobj,*currentobj;
@@ -1704,7 +2014,12 @@ static PyObject *pypvm_upkfloat(PyObject *self, PyObject *args, PyObject *keywor
 
 
 
-static char pypvm_upkdouble__doc[]="Each of the pypvm.upk*(nitem,stride) routines unpacks an array of  the\ngiven data type from the active receive buffer.  The arguments for each \nof the routines are a pointer to the  array to  be  unpacked  into, \n[nitem] which is the total number of items to unpack, and the (optional)\n[stride] which is the stride to use when unpacking.";
+static char pypvm_upkdouble__doc[]=
+"Each of the pypvm.upk*(*nitem*, *stride*) routines unpacks an array of  the\n"
+"given data type from the active receive buffer.  The arguments for each \n"
+"of the routines are a pointer to the  array to  be  unpacked  into, \n"
+"*nitem* which is the total number of items to unpack, and the (optional)\n"
+"*stride* which is the stride to use when unpacking.";
 
 static PyObject *pypvm_upkdouble(PyObject *self, PyObject *args, PyObject *keywords) {
   PyObject * resultobj,*currentobj;
@@ -1729,7 +2044,8 @@ static PyObject *pypvm_upkdouble(PyObject *self, PyObject *args, PyObject *keywo
   return resultobj;  
 }
 
-static char pypvm_upkstr__doc[]="pypvm.upkstr() unpacks a string from the active receive buffer";
+static char pypvm_upkstr__doc[]=
+"pypvm.upkstr() unpacks a string from the active receive buffer";
  /* " */
 
 static PyObject *pypvm_upkstr(PyObject *self,PyObject *args, PyObject *keywords) {
@@ -1760,7 +2076,9 @@ static PyObject *pypvm_upkstr(PyObject *self,PyObject *args, PyObject *keywords)
 }
 
 
-static char pypvm_upkbytestr__doc[]="pypvm.upkbytestr() unpacks a byte string from the active receive buffer\nNULL characters are allowed in the string.";
+static char pypvm_upkbytestr__doc[]=
+"pypvm.upkbytestr() unpacks a byte string from the active receive buffer\n"
+"NULL characters are allowed in the string.";
  /* " */
 
 static PyObject *pypvm_upkbytestr(PyObject *self,PyObject *args, PyObject *keywords) {
@@ -1788,7 +2106,8 @@ static PyObject *pypvm_upkbytestr(PyObject *self,PyObject *args, PyObject *keywo
 }
 
 
-char pypvm_version__doc[] ="\nReturns the version string of the PVM this was built against.\n";
+char pypvm_version__doc[] =
+"\nReturns the version string of the PVM this was built against.\n";
 
 static PyObject *pypvm_version(PyObject *self, PyObject *args, PyObject *keywords) {
     PyObject * resultobj;
@@ -1807,7 +2126,9 @@ static PyObject *pypvm_version(PyObject *self, PyObject *args, PyObject *keyword
 /*   Context manipulation functions                                       */
 /* ********************************************************************** */
 
-static char pypvm_newcontext__doc[] = "\npypvm.newcontext() returns a newly allocated context.  However, this new\ncontext is not yet active.  See pypvm.setcontext.\n";
+static char pypvm_newcontext__doc[] = 
+"\npypvm.newcontext() returns a newly allocated context.  However, this new\n"
+"context is not yet active.  See pypvm.setcontext.\n";
 static PyObject *pypvm_newcontext(PyObject *self, PyObject *args, PyObject *keywords) {
   int info;
   Py_BEGIN_ALLOW_THREADS
@@ -1819,7 +2140,9 @@ static PyObject *pypvm_newcontext(PyObject *self, PyObject *args, PyObject *keyw
 
 
 
-static char pypvm_setcontext__doc[] = "pypvm.setcontext(newctx) changes the current context from old_ctx (which is\nreturn to [newctx].";
+static char pypvm_setcontext__doc[] = 
+"pypvm.setcontext(*newctx*) changes the current context from *old_ctx* (which is\n"
+"returned to *newctx*.";
 static PyObject *pypvm_setcontext(PyObject *self, PyObject *args, PyObject *keywords) {
   int info;
   int new_context;
@@ -1834,7 +2157,9 @@ static PyObject *pypvm_setcontext(PyObject *self, PyObject *args, PyObject *keyw
   return Py_BuildValue("i", info);
 };
 
-static char pypvm_freecontext__doc[] = "\npypvm.freecontext(ctx) frees [ctx] so that it may be reused.  Contexts\nare a system resource that will be exhausted if not recycled.\n";
+static char pypvm_freecontext__doc[] = 
+"\npypvm.freecontext(*ctx*) frees *ctx* so that it may be reused.  Contexts\n"
+"are a system resource that will be exhausted if not recycled.\n";
 
 static PyObject *pypvm_freecontext(PyObject *self, PyObject *args, PyObject *keywords) {
   int info;
@@ -1849,7 +2174,8 @@ static PyObject *pypvm_freecontext(PyObject *self, PyObject *args, PyObject *key
   return_none(info);
 };
 
-static char pypvm_getcontext__doc[] = "\npypvm.getcontext() returns the current context of the requesting task.\n";
+static char pypvm_getcontext__doc[] = 
+"\npypvm.getcontext() returns the current context of the requesting task.\n";
 
 
 static PyObject *pypvm_getcontext(PyObject *self, PyObject *args, PyObject *keywords) {

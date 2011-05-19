@@ -1,6 +1,6 @@
 # Measurements module 
 """
-Performance measure extraction module. 
+**Performance measure extraction module**
 
 All functions in this module do one of the following things:
 
@@ -1171,8 +1171,8 @@ class Poverdrive:
 	Note that during measurement evaluation 
 	(when a :class:`~pyopus.evaluator.performance.PerformanceEvaluator` object is called) 
 	the function :func:`p` accesses device properties calculated by the simulator while 
-	the :mod:`pyopus.evaluator.measure` and :mod:`numpy` modules are available as ``m`` and 
-	``np``. 
+	the :mod:`pyopus.evaluator.measure` and :mod:`numpy` modules are available as :mod:`m` and 
+	:mod:`np`. 
 	"""
 	def __init__(self, driver1, p1, driver2, p2): 
 		self.driver1=driver1

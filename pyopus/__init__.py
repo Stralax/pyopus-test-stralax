@@ -40,8 +40,8 @@ the visual module that enables the programmer to visualize the simulation
 results after or even during the optimization run. 
 
 Most functions and classes are imported into the main PyOPUS module. Only 
-non-generic components (i.e. simulator classes, virtual machine abstractions, 
-and plotting modules) are not imported automatically .  
+abstract classes and non-generic components (like simulators, virtual machines,  
+and plotting modules) are not imported automatically. 
 
 So instead of using::
 	

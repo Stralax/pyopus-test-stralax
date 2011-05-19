@@ -1,3 +1,15 @@
+"""
+**The pypvm PVM library wrapper**
+
+Written by W. Michael Petullo and Greg Baker. 
+
+http://pypvm.sourceforge.net
+
+Functions :func:`pkbytestr` and :func:`upkbytestr` added by Arpad Buermen. 
+
+Currently supported under Linux only. 
+"""
+
 #!/usr/bin/env python
 
 #   FILE: pypvm.py -- A wrapper to provide additional functionality to the
@@ -22,53 +34,44 @@
 # along with this program; if not, write to the Free Software
 # Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 
-# Determine platform and load binary module
 from _pypvm_core import *
 from cPickle import dumps, loads, HIGHEST_PROTOCOL
 
-#PvmDataDefault = 0
-#PvmDataRaw     = 1
-#PvmDataInPlace = 2
+__all__ = [ 'pk', 'upk' ]
 
-#PvmTaskDefault = 0
-#PvmTaskHost    = 1
-#PvmTaksArch    = 2
-#PvmTaskDebug   = 4
-#PvmTaskTrace   = 8
-#PvmMppFront    = 16
-#PvmHostCompl   = 32
+# Add public members of the binary module to __all__ so everything gets documented by Sphinx. 
+import _pypvm_core as tmp
+pypvm_all=dir(tmp)
+del tmp
 
-#PvmTaskExit   = 1
-#PvmHostDelete = 2
-#PvmHostAdd    = 3
-
-#PvmRoute          = 1
-#PvmDebugMask      = 2
-#PvmAutoErr        = 3
-#PvmOutputTid      = 4
-#PvmOutputCode     = 5
-#PvmTraceTid       = 6
-#PvmTraceCode      = 7
-#PvmFragSize       = 8
-#PvmResvTids       = 9
-#PvmSelfOutputTid  = 10
-#PvmSelfOutputCode = 11
-#PvmSelfTraceTid   = 12
-#PvmSelfTraceCode  = 13
-#PvmShowTids       = 14
-#PvmPollType       = 15
-#PvmPollTime       = 16
+for name in pypvm_all: 
+	if not name.startswith('_'):
+		__all__.append(name)
 
 # ============================ pk () ==========================================
 def pk(obj):
+	"""
+	Packs a Python object *obj* into the default pvm buffer by picking it and calling 
+	the :func:`pkbytestr` function. 
+	"""
 #  PRE: obj is assigned a Python object
 # POST: obj has been packed into PVM send buffer
 	pkbytestr(dumps(obj, HIGHEST_PROTOCOL))
 
 # ============================ upk () =========================================
 def upk ():
+	"""
+	Unpacks a Python object *obj* from the default pvm buffer by first calling the 
+	:func:`upkbytestr` function and then unpickles the Python object which is 
+	returned to the caller. 
+	"""
 # POST: FCTVAL == a Python object read from PVM receive buffer
 	return (loads(upkbytestr()))
 
 def pk_dump(obj):
+	"""
+	Pickles a Python object and returns the corresponding byte string. 
+	"""
 	return dumps(obj, HIGHEST_PROTOCOL)
+	
+	

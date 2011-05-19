@@ -1,5 +1,5 @@
 """
-Debug message generation module. 
+**Debug message generation module** 
 
 Every PyOPUS module generates debug messages of the form ``locationID subsystem: bodyText``. 
 
