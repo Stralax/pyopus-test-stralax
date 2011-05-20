@@ -90,7 +90,6 @@ from ..misc.env import environ
 from glob import iglob
 import os, sys, shutil, time
 
-# Nothing is imported on import *
 __all__ = [ 'TaskID', 'HostID', 'Msg', 'MsgTaskExit', 'MsgHostDelete', 'MsgHostAdd', 
 			'MsgTaskResult', 'VirtualMachine' ] 
 

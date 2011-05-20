@@ -120,7 +120,7 @@ from ..optimizer.base import Plugin
 from numpy import array, ndarray
 from sys import exc_info
 from traceback import format_exception, format_exception_only
-from ..simulator import simulators
+from ..simulator import simulatorClass
 from ..misc.debug import DbgMsgOut, DbgMsg
 
 # Measurements and NumPy
@@ -366,8 +366,7 @@ class PerformanceEvaluator:
 		for (headName, head) in self.heads.iteritems():
 			# Get simulator class
 			try:
-				objectName=head['simulator']
-				SimulatorClass=__import__("pyopus.simulator."+simulators[objectName], globals(), locals(), [objectName]).__dict__[objectName]
+				SimulatorClass=simulatorClass(head['simulator'])
 			except:
 				raise Exception, DbgMsg("PE", "Simulator '"+head['simulator']+"' not found.")
 			
