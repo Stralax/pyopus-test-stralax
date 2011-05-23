@@ -1,3 +1,29 @@
+"""
+**SPICE OPUS batch mode interface (PyOPUS subsystem name: SOSI)**
+
+SPICE OPUS is a free Berkeley SPICE3-based simulator. It is capable of interactive operation but 
+this module uses it in batch mode. This means that none of the advanced interactive features of 
+SPICE OPUS are used. 
+
+SPICE OPUS in batch mode is not capable of changing the circuit's parameters or its topology 
+(system definition) without restarting the simulator and loading a new input file. 
+
+An exception to this is the ``temperature`` parameter which represents the circuit's temperature 
+in degrees centigrade (``.option temp=...`` simulator directive) and can be changed without 
+restarting the simulator. Consequently the ``temp`` simulator option is not allowed to appear in 
+the simulator options list. 
+
+All simulator options (``.option`` directive) can changed without the need to restart the simulator 
+and load a new input file. This leaves very little space for job list optimization. Nevertheles 
+there are still some advantages to be gained from an optimized job list. 
+
+A job sequence in SPICE OPUS is a list of lists containing the indices of jobs belonging to 
+individual job groups. 
+
+One result group can consist of multiple plots. See :mod:`pyopus.simulator.rawfile` module for 
+the details on the results files and plots in SPICE OPUS. 
+"""
+
 # SPICE OPUS simulator interface
 
 # Benchmark result on opamp, OPUS, Windows XP 32bit AMD64 farm
@@ -44,22 +70,52 @@ import platform
 from ..misc.env import environ
 from ..misc.debug import DbgMsgOut, DbgMsg
 
-__all__ = [ 'SpiceOpus' ] 
+__all__ = [ 'ipath', 'save_all', 'save_voltage', 'save_current', 'save_property', 
+			'an_op', 'an_dc', 'an_ac', 'an_tran', 'an_noise', 'SpiceOpus' ] 
 
 import pdb
 
+#
+# Hierarchical path handling 
+#
 
-# Instance path management
-# Hierarchy can be a string or a list of strings
-# input can be a list -> return value is a list
-#         or a string -> return value is a string
-# Outer hierarchy is the list of instances outside those listed in input.
-# It is specified from inside toward outside. 
-# Inner hierarchy is the list of instance inside those listed in input. 
-# It is specified from the innermost instance toward that one in input. 
 def ipath(input, outerHierarchy=None, innerHierarchy=None, objectType='inst'):
-	# Object type does not matter (all objects are handled in the same manner in SPICE OPUS)
+	"""
+	Constructs a hierarchical path for the instance with name given by *input*. The object is 
+	located within *outerHierarchy* (a list of instances with innermost instance listed first). 
+	*innerHierarchy* a list of names specifying the instance hierarchy inner to the *input* 
+	instance. The innermost instance name is listed first. If *outerHierarchy* is not given 
+	*input* is assumed to be the outermost element in the hierarchy. Similarly if 
+	*innerHierarchy* is not given *input* is assumed to be the innermost element in teh hierarchy. 
 	
+	Returns a string representing a hierarchical path. 
+	
+	If *input* is a list the return value is also a list representing hierarchical paths 
+	corresponding to elements in *input*. 
+	
+	*innerHierarchy* and *outerHierarchy* can also be ordinary strings which is equivalent to 
+	a list with only one member. 
+	
+	The *objectType* argument is for compatibility with other simulators. Because SPICE OPUS treats 
+	the hierarchical paths of all objects in the same way, the return value does not depend on 
+	*objectType*. The available values of *objectType* are ``'inst'``, ``'mod'``, and ``'node'``. 
+	
+	SPICE OPUS hierarchical paths begin with the innermost instance followed by its enclosing 
+	instances. Colon (``:``) is used as the separator between instances in the hierarchy. So 
+	``m1:x1:x2`` is an instance named ``m1`` that is a part of ``x1`` (inside ``x1``) which in 
+	turn is a part of ``x2`` (inside ``x2``). 
+	
+	Some examples:
+	
+	* ``ipath('m1', ['x1', 'x2'])`` - instance named ``m1`` inside ``x1`` inside ``x2``. 
+	  Returns ``'m1:x1:x2'``. 
+	* ``ipath('x1', innerHierarchy=['m0', 'x0'])`` - instance ``m0`` inside ``x0`` inside ``x1``. 
+	  Returns ``'m0:x0:x1'``. 
+	* ``ipath(['m1', 'm2'], ['x1', 'x2']) - instances ``m1`` and ``m2`` inside ``x1`` inside ``x2``. 
+	  Returns ``['m1:x1:x2', 'm2:x1:x2']``. 
+	* ``ipath(['xm1', 'xm2'], ['x1', 'x2'], 'm0')`` - instances named ``m0`` inside paths 
+	  ``xm1:x1:x2``  and ``xm2:x1:x2``. Returns ``['m0:xm1:x1:x2', 'm0:xm2:x1:x2']``. 
+	"""
 	# Create outer and inner path
 	
 	# Outer hierarchy is represented by a suffix
@@ -90,11 +146,29 @@ def ipath(input, outerHierarchy=None, innerHierarchy=None, objectType='inst'):
 	
 		return result
 
+#
 # Save directive generators
+#
+
 def save_all():
+	"""
+	Returns a save directive that saves all results the simulator normally saves in its output
+	(in SPICE OPUS these are all node voltages and all currents flowing through voltage sources 
+	and inductances). 
+	
+	Equivalent of SPICE OPUS ``save all`` simulator command. 
+	"""
 	return [ 'all' ]
 	
 def save_voltage(what):
+	"""
+	If *what* is a string it returns a save directive that instructs the simulator to save the 
+	voltage of node named *what* in simulator output. If *what* is a list of strings a multiple 
+	save directives are returned instructing the simulator to save the voltages of nodes with names 
+	given by the *what* list. 
+	
+	Equivalent of SPICE OPUS ``save v(what)`` simulator command. 
+	"""
 	compiledList=[]
 	
 	if type(what) is list:
@@ -108,6 +182,14 @@ def save_voltage(what):
 	return compiledList
 	
 def save_current(what):
+	"""
+	If *what si a string it returns a save directive that instructs the simulator to save the 
+	current flowing through instance names *what* in simulator output. If *what* is a list of 
+	strings multiple save diretives are returned instructing the simulator to save the currents 
+	flowing through instances with names given by the *what* list. 
+	
+	Equivalent of SPICE OPUS ``save i(what)`` simulator command. 
+	"""
 	compiledList=[]
 	
 	if type(what) is list:
@@ -121,6 +203,20 @@ def save_current(what):
 	return compiledList
 
 def save_property(devices, params, indices=None):
+	"""
+	Saves the properties given by the list of property names in *params* of instances with names 
+	given by the *devices* list. Also capable of handling properties that are vectors (although 
+	currently SPICE OPUS devices have no such properties). The indices of vector components that 
+	need to be saved is given by the *indices* list. 
+	
+	If *params*, *devices*, and *indices* have n, m, and o memebrs, n*m*o save directives are 
+	are returned describing all combinations of device name, property name, and index. 
+	
+	If *indices* is not given save directives for scalar device properties are returned. 
+	
+	Equvalent of SPICE OPUS ``save @device[property]`` (or in case the property is a vector 
+	``save @device[property][index]``) simulator command. 
+	"""
 	compiledList=[]
 	
 	if type(devices) is list:
@@ -150,11 +246,36 @@ def save_property(devices, params, indices=None):
 	
 	return compiledList
 
-# Analysis commands
+
+#
+# Analysis command generators
+#
+
 def an_op():
+	"""
+	Generates the SPICE OPUS simulator command that invokes the operating point analysis. 
+	
+	Equivalent of SPICE OPUS ``op`` simulator command. 
+	"""
 	return 'op'
 
 def an_dc(start, stop, sweep, points, name, parameter, index=None):
+	"""
+	Generates the SPICE OPUS simulator command that invokes the operating point sweep (DC) 
+	analysis. *start* and *stop* give the intial and the final value of the swept parameter. 
+	
+	*sweep* can be one of 
+	
+	* ``lin`` - linear sweep with the number of points given by *points* 
+	* ``dec`` - logarithmic sweep with points per decade (scale range of 1..10) given by *points*
+	* ``oct`` - logarithmic sweep with points per octave (scale range of 1..2) given by *points*
+	
+	*name* gives the name of the instance whose *parameter* is swept. If the parameter is a vector 
+	parameter *index* gives the integer index (zero based) of the vector's component that will be
+	swept. 
+	
+	Equivalent of SPICE OPUS ``dc @name[param][index] start stop sweep points`` simulator command. 
+	"""
 	if index is None:
 		if name is None:
 			if parameter=='temperature':
@@ -176,6 +297,16 @@ def an_dc(start, stop, sweep, points, name, parameter, index=None):
 		raise Exception, DbgMsg("SOSI", "Bad sweep type.")
 
 def an_ac(start, stop, sweep, points):
+	"""
+	Generats the SPICE OPUS simulator command that invokes the small signal (AC) analysis. 
+	The range of the frequency sweep is given by *start* and *stop*. *sweep* is one of
+	
+	* ``lin`` - linear sweep with the number of points given by *points* 
+	* ``dec`` - logarithmic sweep with points per decade (scale range of 1..10) given by *points*
+	* ``oct`` - logarithmic sweep with points per octave (scale range of 1..2) given by *points*
+	
+	Equivalent of SPICE OPUS ``ac sweep points start stop`` simulator command. 
+	"""
 	if sweep == 'lin':
 		return 'ac lin '+str(points)+' '+str(start)+' '+str(stop)
 	elif sweep == 'dec':
@@ -186,6 +317,17 @@ def an_ac(start, stop, sweep, points):
 		raise Exception, DbgMsg("SOSI", "Bad sweep type.")
 		
 def an_tran(step, stop, start=0.0, maxStep=None, uic=False):
+	"""
+	Generats the SPICE OPUS simulator command that invokes the transient analysis. 
+	The range of the time sweep is given by *start* and *stop*. *step* is the intiial 
+	time step. The upper limit on the time step is given by *maxStep*. If the *uic* flag is set to 
+	``True`` the initial conditions given by ``.nodeset`` and ``.ic`` simulator directives are used 
+	as the first point of the transient analysis instead of the operating point analysis results. 
+	
+	If *uic* is ``True`` and *maxStep* is not given, the default value *maxStep* is *step*. 
+	
+	Equivalent of SPICE OPUS ``tran step stop start maxStep [uic]`` simulator command. 
+	"""
 	if uic:
 		if maxStep is None:
 			maxStep=step
@@ -197,6 +339,23 @@ def an_tran(step, stop, start=0.0, maxStep=None, uic=False):
 			return 'tran '+str(step)+" "+str(stop)+" "+str(start)+" "+str(maxStep)
 
 def an_noise(start, stop, sweep, points, input, outp, outn=None, ptsSum=1):
+	"""
+	Generats the SPICE OPUS simulator command that invokes the small signal noise analysis. 
+	The range of the frequency sweep is given by *start* and *stop*. sweep* is one of
+	
+	* ``lin`` - linear sweep with the number of points given by *points* 
+	* ``dec`` - logarithmic sweep with points per decade (scale range of 1..10) given by *points*
+	* ``oct`` - logarithmic sweep with points per octave (scale range of 1..2) given by *points*
+	
+	*input* is the name of the independent voltage/current source with ``ac`` parameter set to 1 
+	that is used for calculating the input referred noise. *outp* and *outn* give the voltage that 
+	is used as the output voltage. If only *outp* is given the output voltage is the voltage at 
+	node *outp*. If *outn* is also given, the output voltage is the voltage between nodes *outp* 
+	and *outn*. *ptsSum* Gives the number of points pwer summary (integrated noise) vector. 
+	
+	Equivalent of SPICE OPUS ``noise outspec input sweep points start stop ptsSum`` 
+	simulator command. 
+	"""
 	if outn is None:
 		outspec="v("+str(outp)+")"
 	else:
@@ -212,20 +371,57 @@ def an_noise(start, stop, sweep, points, input, outp, outn=None, ptsSum=1):
 	
 	return anstr+"\nsetplot previous"
 
+	
 class SpiceOpus(Simulator):
-	# Constructor
+	"""
+	A class for interfacing with the SPICE OPUS simulator in batch mode. 
+	
+	*binary* is the path to the SPICE OPUS simulator binary. If it is not given the ``OPUSHOME`` 
+	environmental variable is used as the path to the SPICE OPUS installation. The simulator is 
+	assumed to be in ``OPUSHOME/bin``. If ``OPUSHOME`` is not defined the binary is assumed to be 
+	in the current working directory. 
+	
+	*args* apecifies a list of additional arguments passed to the simulator binary at startup. 
+	
+	If *debug* is greater than 0 debug messages are printed at the standard output. If it is above 
+	1 a part of the simulator output is also printed. If *debug* is above 2 the full simulator 
+	output is printed. 
+	
+	The save directives from the simulator job description are evaluated in an environment where 
+	the following objects are available: 
+	
+	* ``all`` - a reference to the :func:`save_all` function
+	* ``v`` - a reference to the :func:`save_voltage` function
+	* ``i`` - a reference to the :func:`save_current` function
+	* ``p`` - a reference to the :func:`save_property` function
+	* ``ipath`` - a reference to the :func:`ipath` function
+	
+	Similarly the environment for evaluating the simulator command given in the job description 
+	consists of the following objects: 
+	
+	* ``op`` - a reference to the :func:`an_op` function
+	* ``dc`` - a reference to the :func:`an_dc` function
+	* ``ac`` - a reference to the :func:`an_ac` function
+	* ``tran`` - a reference to the :func:`an_tran` function
+	* ``noise`` - a reference to the :func:`an_noise` function
+	* ``ipath`` - a reference to the :func:`ipath` function
+	* ``param`` - a dictionary containing the members of the ``params`` entry in the simulator 
+	  job description together with the parameters from the dictionary passed at the last call to 
+	  the :meth:`setInputParameters` method. The parameters values given in the job description 
+	  take precedence over the values passed to the :meth:`setInputParameters` method. 
+	"""
 	def __init__(self, binary=None, args=[], debug=0):
 		Simulator.__init__(self, binary, args, debug)
 		
 		self.compile()
 	
-	# Compile 
-	#   - build dictionaries of functions for evaluating save directives and building analysis scripts, 
-	#   - construct binary name for calling the simulator. If binary is explicitly given at construction
-	#     use that binary. Otherwise if OPUSHOME environmental variable is defined the binary is looked
-	#     up in OPUSHOME/bin. If OPUSHOME is not defined, the binary is looked up in the current working 
-	#     directory. Binary name depends on the OS (Windows or Linux). 
-	def compile(self):
+	def _compile(self):
+		"""
+		Prepares internal structures. 
+		
+		* dictionaries of functions for evaluating save directives and analysis commands
+		* constructs the binary name for invoking the simulator
+		"""
 		# Local namespace for save directive evaluation
 		self.saveLocals={
 			'all': save_all,
@@ -260,17 +456,6 @@ class SpiceOpus(Simulator):
 				
 			self.binary=opusbinary
 	
-	# Return a dictionary of functions for retrieving results and building hierarchical paths. 
-	def getGenerators(self):
-		return {
-			'v': self.res_voltage, 
-			'i': self.res_current, 
-			'p': self.res_property, 
-			'ns': self.res_noise, 
-			'scale': self.res_scale, 
-			'ipath': ipath
-		}
-	
 	# For pickling - copy object's dictionary and remove members 
 	# with references to member functions so that the object can be pickled. 
 	def __getstate__(self):
@@ -285,10 +470,12 @@ class SpiceOpus(Simulator):
 	def __setstate__(self, state):
 		self.__dict__.update(state)
 		
-		self.compile()
+		self._compile()
 		
-	# Create save list for dumping in simulator input file. 
-	def createSaves(self, saveDirectives):
+	def _createSaves(self, saveDirectives):
+		"""
+		Creates a list of save directives by evaluating the members of the *saveDirectives* list. 
+		"""
 		compiledList=[]
 		
 		for saveDirective in saveDirectives:
@@ -306,51 +493,45 @@ class SpiceOpus(Simulator):
 			
 		# Make list memebers unique
 		return list(set(compiledList))
-		
-	# Access to active results
-	def res_voltage(self, node1, node2=None, resIndex=0):
-		if node2 is None:
-			return self.activeResult[resIndex][0][node1]
-		else:
-			return self.activeResult[resIndex][0][node1]-self.activeResult[resIndex][0][node2]
+
+	#
+	# Batch simulation
+	#
 	
-	def res_current(self, name, resIndex=0):
-		return self.activeResult[resIndex][0][name+'#branch']
-		
-	def res_property(self, name, parameter, index=None, resIndex=0):
-		if index is None:
-			return self.activeResult[resIndex][0]['@'+name+'['+parameter+']']
-		else:
-			return self.activeResult[resIndex][0]['@'+name+'['+parameter+']['+index+']']
-	
-	def res_noise(self, reference, name=None, contrib=None, resIndex=0):
-		if name is None:
-			# Input/output noise spectrum
-			if reference=='input':
-				spec=self.activeResult[resIndex][0]['inoise_spectrum']
-			elif reference=='output':
-				spec=self.activeResult[resIndex][0]['onoise_spectrum']
-			else:
-				raise Exception, "Bad noise reference."
-		else:
-			# Partial spectrum
-			if reference=='input':
-				A=self.activeResult[resIndex][0]['inoise_spectrum']/self.activeResult[resIndex][0]['onoise_spectrum']
-			elif reference=='output':
-				A=1.0
-			else:
-				raise Exception, "Bad noise reference."
-			
-			spec=self.activeResult[resIndex][0]["onoise_"+str(name)+"_"+str(contrb)]*A
-	
-		return spec
-		
-	def res_scale(self, resIndex=0):
-		scaleName=self.activeResult[resIndex][1]
-		return self.activeResult[resIndex][0][scaleName]
-		
-	# Prepare simulator input file for running a job group with index i. 
 	def writeFile(self, i):
+		"""
+		Prepares the simulator input file for running the *i*-th job group. 
+		
+		The file is named ``simulatorID_group_i.cir`` where *i* is the index of the job group. 
+		
+		All output files with simulation results are .raw files in binary format. 
+		
+		System description modules are converted to ``.include`` and ``.lib`` simulator directives. 
+		
+		Simulator options are set with the ``set`` simulator command. 
+		Integer, real, and string simulator options are converted with the :meth:`__str__` method 
+		before they are written to the file. Boolean options are converted to ``set`` or ``unset`` 
+		commands depending on whether they are ``True`` or ``False``. 
+		
+		The parameters set with the last call to :meth:`setInputParameters` method are 
+		joined with the parameters in the job description. The values from the job description 
+		take precedence over the values specified with the :meth:`setInputParameters` method. 
+		All parameters are written to the input file in form of ``.param`` simulator directives. 
+		
+		The ``temperature`` parameter is treated differently. It is written to the input file in 
+		form if a ``set`` simulator command preceding its corresponding analysis command. 
+		
+		Save directives are written as a series of ``save`` simulator commands. 
+		
+		Every analysis command is evaluated in its corresponding environment taking into account 
+		the parameter values passed to the :meth:`setInputParameters` method. 
+		
+		Every analysis is followed by a ``write`` command that stores the results in a file named 
+		``simulatorID_job_j_jobName.raw`` where *j* denotes the job index from which the analysis 
+		was generated. *jobName* is the ``name`` member of the job description. 
+		
+		The function returns the name of the simulator input file it generated. 
+		"""
 		# Build file name
 		fileName=self.simulatorID+"_group"+str(i)+'.cir'
 		
@@ -450,7 +631,7 @@ class SpiceOpus(Simulator):
 				
 			# Write saves for analysis
 			if 'saves' in job:
-				saves=self.createSaves(job['saves'])
+				saves=self._createSaves(job['saves'])
 				
 				count=0
 				for save in saves:
@@ -485,8 +666,11 @@ class SpiceOpus(Simulator):
 		
 		return fileName
 		
-	# Cleanup result files for job group with index i. 
 	def cleanupResults(self, i): 
+		"""
+		Removes all result files that were produced during the simulation of the *i*-th job group. 
+		Simulator input files are left untouched. 
+		""" 
 		if self.debug>0:
 			DbgMsgOut("SOSI", "Cleaning up result for job group "+str(i))
 			
@@ -503,9 +687,14 @@ class SpiceOpus(Simulator):
 			except:
 				None
 		
-	# Run simulator and return status.
-	# Return (jobIndices, status). 
 	def runFile(self, fileName):
+		"""
+		Runs the simulator on the input file given by *fileName*. 
+		
+		Returns a ``True`` if the simulation finished successfully. 
+		This does not mean that any results were produced. 
+		It only means that the return code from the simuator was 0 (OK). 
+		"""
 		if self.debug>0:
 			DbgMsgOut("SOSI", "Running file '"+fileName+"'")
 				
@@ -555,11 +744,46 @@ class SpiceOpus(Simulator):
 			DbgMsgOut("SOSI", "  run FAILED")
 			
 		return spawnOK
+		
+	def runJobGroup(self, i):
+		"""
+		Runs the *i*-th job group. 
+		
+		First calls the :meth:`writeFile` method followed by the :meth:`cleanupResults` method 
+		that removes any old results produced by previous runs of the jobs in *i*-th job group. 
+		Finally the :meth:`runFile` method is inovked. Its return value is stored in the 
+		:data:`lastRunStatus` member. 
+		
+		The function returns a tuple (*jobIndices*, *status*) where *jobIndices* is a list of job 
+		indices corresponding to the *i*-th job group. *status* is the status returned by the 
+		:meth:`runFile` method. 
+		"""
+		# Write file for job group. 
+		filename=self.writeFile(i)
+		
+		# Delete old results. 
+		self.cleanupResults(i)
+		
+		# Run file
+		self.lastRunStatus=self.runFile(filename)
+		
+		# Get job indices for jobs in this job group. 
+		jobIndices=self.jobGroup(i)
+		
+		return (jobIndices, self.lastRunStatus)
 	
-	# Collect results of jobs with given indices. Results are stored in a dictionary. 
-	# If runOK is not given, the status of last run is used. 
-	# If runOK is False, 'None' results are created. 
 	def collectResults(self, indices, runOK=None):
+		"""
+		Collects the results produces by running jobs with indices given by the *indices* list. 
+		*runOK* specifies the status returned by the :meth:`runJobGroup` method which produced 
+		the results. 
+		
+		If *runOK* is ``False`` the result groups of the jobs with indices given by *indices* 
+		are set to ``None``. 
+		
+		A results group corresponding to soem job is set to ``None`` is the corresponding .raw 
+		file is not successfully loaded. 
+		"""
 		if runOK is None:
 			runOK=self.lastRunStatus
 			
@@ -581,54 +805,47 @@ class SpiceOpus(Simulator):
 			for jobIndex in indices: 
 				self.results[jobIndex]=None
 	
-	# Return the number of job groups. 
 	def jobGroupCount(self):
+		"""
+		Returns the number of job groups. 
+		"""
 		return len(self.jobSequence)
 	
-	# Return job indices list of a jobGroup with index i. 
 	def jobGroup(self, i):
+		"""
+		Returns a list of job indices corresponding to the jobs in *i*-th job group. 
+		"""
 		return self.jobSequence[i]
 
-	# Run jobs in job group. 
-	# Return (jobIndices, status). 
-	def runJobGroup(self, i):
-		# Write file for job group. 
-		filename=self.writeFile(i)
-		
-		# Delete old results. 
-		self.cleanupResults(i)
-		
-		# Run file
-		self.lastRunStatus=self.runFile(filename)
-		
-		# Get job indices for jobs in this job group. 
-		jobIndices=self.jobGroup(i)
-		
-		return (jobIndices, self.lastRunStatus)
 	
 	#
 	# Job optimization
 	#
 	
-	# Job sequence is defined as a list of job groups. A job group is a list of job indices. 
-	# Jobs in a job group have
-	#   - identical circuit definition, 
-	#   - identical simulator parameter values (excluding temperature which is actually a simulator option), 
-	#   - identical simulator option list, but not neccessarily identical option values. 
-	# In other words: job group members are job indices of jobs that differ only in simulator option values. 
-
-	# Construct unoptimized job sequence. 
-	# Original job sequence is simply a list of lists with one member - consecutive job number. 
-	# e.g. [[0], [1], [2], ...]
-	# Jobs are not grouped, every job requires one simulator startup. 
 	def unoptimizedJobSequence(self):
+		"""
+		Returns the unoptimized job sequence. If there are n jobj the job sequence the following 
+		list of lists: ``[[0]. [1], ..., [n-1]]``. 
+		"""
 		seq=[[0]]*len(self.jobList)
 		for i in range(len(self.jobList)):
 			seq[i]=[i];
 		return seq
 		
-	# Construct optimized job sequence. 
 	def optimizedJobSequence(self):
+		"""
+		Returns the optimized job sequence. 
+		
+		Jobs in a job group have:
+		
+		* identical circuit definition, 
+		* identical simulator parameter values (excluding temperature which is actually a 
+		  simulator option), 
+		* identical simulator option lists, but not neccessarily identical option values. 
+		
+		In other words: job group members are job indices of jobs that differ only in simulator 
+		option values. 
+		"""
 		# Move temperature to options. Raise an error if temp option is found. 
 		# This way jobs that have different temperature but are otherwise joinable end up in the same group. 
 		# Also add empty dictionaries for missing entries
@@ -686,3 +903,105 @@ class SpiceOpus(Simulator):
 				del job['options']['temp']
 		
 		return seq
+
+		
+	#
+	# Retrieval of simulation results
+	#
+	
+	def res_voltage(self, node1, node2=None, resIndex=0):
+		"""
+		Retrieves the voltage corresponding to *node1* (voltage between nodes *node1* and *node2* 
+		if *node2* is also given) from the *resIndex*-th plot in the active result group. 
+		
+		Equivalent to SPICE OPUS expression ``v(node1)`` (or ``v(node1,node2)``). 
+		"""
+		if node2 is None:
+			return self.activeResult[resIndex][0][node1]
+		else:
+			return self.activeResult[resIndex][0][node1]-self.activeResult[resIndex][0][node2]
+	
+	def res_current(self, name, resIndex=0):
+		"""
+		Retrieves the current flowing through instance *name* from the *resIndex*-th plot in the 
+		active result group. 
+		
+		Equivalent to SPICE OPUS expression ``i(name)`` (also ``name#branch``). 
+		"""
+		return self.activeResult[resIndex][0][name+'#branch']
+		
+	def res_property(self, name, parameter, index=None, resIndex=0):
+		"""
+		Retrieves the *index*-th component of property named *parameter* belonging to  instance 
+		named *name*. If the property is not a vector, *index* can be ommitted. The property is 
+		retrieved from *resIndex*-th plot in the active result group. 
+		
+		Note that this works only of the property was saved with a corresponding save directive. 
+		
+		Equivalent to SPICE OPUS expression ``@name[parameter]`` (or ``@name[parameter][index]``). 
+		"""
+		if index is None:
+			return self.activeResult[resIndex][0]['@'+name+'['+parameter+']']
+		else:
+			return self.activeResult[resIndex][0]['@'+name+'['+parameter+']['+index+']']
+	
+	def res_noise(self, reference, name=None, contrib=None, resIndex=0):
+		"""
+		Retrieves the noise spectrum density of contribution *contrib* of instance *name* to the 
+		input/output noise spectrum density. *reference* can be ``'input'`` or ``'output'``. 
+		
+		If *name* and *contrib* are not given the output or the equivalent input noise spectrum 
+		density is returned (depending on teh value of *reference*). 
+		
+		The spectrum is obtained from the *resIndex*-th plot in the active result group. 
+		"""
+		if name is None:
+			# Input/output noise spectrum
+			if reference=='input':
+				spec=self.activeResult[resIndex][0]['inoise_spectrum']
+			elif reference=='output':
+				spec=self.activeResult[resIndex][0]['onoise_spectrum']
+			else:
+				raise Exception, "Bad noise reference."
+		else:
+			# Partial spectrum
+			if reference=='input':
+				A=self.activeResult[resIndex][0]['inoise_spectrum']/self.activeResult[resIndex][0]['onoise_spectrum']
+			elif reference=='output':
+				A=1.0
+			else:
+				raise Exception, "Bad noise reference."
+			
+			spec=self.activeResult[resIndex][0]["onoise_"+str(name)+"_"+str(contrb)]*A
+	
+		return spec
+		
+	def res_scale(self, resIndex=0):
+		"""
+		Retrieves the default scale of the *resIndex*-th plot in the active result group. 
+		"""
+		scaleName=self.activeResult[resIndex][1]
+		return self.activeResult[resIndex][0][scaleName]
+	
+	def getGenerators(self):
+		"""
+		Returns a dictionary of functions that retrieve results from the active result group. 
+		
+		The following functions (dictionary key names) are available:
+		
+		* ``v`` - a reference to the :meth:`res_voltage` method
+		* ``i`` - a reference to the :meth:`res_current` method
+		* ``p`` - a reference to the :meth:`res_property` method
+		* ``ns`` - a reference to the :meth:`res_noise` method
+		* ``scale`` - a reference to the :meth:`res_scale` method
+		* ``ipath`` - a reference to the :func:`ipath` function
+		"""
+		return {
+			'v': self.res_voltage, 
+			'i': self.res_current, 
+			'p': self.res_property, 
+			'ns': self.res_noise, 
+			'scale': self.res_scale, 
+			'ipath': ipath
+		}
+	

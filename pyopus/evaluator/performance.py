@@ -2,13 +2,13 @@
 """
 **System performance evaluation module (PyOPUS subsystem name: PE)**
 
-A **problem module** is a fragment of simulated system description. Usually it corresponds to a 
-file or a section of a library file. 
+A **system description module** is a fragment of simulated system description. Usually it 
+corresponds to a file or a section of a library file. 
 
 **Performance measure ordering** is a list of performance measure names that defines the order 
 of performance measures. 
 
-The **heads** data structure provides the list of simulators with corresponding problem 
+The **heads** data structure provides the list of simulators with available system description 
 modules. The **analyses** data structure specifies the analyses 
 that will be performed by the listed simulators. The **corners** data structure specifies the 
 corners across which the systems will be evaluated. The **measures** data structure describes 
@@ -16,24 +16,25 @@ the performance measures which are extracted from simulation results.
 
 
 The **heads** data structure is a dictionary with head name for key. The values are also 
-dictionaries describing a simulator and its problem using the following keys:
+dictionaries describing a simulator and the description of the system to be simulated 
+with the following keys:
 
 * ``simulator`` - the name of the simulator to use (see :data:`pyopus.simulator.simulators` 
   member for the list of available simulators)
 * ``settings`` - a dictionary specifying the keyword arguments passed to the simulator object's 
   constructor 
-* ``moddefs`` - definition of problem modules 
+* ``moddefs`` - definition of system description modules 
 * ``options`` - simulator options valid for all analyses performed in this simulator. This is a 
   dictionary with option name for key. 
-* ``params`` - problem parameters valid for all analyses performed in this simulator. This is a 
+* ``params`` - system parameters valid for all analyses performed in this simulator. This is a 
   dictionary with parameter name for key. 
 
-The definition of problem modules in the ``moddefs`` dictionary member are themselves dictionaries 
-with problem module name for key. Values are dictionaries using the following keys for describing 
-a problem module 
+The definition of system description modules in the ``moddefs`` dictionary member are themselves 
+dictionaries with system description module name for key. Values are dictionaries using the 
+following keys for describing a system description module 
 
-* ``file`` - file name in which the problem module is described
-* ``sections`` - file section name where the problem module description can be bound
+* ``file`` - file name in which the system description module is described
+* ``sections`` - file section name where the system description module description can be bound
 
 Specifying only the ``file`` member translates into an ``.include`` simulator input directive 
 (or its equivalent). If additionally the ``section`` member is also specified the result is
@@ -44,10 +45,10 @@ The **analyses** data structure is a dictionary with analysis name for key. The 
 dictionaries describing an analysis using the following dictionary keys:
 
 * ``head`` - the name of the head (simulator+) that will be used for this analysis
-* ``modules`` - the list of problem module names that apply only to this analysis 
+* ``modules`` - the list of system description module names that apply only to this analysis 
 * ``options`` - simulator options that apply only to this analyses. This is a dictionary with 
   option name for key. 
-* ``params`` - problem parameters that apply only to this analysis. This is a dictionary with 
+* ``params`` - system parameters that apply only to this analysis. This is a dictionary with 
   parameter name for key. 
 * ``saves`` - a list of strings which evaluate to save directives specifying what simulated 
   quantities should be included in simulator's output. See individual simulator classes in the 
@@ -61,14 +62,14 @@ member are evaluated is simulator-dependent. See individual simulator classes in
 :mod:`pyopus.simulator` module for details. 
 
 The environment in which the ``command`` string is evaluated has a member named ``param``. It is a
-dictionary containing all problem parameters used in the analysis. 
+dictionary containing all system parameters used in the analysis. 
 
 
 The **corners** data structure is a dictionary with corner name for key. The values are also 
 dictionaries describing individual corners using the following dictionary keys: 
 
-* ``modules`` - the list of problem module names that apply only to this corner
-* ``params`` - a dictionary with the problem parameters that apply only to this corner
+* ``modules`` - the list of system description module names that apply only to this corner
+* ``params`` - a dictionary with the system parameters that apply only to this corner
 
 
 The **measures** data structure is a dictionary with performance measure name for key. The values 
@@ -102,7 +103,7 @@ performance measures can access the values of independent performance measures t
 * ``m`` - a reference to the :mod:`pyopus.evaluator.measure` module providing a set of functions 
   for extracting common performance measures from simulated response
 * ``np`` - a reference to the NumPy module
-* ``param`` - a dictionary with the values of problem parameters that apply to the particular 
+* ``param`` - a dictionary with the values of system parameters that apply to the particular 
   analysis and corner used for obtaining the simulated response form which the performance measure 
   is being extracted
 * ``result`` - a dictionary of dictionaries available to dependent performance measures only. 
@@ -113,7 +114,8 @@ performance measures can access the values of independent performance measures t
   measure is currently under evaluation. Not available for independent performance measures. 
   
 Beside these members every simulator object provides additional members for accessing simulation 
-results. See individual simulator classes in the :mod:`pyopus.simulator` module for details. 
+results. See individual simulator classes in the :mod:`pyopus.simulator` module and the 
+:meth:`getGenerators` method of simulator obejcts for details. 
 """
 
 from ..optimizer.base import Plugin
@@ -158,13 +160,13 @@ class PerformanceEvaluator:
 	found in the descriptions of performance measures that list the corresponding analysis as 
 	their ``analysis``. 
 	
-	The problem description for an analysis in a corner is constructed from problem description 
+	The system description for an analysis in a corner is constructed from system description 
 	modules specified in the corresponding entries in *corners*, and *analyses* data structures 
-	The description of the problem modules is taken from the *heads* data structure entry 
-	corresponding to the ``head`` specified in the description of the analysis (*analysis* data 
-	structure). 
+	The description of the system description modules is taken from the *heads* data structure 
+	entry corresponding to the ``head`` specified in the description of the analysis (*analysis* 
+	data structure). 
 	
-	Problem parameters for an analysis in a particular corner are obtained as the union of
+	System parameters for an analysis in a particular corner are obtained as the union of
 
 	* the input parameters dictionary specified when an object of the 
 	  :class:`PerformanceEvaluator` class is called 

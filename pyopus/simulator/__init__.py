@@ -23,7 +23,7 @@ def simulatorClass(className):
 	
 	This function provides on-demand loading of simulator classes. 
 	
-	To create a simulator of the class SpiceOpus and put it in ``sim`` use::
+	To create a simulator object of the class SpiceOpus and put it in ``sim`` use::
 	
 		from pyopus import simulatorClass
 		Simulator=simulatorClass('SpiceOpus')
