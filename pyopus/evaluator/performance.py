@@ -1,4 +1,3 @@
-# Performance evaluation module
 """
 **System performance evaluation module (PyOPUS subsystem name: PE)**
 
@@ -87,8 +86,8 @@ keys
 * ``script`` - a string specyfying a Python script that stores the performance measure's value in 
   a variable named ``__result``
 * ``vector`` - a boolean flag which specifies that a performance measure's value may be a vector. 
-  If it is ``False`` and the obtained performance measure value is not a scalar the evaluation is 
-  considered as a failure. 
+  If it is ``False`` and the obtained performance measure value is not a scalar (or scalar-like) 
+  the evaluation is considered as failed. Defaults to ``False``. 
 
 If both ``expression`` and ``script`` are given the ``script`` is ignored. 
 

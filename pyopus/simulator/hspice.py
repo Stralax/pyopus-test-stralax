@@ -1,3 +1,38 @@
+"""
+**HSPICE interface (PyOPUS subsystem name: HSSI)**
+
+HSPICE is a batch mode simulator. It is capable of changing the circuit's topology and its 
+parameters between consecutive simulations without the need to restart the simulator with a new 
+input file. HSPICE is completely input-file driven and presents no command prompt to the user. 
+
+Save directives do not apply to the AC analysis because the HSPICE ``.probe`` simulator directive 
+works only for real values. 
+
+The ``temperature`` parameter has special meaning and represents the circuit's temperature in 
+degrees centigrade. 
+
+Analysis command generators return a tuple with teh following members: 
+ 
+0. analysis type (``'dc'``, ``'ac'``, ``'tran'``, ``'noise'``)
+1. analysis results file ending (``'sw'``, ``'ac'``, ``'tr'``)
+2. analysis directive text
+
+A job sequence in HSPICE is internally list of lists where the inner lists contain the indices of 
+jobs belonging to one job group. The user is, however, presented with only one job group containing 
+all job indices ordered in the manner the jobs will later be simulated (flat job sequence). 
+
+Job sequence optimization minimizes the number of topology changes between consecutive jobs. 
+Internally this is represented in the job sequence by job groups where all jobs in a group share 
+the same circuit topology. 
+
+One result group can consist of multiple plots resulting from multiple invocations of the same 
+analysis (resulting from a parametric sweep). See :mod:`pyopus.simulator.hspicefile` module for 
+the details on the result files. 
+
+Repeated analyses with a parameter sweep and the collection of ``.measure`` directive results 
+are currently not supported. 
+"""
+
 # HSPICE simulator interface
 
 # Benchmark result on opamp, HSPICE, Windows XP 32bit
@@ -22,17 +57,52 @@ from sys import exc_info
 from traceback import format_exception, format_exception_only
 from ..misc.env import environ
 
-__all__ = [ 'HSpice' ] 
+__all__ = [ 'ipath', 'save_all', 'save_voltage', 'save_current', 'save_property', 
+			'an_op', 'an_dc', 'an_ac', 'an_tran', 'an_noise', 'HSpice' ] 
 
 import pdb
 
-# Instance path management
-# Hierarchy can be a string or a list of strings
-# input can be a list -> return value is a list
-#         or a string -> return value is a string
+#
+# Hierarchical path handling 
+#
+
 def ipath(input, outerHierarchy=None, innerHierarchy=None, objectType='inst'):
-	# Object type does not matter (all objects are handled in the same manner in HSPICE)
+	"""
+	Constructs a hierarchical path for the instance with name given by *input*. The object is 
+	located within *outerHierarchy* (a list of instances with innermost instance listed first). 
+	*innerHierarchy* a list of names specifying the instance hierarchy inner to the *input* 
+	instance. The innermost instance name is listed first. If *outerHierarchy* is not given 
+	*input* is assumed to be the outermost element in the hierarchy. Similarly if 
+	*innerHierarchy* is not given *input* is assumed to be the innermost element in teh hierarchy. 
 	
+	Returns a string representing a hierarchical path. 
+	
+	If *input* is a list the return value is also a list representing hierarchical paths 
+	corresponding to elements in *input*. 
+	
+	*innerHierarchy* and *outerHierarchy* can also be ordinary strings (equivalent to a list with 
+	only one string as a member). 
+	
+	The *objectType* argument is for compatibility with other simulators. Because HSPICE treats 
+	the hierarchical paths of all objects in the same way, the return value does not depend on 
+	*objectType*. The available values of *objectType* are ``'inst'``, ``'mod'``, and ``'node'``. 
+	
+	HSPICE hierarchical paths begin with the outermost instance followed by its subinstances. 
+	A dot (``.``) is used as the separator between instances in the hierarchy. So 
+	``x2.x1.m1`` is an instance named ``m1`` that is a part of ``x1`` (inside ``x1``) which in 
+	turn is a part of ``x2`` (inside ``x2``). 
+	
+	Some examples:
+	
+	* ``ipath('m1', ['x1', 'x2'])`` - instance named ``m1`` inside ``x1`` inside ``x2``. 
+	  Returns ``'x2.x1.m1'``. 
+	* ``ipath('x1', innerHierarchy=['m0', 'x0'])`` - instance ``m0`` inside ``x0`` inside ``x1``. 
+	  Returns ``'x1.x0.m0'``. 
+	* ``ipath(['m1', 'm2'], ['x1', 'x2']) - instances ``m1`` and ``m2`` inside ``x1`` inside ``x2``. 
+	  Returns ``['x2.x1.m1', 'x2.x1.m2']``. 
+	* ``ipath(['xm1', 'xm2'], ['x1', 'x2'], 'm0')`` - instances named ``m0`` inside paths 
+	  ``x2.x1.xm1``  and ``x2.x1.xm2``. Returns ``['x2.x1.xm1.m0', 'x2.x1.xm2.m0']``. 
+	"""
 	# Create outer and inner path
 	
 	# Outer hierarchy is represented by a prefix
@@ -65,11 +135,25 @@ def ipath(input, outerHierarchy=None, innerHierarchy=None, objectType='inst'):
 	
 		return result
 
+#
 # Save directive generators
+#
+
 def save_all():
+	"""
+	Returns a save directive that saves all results the simulator normally saves in its output
+	(in HSPICE these are all node voltages and all currents flowing through voltage sources 
+	and inductances). 
+	"""
 	return [ 'all' ]
 	
 def save_voltage(what):
+	"""
+	If *what* is a string it returns a save directive that instructs the simulator to save the 
+	voltage of node named *what* in simulator output. If *what* is a list of strings a multiple 
+	save directives are returned instructing the simulator to save the voltages of nodes with names 
+	given by the *what* list. 
+	"""
 	compiledList=[]
 	
 	if type(what) is list:
@@ -83,6 +167,12 @@ def save_voltage(what):
 	return compiledList
 	
 def save_current(what):
+	"""
+	If *what si a string it returns a save directive that instructs the simulator to save the 
+	current flowing through instance names *what* in simulator output. If *what* is a list of 
+	strings multiple save diretives are returned instructing the simulator to save the currents 
+	flowing through instances with names given by the *what* list. 
+	"""
 	compiledList=[]
 	
 	if type(what) is list:
@@ -96,6 +186,18 @@ def save_current(what):
 	return compiledList
 
 def save_property(devices, params, indices=None):
+	"""
+	Saves the properties given by the list of property names in *params* of instances with names 
+	given by the *devices* list. Also capable of handling properties that are vectors (although 
+	currently SPICE OPUS devices have no such properties). The indices of vector components that 
+	need to be saved is given by the *indices* list. 
+	
+	If *params*, *devices*, and *indices* have n, m, and o memebrs, n*m*o save directives are 
+	are returned describing all combinations of device name, property name, and index. 
+	
+	If *indices* is not given, save directives for scalar device properties are returned. 
+	Currently HSPICE devices have no vector properties. 
+	"""
 	compiledList=[]
 	
 	if type(devices) is list:
@@ -117,16 +219,42 @@ def save_property(devices, params, indices=None):
 	
 	return compiledList
 
-# Analysis commands
-# Return a tuple
-# First element is the analysis type (dc, ac, tran, noise)
-# Second element is the analysis results file ending (sw, ac, tr)
-# Third element is the analysis directive text
+#
+# Analysis command generators
+#
+
 def an_op():
+	"""
+	Generates the HSPICE simulator directive that invokes the operating point analysis. 
+	
+	This is achieved with a trick - performing a DC sweep of a parameter named ``dummy__``
+	across only one point. The ``dummy__`` parameter is added to the simulator input file 
+	automatically.
+	"""
 	# Sweep a dummy parameter dummy___, one point where dummy___=0
 	return ('dc', 'sw', '.dc dummy___ poi 1 0')
 
 def an_dc(start, stop, sweep, points, name, parameter, index=None):
+	"""
+	Generates the HSPICE simulator directive that invokes the operating point sweep (DC) 
+	analysis. *start* and *stop* give the intial and the final value of the swept parameter. 
+	
+	*sweep* can be one of 
+	
+	* ``'lin'`` - linear sweep with the number of points given by *points* 
+	* ``'dec'`` - logarithmic sweep with points per decade (scale range of 1..10) given by *points*
+	* ``'oct'`` - logarithmic sweep with points per octave (scale range of 1..2) given by *points*
+	
+	*name* gives the name of the instance whose *parameter* is swept. Because HSPICE can sweep 
+	only independent voltage and current sources, these two element types are the only ones 
+	allowed. Due to this the only allowed value for parameter is ``dc``. 
+	
+	Because HSPICE knows no such thing as vector parameters, *index* should never be used. 
+	
+	If *name* is not given a sweep of a circuit parameter (defined with ``.param``) is performed. 
+	The name of the parameter can be specified with the *parameter* argument. If *parameter* is 
+	``temperature`` a sweep of the circuit's temperature is performed. 
+	"""
 	if index is None:
 		if name is None:
 			if parameter=='temperature':
@@ -154,6 +282,14 @@ def an_dc(start, stop, sweep, points, name, parameter, index=None):
 	return ('dc', 'sw', anstr)
 
 def an_ac(start, stop, sweep, points):
+	"""
+	Generats the HSPICE simulator directive that invokes the small signal (AC) analysis. 
+	The range of the frequency sweep is given by *start* and *stop*. *sweep* is one of
+	
+	* ``'lin'`` - linear sweep with the number of points given by *points* 
+	* ``'dec'`` - logarithmic sweep with points per decade (scale range of 1..10) given by *points*
+	* ``'oct'`` - logarithmic sweep with points per octave (scale range of 1..2) given by *points*
+	"""
 	if sweep == 'lin':
 		anstr='.ac lin '+str(points)+' '+str(start)+' '+str(stop)
 	elif sweep == 'dec':
@@ -165,8 +301,19 @@ def an_ac(start, stop, sweep, points):
 	
 	return ('ac', 'ac', anstr)
 
-# HSPICE does not support maxstep. Ignore it.		
 def an_tran(step, stop, start=0.0, maxStep=None, uic=False):
+	"""
+	Generats the HSPICE simulator directive that invokes the transient analysis. 
+	The range of the time sweep is given by *start* and *stop*. *step* is the intiial 
+	time step. 
+	
+	HSPICE does not support an upper limit on the time step. Therefore the *maxStep* argument is 
+	ignored. 
+	
+	If the *uic* flag is set to ``True`` the initial conditions given by ``.ic`` simulator 
+	directives are used as the first point of the transient analysis instead of the operating 
+	point analysis results. 
+	"""
 	if uic:
 		anstr='.tran '+str(step)+' '+str(stop)+' start='+str(start)+' uic'
 	else:
@@ -178,6 +325,25 @@ def an_tran(step, stop, start=0.0, maxStep=None, uic=False):
 # to process them anyway so the results are noise spectra only and we ignore ptsSum. 
 # A noise analysis is bundled with an ac analysis.
 def an_noise(start, stop, sweep, points, input, outp, outn=None, ptsSum=1):
+	"""
+	Generats the HSPICE simulator directive that invokes the small signal noise analysis. 
+	The range of the frequency sweep is given by *start* and *stop*. sweep* is one of
+	
+	* ``'lin'`` - linear sweep with the number of points given by *points* 
+	* ``'dec'`` - logarithmic sweep with points per decade (scale range of 1..10) given by *points*
+	* ``'oct'`` - logarithmic sweep with points per octave (scale range of 1..2) given by *points*
+	
+	*input* is the name of the independent voltage/current source with ``ac`` parameter set to 1 
+	that is used for calculating the input referred noise. *outp* and *outn* give the voltage that 
+	is used as the output voltage. If only *outp* is given the output voltage is the voltage at 
+	node *outp*. If *outn* is also given, the output voltage is the voltage between nodes *outp* 
+	and *outn*. 
+	
+	*ptsSum* is supported by HSPICE but the results go to a text file and are not collected after 
+	the analysis. If it wasn't ignored we would specify it as the third argument to ``.noise``. 
+	
+	A HSPICE noise analysis is an addition to the AC analysis. 
+	"""
 	if outn is None:
 		outspec="v("+str(outp)+")"
 	else:
@@ -193,15 +359,56 @@ def an_noise(start, stop, sweep, points, input, outp, outn=None, ptsSum=1):
 	
 	return ('noise', 'ac', anstr+'\n.noise '+outspec+' '+input)
 
+	
 class HSpice(Simulator):
-	# Constructor
+	"""
+	A class for interfacing with the HSPICE batch mode simulator. 
+	
+	*binary* is the path to the HSPICE simulator binary. If it is not given the ``HSPICE_BINARY`` 
+	environmental variable is used as the path to the HSPICE simulator binary. If ``HSPICE_BINARY`` 
+	is not defined the binary is assumed to be in the current working directory. 
+	
+	*args* apecifies a list of additional arguments passed to the simulator binary at startup. 
+	
+	If *debug* is greater than 0 debug messages are printed at the standard output. If it is above 
+	1 a part of the simulator output (.lis file) is also printed. If *debug* is above 2 full 
+	simulator output is printed. 
+	
+	The save directives from the simulator job description are evaluated in an environment where 
+	the following objects are available: 
+	
+	* ``all`` - a reference to the :func:`save_all` function
+	* ``v`` - a reference to the :func:`save_voltage` function
+	* ``i`` - a reference to the :func:`save_current` function
+	* ``p`` - a reference to the :func:`save_property` function
+	* ``ipath`` - a reference to the :func:`ipath` function
+	
+	Similarly the environment for evaluating the analysis command given in the job description 
+	consists of the following objects: 
+	
+	* ``op`` - a reference to the :func:`an_op` function
+	* ``dc`` - a reference to the :func:`an_dc` function
+	* ``ac`` - a reference to the :func:`an_ac` function
+	* ``tran`` - a reference to the :func:`an_tran` function
+	* ``noise`` - a reference to the :func:`an_noise` function
+	* ``ipath`` - a reference to the :func:`ipath` function
+	* ``param`` - a dictionary containing the members of the ``params`` entry in the simulator 
+	  job description together with the parameters from the dictionary passed at the last call to 
+	  the :meth:`setInputParameters` method. The parameters values given in the job description 
+	  take precedence over the values passed to the :meth:`setInputParameters` method. 
+	"""
 	def __init__(self, binary=None, args=[], debug=0):
 		Simulator.__init__(self, binary, args, debug)
 		
-		self.compile()
+		self._compile()
 	
-	# Compile
-	def compile(self):
+	def _compile(self):
+		"""
+		Prepares internal structures. 
+		
+		* dictionaries of functions for evaluating save directives and analysis commands
+		* constructs the binary name for invoking the simulator
+		"""
 		# Local namespace for save directive evaluation
 		self.saveLocals={
 			'all': save_all,
@@ -234,18 +441,8 @@ class HSpice(Simulator):
 			
 			self.binary=hspicebinary
 	
-	# Get generator
-	def getGenerators(self):
-		return {
-			'v': self.res_voltage, 
-			'i': self.res_current, 
-			'p': self.res_property, 
-			'ns': self.res_noise, 
-			'scale': self.res_scale, 
-			'ipath': ipath
-		}
-	
-	# For pickling
+	# For pickling - copy object's dictionary and remove members 
+	# with references to member functions so that the object can be pickled. 
 	def __getstate__(self):
 		state=self.__dict__.copy()
 		del state['saveLocals']
@@ -253,14 +450,17 @@ class HSpice(Simulator):
 		
 		return state
 	
-	# For unpickling
+	# For unpickling - update object's dictionary and rebuild members with references
+	# to member functions. Also rebuild simulator binary name. 
 	def __setstate__(self, state):
 		self.__dict__.update(state)
 		
-		self.compile()
+		self._compile()
 		
-	# Create save list
-	def createSaves(self, saveDirectives):
+	def _createSaves(self, saveDirectives):
+		"""
+		Creates a list of save directives by evaluating the members of the *saveDirectives* list. 
+		"""
 		compiledList=[]
 		
 		for saveDirective in saveDirectives:
@@ -287,64 +487,56 @@ class HSpice(Simulator):
 		else:
 			return list(compiledSet)
 	
-	# Access to active results
-	# We assume no sweep was performed
-	# Selectors: [0] to take the first and only plot (resIndex)
-	#            [0] to take the tuple containing sweeps
-	#            [2] to take the list of data per sweep points
-	#            [0] to take the first and only dictionary (no sweep)
-	# resIndex plays no role as one file always contains only one plot
-	def res_voltage(self, node1, node2=None, resIndex=0):
-		if node2 is None:
-			return self.activeResult[resIndex][0][2][0][node1]
-		else:
-			return self.activeResult[resIndex][0][2][0][node1]-self.activeResult[resIndex][0][2][0][node2]
-	
-	def res_current(self, name, resIndex=0):
-		return self.activeResult[resIndex][0][2][0]['i('+name]
+	#
+	# Batch simulation
+	#
 		
-	def res_property(self, name, parameter, index=None, resIndex=0):
-		if index is None:
-			return self.activeResult[resIndex][0][2][0][parameter+'('+name]
-		else:
-			raise Exception, "HSPICE does not support properties with indices"
-	
-	def res_noise(self, reference, name=None, contrib=None, resIndex=0):
-		if name is None:
-			# Input/output noise spectrum
-			if reference=='input':
-				spec=self.activeResult[resIndex][0][2][0]['innoise']
-			elif reference=='output':
-				spec=self.activeResult[resIndex][0][2][0]['outnoise']
-			else:
-				raise Exception, "Bad noise reference."
-		else:
-			# Partial spectrum
-			if reference=='input':
-				A=self.activeResult[resIndex][0][2][0]['innoise']/self.activeResult[resIndex][0][2][0]['outnoise']
-			elif reference=='output':
-				A=1.0
-			else:
-				raise Exception, "Bad noise reference."
-			
-			spec=self.activeResult[resIndex][0][2][0][str(contrib)+'('+str(name)]*A
-	
-		return spec
-		
-	def res_scale(self, resIndex=0):
-		scaleName=self.activeResult[resIndex][1]
-		return self.activeResult[resIndex][0][2][0][scaleName]
-		
-	# Prepare files
-	# .sp is the main file
-	# ...topology.lib is generated when a job is started and contains 
-	#   the topologies named top0, top1, ...
-	# ...analysis.lib is generated for every job run independently and contains 
-	#	the analyses named an.., an.., ...
-	# Prepare simulator input file for running a job group with index i. 
-	# Creates an analyses library file and a main input file. 
-	# Topologies library file is created once for every job list.  
 	def writeFile(self, i):
+		"""
+		Prepares the simulator input file for running the *i*-th job group. Because there is only 
+		one job group in HSPICE 0 is the only allowed value of *i*. 
+		
+		Generates files 
+		
+		* ``simulatorID_analysis.lib`` - lists all analyses, one library section per analysis
+		* ``simulatorID.sp`` - the main simulator input file
+		
+		These files must be generated every time new input parameter values are set with the 
+		:meth:`setInputParaneters` method. 
+		
+		The ``simulatorID_analysis.lib`` file is a library file with sections named 
+		``anFileEndingIndex`` where ``FileEnding`` is the one returned by analysis command 
+		generators and ``Index`` is the consecutive index of the analysis of that type. 
+		
+		Every section has in ``simulatorID_analysis.lib`` consists of 
+		
+		* Simulator options (``.options`` simulator directive). 
+		* The value of the ``temperature`` parameter in form of a ``.temp`` simulator directive. 
+		* ``.options post=1`` which forces writing the results in binary output files. 
+		* The valus of parameters in the form of ``.param`` dirrectives. The parameters specified 
+		  in the corresponding job description take precedence over input parameter values. 
+		* Save directives (``.probe`` simulator directive). If at least one save directive is 
+		  specified, the ``all()`` directive is not used, and the analysis is not an AC analysis 
+		  the ``.options probe=1`` directive is added. This instructs the simulator to save only 
+		  those results that are specified with save directives. 
+		
+		The ``simulatorID.sp`` file invokes individual jobs. The first job starts with a 
+		``.title`` simulator directive giving the job name as the title. All other jobs start with 
+		an ``.alter`` directive giving their corresponding job names. 
+		
+		Every ``.title``/``.alter`` directive is followed by ``.del lib`` and ``.lib`` directives 
+		that include a section of the topology file and the section of the the 
+		``simulatorID_analysis.lib`` file that correspond to the job. 
+		
+		All output files with simulation results are files with endings comprising 
+		
+		* the file ending returned by the analysis command generator and 
+		* the consecutive index of the analysis. 
+		
+		All output files are in HSPICE binary file format. 
+		
+		The function returns the name of the main simulator input file. 
+		"""
 		# Because the user is always presented with only one job group, 
 		# raise exception if i is not 0. 
 		if i!=0:
@@ -424,7 +616,7 @@ class HSpice(Simulator):
 			
 			# Generate saves 
 			if 'saves' in job:
-				savesList=self.createSaves(job['saves'])
+				savesList=self._createSaves(job['saves'])
 		
 			# Write saves
 			# Assume that 'all' is first in compiled saves list
@@ -519,8 +711,20 @@ class HSpice(Simulator):
 
 		return fileName
 
-	# Write topology file, one topology per one jobgroup. 
 	def writeTopology(self):
+		"""
+		Creates the topology file. The file is named ``simulatorID_topology.lib`` and is a library 
+		file with one section corresponding to the circuit description of one job. 
+		
+		Sections of the library are named ``topIndex`` where ``Index`` is the index of the job in 
+		the job list. 
+		
+		Every section consists of ``.include`` and ``.lib`` simulator directives corresponding 
+		to system description modules given in the job description. 
+		
+		The topology file does not depend on the input parameter values. Therefore it is created 
+		only once for every job list that is supplied with the :meth:`setJobList` method. 
+		"""
 		# Write the topology file, store topology section names in job
 		fileName=self.simulatorID+'_topology.lib'
 		
@@ -560,10 +764,14 @@ class HSpice(Simulator):
 		
 		f.close()
 		
-	# Cleanup result files for job group with index i. 
 	def cleanupResults(self, i): 
-		# Because the user is always presented with only one job group, 
-		# raise exception if i is not 0. 
+		"""
+		Removes all result files that were produced during the simulation of the *i*-th job group. 
+		Because the user is always presented with only one job group, 0 is the only allowed value 
+		of *i*. 
+		
+		Simulator input files are left untouched. 
+		""" 
 		if i!=0:
 			raise Exception, DbgMsg("HSSI", "Bad job group index (not 0).")
 		
@@ -581,9 +789,14 @@ class HSpice(Simulator):
 			except:
 				None
 			
-		
-	# Run simulator and return status.
 	def runFile(self, fileName):
+		"""
+		Runs the simulator on the main simulator input file given by *fileName*. 
+		
+		Returns ``True`` if the simulation finished successfully. 
+		This does not mean that any results were produced. 
+		It only means that the return code from the simuator was 0 (OK). 
+		"""
 		if self.debug>0:
 			DbgMsgOut("HSSI", "Running file '"+fileName+"'.") 
 				
@@ -666,10 +879,60 @@ class HSpice(Simulator):
 		
 		return spawnOK
 	
-	# Collect results of jobs with given indices. Results are stored in a dictionary. 
-	# If runOK is not given, the status of last run is used. 
-	# If runOK is False, 'None' results are created. 
+	def runJobGroup(self, i):
+		"""
+		Runs the *i*-th job group. Because the user is always presented with only one job group,  
+		0 is the only allowed value of *i*. 
+		
+		If a fresh job list is detected a new topology file is created by invoking the 
+		:meth:`writeTopology` method. Next the analysis library file and the main simulator input 
+		file are created by the :meth:`writeFile` method. 
+		
+		The :meth:`cleanupResults` method removes any old results produced by previous runs of the 
+		jobs. 
+		
+		Finally the :meth:`runFile` method is invoked. Its return value is stored in the 
+		:data:`lastRunStatus` member. 
+		
+		The function returns a tuple (*jobIndices*, *status*) where *jobIndices* is a list of job 
+		indices corresponding to the jobs that were simulated. *status* is the status returned by 
+		the :meth:`runFile` method. 
+		"""
+		# raise exception if i is not 0. 
+		if i!=0:
+			raise Exception, DbgMsg("HSSI", "Bad job group index (not 0).")
+		
+		# If job list is fresh, write topology file. Mark job list as not freash. 
+		if self.jobListFresh:
+			self.writeTopology()
+			self.jobListFresh=False
+		
+		# Write file for job group. 
+		filename=self.writeFile(i)
+		
+		# Delete old results. 
+		self.cleanupResults(i)
+		
+		# Run file
+		self.lastRunStatus=self.runFile(filename)
+		
+		# Get job indices for jobs in this job group. 
+		jobIndices=self.jobGroup(i)
+		
+		return (jobIndices, self.lastRunStatus)
+
 	def collectResults(self, indices, runOK=None):
+		"""
+		Collects the results produces by running jobs with indices given by the *indices* list. 
+		*runOK* specifies the status returned by the :meth:`runJobGroup` method which produced 
+		the results. 
+		
+		If *runOK* is ``False`` the result groups of the jobs with indices given by *indices* 
+		are set to ``None``. 
+		
+		A results group corresponding to some job is set to ``None`` if the result file is not 
+		successfully loaded. 
+		"""
 		if runOK is None:
 			runOK=self.lastRunStatus
 		
@@ -699,12 +962,19 @@ class HSpice(Simulator):
 			for jobIndex in indices:
 				self.results[jobIndex]=None
 			
-	# Return the number of job groups. 
 	def jobGroupCount(self):
+		"""
+		Returns the number of job groups. 
+		"""
 		return 1
 	
-	# Return job indices list of a jobGroup with index i. 
 	def jobGroup(self, i):
+		"""
+		Returns a list of job indices corresponding to the jobs in *i*-th job group. 
+		
+		Because the user is always presented with only one job group, only 0 is allowed for the 
+		value of *i*. 
+		"""
 		# Because the user is always presented with only one job group, 
 		# raise exception if i is not 0. 
 		if i!=0:
@@ -712,57 +982,43 @@ class HSpice(Simulator):
 		
 		return self.flatJobSequence
 
-	# Run jobs in job group. 
-	# Return (jobIndices, status). 
-	def runJobGroup(self, i):
-		# Because the user is always presented with only one job group, 
-		# raise exception if i is not 0. 
-		if i!=0:
-			raise Exception, DbgMsg("HSSI", "Bad job group index (not 0).")
-		
-		# If job list is fresh, write topology file. Mark job list as not freash. 
-		if self.jobListFresh:
-			self.writeTopology()
-			self.jobListFresh=False
-		
-		# Write file for job group. 
-		filename=self.writeFile(i)
-		
-		# Delete old results. 
-		self.cleanupResults(i)
-		
-		# Run file
-		self.lastRunStatus=self.runFile(filename)
-		
-		# Get job indices for jobs in this job group. 
-		jobIndices=self.jobGroup(i)
-		
-		return (jobIndices, self.lastRunStatus)
-
+	
 	#
 	# Job optimization
 	#
 	
-	# At job optimization (if requested) HSPICE groups jobs by definitions list. 
-	# At runtime, however, only one job group is presented to the caller. 
-	# This job group contains jobs from merged jobs groups. 
-	
-	# Construct unoptimized job sequence. 
-	# Original job sequence is simply a list of lists with one member - consecutive job number. 
-	# e.g. [[0], [1], [2], ...]
-	# Jobs are not grouped, every job requires its own topology section in topologies file. 
 	def unoptimizedJobSequence(self):
+		"""
+		Returns the unoptimized internal job sequence. If there are n jobs in the job list the 
+		following list of lists is returned: ``[[0], [1], ..., [n-1]]``. This means we have n 
+		job groups with every one of them holding one job. 
+		
+		Also stores the flat job sequence in the :data:`flatJobSequence` member. A flat job 
+		sequence is a list of jobs appearing in the order in which they will be simulated. 
+		In this case the flat job list is [0, 1, ..., n-1]. The flast job sequence is the first 
+		and only job group which is presented to the user. 
+		"""
 		seq=[[0]]*len(self.jobList)
 		for i in range(len(self.jobList)):
 			seq[i]=[i];
 		
 		# Store flat job sequence, so we don't have to rebuild it every time. 
-		self.flatJobSequence=self.jobList
+		self.flatJobSequence=range(len(self.jobList))
 		
 		return seq
 	
-	# Construct optimized job sequence. 
 	def optimizedJobSequence(self):
+		"""
+		Returns the optimized internal job sequence. It has as many job groups as there are 
+		different circuit topologies (lists of system description modules) in the job list. 
+		Jobs in one job group share the same circuit topology. They are ordered by their indices 
+		with lowest job index listed as the first in the group. 
+		
+		Also stores the flat job sequence in the :data:`flatJobSequence` member. A flat job 
+		sequence is a list of jobs appearing in the order in which they will be simulated. 
+		In this case the flat job sequence is actually the flattened version of the optimized 
+		internal job sequence. 
+		"""
 		# Count jobs
 		jobCount=len(self.jobList)
 		
@@ -803,3 +1059,114 @@ class HSpice(Simulator):
 			self.flatJobSequence.extend(jobGroup)
 				
 		return seq
+
+	
+	#
+	# Retrieval of simulation results
+	#
+	
+	def res_voltage(self, node1, node2=None, resIndex=0):
+		"""
+		Retrieves the voltage corresponding to *node1* (voltage between nodes *node1* and *node2* 
+		if *node2* is also given) from the *resIndex*-th simulation result in the active result 
+		group. 
+		
+		Because HSPICE output files always contain the result of only one analysis, *resIndex* 
+		should always be 0. 
+		"""
+		if node2 is None:
+			return self.activeResult[resIndex][0][2][0][node1]
+		else:
+			return self.activeResult[resIndex][0][2][0][node1]-self.activeResult[resIndex][0][2][0][node2]
+	
+	def res_current(self, name, resIndex=0):
+		"""
+		Retrieves the current flowing through instance *name* from the *resIndex*-th simulation 
+		result in the active result group. 
+		
+		Because HSPICE output files always contain the result of only one analysis, *resIndex* 
+		should always be 0. 
+		"""
+		return self.activeResult[resIndex][0][2][0]['i('+name]
+		
+	def res_property(self, name, parameter, index=None, resIndex=0):
+		"""
+		Retrieves the property named *parameter* belonging to instance named *name*. 
+		The property is retrieved from *resIndex*-th plot in the active result group. 
+		
+		Because HSPICE knows no vector properties *index* is ignored. 
+		
+		Note that this works only of the property was saved with a corresponding save directive. 
+		
+		Because HSPICE output files always contain the result of only one analysis, *resIndex* 
+		should always be 0. 
+		"""
+		if index is None:
+			return self.activeResult[resIndex][0][2][0][parameter+'('+name]
+		else:
+			raise Exception, "HSPICE does not support properties with indices"
+	
+	def res_noise(self, reference, name=None, contrib=None, resIndex=0):
+		"""
+		Retrieves the noise spectrum density of contribution *contrib* of instance *name* to the 
+		input/output noise spectrum density. *reference* can be ``'input'`` or ``'output'``. 
+		
+		If *name* and *contrib* are not given the output or the equivalent input noise spectrum 
+		density is returned (depending on the value of *reference*). 
+		
+		Because HSPICE output files always contain the result of only one analysis, *resIndex* 
+		should always be 0. 
+		"""
+		if name is None:
+			# Input/output noise spectrum
+			if reference=='input':
+				spec=self.activeResult[resIndex][0][2][0]['innoise']
+			elif reference=='output':
+				spec=self.activeResult[resIndex][0][2][0]['outnoise']
+			else:
+				raise Exception, "Bad noise reference."
+		else:
+			# Partial spectrum
+			if reference=='input':
+				A=self.activeResult[resIndex][0][2][0]['innoise']/self.activeResult[resIndex][0][2][0]['outnoise']
+			elif reference=='output':
+				A=1.0
+			else:
+				raise Exception, "Bad noise reference."
+			
+			spec=self.activeResult[resIndex][0][2][0][str(contrib)+'('+str(name)]*A
+	
+		return spec
+		
+	def res_scale(self, resIndex=0):
+		"""
+		Retrieves the default scale of the *resIndex*-th plot in the active result group. 
+		
+		Because HSPICE output files always contain the result of only one analysis, *resIndex* 
+		should always be 0. 
+		"""
+		scaleName=self.activeResult[resIndex][1]
+		return self.activeResult[resIndex][0][2][0][scaleName]
+	
+	def getGenerators(self):
+		"""
+		Returns a dictionary of functions that retrieve results from the active result group. 
+		
+		The following functions (dictionary key names) are available:
+		
+		* ``v`` - a reference to the :meth:`res_voltage` method
+		* ``i`` - a reference to the :meth:`res_current` method
+		* ``p`` - a reference to the :meth:`res_property` method
+		* ``ns`` - a reference to the :meth:`res_noise` method
+		* ``scale`` - a reference to the :meth:`res_scale` method
+		* ``ipath`` - a reference to the :func:`ipath` function
+		"""
+		return {
+			'v': self.res_voltage, 
+			'i': self.res_current, 
+			'p': self.res_property, 
+			'ns': self.res_noise, 
+			'scale': self.res_scale, 
+			'ipath': ipath
+		}
+	

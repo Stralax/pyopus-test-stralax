@@ -13,15 +13,15 @@ in degrees centigrade (``.option temp=...`` simulator directive) and can be chan
 restarting the simulator. Consequently the ``temp`` simulator option is not allowed to appear in 
 the simulator options list. 
 
-All simulator options (``.option`` directive) can changed without the need to restart the simulator 
-and load a new input file. This leaves very little space for job list optimization. Nevertheles 
-there are still some advantages to be gained from an optimized job list. 
+All simulator options (``.option`` directive) can be changed interactively without the need to 
+restart the simulator and load a new input file. This leaves very little space for job list 
+optimization. Nevertheles there are still some advantages to be gained from an optimized job list. 
 
 A job sequence in SPICE OPUS is a list of lists containing the indices of jobs belonging to 
 individual job groups. 
 
 One result group can consist of multiple plots. See :mod:`pyopus.simulator.rawfile` module for 
-the details on the results files and plots in SPICE OPUS. 
+the details on the result files and plots in SPICE OPUS. 
 """
 
 # SPICE OPUS simulator interface
@@ -93,8 +93,8 @@ def ipath(input, outerHierarchy=None, innerHierarchy=None, objectType='inst'):
 	If *input* is a list the return value is also a list representing hierarchical paths 
 	corresponding to elements in *input*. 
 	
-	*innerHierarchy* and *outerHierarchy* can also be ordinary strings which is equivalent to 
-	a list with only one member. 
+	*innerHierarchy* and *outerHierarchy* can also be ordinary strings (equivalent to a list with 
+	only one string as a member). 
 	
 	The *objectType* argument is for compatibility with other simulators. Because SPICE OPUS treats 
 	the hierarchical paths of all objects in the same way, the return value does not depend on 
@@ -212,7 +212,8 @@ def save_property(devices, params, indices=None):
 	If *params*, *devices*, and *indices* have n, m, and o memebrs, n*m*o save directives are 
 	are returned describing all combinations of device name, property name, and index. 
 	
-	If *indices* is not given save directives for scalar device properties are returned. 
+	If *indices* is not given, save directives for scalar device properties are returned. 
+	Currently SPICE OPUS devices have no vector properties. 
 	
 	Equvalent of SPICE OPUS ``save @device[property]`` (or in case the property is a vector 
 	``save @device[property][index]``) simulator command. 
@@ -266,9 +267,9 @@ def an_dc(start, stop, sweep, points, name, parameter, index=None):
 	
 	*sweep* can be one of 
 	
-	* ``lin`` - linear sweep with the number of points given by *points* 
-	* ``dec`` - logarithmic sweep with points per decade (scale range of 1..10) given by *points*
-	* ``oct`` - logarithmic sweep with points per octave (scale range of 1..2) given by *points*
+	* ``'lin'`` - linear sweep with the number of points given by *points* 
+	* ``'dec'`` - logarithmic sweep with points per decade (scale range of 1..10) given by *points*
+	* ``'oct'`` - logarithmic sweep with points per octave (scale range of 1..2) given by *points*
 	
 	*name* gives the name of the instance whose *parameter* is swept. If the parameter is a vector 
 	parameter *index* gives the integer index (zero based) of the vector's component that will be
@@ -301,9 +302,9 @@ def an_ac(start, stop, sweep, points):
 	Generats the SPICE OPUS simulator command that invokes the small signal (AC) analysis. 
 	The range of the frequency sweep is given by *start* and *stop*. *sweep* is one of
 	
-	* ``lin`` - linear sweep with the number of points given by *points* 
-	* ``dec`` - logarithmic sweep with points per decade (scale range of 1..10) given by *points*
-	* ``oct`` - logarithmic sweep with points per octave (scale range of 1..2) given by *points*
+	* ``'lin'`` - linear sweep with the number of points given by *points* 
+	* ``'dec'`` - logarithmic sweep with points per decade (scale range of 1..10) given by *points*
+	* ``'oct'`` - logarithmic sweep with points per octave (scale range of 1..2) given by *points*
 	
 	Equivalent of SPICE OPUS ``ac sweep points start stop`` simulator command. 
 	"""
@@ -321,8 +322,9 @@ def an_tran(step, stop, start=0.0, maxStep=None, uic=False):
 	Generats the SPICE OPUS simulator command that invokes the transient analysis. 
 	The range of the time sweep is given by *start* and *stop*. *step* is the intiial 
 	time step. The upper limit on the time step is given by *maxStep*. If the *uic* flag is set to 
-	``True`` the initial conditions given by ``.nodeset`` and ``.ic`` simulator directives are used 
-	as the first point of the transient analysis instead of the operating point analysis results. 
+	``True`` the initial conditions given by ``.ic`` simulator directives and initial conditions 
+	specified as instance parameters (e.g. ``ic`` paraneter of capacitor) are used as the first 
+	point of the transient analysis instead of the operating point analysis results. 
 	
 	If *uic* is ``True`` and *maxStep* is not given, the default value *maxStep* is *step*. 
 	
@@ -343,15 +345,15 @@ def an_noise(start, stop, sweep, points, input, outp, outn=None, ptsSum=1):
 	Generats the SPICE OPUS simulator command that invokes the small signal noise analysis. 
 	The range of the frequency sweep is given by *start* and *stop*. sweep* is one of
 	
-	* ``lin`` - linear sweep with the number of points given by *points* 
-	* ``dec`` - logarithmic sweep with points per decade (scale range of 1..10) given by *points*
-	* ``oct`` - logarithmic sweep with points per octave (scale range of 1..2) given by *points*
+	* ``'lin'`` - linear sweep with the number of points given by *points* 
+	* ``'dec'`` - logarithmic sweep with points per decade (scale range of 1..10) given by *points*
+	* ``'oct'`` - logarithmic sweep with points per octave (scale range of 1..2) given by *points*
 	
 	*input* is the name of the independent voltage/current source with ``ac`` parameter set to 1 
 	that is used for calculating the input referred noise. *outp* and *outn* give the voltage that 
 	is used as the output voltage. If only *outp* is given the output voltage is the voltage at 
 	node *outp*. If *outn* is also given, the output voltage is the voltage between nodes *outp* 
-	and *outn*. *ptsSum* Gives the number of points pwer summary (integrated noise) vector. 
+	and *outn*. *ptsSum* gives the number of points pwer summary (integrated noise) vector. 
 	
 	Equivalent of SPICE OPUS ``noise outspec input sweep points start stop ptsSum`` 
 	simulator command. 
@@ -384,8 +386,8 @@ class SpiceOpus(Simulator):
 	*args* apecifies a list of additional arguments passed to the simulator binary at startup. 
 	
 	If *debug* is greater than 0 debug messages are printed at the standard output. If it is above 
-	1 a part of the simulator output is also printed. If *debug* is above 2 the full simulator 
-	output is printed. 
+	1 a part of the simulator output is also printed. If *debug* is above 2 full simulator output 
+	is printed. 
 	
 	The save directives from the simulator job description are evaluated in an environment where 
 	the following objects are available: 
@@ -396,7 +398,7 @@ class SpiceOpus(Simulator):
 	* ``p`` - a reference to the :func:`save_property` function
 	* ``ipath`` - a reference to the :func:`ipath` function
 	
-	Similarly the environment for evaluating the simulator command given in the job description 
+	Similarly the environment for evaluating the analysis command given in the job description 
 	consists of the following objects: 
 	
 	* ``op`` - a reference to the :func:`an_op` function
@@ -691,7 +693,7 @@ class SpiceOpus(Simulator):
 		"""
 		Runs the simulator on the input file given by *fileName*. 
 		
-		Returns a ``True`` if the simulation finished successfully. 
+		Returns ``True`` if the simulation finished successfully. 
 		This does not mean that any results were produced. 
 		It only means that the return code from the simuator was 0 (OK). 
 		"""
@@ -751,7 +753,7 @@ class SpiceOpus(Simulator):
 		
 		First calls the :meth:`writeFile` method followed by the :meth:`cleanupResults` method 
 		that removes any old results produced by previous runs of the jobs in *i*-th job group. 
-		Finally the :meth:`runFile` method is inovked. Its return value is stored in the 
+		Finally the :meth:`runFile` method is invoked. Its return value is stored in the 
 		:data:`lastRunStatus` member. 
 		
 		The function returns a tuple (*jobIndices*, *status*) where *jobIndices* is a list of job 
@@ -781,8 +783,8 @@ class SpiceOpus(Simulator):
 		If *runOK* is ``False`` the result groups of the jobs with indices given by *indices* 
 		are set to ``None``. 
 		
-		A results group corresponding to soem job is set to ``None`` is the corresponding .raw 
-		file is not successfully loaded. 
+		A results group corresponding to some job is set to ``None`` if the .raw file is not 
+		successfully loaded. 
 		"""
 		if runOK is None:
 			runOK=self.lastRunStatus
@@ -824,8 +826,9 @@ class SpiceOpus(Simulator):
 	
 	def unoptimizedJobSequence(self):
 		"""
-		Returns the unoptimized job sequence. If there are n jobj the job sequence the following 
-		list of lists: ``[[0]. [1], ..., [n-1]]``. 
+		Returns the unoptimized job sequence. If there are n jobs the job list the following 
+		list of lists is returned: ``[[0], [1], ..., [n-1]]``. This means we have n job groups 
+		with one job per job group. 
 		"""
 		seq=[[0]]*len(self.jobList)
 		for i in range(len(self.jobList)):
@@ -951,7 +954,7 @@ class SpiceOpus(Simulator):
 		input/output noise spectrum density. *reference* can be ``'input'`` or ``'output'``. 
 		
 		If *name* and *contrib* are not given the output or the equivalent input noise spectrum 
-		density is returned (depending on teh value of *reference*). 
+		density is returned (depending on the value of *reference*). 
 		
 		The spectrum is obtained from the *resIndex*-th plot in the active result group. 
 		"""

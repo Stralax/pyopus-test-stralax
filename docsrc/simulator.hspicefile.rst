@@ -1,4 +1,4 @@
-:mod:`pyopus.simulator.hspicefile` --- Support for reading HSPICE output files
+:mod:`pyopus.simulator.hspicefile` --- Support for reading HSPICE result files
 ==============================================================================
 
 .. automodule:: pyopus.simulator.hspicefile
