@@ -136,20 +136,20 @@ class Simulator(object):
 		"""
 		Returns ``True`` if the interactive simulator is running. 
 		"""
-		raise Exception, DbgMsg("SI", "Interactive operations are not supported.")
+		return False
 	
 	def startSimulator(self):
 		"""
 		Starts the interactive simulator if it is not already running. 
 		"""
-		raise Exception, DbgMsg("SI", "Interactive operations are not supported.")
+		pass
 	
 	def stopSimulator(self):
 		"""
 		Stops a running interactive simulator. 
 		This is done by politely asking the simulator to exit.   
 		"""
-		raise Exception, DbgMsg("SI", "Interactive operations are not supported.")
+		pass
 	
 	#
 	# Job list and job list optimization

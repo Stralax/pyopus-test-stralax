@@ -1053,18 +1053,18 @@ def receivePVMMessage(timeout=-1.0, pvmMsgTag=-1, tid=-1):
 	"""
 	try:
 		if timeout>0.0:
-			bufid=pypvm.trecv(timeout, pvmMsgTag, tid)
+			bufID=pypvm.trecv(timeout, pvmMsgTag, tid)
 		elif timeout==0.0:
-			bufid=pypvm.nrecv(tid, pvmMsgTag)
+			bufID=pypvm.nrecv(tid, pvmMsgTag)
 		else:
-			bufid=pypvm.recv(tid, pvmMsgTag)
+			bufID=pypvm.recv(tid, pvmMsgTag)
 	except KeyboardInterrupt:
 		raise KeyboardInterrupt
 	except:
 		return None
 	
-	if bufid>0: 
-		(bytes, msgTag, tid)=pypvm.bufinfo(bufid)
+	if bufID>0: 
+		(bytes, msgTag, tid)=pypvm.bufinfo(bufID)
 		return (tid, msgTag, bufID)
 	elif timeout>=0.0 and bufID==0:
 		# Timeout, return empty tuple

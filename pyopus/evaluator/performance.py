@@ -118,7 +118,7 @@ results. See individual simulator classes in the :mod:`pyopus.simulator` module 
 """
 
 from ..optimizer.base import Plugin
-from numpy import array, ndarray
+from numpy import array, ndarray, iscomplex, dtype
 from sys import exc_info
 from traceback import format_exception, format_exception_only
 from ..simulator import simulatorClass

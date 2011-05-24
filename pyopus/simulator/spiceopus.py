@@ -415,7 +415,7 @@ class SpiceOpus(Simulator):
 	def __init__(self, binary=None, args=[], debug=0):
 		Simulator.__init__(self, binary, args, debug)
 		
-		self.compile()
+		self._compile()
 	
 	def _compile(self):
 		"""
