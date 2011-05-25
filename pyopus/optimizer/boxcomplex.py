@@ -1,4 +1,19 @@
-# Box's constrained simplex optimizer
+"""
+.. inheritance-diagram:: pyopus.optimizer.boxcomplex
+    :parts: 1
+
+**Box's constrained simplex optimizer (PyOPUS subsystem name: BCOPT)**
+
+A version of the Box's simplex algorithm that is capable of handling box constraints.
+First published (as a general constrained algorithm) in 
+
+| Box, M. J.: A new method of constrained optimization and a comparison with other methods. 
+| Computer Journal, vol. 8, pp. 42-52, 1965. 
+
+Unfortunately no convergence theory is available. 
+
+A simplex in the Box's version of the algorithm is referred to as the **complex**. 
+"""
 
 from ..misc.debug import DbgMsgOut, DbgMsg
 from base import BoxConstrainedOptimizer
@@ -8,30 +23,54 @@ from numpy import random
 
 __all__ = [ 'BoxComplexOptimizer' ]
 
-# ---------	
 class BoxComplexOptimizer(BoxConstrainedOptimizer):
-	"Box's constrained simplex search optimizer class"
+	"""
+	Box's constrained simplex optimizer class
 	
-	# Constructor
-	def __init__(self, function, xlo, xhi, debug=0):
-		BoxConstrainedOptimizer.__init__(self, function, xlo, xhi, debug)
+	*population_factor* determines the number of points in the automatically generated somplex 
+	(*population_factor* times *ndim*). The number of points in the complex must be greater than
+	*ndim*. 
+	
+	*initial_box* is the relative size (see normalization scale in 
+	:class:`~pyopus.optimizer.base.BoxConstrainedOptimizer` class) of the box from which the 
+	initial complex points are chosen. 
+	
+	*reflection* and *contraction* are the reflection and contraction step coefficients. 
+	*reflection* must be positive and greater than 1. *contraction* must be between 0 and 1. 
+	
+	*gamma* specifies the relative distance (with respect to the normalization defined by the 
+	bounds) that is considered as close enough. Used in the process of deciding whether one the 
+	contractions should be performed towards the best point in the simplex. 
+	
+	*gamma_stop* is the relative simplex size at which the algorithm stops. If it is not given 
+	the value provided as *gamma* is used. 
+	
+	See the :class:`~pyopus.optimizer.base.coordinate.BoxConstrainedOptimizer` class for more 
+	information. 
+	"""
+	def __init__(self, function, xlo, xhi, debug=0, fstop=None, maxiter=None, 
+					population_factor=2.0, initial_box=1.0, reflection=1.3, contraction=0.5, 
+					gamma=1e-5, gamma_stop=None):
 		BoxConstrainedOptimizer.__init__(self, function, xlo, xhi, debug)
 		
 		# The size of the population relative to the dimension of the problem
-		self.population_factor=2.0
+		self.population_factor=population_factor
 		
 		# Relative size of the box from which the initial complex is chosen
-		self.initial_box=1.0
+		self.initial_box=initial_box
 		
 		# Reflection  and contraction factors
-		self.reflect=1.3
-		self.contract=0.5
+		self.reflect=reflection
+		self.contract=contraction
 		
 		# Relative distance that is considered as close enough
-		self.gamma=0.00001
+		self.gamma=gamma
 		
 		# Stopping condition (relative simplex size)
-		self.gamma_stop=0.00001
+		if gamma_stop is not None:
+			self.gamma_stop=gamma_stop
+		else:
+			self.gamma_stop=gamma
 		
 		# Array with the complex's points
 		self.csimplex=None
@@ -39,8 +78,10 @@ class BoxComplexOptimizer(BoxConstrainedOptimizer):
 		# Number of points in the complex
 		self.npts=None
 	
-	# Checks
 	def check(self):
+		"""
+		Checks the optimization algorithm's settings and raises an exception if something is wrong. 
+		"""
 		BoxConstrainedOptimizer.check(self)
 		
 		# We require box constraints
@@ -68,8 +109,10 @@ class BoxComplexOptimizer(BoxConstrainedOptimizer):
 		if (self.gamma_stop<=0):
 			raise Exception, DbgMsg("BCOPT", "Normalized simplex size for stopping must be positive.")
 
-	# Set initial complex
-	def setComplex(self, csim):
+	def _setComplex(self, csim):
+		"""
+		Sets the initial complex to the array given by *csim* and checks it. 
+		"""
 		self.npts=csim.shape[0]
 		if csim.ndim!=2:
 			raise Exception, DbgMsg("BCOPT", "Complex must be a 2-dimensional array.")
@@ -90,15 +133,26 @@ class BoxComplexOptimizer(BoxConstrainedOptimizer):
 		self.csimplexf=None
 		self.csimplex=csim
 		
-	# Build initial complex
 	def buildComplex(self, x0):
+		"""
+		Builds an initial complex around point given by a 1-dimensional array *x0*. 
+		The number of points (*npts*) is determined as the closest integer not exceeding the 
+		product of *x0* and *population_factor*. 
+		
+		A box with size equal to the product of :math:`n_s` and *initial_box* around *x0* is 
+		created and *npts*-1 points are chosen randomly from the box. Together with *x0* they 
+		form the initial complex. 
+		
+		See the :class:`~pyopus.optimizer.base.coordinate.BoxConstrainedOptimizer` class for the 
+		definition of :math:`n_s`. 
+		"""
 		# Calculate number of points
 		self.npts=int(floor(self.ndim*self.population_factor))
 		if (self.npts<self.ndim+1):
 			raise Exception, DbgMsg("BCOPT", "Population factor times dimension must be at least dimension+1.")
 			
-		# Set up box for complex
-		boxw=(self.xhi-self.xlo)*self.initial_box
+		# Set up box for choosing complex points
+		boxw=self.normScale*self.initial_box
 		boxlo=x0-boxw/2
 		boxhi=x0+boxw/2
 		
@@ -116,12 +170,20 @@ class BoxComplexOptimizer(BoxConstrainedOptimizer):
 		csim=zeros([self.npts, self.ndim])
 		csim[0,:]=x0
 		for i in range(1,self.npts):
-			csim[i,:]=boxlo+random.rand(self.ndim)*boxw
+			csim[i,:]=boxlo+random.rand(self.ndim)*(boxhi-boxlo)
 		
 		return csim
 		
-	# Reset
 	def reset(self, x0):
+		"""
+		Puts the optimizer in its initial state and sets the initial point to be the 1-dimensional 
+		array *x0*. The length of the array becomes the dimension of the optimization problem 
+		(:data:`ndim` member). The shape of *x0* must match that of *xlo* and *xhi*. 
+		The initial complex is built around *x0* by calling the :meth:`buildComplex` method. 
+		
+		If *x0* is a 2-dimensional array of size *npts* times *ndim* it specifies the initial 
+		complex. 
+		"""
 		# Debug message
 		if self.debug:
 			DbgMsgOut("BCOPT", "Resetting complex optimizer.")
@@ -136,21 +198,24 @@ class BoxComplexOptimizer(BoxConstrainedOptimizer):
 				DbgMsgOut("BCOPT", "Generating initial complex from initial point and random samples.")
 				
 			csim=self.buildComplex(x0)
-			self.setComplex(csim)
+			self._setComplex(csim)
 		else:
 			# Optimizer's reset method is not called yet, but we need self.ndim. Set it now. 
 			self.ndim=self.xlo.shape[0]
 			
-			# Complex or error (handled in setComplex())
-			self.setComplex(x0)
+			# Complex or error (handled in _setComplex())
+			self._setComplex(x0)
 			
 			if self.debug:
 				DbgMsgOut("BCOPT", "Using specified initial complex.")
 				
-			# Set x to first point in complex after it was checked in setComplex()
+			# Set x to first point in complex after it was checked in _setComplex()
 			BoxConstrainedOptimizer.reset(self, x0[0,:])
 
 	def run(self):
+		"""
+		Runs the optimization algorithm. 
+		"""
 		# Debug message
 		if self.debug:
 			DbgMsgOut("BCOPT", "Starting a complex run at i="+str(self.niter))
@@ -229,7 +294,7 @@ class BoxComplexOptimizer(BoxConstrainedOptimizer):
 					self.csimplex[-1,:]=xx
 					self.csimplexf[-1]=fx
 				else:
-					# Not accepted, try to contract xr to centroid
+					# Not accepted, try to contract xr to best point
 					xx=xr
 					fx=fr
 					while ((self.normDist(xx, xb) > self.gamma) and (fx>=fw)):

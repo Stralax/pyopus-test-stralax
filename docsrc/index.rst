@@ -17,6 +17,7 @@ Contents:
    simulator.rst
    evaluator.rst
    parallel.rst
+   optimizer.rst
    misc.rst
 
 Indices and tables

@@ -1,4 +1,20 @@
-# Hooke-Jeves optimizer
+"""
+.. inheritance-diagram:: pyopus.optimizer.hj
+    :parts: 1
+
+**Box constrained Hooke-Jeeves optimizer (PyOPUS subsystem name: HJOPT)**
+
+An extended version of coordinate search where so-called **speculative steps** are taken 
+from time to time. These steps are hoped to speed up the search. 
+
+The convergence theory applied to coordinate search can also be applied to Hooke-Jeeves algorithm 
+if the speculative step length factor is an integer. 
+
+The algorithm (unconstrained version) was first published in 
+
+| Hooke R., Jeeves T. A., Direct Search Solution of Numerical and Statistical Problems. 
+| Journal of the ACM (JACM), vol. 8, pp. 212-229, 1961.
+"""
 
 from ..misc.debug import DbgMsgOut, DbgMsg
 
@@ -8,26 +24,23 @@ from numpy import where, isinf, where, abs, max
 
 __all__ = [ 'HookeJeevesOptimizer' ]
 
-# ---------	
+
 class HookeJeevesOptimizer(CoordinateSearchOptimizer):
-	"Hooke-Jeeves optimizer class"
+	"""
+	Hooke-Jeeves optimizer class
 	
-	# Step is a vector (can be set for every component of a vector)
+	*speculative* is the step length factor for the speculative step. 
 	
-	# This method is provably convergent to a set of points where the gradient satisfies the KKT conditions if
-	#   - the function is continuously differentiable
-	#   - the level set of the initial point is compact (needed if the problem is unconstrained)
-	#   - the difference between the boundaries and the initial point is rational
-	#   - all steps are rational (stepup and stepdn are rational)
-	#   - the speculative step factor is integer
-	
-	# Constructor
-	def __init__(self, function, xlo=None, xhi=None, debug=0):
+	See the :class:`~pyopus.optimizer.base.coordinate.CoordinateSearchOptimizer` class for more 
+	information. 
+	"""
+	def __init__(self, function, xlo=None, xhi=None, debug=0, fstop=None, maxiter=None, 
+					stepup=1.0, stepdn=0.5, step0=None, minstep=None, speculative=2.0):
 		# It has all members of a coordinate search
-		CoordinateSearchOptimizer.__init__(self, function, xlo, xhi, debug)
+		CoordinateSearchOptimizer.__init__(self, function, xlo, xhi, debug, fstop, maxiter)
 		
 		# Speculative step length (factor)
-		self.speculative=2.0
+		self.speculative=speculative
 		
 		# Speculative step flag
 		self.isSpeculative=None
@@ -40,8 +53,10 @@ class HookeJeevesOptimizer(CoordinateSearchOptimizer):
 		self.xo=None
 		self.fo=None
 	
-	# Checks
 	def check(self):
+		"""
+		Checks the optimization algorithm's settings and raises an exception if something is wrong. 
+		"""
 		CoordinateSearchOptimizer.check(self)
 		
 		if (self.step0<=0).any():
@@ -53,20 +68,13 @@ class HookeJeevesOptimizer(CoordinateSearchOptimizer):
 		if (self.stepdn>=1):
 			raise Exception, DbgMsg("HJOPT", "Step decrease must be less than 1.")
 		
-	# Reset
 	def reset(self, x0):
+		"""
+		Puts the optimizer in its initial state and sets the initial point to be the 1-dimensional 
+		array *x0*. The length of the array becomes the dimension of the optimization problem 
+		(:data:`ndim` member). The shape of *x* must match that of *xlo* and *xhi*. 
+		"""
 		CoordinateSearchOptimizer.reset(self, x0)
-		
-		if self.step0 is None:
-			# Default initial step is 1/10 of width
-			# If some coordinate is unbound, the step is 0.1. 
-			self.step0=(self.xhi-self.xlo)/10.0
-			inf_index=where(isinf(self.step0))
-			self.step0[inf_index]=0.1
-		
-		if self.minstep is None:
-			# Default stopping step is 1/10 of initial step
-			self.minstep=self.step0/100.0
 		
 		# Debug message
 		if self.debug:
@@ -83,8 +91,10 @@ class HookeJeevesOptimizer(CoordinateSearchOptimizer):
 		if self.debug:
 			DbgMsgOut("HJOPT", "Done.")
 	
-	# Algorithm
 	def run(self):
+		"""
+		Runs the optimization algorithm. 
+		"""
 		# Debug message
 		if self.debug:
 			DbgMsgOut("HJOPT", "Starting a Hooke-Jeeves run at i="+str(self.niter))
@@ -96,7 +106,9 @@ class HookeJeevesOptimizer(CoordinateSearchOptimizer):
 		self.check()
 				
 		# Evaluate initial point (if needed)
-		self.evaluateInitial()
+		if self.f is None:
+			self.f=self.fun(self.x)
+			
 		if self.ft is None:
 			self.ft=self.f
 		if self.fo is None:

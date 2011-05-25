@@ -1,4 +1,7 @@
 """
+.. inheritance-diagram:: pyopus.parallel.evtdrvms
+    :parts: 1
+	
 **Master-slave event-driven algorithm model (PyOPUS subsystem name: EDMS)**
 
 In **master-slave** algorithms one task is the **master task** while all other tasks are 

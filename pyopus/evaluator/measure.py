@@ -1,5 +1,8 @@
 # Measurements module 
 """
+.. inheritance-diagram:: pyopus.evaluator.measure
+    :parts: 1
+	
 **Performance measure extraction module**
 
 All functions in this module do one of the following things:

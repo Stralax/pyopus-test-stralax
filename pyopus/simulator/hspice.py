@@ -1,4 +1,7 @@
 """
+.. inheritance-diagram:: pyopus.simulator.hspice
+    :parts: 1
+
 **HSPICE interface (PyOPUS subsystem name: HSSI)**
 
 HSPICE is a batch mode simulator. It is capable of changing the circuit's topology and its 

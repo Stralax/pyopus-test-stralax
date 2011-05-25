@@ -1,5 +1,8 @@
 # Cost evaluation module
 """
+.. inheritance-diagram:: pyopus.evaluator.cost
+    :parts: 1
+	
 **Cost function management module (PyOPUS subsystem name: CE)**
 
 **Normalization** is the process where a performance measure is scaled in such way that values 
@@ -457,7 +460,7 @@ class CCexcluded(CCbase):
 		return 'x'
 
 # Returns largest contribution across corners 
-class CCworst:
+class CCworst(CCbase):
 	"""
 	Corner reduction class for including only the worst performance measure across all corners.  
 	Objects of this class are callable and return the larget cost contribution. 
@@ -493,7 +496,7 @@ class CCworst:
 		return 'X'
 
 # Returns mean contribution. 
-class CCmean:
+class CCmean(CCbase):
 	"""
 	Corner reduction class for including only the mean cost contribution across all corners.  
 	Objects of this class are callable and return the mean of cost contribution passed at call. 

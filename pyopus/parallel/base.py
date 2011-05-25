@@ -1,4 +1,7 @@
 """
+.. inheritance-diagram:: pyopus.parallel.base
+    :parts: 1
+	
 **Base classes for virtual machines (PyOPUS subsystem name: VM)**
 
 A **spawner task** is a task that can spawn new tasks on hosts in the virtual machine. All other 

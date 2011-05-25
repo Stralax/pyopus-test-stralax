@@ -1,4 +1,8 @@
 """
+
+.. inheritance-diagram:: pyopus.evaluator.performance
+    :parts: 1
+	
 **System performance evaluation module (PyOPUS subsystem name: PE)**
 
 A **system description module** is a fragment of simulated system description. Usually it 

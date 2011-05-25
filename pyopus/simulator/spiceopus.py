@@ -1,4 +1,7 @@
 """
+.. inheritance-diagram:: pyopus.simulator.spiceopus
+    :parts: 1
+
 **SPICE OPUS batch mode interface (PyOPUS subsystem name: SOSI)**
 
 SPICE OPUS is a free Berkeley SPICE3-based simulator. It is capable of interactive operation but 

@@ -1,4 +1,20 @@
-# Nelder-Mead optimizer
+"""
+.. inheritance-diagram:: pyopus.optimizer.nm
+    :parts: 1
+
+**Unconstrained Nelder-Mead optimizer (PyOPUS subsystem name: NMOPT)**
+
+A very popular unconstrained optimization algorithm first published in
+
+| Nelder, J. A.,Mead, R.: A simplex method for function minimization. 
+| Computer Journal, vol. 7, pp. 308-313, 1965. 
+
+Unfortunately no convergence theory is available. There is even a counterexample available 
+showing how the algorithm can fail. See 
+
+| McKinnon, K. I. M.: Convergence of the Nelder-Mead Simplex Method to a Nonstationary Point.
+| SIAM Journal on Optimization, vol. 9, pp. 148-158, 1998. 
+"""
 
 from ..misc.debug import DbgMsgOut, DbgMsg
 
@@ -8,32 +24,52 @@ from numpy import array, abs, argsort, zeros, where
 
 __all__ = [ 'NelderMeadOptimizer' ]
 
-# ---------
-# Nelder-Mead optimizer class
+
 class NelderMeadOptimizer(Optimizer):
-	"Nelder-Mead optimizer class"
+	"""
+	Nelder-Mead optimizer class
 	
-	# Constructor
-	def __init__(self, function, debug=0):
-		Optimizer.__init__(self, function, debug)
+	*reflect*, *expand*, *outerContract*, *innerContract*, and *shrink* are step size factors for 
+	the reflection, expansion, outer contraction, inner contraction, and shrink step, respectively. 
+	
+	*expansion* must be above 1. *reflection* must be greater than 0 and smaller than *expansion*. 
+	*outerContraction* must be between 0 and 1, while *innerContraction* must be between -1 and 0. 
+	*shrink* must be between 0 and 1. 
+	
+	*reltol* is the relative stopping tolerance. *ftol* and *xtol* are the absolute stopping 
+	tolerances for cost function values at simplex points and simlex side lengths. See the 
+	:meth:`checkFtol` and :meth:`checkXtol` methods. 
+	
+	*simplex* is the initial simplex given by a (*ndim*+1) times *ndim* array where every row 
+	corresponds to one simplex point. If *simplex is not given an initial simplex is constructed 
+	around the initial point *x0*. See the :meth:`buildSimplex` method for details. 
+	
+	See the :class:`~pyopus.optimizer.base.Optimizer` class for more information. 
+	"""
+	def __init__(self, function, debug=0, fstop=None, maxiter=None, 
+					reflect=1.0, expand=2.0, outerContract=0.5, innerContract=-0.5, shrink=0.5, 
+					reltol=1e-15, ftol=1e-15, xtol=1e-8, simplex=None):
+		Optimizer.__init__(self, function, debug, fstop, maxiter)
 		
 		# Coefficients
-		self.reflect=1.0
-		self.expand=2.0
-		self.outerContract=0.5
-		self.innerContract=-0.5
-		self.shrink=0.5
+		self.reflect=reflect
+		self.expand=expand
+		self.outerContract=outerContract
+		self.innerContract=innerContract
+		self.shrink=shrink
 		
 		# Stopping condition
-		self.reltol=1e-15
-		self.ftol=1e-15
-		self.xtol=1e-8
+		self.reltol=reltol
+		self.ftol=ftol
+		self.xtol=xtol
 		
 		# Simplex
-		self.simplex=None
+		self.simplex=simplex
 		
-	# Checks
 	def check(self):
+		"""
+		Checks the optimization algorithm's settings and raises an exception if something is wrong. 
+		"""
 		Optimizer.check(self)
 		
 		if self.expand<=1.0:
@@ -63,8 +99,10 @@ class NelderMeadOptimizer(Optimizer):
 		if (self.xtol<0).any():
 			raise Exception, DbgMsg("NMOPT", "Negative x tolerance.")
 
-	# Set initial simplex
-	def setSimplex(self, sim):
+	def _setSimplex(self, sim):
+		"""
+		Sets the initial simplex to the array given by *sim* and checks it. 
+		"""
 		self.npts=sim.shape[0]
 		if sim.ndim!=2:
 			raise Exception, DbgMsg("NMOPT", "Simplex must be a 2-dimensional array.")
@@ -75,8 +113,15 @@ class NelderMeadOptimizer(Optimizer):
 		self.simplexf=None
 		self.simplex=sim
 		
-	# Build initial simplex
 	def buildSimplex(self, x0, rel=0.05, abs=0.00025):
+		"""
+		Builds an initial simplex around point given by a 1-dimensional array *x0*. 
+		*rel* and *abs* are used for the relative and absolute simplex size. 
+		
+		The initial simplex has its first point positioned at *x0*. The *i*-th point among the 
+		remaining *ndim* points is obtained by movin along the *i*-th coordinate direction by 
+		:math:`x_0^i \\cdot rel` or *abs* if :math:`x_0^i` is zero. 
+		"""
 		ndim=x0.shape[0]
 		sim=zeros([ndim+1, ndim])
 		sim[0,:]=x0
@@ -92,23 +137,34 @@ class NelderMeadOptimizer(Optimizer):
 		
 		return sim
 		
-	# Order simplex (best point first)
 	def orderSimplex(self):
+		"""
+		Reorders the points and the corresponding cost function values of the simplex in such way 
+		that the point with the lowest cost function value is the first point in the simplex. 
+		"""
 		# Order simplex
 		i=argsort(self.simplexf, 0, 'mergesort')
 		self.simplexf=self.simplexf[i]
 		self.simplex=self.simplex[i,:]
 	
-	# Check f stopping condition (assumes the best point is first)
 	def checkFtol(self):
+		"""
+		Checks the function value tolerance and returns ``True`` if the function values are within 
+		:math:`\\max(ftol, reltol \\cdot |f_{best}|)` of the point with the lowest cost function 
+		value (:math:`f_{best}`). 
+		"""
 		tol=max(self.ftol, self.reltol*abs(self.simplexf[0]))
 		if abs(self.simplexf[1:]-self.simplexf[0]).max()<tol:
 			return True
 		else:
 			return False
 	
-	# Check x stopping condition (assumes the best point is first)
 	def checkXtol(self):
+		"""
+		Returns ``True`` if the components of points in the simplex are within 
+		:math:`max(reltol \\cdot x_{best}^i, xtol)` of the corresponding components of the point 
+		with the lowest cost function value (:math:`x_{best}`). 
+		"""
 		tolr=self.xtol*abs(self.simplex[0,:])
 		tol=where(tolr>=self.xtol, tolr, self.xtol)
 		if (abs(self.simplex[1:,:]-self.simplex[0,:]).max(0)<tol).all():
@@ -116,8 +172,17 @@ class NelderMeadOptimizer(Optimizer):
 		else:
 			return False
 			
-	# Reset
 	def reset(self, x0):
+		"""
+		Puts the optimizer in its initial state and sets the initial point to be the 1-dimensional 
+		array *x0*. The length of the array becomes the dimension of the optimization problem 
+		(:data:`ndim` member). The shape of *x0* must match that of *xlo* and *xhi*. 
+		The initial simplex is built around *x0* by calling the :meth:`buildSimplex` method 
+		with default values for the *rel* and *abs* arguments. 
+		
+		If *x0* is a 2-dimensional array of size (*ndim*+1) times *ndim* it specifies the initial 
+		simplex. 
+		"""
 		# Debug message
 		if self.debug:
 			DbgMsgOut("NM", "Resetting.")
@@ -132,21 +197,24 @@ class NelderMeadOptimizer(Optimizer):
 				DbgMsgOut("NM", "Generating initial simplex from initial point.")
 				
 			sim=self.buildSimplex(x0)
-			self.setSimplex(sim)
+			self._setSimplex(sim)
 		else:
-			# Simplex or error (handled in setSimplex())
-			self.setSimplex(x0)
+			# Simplex or error (handled in _setSimplex())
+			self._setSimplex(x0)
 			
 			if self.debug:
 				DbgMsgOut("NM", "Using specified initial simplex.")
 				
-			# Set x to first point in simplex after it was checked in setSimplex()
+			# Set x to first point in simplex after it was checked in _setSimplex()
 			Optimizer.reset(self, x0[0,:])
 		
 		# Make x tolerance an array
 		self.xtol=array(self.xtol)
 	
 	def run(self):
+		"""
+		Runs the optimization algorithm. 
+		"""
 		# Debug message
 		if self.debug:
 			DbgMsgOut("NM", "Starting a run at i="+str(self.niter))

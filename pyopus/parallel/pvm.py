@@ -1,4 +1,7 @@
 """
+.. inheritance-diagram:: pyopus.parallel.pvm
+    :parts: 1
+	
 **A virtual machine based on the PVM library (PyOPUS subsystem name: PVM)**
 
 Attempts to import :mod:`pyopus.parallel.pypvm`. If import fails the PVM library is not available 

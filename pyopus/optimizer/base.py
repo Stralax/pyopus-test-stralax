@@ -1,21 +1,19 @@
-# Optimizer package
+"""
+.. inheritance-diagram:: pyopus.optimizer.base
+    :parts: 1
 
-# Conventions
-#   1 an object from the class of a method is created
-#   2 method properties are set by writing to object attributes
-#   3 if any property was changed, call the check() method
-#   4 call reset(x0) to set up the method and the initial point
-#   5 call run() method
-#   6 after a run is finished you can run the sequence
-#     2, 3, 5
-#     2, 3, 4, 5
-#     4, 5
-#
-#   check() only checks, it doesn't store anything
-#   reset() can do some intializations
-#   check() is automatically called when run() starts
-#   reset() and check() do not evaluate the points
-#   the initial point is evaluated in run()
+**Base classes for optimization algorithms and plugins (PyOPUS subsystem name: OPT)**
+
+Every optimization algorthm should be used in the following way. 
+
+1. Create the optimizer object. 
+2. Call the :meth:`reset` method of the object to set the initial point. 
+3. Optionally call the :meth:`check` method to check the consistency of settings. 
+4. Run the algorithm by calling the :meth:`run` method. 
+
+The same object can be reused by calling the :meth:`reset` method followed by an optional call to 
+:meth:`check` and a call to :meth:`run`. 
+"""
 
 from ..misc.debug import DbgMsgOut, DbgMsg
 
@@ -25,11 +23,38 @@ import sys
 
 __all__ = [ 'Plugin', 'Reporter', 'Stopper', 'Optimizer', 'BoxConstrainedOptimizer' ]
 
-# ---------
-# Basic plugin class
 class Plugin(object):
-	"Basic plugin class"
+	"""
+	Base class for optimization algorithm plugins.
 	
+	A plugin is a callable object with the following calling convention
+	
+	``plugin_object(x, f, opt, annotation)``
+	
+	where x is an array representing a point in teh search space and *f* is its corresponding 
+	cost function value. *opt* is a reference to the optimization algorithm where the plugin is 
+	installed. 
+	
+	The plugin's job is to produce output or update some internal structures with the data 
+	collected from *x*, *f*, and *opt*. For transferring auxiliary data that is not included in 
+	*x* or *f* from remote workers the anootations mechanism can be used. 
+	
+	A plugin collects this auxiliary data from local structures returns it when it is called with 
+	*annotation* set to ``None``. We say that the annotation is produced. 
+	
+	If the *annotation* argument that is not ``None`` is passed to the plugin at call time 
+	the plugin must use this data for updating the local structures. We say that the annotation is 
+	consumed. 
+	
+	Usually the annotation is produced on remote workers when the cost function is evaluated. 
+	It is the job of the optimization algorithm to send the value of *f* along with the 
+	corresponding annotations from worker (where the evaluation took place) to the master where 
+	the annotation is consumed. This way the master can access all the auxiliary data which is 
+	normally produced only on the machine where the evaluation of the cost function takes place. 
+	
+	If *quiet* is ``True`` the plugin supresses its output. Useful on remote workers where the 
+	output of a plugin is often uneccessary. 
+	"""
 	def __init__(self, quiet=False):
 		# Stop flag
 		self.stop=False
@@ -40,21 +65,47 @@ class Plugin(object):
 		pass
 	
 	def reset(self):
+		"""
+		Resets the plugin to its initial state. 
+		"""
 		pass
 	
 	def setQuiet(self, quiet):
+		"""
+		If *quiet* is ``True`` all further output is supressed by the plugin. 
+		To reenable it, call this method with *quiet* set to ``False``. 
+		"""
 		self.quiet=quiet
 	
-	# opt is the reference to the optimizer. 
-	# Be careful what you change in there. 
 	def __call__(self, x, f, opt, annotation=None): 
 		return None
 
-# Basic reporter class
-# Uses only iter, x, f
-# No annotations are needed
 class Reporter(Plugin):		
-	"Sample reporter class"
+	"""
+	A base class for plugins used for reporting the cost function value and its details. 
+	
+	If *onImprovement* is ``True`` the cost function value is reported only when it improves on 
+	the best-yet (lowest) cost function value. 
+	
+	*onIterStep* specifies the number of calls to the reporter after which the cost function value 
+	is reported regardless of the *onImprovement* setting. Setting *onIterStep* to 0 disables this 
+	feature. 
+	
+	The value of the cost function at the first call to the reporter (after the last call to the 
+	:meth:`reset` method) is always reported. 
+	
+	This basic reporter class produces and consumes no annotations. Advanced reporters which report 
+	the details of the cost function must implement the annotations mechanism in order for them to 
+	work correctly in parallel computing environments. 
+	
+	The iteration number is obtained from the :data:`niter` member of the *opt* object passed when  
+	the reporter is called. The best-yet value of the cost function is obtained from the :data:`f` 
+	member of the *opt* object. This member is ``None`` at the first iteration. Note that the 
+	:data:`f` member is updated after all plugins are called. 
+	
+	The :data:`bestIter` member of *obj* lists the iteration in which the best-yet function value 
+	was obtained. 
+	"""
 	
 	def __init__(self, onImprovement=True, onIterStep=1):
 		Plugin.__init__(self)
@@ -63,8 +114,6 @@ class Reporter(Plugin):
 		self.onImprovement=onImprovement
 		self.onIterStep=onIterStep
 		
-	# This function does the reporting. 
-	# It should return True if the report includes anything else but iter, x, or f. 
 	def __call__(self, x, f, opt, annotation=None):
 		# This reporter uses no annotations
 		
@@ -82,29 +131,63 @@ class Reporter(Plugin):
 		# Return annotation
 		return None
 
-# ---------
-# Basic stopper class
 class Stopper(Plugin):
-	"Sample stopper class"
+	"""
+	Stopper plugins are used for stopping the optimization algorithm when a particular condition is 
+	satisfied. These plugins produce an annotation. The annotation is usually a flag. If this flag 
+	is ``True`` the optimization algorithm should be stopped. Annotations enable the stopper to 
+	stop the optimization algorithm if the stopping condition is satisfied on some remote worker. 
 	
-	# This function sets the stop attribute of the plugin if the algorithm should stop. 
-	# Details needed by the master to evaluate the stop condition must be returned as
-	# the annotation of this plugin. 
+	The actuall stopping (consumption of the annotation) is achieved by setting the :data:`stop` 
+	member of the *opt* object to ``True``. 
+	
+	This base class merely propagates the stopping condition in the *opt* object at the worker 
+	to the *opt* object of the master. 
+	"""
+	
 	def __call__(self, x, f, opt, annotation=None):
 		if annotation is not None: 
-			# Use annotation for getting the stop condition
+			# Use annotation for setting the stop condition
 			opt.stop=opt.stop or annotation
 		
 		# Return annotation
 		return opt.stop
 
-# ---------
-# Basic optimzer class
 class Optimizer(object):
-	"General optimizer class"
+	"""
+	Base class for unconstrained optimization algorithms. 
 	
-	# Constructor
-	def __init__(self, function, debug=0):
+	*function* is the cost function (Python function or any other callable object) which should
+	be minimzied. 
+	
+	If *debug* is greater than 0, debug messages are printed at standard output. 
+	
+	*fstop* specifies the cost function value at which the algorithm is stopped. If it is ``None`` 
+	the algorithm is never stopped regardless of how low the cost function's value gets. 
+	
+	*maxiter* specifies the number of cost function evaluations after which the algorithm is 
+	stopped. If it is ``None`` the number of cost function evaluations is unlimited. 
+	
+	The following members are available in every object of the :class:`Optimizer` class
+	
+	* :data:`ndim` - dimension of the problem. Updated when the :meth:`reset` method is called. 
+	* :data:`niter` - the consecutive number of cost function evaluation.
+	* :data:`x` - the argument to the cost function resulting in the best-yet (lowest) value.
+	* :data:`f` - the best-yet value of the cost function. 
+	* :data:`bestIter` - the iteration in which the best-yet value of the cost function was found. 
+	* :data:`bestAnnotations` - a list of annotations produced by the installed plugins for the 
+	  best-yet value of the cost function.
+	* :data:`stop` - boolean flag indicating that the algorithm should stop. 
+	* :data:`annotations` - a list of annotations produced by the installed plugins for the 
+	  last evaluated cost function value
+	* :data:`plugins` - a list of installed plugin objects
+	
+	Plugin objects are called at every cost function evaluation or whenever a remotely evaluated 
+	cost function value is registered by the :meth:`newResult` method. 
+	
+	Values of *x* and related members are arrays. 
+	"""
+	def __init__(self, function, debug=0, fstop=None, maxiter=None):
 		# Function subject to optimization, must be picklable for parallel optimization methods. 
 		self.function=function
 		
@@ -115,8 +198,8 @@ class Optimizer(object):
 		self.ndim=None
 		
 		# Stopping conditions
-		self.fstop=None
-		self.maxiter=None
+		self.fstop=fstop
+		self.maxiter=maxiter
 		
 		# Iteration counter
 		self.niter=0
@@ -130,32 +213,31 @@ class Optimizer(object):
 		# Plugins
 		self.plugins=[]
 		
-		# Annotations
-		self.annotations=None
-		
 		# Stop flag
 		self.stop=False
-			
-	# Checks and initial point evaluation
+		
+		# Annotations produced at last cost function evaluation
+		self.annotations=None
+		
 	def check(self):
+		"""
+		Checks the optimization algorithm's settings and raises an exception if something is wrong. 
+		"""
 		if (self.fun is None):
 			raise Exception, DbgMsg("OPT", "Cost function not defined.")
 		
 		if self.maxiter is not None and self.maxiter<1:
 			raise Exception, DbgMsg("OPT", "Maximum number of iterations must be at least 1.")
 
-	# Evaluate initial point
-	def evaluateInitial(self):
-		# Evaluate initial point if needed
-		if self.f is None:
-			self.f=self.fun(self.x)
-			
-			# Debug message
-			if self.debug:
-				DbgMsgOut("OPT", "Initial point f="+str(self.f))
-	
-	# Install plugin object
 	def installPlugin(self, plugin, index=-1):
+		"""
+		Installs a plugin object at *index*-th position in the plugins list. The old plugin at that 
+		position is discarded. 
+		
+		If *index* is negative, the plugin is installed at the end of the plugins list. 
+		
+		Returns the index of the installed plugin in the plugins list. 
+		"""
 		if index<0:
 			self.plugins.append(plugin)
 			return len(self.plugins)-1
@@ -163,8 +245,17 @@ class Optimizer(object):
 			self.plugins[index]=plugin
 			return index
 	
-	# Evaluate function, handle new result if count is True
 	def fun(self, x, count=True):
+		"""
+		Evaluates the cost function at *x* (array). If *count* is ``True`` the :meth:`newResult` 
+		method is invoked with *x*, the obtained cost function value, and *annotations* argument 
+		set to ``None``. This means that the reuslt is registered (best-yet point 
+		information are updated) and the plugins are called to produce annotations. 
+		
+		Use ``False`` for *count* if you need to evaluate the cost function for degugging purposes. 
+		
+		Returns the value of the cost function at *x*. 
+		"""
 		# Evaluate
 		f=self.function(x)
 		
@@ -176,17 +267,29 @@ class Optimizer(object):
 			
 		return f
 	
-	# Handle new result
-	# Calls plugins, and checks the fstop and maxiter stopping conditions. 
-	# Called automatically by fun() with annotations=None
-	#   and generates None annotations for all plugins
-	# If annotations is not None
-	#   stores given annotations in the annotations attribute. 
-	# Plugins are given their respective annotations from the annotations attribute. 
-	# Should be called manually on master side if the evaluation happened on a remote process 
-	# and the result (x, f) was received from a remote process. Annotations must be sent 
-	# along with the result from remote the process in order for plugins to work correctly. 
 	def newResult(self, x, f, annotations=None):
+		"""
+		Registers the cost function value *f* obtained at point *x* with annotations list given by 
+		*annotations*. 
+		
+		Increases the :data:`niter` member to reflect the iteration number of the point being 
+		registered and updates the :data:`f`, :data:`x`, and :data:`bestIter` members. 
+		
+		If the *annotations* argument is not given, produces annotations by calling the plugin 
+		objects from the :data:`plugins` member. The plugins produce annotations that get stored 
+		in the :data:`annotations` member. If *f* improves on the best-yet value, the obtained 
+		annotations are also stored in the :data:`bestAnnotations` member. 
+		
+		If the *annotations* argument is given, it must be a list with as many members as there are 
+		plugin objects installed in the optimizer. The annotations list is stored in the 
+		:data:`annotations` member. If *f* improves the best-yet value annotations are also stored 
+		in the :data:`bestAnnotations` member.  Plugins are invoked with *annotations* as their 
+		last agrument thus applying the annotations to the objects in the local Python interpreter. 
+		
+		Finally it is checked if the best-yet value of cost function is below :data:`fstop` or 
+		the number of iterations exceeded :data:`maxiter`. If any of these two conditions is 
+		satisfied, the algorithm is stopped by setting the :data:`stop` member to ``True``. 
+		"""
 		# Increase evaluation counter
 		self.niter+=1
 	
@@ -239,8 +342,12 @@ class Optimizer(object):
 			if self.debug:
 				DbgMsgOut("OPT", "Maximal number of iterations exceeded. Stopping.")
 	
-	# Reset opptimizer, set initial point
 	def reset(self, x0):
+		"""
+		Puts the optimizer in its initial state and sets the initial point to be the 1-dimensional 
+		array *x0*. The length of the array becomes the dimension of the optimization problem 
+		(:data:`ndim` member). 
+		"""
 		# Debug message
 		if self.debug:
 			DbgMsgOut("OPT", "Resetting.")
@@ -251,9 +358,6 @@ class Optimizer(object):
 		if x0.ndim!=1:
 			raise Exception, DbgMsg("OPT", "Initial point must be a vector.")
 			
-		if x0.shape[0] != self.ndim:
-			raise Exception, DbgMsg("OPT", "Initial point must be of same dimensionality as the bounds.")
-
 		# Store initial point
 		self.x=x0
 		self.f=None
@@ -266,31 +370,35 @@ class Optimizer(object):
 			if plugin is not None:
 				plugin.reset()
 			
-	# Run optimizer
 	def run(self):
-		# This only resets the stop flag
-		self.stop=False
+		"""
+		Runs the optimization algorithm. 
+		"""
+		# Does nothing, reimplement this in a derived class. 
+		pass
+ 
 
-# ---------
-# Constraints
-class Constraints(object):
-	"General constraints class"
-		
-# ---------
-# Box constraints class
-class BoxConstraints(Constraints):
-	"Box constraints class"
+class BoxConstrainedOptimizer(Optimizer):
+	"""
+	Box-constrained optimizer class 
 	
-	# Constructor
-	def __init__(self, xlo=None, xhi=None):
+	*xlo* and *xhi* are 1-dimensional arrays holding the lower and upper bounds on the components 
+	of *x*. Some algorithms allow the components of *xlo* to be :math:`- \infty` and the components 
+	of *xhi* to be :math:`+ \infty`. 
+	
+	See the :class:`optimizer` class for more information. 
+	"""
+	def __init__(self, function, xlo=None, xhi=None, debug=0, fstop=None, maxiter=None):
+		Optimizer.__init__(self, function, debug, fstop, maxiter)
+		
 		# Constraints
 		self.xlo=xlo
 		self.xhi=xhi
-		
-		# Warning - normalization and denormalization will work only after normScaling and normOrigin are set. 
-		
-	# Checks
+	
 	def check(self):
+		"""
+		Checks the optimization algorithm's settings and raises an exception if something is wrong. 
+		"""
 		if self.xlo is not None:
 			if (self.xlo.ndim!=1 or self.xhi.ndim!=1): 
 				raise Exception, DbgMsg("OPT", "Bounds must be one-dimensional vectors.")
@@ -302,42 +410,7 @@ class BoxConstraints(Constraints):
 		if (self.xlo is not None) and (self.xhi is not None):
 			if (self.xlo>=self.xhi).any():
 				raise Exception, DbgMsg("OPT", "Lower bound must be below upper bound.")
-	
-	# Put a point inside bounds
-	def bound(self, xx):
-		pos=where(xx<self.xlo)[0]
-		xx[pos]=self.xlo[pos]
-		
-		pos=where(xx>self.xhi)[0]
-		xx[pos]=self.xhi[pos]
-	
-	# Calculate normalized distance
-	# Use normalization settings 
-	def normDist(self, x, y):
-		d=(x-y)
-		return sqrt(sum((d/self.normScale)**2))
-	
-	# Normalize to [0,1] using normScale and normOrigin 
-	def normalize(self, x):
-		return (x-self.normOrigin)/self.normScale
-	
-	# Denormalize from [0,1] using normScale and normOrigin 
-	def denormalize(self, xn):
-		return xn*self.normScale+self.normOrigin
-		
-# ---------
-# Box-constrained optimizer class
-class BoxConstrainedOptimizer(Optimizer, BoxConstraints):
-	"Box-constrained optimizer class"
-	
-	# Constructor
-	def __init__(self, function, xlo=None, xhi=None, debug=0):
-		Optimizer.__init__(self, function, debug)
-		BoxConstraints.__init__(self, xlo, xhi)
-	
-	# Checks
-	def check(self):
-		BoxConstraints.check(self)
+				
 		Optimizer.check(self)
 		
 		if self.x is not None:
@@ -348,8 +421,42 @@ class BoxConstrainedOptimizer(Optimizer, BoxConstraints):
 				if (self.x>self.xhi).any():
 					raise Exception, DbgMsg("OPT", "Current point violates upper bound.")
 		
-	# Reset opptimizer, set initial point
 	def reset(self, x0):
+		"""
+		Puts the optimizer in its initial state and sets the initial point to be the 1-dimensional 
+		array *x0*. The length of the array becomes the dimension of the optimization problem 
+		(:data:`ndim` member). The shape of *x* must match that of *xlo* and *xhi*. 
+		
+		Normalization origin :math:`n_o` and scaling :math:`n_s` are calculated from the values of 
+		*xlo*, *xhi*, and intial point *x0*:
+		
+		* If a lower bound :math:`x_{lo}^i` is :math:`- \infty` 
+		  
+		  .. math::
+		  
+		    n_s^i &= 2 (x_{hi}^i - x_0^i) \\\\
+		    n_o^i &= x_0^i - n_s^i / 2
+		  
+		* If an upper bound :math:`x_{hi}^i` is :math:`+ \infty` 
+		
+		  .. math::
+
+		    n_s^i &= 2 (x_0^i - x_{lo}^i) \\\\
+		    n_o^i &= x_0^i - n_s^i / 2
+			
+		* If both lower and upper bound are infinite
+		  
+		  .. math::
+		  
+		    n_s^i &= 2 \\\\
+		    n_o^i &= x_0^i 
+			
+		* If bouth bounds are finite
+		
+		  .. math::
+		    n_s^i &= x_{hi}^i - x_{lo}^i \\\\
+		    n_o^i &= x_{lo}
+		"""
 		Optimizer.reset(self, x0)
 		
 		if self.debug:
@@ -376,15 +483,6 @@ class BoxConstrainedOptimizer(Optimizer, BoxConstraints):
 		self.normOrigin=self.xlo
 				
 		# Update normalization origin and scaling for unbound coordinates based on initial point. 
-		# If we have no lower bound
-		#   scaling is 2*(upper_bound-xi)
-		#   origin is xi-scaling/2
-		# If we have no upper bound
-		#   scaling is 2*(xi-lower_bound)
-		#   origin is lower_bound
-		# If we have no bounds at all
-		#   scaling is 2.0
-		#   origin is xi
 		ndx=where(isinf(self.xlo) & ~isinf(self.xhi))
 		if len(ndx[0])>0:
 			self.normScale[ndx]=2*(self.xhi[ndx]-x0[ndx])
@@ -393,12 +491,51 @@ class BoxConstrainedOptimizer(Optimizer, BoxConstraints):
 		ndx=where(~isinf(self.xlo) & isinf(self.xhi))
 		if len(ndx[0])>0:
 			self.normScale[ndx]=2*(x0[ndx]-self.xlo[ndx])
+			self.normOrigin[ndx]=xlo[ndx]
 			
 		ndx=where(isinf(self.xlo) & isinf(self.xhi))
 		if len(ndx[0])>0:
 			self.normScale[ndx]=x0[ndx]*0.0+2.0
 			self.normOrigin[ndx]=x0[ndx]
+	
+	def bound(self, x):
+		"""
+		Fixes components of *x* so that teh bounds are enforced. If a component is below lower 
+		bound it is set to the lower bound. If a component is above upper bound it is set to the 
+		upper bound. 
+		"""
+		pos=where(x<self.xlo)[0]
+		x[pos]=self.xlo[pos]
 		
-	# Run optimizer
-	def run(self):
-		Optimizer.run(self)
+		pos=where(x>self.xhi)[0]
+		x[pos]=self.xhi[pos]
+	
+	def normDist(self, x, y):
+		"""
+		Calculates normalized distance between *x* and *y*. 
+		
+		Normalized distance is calculated as 
+		
+		.. math:: \\sqrt{\\sum_{i=1}^{n} (\\frac{x^i - y^i}{n_s^i})^2}
+		"""
+		d=(x-y)
+		return sqrt(sum((d/self.normScale)**2))
+	
+	def normalize(self, x):
+		"""
+		Returnes a normalized point *y* corresponding to *x*. Components of *y* are
+		
+		.. math:: y^i = \\frac{x^i - n_o^i}{n_s^i}
+		
+		If both bounds are finite, the result is within the :math:`[0,1]` interval. 
+		"""
+		return (x-self.normOrigin)/self.normScale
+	
+	def denormalize(self, y):
+		"""
+		Returns a denormalized point *x* corresponding to *y*. COmponents of *x* are
+		
+		.. math:: x^i = y^i n_s^i + n_o^i
+		"""
+		return y*self.normScale+self.normOrigin
+	

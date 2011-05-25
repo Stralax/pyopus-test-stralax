@@ -1,4 +1,24 @@
-# Coordinate search optimizer
+"""
+.. inheritance-diagram:: pyopus.optimizer.coordinate
+    :parts: 1
+
+**Box constrained coordinate search optimizer (PyOPUS subsystem name: CSOPT)**
+
+The algorithm (asymptotically) converges to a point where the projection of the cost function 
+gradient is normal to the active constraint (i.e. stationary point in the sense of constrained 
+optimization) if the following holds
+
+* the cost function is continuously differentiable, 
+* the step size is a rational multiple of :math:`n_s` 
+  (see :class:`~pyopus.optimizer.base.BoxConstrainedOptimizer`), 
+* the step scaling factors *stepup* and *stepdn* are rational. 
+
+If the above conditions hold the algorithm can be classified as a pattern search algorithm. 
+For a proof see
+
+| Lewis R. M., Torczon V.: Pattern search algorithms for bound constrained minimization. 
+| SIAM Journal on Optimization, vol. 9, pp. 1082-1099, 1999. 
+"""
 
 from ..misc.debug import DbgMsgOut, DbgMsg
 from base import BoxConstrainedOptimizer
@@ -6,33 +26,48 @@ from numpy import max, abs
 
 __all__ = [ 'CoordinateSearchOptimizer' ] 
 
-# ---------	
-class CoordinateSearchOptimizer(BoxConstrainedOptimizer):
-	"Coordinate search optimizer class"
 
-	# Step is a vector (can be set for every component of a vector)
+class CoordinateSearchOptimizer(BoxConstrainedOptimizer):
+	"""
+	Coordinate search optimizer class
 	
-	# This method is provably convergent to a set of points where the gradient satisfies the KKT conditions if
-	#   - the function is continuously differentiable
-	#   - the level set of the initial point is compact (needed if the problem is unconstrained)
-	#   - the difference between the boundaries and the initial point is rational
-	#   - all steps are rational (stepup and stepdn are rational)
+	*stepup* is the factor by which the step size is increased after a successfull step. 
 	
-	def __init__(self, function, xlo=None, xhi=None, debug=0):
-		BoxConstrainedOptimizer.__init__(self, function, xlo, xhi, debug)
+	*stepdn* is the factor by which the step size is decreased after steps in all directions fail. 
+	
+	*step0* is the initial vector of *ndim* step sizes corresponding to coordinate directions. 
+	It can also be a scalar in which case it is applied to all directions. 
+	
+	*minstep* is a vector of step sizes used in the stopping condition. 
+	After all step sizes fall below the corresponding values in *minstep* the algorithm is stopped. 
+	*minstep* can also be a scalar in which case it applies to step sizes in all directions. 
+	
+	If *step0* and *minstep* are not given they are set to :math:`n_s / 10` and :math:`n_s / 1000` 
+	when the :meth:`reset` method is called. 
+	
+	Box constraints are handled by setting the components of a vector that violate a bound to the 
+	bound. 
+	
+	See the :class:`~pyopus.optimizer.base.BoxConstrainedOptimizer` class for more information. 
+	"""
+	def __init__(self, function, xlo=None, xhi=None, debug=0, fstop=None, maxiter=None, 
+					stepup=1.0, stepdn=0.5, step0=None, minstep=None):
+		BoxConstrainedOptimizer.__init__(self, function, xlo, xhi, debug, fstop, maxiter)
 		
 		# Initial step
-		self.step0=None
+		self.step0=step0
 		
 		# Stopping condition (step size)
-		self.minstep=None
+		self.minstep=minstep
 		
 		# Step size control
-		self.stepup=1.0
-		self.stepdn=0.5
+		self.stepup=stepup
+		self.stepdn=stepdn
 	
-	# Checks
 	def check(self):
+		"""
+		Checks the optimization algorithm's settings and raises an exception if something is wrong. 
+		"""
 		BoxConstrainedOptimizer.check(self)
 		
 		if self.step0 is None:
@@ -50,18 +85,30 @@ class CoordinateSearchOptimizer(BoxConstrainedOptimizer):
 		if (self.stepdn>=1):
 			raise Exception, DbgMsg("CSOPT", "Step decrease must be less than 1.")
 			
-	# Reset
 	def reset(self, x0):
+		"""
+		Puts the optimizer in its initial state and sets the initial point to be the 1-dimensional 
+		array *x0*. The length of the array becomes the dimension of the optimization problem 
+		(:data:`ndim` member). The shape of *x* must match that of *xlo* and *xhi*. 
+		"""
 		BoxConstrainedOptimizer.reset(self, x0)
 		
 		# Debug message
 		if self.debug:
 			DbgMsgOut("CSOPT", "Resetting coordinate search.")
 		
+		if self.step0 is None:
+			self.step0=self.normScale/10.0
+		
+		if self.minstep is None:
+			self.minstep=self.normScale/1000.0
+			
 		self.step=self.step0
 	
-	# Algorithm
 	def run(self):
+		"""
+		Runs the optimization algorithm. 
+		"""
 		# Debug message
 		if self.debug:
 			DbgMsgOut("CSOPT", "Starting a coordinate search run at i="+str(self.niter))
@@ -73,7 +120,8 @@ class CoordinateSearchOptimizer(BoxConstrainedOptimizer):
 		self.check()
 		
 		# Evaluate initial point (if needed)
-		self.evaluateInitial()
+		if self.f is None:
+			self.f=self.fun(self.x)
 		
 		# Retrieve best-yet point
 		x=self.x.copy()

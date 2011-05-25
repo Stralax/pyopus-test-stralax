@@ -1,4 +1,7 @@
 """
+.. inheritance-diagram:: pyopus.simulator.base
+    :parts: 1
+	
 **Base class for simulator objects (PyOPUS subsystem name: SI)**
 
 A **system** is a physical object (e.g. a circuit) whose characteristics and responses are 
