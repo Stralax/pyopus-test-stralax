@@ -1,4 +1,21 @@
-# Successive approximation Nelder-Mead optimizer
+"""
+.. inheritance-diagram:: pyopus.optimizer.sanm
+    :parts: 1
+
+**Unconstrained successive approximation Nelder-Mead simplex optimizer 
+(PyOPUS subsystem name: SANMOPT)**
+
+A provably convergent version of the Nelder-Mead simplex algorithm. The 
+algorithm performs unconstrained optimization. Convergence is achieved by 
+performing optimization on gradually refined approximations of the cost 
+function and keeping the simplex internal angles away from 0. Function 
+approximations are constructed with the help of a regular grid of points. 
+
+The algorithm was published in 
+| Buermen A., Tuma T.: Unconstrained derivative-free optimization by 
+successive approximation. 
+| Journal of computational and applied mathematics, vol. 223, pp. 62-74, 2009. 
+"""
 
 from ..misc.debug import DbgMsgOut, DbgMsg
 from base import Optimizer
@@ -11,14 +28,34 @@ from numpy.linalg import qr, det
 
 __all__ = [ 'SANelderMeadOptimizer' ]
 
-# ---------
-# Successive approximation Nelder-Mead optimizer class
 class SANelderMeadOptimizer(NelderMeadOptimizer): 
-	"Successive approximation Nelder-Mead optimizer class"
+	"""
+	Unconstrained successive approximation Nelder-Mead optimizer class
 	
-	# Constructor
-	def __init__(self, function, debug=0):
-		NelderMeadOptimizer.__init__(self, function, debug)
+	Default values of the expansion (1.2) and shrink (0.25) coefficients are 
+	different from the original Nelder-Mead values. Different are also the 
+	values of relative tolerance (1e-16), and absolute function (1e-16) and 
+	side length size (1e-9) tolerance. 
+	
+	*lam* and *Lam* are the lower and upper bound on the simplex side length 
+	with respect to the grid. The shape (side length determinant) is bounded 
+	with respect to the product of simplex side lengths with *c*. 
+	
+	The grid density has a continuity bound due to the finite precision of 
+	floating point numbers. Therefore the grid begins to behave as continuous 
+	when its density falls below the relative(*tau_r*) and absolute (*tau_a*) 
+	bound with respect to the grid origin. 
+	
+	See the :class:`~pyopus.optimizer.nm.NelderMeadOptimizer` class for more 
+	information. 
+	"""
+	def __init__(self, function, debug=0, fstop=None, maxiter=None, 
+					reflect=1.0, expand=1.2, outerContract=0.5, innerContract=-0.5, shrink=0.25, 
+					reltol=1e-16, ftol=1e-16, xtol=1e-9, simplex=None, 
+					lam=2.0, Lam=2.0**52, c=1e-6, tau_r=2e-52, tau_a=1e-100):
+		NelderMeadOptimizer.__init__(self, function, debug, fstop, maxiter, 
+										reflect, expand, outerContract, innerContract, shrink, 
+										reltol, ftol, xtol, simplex)
 		
 		# Simplex
 		self.simplex=None
@@ -30,26 +67,22 @@ class SANelderMeadOptimizer(NelderMeadOptimizer):
 		self.z=None
 		self.Delta=None
 		
-		# Override Nelder-Mead scaling factors
-		self.expand=1.2
-		self.shrink=0.25
+		# Side length bounds wrt. grid 
+		self.lam=lam
+		self.Lam=Lam
 		
-		# Shape bounds
-		self.lam=2.0
-		self.Lam=2.0**52
-		self.c=1e-6
+		# Simplex shape lower bound
+		self.c=c
 		
-		# Grid continuity bound
-		self.tau_r=2.0e-52
-		self.tau_a=1e-100
+		# Grid continuity bound (relative and absolute)
+		self.tau_r=tau_r
+		self.tau_a=tau_a
 		
-		# Override stopping conditions
-		self.reltol=1e-16
-		self.ftol=1e-16
-		self.xtol=1e-9
-		
-	# Checks
 	def check(self):
+		"""
+		Checks the optimization algorithm's settings and raises an exception if 
+		something is wrong. 
+		"""
 		NelderMeadOptimizer.check(self)
 		
 		if self.lam<=0:
@@ -68,6 +101,19 @@ class SANelderMeadOptimizer(NelderMeadOptimizer):
 			raise Exception, DbgMsg("SANMOPT", "Relative and absolite grid continuity bounds should be positive.")
 
 	def buildGrid(self, density=10.0):
+		"""
+		Generates the intial grid density for the algorithm. The grid is 
+		determined relative to the bounding box of initial simplex sides. 
+		*density* specifies the number of points in every grid direction that 
+		covers the corresponding side of the bounding box. 
+		
+		If any side of the bounding box has zero length, the mean of all side 
+		lengths divided by *density* is used as grid density in the 
+		corresponding direction. 
+		
+		Returns the 1-dimensional array of length *ndim* holding the grid 
+		densities. 
+		"""
 		if self.debug:
 			DbgMsgOut("SANMOPT", "Building initial grid for initial simplex.")
 		# Side vectors (to the first point)
@@ -85,20 +131,34 @@ class SANelderMeadOptimizer(NelderMeadOptimizer):
 		
 		return vmax/density
 	
-	# Bound delta from below by continuity bound
 	def continuityBound(self):
+		"""
+		Finds the components of the vector for which the corresponding grid 
+		density is below the continuity bound. 
+		
+		Returns a tuple (*delta_prime*, *ndx_cont*). *delta_prime* is the 
+		vector of grid densities where the components that are below the 
+		continuity bound are replaced with the bound. *ndx_cont* is a vector 
+		of grid component indices for which the grid is below the continuity 
+		bound. 
+		"""
 		# Find continuous components (delta below grid continuity or 0.0)
 		rtol=abs(self.z*self.tau_r)
 		conttol=where(rtol>self.tau_a, rtol, self.tau_a)
 		ndx_cont=where((self.delta<conttol) | (self.delta==0.0))[0]
 		
 		# If below tolerance, set delta to tolerance
-		delta_work=where(self.delta>conttol, self.delta, conttol)
+		delta_prime=where(self.delta>conttol, self.delta, conttol)
 		
-		return (delta_work, ndx_cont)
+		return (delta_prime, ndx_cont)
 		
-	# Grid-restrain point
 	def gridRestrain(self, x):
+		"""
+		Returns the point on the grid that is closest to *x*. The componnets 
+		of *x* that correspond to the grid directions for whch the density is 
+		below the continuity bound are left unchanged. The remaining components 
+		are rounded to the nearest value on the grid. 
+		"""
 		# Get bound delta and indices where delta was bound
 		(delta_work, ndx_cont)=self.continuityBound()
 		
@@ -110,12 +170,23 @@ class SANelderMeadOptimizer(NelderMeadOptimizer):
 		
 		return xgr
 		
-	# Evaluate function at grid-restrained point
 	def grfun(self, x, count=True):
+		"""
+		Returns the value of the cost function approximation at *x* 
+		corresponding to the current grid. If *count* is ``False`` the cost 
+		function evaluation happened for debugging purposes and is not counted 
+		or registered in any way.  
+		"""
 		return self.fun(self.gridRestrain(x), count)
 	
-	# Return sorted side vectors and their lengths
 	def sortedSideVectors(self):
+		"""
+		Returns a tuple (*vsorted*, *lsorted*) where *vsorted* is an array 
+		holding the simplex side vectors sorted by their length with longest 
+		side first. The first index of the 2-dimensional array is the side 
+		vector index while the second one is the component index. *lsorted* 
+		is a 1-dimensional array of corresponding simplex side lengths. 
+		"""
 		# Side vectors
 		v=self.simplex[1:,:]-self.simplex[0,:]
 		
@@ -131,8 +202,20 @@ class SANelderMeadOptimizer(NelderMeadOptimizer):
 		
 		return (vsorted, lsorted)
 		
-	# Reshape ordered side vectors
 	def reshape(self, v):
+		"""
+		Reshapes simpex side vectors given by *v* into orthogonal sides with 
+		their bounding box boundex in length by *lam* and *Lam* with respect 
+		to the grid density. 
+		
+		Returns a tuple (*vnew*, *logDet*, *l*) where *vnew* holds the reshaped 
+		simplex sides, *logDet* is the natural logarithm of the reshaped 
+		simplex's determinant, and *l* is the 1-dimensional array of reshaped 
+		side lengths. 
+		
+		*logDet* is in fact the natural logarithm of the side lengths product, 
+		because the reshaped sides are orthogonal. 
+		"""
 		# Rows are side vectors
 		
 		# QR decomposition of a matrix with side vectors as columns
@@ -164,8 +247,28 @@ class SANelderMeadOptimizer(NelderMeadOptimizer):
 		
 		return (vnew, logDet, l)
 		
-	# Reset
 	def reset(self, x0):
+		"""
+		Puts the optimizer in its initial state and sets the initial point to 
+		be the 1-dimensional array *x0*. The length of the array becomes the 
+		dimension of the optimization problem (:data:`ndim` member). 
+		
+		The initial simplex is built around *x0* by calling the 
+		:meth:`buildSimplex` method with default values for the *rel* and *abs* 
+		arguments. 
+		
+		If *x0* is a 2-dimensional array of size (*ndim*+1) times *ndim* it 
+		specifies the initial simplex. 
+		
+		A corresponding grid is created by calling the :meth:`buildGrid` method. 
+		
+		The initial value of the natural logarithm of the simplex side vectors 
+		determinant is calculated and stored. This value gets updated at every 
+		simplex algorithm step. The only time it needs to be reevaluated is at 
+		reshape. But that is also quite simple because the reshaped simplex 
+		is orthogonal. The only place where a full determinant needs to be 
+		calculated is here. 
+		"""
 		# Debug message
 		if self.debug:
 			DbgMsgOut("SANMOPT", "Resetting.")
@@ -203,6 +306,9 @@ class SANelderMeadOptimizer(NelderMeadOptimizer):
 		self.xtol=array(self.xtol)
 	
 	def run(self):
+		"""
+		Runs the optimization algorithm. 
+		"""
 		# Debug message
 		if self.debug:
 			DbgMsgOut("SANMOPT", "Starting a run at i="+str(self.niter))
@@ -315,10 +421,10 @@ class SANelderMeadOptimizer(NelderMeadOptimizer):
 					# Shrink
 					shrink=True
 					
-			# self.checkSimplex()
-			# self.checkLogDet()
+			# self._checkSimplex()
+			# self._checkLogDet()
 			
-			# self.plotSimplex()
+			# self._plotSimplex()
 			
 			# Reshape, pseudo-expand, and shrink loop
 			if shrink:
@@ -450,10 +556,10 @@ class SANelderMeadOptimizer(NelderMeadOptimizer):
 							if self.debug:
 								DbgMsgOut("SANMOPT", "Iteration i="+str(self.niter)+(": shrink %1d: f=" % (shrink_step % 2))+str(f))
 						
-						# self.checkSimplex()
-						# self.checkLogDet()
+						# self._checkSimplex()
+						# self._checkLogDet()
 						
-						# self.plotSimplex()
+						# self._plotSimplex()
 						
 						# if f0!=self.simplexf[0] or (x0!=self.simplex[0,:]).any():
 						# 	raise Exception, "x0, f0 not matching."
@@ -475,8 +581,15 @@ class SANelderMeadOptimizer(NelderMeadOptimizer):
 		if self.debug:
 			DbgMsgOut("SANMOPT", "Finished.")
 	
-	# Simplex consistency check (for developement purposes)
-	def checkSimplex(self):
+	#
+	# Internal functions for debugging purposes
+	#
+	
+	def _checkSimplex(self):
+		"""
+		Check if the approximate cost function values corresponding to simplex 
+		points are correct. 
+		"""
 		for i in range(0, self.ndim+1):
 			ff=self.simplexf[i]
 			f=self.grfun(self.simplex[i,:], False)
@@ -484,15 +597,20 @@ class SANelderMeadOptimizer(NelderMeadOptimizer):
 			if ff!=f and self.debug:
 				DbgMsgOut("SANMOPT", "Simplex consistency broken from member #"+str(i))
 	
-	# Log determinant consistency check (for developement purposes)
-	def checkLogDet(self):
+	def _checkLogDet(self):
+		"""
+		Check if the natural logarithm of the simplex side vectors is correct. 
+		"""
 		(v,l)=self.sortedSideVectors()
 		vdet=abs(det(v))
 		DbgMsgOut("SANMOPT", " logDet="+str(exp(self.logDet))+"  vdet="+str(vdet))
 		if (1.0-exp(self.logDet)/vdet)>1e-3:
 			raise Exception, DbgMsG("SANMOPT", "Simplex determinat consistency broken. Relative error: %e" % (1.0-exp(self.logDet)/vdet))
 			
-	def plotSimplex(self):
+	def _plotSimplex(self):
+		"""
+		Plot the projection of simplex side vectors to the first two dimensions. 
+		"""
 		p1=self.simplex[0,:2]
 		p2=self.simplex[1,:2]
 		p3=self.simplex[2,:2]

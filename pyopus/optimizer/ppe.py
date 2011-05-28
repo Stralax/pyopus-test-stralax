@@ -1,4 +1,13 @@
-# Parallel point evaluator, can be used for Monte-Carlo and sweeps. 
+"""
+.. inheritance-diagram:: pyopus.optimizer.ppe
+    :parts: 1
+
+**Parallel point evaluator (PyOPUS subsystem name: PPE)**
+
+Evaluates mutually independent points in parallel. Can be used for parallel 
+implementations of Monte-Carlo analysis, and parametric sweeps. The set of 
+points for evaluation is specified by means of point generator objects. 
+"""
 
 from ..misc.debug import DbgMsgOut, DbgMsg
 from base import Optimizer
@@ -8,34 +17,53 @@ from ..parallel.base import Msg
 from numpy import random, isfinite, tile, where, abs, unique, arange, zeros, concatenate
 from time import sleep, time
 
-__all__ = [ 'GenUniform', 'GenNormal', 'GenPointSet', 'ParallelPointEvaluator' ] 
+__all__ = [ 'PointGenerator', 'GenUniform', 'GenNormal', 'GenPointSet', 
+			'MsgEvaluateChunk', 'MsgResult', 'ParallelPointEvaluator' ] 
 
-# Generic point generator. 
-# On __call__ produces n points. 
-# The generator tracks indices of points. 
-# Index is reset to 0 by calling reset(). 
+
 class PointGenerator(object):
+	"""
+	A generic point generator class
+	
+	Point generators are callable. The calling convention is ``object(n)`` 
+	where *n* is the number of points to generate. The return value is a tuple 
+	of two arrays (*indices*, *chunk*). *indices* is a 1-dimensional array with 
+	the indices of the *n* generated points while *chunk* is a 2-dimensional 
+	array with first index specifying the point and the second index specifying 
+	the point's components. 
+	
+	The generator returns ``None`` for *chunk* when no more points can be 
+	generated. 
+	
+	The generator keeps track of point indices so every generated point 
+	receives a unique index strting from 0. The indices of the points in the 
+	first chunk are :math:`0..n-1`. Points in the second chunk have indices 
+	:math:`n..2n-1`
+	"""
 	def __init__(self):
 		self.ndim=None
 		self.index=0
 	
-	# Return (indices, chunk). 
-	# Chunk contains n points in a n x ndim array. 
-	# First index in chunk array is the point index (relative to chunk start, i.e. 0..n-1). 
-	# Indices is a 1-dimensional array of indices corresponding to the points in the chunk. 
-	# Return None for chunk if no more points can be generated. 
 	def __call__(self, n=1):
 		return (None, None)
 	
-	# Reset index to 0. 
 	def reset(self):
+		"""
+		Resets the generator to its initial state. This means that the point 
+		index becomes 0. 
+		"""
 		self.index=0
 
 
-# Uniformly distributed point generator. 
-# Points come from rectangular area bouded by xlo and xhi 1-dimensional arrays. 
-# The number of components in xlo and xhi defines the number of dimensions. 
 class GenUniform(PointGenerator):
+	"""
+	A point generator for generating uniformly distributed random points from 
+	a rectangle specified by lower and upper bounds on point's components. 
+	
+	*xlo* and *xhi* are the 1-dimensional arrays of lower and upper bounds with 
+	matching lengths. The lengths of *xlo* and *xhi* define the dimension of 
+	space from which the points are taken. 
+	"""
 	def __init__(self, xlo, xhi):
 		PointGenerator.__init__(self)
 		
@@ -60,12 +88,21 @@ class GenUniform(PointGenerator):
 		return (indices, xlo+(xhi-xlo)*random.rand(n, self.ndim))
 		
 
-# Normally distributed point generator. 
-# Every component of resulting point is distributed normally with given mean and stddev. 
-# The number of dimensions is defined by the length of xmean and xstdev arrays. 
-# Points that lie outside mean+-(stddev*truncate) are regenerated until they lie within 
-# that limit. Truncation factor can be specified for every component
 class GenNormal(PointGenerator):
+	"""
+	A point generator for generating points with normally distributed 
+	components. 
+	
+	*xmean* and *xstddev* are the 1-dimensional arrays of mean values and 
+	standard deviations of point's components. The length of *stddev* must be 
+	the same as the length of *mean*.
+	
+	If a truncation factor is specified with *truncate* the points that lie 
+	outside :math:`mean \\pm truncate \\cdot stddev` are regenerated until they 
+	lie within that interval. *truncate* must be a 1-dimensional array with 
+	length 1 (applied to all point components) or its length must be the same 
+	as the length of *mean* and *stddev*. 
+	"""
 	def __init__(self, xmean, xstdev, xtruncate=None):
 		PointGenerator.__init__(self)
 		
@@ -115,8 +152,17 @@ class GenNormal(PointGenerator):
 		return (indices, xmean+chunk*xstdev)
 		
 	
-# Point generator that gets the points from a predefined set
 class GenPointSet(PointGenerator):
+	"""
+	A point generator that generates the poits specified by array *pointSet*. 
+	The first index in the array is the point index while the second index is 
+	the point component index. The points are returned in the same order as 
+	they appear in *pointSet*. 
+	
+	When the set is exhausted the generator returns ``None``. the :meth:`reset` 
+	method resets the generator to its initial state and starts over generating 
+	points at the first point in *pointSet*. 
+	"""
 	def __init__(self, pointSet):
 		PointGenerator.__init__(self)
 		
@@ -139,15 +185,23 @@ class GenPointSet(PointGenerator):
 		return (indices, self.pointSet[indices,:])
 
 
-# Message sent by master to worker when evaluation of a chunk of points is required. 
 class MsgEvaluateChunk(Msg):
+	"""
+	A message sent by a master to a slave requesting the evaluation of the 
+	points given by *chunk*. The indices of the points are given by *indices*. 
+	"""
 	def __init__(self, indices, xchunk):
 		Msg.__init__(self)
 		self.indices=indices
 		self.xchunk=xchunk
 
-# Message sent by worker to master as response to MsgEvaluateChunk message. 
+
 class MsgResult(Msg):
+	"""
+	A message sent by a slave reporting the cost function values *fchunk* 
+	calculated for the points in *xchunk*. *annotations* is a list of 
+	annotations corresponding to the points in the chunk. 
+	"""
 	def __init__(self, xchunk, fchunk, annotations=None):
 		Msg.__init__(self)
 		self.xchunk=xchunk
@@ -158,8 +212,55 @@ class MsgResult(Msg):
 # are generated by the generators. The dimension of points is the sum of dimensions of
 # all generators in the list. 
 class ParallelPointEvaluator(Optimizer, EventDrivenMS):
-	def __init__(self, function, generators, vm=None, maxSlaves=None, minSlaves=0, loadRatio=1, debug=0):
-		Optimizer.__init__(self, function, debug)
+	"""
+	Parallel point evaluator class
+	
+	Evaluates *function* on a set of points generated by a list of 
+	*generators*. If the *generators* list has more than one member then 
+	every generated point is obtained by concatenating the components 
+	produces by individual generators in the same order as they appear in 
+	the *generators* list. 
+	
+	*maxiter* specifies the number of points to evaluate. If some generator 
+	produces ``None`` when it is called (indicating it ran out of points) 
+	the algorithm is stopped regardless of *maxiter*. 
+	
+	*fstop* (if it is not ``None``) stops the algorithm when a point is 
+	found where the value of *function* is below *fstop*. It can be used to 
+	implement Monte-Carlo optimization that stops when a goal (*fstop*) is 
+	reached. 
+	
+	If a virtual machine object is passed as the *vm* argument the 
+	evaluations are spread out across the virtual machine and performed in 
+	parallel. 
+	
+	If the evaluation of a single point takes too little time the parallel 
+	algorithm can be very inefficient (the communication delay dominates 
+	over computation time). Setting *chunkSize* (the number of points that 
+	are evaluated by one task) to a larger value improves the efficiency. 
+	
+	The results can be collected by a plugin (see for instance the 
+	:class:`pyopus.evaluator.cost.CostCollector` class). The order in which 
+	the results are obtained is not nccessarilly the order in which they 
+	are roduced by the generators. Therefore every point receives a unique 
+	index when it is generated and this index is available in the 
+	:data:`index` member of the :class:`ParallelPointEvakuator` object 
+	when a point is registered (plugins are called). 
+	
+	The algorithm is capable of handling notification messages received when a 
+	slave fails or a new host joins the virtual machine. In the first case the 
+	work that was performed by the failed slave is reassigned. In the second 
+	case new slaves are spawned. The latter is performed by the handler in the 
+	:class:`EventDrivenMS` class. Work is assigned to new slaves when the 
+	algorithm detects that they are idle. 
+	
+	See the :class:`~pyopus.optimizer.base.Optimizer` and the 
+	:class:`~pyopus.parallel.evtdrvms.EventDrivenMS` classes for more 
+	information. 
+	"""
+	def __init__(self, function, generators, debug=0, fstop=None, maxiter=None, 
+					chunkSize=1, vm=None, maxSlaves=None, minSlaves=0, loadRatio=1):
+		Optimizer.__init__(self, function, debug, fstop, maxiter)
 		
 		if debug>1:
 			debugEvt=1
@@ -181,7 +282,7 @@ class ParallelPointEvaluator(Optimizer, EventDrivenMS):
 			self.ndim+=gen.ndim
 		
 		# Chunk size
-		self.chunkSize=1
+		self.chunkSize=chunkSize
 		
 		# List of failed chunks
 		self.failedChunks=[]
@@ -215,6 +316,11 @@ class ParallelPointEvaluator(Optimizer, EventDrivenMS):
 		
 	# Initialize response table
 	def fillHandlerTable(self):
+		"""
+		Fills the handler table of the 
+		:class:`~pyopus.parallel.evtdrvms.EventDrivenMS` object with the 
+		handlers that take care of the parallel point evaluator's messages. 
+		"""
 		# Parent class' messages
 		EventDrivenMS.fillHandlerTable(self)
 		
@@ -229,6 +335,15 @@ class ParallelPointEvaluator(Optimizer, EventDrivenMS):
 	
 	# Generate chunk, return (indices, chunk) tuple
 	def generateChunk(self, n=1):
+		"""
+		Generates a chunk of *n* points with the generators listen in the 
+		*generators* list. 
+		
+		Returns a tuple (*indices*, *points*) where *indices is a 1-dimensional 
+		array of indices corresponding to *points*. The first index in the 
+		*points* array is the index of a point within the array and the second 
+		index is the index of the point's component. 
+		"""
 		chunk=zeros((n, self.ndim))
 		
 		atdim=0
@@ -256,12 +371,16 @@ class ParallelPointEvaluator(Optimizer, EventDrivenMS):
 		
 		return (ilist.pop(), concatenate(clist, 1))
 	
+	#
 	# Message handlers
-	# ----
-	# Message handler for slaveStarted (override default handler)
-	# This message is received by the master from a freshly started slave. 
-	# It is generated and sent in the beginning of the slave event loop. 
-	def handleSlaveStarted(self, source, message): 
+	#
+	
+	def handleSlaveStarted(self, source, message):
+		"""
+		Handles the MsgSlaveStarted message received by the master from a 
+		freshly started slave. Does nothing special, just calls the inherited 
+		handler from the :class:`EventDrivenMS` class. 
+		"""
 		# Timing for n>0 workers
 		self.startedCount+=1
 		if len(self.startedSet)==len(self.spawnedSet):
@@ -271,10 +390,14 @@ class ParallelPointEvaluator(Optimizer, EventDrivenMS):
 		# Call parent's method
 		return EventDrivenMS.handleSlaveStarted(self, source, message)
 	
-	# A slave is down. 
-	# Must take care of the stuff it was working on so the work will 
-	# continue at some later point. 
 	def handleTaskExit(self, source, message):
+		"""
+		Handles a notification message reporting that a slave has failed 
+		(is down). 
+		
+		Stores the work that was performed at the time the slave failed so it 
+		can later be reassigned to some other slave. 
+		"""
 		# Get ID
 		id=message.taskID
 		
@@ -294,14 +417,16 @@ class ParallelPointEvaluator(Optimizer, EventDrivenMS):
 		# Call parent's method that will remove the task's structures
 		EventDrivenMS.handleTaskExit(self, source, message)
 		
-	# Message handler for startup (override default handler)
-	# This message is received by a freshly started master/slave.
-	# It is generated in the beginning of the event loop. 
-	# Message source is None. 
-	# message.taskID is worker's ID or None if we are the master. 
 	def handleStartup(self, source, message): 
+		"""
+		Handles a :class:`MsgStartup` message received by master/slave when the 
+		event loop is entered. 
+		
+		Performs some initializations on the master and prevents the plugins 
+		in the slave from printing messages. 
+		"""
 		# Make triggers quiet on slaves
-		if message.taskID is not None:
+		if not message.isMaster:
 			# We are a slave
 			# Make triggers quiet - we are the worker, we only forward stuff to the master
 			for plugin in self.plugins:
@@ -328,9 +453,13 @@ class ParallelPointEvaluator(Optimizer, EventDrivenMS):
 		# Call parent's method
 		return EventDrivenMS.handleStartup(self, source, message)
 	
-	# Generate a new point for the message.taskID slave (EvaluateChunk message). 
-	# This is the handler for Idle messages. Used by master. 
 	def handleIdle(self, source, message):
+		"""
+		Handles a :class:`MsgIdle` message. 
+		
+		Distributes work to the slaves by sending them :class:`MsgEvaluateChunk`
+		messages. 
+		"""
 		# Timing for 0 workers
 		if self.niter==0:
 			self.tRun=time()
@@ -401,10 +530,13 @@ class ParallelPointEvaluator(Optimizer, EventDrivenMS):
 			# Dispatch chunk
 			return [(message.taskID, MsgEvaluateChunk(indices, chunk))]
 		
-	# Evaluate a chunk.  
-	# Response to EvaluateChunk message. Used by slave. 
-	# Generates a Result message and sends it back to the source (master). 
 	def handleEvaluateChunk(self, source, message):
+		"""
+		Handles :class:`MsgEvaluateChunk` messages received by slaves. 
+		Evaluates the received points and sends back a :class:`MsgResult` 
+		message. 
+		"""
+		
 		# Evaluate
 		indices=message.indices
 		xchunk=message.xchunk
@@ -425,10 +557,15 @@ class ParallelPointEvaluator(Optimizer, EventDrivenMS):
 		
 		return [(source, MsgResult(xchunk, fchunk, annotations))]
 		
-	# Handle result.
-	# Response to a Result message. Used by master. 
-	# No response is generated. 
 	def handleResult(self, source, message): 
+		"""
+		Handles a :class:`MsgResult` message and takes care of the evaluation 
+		result. 
+		
+		Marks the slave that sent the message as idle so that new work can be 
+		assigned to it by the :class:`MsgIdle` message handler. 
+		"""
+		
 		xchunk=message.xchunk
 		fchunk=message.fchunk
 		annotations=message.annotations	# This is a list of annotations
@@ -459,8 +596,10 @@ class ParallelPointEvaluator(Optimizer, EventDrivenMS):
 		# No response to this message
 		return []
 		
-	# Start run
 	def run(self):
+		"""
+		Runs the optimization algorithm. 
+		"""
 		# Reset stop flag of the Optimizer class
 		self.stop=False
 		

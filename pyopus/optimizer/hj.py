@@ -4,15 +4,16 @@
 
 **Box constrained Hooke-Jeeves optimizer (PyOPUS subsystem name: HJOPT)**
 
-An extended version of coordinate search where so-called **speculative steps** are taken 
-from time to time. These steps are hoped to speed up the search. 
+An extended version of coordinate search where so-called **speculative steps** 
+are taken from time to time. These steps are hoped to speed up the search. 
 
-The convergence theory applied to coordinate search can also be applied to Hooke-Jeeves algorithm 
-if the speculative step length factor is an integer. 
+The convergence theory applied to coordinate search can also be applied to 
+Hooke-Jeeves algorithm if the speculative step length factor is an integer. 
 
 The algorithm (unconstrained version) was first published in 
 
-| Hooke R., Jeeves T. A., Direct Search Solution of Numerical and Statistical Problems. 
+| Hooke R., Jeeves T. A., Direct Search Solution of Numerical and Statistical 
+  Problems. 
 | Journal of the ACM (JACM), vol. 8, pp. 212-229, 1961.
 """
 
@@ -31,8 +32,8 @@ class HookeJeevesOptimizer(CoordinateSearchOptimizer):
 	
 	*speculative* is the step length factor for the speculative step. 
 	
-	See the :class:`~pyopus.optimizer.base.coordinate.CoordinateSearchOptimizer` class for more 
-	information. 
+	See the :class:`~pyopus.optimizer.base.coordinate.CoordinateSearchOptimizer` 
+	class for more information. 
 	"""
 	def __init__(self, function, xlo=None, xhi=None, debug=0, fstop=None, maxiter=None, 
 					stepup=1.0, stepdn=0.5, step0=None, minstep=None, speculative=2.0):
@@ -55,7 +56,8 @@ class HookeJeevesOptimizer(CoordinateSearchOptimizer):
 	
 	def check(self):
 		"""
-		Checks the optimization algorithm's settings and raises an exception if something is wrong. 
+		Checks the optimization algorithm's settings and raises an exception if 
+		something is wrong. 
 		"""
 		CoordinateSearchOptimizer.check(self)
 		
@@ -70,9 +72,10 @@ class HookeJeevesOptimizer(CoordinateSearchOptimizer):
 		
 	def reset(self, x0):
 		"""
-		Puts the optimizer in its initial state and sets the initial point to be the 1-dimensional 
-		array *x0*. The length of the array becomes the dimension of the optimization problem 
-		(:data:`ndim` member). The shape of *x* must match that of *xlo* and *xhi*. 
+		Puts the optimizer in its initial state and sets the initial point to 
+		be the 1-dimensional array *x0*. The length of the array becomes the 
+		dimension of the optimization problem (:data:`ndim` member). The shape 
+		of *x* must match that of *xlo* and *xhi*. 
 		"""
 		CoordinateSearchOptimizer.reset(self, x0)
 		

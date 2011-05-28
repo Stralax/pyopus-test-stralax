@@ -1,4 +1,22 @@
-# Parallel SADE
+# -*- coding: cp1250 -*-
+
+"""
+.. inheritance-diagram:: pyopus.optimizer.psade
+    :parts: 1
+
+**Box constrained parallel SADE global optimizer 
+(PyOPUS subsystem name: PSADEOPT)**
+
+SADE stands for Simulated Annealing with Differential Evolution. 
+
+A provably convergent (parallel) global optimization algorithm. 
+
+The algorithm was published in 
+| Olenšek J., Tuma T., Puhan J., Buermen A.: A new asynchronous parallel 
+global optimization meth od based on simulated annealing and differential 
+evolution. 
+| Applied Soft Computing Journal, vol. 11, pp. 1481-1489, 2011. 
+"""
 
 from ..misc.debug import DbgMsgOut, DbgMsg
 from base import BoxConstrainedOptimizer
@@ -9,15 +27,24 @@ from numpy import array, concatenate, arange, zeros, random, isfinite, log, exp,
 from numpy.random import permutation, rand
 from time import sleep, time
 
-__all__ = [ 'ParallelSADE' ] 
+__all__ = [ 'MsgEvaluatePoint', 'MsgEvaluateGlobal', 'MsgEvaluateLocal', 
+			'MsgResult', 'MsgGlobalResult', 'MsgLocalResult', 'ParallelSADE' ] 
 
-# Messages hold normalized points
 class MsgEvaluatePoint(Msg):
+	"""
+	A message requesting the evaluation of a normalized point *x*. 
+	"""
 	def __init__(self, x):
 		Msg.__init__(self)
 		self.x=x
 
 class MsgResult(Msg):
+	"""
+	A message holding the result of the evaluation of a normalized point *x*. 
+	
+	*f* is the result of the cost function evaluation while *annotations* 
+	holds the corresponding annotations. 
+	"""
 	def __init__(self, x, f, annotations=None):
 		Msg.__init__(self)
 		self.x=x
@@ -25,6 +52,16 @@ class MsgResult(Msg):
 		self.annotations=annotations
 
 class MsgEvaluateGlobal(Msg):
+	"""
+	A message requesting the evaluation of a global search step. 
+	
+	*xip* is the parent normalized point, *xi1* is the first of the two 
+	normalized points that competed for better T and R parameters. *delta1* and 
+	*delta2* are the two differential vectors used by the differential 
+	evolution operator. *R* is the range parameter used for generating 
+	the random step. *w* and *px* are the differential operator weight and the 
+	crossover probability. 
+	"""
 	def __init__(self, xip, xi1, delta1, delta2, R, w, px):
 		Msg.__init__(self)
 		self.xip=xip
@@ -36,6 +73,12 @@ class MsgEvaluateGlobal(Msg):
 		self.px=px
 
 class MsgEvaluateLocal(Msg):
+	"""
+	A message requesting the evaluation of a local search step. 
+	
+	*xa* and *fa* are a normalized point and its corresponding cost function 
+	value. *delta* is the search direction. 
+	"""
 	def __init__(self, xa, fa, delta):
 		Msg.__init__(self)
 		self.xa=xa
@@ -43,6 +86,14 @@ class MsgEvaluateLocal(Msg):
 		self.delta=delta
 
 class MsgGlobalResult(MsgResult):
+	"""
+	A message holding the results of a global step. 
+	
+	*x* is the evaluated normalized point and *f* is the corresponding cost 
+	function value. *annotations* (if not ``None``) holds the annotations 
+	corresponding to the evaluated point. 
+	"""
+	
 	def __init__(self, x, f, annotations=None):
 		Msg.__init__(self)
 		self.x=x
@@ -50,6 +101,13 @@ class MsgGlobalResult(MsgResult):
 		self.annotations=annotations
 		
 class MsgLocalResult(Msg):
+	"""
+	A message holding the results of a local step. 
+	*x* is a tuple holding the evaluated normalized points and *f* is a tuple 
+	of corresponding cost function values. *annotations* (if not ``None``) is a 
+	tuple holding the annotations corresponding to the evaluated points. All 
+	three tuples must be of the same length. 
+	"""
 	def __init__(self, x, f, annotations=None):
 		Msg.__init__(self)
 		self.x=x
@@ -58,9 +116,50 @@ class MsgLocalResult(Msg):
 
 
 class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
-	def __init__(self, function, xlo, xhi, vm=None, maxSlaves=None, minSlaves=0, loadRatio=1, debug=0):
+	"""
+	Parallel SADE global optimizer class
+	
+	If *debug* is above 1, the *debug* option of the :class:`EventDrivenMS` 
+	class is set to 1. 
+	
+	The lower and upper bound (*xlo* and *xhi*) must both be finite. 
+	
+	*populationSize* is the number of inidividuals (points) in the population. 
+	
+	*pLocal* is the probability of performing a local step. 
+	
+	*Tmin* is the minimal temperature of the annealers. 
+	
+	*Rmin* and *Rmax* are the lower and upper bound on the range parameter of 
+	the annealers. 
+	
+	*wmin*, *wmax*, *pxmin*, and *pxmax* are the lower and upper bounds for 
+	the differential evolution's weight and crossover probability parameters. 
+	
+	If a virtual machine object is passed in the *vm* argument the algorithm 
+	runs in parallel on the virtual machine represented by *vm*. The algorithm 
+	can also run locally (*vm* set to ``None``). 
+	
+	The algorithm is capable of handling notification messages received when a 
+	slave fails or a new host joins the virtual machine. In the first case the 
+	work that was performed by the failed slave is reassigned. In the second 
+	case new slaves are spawned. The latter is performed by the handler in the 
+	:class:`EventDrivenMS` class. Work is assigned to new slaves when the 
+	algorithm detects that they are idle. 
+	
+	All operations are performed on normalized points ([0,1] interval 
+	corresponding to the range defined by the bounds). 
+	
+	See the :class:`~pyopus.optimizer.base.BoxConstrainedOptimizer` and the 
+	:class:`~pyopus.parallel.evtdrvms.EventDrivenMS` classes for more 
+	information. 
+	"""
+	def __init__(self, function, xlo, xhi, debug=0, fstop=None, maxiter=None, 
+					vm=None, maxSlaves=None, minSlaves=0, loadRatio=1, 
+					populationSize=20, pLocal=0.01, Tmin=1e-10, Rmin=1e-10, Rmax=1.0, 
+					wmin=0.5, wmax=1.5, pxmin=0.1, pxmax=0.9):
 		
-		BoxConstrainedOptimizer.__init__(self, function, xlo, xhi, debug)
+		BoxConstrainedOptimizer.__init__(self, function, xlo, xhi, debug, fstop, maxiter)
 		
 		if debug>1:
 			debugEvt=1
@@ -68,33 +167,34 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 			debugEvt=0
 			
 		# This will call the fillHandlerTable() method of ParallelSADE. 
-		EventDrivenMS.__init__(self, vm=vm, maxSlaves=maxSlaves, minSlaves=minSlaves, loadRatio=loadRatio, debug=debugEvt, 
+		EventDrivenMS.__init__(self, vm=vm, maxSlaves=maxSlaves, minSlaves=minSlaves, 
+								loadRatio=loadRatio, debug=debugEvt, 
 								slaveIdleMessages=True, localIdleMessages=True)
 
 		# Number of variables is the number of dimensions
 		
 		# Pupulation size
-		self.Np=20
+		self.Np=populationSize
 		
 		# Local step probability
-		self.pLocal=0.01
+		self.pLocal=pLocal
 		
 		# Minimal temperature
-		self.Tmin=1e-10
+		self.Tmin=Tmin
 		
 		# Minimal range
-		self.Rmin=1e-10
+		self.Rmin=Rmin
 		
 		# Maximal range
-		self.Rmax=1.0
+		self.Rmax=Rmax
 		
 		# Differential operator weight bounds
-		self.wmin=0.5
-		self.wmax=1.5
+		self.wmin=wmin
+		self.wmax=wmax
 		
 		# Crossover probability bounds
-		self.pxmin=0.1
-		self.pxmax=0.9
+		self.pxmin=pxmin
+		self.pxmax=pxmax
 		
 		# Population
 		self.population=None
@@ -127,8 +227,10 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 		# Which population point to send out next. This is for master's use. 
 		self.ip=None
 	
-	# Initial population 
 	def initialPopulation(self):
+		"""
+		Constructs the initial population. 
+		"""
 		# Random permutations of Np subintervals for every variable
 		# One column is one variable (it has Np rows)
 		perm=zeros([self.Np, self.ndim])
@@ -150,8 +252,11 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 		# Build indices
 		self.indices=permutation(self.Np)
 		
-	# Initial temperatures and ranges (assume population is evaluated)
 	def initialTempRange(self):
+		"""
+		Chooses the values of the range and temperature parameters for the 
+		annealers. 
+		"""
 		# Maximal temperature
 		Tmax=-(self.fpopulation.max()-self.fpopulation.min())/log(0.9)
 		
@@ -181,8 +286,12 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 		self.localRej=0
 		self.parentCount=zeros(self.Np)
 		
-	# Contest for better T and R
 	def contest(self, ip):
+		"""
+		Performs a contest between two random points in the population for 
+		better values of the temperature and range parameter. The first point's 
+		index is *ip*. The second point is chosen randomly. 
+		"""
 		# Select two random points
 		rp=permutation(self.Np)
 		i1=ip
@@ -211,8 +320,14 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 			self.indices[i1]=it2
 			self.indices[i2]=it1
 			
-	# Select control parameters
 	def selectControlParameters(self):
+		"""
+		Selects the point (annealer) whose range, temperature, differential 
+		operator weight and crossover probability will be used in the global 
+		step. 
+		
+		Returns the index of the point. 
+		"""
 		# Sort cost function values (lowest first) - get indices
 		ndx=self.fpopulation.argsort()
 		
@@ -238,8 +353,15 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 		
 		return itR
 	
-	# Generate trial point prerequisites
 	def generateTrialPrerequisites(self):
+		"""
+		Generates all the prerequisites for the generation of a trial point. 
+		
+		Choosed 5 random normalized points (xi1..xi5) from the population. 
+		
+		Returns a tuple comprising the normalized point xi1, and two 
+		differential vectors xi2-xi3, xi4-xi5. 
+		"""
 		# Generate random permutation
 		rp=permutation(self.Np)
 		i1=rp[0]
@@ -257,8 +379,28 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 		
 		return (xi1, xi2-xi3, xi4-xi5)
 		
-	# Generate trial point
 	def generateTrial(self, xip, xi1, delta1, delta2, R, w, px):
+		"""
+		Generates a normalized trial point for the global search step. 
+		
+		A mutated normalized point is generated as 
+
+		``xi1 + delta1*w*random1 + delta2*w*random2``
+		
+		where *random1* and *random2* are two random numbers from the [0,1] 
+		interval. 
+		
+		A component-wise crossover of the mutated point and *xip* is performed 
+		with the crossover probability *px*. Then every component of the 
+		resulting point is changed by a random value generated from the Cauchy 
+		probalility distribution with parameter *R*. 
+
+		Finally the bounds are enforced by selecting a random value between 
+		*xip* and the violated bound for every component of the generated point 
+		that violates a bound. 
+		
+		Returns a normalized point. 
+		"""
 		# Mutated point
 		xm=xi1+delta1*w*rand(1)[0]+delta2*w*rand(1)[0]
 		
@@ -285,8 +427,20 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 		
 		return xt
 		
-	# Point acceptance
 	def accept(self, xt, ft, ip, itR):
+		"""
+		Decides if a normalized point *xt* should be accepted. *ft* is the 
+		corresponding cost function value. *ip* is the index of the best point 
+		in the population. *itR* is the index of the point (annealer) whose 
+		temperature is used in the Metropolis criterion. 
+		
+		Returns a tuple (*accepted*, *bestReplaced*) where *accepted* is 
+		``True`` if the point should be accpeted and *bestReplaced* is ``True`` 
+		if accepting *xt* will replace the best point in the population. 
+		"""
+		
+		# w and px adaptation is not implemented 
+		
 		# Acceptance probability (Metropolis)
 		fp=self.fpopulation[ip]
 		PM=min(1.0, exp(-(ft-fp)/self.T[itR]))
@@ -318,8 +472,22 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 				
 		return False, ipIsBest
 	
-	# Local step
 	def localStep(self, xa, fa, d):
+		"""
+		Performs a local step starting at normalized point *xa* with the 
+		corresponding cost function value *fa* in direction *d*. 
+		
+		The local step is performed with the help of a quadratic model. Two or 
+		three additional points are evaluated. 
+		
+		The return value is a tuple of three tuples. The furst tuple lists the 
+		evaluated normalized point, the second one lists the corresponding cost 
+		function values and the third one the corresponding annotations. All 
+		three tuples must have the same size. 
+		
+		Returns ``None`` if something goes wrong (like a failure to move a 
+		point within bounds). 
+		"""
 		# Relative position of xb and xb
 		db=rand(1)[0]
 		xb=xa+d*db
@@ -435,8 +603,12 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 		self.handler={}
 		self.fillHandlerTable()
 		
-	# Initialize response table
 	def fillHandlerTable(self):
+		"""
+		Fills the handler table of the 
+		:class:`~pyopus.parallel.evtdrvms.EventDrivenMS` object 
+		with the handlers that take care of the PSADE's messages. 
+		"""
 		# Parent class' messages
 		EventDrivenMS.fillHandlerTable(self)
 		
@@ -453,12 +625,16 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 		self.addHandler(MsgEvaluateGlobal, self.handleEvaluateGlobal)
 		self.addHandler(MsgEvaluateLocal, self.handleEvaluateLocal)
 	
+	#
 	# Message handlers
-	# ----
-	# Message handler for SlaveStarted (override default handler)
-	# This message is received by the master from a freshly started slave. 
-	# It is generated and sent in the beginning of the slave event loop. 
+	# 
+	
 	def handleSlaveStarted(self, source, message): 
+		"""
+		Handles the MsgSlaveStarted message received by the master from a 
+		freshly started slave. Does nothing special, just calls the inherited 
+		handler from the :class:`EventDrivenMS` class. 
+		"""
 		# Debug message
 		if self.debug:
 			DbgMsgOut("PSADEOPT", "Task "+str(source)+" is up.") 
@@ -466,10 +642,14 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 		# Call parent's method
 		return EventDrivenMS.handleSlaveStarted(self, source, message)
 	
-	# A slave is down. 
-	# Must take care of the stuff it was working on so the work will 
-	# continue at some later point. 
 	def handleTaskExit(self, source, message):
+		"""
+		Handles a notification message reporting that a slave has failed 
+		(is down). 
+		
+		Stores the work that was performed at the time the slave failed so it 
+		can later be reassigned to some other slave. 
+		"""
 		# Get ID
 		id=message.taskID
 		
@@ -489,13 +669,16 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 		# Call parent's method that will remove the task's structures
 		EventDrivenMS.handleTaskExit(self, source, message)
 	
-	# Message handler for startup (override default handler)
-	# This message is received by a freshly started master/slave.
-	# It is generated in the beginning of the event loop. 
-	# Message source is the slave or None. 
 	def handleStartup(self, source, message): 
+		"""
+		Handles a :class:`MsgStartup` message received by master/slave when the 
+		event loop is entered. 
+		
+		Performs some initializations on the master and prevents the plugins 
+		in the slave from printing messages. 
+		"""
 		# Are we the master
-		if message.taskID is None:
+		if message.isMaster:
 			# Master
 			# Initialize sets
 			self.pointsForEvaluation=set(range(self.Np))
@@ -519,9 +702,18 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 		# Call parent's method
 		return EventDrivenMS.handleStartup(self, source, message)
 	
-	# Generate a new point for the source slave (NewPoint message). 
-	# This is the handler for Idle messages. Used by master. 
 	def handleIdle(self, source, message):
+		"""
+		Handles a :class:`MsgIdle` message. 
+		
+		Distributes work to the slaves. 
+		
+		In the beginning the initial population is evaluated in parallel 
+		(if possible) by sending class:`MsgEvaluatePoint` messages to slaves. 
+		
+		After the initial population was evaluated it distributes 
+		:class:`MsgEvaluateGlobal` messages to slaves. 
+		"""
 		# Are we in initial mode
 		if len(self.pointsForEvaluation)+len(self.pointsBeingEvaluated)>0:
 			# Evaluating initial population
@@ -576,20 +768,23 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 			# Generate a point and send it to worker
 			return [(message.taskID, MsgEvaluateGlobal(xip, xi1, delta1, delta2, self.R[itR], self.w[itR], self.px[itR]))]
 			
-		
-	# Evaluate a point. 
-	# Response to EvaluatePoint message. Used by slave. 
-	# Generates a Result message and sends it back to the source (master). 
 	def handleEvaluatePoint(self, source, message):
+		"""
+		Handles :class:`MsgEvaluatePoint` messages received by slaves during 
+		the evaluation of the initial population. Evaluates the received point 
+		and sends back a :class:`MsgResult` message. 
+		"""
 		# Evaluate
 		x=message.x
 		f=self.fun(self.denormalize(x))
 		return [(source, MsgResult(x, f, self.annotations))]
 	
-	# Evaluate a global search point. 
-	# Response to EvaluateGlobal message. Used by slave. 
-	# Generates a Result message and sends it back to the source (master). 
 	def handleEvaluateGlobal(self, source, message):
+		"""
+		Handles :class:`MsgEvaluateGlobal` messages reeived by slaves when the 
+		algorithm is running. Performs a global step and returns a 
+		:class:`MsgGlobalResult` message with the evaluated trial point. 
+		"""
 		# Generate global search point
 		xt=self.generateTrial(message.xip, message.xi1, message.delta1, message.delta2, message.R, message.w, message.px)
 		
@@ -597,10 +792,14 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 		ft=self.fun(self.denormalize(xt))
 		return [(source, MsgGlobalResult(xt, ft, self.annotations))]
 		
-	# Evaluate a local search point. 
-	# Response to EvaluateLocal message. Used by slave. 
-	# Generates a Result message and sends it back to the source (master). 
 	def handleEvaluateLocal(self, source, message):
+		"""
+		Handles :class:`MsgEvaluateLocal` points received by slaves when the 
+		algorithm is running. Performs a local step and returns a 
+		:class:`MsgLocalResult` message with the evaluated points. If the local 
+		step is a failure, the points, cost function values, and annotations 
+		are all ``None``. 
+		"""
 		# Do local search
 		xa=message.xa
 		fa=message.fa
@@ -615,10 +814,15 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 		else:
 			return [(source, MsgLocalResult(None, None, None))]
 	
-	# Handle result of a simple point evaluation. 
-	# Response to a Result message. Used by master. 
-	# No response is generated. 
 	def handleResult(self, source, message): 
+		"""
+		Handles a :class:`MsgResult` message and takes care of the evaluation 
+		result. These messages are used only during the evaluation of the 
+		initial population. 
+		
+		Marks the slave that sent the message as idle so that new work can be 
+		assigned to it by the :class:`MsgIdle` message handler. 
+		"""
 		x=message.x
 		f=message.f
 		annotations=message.annotations
@@ -653,10 +857,17 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 		# No response to this message
 		return []
 	
-	# Handle result of a global search point evaluation. 
-	# Response to a GlobalResult message. Used by master. 
-	# No response is generated. 
 	def handleGlobalResult(self, source, message): 
+		"""
+		Handles a :class:`MsgGlobalresult` with the result of a global step. 
+		Takes care of accepting the point into teh population and decides 
+		whether a local step should be taken. In case a local step is needed it 
+		responds with a :class:`MsgEvaluateLocal` message sent to the slave 
+		that was performing the global search. 
+		
+		If no local step is taken marks the slave as idle so that new work can 
+		be assigned to it by the :class:`MsgIdle` message handler. 
+		"""
 		x=message.x
 		f=message.f
 		annotations=message.annotations
@@ -723,10 +934,13 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 			# No response to this message
 			return []
 	
-	# Handle result of a localsearch point evaluation. 
-	# Response to a LocalResult message. Used by master. 
-	# No response is generated. 
 	def handleLocalResult(self, source, message): 
+		"""
+		Handles a :class:`MsgLocalresult` message with the results of a local 
+		step. Takes care of accepting the point in the population and marks the 
+		slave that sent the message as idle so that new work can be assigned to 
+		it by the :class:`MsgIdle` message handler. 
+		"""
 		f=message.f
 		x=message.x
 		annotations=message.annotations
@@ -785,8 +999,11 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 		return []
 		
 		
-	# Checks
 	def check(self):
+		"""
+		Checks the optimization algorithm's settings and raises an exception if 
+		something is wrong. 
+		"""
 		BoxConstrainedOptimizer.check(self)
 		
 		# We require box constraints
@@ -800,12 +1017,19 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 		if (~isfinite(self.xlo)).any() or (~isfinite(self.xhi)).any():
 			raise Exception, DbgMsg("PSADEOPT", "Bounds must be finite.")
 	
-	# Use BoxConstrainedOptimizer's reset method
 	def reset(self, x):
+		"""
+		Puts the optimizer in its initial state. The intial point *x* is 
+		ignored because the nitial population is chosen randomly. The length of 
+		*x* is the dimension of the optimization problem and must match the 
+		lengths of the bounds *xlo* and *xhi*. 
+		"""
 		BoxConstrainedOptimizer.reset(self, x)
 		
-	# Start optimization
 	def run(self):
+		"""
+		Runs the optimization algorithm. 
+		"""
 		# Reset stop flag of the Optimizer class
 		self.stop=False
 		
