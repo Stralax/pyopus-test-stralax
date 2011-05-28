@@ -4,8 +4,8 @@
 	
 **A virtual machine based on the PVM library (PyOPUS subsystem name: PVM)**
 
-Attempts to import :mod:`pyopus.parallel.pypvm`. If import fails the PVM library is not available 
-on the platform and an arror is raised. 
+Attempts to import :mod:`pyopus.parallel.pypvm`. If import fails the PVM 
+library is not available on the platform and an arror is raised. 
 """
 
 # PVM launcher module
@@ -30,21 +30,24 @@ __all__ = [ 'PVMHostID', 'PVMTaskID', 'PVM' ]
 
 class PVMHostID(HostID):
 	"""
-	A PVM host ID class based on the :class:`~pyopus.parallel.base.HostID` class. 
+	A PVM host ID class based on the :class:`~pyopus.parallel.base.HostID` 
+	class. 
 	
 	In the PVM library host IDs are integers. Valid host IDs are nonnegative. 
 	
 	The actual host ID can be accessed as the :data:`dtid` member. 
 	
-	The host name is stored in the :data:`name` member provided that it is successfully obtained 
-	from the :data:`pvmStatus` static member of the :class:`PVM` class. If this fails *name* is
-	used or ``Unknown`` if *name* is ``None``. 
+	The host name is stored in the :data:`name` member provided that it is 
+	successfully obtained from the :data:`pvmStatus` static member of the 
+	:class:`PVM` class. If this fails *name* is used or ``Unknown`` if *name* 
+	is ``None``. 
 	
 	See the :class:`~pyopus.parallel.base.HostID` class for more information. 
 	"""
 	def bad():
 		"""
-		A static member function. Called with ``PVMHostID.bad()``. Returns an invalid host ID. 
+		A static member function. Called with ``PVMHostID.bad()``. Returns an 
+		invalid host ID. 
 		"""
 		return PVMHostID(-1)
 
@@ -90,7 +93,8 @@ class PVMHostID(HostID):
 
 class PVMTaskID(TaskID):
 	"""
-	A PVM task ID class based on the :class:`~pyopus.parallel.base.TaskID` class. 
+	A PVM task ID class based on the :class:`~pyopus.parallel.base.TaskID` 
+	class. 
 	
 	In the PVM library task IDs are integers. Valid task IDs are nonnegative. 
 	
@@ -100,7 +104,8 @@ class PVMTaskID(TaskID):
 	"""
 	def bad():
 		"""
-		A static member function. Called with ``PVMTaskID.bad()``. Returns an invalid task ID. 
+		A static member function. Called with ``PVMTaskID.bad()``. Returns an 
+		invalid task ID. 
 		"""
 		return PVMTaskID(-1)
 		
@@ -140,15 +145,17 @@ class PVM(VirtualMachine):
 	"""
 	A virtual machine class based on the PVM library. 
 	
-	One task is the master and does all the spawning. Others are just spawned workers. 
+	One task is the master and does all the spawning. Others are just spawned 
+	workers. 
 	
-	Assumes homogeneous clusters in terms of operating system. This means that LINUX32 and LINUX64 
-	are homogeneous while LINUX32 and WINDOWS32 are not. 
+	Assumes homogeneous clusters in terms of operating system. This means that 
+	LINUX32 and LINUX64 are homogeneous while LINUX32 and WINDOWS32 are not. 
 	
-	See the :class:`~pyopus.parallel.base.TaskID` class for more information on the constructor. 
+	See the :class:`~pyopus.parallel.base.TaskID` class for more information on 
+	the constructor. 
 	
-	*debug* levels above 1 enable task output forwarding to the spawner (see the :func:`catchout` 
-	PVM library function). 
+	*debug* levels above 1 enable task output forwarding to the spawner (see 
+	the :func:`catchout` PVM library function). 
 	"""
 	
 	# Static members - only once per every process that uses PVM. 
@@ -156,22 +163,25 @@ class PVM(VirtualMachine):
 	# For spawners and workers
 	tid=None
 	"""
-	Static member that appears once per every Python process useing the PVM library. 
+	Static member that appears once per every Python process useing the PVM 
+	library. 
 	
 	Represents the PVM task ID (integer). Can be obtained as ``PVM.tid``. 
 	"""
 	
 	ptid=None
 	"""
-	Static member that appears once per every Python process using the PVM library. 
+	Static member that appears once per every Python process using the PVM 
+	library. 
 	
-	Represents the PVM parent task ID (integer) of the task that spawned this task. 
-	Can be obtained as ``PVM.tid``. 
+	Represents the PVM parent task ID (integer) of the task that spawned this 
+	task. Can be obtained as ``PVM.tid``. 
 	"""
 	
 	dtid=None
 	"""
-	Static member that appears once per every Python process using the PVM library. 
+	Static member that appears once per every Python process using the PVM 
+	library. 
 	
 	Represents the PVM host ID (integer) of the task that spawned this task. 
 	Can be obtained as ``PVM.dtid``. 
@@ -180,10 +190,12 @@ class PVM(VirtualMachine):
 	# For spawners
 	pvmStatus=None
 	"""
-	Static member that appears once per every Python process using the PVM library. 
+	Static member that appears once per every Python process using the PVM 
+	library. 
 	
-	Represents the status of the PVM virtual machine. Updated by the :meth:`updateSpawnerInfo`
-	method. Available only to spawners. See :meth:`updateSpawnerInfo` for more information. 
+	Represents the status of the PVM virtual machine. Updated by the 
+	:meth:`updateSpawnerInfo` method. Available only to spawners. See 
+	:meth:`updateSpawnerInfo` for more information. 
 	
 	Can be obtained as ``PVM.pvmStatus``. 
 	"""
@@ -206,10 +218,12 @@ class PVM(VirtualMachine):
 	def alive(self):
 		"""
 		Returns ``True`` if the virtual machine is alive. 
-		Uses the :func:`mytid` PVM library function for the check (it fails if the VM is down). 
+		Uses the :func:`mytid` PVM library function for the check (it fails if 
+		the VM is down). 
 		
-		Can't use the more appropriate :func:`config` function because it leaks memory due to a bug 
-		in the PVM library). This method can be called many times so memory leaks are a bad thing. 
+		Can't use the more appropriate :func:`config` function because it leaks 
+		memory due to a bug in the PVM library). This method can be called many 
+		times so memory leaks are a bad thing. 
 		"""
 		try:
 			# pypvm.config() leaks memory probably in libpvm
@@ -226,10 +240,12 @@ class PVM(VirtualMachine):
 			
 	def waitForVM(self, timeout=-1.0, beatsPerTimeout=50):
 		"""
-		Waits for the virtual machien to come up (becoem alive). Returns ``True`` if it does. 
+		Waits for the virtual machien to come up (becoem alive). Returns 
+		``True`` if it does. 
 		
-		See the :meth:`~pyopus.parallel.base.VirtualMachine.waitForVM` method of 
-		the :class:`~pyopus.parallel.base.VirtualMachine` class for more information. 
+		See the :meth:`~pyopus.parallel.base.VirtualMachine.waitForVM` method 
+		of the :class:`~pyopus.parallel.base.VirtualMachine` class for more 
+		information. 
 		"""
 		if timeout<0.0:
 			slice=60.0/beatsPerTimeout
@@ -252,7 +268,8 @@ class PVM(VirtualMachine):
 		"""
 		Returns the number of slots for tasks in a virtual machine.
 
-		The information on the slots is gathered by the :meth:`updateSpawnerInfo` method. 
+		The information on the slots is gathered by the 
+		:meth:`updateSpawnerInfo` method. 
 		"""
 		if PVM.pvmStatus is None:
 			raise Exception, DbgMsg("PVM", "Task not configured as spawner.")
@@ -268,7 +285,8 @@ class PVM(VirtualMachine):
 		"""
 		Returns the number of free slots for tasks in the virtual machine. 
 		
-		The information on the slots is gathered by the :meth:`updateSpawnerInfo` method. 
+		The information on the slots is gathered by the 
+		:meth:`updateSpawnerInfo` method. 
 		"""
 		if PVM.pvmStatus is None:
 			raise Exception, DbgMsg("PVM", "Task not configured as spawner.")
@@ -284,8 +302,9 @@ class PVM(VirtualMachine):
 	
 	def hosts(self):
 		"""
-		Returns the list of :class:`PVMHostID` objects representing the nosts in the virtual 
-		machine. The information on the hosts is gathered by the :meth:`updateSpawnerInfo` method. 
+		Returns the list of :class:`PVMHostID` objects representing the nosts 
+		in the virtual machine. The information on the hosts is gathered by the 
+		:meth:`updateSpawnerInfo` method. 
 		
 		Works only for hosts that are spawners. 
 		"""
@@ -304,15 +323,15 @@ class PVM(VirtualMachine):
 	
 	def hostID(self):
 		"""
-		Returns the :class:`PVMHostID` object corresponding to the host on which the caller task 
-		runs. 
+		Returns the :class:`PVMHostID` object corresponding to the host on 
+		which the caller task runs. 
 		"""
 		return PVMHostID(PVM.dtid, socket.gethostname())
 	
 	def parentTaskID(self):
 		"""
-		Returns the :class:`PVMTaskID` object corresponding to the task that spawned the caller 
-		task. 
+		Returns the :class:`PVMTaskID` object corresponding to the task that 
+		spawned the caller task. 
 		"""
 		return PVMTaskID(PVM.ptid)
 	
@@ -353,9 +372,10 @@ class PVM(VirtualMachine):
 	
 	def updateSpawnerInfo(self, timeout=-1.0):
 		"""
-		Updates the internal information used by a spawner task (static members :data:`tid`, 
-		:data:`ptid`, :data:`dtid`, and :data:`pvmStatus`). Applies *timeout* in seconds where 
-		needed. If *timeout* is negative blocks until all data is collected. 
+		Updates the internal information used by a spawner task (static 
+		members :data:`tid`, :data:`ptid`, :data:`dtid`, and 
+		:data:`pvmStatus`). Applies *timeout* in seconds where needed. If 
+		*timeout* is negative blocks until all data is collected. 
 		
 		:data:`pvmStatus` is a dictionary with three members:
 		
@@ -363,8 +383,8 @@ class PVM(VirtualMachine):
 		* ``tasks`` - information about the tasks in the virtual machine
 		* ``narch`` - the number of architectures in the virtual machine
 		
-		``hosts`` is a dictionary with ``dtid`` (integer host ID) for key and members which are 
-		dictionaries with the following members: 
+		``hosts`` is a dictionary with ``dtid`` (integer host ID) for key and 
+		members which are dictionaries with the following members: 
 		
 		* ``speed`` - integer giving the relative speed of the host
 		* ``arch`` - the architecture of the host (string)
@@ -373,8 +393,8 @@ class PVM(VirtualMachine):
 		* ``ncpu`` - the number of CPU cores in the host
 		* ``responsive`` - a boolean flag indicating that the host is alive
 		
-		``tasks`` is a dictionary with ``tid`` (integer task ID) for key and members which are 
-		dictionaries with the following members:
+		``tasks`` is a dictionary with ``tid`` (integer task ID) for key and 
+		members which are dictionaries with the following members:
 		
 		* ``parent`` - the ``tid`` (integer task ID) of the parent task
 		* ``dtid`` - the ``dtid`` (integer host ID) on which the task is running
@@ -382,13 +402,13 @@ class PVM(VirtualMachine):
 		* ``name`` - the name of the task
 		* ``pid`` - the process identifier of the task
 		
-		``hosts`` and ``tasks`` are obtained with the PVM library functions :func:`config` and 
-		:func:`tasks`. Because :func:`config` leaks memory (PVM library bug), this method should be 
-		called only occasionally. 
+		``hosts`` and ``tasks`` are obtained with the PVM library functions 
+		:func:`config` and :func:`tasks`. Because :func:`config` leaks memory 
+		(PVM library bug), this method should be called only occasionally. 
 		
-		The ``ncpu`` and the ``responsive`` dictionary members of the ``hosts`` dictionary are 
-		obtained with the :meth:`updateCoreCount` method. Hosts marker as unresponsive are not used 
-		for spawning new tasks. 
+		The ``ncpu`` and the ``responsive`` dictionary members of the ``hosts`` 
+		dictionary are obtained with the :meth:`updateCoreCount` method. Hosts 
+		marked as unresponsive are not used for spawning new tasks. 
 		"""
 		
 		# Update worker info
@@ -445,8 +465,8 @@ class PVM(VirtualMachine):
 
 	def formatSpawnerConfig(self):
 		"""
-		Formats the configuration information gathered by a spawner task as a string. 
-		Works only if called by a spawner task.  
+		Formats the configuration information gathered by a spawner task as a 
+		string. Works only if called by a spawner task.  
 		"""
 		if PVM.pvmStatus is None:
 			raise Exception, DbgMsg("PVM", "Task not configured as spawner.")
@@ -478,10 +498,11 @@ class PVM(VirtualMachine):
 		
 	def spawnerBarrier(self, timeout=-1.0):
 		"""
-		Tells the PVM library to notify this task (the spawner) to receive information on new hosts 
-		and host failures. 
+		Tells the PVM library to notify this task (the spawner) to receive 
+		information on new hosts and host failures. 
 		
-		*timeout* in seconds is used where applicable. Negative values stand for infinite *timeout*. 
+		*timeout* in seconds is used where applicable. Negative values stand 
+		for infinite *timeout*. 
 		"""
 		# Receive notification messages about new hosts. 
 		self._monitorNewHost()
@@ -492,28 +513,33 @@ class PVM(VirtualMachine):
 		
 	def spawnFunction(self, function, args=(), kwargs={}, count=None, targetList=None, sendBack=False):
 		"""
-		Spawns a *count* instances of a Python *function* on remote hosts and passes *args* and 
-		*kwargs* to the function. Spawning a function actually means to start a Python interpreter, 
-		import the function, and call it with *args* and *kwargs*. 
+		Spawns a *count* instances of a Python *function* on remote hosts and 
+		passes *args* and *kwargs* to the function. Spawning a function 
+		actually means to start a Python interpreter, import the function, and 
+		call it with *args* and *kwargs*. 
 		
 		*targetList* specifies the hosts on which the tasks are started. 
 		
-		If *sendBack* is ``True`` the status and the return value of the spawned function are sent 
-		back to the spawner with a :class:`pyopus.parallel.base.MsgTaskResult` message when the 
-		spawned function returns. 
+		If *sendBack* is ``True`` the status and the return value of the 
+		spawned function are sent back to the spawner with a 
+		:class:`pyopus.parallel.base.MsgTaskResult` message when the spawned 
+		function returns. 
 		
-		Invokes the :func:`runFunctionWithArgs` function on the remote host for starting the 
-		spawned function. 
+		Invokes the :func:`runFunctionWithArgs` function on the remote host for 
+		starting the spawned function. 
 		
-		If spawning succeeds, updates the ``tasks`` and ``hosts`` structures of the 
-		:data:`pvmStatus` member. 
+		If spawning succeeds, updates the ``tasks`` and ``hosts`` structures of 
+		the :data:`pvmStatus` member. 
 		
-		Makes sure the spawned tasks are spread as uniformaly as possible across the hosts. 
+		Makes sure the spawned tasks are spread as uniformaly as possible 
+		across the hosts. 
 		
-		Returns a list of :class:`TaskID` objects representing the spawned tasks. 
+		Returns a list of :class:`TaskID` objects representing the spawned 
+		tasks. 
 		
 		See the :meth:`~pyopus.parallel.base.spawnFunction` method of the 
-		:class:`~pyopus.parallel.base.VirtualMachine` class for more information. 
+		:class:`~pyopus.parallel.base.VirtualMachine` class for more 
+		information. 
 		"""
 		# Get hosts if not specified
 		if targetList is None:
@@ -625,15 +651,17 @@ class PVM(VirtualMachine):
 		
 	def receiveMessage(self, timeout=-1.0):
 		"""
-		Receives a *message* (a Python object) and returns a tuple (*senderTaskId*, *message*)
+		Receives a *message* (a Python object) and returns a tuple 
+		(*senderTaskId*, *message*)
 		
-		The sender of the *message* can be identified through the *senderTaskId* object of class
-		:class:`PVMTaskID`. 
+		The sender of the *message* can be identified through the 
+		*senderTaskId* object of class :class:`PVMTaskID`. 
 		
-		If *timeout* (seconds) is negative the function waits (blocks) until some message arrives. 
-		If *timeout*>0 seconds pass without receiving a message, an empty tuple is returned. 
-		Zero *timeout* performs a nonblocking receive which returns an empty tuple if no message 
-		is received. 
+		If *timeout* (seconds) is negative the function waits (blocks) until 
+		some message arrives. If *timeout*>0 seconds pass without receiving a 
+		message, an empty tuple is returned. Zero *timeout* performs a 
+		nonblocking receive which returns an empty tuple if no message is 
+		received. 
 		
 		In case of an error the return value is ``None``. 
 		
@@ -644,8 +672,8 @@ class PVM(VirtualMachine):
 		* task exit notification messages
 		* spawned function return value messages
 		
-		Discards all other low-level PVM messages that were not sent with the :meth:`sendMessage` 
-		method. 
+		Discards all other low-level PVM messages that were not sent with the 
+		:meth:`sendMessage` method. 
 		"""
 		# receive any message from any source
 		received=receivePVMMessage(timeout)
@@ -735,8 +763,8 @@ class PVM(VirtualMachine):
 			
 	def sendMessage(self, destination, message):
 		"""
-		Sends *message* (a Python object) to a task with :class:`PVMTaskID` *destination*. 
-		Returns ``True`` on success. 
+		Sends *message* (a Python object) to a task with :class:`PVMTaskID` 
+		*destination*. Returns ``True`` on success. 
 		"""
 		
 		return sendPVMMessage(destination.tid, PVMMSGTAG_MESSAGE, message)
@@ -749,8 +777,8 @@ class PVM(VirtualMachine):
 	def _monitorTaskFailure(self, tidlist):
 		"""
 		Enables task exit notification messages sent back to the calling task. 
-		The list of `tid numbers (integers) of process whose exit results in a notification 
-		message is given by *tidlist*. 
+		The list of `tid numbers (integers) of process whose exit results in a 
+		notification message is given by *tidlist*. 
 		"""
 		try:
 			pypvm.notify(pypvm.notifyDict['TaskExit'], PVMMSGTAG_TASK_EXIT, tidlist)
@@ -763,9 +791,9 @@ class PVM(VirtualMachine):
 			
 	def _monitorHostFailure(self, dtidlist):
 		"""
-		Enables host failure notification messages sent back to the calling task. 
-		The list of `dtid` numbers (integers) of hosts whose failure results in a notification 
-		message is given by *dtidlist*. 
+		Enables host failure notification messages sent back to the calling 
+		task. The list of `dtid` numbers (integers) of hosts whose failure 
+		results in a notification message is given by *dtidlist*. 
 		"""
 		# Convert to PVM dtid list
 		try:
@@ -797,11 +825,13 @@ class PVM(VirtualMachine):
 	
 	def orderHosts(self, hostList):
 		"""
-		Returns a list of :class:`PVMHostID` objects representing the members of *hostList* list of 
-		:class:`PVMHostID` objects sorted by free slots (most free slots first). 
+		Returns a list of :class:`PVMHostID` objects representing the members 
+		of *hostList* list of :class:`PVMHostID` objects sorted by free slots 
+		(most free slots first). 
 		
-		The information on used slots comes from the :data:`pvmStatus` static member. If a host is 
-		marked as not ``responsive``, it is ommitted from the list. 
+		The information on used slots comes from the :data:`pvmStatus` static 
+		member. If a host is marked as not ``responsive``, it is ommitted from 
+		the list. 
 		"""
 		
 		hostStatus=PVM.pvmStatus['hosts']
@@ -862,8 +892,9 @@ class PVM(VirtualMachine):
 	
 	def killAll(self): 
 		"""
-		Kills all tasks listed in the :data:`pvmStatus` static member and updates 
-		the :data:`pvmStatus` static member. Does not kill the calling task. 
+		Kills all tasks listed in the :data:`pvmStatus` static member and 
+		updates the :data:`pvmStatus` static member. Does not kill the calling 
+		task. 
 		
 		Works only on spawner. 
 		"""
@@ -880,13 +911,16 @@ class PVM(VirtualMachine):
 		"""
 		Updates the CPU core count in the :data:`pvmStatus` static member. 
 		
-		The update is performed by spawning the :func:`reportHostInfo` function on all hosts listed 
-		in the :data:`pvmStatus` static member. The function detects the number of CPU cores and 
-		sends back a message with the result. Communication (send back) is performed on the lowest 
-		level so :meth:`receiveMessage` knows nothing of it. The response messages are collected 
-		with a given *timeout* in seconds. Negative timeout means infinite timeout. 
+		The update is performed by spawning the :func:`reportHostInfo` function 
+		on all hosts listed in the :data:`pvmStatus` static member. The 
+		function detects the number of CPU cores and sends back a message with 
+		the result. Communication (send back) is performed on the lowest level 
+		so :meth:`receiveMessage` knows nothing of it. The response messages 
+		are collected with a given *timeout* in seconds. Negative timeout means 
+		infinite timeout. 
 		
-		If some hosts do not respond within *timeout* seconds, they are marked as ``unresponsive``. 
+		If some hosts do not respond within *timeout* seconds, they are marked 
+		as ``unresponsive``. 
 		"""
 		hosts=PVM.pvmStatus['hosts']
 		tasks=PVM.pvmStatus['tasks']
@@ -995,9 +1029,10 @@ def getNumberOfCores():
 
 def reportHostInfo():
 	"""
-	Reports the number of available CPU cores to the parent task (:data:`ptid` static member). 
+	Reports the number of available CPU cores to the parent task (:data:`ptid` 
+	static member). 
 	
-	Thsi function should never be called by the user. 
+	This function should never be called by the user. 
 	"""
 	mytid=pypvm.mytid()
 	ptid=pypvm.parent()
@@ -1018,10 +1053,11 @@ def reportHostInfo():
 	
 def sendPVMMessage(tid, id, pvmMsg):
 	"""
-	Sends a message (binary string *pvmMsg*) to the task with pvm *tid* (integer). 
-	The message is tagged with an integer *id*. 
+	Sends a message (binary string *pvmMsg*) to the task with pvm *tid* 
+	(integer). The message is tagged with an integer *id*. 
 	
-	Should never be called by the user if the communication methods of :class:`PVM` are used. 
+	Should never be called by the user if the communication methods of 
+	:class:`PVM` are used. 
 	"""
 	try:
 		pypvm.initsend()
@@ -1036,23 +1072,27 @@ def sendPVMMessage(tid, id, pvmMsg):
 			
 def receivePVMMessage(timeout=-1.0, pvmMsgTag=-1, tid=-1):
 	"""
-	Receives a message (binary string) with tag *pvmMsgTag* (integer) from a task with given 
-	*tid* (integer). If *tid* is negative messages from all task are accepted. If *pvmMsgTag* 
-	is negative messages with all tids are accepted. 
+	Receives a message (binary string) with tag *pvmMsgTag* (integer) from a 
+	task with given *tid* (integer). If *tid* is negative messages from all 
+	tasks are accepted. If *pvmMsgTag* is negative messages with all tids are 
+	accepted. 
 	
-	If the message is not received within *timout* seconds, returns an empty tuple. Negative 
-	values of *timeout* stands for infinite timeout. 
+	If the message is not received within *timout* seconds, returns an empty 
+	tuple. Negative values of *timeout* stands for infinite timeout. 
 	
-	If a message is received a tuple (*tid*, *msgTag*, *bufID*) is returned where *tid* is the 
-	integer task identifier of the sender, *msgTag* is the integer tag of the message, and 
-	*bufID* is the number of the buffer where the message is stored (integer). 
+	If a message is received a tuple (*tid*, *msgTag*, *bufID*) is returned 
+	where *tid* is the integer task identifier of the sender, *msgTag* is the 
+	integer tag of the message, and *bufID* is the number of the buffer where 
+	the message is stored (integer). 
 	
 	The user can unpack the message from the buffer by calling the 
-	:func:`~pyopus.parallel.pypvm.upk` function from the :mod:`pyopus.parallel.pypvm` module. 
+	:func:`~pyopus.parallel.pypvm.upk` function from the 
+	:mod:`pyopus.parallel.pypvm` module. 
 	
 	Returns ``None`` if an error occurs. 
 	
-	Should never be called by the user if the communication methods of :class:`PVM` are used. 
+	Should never be called by the user if the communication methods of 
+	:class:`PVM` are used. 
 	"""
 	try:
 		if timeout>0.0:
@@ -1078,8 +1118,9 @@ def receivePVMMessage(timeout=-1.0, pvmMsgTag=-1, tid=-1):
 
 def checkForIncoming(pvmMsgTag=-1):
 	"""
-	Returns ``True`` if a message with tag *pvmMsgTag* is waiting to be received. 
-	Negative values of *pvmMsgTag* match a message with an arbitrary tag. 
+	Returns ``True`` if a message with tag *pvmMsgTag* is waiting to be 
+	received. Negative values of *pvmMsgTag* match a message with an arbitrary 
+	tag. 
 	"""
 	try:
 		if pypvm.probe(-1, pvmMsgTag)>0:
@@ -1094,7 +1135,8 @@ def checkForIncoming(pvmMsgTag=-1):
 
 def getPythonBinary(pvmArch):
 	"""
-	Returns the Python interpreter's executable name for the given architecture. 
+	Returns the Python interpreter's executable name for the given 
+	architecture. 
 	
 	Currently works for Linux and Windows. 
 	"""
@@ -1105,16 +1147,19 @@ def getPythonBinary(pvmArch):
 	
 def runFunctionWithArgs(): 
 	"""
-	Receives a low-level pvm message with the object of the :class:`PVM` class sent by the spawner
-	(:meth:`PVM.spawnFunction` method). Using the received object it creates local storage, 
-	performs mirroring of filesystem objects, and sets up the working directory. 
+	Receives a low-level pvm message with the object of the :class:`PVM` class 
+	sent by the spawner (:meth:`PVM.spawnFunction` method). Using the received 
+	object it creates local storage, performs mirroring of filesystem objects, 
+	and sets up the working directory. 
 	
-	Next it receives a low-level pvm message with the function, its arguments, and the *sendBack* 
-	flag sent by the :meth:`PVM.spawnFunction` method. It calls the functionm with the received 
-	arguments and catches any exception in the function. 
+	Next it receives a low-level pvm message with the function, its arguments, 
+	and the *sendBack* flag sent by the :meth:`PVM.spawnFunction` method. It 
+	calls the functionm with the received arguments and catches any exception 
+	in the function. 
 	
-	If the *sendBack* flag in ``True`` the status (whether there was no exception) and the return 
-	value of the function are sent back to the spawner in a low-level pvm message
+	If the *sendBack* flag in ``True`` the status (whether there was no 
+	exception) and the return value of the function are sent back to the 
+	spawner in a low-level pvm message
 	
 	In the end this function exits the Python interpreter. 
 	"""
@@ -1184,7 +1229,8 @@ The message tag for low-level pvm messages reporting the number of CPU cores.
 
 PVMMSGTAG_TASK_EXIT=21
 """
-The message tag for low-level pvm notification messages reporting that a task exited. 
+The message tag for low-level pvm notification messages reporting that a task 
+exited. 
 """
 
 PVMMSGTAG_HOST_DELETE=22
@@ -1194,26 +1240,27 @@ The message tag for low-level pvm notification messages reporting a host failed.
 
 PVMMSGTAG_HOST_ADD=23
 """
-The message tag for low-level pvm notification messages reporting a new host was added to the 
-virtual machine. 
+The message tag for low-level pvm notification messages reporting a new host 
+was added to the virtual machine. 
 """
 
 PVMMSGTAG_INIT_WORKER=30
 """
-The message tag for low-level pvm messages carrying the :class:`PVM` class object to the host 
-where a Python function will be spawned. 
+The message tag for low-level pvm messages carrying the :class:`PVM` class 
+object to the host where a Python function will be spawned. 
 """
 
 PVMMSGTAG_SPAWN_FUNCTION=31
 """
-The message tag for low-level pvm messages carrying the function, its arguments and the *sendBack* 
-flag to the host where a Python function will be spawned. 
+The message tag for low-level pvm messages carrying the function, its 
+arguments and the *sendBack* flag to the host where a Python function will be 
+spawned. 
 """
 
 PVMMSGTAG_FUNCTION_RETURN=32
 """
-The message tag for low-level pvm messages carrying the status and the return value of the spawned 
-Python function.
+The message tag for low-level pvm messages carrying the status and the return 
+value of the spawned Python function.
 """
 
 PVMMSGTAG_MESSAGE=100

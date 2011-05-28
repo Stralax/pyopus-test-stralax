@@ -51,8 +51,8 @@ for name in pypvm_all:
 # ============================ pk () ==========================================
 def pk(obj):
 	"""
-	Packs a Python object *obj* into the default pvm buffer by picking it and calling 
-	the :func:`pkbytestr` function. 
+	Packs a Python object *obj* into the default pvm buffer by picking it and 
+	calling the :func:`pkbytestr` function. 
 	"""
 #  PRE: obj is assigned a Python object
 # POST: obj has been packed into PVM send buffer
@@ -61,9 +61,9 @@ def pk(obj):
 # ============================ upk () =========================================
 def upk ():
 	"""
-	Unpacks a Python object *obj* from the default pvm buffer by first calling the 
-	:func:`upkbytestr` function and then unpickles the Python object which is 
-	returned to the caller. 
+	Unpacks a Python object *obj* from the default pvm buffer by first calling 
+	the :func:`upkbytestr` function and then unpickles the Python object which 
+	is returned to the caller. 
 	"""
 # POST: FCTVAL == a Python object read from PVM receive buffer
 	return (loads(upkbytestr()))
