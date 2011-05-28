@@ -1,3 +1,9 @@
+"""
+More-Garbow-Hillstrom test functions with first derivatives. 
+Translated from Matlab implementation (with bugs omitted). 
+
+
+"""
 # More-Garbow-Hillstrom test functions with first derivatives. 
 # Translated from Matlab implementation and fixed by 
 #   Arpad Buermen, 2008
