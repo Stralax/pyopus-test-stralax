@@ -2,8 +2,4 @@
 =============================================================================
 
 .. automodule:: pyopus.parallel.evtdrvms
-	:members: 
-
-	
-
-
+	:members:

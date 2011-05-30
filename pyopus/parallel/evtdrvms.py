@@ -4,33 +4,35 @@
 	
 **Master-slave event-driven algorithm model (PyOPUS subsystem name: EDMS)**
 
-In **master-slave** algorithms one task is the **master task** while all other tasks are 
-**slave tasks**. The master is usually the task that sends jobs to slaves and collects the results 
-sent back by slave tasks. 
+In **master-slave** algorithms one task is the **master task** while all other 
+tasks are **slave tasks**. The master is usually the task that sends jobs to 
+slaves and collects the results sent back by slave tasks. 
 
-An **event-driven algorithm** is described with a set of **message handler functions**. Every 
-message handler function takes (handles) one type of messages, processes them, and returns new 
-messages and destinations (task identifier objects) for these messages. The produced messages 
-are sent to their destinations. 
+An **event-driven algorithm** is described with a set of 
+**message handler functions**. Every message handler function takes (handles) 
+one type of messages, processes them, and returns new messages and destinations 
+(task identifier objects) for these messages. The produced messages are sent to 
+their destinations. 
 
-A **message filter** is a function that takes a message source identifier object as its argument 
-and returns ``True`` if the message should be handled or ``False`` if it should be discarded. 
-Discarded messages are never processed.
+A **message filter** is a function that takes a message source identifier 
+object as its argument and returns ``True`` if the message should be handled or 
+``False`` if it should be discarded. Discarded messages are never processed.
 
-A **dispatcher** is a function which detects the message type, applies the corresponding filter, 
-and if the filter returns ``True`` hands the message over to the corresponding message handler 
-function. 
+A **dispatcher** is a function which detects the message type, applies the 
+corresponding filter, and if the filter returns ``True`` hands the message over 
+to the corresponding message handler function. 
 
-Every task in an event-driven algorithm is running a so-called **event loop** which collects 
-incoming messages and dispatches them to corresponding message handler functions. usually the 
-master task's event loop is more complicated than the event loop of slave tasks. 
+Every task in an event-driven algorithm is running a so-called **event loop** 
+which collects incoming messages and dispatches them to corresponding message 
+handler functions. usually the master task's event loop is more complicated 
+than the event loop of slave tasks. 
 
-We denote by **local mode** the mode of operation where there are no slave tasks present and all 
-messages have the same destination - the master. This means that the master hands out the work  
-and the master also does all the work. 
+We denote by **local mode** the mode of operation where there are no slave 
+tasks present and all messages have the same destination - the master. This 
+means that the master hands out the work and the master also does all the work. 
 
-Every parallel algorithm can be transformed in such way that it is capable of running in local 
-mode (on a single CPU core). 
+Every parallel algorithm can be transformed in such way that it is capable of 
+running in local mode (on a single CPU core). 
 """
 
 from ..misc.debug import DbgMsgOut, DbgMsg
@@ -50,16 +52,17 @@ class MsgSlaveStarted(Msg):
 
 class MsgStartup(Msg):
 	"""
-	This message is received by a master/slave immediately after startup (before the event loop is 
-	entered). 
+	This message is received by a master/slave immediately after startup 
+	(before the event loop is entered). 
 	
-	:data:`taskID` is the identifier object of the task that receives the message. 
-	If the virtual machine is down :data:`taskID` is ``None``. 
+	:data:`taskID` is the identifier object of the task that receives the 
+	message. If the virtual machine is down :data:`taskID` is ``None``. 
 	
-	The :data:`isMaster` member is ``True`` if the task that receives this message is the master. 
+	The :data:`isMaster` member is ``True`` if the task that receives this 
+	message is the master. 
 	
-	The :data:`localMode` member is ``True`` if the task that receives this message starts in 
-	local mode. 
+	The :data:`localMode` member is ``True`` if the task that receives this 
+	message starts in local mode. 
 	"""
 	def __init__(self, taskID, isMaster=False, localMode=False):
 		Msg.__init__(self)
@@ -76,13 +79,14 @@ class MsgHalt(Msg):
 
 class MsgIdle(Msg):
 	"""
-	These messages are generated when a task is marked as idle. They are also generated in 
-	local mode when master processes all messages and no responses are produced. 
-	They are needed if we want an algorithm to work in both master-slave and local mode. 
+	These messages are generated when a task is marked as idle. They are also 
+	generated in local mode when master processes all messages and no responses 
+	are produced. They are needed if we want an algorithm to work in both 
+	master-slave and local mode. 
 	
-	If the :data:`taskID` member is ``None``, this is a local Idle message (master is running in 
-	local mode and it has become idle). Otherwise the :data:`taskID` is the task identifier 
-	object of the idle task. 
+	If the :data:`taskID` member is ``None``, this is a local Idle message 
+	(master is running in local mode and it has become idle). Otherwise the 
+	:data:`taskID` is the task identifier object of the idle task. 
 	"""
 	def __init__(self, taskID):
 		Msg.__init__(self)
@@ -91,63 +95,71 @@ class MsgIdle(Msg):
 # Event-driven master-slave algorithm 
 class EventDrivenMS(object):
 	"""
-	The :class:`EventDrivenMS` class provides an event-driven algorithm model. It takes care 
-	of starting up the slave tasks. If there are not enough hosts available for starting slave 
-	tasks :class:`EventDrivenMS` can also run in so-called **local mode** where only the master 
-	event loop is running with all messages having the same destination - the master (denoted by 
-	using ``None`` instead on a task identifier object for destination). The opposite of local mode 
-	is the *master-slave* mode. 
-
-	For an algorithm to be capable of running in both master-slave and in local mode the chain of 
-	messages must be interrupted from time-to-time (after all input messages have been dispatched, 
-	none of the message handlers may produce any output message). At such points in time 
-	:class:`EventDrivenMS` checks if there is enough hosts available for starting slave tasks. 
-	If there are enough hosts, slave tasks are started and the local mode is replaced by 
-	master-slave mode. 
+	The :class:`EventDrivenMS` class provides an event-driven algorithm model. 
+	It takes care of starting up the slave tasks. If there are not enough hosts 
+	available for starting slave tasks :class:`EventDrivenMS` can also run in 
+	so-called **local mode** where only the master event loop is running with 
+	all messages having the same destination - the master (denoted by using 
+	``None`` instead on a task identifier object for destination). The opposite 
+	of local mode is the *master-slave* mode. 
 	
-	*vm* is the :class:`VirtualMachine` object through which :class:`EventDrivenMS` performs the 
-	spawning and communicates with slaves. 
+	For an algorithm to be capable of running in both master-slave and in local 
+	mode the chain of messages must be interrupted from time-to-time (after all 
+	input messages have been dispatched, none of the message handlers may 
+	produce any output message). At such points in time :class:`EventDrivenMS` 
+	checks if there is enough hosts available for starting slave tasks. If 
+	there are enough hosts, slave tasks are started and the local mode is 
+	replaced by master-slave mode. 
 	
-	*maxSlaves* denotes the desired number of slaves. The actual number of slaves spawned depends 
-	on the number of free slots in the virtual machine. If there are *n* free slots the number 
-	of spawned slaves is at most *n* times *loadRatio*. Normally *loadRatio* is 1 meaning that 
-	no oversubscription of the computing nodes occurs. 
+	*vm* is the :class:`VirtualMachine` object through which 
+	:class:`EventDrivenMS` performs the spawning and communicates with slaves. 
 	
-	*minSlaves* denotes the minimal number of slaves needed for the parallel algorithm to function 
-	in master-slave mode. If the number of slaves falls below *minSlaves* the algorithm is run 
-	in local mode. 
+	*maxSlaves* denotes the desired number of slaves. The actual number of 
+	slaves spawned depends on the number of free slots in the virtual machine. 
+	If there are *n* free slots the number of spawned slaves is at most *n* 
+	times *loadRatio*. Normally *loadRatio* is 1 meaning that no 
+	oversubscription of the computing nodes occurs. 
 	
-	If *debug* is greater than 0, debug messages are printed to standart output. 
+	*minSlaves* denotes the minimal number of slaves needed for the parallel 
+	algorithm to function in master-slave mode. If the number of slaves falls 
+	below *minSlaves* the algorithm is run in local mode. 
 	
-	*receiveTimeout* is the timeout applied when messages are being received. After a timeout is 
-	reached the receive operation is repeated. 
+	If *debug* is greater than 0, debug messages are printed to standard 
+	output. 
 	
-	If *slaveIdleMessages* is ``True`` a :class:`MsgIdle` message is generated in the master's 
-	event loop and dispatched to the master every time a slave is marked as idle. A slave is 
-	marked as idle immediately after it is started and marked as busy a message is sent to it. 
-	An event handler called from the master's event loop can mark a slave as idle by calling the 
+	*receiveTimeout* is the timeout applied when messages are being received. 
+	After a timeout is reached the receive operation is repeated. 
+	
+	If *slaveIdleMessages* is ``True`` a :class:`MsgIdle` message is generated 
+	in the master's event loop and dispatched to the master every time a slave 
+	is marked as idle. A slave is marked as idle immediately after it is 
+	started and marked as busy a message is sent to it. An event handler called 
+	from the master's event loop can mark a slave as idle by calling the 
 	:meth:`markSlaveIdle` method. 
 	
-	A :class:`MsgIdle` message is generated once for every started slave. Despite the fact that it 
-	can be replaced by the :class:`MsgSlaveStarted` message it is still useful. If a user installs 
-	a custom :class:`MsgSlaveStarted` handler and forgets to call the original one, things stop 
-	working because the default :class:`MsgSlaveStarted` handler should take care of slave 
-	management, but is now bypassed. It is safer to use :class:`MsgSlaveIdle` which is not used for 
-	slave management. 
+	A :class:`MsgIdle` message is generated once for every started slave. 
+	Despite the fact that it can be replaced by the :class:`MsgSlaveStarted` 
+	message it is still useful. If a user installs 	a custom 
+	:class:`MsgSlaveStarted` handler and forgets to call the original one, 
+	things stop working because the default :class:`MsgSlaveStarted` handler 
+	should take care of slave management, but is now bypassed. It is safer to 
+	use :class:`MsgSlaveIdle` which is not used for slave management. 
 	
-	If *localIdleMessages* is set to ``True`` and we are running in local mode a
-	:class:`MsgIdle` message is generated every time all messages incoming to the master are
-	handled and the message handlers produce no output messages. This is needed for the algorithm 
-	to be able to switch from local back to master-slave mode (happens at such idle moments). 
-	Without local :class:`MsgIdle` messages local run is not possible. Marking a master running in 
-	local mode as idle by calling the :meth:`markSlaveIdle` method with ``None`` as the slave task 
-	identifier object has no effect. 
+	If *localIdleMessages* is set to ``True`` and we are running in local mode 
+	a :class:`MsgIdle` message is generated every time all messages incoming to 
+	the master are handled and the message handlers produce no output messages. 
+	This is needed for the algorithm to be able to switch from local back to 
+	master-slave mode (happens at such idle moments). Without local 
+	:class:`MsgIdle` messages local run is not possible. Marking a master 
+	running in local mode as idle by calling the :meth:`markSlaveIdle` method 
+	with ``None`` as the slave task identifier object has no effect. 
 	
-	For every slave task there is a **local storage dictionary** in the master task that 
-	holds the data used by the master for managing the slave. The dictionary can be retrieved by 
-	specifying the slave task identifier object to the :meth:`taskStorage` method. 
-	For local mode there is also a local storage dictionary available. It can be retrieved 
-	by specifying ``None`` as the task identifier object. 
+	For every slave task there is a **local storage dictionary** in the master 
+	task that holds the data used by the master for managing the slave. The 
+	dictionary can be retrieved by specifying the slave task identifier object 
+	to the :meth:`taskStorage` method. For local mode there is also a local 
+	storage dictionary available. It can be retrieved by specifying ``None`` as 
+	the task identifier object. 
 	"""
 	def __init__(self, vm=None, maxSlaves=None, minSlaves=0, loadRatio=1, debug=0, receiveTimeout=5.0, 
 					slaveIdleMessages=True, localIdleMessages=False):
@@ -245,8 +257,9 @@ class EventDrivenMS(object):
 	def fillHandlerTable(self): 
 		"""
 		Sets up the message handler and filters table. 
-		Override this method in derived classes, but don't forget to call the parent's 
-		:meth:`fillhandlerTable` method before making any calls to the :meth:`addHandler` method. 
+		Override this method in derived classes, but don't forget to call the 
+		parent's :meth:`fillhandlerTable` method before making any calls to the 
+		:meth:`addHandler` method. 
 		"""
 		# Our messages (from started tasks)
 		self.addHandler(MsgHalt, self.handleHalt)										# From any task 
@@ -262,10 +275,10 @@ class EventDrivenMS(object):
 
 	def addHandler(self, messageType, handler, filter=None):
 		"""
-		Adds a new entry for messages of the type *messageType* (should be a class) to the message 
-		handler and filter table. The handler and filter for the *nmessageType* are given by 
-		*handler* and *filter*. if *filter* is ``None`` all messages of the type *messageType* 
-		are handled. 
+		Adds a new entry for messages of the type *messageType* (should be a 
+		class) to the message handler and filter table. The handler and filter 
+		for the *nmessageType* are given by *handler* and *filter*. if *filter* 
+		is ``None`` all messages of the type *messageType* are handled. 
 		
 		A message handler is a function that takes two arguments:
 		
@@ -273,14 +286,16 @@ class EventDrivenMS(object):
 		* the message object. 
 		
 		Message handlers return a list of zero or more tuples of the form 
-		(*destination*, *message*)
-		giving the output messages and their destinations. 
+		(*destination*, *message*) giving the output messages and their 
+		destinations. 
 		
-		A filter is a function that takes one argument (the message source task identifier object) 
-		and returns ``True`` if the message should be handled or ``False`` otherwise. 
+		A filter is a function that takes one argument (the message source task 
+		identifier object) and returns ``True`` if the message should be 
+		handled or ``False`` otherwise. 
 		
-		If a handler/filter for a *messageType* is installed multiple times, the last installed 
-		handler/filter pair is the one that is used for handling the messages. 
+		If a handler/filter for a *messageType* is installed multiple times, 
+		the last installed handler/filter pair is the one that is used for 
+		handling the messages. 
 		"""
 		self.handler[messageType]=(handler, filter)
 
@@ -292,7 +307,8 @@ class EventDrivenMS(object):
 	def allowSpawned(self, source):
 		"""
 		A filter that allows the handling of messages coming for spawnned tasks. 
-		Handling of messages generated in local mode (*source* = ``None``) is not allowed. 
+		Handling of messages generated in local mode (*source* = ``None``) is 
+		not allowed. 
 		""" 
 		if source in self.spawnedSet:
 			return True
@@ -301,9 +317,10 @@ class EventDrivenMS(object):
 			
 	def allowStarted(self, source):
 		"""
-		A filter that allows the handling of messages comming from spawnned tasks from which 
-		we already received the :class:`MsgSlaveStarted` message. Also allows the messages
-		generated in local mode (*source* = ``None``) to be handled. 
+		A filter that allows the handling of messages comming from spawnned 
+		tasks from which we already received the :class:`MsgSlaveStarted` 
+		message. Also allows the messages generated in local mode 
+		(*source* = ``None``) to be handled. 
 		""" 
 		if source is None or source in self.startedSet:
 			return True
@@ -344,8 +361,8 @@ class EventDrivenMS(object):
 		"""
 		Message handler for the :class:`MsgSlaveStarted` message. 
 		
-		Marks the slave identified by the :data:`taskID` member of the message as started and idle. 
-		Creates local storage for the slave. 
+		Marks the slave identified by the :data:`taskID` member of the message 
+		as started and idle. Creates local storage for the slave. 
 		
 		Produces no response message. 
 		"""
@@ -367,18 +384,20 @@ class EventDrivenMS(object):
 		"""
 		Message handler for the :class:`MsgStartup` message. 
 		
-		This handler can find out if it was called from the master event loop by examining the 
-		:data:`isMaster` member of the *message*. 
+		This handler can find out if it was called from the master event loop 
+		by examining the :data:`isMaster` member of the *message*. 
 		
-		If the :data:`taskID` member of the *message* holds the task identifier object of the task 
-		that received the message. ``None`` **does not indicate** that the master is running in 
-		local mode. 
+		If the :data:`taskID` member of the *message* holds the task identifier 
+		object of the task that received the message. ``None`` 
+		**does not indicate** that the master is running in local mode. 
 		
-		The :data:`localMode` member of the *message* is ``True`` if the task starts in local mode. 
+		The :data:`localMode` member of the *message* is ``True`` if the task 
+		starts in local mode. 
 		
 		This is an empty handler (should be overriden by derived classes. 
 		
-		It should not produces any response message. If it does the responses are discarded. 
+		It should not produces any response message. If it does the responses 
+		are discarded. 
 		"""
 		if self.debugEvt:
 			DbgMsgOut("EDMS", "Handling Startup message.")
@@ -389,9 +408,10 @@ class EventDrivenMS(object):
 		"""
 		Message handler for the :class:`MsgIdle` message. 
 		
-		If the :data:`taskID` member of the *message* is ``None`` the message was sent because 
-		the master is idle in local mode. In all other cases :data:`taskID` member holds the
-		task identifier object of the idle slave. 
+		If the :data:`taskID` member of the *message* is ``None`` the message 
+		was sent because the master is idle in local mode. In all other cases 
+		:data:`taskID` member holds the	task identifier object of the idle 
+		slave. 
 		
 		This is an empty handler (should be overriden by derived classes. 
 		It produces no response message. 		
@@ -403,11 +423,11 @@ class EventDrivenMS(object):
 		
 	def handleTaskExit(self, source, message):
 		"""
-		Message handler for the :class:`~pyopus.parallel.base.MsgTaskExit` message (virtual machine 
-		notification). 
+		Message handler for the :class:`~pyopus.parallel.base.MsgTaskExit` 
+		message (virtual machine notification). 
 		
-		It removes the task that exited from the list of slaves. Then it tries to spawn new slaves 
-		(if there are enough free slots). 
+		It removes the task that exited from the list of slaves. Then it tries 
+		to spawn new slaves (if there are enough free slots). 
 		
 		It produces no response message. 
 		"""
@@ -425,8 +445,8 @@ class EventDrivenMS(object):
 		
 	def handleHostAdd(self, source, message):
 		"""
-		Message handler for the :class:`~pyopus.parallel.base.MsgHostAdd` message (virtual machine 
-		notification). 
+		Message handler for the :class:`~pyopus.parallel.base.MsgHostAdd` 
+		message (virtual machine notification). 
 		
 		It tries to spawn new slaves.  
 		
@@ -444,11 +464,11 @@ class EventDrivenMS(object):
 	
 	def handleHostDelete(self, source, message):
 		"""
-		Message handler for the :class:`~pyopus.parallel.base.MsgHostDelete` message (virtual 
-		machine notification). 
+		Message handler for the :class:`~pyopus.parallel.base.MsgHostDelete` 
+		message (virtual machine notification). 
 		
-		Does nothing, because the tasks that were running on the host that failed will produce 
-		:class:`~pyopus.parallel.base.MsgTaskExit` messages. 
+		Does nothing, because the tasks that were running on the host that 
+		failed will produce :class:`~pyopus.parallel.base.MsgTaskExit` messages. 
 		
 		It produces no response message. 
 		"""
@@ -465,15 +485,16 @@ class EventDrivenMS(object):
 	
 	def taskStorage(self, taskID):
 		"""
-		Returns the local storage dictionary of the task corresponding to the *taskID* object. 
-		The local storage for spawned slaves is created when a :class:`MsgSlaveStarted` message is 
-		handled and deleted when a :class:`~pyopus.parallel.base.MsgTaskExit` message is 
-		handled. 
+		Returns the local storage dictionary of the task corresponding to the 
+		*taskID* object. The local storage for spawned slaves is created when a 
+		:class:`MsgSlaveStarted` message is handled and deleted when a 
+		:class:`~pyopus.parallel.base.MsgTaskExit` message is handled. 
 		
-		There is also a local storage for the master running in local mode. It is obtained by 
-		passing ``None`` for *taskID*. 
+		There is also a local storage for the master running in local mode. It 
+		is obtained by passing ``None`` for *taskID*. 
 		
-		If no storage is available for the task with *taskID* it returns ``None``. 
+		If no storage is available for the task with *taskID* it returns 
+		``None``. 
 		"""
 		if taskID in self.storage:
 			return self.storage[taskID]
@@ -485,10 +506,11 @@ class EventDrivenMS(object):
 	
 	def removeSlave(self, taskID):
 		"""
-		Removes a slave task identified by the *taskID* object from the list of slaves and 
-		deletes its local storage. 
+		Removes a slave task identified by the *taskID* object from the list of 
+		slaves and deletes its local storage. 
 		
-		Returns ``True`` if a task identified by *taskID* was present when the function was called. 
+		Returns ``True`` if a task identified by *taskID* was present when the 
+		function was called. 
 		"""
 		# Remove from all sets
 		found=False
@@ -530,7 +552,8 @@ class EventDrivenMS(object):
 	
 	def markSlaveIdle(self, taskID, idle=True):
 		"""
-		Marks a slave task as idle if *idle* is ``True``. Otherwise it marks it as not idle (busy). 
+		Marks a slave task as idle if *idle* is ``True``. Otherwise it marks it 
+		as not idle (busy). 
 		"""
 		if taskID in self.spawnedSet:
 			if idle:
@@ -540,8 +563,9 @@ class EventDrivenMS(object):
 			
 	def shutdownSlaves(self):
 		"""
-		Stops all slave tasks by sending them a :class:`MsgHalt` message. It waits for the 
-		:class:`MsgTaskExit` message to be received from every task. 
+		Stops all slave tasks by sending them a :class:`MsgHalt` message. It 
+		waits for the :class:`MsgTaskExit` message to be received from every 
+		task. 
 		"""
 		# If VM is not available or even down, do nothing. 
 		if not self.vm or not self.vm.alive():
@@ -568,18 +592,21 @@ class EventDrivenMS(object):
 		"""
 		Spawns slaves on the hosts in the virtual machine. 
 		
-		Retrieves the number of free slots from the virtual machine. The upper limit on the 
-		number of slaves is the number of free slots multiplied by *loadRatio* (1 by default). 
-		The obtained number is adjusted to the value of *maxSlaves*. 
+		Retrieves the number of free slots from the virtual machine. The upper 
+		limit on the number of slaves is the number of free slots multiplied by 
+		*loadRatio* (1 by default). The obtained number is adjusted to the 
+		value of *maxSlaves*. 
 		
-		The spawning is performed without specifying the hosts on which the tasks shoukld be 
-		spawned. The choice of slots is left over to the virtual machine. 
+		The spawning is performed without specifying the hosts on which the 
+		tasks shoukld be spawned. The choice of slots is left over to the 
+		virtual machine. 
 		
-		A slave is started by spawning the :func:`runSlave` function and passing it a refernce
-		to *self* (object of class :class:`EventDrivenMS`). A successfully spawned slave
-		is added to the list of spawned slaves. It becomes operational (gets its own local storage) 
-		when a :class:`MsgSlaveStarted` message is received from the slave indicating that it has 
-		entered the slave event loop. 
+		A slave is started by spawning the :func:`runSlave` function and 
+		passing it a refernce to *self* (object of class 
+		:class:`EventDrivenMS`). A successfully spawned slave is added to the 
+		list of spawned slaves. It becomes operational (gets its own local 
+		storage) when a :class:`MsgSlaveStarted` message is received from the 
+		slave indicating that it has entered the slave event loop. 
 		"""
 		# If VM is available
 		if self.vm.alive():
@@ -624,15 +651,17 @@ class EventDrivenMS(object):
 		"""
 		Handles a *message* received from *source*. 
 		
-		First it checks if there is an entry for the message type in the message handler table. 
-		If no entry is found the message is discarded. 
+		First it checks if there is an entry for the message type in the 
+		message handler table. If no entry is found the message is discarded. 
 		
-		Next it applies a filter to the message, provided that a filter is set for the 
-		corresponding message type. If the filter returns ``False`` the message is discarded. 
+		Next it applies a filter to the message, provided that a filter is set 
+		for the corresponding message type. If the filter returns ``False`` the 
+		message is discarded. 
 
-		Finally the handler is called ans the *message* along with the *source* is passed to the 
-		handler. The list of responses (tuples of the form (*destination*, *message*)) is collected 
-		and returned. If the handler returns ``None`` an empty response list is assumed. 
+		Finally the handler is called ans the *message* along with the *source* 
+		is passed to the handler. The list of responses (tuples of the form 
+		(*destination*, *message*)) is collected and returned. If the handler 
+		returns ``None`` an empty response list is assumed. 
 		
 		Returns the response list or ``None`` if the message was discarded. 
 		"""
@@ -661,47 +690,52 @@ class EventDrivenMS(object):
 	
 	def masterEventLoop(self):
 		"""
-		This is the master's event loop. Users should call this function to start the event-driven 
-		algorithm. 
+		This is the master's event loop. Users should call this function to 
+		start the event-driven algorithm. 
 		
 		First it sets the :data:`exitLoop` member to ``False``. 
 		
-		Then it checks if the virtual machine is alive. If it is not up and the algorithm requires 
-		at least one slave (*minSlaves* is greater than 0) an exception is raised. An exception is 
-		raised also if local idle messages are disabled (*localIdleMessages* is ``False``). 
+		Then it checks if the virtual machine is alive. If it is not up and the 
+		algorithm requires at least one slave (*minSlaves* is greater than 0) 
+		an exception is raised. An exception is raised also if local idle 
+		messages are disabled (*localIdleMessages* is ``False``). 
 		
 		The status of the virtual machine is checked and slaves are spawned. 
 		The initial mode of operation (local or master-slave) is set. 
 		
-		A :class:`MsgStartup` message with *isMaster* set to ``True`` and *localMode* indicating
-		the mode the algorithm starts in is generated. The message is mmediately handled and the 
-		resposes are discarded. 
+		A :class:`MsgStartup` message with *isMaster* set to ``True`` and 
+		*localMode* indicating the mode the algorithm starts in is generated. 
+		The message is mmediately handled and the resposes are discarded. 
 		
-		Next the main loop is entered. Every iteration of this loop does the following
+		Next the main loop is entered. Every iteration of this loop does the 
+		following
 		
 		1. Re-checks if we are in local mode or master-slave mode. 
 		2. If the virtual machine is up performs the following steps
-
-		   1. If not in local mode, no incoming messages are pending, and *slaveIdleMessages* is 
-		      ``True`` allowed, generate :class:`MsgIdle` messages for idle slaves and handle them. 
-		      Send out the responses. 
-		   2. If in local mode do a nonblocking receive. In master-slave mode do a blocking receive 
-		      with timeout set to *receiveTimeout*. 
+		
+		   1. If not in local mode, no incoming messages are pending, and 
+		      *slaveIdleMessages* is ``True`` allowed, generate :class:`MsgIdle` 
+		      messages for idle slaves and handle them. Send out the responses. 
+		   2. If in local mode do a nonblocking receive. In master-slave mode 
+		      do a blocking receive with timeout set to *receiveTimeout*. 
 		   3. Handle the received message and send out the responses. 
 		
-		3. If we are in local mode and *localIdleMessages* is ``True`` performs the following steps
+		3. If we are in local mode and *localIdleMessages* is ``True`` performs 
+		   the following steps
 		   
-		   1. Generate a local :class:`MsgIdle` message (*taskID* set to ``None``) and put it in 
-		      *message*
+		   1. Generate a local :class:`MsgIdle` message (*taskID* set to 
+		      ``None``) and put it in *message*
 		   2. Handle *message* and collect responses. 
 		   3. If there is more than one response, raise an exception. 
 		   4. If there are no responses go to step 6. 
-		   5. Set *message* to the first (and only) response and go back to step 2. 
+		   5. Set *message* to the first (and only) response and go back to 
+		      step 2. 
 		   6. Done.
 		   
 		The loop exits when it detects the :data:`exitLoop` member is ``True``. 
 		
-		After the loop exits the slaves are shut down by calling the :meth:`shutdownSlaves` method. 
+		After the loop exits the slaves are shut down by calling the 
+		:meth:`shutdownSlaves` method. 
 		"""
 		# Reset exitLoop flag
 		self.exitLoop=False
@@ -876,21 +910,23 @@ class EventDrivenMS(object):
 		
 	def slaveEventLoop(self):
 		"""
-		This is the slave event loop. Users should never call this function. It is invoked 
-		automatically when a slave task is spawned. 
+		This is the slave event loop. Users should never call this function. It 
+		is invoked automatically when a slave task is spawned. 
 		
 		First it sets the :data:`exitLoop` member to ``False``. 
 		
-		Next it updates the virtual machine information and removes all slave information inherited 
-		from the master's :class:`EventDrivenMS` object. 
+		Next it updates the virtual machine information and removes all slave 
+		information inherited from the master's :class:`EventDrivenMS` object. 
 		
-		A :class:`MsgSlaveStarted` message is sent to the parent task (the master) with the 
-		:data:`taskID` member set to the identifier object of the task that called this function. 
+		A :class:`MsgSlaveStarted` message is sent to the parent task (the 
+		master) with the :data:`taskID` member set to the identifier object of 
+		the task that called this function. 
 		
-		Next a :class:`msgStartup` message is generated with the :data:`taskID` member set to the 
-		task identifier object of the task that called this function, the :data:`isMaster` member
-		set to ``False`` and the :data:`localMode` member set to ``False``. The message is 
-		mmediately handled and the resposes are discarded. 
+		Next a :class:`msgStartup` message is generated with the :data:`taskID` 
+		member set to the task identifier object of the task that called this 
+		function, the :data:`isMaster` member set to ``False`` and the 
+		:data:`localMode` member set to ``False``. The message is immediately 
+		handled and the resposes are discarded. 
 		
 		The main loop is entered. The loop performs the following steps 
 		
@@ -955,3 +991,4 @@ def runSlave(slaveObject):
 	"""
 	# Run slave's event loop
 	slaveObject.slaveEventLoop()
+	
