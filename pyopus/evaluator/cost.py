@@ -5,49 +5,57 @@
 	
 **Cost function management module (PyOPUS subsystem name: CE)**
 
-**Normalization** is the process where a performance measure is scaled in such way that values 
-not satifying the goal result in normalized values smaller than 0. If the performance measure value 
-exceeds the goal the normalized value is greater than 0. 
+**Normalization** is the process where a performance measure is scaled in such 
+way that values not satifying the goal result in normalized values smaller than 
+0. If the performance measure value exceeds the goal the normalized value is 
+greater than 0. 
 
-**Cost shaping** is the process where the normalized performance is shaped. Usually positive values 
-(corresponding to performance not satifying the goal) are shaped differently than negative values 
-(corresponding to performance satifying the goal). Cost shaping results in a **shaped cost 
-contribution** for every corner. 
+**Cost shaping** is the process where the normalized performance is shaped. 
+Usually positive values (corresponding to performance not satifying the goal) 
+are shaped differently than negative values (corresponding to performance 
+satifying the goal). Cost shaping results in a **shaped cost contribution** for 
+every corner. 
 
-**Corner reduction** is the process where **shaped cost contributions** of individual corners are 
-incorporated into the cost function. There are several ways how to achieve this. For instance one 
-could incorporate only the contribution of the corner in which worst peroformance is observed, or 
-on the other hand one could incorporate the mean contribution of all corners. 
+**Corner reduction** is the process where **shaped cost contributions** of 
+individual corners are incorporated into the cost function. There are several 
+ways how to achieve this. For instance one could incorporate only the 
+contribution of the corner in which worst peroformance is observed, or on the 
+other hand one could incorporate the mean contribution of all corners. 
 
-The main data structure is the **cost function description** which is a list of **cost function
-component descriptions**. Every **cost function component description** is a dictionary with the 
-following members: 
+The main data structure is the **cost function description** which is a list 
+of **cost function component descriptions**. 
+Every **cost function component description** is a dictionary with the following 
+members: 
 
-* ``measure`` - the name of the performance meeasure on which the cost function component is based. 
-* ``goal`` - a string that evaluates to an object representing the normalization of the performance
+* ``measure`` - the name of the performance meeasure on which the cost 
+  function component is based. 
+* ``goal`` - a string that evaluates to an object representing the 
+  normalization of the performance
   measureof. 
-* ``shape`` - a string that evaluates to an object representing the cost shaping of normalized 
-  performance measure. Defaults to ``CSlinear2(1.0, 0.0)``. 
-* ``reduce`` - a string that evaluates to an object representing the corner reduction of shaped 
-  cost cotributions. Defaults to ``CCworst()``. 
+* ``shape`` - a string that evaluates to an object representing the cost 
+  shaping of normalized performance measure. 
+  Defaults to ``CSlinear2(1.0, 0.0)``. 
+* ``reduce`` - a string that evaluates to an object representing the corner 
+  reduction of shaped cost cotributions. Defaults to ``CCworst()``. 
   
-The cost function is a function of the input parameters. The **cost function input description** is 
-a dictionary of **parameter descriptions** with parameter name as key. 
-Every **parameter description** is a dictionary with the following members: 
+The cost function is a function of the input parameters. The **cost function 
+input description** is a dictionary of **parameter descriptions** with 
+parameter name as key. Every **parameter description** is a dictionary with 
+the following members: 
 
 * ``init`` - the initial value of the parameter 
 * ``lo`` - the upper bound on the parameter 
 * ``hi`` - the lower bound on the parameter
 * ``step`` - the step in which the parameter is incremented
 
-A **parameter dictionary** is a dictionary with parameter name as key holding the values of 
-parameters. 
+A **parameter dictionary** is a dictionary with parameter name as key holding 
+the values of parameters. 
 
-The **ordering of parameters** is a list of parameter names that defines the order in which 
-parameter values apper in a parameter vector.
+The **ordering of parameters** is a list of parameter names that defines the 
+order in which parameter values apper in a parameter vector.
 
-A **parameter vector** is a list of parameter values where the values are ordered according to a 
-given **ordering of input parameters**. 
+A **parameter vector** is a list of parameter values where the values are 
+ordered according to a given **ordering of input parameters**. 
 """
 
 from ..optimizer.base import Reporter, Stopper, Plugin
@@ -63,9 +71,10 @@ import pdb
 
 def formatParameters(param, inputOrder=None, nParamName=15, nNumber=15, nSig=6):
 	"""
-	Returns string representation of a parameter dictionary *param* where the ordering of parameters 
-	is specified by *inputOrder*. The width of parameter name and parameter value formatting is 
-	given by *nParamName* and *nNumber*, while *nSig* specifies the number of significant digits. 
+	Returns string representation of a parameter dictionary *param* where the 
+	ordering of parameters is specified by *inputOrder*. The width of parameter 
+	name and parameter value formatting is given by *nParamName* and *nNumber*, 
+	while *nSig* specifies the number of significant digits. 
 	"""
 	output=''
 	
@@ -79,8 +88,9 @@ def formatParameters(param, inputOrder=None, nParamName=15, nNumber=15, nSig=6):
 
 def parameterDictionary(inputOrder, parameterVector): 
 	"""
-	Returns a parameter dictionary corresponding to *parameterVector* where the ordering of 
-	parameters is given by *inputOrder*. *parameterVector* can be a list of values or an array. 
+	Returns a parameter dictionary corresponding to *parameterVector* where the 
+	ordering of parameters is given by *inputOrder*. *parameterVector* can be a 
+	list of values or an array. 
 	"""
 	if type(parameterVector) is ndarray:
 		pv=list(parameterVector)
@@ -97,8 +107,8 @@ def parameterDictionary(inputOrder, parameterVector):
 
 def parameterVector(inputOrder, paramDict):
 	"""
-	Return a list of parameter values in order *inputOrder* corresponding to *paramDict* parameter 
-	dictionary. 
+	Return a list of parameter values in order *inputOrder* corresponding to 
+	*paramDict* parameter dictionary. 
 	"""
 	x=[]
 	for paramName in inputOrder: 
@@ -107,9 +117,10 @@ def parameterVector(inputOrder, paramDict):
 
 def parameterSetup(inputOrder, costInput): 
 	"""
-	Returns tuple (*initVec*, *loVec*, *hiVec*, *stepVec*) specifying the lists of initial, low, 
-	high, and stepvalues for every parameter. Parameter order is given by the *inputOrder* while 
-	the values are taken from the cost function input description given by *costInput*. 
+	Returns tuple (*initVec*, *loVec*, *hiVec*, *stepVec*) specifying the lists 
+	of initial, low, high, and stepvalues for every parameter. Parameter order 
+	is given by the *inputOrder* while the values are taken from the cost 
+	function input description given by *costInput*. 
 	"""
 	initVec=[]
 	loVec=[]
@@ -127,20 +138,23 @@ def parameterSetup(inputOrder, costInput):
 # Basic normalization class	
 class MNbase(object):
 	"""
-	Basic normalization class. Objects of this class are callable. The calling convention of the 
-	object is ``object(value)`` where *value* is a scalar or an array of performance measure 
-	values. When called with a scalar the return value is a scalar. When called with an array the 
-	return value is an array of the same shape where every component is treated as if it was a 
+	Basic normalization class. Objects of this class are callable. The calling 
+	convention of the object is ``object(value)`` where *value* is a scalar or 
+	an array of performance measure values. When called with a scalar the 
+	return value is a scalar. When called with an array the return value is an 
+	array of the same shape where every component is treated as if it was a 
 	scalar. 
 	
-	The return value is greater than 0 if the passed value fails to satisfy the goal. 
-	It is less than 0 if the passed value exceeds the goal. Exceeding the goal by *norm* means that 
-	the return value is -1.0. Failing to satify the goal by *norm* results in a return value of
-	1.0. If the value passed at call is ``None``, the return value is equal to *failure*. 
+	The return value is greater than 0 if the passed value fails to satisfy the 
+	goal. It is less than 0 if the passed value exceeds the goal. Exceeding the 
+	goal by *norm* means that the return value is -1.0. Failing to satify the 
+	goal by *norm* results in a return value of 1.0. If the value passed at 
+	call is ``None``, the return value is equal to *failure*. 
 	
-	If *norm* is not given the default normalization is used which is equal to *goal*/10 or 
-	1.0 if *goal* is equal to 0.0. If *goal* is a vector, *norm* must either be a vector of the 
-	same size or a scalar is which case it applies to all components of the *goal*. 
+	If *norm* is not given the default normalization is used which is equal to 
+	*goal*/10 or 1.0 if *goal* is equal to 0.0. If *goal* is a vector, *norm* 
+	must either be a vector of the same size or a scalar is which case it 
+	applies to all components of the *goal*. 
 	"""
 	def __init__(self, goal, norm=None, failure=10000.0):
 		self.goal=array(goal)
@@ -163,44 +177,52 @@ class MNbase(object):
 		
 	def worst(self, values, total=False):
 		"""
-		Returns the worst performance value across all corners (the one with the largest normalized
-		value). The values across corners are given in the *values* array where first array index 
-		is the corner index. 
+		Returns the worst performance value across all corners (the one with 
+		the largest normalized value). The values across corners are given in 
+		the *values* array where first array index is the corner index. 
 		
-		If the array has more than 1 dimension the worst value is sought along the first dimension 
-		of the array. This means that if *value* is of shape (n, m1, m2, ...) then the return value 
-		is of shape (m1, m2, ...). The return value is an array of performance measure values. 
+		If the array has more than 1 dimension the worst value is sought along 
+		the first dimension of the array. This means that if *value* is of 
+		shape (n, m1, m2, ...) then the return value is of shape (m1, m2, ...). 
+		The return value is an array of performance measure values. 
 		
-		If *total* is ``True`` the worst value is sought acros the whole array and the return value 
-		is a scalar worst performance value. 
+		If *total* is ``True`` the worst value is sought acros the whole array 
+		and the return value is a scalar worst performance value. 
 		"""
 		pass
 	
 	def worstCornerIndex(self, values, corners, total=False):
 		"""
-		Returns the index corresponding to the corner where the performance measure takes its worst 
-		value (the one with the largest normalized value). The values across corners are given in 
-		the *values* array where first array index is the corner index. 
+		Returns the index corresponding to the corner where the performance 
+		measure takes its worst value (the one with the largest normalized 
+		value). The values across corners are given in the *values* array where 
+		first array index is the corner index. 
 		
-		If the array has more than 1 dimension the worst value is sought along the first dimension 
-		of the array. This means that if *value* is of shape (n, m1, m2, ...) then the return value 
-		is of shape (m1, m2, ...). The return value as an array of corner indices. 
+		If the array has more than 1 dimension the worst value is sought along 
+		the first dimension of the array. This means that if *value* is of 
+		shape (n, m1, m2, ...) then the return value is of shape (m1, m2, ...). 
+		The return value as an array of corner indices. 
 		
-		The corner indices corresponding to the first dimension of *values* are given by *corners*. 
+		The corner indices corresponding to the first dimension of *values* are 
+		given by *corners*. 
 		
-		If *total* is ``True`` the worst value is sought across the whole array and the return 
-		value is a scalar worst corner index. 
+		If *total* is ``True`` the worst value is sought across the whole array 
+		and the return value is a scalar worst corner index. 
 		"""
 		pass
 	
 	def report(self, name, nName=12, nGoal=12, nSigGoal=3):
 		"""
-		Formats the goal as a string of the form *name* *normalization_symbol* *goal* where *name* 
-		is the name of the performance measure. The *normalization_symbol* depends on the type of 
-		normalization (derived class). 
+		Formats the goal as a string of the form 
 		
-		*nName* and *nGoal* specify the width of performance measure name and goal formatting. 
-		*nSigGoal* is the number of significant digits of the *goal* in the formatted string. 
+		*name* *normalization_symbol* *goal* where *name* 
+		
+		is the name of the performance measure. The *normalization_symbol* 
+		depends on the type of normalization (derived class). 
+		
+		*nName* and *nGoal* specify the width of performance measure name and 
+		goal formatting. *nSigGoal* is the number of significant digits of the 
+		*goal* in the formatted string. 
 		"""
 		pass
 
@@ -208,15 +230,16 @@ class MNbase(object):
 # Normalization for targets of the form value>goal. 
 class MNabove(MNbase):
 	"""
-	Performance normalization class requiring the performance to to be above the given *goal*. 
-	See :class:`MNbase` for more information. 
+	Performance normalization class requiring the performance to to be above 
+	the given *goal*. See :class:`MNbase` for more information. 
 	"""
 	def __init__(self, goal, norm=None, failure=None):
 		MNbase.__init__(self, goal, norm, failure)
 
 	def worst(self, values, total=False):
 		"""
-		Find the worst *value*. See :meth:`MNbase.worst` method for more information. 
+		Find the worst *value*. See :meth:`MNbase.worst` method for more 
+		information. 
 		"""
 		if not total:
 			return values.min(0)
@@ -225,8 +248,8 @@ class MNabove(MNbase):
 	
 	def worstCornerIndex(self, values, corners, total=False):
 		"""
-		Find the worst corner index. See :meth:`MNbase.worstCornerIndex` method for more 
-		information. 
+		Find the worst corner index. See :meth:`MNbase.worstCornerIndex` method 
+		for more information. 
 		"""
 		if not total:
 			return corners[values.argmin(0)]
@@ -253,15 +276,16 @@ class MNabove(MNbase):
 # Normalization for targets of the form value<goal. 
 class MNbelow(MNbase):
 	"""
-	Performance normalization class requiring the performance to to be below the given *goal*. 
-	See :class:`MNbase` for more information. 
+	Performance normalization class requiring the performance to to be below 
+	the given *goal*. See :class:`MNbase` for more information. 
 	"""
 	def __init__(self, goal, norm=None, failure=None):
 		MNbase.__init__(self, goal, norm, failure)
 		
 	def worst(self, values, total=False):
 		"""
-		Find the worst *value*. See :meth:`MNbase.worst` method for more information. 
+		Find the worst *value*. See :meth:`MNbase.worst` method for more 
+		information. 
 		"""
 		if not total:
 			return values.max(0)
@@ -270,8 +294,8 @@ class MNbelow(MNbase):
 	
 	def worstCornerIndex(self, values, corners, total=False):
 		"""
-		Find the worst corner index. See :meth:`MNbase.worstCornerIndex` method for more 
-		information. 
+		Find the worst corner index. See :meth:`MNbase.worstCornerIndex` method 
+		for more information. 
 		"""
 		if not total:
 			return corners[values.argmax(0)]
@@ -298,10 +322,10 @@ class MNbelow(MNbase):
 # Normalization for targets of the form goal<value<goalHigh. 
 class MNbetween(MNbase):
 	"""
-	Performance normalization class requiring the performance to to be above*goal* and 
-	below *goalHigh*. See :class:`MNbase` for more information. 
-	This class is deprecated. Use two cost contributions instead (one with MNbelow and one with 
-	MNabove). 
+	Performance normalization class requiring the performance to to be above 
+	*goal* and below *goalHigh*. See :class:`MNbase` for more information. 
+	This class is deprecated. Use two cost contributions instead (one with 
+	MNbelow and one with MNabove). 
 	"""
 	def __init__(self, goal, goalHigh, norm=None, failure=None):
 		MNbase.__init__(self, goal, norm, failure)
@@ -324,7 +348,8 @@ class MNbetween(MNbase):
 
 	def worst(self, values, total=False):
 		"""
-		Find the worst *value*. See :meth:`MNbase.worst` method for more information. 
+		Find the worst *value*. See :meth:`MNbase.worst` method for more 
+		information. 
 		"""
 		# Distance from center
 		distance=abs(values-(self.goal+self.goalHigh)/2)
@@ -339,8 +364,8 @@ class MNbetween(MNbase):
 		
 	def worstCornerIndex(self, values, corners, total=False):
 		"""
-		Find the worst corner index. See :meth:`MNbase.worstCornerIndex` method for more 
-		information. 
+		Find the worst corner index. See :meth:`MNbase.worstCornerIndex` method 
+		for more information. 
 		"""
 		# Distance from center
 		distance=abs(values-(self.goal+self.goalHigh)/2)
@@ -371,12 +396,14 @@ class MNbetween(MNbase):
 # Linear two-segment cost shaping 
 class CSlinear2(object):
 	"""
-	Two-segment linear cost shaping. Normalized performances above 0 (failing to satify the goal) 
-	are multiplied by *w*, while the ones below 0 (satisfying the goal) are multiplied by *tw*. 
-	This cost shaping has a discontinuous first derivative at 0. 
+	Two-segment linear cost shaping. Normalized performances above 0 (failing 
+	to satify the goal) are multiplied by *w*, while the ones below 0 
+	(satisfying the goal) are multiplied by *tw*. This cost shaping has a 
+	discontinuous first derivative at 0. 
 	
-	Objects of this class are callable. The calling comvention is ``object(value)`` where *value* 
-	is an array of normalized performance measures. 
+	Objects of this class are callable. The calling comvention is 
+	``object(value)`` where *value* is an array of normalized performance 
+	measures. 
 	"""
 	def __init__(self, w=1.0, tw=0.0):
 		self.w=w
@@ -399,9 +426,10 @@ class CSlinear2(object):
 # The corners are the first dimension of the input array. 
 class CCbase(object):
 	"""
-	Basic corner reduction class. Objects of this class are callable. The calling convention of the 
-	object is ``object(shapedMeasure)`` where *shapedMeasure* is an array of shaped cost 
-	contributions. The return value is a scalar. 
+	Basic corner reduction class. Objects of this class are callable. The 
+	calling convention of the object is ``object(shapedMeasure)`` where 
+	*shapedMeasure* is an array of shaped cost contributions. The return value 
+	is a scalar. 
 	"""
 	def __init__(self):
 		pass
@@ -411,23 +439,26 @@ class CCbase(object):
 	
 	def flagSuccess(self, fulfilled):
 		"""
-		Return a string that represents a flag for marking performance measures that satify the 
-		goal (*fulfilled* is ``True``) or fail to satisfy the goal (*fulfilled* is ``False``). 
+		Return a string that represents a flag for marking performance measures 
+		that satify the goal (*fulfilled* is ``True``) or fail to satisfy the 
+		goal (*fulfilled* is ``False``). 
 		"""
 		pass
 		
 	def flagFailure(self):
 		"""
-		Return a string that represents the flag for marking performance measures for which the 
-		process of evaluation failed (their value is None). 
+		Return a string that represents the flag for marking performance 
+		measures for which the process of evaluation failed (their value is 
+		``None``). 
 		"""
 		pass
 
 # Excludes cost contribution, i.e. always returns 0
 class CCexcluded(CCbase):
 	"""
-	Corner reduction class for excluding the performance measure from the cost function. Objects of 
-	this class are callable and return 0. See :class:`CCbase` for more information. 
+	Corner reduction class for excluding the performance measure from the cost 
+	function. Objects of this class are callable and return 0. See 
+	:class:`CCbase` for more information. 
 	"""
 	def __init__(self):
 		CCbase.__init__(self)
@@ -439,8 +470,9 @@ class CCexcluded(CCbase):
 	# ' ' if fulfilled is true, '.' if fulfilled is false. 
 	def flagSuccess(self, fulfilled):
 		"""
-		Return a string that represents a flag for marking performance measures. A successfully 
-		satisfied goal is marked by ``' '`` while a failure is marked by ``'.'``. 
+		Return a string that represents a flag for marking performance 
+		measures. A successfully satisfied goal is marked by ``' '`` while a 
+		failure is marked by ``'.'``. 
 		
 		See :meth:`CCbase.flagSuccess` method for more information. 
 		"""
@@ -452,8 +484,9 @@ class CCexcluded(CCbase):
 	# Returns a character for failure ('x'). 
 	def flagFailure(self):
 		"""
-		Return a string that represents the flag for marking performance measures for which the 
-		process of evaluation failed (their value is None). Returns ``'x'``. 
+		Return a string that represents the flag for marking performance 
+		measures for which the process of evaluation failed (their value is 
+		``None``). Returns ``'x'``. 
 		
 		See :meth:`CCbase.flagFailure` method for more information. 
 		"""
@@ -462,8 +495,9 @@ class CCexcluded(CCbase):
 # Returns largest contribution across corners 
 class CCworst(CCbase):
 	"""
-	Corner reduction class for including only the worst performance measure across all corners.  
-	Objects of this class are callable and return the larget cost contribution. 
+	Corner reduction class for including only the worst performance measure 
+	across all corners. Objects of this class are callable and return the 
+	larget cost contribution. 
 	
 	See :class:`CCbase` for more information. 
 	"""
@@ -476,8 +510,9 @@ class CCworst(CCbase):
 	
 	def flagSuccess(self, fulfilled):
 		"""
-		Return a string that represents a flag for marking performance measures. A successfully 
-		satisfied goal is marked by ``' '`` while a failure is marked by ``'o'``. 
+		Return a string that represents a flag for marking performance 
+		measures. A successfully satisfied goal is marked by ``' '`` while a 
+		failure is marked by ``'o'``. 
 		
 		See :meth:`CCbase.flagSuccess` method for more information. 
 		"""
@@ -488,8 +523,9 @@ class CCworst(CCbase):
 	
 	def flagFailure(self):
 		"""
-		Return a string that represents the flag for marking performance measures for which the 
-		process of evaluation failed (their value is None). Returns ``'X'``. 
+		Return a string that represents the flag for marking performance 
+		measures for which the process of evaluation failed (their value is 
+		``None``). Returns ``'X'``. 
 		
 		See :meth:`CCbase.flagFailure` method for more information. 
 		"""
@@ -498,8 +534,9 @@ class CCworst(CCbase):
 # Returns mean contribution. 
 class CCmean(CCbase):
 	"""
-	Corner reduction class for including only the mean cost contribution across all corners.  
-	Objects of this class are callable and return the mean of cost contribution passed at call. 
+	Corner reduction class for including only the mean cost contribution across 
+	all corners. Objects of this class are callable and return the mean of cost 
+	contribution passed at call. 
 	
 	See :class:`CCbase` for more information. 
 	"""
@@ -512,8 +549,9 @@ class CCmean(CCbase):
 	
 	def flagSuccess(self, fulfilled):
 		"""
-		Return a string that represents a flag for marking performance measures. A successfully 
-		satisfied goal is marked by ``' '`` while a failure is marked by ``'o'``. 
+		Return a string that represents a flag for marking performance 
+		measures. A successfully satisfied goal is marked by ``' '`` while a 
+		failure is marked by ``'o'``. 
 		
 		See :meth:`CCbase.flagSuccess` method for more information. 
 		"""
@@ -524,8 +562,9 @@ class CCmean(CCbase):
 	
 	def flagFailure(self):
 		"""
-		Return a string that represents the flag for marking performance measures for which the 
-		process of evaluation failed (their value is None). Returns ``'X'``. 
+		Return a string that represents the flag for marking performance 
+		measures for which the process of evaluation failed (their value is 
+		``None``). Returns ``'X'``. 
 		
 		See :meth:`CCbase.flagFailure` method for more information. 
 		"""
@@ -535,58 +574,67 @@ class CCmean(CCbase):
 # Cost evaluator class
 class CostEvaluator:
 	"""
-	Cost evaluator class. Objects of this class are callable. The calling convention is 
-	``object(paramVector)`` where *paramvector* is an array of input parameter values. The ordering
-	of input parameters is given at object construction. The return value is the value of the cost 
-	function. 
+	Cost evaluator class. Objects of this class are callable. The calling 
+	convention is ``object(paramVector)`` where *paramvector* is an array of 
+	input parameter values. The ordering of input parameters is given at object 
+	construction. The return value is the value of the cost function. 
 	
-	*perfEval* is an object of the :class:`~pyopus.evaluator.performance.PerformanceEvaluator` 
-	class which is used for evaluating the performance measures of the system. *inputOrder* is the 
-	ordering of system's input parameters. *costDefinition* is the cost function description. 
+	*perfEval* is an object of the 
+	:class:`~pyopus.evaluator.performance.PerformanceEvaluator` 
+	class which is used for evaluating the performance measures of the system. 
+	*inputOrder* is the ordering of system's input parameters. *costDefinition* 
+	is the cost function description. 
 	
-	If *debug* is set to a value greater than 0, debug messages are generated at the standard 
-	output. 
+	If *debug* is set to a value greater than 0, debug messages are generated 
+	at the standard output. 
 	
-	Objects of this class store the details of the last evaluated cost function value in the 
-	:data:`results` member which is a list (one member for every cost function component) of 
-	dictionaries with the following members:
+	Objects of this class store the details of the last evaluated cost function 
+	value in the :data:`results` member which is a list (one member for every 
+	cost function component) of dictionaries with the following members:
 	
-	* ``worst`` - the worst value of corresponding performance mesure across corners where the 
-	  performance measure was computed. This is the return value of the normalization object's
-	  :meth:`MNbase.worst` method when called with with *total* set to ``True``. 
-	  ``None`` if performance measure evaluation fails in at least one corner
-	* ``worst_vector`` - a vector with the worst values of the performance measure. If the 
-	  performance measure is a scalar this is also a scalar. If it is an array of shape 
-	  (m1, m2, ...) then this is an array of the same shape. This is the return value of the 
-	  normalization object's :meth:`MNbase.worst` method with *total* set to ``False``. 
-	  ``None`` if performance measure evaluation fails in at least one corner. 
-	* ``worst_corner`` - the index of the corner in which the worst value of performance measure
-	  occurs. If the performance measure is an array of shape (m1, m2, ..) this is still a scalar 
-	  which refers to the corner index of the worst performance measure across all components of the
-	  performance measure in all corners. This is the return value of the normalization object's 
-	  :meth:`MNbase.worstCornerIndex` method with *total* set to ``True``. 
-	  If the performance evaluation fails in at least one corner this is the index of one of the 
-	  corners where the failure occurred. 
-	* ``worst_corner_vector`` - a vector of corner indices where the worst value of the performance 
-	  measure is found. If the performance measure is a scalar this vector has only one component. 
-	  If the performance measure is an array of shape (m1, m2, ...) this is an array with the same 
-	  shape. This is the return value of the normalization object's :meth:`MNbase.worstCornerIndex` 
-	  method with *total* set to ``False``. 
-	  If the evaluation of a performance measure fails in at least one corner this vector holds the
-	  indices of corners in which the failure occured. 
-	* ``contribution`` - the value of the contribution to the cost function. This is always a 
-	  number, even if the evaluation of some performance measures fails (see *failure* argument to 
-	  the constructor of normalization objects - e.g. :class:`MNbase`). 
-	* ``fulfilled`` - ``True`` if the corresponding performance measure is successfully evaluated 
-	  in all of its corresponding corners and all resulting values satisfy the corresponding goal. 
-	  ``False`` otherwise. 
+	* ``worst`` - the worst value of corresponding performance mesure across 
+	  corners where the performance measure was computed. This is the return 
+	  value of the normalization object's :meth:`MNbase.worst` method when 
+	  called with with *total* set to ``True``. ``None`` if performance measure 
+	  evaluation fails in at least one corner
+	* ``worst_vector`` - a vector with the worst values of the performance 
+	  measure. If the performance measure is a scalar this is also a scalar. 
+	  If it is an array of shape (m1, m2, ...) then this is an array of the 
+	  same shape. This is the return value of the normalization object's 
+	  :meth:`MNbase.worst` method with *total* set to ``False``. ``None`` if 
+	  performance measure evaluation fails in at least one corner. 
+	* ``worst_corner`` - the index of the corner in which the worst value of 
+	  performance measure occurs. If the performance measure is an array of 
+	  shape (m1, m2, ..) this is still a scalar which refers to the corner 
+	  index of the worst performance measure across all components of the 
+	  performance measure in all corners. This is the return value of the 
+	  normalization object's :meth:`MNbase.worstCornerIndex` method with 
+	  *total* set to ``True``. If the performance evaluation fails in at least 
+	  one corner this is the index of one of the corners where the failure 
+	  occurred. 
+	* ``worst_corner_vector`` - a vector of corner indices where the worst 
+	  value of the performance measure is found. If the performance measure is 
+	  a scalar this vector has only one component. If the performance measure 
+	  is an array of shape (m1, m2, ...) this is an array with the same shape. 
+	  This is the return value of the normalization object's 
+	  :meth:`MNbase.worstCornerIndex` method with *total* set to ``False``. 
+	  If the evaluation of a performance measure fails in at least one corner 
+	  this vector holds the indices of corners in which the failure occured. 
+	* ``contribution`` - the value of the contribution to the cost function. 
+	  This is always a number, even if the evaluation of some performance 
+	  measures fails (see *failure* argument to the constructor of 
+	  normalization objects - e.g. :class:`MNbase`). 
+	* ``fulfilled`` - ``True`` if the corresponding performance measure is 
+	  successfully evaluated in all of its corresponding corners and all 
+	  resulting values satisfy the corresponding goal. ``False`` otherwise. 
 	
-	Corner indices refer to corners as they are defined by the *corners* argument 
-	(a list of corner descriptions) to the constructor of *perfEval* object 
-	(see :class:`~pyopus.evaluator.performance.PerformanceEvaluator` class). 
+	Corner indices refer to corners as they are defined by the *corners* 
+	argument a list of corner descriptions) to the constructor of *perfEval* 
+	object (see :class:`~pyopus.evaluator.performance.PerformanceEvaluator` 
+	class). 
 	
-	The :data:`paramVector` member holds the input parameter values passed at the last call to this 
-	object. 
+	The :data:`paramVector` member holds the input parameter values passed at 
+	the last call to this object. 
 	"""
 	# Constructor
 	def __init__(self, perfEval, inputOrder, costDefinition, debug=0):
@@ -826,11 +874,11 @@ class CostEvaluator:
 		
 	def allFulfilled(self):
 		"""
-		Returns ``True`` if the performance measures corresponding to all cost function components
-		that were evaluated with the last call to this object were successfully evaluated and 
-		fulfill their corresponding goals. All cost function components are taken into account, 
-		even those with the :class:`CCexcluded` corner 
-		reduction. 
+		Returns ``True`` if the performance measures corresponding to all cost 
+		function components that were evaluated with the last call to this 
+		object were successfully evaluated and fulfill their corresponding 
+		goals. All cost function components are taken into account, even those 
+		with the :class:`CCexcluded` corner reduction. 
 		"""
 		for result in self.results:
 			if not result['fulfilled']:
@@ -840,19 +888,20 @@ class CostEvaluator:
 	
 	def allBelowOrAtZero(self):
 		"""
-		Returns ``True`` if all cost contributions obtained with the last call to this object 
-		are not greater than zero. Assuming that the following holds: 
+		Returns ``True`` if all cost contributions obtained with the last call 
+		to this object are not greater than zero. Assuming that the following 
+		holds: 
 		
-		* normalization produces positive values for satisfied goals and negative values for 
-		  unsatisfied goals
-		* normalization returns a positive value in case of a failure to evaluate a performance 
-		  measure (*failed* is greater than 0)
-		* cost function shaping is nondecreasing and is greater than zero for positive normalized 
-		  performance measures
+		* normalization produces positive values for satisfied goals and 
+		  negative values for unsatisfied goals
+		* normalization returns a positive value in case of a failure to 
+		  evaluate a performance measure (*failed* is greater than 0)
+		* cost function shaping is nondecreasing and is greater than zero for 
+		  positive normalized performance measures
 		
-		the return value is ``True``, if all performance measures that appear in cost function 
-		components not using the :class:`CCexcluded` corner reduction satisfy their 
-		goals.
+		the return value is ``True``, if all performance measures that appear 
+		in cost function components not using the :class:`CCexcluded` corner 
+		reduction satisfy their goals.
 		"""
 		for result in self.results:
 			if result['contribution']>0:
@@ -862,15 +911,18 @@ class CostEvaluator:
 			
 	def formatResults(self, nTargetSpec=29, nMeasureName=12, nNumber=12, nSig=3, nCornerName=6):
 		"""
-		Formats a string representing the results obtained with the last call to this object. Only 
-		the worst performance across corners along with the corresponding cost function component 
-		values is reported. Generates one line for every cost function component. 
+		Formats a string representing the results obtained with the last call 
+		to this object. Only the worst performance across corners along with 
+		the corresponding cost function component values is reported. Generates 
+		one line for every cost function component. 
 		
-		*nTargetSpec* specifies the formatting width for the target specification (specified by the
-		corresponding normalization object) of which *nMeasureName* is used for the name of the
-		performance measure. *nNumber* and *nSig* specify the width of the formatting and the 
-		number of the significant digits for the cost function contribution. *nCornerName* 
-		specifies the width of the formatting for the worst corner name. 
+		*nTargetSpec* specifies the formatting width for the target 
+		specification (specified by the	corresponding normalization object) of 
+		which *nMeasureName* is used for the name of the performance measure. 
+		*nNumber* and *nSig* specify the width of the formatting and the number 
+		of the significant digits for the cost function contribution. 
+		*nCornerName* specifies the width of the formatting for the worst 
+		corner name. 
 		"""
 		output=""
 		
@@ -906,10 +958,12 @@ class CostEvaluator:
 	
 	def formatParameters(self, x=None, nParamName=15, nNumber=15, nSig=6):
 		"""
-		Formats a string corresponding to the parameters passed at the last call to this object. 
-		Generates one line for every parameter. If *x* is specified it is used instead of the 
-		stored parameter vector. *nParamName* and *nNumber* specify the width of the formatting for 
-		the parameter name and its value. *nSig* specifies the number of significant digits. 
+		Formats a string corresponding to the parameters passed at the last 
+		call to this object. Generates one line for every parameter. If *x* is 
+		specified it is used instead of the stored parameter vector. 
+		*nParamName* and *nNumber* specify the width of the formatting for the 
+		parameter name and its value. *nSig* specifies the number of 
+		significant digits. 
 		"""
 		output=''
 		
@@ -923,42 +977,44 @@ class CostEvaluator:
 	# Return annotator plugin. 
 	def getAnnotator(self):
 		"""
-		Returns an object of the :class:`CostAnnotator` class which can be used as a plugin for 
-		iterative algorithms. The plugin takes care of cost function details (:data:`results`
-		member) propagation from the machine where the evaluation of the cost function takes place 
-		to the machine where the evaluation was requested (usually the master). 
+		Returns an object of the :class:`CostAnnotator` class which can be used 
+		as a plugin for iterative algorithms. The plugin takes care of cost 
+		function details (:data:`results` member) propagation from the machine 
+		where the evaluation of the cost function takes place to the machine 
+		where the evaluation was requested (usually the master). 
 		"""
 		return CostAnnotator(self)
 	
 	# Return collector plugin. 
 	def getCollector(self, chunkSize=10):
 		"""
-		Returns an object of the :class:`CostCollector` class which can be used as a plugin for 
-		iterative algorithms. The plugin gathers input parameter and cost function values 
-		across iterations of the algorithm. 
+		Returns an object of the :class:`CostCollector` class which can be 
+		used as a plugin for iterative algorithms. The plugin gathers input 
+		parameter and cost function values across iterations of the algorithm. 
 		
-		*chunkSize* is the chunk size used when allocating space for stored values 
-		(10 means allocation takes place every 10 iterations). 
+		*chunkSize* is the chunk size used when allocating space for stored 
+		values (10 means allocation takes place every 10 iterations). 
 		"""
 		return CostCollector(self, chunkSize)
 		
 	# Return stopper plugin that stops optimization when all requirements are satisfied. 
 	def getStopWhenAllSatisfied(self):
 		"""
-		Returns an object of the :class:`StopWhenAllSatisfied` class which can be used as a plugin 
-		for iterative algorithms. The plugin signals the iterative algorithm to stop when all 
-		cost contributions obtained with the last call to this :class:`CostEvaluator` object 
-		are smaller than zero (when the :meth:`allBelowOrAtZero` method returns ``True``). 
+		Returns an object of the :class:`StopWhenAllSatisfied` class which can 
+		be used as a plugin for iterative algorithms. The plugin signals the 
+		iterative algorithm to stop when all cost contributions obtained with 
+		the last call to this :class:`CostEvaluator` object are smaller than 
+		zero (when the :meth:`allBelowOrAtZero` method returns ``True``). 
 		"""
 		return StopWhenAllSatisfied(self)
 		
 	# Return reporter plugin. 
 	def getReporter(self, reportParameters=True):
 		"""
-		Returns an object of the :class:`ReportCostCorners` class which can be used as a plugin 
-		for iterative algorithms. Every time an iterative algorithm calls this 
-		:class:`CostEvaluator` object the reporter is invoked and prints the details of the cost 
-		function components. 
+		Returns an object of the :class:`ReportCostCorners` class which can be 
+		used as a plugin for iterative algorithms. Every time an iterative 
+		algorithm calls this :class:`CostEvaluator` object the reporter is 
+		invoked and prints the details of the cost function components. 
 		"""
 		return ReportCostCorners(self, reportParameters)
 		
@@ -966,9 +1022,10 @@ class CostEvaluator:
 # Stopper that stops the algorithm when all requirements are satisfied
 class StopWhenAllSatisfied(Stopper):		
 	"""
-	A subclass of the :class:`~pyopus.optimizer.base.Stopper` iterative algorithm plugin class 
-	that stops the algorithm when the :meth:`CostEvaluator.allBelowOrAtZero` method of the 
-	*costEvaluator* object returns ``True``. 
+	A subclass of the :class:`~pyopus.optimizer.base.Stopper` iterative 
+	algorithm plugin class that stops the algorithm when the 
+	:meth:`CostEvaluator.allBelowOrAtZero` method of the *costEvaluator* object 
+	returns ``True``. 
 	"""
 	def __init__(self, costEvaluator): 
 		Stopper.__init__(self)
@@ -989,16 +1046,20 @@ class StopWhenAllSatisfied(Stopper):
 # One report per iterSpacing iterations without best-yet cf improvement
 class ReportCostCorners(Reporter):
 	"""
-	A subclass of the :class:`~pyopus.optimizer.base.Reporter` iterative algorithm plugin class 
-	that reports the details of the last evaluated cost function value obtained by the 
-	*costEvaluator* object. Uses the :meth:`CostEvaluator.reportParameters` and 
-	:meth:`CostEvaluator.formatResults` methods of *costEvaluator* for obtaining the output that 
-	is printed at first iteration and every time the cost function value decreases. 
+	A subclass of the :class:`~pyopus.optimizer.base.Reporter` iterative 
+	algorithm plugin class that reports the details of the last evaluated cost 
+	function value obtained by the *costEvaluator* object. Uses the 
+	:meth:`CostEvaluator.reportParameters` and 
+	:meth:`CostEvaluator.formatResults` methods of *costEvaluator* for 
+	obtaining the output that is printed at first iteration and every time the 
+	cost function value decreases. 
 	
-	If *reportParameters* is ``True`` the report includes the corresponding input parameter values. 
+	If *reportParameters* is ``True`` the report includes the corresponding 
+	input parameter values. 
 	
-	The :class:`ReportCostCorners` takes care of annotations (i.e. once it is installed in an 
-	iterative algorithm no further :class:`CostAnnotator` is needed). 
+	The :class:`ReportCostCorners` takes care of annotations (i.e. once it is 
+	installed in an iterative algorithm no further :class:`CostAnnotator` is 
+	needed). 
 	"""
 	
 	def __init__(self, costEvaluator, reportParameters=True):
@@ -1043,18 +1104,19 @@ class ReportCostCorners(Reporter):
 # Default annotator for cost evaluator
 class CostAnnotator(Plugin):
 	"""
-	A subclass of the :class:`~pyopus.optimizer.base.Plugin` iterative algorithm plugin class. 
-	This is a callable object whose job is to
+	A subclass of the :class:`~pyopus.optimizer.base.Plugin` iterative 
+	algorithm plugin class. This is a callable object whose job is to
 	
-	* produce an annotation (details of the cost function value) stored in the *costEvaluator* 
-	  object (when invoked with ``None`` for *annotation*)
-	* update the *costEvaluator* object with the given annotation (when invoked with an 
-	  *annotation* that is not ``None``)
+	* produce an annotation (details of the cost function value) stored in the 
+	  *costEvaluator* object (when invoked with ``None`` for *annotation*)
+	* update the *costEvaluator* object with the given annotation 
+	  (when invoked with an *annotation* that is not ``None``)
 	
 	Annotation is a copy of the :data:`results` member of *costEvaluator*. 
 	
-	Annotators are used for propagating the details of the cost function from the machine where the
-	evaluation takes place to the machine where the evaluation was requested (usually the master). 
+	Annotators are used for propagating the details of the cost function from 
+	the machine where the evaluation takes place to the machine where the 
+	evaluation was requested (usually the master). 
 	"""
 	def __init__(self, costEvaluator):
 		self.ce=costEvaluator
@@ -1069,25 +1131,29 @@ class CostAnnotator(Plugin):
 # Cost function and input parameter collector
 class CostCollector(Plugin):
 	"""
-	A subclass of the :class:`~pyopus.optimizer.base.Plugin` iterative algorithm plugin class. 
-	This is a callable object invoked at every iteration of the algorithm. It collects the input 
-	parameter vector (n components) and the cost function value. 
+	A subclass of the :class:`~pyopus.optimizer.base.Plugin` iterative 
+	algorithm plugin class. This is a callable object invoked at every 
+	iteration of the algorithm. It collects the input parameter vector 
+	(n components) and the cost function value. 
 	
-	Let niter denote the number of stored iterations. The input parameter values are stored in the 
-	:data:`xval` member which is an array of shape (niter, n) while the cost function values are 
-	stored in the :data:`fval` member (array with shape (niter)). 
+	Let niter denote the number of stored iterations. The input parameter 
+	values are stored in the :data:`xval` member which is an array of shape 
+	(niter, n) while the cost function values are stored in the :data:`fval` 
+	member (array with shape (niter)). 
 	
-	Some iterative algorithms do not evaluate iterations sequentially. Such algorithms denote the 
-	iteration number with the :data:`index` member. If the :data:`index` member is not present in 
-	the iterative algorithm object the internal iteration counter of the :class:`CostCollector` is 
-	used. 
+	Some iterative algorithms do not evaluate iterations sequentially. Such 
+	algorithms denote the iteration number with the :data:`index` member. If 
+	the :data:`index` member is not present in the iterative algorithm object 
+	the internal iteration counter of the :class:`CostCollector` is used. 
 	
-	The first index in the *xval* and *fval* arrays is the iteration index. If iterations are 
-	not performed sequentially these two arrays may contain gaps where no valid input parameter or 
-	cost function value is found. The gaps are denoted by the *valid* array (of shape (niter)) 
-	where zeros denote a gap. 
+	The first index in the *xval* and *fval* arrays is the iteration index. If 
+	iterations are not performed sequentially these two arrays may contain gaps 
+	where no valid input parameter or cost function value is found. The gaps 
+	are denoted by the *valid* array (of shape (niter)) where zeros denote a 
+	gap. 
 	
-	*xval*, *fval*, and *valid* arrays are resized in chunks of size *chunkSize*. 
+	*xval*, *fval*, and *valid* arrays are resized in chunks of size 
+	*chunkSize*. 
 	"""
 	def __init__(self, chunkSize=100): 
 		OptTrigger.__init__(self)
@@ -1127,9 +1193,9 @@ class CostCollector(Plugin):
 
 	def finalize(self): 
 		"""
-		Removes the space beyond the recorded iteration with highest iteration number. 
-		This space was reserved for the last chunk, but the highest recorded iteration may not be 
-		the one recorded at the end of the chunk. 
+		Removes the space beyond the recorded iteration with highest iteration 
+		number. This space was reserved for the last chunk, but the highest 
+		recorded iteration may not be the one recorded at the end of the chunk. 
 		
 		Must be called after the iterative algorithm is stopped. 
 		"""
