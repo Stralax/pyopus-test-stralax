@@ -1,10 +1,15 @@
 """
 **Debug message generation module** 
 
-Every PyOPUS module generates debug messages of the form ``locationID subsystem: bodyText``. 
+Every PyOPUS module generates debug messages of the form 
 
-*locationID* uniquely identifies a Python process on a host. See :mod:`pyopus.misc.id` for details. 
-*subsystem* is a string identifying the PyOPUS subsystem that generated the message. 
+``locationID subsystem: bodyText``. 
+
+*locationID* uniquely identifies a Python process on a host. 
+See :mod:`pyopus.misc.id` for details. 
+
+*subsystem* is a string identifying the PyOPUS subsystem that generated the 
+message. 
 """
 # Debug message output
 
@@ -16,8 +21,8 @@ __all__ = [ 'DbgMsg', 'DbgMsgOut' ]
 # Text can be a multiline text. Prefix every line with locationID and subsystem. 
 def DbgMsg(subsystem, text):
 	"""
-	Generates a debug message with *text* in its body. The message originates from the given 
-	PyOPUS *subsystem*.
+	Generates a debug message with *text* in its body. The message originates 
+	from the given PyOPUS *subsystem*.
 	"""
 	prefix="%s %s: " % (locationID, subsystem)
 	rows=text.split("\n");
@@ -29,8 +34,8 @@ def DbgMsg(subsystem, text):
 # Format and print debug message. 
 def DbgMsgOut(subsystem, text):
 	"""
-	Generates and prints on stdout a debug message with *text* in its body. The message originates 
-	from the given PyOPUS *subsystem*.
+	Generates and prints on stdout a debug message with *text* in its body. 
+	The message originates from the given PyOPUS *subsystem*.
 	"""
 	prefix="%s %s: " % (locationID, subsystem)
 	rows=text.split("\n");

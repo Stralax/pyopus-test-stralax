@@ -12,7 +12,10 @@ from socket import gethostname
 __all__ = [ 'locationID', 'revision' ] 
 
 revision_str="$Rev$"
-"Temporary storage for revision number where Subversion writes the revision number."
+"""
+Temporary storage for revision number where Subversion writes the 
+revision number.
+"""
 
 revision=int(revision_str.split(' ')[1])
 "PyOPUS revision number."
