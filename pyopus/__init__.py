@@ -51,8 +51,8 @@ You could simply write::
 
 	from pyopus import CostEvaluator
 	
-Non-generic components (like PVM or simulator classes) must be imported explicitly 
-from the module where they are defined::
+Non-generic components (like PVM or simulator classes) must be imported 
+explicitly from the module where they are defined::
 
 	from pyopus.simulator.spiceopus import SpiceOpus
 	from pyopus.parallel.pvm import PVM
