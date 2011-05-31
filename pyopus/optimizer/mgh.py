@@ -1,15 +1,58 @@
 """
-More-Garbow-Hillstrom test functions with first derivatives. 
+.. inheritance-diagram:: pyopus.optimizer.mgh
+    :parts: 1
+	
+**More-Garbow-Hillstrom test functions with first derivatives 
+(PyOPUS subsystem name: MGH)**
+
 Translated from Matlab implementation (with bugs omitted). 
 
+All test functions in this module are maps from :math:`R` to :math:`R^n`. 
+Every function is comprised of *m* auxiliary functions 
 
+.. math::
+  f_1(x) ... f_m(x)
+  
+where *x* is a *n*-dimensional vector. 
+
+The actual test function is then constructed as 
+
+.. math::
+  f(x) = \\sum_{i=1}^m \\left( f_i(x) \\right)^2
+
+The *i*-th component of the function's gradient can be expressed as
+
+.. math::
+  (\\nabla f(x))_i = 2 \\sum_{k=1}^{m} J_{ki}(x) f_{k}(x)
+  
+where *J(x)* is the Jacobian matrix of the auxiliary functions at *x* where the 
+first index corresponds to the auxiliary function and the second index 
+corresponds to the component of auxiliary function's gradient. 
+
+An exception is the McKinnon function which is not part of the original test 
+suite but is included here because it is a wll known counterexample for the 
+Nelder-Mead simplex algorithm. See
+
+McKinnon, K. I. M.: Convergence of the Nelder-Mead Simplex Method to a 
+Nonstationary Point. SIAM Journal on Optimization, vol. 9, pp. 148-158, 1998. 
+
+The functions were first published as a test suite in 
+
+More J.J, Garbow B. S., Hillstrom K. E.: Testing Unconstrained Optimization 
+Software. ACM Transactions on Mathematical Software, vol. 7, pp. 17-41, 1981. 
+
+Later bounds were added to most test functions in 
+
+Gay D. M., A trust-region approach to linearly constrained optimization. 
+Numerical Analysis (Griffiths, D.F., ed.), Lecture Notes in Mathematics 1066, 
+pp. 72-105, Springer, Berlin, 1984. 
+
+If a function's documentation does not say anything about bounds, the bounds 
+are defined for all allowed values of *n*. 
+
+This module is self-contained meaning that it can be taked out of PyOPUS and 
+used as a module in some other package. 
 """
-# More-Garbow-Hillstrom test functions with first derivatives. 
-# Translated from Matlab implementation and fixed by 
-#   Arpad Buermen, 2008
-
-# Added bounds by D. M. Gay. 
-#   Arpad Buermen, 2008
 
 # TODO: speedup powell singular, kowalik, brown almost, gaussian, brown and dennis, penalty II, biggs, rosex, ext pow sing, watson
 #       reduced gradient computation
@@ -18,7 +61,13 @@ from numpy import array, dot, zeros, ones, arange, where, indices, exp, log, abs
 from scipy.special import chebyt
 from time import sleep
 
-__all__ = [ 'RandomDelay', 'MGHf', 'MGHg', 'MGHsuite', 
+try:
+	from ..misc.debug import DbgMsg
+except:
+	def DbgMsg(x, y):
+		return x+": "+y
+
+__all__ = [ 'RandomDelay', 'MGHf', 'MGHg', 'MGH', 'MGHsuite', 
 	'Rosenbrock', 
 	'FreudensteinAndRoth', 
 	'PowellBadlyScaled', 
@@ -59,6 +108,32 @@ __all__ = [ 'RandomDelay', 'MGHf', 'MGHg', 'MGHsuite',
 ]
 
 class RandomDelay(object):
+	"""
+	A wrapper class for introducing a random delay into function evaluation
+	
+	Objects of this class are callable. On call they evaluate the callable 
+	object given by *obj* with the args passed at call. A random delay with 
+	uniform distribution specified by the *delayInterval* list is generated 
+	and applied before the return value from *obj* is returned. 
+	The two members of *delayInterval* specify the lower and the upper bound 
+	on the delay. 
+	
+	Example::
+	
+	  from pyopus.optimizer.mgh import RandomDelay
+	  
+	  def f(x):
+		return 2*x
+	  
+	  # Delayed evaluator with a random delay between 1 and 5 seconds
+	  fprime=RandomDelay(f, [1.0, 5.0])
+	  
+	  # Return f(10) without delay
+	  print f(x)
+	  
+	  # Return f(10) with a random delay between 1 and 5 seconds
+	  print fprime(10)
+	"""
 	def __init__(self, obj, delayInterval): 
 		self.obj=obj
 		self.delayInterval=delayInterval
@@ -91,6 +166,41 @@ class RandomDelay(object):
 		
 
 class MGHf(object):
+	"""
+	A test function wrapper class for obtaining the function's value. 
+	
+	The :meth:`f` method of test function objects is not picklable while 
+	objects of this class are. 
+	
+	Objects of this class are callable and pass the arguments to the 
+	:meth:`f` method function of *MGHfunc*. The return value is the value 
+	returned by :meth:`MGHfunc.f`. 
+	
+	Example::
+	  
+	  from pyopus.optimizer.mgh import ExtendedRosenbrock, MGHf
+	  from numpy import array
+	  from cPickle import dumps
+	  
+	  # Create an instance of the extended Rosenbrock function with n=m=4
+	  rb=ExtenedRosenbrock(n=4, m=4)
+	  
+	  # This cannot be pickled
+	  func=rb.f
+	  
+	  # This one does the same thing when called, but is picklable
+	  funcprime=MGHf(rb)
+	  
+	  # These two are equivalent
+	  print func(array[1.0, 1.0, 1.0, 1.0])
+	  print funcprime(array[1.0, 1.0, 1.0, 1.0])
+	  
+	  # This will fail
+	  str=dumps(func)
+	  
+	  # This will work
+	  str=dumps(funcprime)
+	"""
 	MGHfunc=None
 	
 	def __init__(self, MGHfunc):
@@ -100,6 +210,41 @@ class MGHf(object):
 		return self.MGHfunc.f(x)
 		
 class MGHg(object):
+	"""
+	A test function wrapper class for obtaining the function's gradient. 
+	
+	The :meth:`g` method of test function objects is not picklable while 
+	objects of this class are. 
+	
+	Objects of this class are callable and pass the arguments to the 
+	:meth:`g` method function of *MGHfunc*. The return value is the value 
+	returned by :meth:`MGHfunc.g`. 
+	
+	Example::
+	  
+	  from pyopus.optimizer.mgh import ExtendedRosenbrock, MGHg
+	  from numpy import array
+	  from cPickle import dumps
+	  
+	  # Create an instance of the extended Rosenbrock function with n=m=4
+	  rb=ExtenedRosenbrock(n=4, m=4)
+	  
+	  # This cannot be pickled
+	  g=rb.g
+	  
+	  # This one does the same thing when called, but is picklable
+	  gprime=MGHg(rb)
+	  
+	  # These two are equivalent
+	  print g(array[1.0, 1.0, 1.0, 1.0])
+	  print gprime(array[1.0, 1.0, 1.0, 1.0])
+	  
+	  # This will fail
+	  str=dumps(g)
+	  
+	  # This will work
+	  str=dumps(gprime)
+	"""
 	MGHfunc=None
 	
 	def __init__(self, MGHfunc):
@@ -109,11 +254,43 @@ class MGHg(object):
 		return self.MGHfunc.g(x)
 
 class MGH(object):
+	"""
+	Base class for test functions 
+	
+	The initial point can be obtained from the :data:`initial` member. The full 
+	name of the problem is in the :data:`name` member. 
+	
+	The :data:`xl` and :data:`xh` members specify the lower and the upper bound 
+	given by D. M. Gay in his paper. If they are ``None`` no known lower or 
+	upper bound is available in the literature. 
+	
+	Objects of this class are callable. The calling convention is 
+	
+	``object(x, gradients)``
+	
+	where *x* is the input values vector and *gradients* is a boolean flag 
+	specifying whether the Jacobian should be evaluated. The values of the 
+	auxiliary functions and the jacobian are stored in the :data:`fi` and 
+	:data:`J` members. 
+	
+	To create an instance of the extended Rosenbrock function with n=m=4 and 
+	evaluate the function and the gradient at the initial point one should:: 
+	  
+	  from pyopus.optimizer.mgh import ExtendedRosenbrock
+	  rb=ExtendedRosenbrock(n=4, m=4)
+	  (f, g)=rb(rb.initial)
+	"""
 	initial=None
+	"The initial value of the test function"
+	
 	name=None
+	"The name of the test function"
 	
 	xl=None
+	"The lower bound (``None`` if no lower bound is available)"
+	
 	xh=None
+	"The upper bound (``None`` if no upper bound is available)"
 	
 	def __init__(self, n=2, m=2):
 		self.n=n
@@ -127,18 +304,33 @@ class MGH(object):
 			self.J=None
 	
 	def f(self, x):
+		"""
+		Returns the value of the test function at *x*. 
+		"""
 		self(x)
 		return sum(self.fi**2)
 	
 	def g(self, x):
+		"""
+		Returns the value of the gradient at *x*. 
+		"""
 		self(x, True)
 		return 2*dot(self.J.T, self.fi)
 	
 	def fg(self, x):
+		"""
+		Returns a tuple of the form (*f*, *g*) where *f* is the function value 
+		at *x* and *g* is the corresponding value of the function's gradient. 
+		"""
 		self(x, True)
 		return (sum(self.fi**2), 2*dot(self.J.T, self.fi))
 
 class Rosenbrock(MGH):
+	"""
+	Rosenbrock test function (n=m=2). 
+	
+	See the :class:`MGH` class for more details. 
+	"""
 	name="Rosenbrock function"
 	initial=array([-1.2, 1])
 	
@@ -164,6 +356,11 @@ class Rosenbrock(MGH):
 			self.J[1,1]=0.0
 	
 class FreudensteinAndRoth(MGH):
+	"""
+	Freudenstein and Roth test function (n=m=2). 
+	
+	See the :class:`MGH` class for more details. 
+	"""
 	name="Freudenstein and Roth"
 	initial=array([0.5, -2.0])
 	
@@ -187,6 +384,11 @@ class FreudensteinAndRoth(MGH):
 			self.J[1,1]=3*x[1]**2+2*x[1]-14.0
 
 class PowellBadlyScaled(MGH):
+	"""
+	Powell badly scaled test function (n=m=2). 
+	
+	See the :class:`MGH` class for more details. 
+	"""
 	name="Powell badly scaled"
 	initial=array([0.0, 1.0])
 	
@@ -210,6 +412,11 @@ class PowellBadlyScaled(MGH):
 			self.J[1,1]=-exp(-x[1])
 	
 class BrownBadlyScaled(MGH):
+	"""
+	Brown test function (n=2, m=3). 
+	
+	See the :class:`MGH` class for more details. 
+	"""
 	name="Brown badly scaled"
 	initial=array([1.0, 1.0])
 	
@@ -237,6 +444,11 @@ class BrownBadlyScaled(MGH):
 			self.J[2,1]=x[0]
 				  
 class Beale(MGH):
+	"""
+	Beale test function (n=2, m=3). 
+	
+	See the :class:`MGH` class for more details. 
+	"""
 	name="Beale"
 	initial=array([1.0, 1.0])
 	
@@ -264,6 +476,11 @@ class Beale(MGH):
 			self.J[2,1]=x[0]*3*x[1]**2
 				  
 class JennrichAndSampson(MGH):
+	"""
+	Jennrich and Sampson test function (n=2, m>=n). 
+	
+	See the :class:`MGH` class for more details. 
+	"""
 	name="Jennrich and Sampson"
 	initial=array([0.3, 0.4])
 	
@@ -285,6 +502,11 @@ class JennrichAndSampson(MGH):
 				self.J[i,1]=(-(i+1)*exp((i+1)*x[1]))
 
 class HelicalValley(MGH):
+	"""
+	Helical valley test function (n=m=3). 
+	
+	See the :class:`MGH` class for more details. 
+	"""
 	name="Helical valley"
 	initial=array([-1.0, 0.0, 0.0])
 	
@@ -320,6 +542,11 @@ class HelicalValley(MGH):
 			self.J[2,2]=1.0
 				  
 class Bard(MGH):
+	"""
+	Bard test function (n=3, m=15). 
+	
+	See the :class:`MGH` class for more details. 
+	"""
 	name="Bard"
 	initial=array([1.0, 1.0, 1.0])
 	
@@ -353,6 +580,11 @@ class Bard(MGH):
 				self.J[i,2]=1.0*u*w/((v*x[1]+w*x[2])**2)
 
 class Gaussian(MGH):
+	"""
+	Gaussian test function (n=3, m=15). 
+	
+	See the :class:`MGH` class for more details. 
+	"""
 	name="Gaussian"
 	initial=array([0.4, 1.0, 0.0])
 	
@@ -382,6 +614,11 @@ class Gaussian(MGH):
 				self.J[i,2]=x[0]*x[1]*(t-x[2])*exp((-x[1]*((t-x[2])**2))/2.0)
 				
 class Meyer(MGH):
+	"""
+	Meyer test function (n=3, m=16). 
+	
+	See the :class:`MGH` class for more details. 
+	"""
 	name="Meyer"
 	initial=array([0.02, 4000.0, 250.0])
 	
@@ -419,6 +656,11 @@ class Meyer(MGH):
 				self.J[i,2]=-x[1]*qi*si
 
 class GulfResearchAndDevelopement(MGH):
+	"""
+	Gulf research and developement test function (n=3, n<=m<=100). 
+	
+	See the :class:`MGH` class for more details. 
+	"""
 	name="Gulf research and developement"
 	initial=array([5.0, 2.5, 0.15])
 	
@@ -449,6 +691,11 @@ class GulfResearchAndDevelopement(MGH):
 			self.J[:,2]=-log(abs(yimix1))*abs(yimix1)**x[2]/x[0]*ex
 
 class Box3D(MGH):
+	"""
+	Box 3D test function (n=3, m>=n). 
+	
+	See the :class:`MGH` class for more details. 
+	"""
 	name="Box 3D"
 	initial=array([0.0, 10.0, 20.0])
 	
@@ -473,6 +720,11 @@ class Box3D(MGH):
 				self.J[i,2]=-(exp(-t)-exp(-10*t))
 
 class PowellSingular(MGH):
+	"""
+	Powell singular test function (n=m=4). 
+	
+	See the :class:`MGH` class for more details. 
+	"""
 	name="Powell singular"
 	initial=array([3.0, -1.0, 0.0, 1.0])
 	
@@ -512,6 +764,11 @@ class PowellSingular(MGH):
 			self.J[3,3]=-2*sqrt(10.0)*(x[0]-x[3])
 						
 class Wood(MGH):
+	"""
+	Wood test function (n=4, m=6). 
+	
+	See the :class:`MGH` class for more details. 
+	"""
 	name="Wood"
 	initial=array([-3.0, -1.0, -3.0, -1.0])
 	
@@ -563,6 +820,11 @@ class Wood(MGH):
 			self.J[5,3]=-1.0/sqrt(10.0)
 
 class KowalikAndOsborne(MGH):
+	"""
+	Kowalik and Osborne test function (n=4, m=11). 
+	
+	See the :class:`MGH` class for more details. 
+	"""
 	name="Kowalik and Osborne"
 	initial=array([0.25, 0.39, 0.415, 0.39])
 	
@@ -598,6 +860,11 @@ class KowalikAndOsborne(MGH):
 				self.J[i,3]=x[0]*c1*(c2**(-2))
 
 class BrownAndDennis(MGH):
+	"""
+	Brown and Dennis test function (n=4, m=20). 
+	
+	See the :class:`MGH` class for more details. 
+	"""
 	name="Brown and Dennis"
 	initial=array([25.0, 5.0, -5.0, -1.0])
 	
@@ -633,6 +900,11 @@ class BrownAndDennis(MGH):
 				self.J[i,3]=f3*si
 
 class Osborne1(MGH):
+	"""
+	Osborner 1 test function (n=5, m=33). 
+	
+	See the :class:`MGH` class for more details. 
+	"""
 	name="Osborne 1"
 	initial=array([0.5, 1.5, -1.0, 0.01, 0.02])
 	
@@ -680,6 +952,11 @@ class Osborne1(MGH):
 			#	self.J[i,4]=ti*t3
 
 class BiggsEXP6(MGH):
+	"""
+	Biggs EXP6 test function (n=6, m>=n). 
+	
+	See the :class:`MGH` class for more details. 
+	"""
 	name="Biggs EXP6"
 	initial=array([1.0, 2.0, 1.0, 1.0, 1.0, 1.0])
 	
@@ -711,6 +988,11 @@ class BiggsEXP6(MGH):
 				self.J[i,5]=exp(-ti*x[4])
 
 class Osborne2(MGH):
+	"""
+	Osborner 2 test function (n=11, m=65). 
+	
+	See the :class:`MGH` class for more details. 
+	"""
 	name="Osborne 2"
 	initial=array([1.3, 0.65, 0.65, 0.7, 0.6, 3.0, 5.0, 7.0, 2.0, 4.5, 5.5])
 	
@@ -801,6 +1083,13 @@ class Osborne2(MGH):
 			#	self.J[i,10]=2*t11*x[7]*r4
 
 class Watson(MGH):
+	"""
+	Watson test function (2<=n<=31, m=31). 
+	
+	Bounds defined for n=2, 9, and 12. 
+	
+	See the :class:`MGH` class for more details. 
+	"""
 	name="Watson"
 	initial=None
 	
@@ -859,6 +1148,11 @@ class Watson(MGH):
 			self.J[30,2:]=0.0
 
 class ExtendedRosenbrock(MGH):
+	"""
+	Extended Rosenbrock test function (n=2k>=2, m=n). 
+
+	See the :class:`MGH` class for more details. 
+	"""
 	name="Extended Rosenbrock"
 	initial=None
 	
@@ -892,6 +1186,11 @@ class ExtendedRosenbrock(MGH):
 				self.J[2*i+1, 2*i+1]=0.0
 
 class ExtendedPowellSingular(MGH):
+	"""
+	Extended Powell singular test function (n=4k>=4, m=n). 
+	
+	See the :class:`MGH` class for more details. 
+	"""
 	name="Extended Powell Singular"
 	initial=None
 	
@@ -948,6 +1247,13 @@ class ExtendedPowellSingular(MGH):
 				self.J[4*i+3, 4*i+3]=2*sqrt(10)*(x[4*i+3]-x[4*i])
 
 class PenaltyI(MGH):
+	"""
+	Penalty I test function (m=n+1). 
+	
+	Bounds defined for n=10. 
+	
+	See the :class:`MGH` class for more details. 
+	"""
 	name="Penalty I"
 	initial=None
 	
@@ -973,6 +1279,13 @@ class PenaltyI(MGH):
 			self.J[self.n,:]=2*x
 
 class PenaltyII(MGH):
+	"""
+	Penalty II test function (m=2n). 
+	
+	Bounds defined for n=1, 4, and 10. 
+	
+	See the :class:`MGH` class for more details. 
+	"""
 	name="Penalty II"
 	initial=None
 	
@@ -1019,6 +1332,14 @@ class PenaltyII(MGH):
 			
 
 class VariablyDimensioned(MGH):
+	"""
+	Variably dimensional test function (m=n+2). 
+	
+	Bounds defined for n=10. 
+	
+	See the :class:`MGH` class for more details. 
+	"""
+	
 	name="Variably dimensioned"
 	initial=None
 	
@@ -1050,6 +1371,14 @@ class VariablyDimensioned(MGH):
 			self.J[self.n+1, :]=2*s*arange(1, self.n+1)
 
 class Trigonometric(MGH):
+	"""
+	Trigonometric test function (m=n). 
+	
+	Bounds defined for n=10. 
+	
+	See the :class:`MGH` class for more details. 
+	"""
+	
 	name="Trigonometric"
 	initial=None
 	
@@ -1074,6 +1403,14 @@ class Trigonometric(MGH):
 			self.J[arange(0,self.n), arange(0,self.n)]+=arange(1, self.n+1)*sin(x)-cos(x)
 
 class BrownAlmostLinear(MGH):
+	"""
+	Brown almost linear test function (m=n). 
+	
+	Bounds defined for n=10k. 
+	
+	See the :class:`MGH` class for more details. 
+	"""
+	
 	name="Brown almost-linear"
 	initial=None
 	
@@ -1110,6 +1447,14 @@ class BrownAlmostLinear(MGH):
 
 # No bounds				
 class DiscreteBoundaryValue(MGH):
+	"""
+	Discrete boundary value test function (m=n). 
+	
+	No bounds defined. 
+	
+	See the :class:`MGH` class for more details. 
+	"""
+	
 	name="Discrete boundary value"
 	initial=None
 	
@@ -1141,6 +1486,14 @@ class DiscreteBoundaryValue(MGH):
 
 # No bounds
 class DiscreteIntegralEquation(MGH):
+	"""
+	Discrete integral equation test function (m=n). 
+	
+	No boundas defined. 
+	
+	See the :class:`MGH` class for more details. 
+	"""
+	
 	name="Discrete integral equation"
 	initial=None
 	
@@ -1178,6 +1531,14 @@ class DiscreteIntegralEquation(MGH):
 
 # No bounds
 class BroydenTridiagonal(MGH):
+	"""
+	Broyden tridiagonal test function (m=n). 
+	
+	No bounds defined. 
+	
+	See the :class:`MGH` class for more details. 
+	"""
+	
 	name="Broyden tridiagonal"
 	initial=None
 	
@@ -1206,6 +1567,14 @@ class BroydenTridiagonal(MGH):
 	
 # No bounds
 class BroydenBanded(MGH):
+	"""
+	Broyden banded test function (m=n). 
+	
+	No bounds defined. 
+	
+	See the :class:`MGH` class for more details. 
+	"""
+	
 	name="Broyden banded"
 	initial=None
 	
@@ -1242,6 +1611,15 @@ class BroydenBanded(MGH):
 				self.J[i,j[0]]=xg[j]
 
 class LinearFullRank(MGH):
+	"""
+	Linear full rank test function (m>=n). 
+	Default m=n. 
+	
+	Bounds defined for n=5. 
+	
+	See the :class:`MGH` class for more details. 
+	"""
+	
 	name="Linear (full rank)"
 	initial=None
 	
@@ -1270,6 +1648,15 @@ class LinearFullRank(MGH):
 			self.J+=ones([self.m, self.n])*(-2.0)/self.m
 
 class LinearRank1(MGH):
+	"""
+	Linear rank 1 test function (m>=n). 
+	Default m=n. 
+	
+	Bounds defined for n=5. 
+	
+	See the :class:`MGH` class for more details. 
+	"""
+	
 	name="Linear (rank 1)"
 	initial=None
 	
@@ -1298,6 +1685,15 @@ class LinearRank1(MGH):
 			self.J=(i+1.0)*(j+1.0)
 
 class LinearRank1ZeroColumnsAndRows(MGH):
+	"""
+	Linear rank 1 zero columns and rows test function (m>=n). 
+	Default m=n. 
+	
+	Bounds defined for n=5. 
+	
+	See the :class:`MGH` class for more details. 
+	"""
+	
 	name="Linear (rank 1) with zero columns and rows"
 	initial=None
 	
@@ -1328,6 +1724,15 @@ class LinearRank1ZeroColumnsAndRows(MGH):
 			self.J[1:self.m-1,1:self.n-1]=i*(j+1.0)
 
 class Chebyquad(MGH):
+	"""
+	Chebyquad test function (m>=n). 
+	Default m=n. 
+	
+	Bounds defined for n=1, 7, 8, 9, and 10. 
+	
+	See the :class:`MGH` class for more details. 
+	"""
+	
 	name="Chebyquad"
 	initial=None
 	
@@ -1376,6 +1781,11 @@ class Chebyquad(MGH):
 				self.J[i, :]=2.0*self.dT[i](2.0*x-1.0)*1.0/self.n
 
 class Quadratic(MGH):
+	"""
+	Quadratic test function (m=n). 
+	
+	See the :class:`MGH` class for more details. 
+	"""
 	name="Quadratic"
 	initial=None
 	
@@ -1402,6 +1812,14 @@ class Quadratic(MGH):
 # This class is not callable
 # Call f, g, or fg method
 class McKinnon(MGH):
+	"""
+	McKinnon test function (n=2, m=1). 
+	
+	Does not calculate Jacobian, does not calculate auxiliary functions. 
+	Evaluates function and gradient in one step. 
+	
+	See the :class:`MGH` class for more details. 
+	"""
 	name="McKinnon"
 	initial=None
 	
@@ -1487,7 +1905,9 @@ MGHsuite=[
 	McKinnon	# Derivative ok, central diff. at [0,0] has large error, forward diff. is better
 									# No bounds
 ]
-
+"""
+A list holding references to all function classes in this module. 
+"""
 
 
 

@@ -12,10 +12,10 @@ SADE stands for Simulated Annealing with Differential Evolution.
 A provably convergent (parallel) global optimization algorithm. 
 
 The algorithm was published in 
-| Olenšek J., Tuma T., Puhan J., Buermen A.: A new asynchronous parallel 
+
+Olenšek J., Tuma T., Puhan J., Buermen A.: A new asynchronous parallel 
 global optimization meth od based on simulated annealing and differential 
-evolution. 
-| Applied Soft Computing Journal, vol. 11, pp. 1481-1489, 2011. 
+evolution. Applied Soft Computing Journal, vol. 11, pp. 1481-1489, 2011. 
 """
 
 from ..misc.debug import DbgMsgOut, DbgMsg

@@ -12,9 +12,10 @@ function and keeping the simplex internal angles away from 0. Function
 approximations are constructed with the help of a regular grid of points. 
 
 The algorithm was published in 
-| Buermen A., Tuma T.: Unconstrained derivative-free optimization by 
-successive approximation. 
-| Journal of computational and applied mathematics, vol. 223, pp. 62-74, 2009. 
+
+Buermen A., Tuma T.: Unconstrained derivative-free optimization by 
+successive approximation. Journal of computational and applied mathematics, 
+vol. 223, pp. 62-74, 2009. 
 """
 
 from ..misc.debug import DbgMsgOut, DbgMsg

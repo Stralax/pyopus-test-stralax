@@ -7,9 +7,8 @@
 A version of the Box's simplex algorithm that is capable of handling box 
 constraints. First published (as a general constrained algorithm) in 
 
-| Box, M. J.: A new method of constrained optimization and a comparison with 
-  other methods. 
-| Computer Journal, vol. 8, pp. 42-52, 1965. 
+Box, M. J.: A new method of constrained optimization and a comparison with 
+other methods. Computer Journal, vol. 8, pp. 42-52, 1965. 
 
 Unfortunately no convergence theory is available. 
 

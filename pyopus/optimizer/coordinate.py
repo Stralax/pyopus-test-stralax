@@ -16,9 +16,8 @@ point in the sense of constrained optimization) if the following holds
 If the above conditions hold the algorithm can be classified as a pattern 
 search algorithm. For a proof see
 
-| Lewis R. M., Torczon V.: Pattern search algorithms for bound constrained 
-  minimization. 
-| SIAM Journal on Optimization, vol. 9, pp. 1082-1099, 1999. 
+Lewis R. M., Torczon V.: Pattern search algorithms for bound constrained 
+minimization. SIAM Journal on Optimization, vol. 9, pp. 1082-1099, 1999. 
 """
 
 from ..misc.debug import DbgMsgOut, DbgMsg

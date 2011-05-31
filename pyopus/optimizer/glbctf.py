@@ -1,11 +1,33 @@
-# Global test functions, no first derivatives are given. 
-# Imported from Jernej Olensek's thesis. 
-#   Arpad Buermen, 2009
+# -*- coding: cp1250 -*-
+
+"""
+.. inheritance-diagram:: pyopus.optimizer.glbctf
+    :parts: 1
+
+**Global optimization test functions (PyOPUS subsystem name: GLTF)** 
+
+Implemented by Árpád Bûrmen and Jernej Olenšek. 
+
+All test functions in this module are maps from :math:`R` to :math:`R^n`. 
+
+Gradient is not implemented and is in some cases even impossible to implement 
+(e.g. Quartic noisy function). 
+
+The functions can be wrapped into :class:`~pyopus.optimizer.mgh.RandomDelay` 
+objects to introduce a random delay in function evaluation. 
+
+The functions were taken from  
+
+Yao X., Liu Y., Lin G.: Evolutionary programming made faster. 
+IEEE Transactions on Evolutionary Computation, vol. 3, pp. 82-102, 1999. 
+"""
 
 from numpy import array, zeros, ones, sin, cos, exp, pi, sum, prod, floor, arange, sqrt	
 from numpy.random import rand
 
-__all__ = [ 'GlobalBCsuite', 
+__all__ = [ 
+    'GlobalProblem', 
+	'GlobalBCsuite', 
 	'Quadratic', 
 	'SchwefelA', 
 	'SchwefelB', 
@@ -29,7 +51,36 @@ __all__ = [ 'GlobalBCsuite',
 ]
 
 class GlobalProblem(object):
-	initial=None
+	"""
+	Base class for global optimization test functions 
+	
+	The full name of the problem is in the :data:`name` member. The lower and 
+	the upper bounds are in the :data:`xl` and :data:`xh` member. 
+	
+	The position and the function value for the best known solution are given 
+	by :data:`xmin` and :data:`fmin`. 
+	
+	Objects of this class are callable. The calling convention is 
+	
+	``object(x)``
+	
+	where *x* is the input values vector. The function value at *x* is 
+	returned.  
+	
+	Most functions are variably dimensional (n can be specified as an argument 
+	to the constructor). 
+	
+	Example: create an instance of the Schwefel C function with n=40 and 
+	evaluate it at the origin:: 
+	  
+	  from pyopus.optimizer.glbctf import SchwefelC
+	  from numpy import zeros
+	  
+	  sc=SchwefelC(n=40)
+	  
+	  # Evaluate the function at the origin
+	  f=sc(zeros(40))
+	"""
 	name=None
 	
 	xl=None
@@ -38,19 +89,21 @@ class GlobalProblem(object):
 	xmin=None
 	fmin=None
 	
-	def __init__(self, n=2):
+	def __init__(self, n):
 		self.n=n
 		self.fi=0
 	
 	def __call__(self, x):
-		self.fi=None
+		return None
 	
-	def f(self, x):
-		self(x)
-		return self.fi
-		
+
 # 1		
 class Quadratic(GlobalProblem):
+	"""
+	Quadratic function (n>=1). 
+	
+	See the :class:`GlobalProblem` class for more information. 
+	"""
 	name="Quadratic"
 
 	def __init__(self, n=30):
@@ -69,6 +122,12 @@ class Quadratic(GlobalProblem):
 
 # 2
 class SchwefelA(GlobalProblem):
+	"""
+	Schwefel 2.22 function (n>=1). 
+	
+	See the :class:`GlobalProblem` class for more information. 
+	"""
+	
 	name="Schwefel 2.22"
 
 	def __init__(self, n=30):
@@ -87,6 +146,12 @@ class SchwefelA(GlobalProblem):
 		
 # 3
 class SchwefelB(GlobalProblem):
+	"""
+	Schwefel 1.2 function (n>=1). 
+	
+	See the :class:`GlobalProblem` class for more information. 
+	"""
+	
 	name="Schwefel 1.2"
 
 	def __init__(self, n=30):
@@ -107,6 +172,11 @@ class SchwefelB(GlobalProblem):
 			
 # 4
 class SchwefelC(GlobalProblem):
+	"""
+	Schwefel 2.21 function (n>=1). 
+	
+	See the :class:`GlobalProblem` class for more information. 
+	"""
 	name="Schwefel 2.21"
 
 	def __init__(self, n=30):
@@ -125,6 +195,12 @@ class SchwefelC(GlobalProblem):
 		
 # 5
 class Rosenbrock(GlobalProblem):
+	"""
+	Generalized Rosenbrock function (n>=2). 
+	
+	See the :class:`GlobalProblem` class for more information. 
+	"""
+	
 	name="Generalized Rosenbrock"
 
 	def __init__(self, n=30):
@@ -143,6 +219,12 @@ class Rosenbrock(GlobalProblem):
 
 # 6
 class Step(GlobalProblem):
+	"""
+	Step function (n>=1). 
+	
+	See the :class:`GlobalProblem` class for more information. 
+	"""
+	
 	name="Step"
 
 	def __init__(self, n=30):
@@ -161,6 +243,12 @@ class Step(GlobalProblem):
 
 # 7
 class QuarticNoisy(GlobalProblem):
+	"""
+	Quartic noisy function (n>=1). 
+	
+	See the :class:`GlobalProblem` class for more information. 
+	"""
+	
 	name="Quartic noisy"
 
 	def __init__(self, n=30):
@@ -179,6 +267,12 @@ class QuarticNoisy(GlobalProblem):
 
 # 8
 class SchwefelD(GlobalProblem):
+	"""
+	Schwefel 2.26 function (n>=1). 
+	
+	See the :class:`GlobalProblem` class for more information. 
+	"""
+	
 	name="Generalized Schwefel 2.26"
 
 	def __init__(self, n=30):
@@ -198,6 +292,12 @@ class SchwefelD(GlobalProblem):
 		
 # 9
 class Rastrigin(GlobalProblem):
+	"""
+	Generalized Rastrigin function (n>=1). 
+	
+	See the :class:`GlobalProblem` class for more information. 
+	"""
+	
 	name="Generalized Rastrigin"
 
 	def __init__(self, n=30):
@@ -216,6 +316,12 @@ class Rastrigin(GlobalProblem):
 		
 # 10
 class Ackley(GlobalProblem):
+	"""
+	Ackley function (n>=1). 
+	
+	See the :class:`GlobalProblem` class for more information. 
+	"""
+	
 	name="Ackley"
 
 	def __init__(self, n=30):
@@ -234,6 +340,12 @@ class Ackley(GlobalProblem):
 
 # 11
 class Griewank(GlobalProblem):
+	"""
+	Generalized Griewank function (n>=1). 
+	
+	See the :class:`GlobalProblem` class for more information. 
+	"""
+	
 	name="Generalized Griewank"
 
 	def __init__(self, n=30):
@@ -252,6 +364,12 @@ class Griewank(GlobalProblem):
 
 # 12
 class Penalty1(GlobalProblem):
+	"""
+	Generalized penalty function 1 (n>=1). 
+	
+	See the :class:`GlobalProblem` class for more information. 
+	"""
+	
 	name="Generalized penalty function 1"
 
 	def __init__(self, n=30):
@@ -278,6 +396,12 @@ class Penalty1(GlobalProblem):
 
 # 13				
 class Penalty2(GlobalProblem):
+	"""
+	Generalized penalty function 2 (n>=1). 
+	
+	See the :class:`GlobalProblem` class for more information. 
+	"""
+	
 	name="Generalized penalty function 2"
 
 	def __init__(self, n=30):
@@ -304,6 +428,12 @@ class Penalty2(GlobalProblem):
 
 # 14
 class ShekelFoxholes(GlobalProblem):
+	"""
+	Shekel foxholes function (n=2). 
+	
+	See the :class:`GlobalProblem` class for more information. 
+	"""
+	
 	name="Shekel's foxholes"
 
 	def __init__(self, n=2):
@@ -330,6 +460,12 @@ class ShekelFoxholes(GlobalProblem):
 
 # 15
 class Kowalik(GlobalProblem):
+	"""
+	Kowalik function (n=4). 
+	
+	See the :class:`GlobalProblem` class for more information. 
+	"""
+	
 	name="Kowalik"
 
 	def __init__(self, n=4):
@@ -353,6 +489,12 @@ class Kowalik(GlobalProblem):
 
 # 16
 class SixHump(GlobalProblem):
+	"""
+	Six-hump camel-back function (n=2). 
+	
+	See the :class:`GlobalProblem` class for more information. 
+	"""
+	
 	name="Six-hump camel-back"
 
 	def __init__(self, n=2):
@@ -372,6 +514,12 @@ class SixHump(GlobalProblem):
 				
 # 17
 class Branin(GlobalProblem):
+	"""
+	Branin function (n=2). 
+	
+	See the :class:`GlobalProblem` class for more information. 
+	"""
+	
 	name="Branin"
 
 	def __init__(self, n=2):
@@ -391,6 +539,12 @@ class Branin(GlobalProblem):
 		
 # 18
 class GoldsteinPrice(GlobalProblem):
+	"""
+	Goldstein-Price function (n=2). 
+	
+	See the :class:`GlobalProblem` class for more information. 
+	"""
+	
 	name="Goldstein-Price"
 
 	def __init__(self, n=2):
@@ -413,6 +567,12 @@ class GoldsteinPrice(GlobalProblem):
 
 # 19
 class Hartman(GlobalProblem):
+	"""
+	Hartman function (n=3 or n=6). 
+	
+	See the :class:`GlobalProblem` class for more information. 
+	"""
+	
 	name="Hartman"
 
 	def __init__(self, n=3):
@@ -465,6 +625,12 @@ class Hartman(GlobalProblem):
 
 # 20
 class Shekel(GlobalProblem):
+	"""
+	Shekel function (n=4, m=5, 7, or 10). 
+	
+	See the :class:`GlobalProblem` class for more information. 
+	"""
+	
 	name="Shekel"
 
 	def __init__(self, n=4, m=5):
@@ -532,4 +698,6 @@ GlobalBCsuite=[
 	Hartman,  
 	Shekel, 
 ]
-
+"""
+A list holding references to all function classes in this module. 
+"""
