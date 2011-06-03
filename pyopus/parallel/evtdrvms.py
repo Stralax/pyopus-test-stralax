@@ -44,7 +44,7 @@ __all__ = [ 'MsgSlaveStarted', 'MsgStartup', 'MsgHalt', 'MsgIdle', 'EventDrivenM
 class MsgSlaveStarted(Msg):
 	"""
 	A message sent by a slave to the master immediately after it is started. 
-	The :data:`taskID` member holds the task identifier object of the slave. 
+	The :attr:`taskID` member holds the task identifier object of the slave. 
 	"""
 	def __init__(self, taskID):
 		Msg.__init__(self)
@@ -55,13 +55,13 @@ class MsgStartup(Msg):
 	This message is received by a master/slave immediately after startup 
 	(before the event loop is entered). 
 	
-	:data:`taskID` is the identifier object of the task that receives the 
-	message. If the virtual machine is down :data:`taskID` is ``None``. 
+	:attr:`taskID` is the identifier object of the task that receives the 
+	message. If the virtual machine is down :attr:`taskID` is ``None``. 
 	
-	The :data:`isMaster` member is ``True`` if the task that receives this 
+	The :attr:`isMaster` member is ``True`` if the task that receives this 
 	message is the master. 
 	
-	The :data:`localMode` member is ``True`` if the task that receives this 
+	The :attr:`localMode` member is ``True`` if the task that receives this 
 	message starts in local mode. 
 	"""
 	def __init__(self, taskID, isMaster=False, localMode=False):
@@ -84,9 +84,9 @@ class MsgIdle(Msg):
 	are produced. They are needed if we want an algorithm to work in both 
 	master-slave and local mode. 
 	
-	If the :data:`taskID` member is ``None``, this is a local Idle message 
+	If the :attr:`taskID` member is ``None``, this is a local Idle message 
 	(master is running in local mode and it has become idle). Otherwise the 
-	:data:`taskID` is the task identifier object of the idle task. 
+	:attr:`taskID` is the task identifier object of the idle task. 
 	"""
 	def __init__(self, taskID):
 		Msg.__init__(self)
@@ -344,7 +344,7 @@ class EventDrivenMS(object):
 		"""
 		Message handler for the :class:`MsgHalt` message. 
 		
-		Sets the :data:`exitLoop` variable to ``True`` 
+		Sets the :attr:`exitLoop` variable to ``True`` 
 		indicating that the event loop should exit. 
 		Produces no response message. 
 		"""
@@ -361,7 +361,7 @@ class EventDrivenMS(object):
 		"""
 		Message handler for the :class:`MsgSlaveStarted` message. 
 		
-		Marks the slave identified by the :data:`taskID` member of the message 
+		Marks the slave identified by the :attr:`taskID` member of the message 
 		as started and idle. Creates local storage for the slave. 
 		
 		Produces no response message. 
@@ -385,13 +385,13 @@ class EventDrivenMS(object):
 		Message handler for the :class:`MsgStartup` message. 
 		
 		This handler can find out if it was called from the master event loop 
-		by examining the :data:`isMaster` member of the *message*. 
+		by examining the :attr:`isMaster` member of the *message*. 
 		
-		If the :data:`taskID` member of the *message* holds the task identifier 
+		If the :attr:`taskID` member of the *message* holds the task identifier 
 		object of the task that received the message. ``None`` 
 		**does not indicate** that the master is running in local mode. 
 		
-		The :data:`localMode` member of the *message* is ``True`` if the task 
+		The :attr:`localMode` member of the *message* is ``True`` if the task 
 		starts in local mode. 
 		
 		This is an empty handler (should be overriden by derived classes. 
@@ -408,9 +408,9 @@ class EventDrivenMS(object):
 		"""
 		Message handler for the :class:`MsgIdle` message. 
 		
-		If the :data:`taskID` member of the *message* is ``None`` the message 
+		If the :attr:`taskID` member of the *message* is ``None`` the message 
 		was sent because the master is idle in local mode. In all other cases 
-		:data:`taskID` member holds the	task identifier object of the idle 
+		:attr:`taskID` member holds the	task identifier object of the idle 
 		slave. 
 		
 		This is an empty handler (should be overriden by derived classes. 
@@ -693,7 +693,7 @@ class EventDrivenMS(object):
 		This is the master's event loop. Users should call this function to 
 		start the event-driven algorithm. 
 		
-		First it sets the :data:`exitLoop` member to ``False``. 
+		First it sets the :attr:`exitLoop` member to ``False``. 
 		
 		Then it checks if the virtual machine is alive. If it is not up and the 
 		algorithm requires at least one slave (*minSlaves* is greater than 0) 
@@ -732,7 +732,7 @@ class EventDrivenMS(object):
 		      step 2. 
 		   6. Done.
 		   
-		The loop exits when it detects the :data:`exitLoop` member is ``True``. 
+		The loop exits when it detects the :attr:`exitLoop` member is ``True``. 
 		
 		After the loop exits the slaves are shut down by calling the 
 		:meth:`shutdownSlaves` method. 
@@ -913,19 +913,19 @@ class EventDrivenMS(object):
 		This is the slave event loop. Users should never call this function. It 
 		is invoked automatically when a slave task is spawned. 
 		
-		First it sets the :data:`exitLoop` member to ``False``. 
+		First it sets the :attr:`exitLoop` member to ``False``. 
 		
 		Next it updates the virtual machine information and removes all slave 
 		information inherited from the master's :class:`EventDrivenMS` object. 
 		
 		A :class:`MsgSlaveStarted` message is sent to the parent task (the 
-		master) with the :data:`taskID` member set to the identifier object of 
+		master) with the :attr:`taskID` member set to the identifier object of 
 		the task that called this function. 
 		
-		Next a :class:`msgStartup` message is generated with the :data:`taskID` 
+		Next a :class:`msgStartup` message is generated with the :attr:`taskID` 
 		member set to the task identifier object of the task that called this 
-		function, the :data:`isMaster` member set to ``False`` and the 
-		:data:`localMode` member set to ``False``. The message is immediately 
+		function, the :attr:`isMaster` member set to ``False`` and the 
+		:attr:`localMode` member set to ``False``. The message is immediately 
 		handled and the resposes are discarded. 
 		
 		The main loop is entered. The loop performs the following steps 
@@ -934,7 +934,7 @@ class EventDrivenMS(object):
 		2. Handle it. 
 		3. Send out the responses. 
 		
-		The loop exits when it detects the :data:`exitLoop` member is ``True``. 
+		The loop exits when it detects the :attr:`exitLoop` member is ``True``. 
 		"""
 		# Reset exitLoop flag
 		self.exitLoop=False

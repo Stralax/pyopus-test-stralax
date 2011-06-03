@@ -506,7 +506,7 @@ def main(simulator, method, nworkers, visualizeRun):
 					'dc': {
 						'rectangle': (0.12, 0.12, 0.76, 0.76), 
 						'options': {}, 
-						'grid': 'rect', 		# rect (default) or polar, xscale and yscale have no meaning when grid is polar
+						'gridtype': 'rect', 		# rect (default) or polar, xscale and yscale have no meaning when grid is polar
 						'xscale': { 'type': 'linear' }, 	# linear by default
 						'yscale': { 'type': 'linear' }, 	# linear by default
 						'xlimits': (-10e-3, 10e-3), 

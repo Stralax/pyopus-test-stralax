@@ -305,7 +305,7 @@ if __name__=='__main__':
 						'diff': {
 							'subplot': (2,1,1), 
 							'options': {}, 
-							'grid': 'rect', 		# rect (default) or polar, xscale and yscale have no meaning when grid is polar
+							'gridtype': 'rect', 		# rect (default) or polar, xscale and yscale have no meaning when grid is polar
 							'xscale': { 'type': 'linear' }, 	# linear by default
 							'yscale': { 'type': 'linear' }, 	# linear by default
 							'xlimits': (-50e-3, 50e-3), 
@@ -318,7 +318,7 @@ if __name__=='__main__':
 						'com': {
 							'subplot': (2,1,2), 
 							'options': {}, 
-							'grid': 'rect', 		# rect (default) or polar, xscale and yscale have no meaning when grid is polar
+							'gridtype': 'rect', 		# rect (default) or polar, xscale and yscale have no meaning when grid is polar
 							'xscale': { 'type': 'linear' }, 	# linear by default
 							'yscale': { 'type': 'linear' }, 	# linear by default
 							'xlimits': (0.0, 2.0),
@@ -337,7 +337,7 @@ if __name__=='__main__':
 						'dc': {
 							'rectangle': (0.12, 0.12, 0.76, 0.76), 
 							'options': {}, 
-							'grid': 'rect', 		# rect (default) or polar, xscale and yscale have no meaning when grid is polar
+							'gridtype': 'rect', 		# rect (default) or polar, xscale and yscale have no meaning when grid is polar
 							'xscale': { 'type': 'linear' }, 	# linear by default
 							'yscale': { 'type': 'linear' }, 	# linear by default
 							'xlimits': (0.0, 2.0), 

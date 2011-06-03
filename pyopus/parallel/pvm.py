@@ -35,10 +35,10 @@ class PVMHostID(HostID):
 	
 	In the PVM library host IDs are integers. Valid host IDs are nonnegative. 
 	
-	The actual host ID can be accessed as the :data:`dtid` member. 
+	The actual host ID can be accessed as the :attr:`dtid` member. 
 	
-	The host name is stored in the :data:`name` member provided that it is 
-	successfully obtained from the :data:`pvmStatus` static member of the 
+	The host name is stored in the :attr:`name` member provided that it is 
+	successfully obtained from the :attr:`pvmStatus` static member of the 
 	:class:`PVM` class. If this fails *name* is used or ``Unknown`` if *name* 
 	is ``None``. 
 	
@@ -98,7 +98,7 @@ class PVMTaskID(TaskID):
 	
 	In the PVM library task IDs are integers. Valid task IDs are nonnegative. 
 	
-	The actual task ID can be accessed as the :data:`tid` member. 
+	The actual task ID can be accessed as the :attr:`tid` member. 
 	
 	See the :class:`~pyopus.parallel.base.TaskID` class for more information. 
 	"""
@@ -338,7 +338,7 @@ class PVM(VirtualMachine):
 	def updateWorkerInfo(self):
 		"""
 		Updates the internal information used by a worker task 
-		(static members :data:`tid`, :data:`ptid`, and :data:`dtid`). 
+		(static members :attr:`tid`, :attr:`ptid`, and :attr:`dtid`). 
 		"""
 		# Get my task ID
 		try:
@@ -373,11 +373,11 @@ class PVM(VirtualMachine):
 	def updateSpawnerInfo(self, timeout=-1.0):
 		"""
 		Updates the internal information used by a spawner task (static 
-		members :data:`tid`, :data:`ptid`, :data:`dtid`, and 
-		:data:`pvmStatus`). Applies *timeout* in seconds where needed. If 
+		members :attr:`tid`, :attr:`ptid`, :attr:`dtid`, and 
+		:attr:`pvmStatus`). Applies *timeout* in seconds where needed. If 
 		*timeout* is negative blocks until all data is collected. 
 		
-		:data:`pvmStatus` is a dictionary with three members:
+		:attr:`pvmStatus` is a dictionary with three members:
 		
 		* ``hosts`` - information about the hosts in the virtual machine
 		* ``tasks`` - information about the tasks in the virtual machine
@@ -529,7 +529,7 @@ class PVM(VirtualMachine):
 		starting the spawned function. 
 		
 		If spawning succeeds, updates the ``tasks`` and ``hosts`` structures of 
-		the :data:`pvmStatus` member. 
+		the :attr:`pvmStatus` member. 
 		
 		Makes sure the spawned tasks are spread as uniformaly as possible 
 		across the hosts. 
@@ -829,7 +829,7 @@ class PVM(VirtualMachine):
 		of *hostList* list of :class:`PVMHostID` objects sorted by free slots 
 		(most free slots first). 
 		
-		The information on used slots comes from the :data:`pvmStatus` static 
+		The information on used slots comes from the :attr:`pvmStatus` static 
 		member. If a host is marked as not ``responsive``, it is ommitted from 
 		the list. 
 		"""
@@ -868,7 +868,7 @@ class PVM(VirtualMachine):
 	def kill(self, taskID):
 		"""
 		Kills a task represented by the *taskID* :class:`PVMTaskID` object and 
-		updates the :data:`pvmStatus` static member. 
+		updates the :attr:`pvmStatus` static member. 
 		"""
 		
 		tid=taskID.tid
@@ -892,8 +892,8 @@ class PVM(VirtualMachine):
 	
 	def killAll(self): 
 		"""
-		Kills all tasks listed in the :data:`pvmStatus` static member and 
-		updates the :data:`pvmStatus` static member. Does not kill the calling 
+		Kills all tasks listed in the :attr:`pvmStatus` static member and 
+		updates the :attr:`pvmStatus` static member. Does not kill the calling 
 		task. 
 		
 		Works only on spawner. 
@@ -909,10 +909,10 @@ class PVM(VirtualMachine):
 	
 	def updateCoreCount(self, timeout=-1.0):
 		"""
-		Updates the CPU core count in the :data:`pvmStatus` static member. 
+		Updates the CPU core count in the :attr:`pvmStatus` static member. 
 		
 		The update is performed by spawning the :func:`reportHostInfo` function 
-		on all hosts listed in the :data:`pvmStatus` static member. The 
+		on all hosts listed in the :attr:`pvmStatus` static member. The 
 		function detects the number of CPU cores and sends back a message with 
 		the result. Communication (send back) is performed on the lowest level 
 		so :meth:`receiveMessage` knows nothing of it. The response messages 
@@ -1029,7 +1029,7 @@ def getNumberOfCores():
 
 def reportHostInfo():
 	"""
-	Reports the number of available CPU cores to the parent task (:data:`ptid` 
+	Reports the number of available CPU cores to the parent task (:attr:`ptid` 
 	static member). 
 	
 	This function should never be called by the user. 

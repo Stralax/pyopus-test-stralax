@@ -197,7 +197,7 @@ class MsgTaskExit(Msg):
 	This is message that signals a task has exited. 
 	
 	The :class:`TaskID` object corresponding to the task is stored in the 
-	:data:`taskID` member. 
+	:attr:`taskID` member. 
 	"""
 	def __init__(self, taskID):
 		Msg.__init__(self)
@@ -209,7 +209,7 @@ class MsgHostDelete(Msg):
 	This is message that signals a host has exited from the virtual machine. 
 	
 	The :class:`HostID` object corresponding to the host is stored in the 
-	:data:`hostID` member. 
+	:attr:`hostID` member. 
 	"""
 	def __init__(self, hostID):
 		Msg.__init__(self)
@@ -221,7 +221,7 @@ class MsgHostAdd(Msg):
 	This is message that signals new hosts were added to the virtual machine. 
 	
 	The list of :class:`HostID` objects corresponding to the added hosts is 
-	stored in the :data:`hostIDs` member. 
+	stored in the :attr:`hostIDs` member. 
 	"""
 	def __init__(self, hostIDs):
 		Msg.__init__(self)
@@ -234,8 +234,8 @@ class MsgTaskResult(Msg):
 	in a virtual machine. The message holds a boolean flag that tells if the 
 	function succeeded to run and the return value of the function. 
 	
-	The boolean flag and the return value can be found in :data:`success` and 
-	:data:`returnValue` members. 
+	The boolean flag and the return value can be found in :attr:`success` and 
+	:attr:`returnValue` members. 
 	"""
 	def __init__(self, success, returnValue):
 		Msg.__init__(self)

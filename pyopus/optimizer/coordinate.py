@@ -95,7 +95,7 @@ class CoordinateSearchOptimizer(BoxConstrainedOptimizer):
 		"""
 		Puts the optimizer in its initial state and sets the initial point to 
 		be the 1-dimensional array *x0*. The length of the array becomes the 
-		dimension of the optimization problem (:data:`ndim` member). The shape 
+		dimension of the optimization problem (:attr:`ndim` member). The shape 
 		of *x* must match that of *xlo* and *xhi*. 
 		"""
 		BoxConstrainedOptimizer.reset(self, x0)

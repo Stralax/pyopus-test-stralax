@@ -795,7 +795,7 @@ class PerformanceEvaluator:
 		"""
 		Returns an object of the :class:`PerformanceAnnotator` class which can 
 		be used as a plugin for iterative algorithms. The plugin takes care of 
-		cost function details (:data:`results` member) propagation from the 
+		cost function details (:attr:`results` member) propagation from the 
 		machine where the evaluation of the cost function takes place to the 
 		machine where the evaluation was requested (usually the master). 
 		"""
@@ -806,7 +806,7 @@ class PerformanceEvaluator:
 		"""
 		Returns an object of the :class:`PerformanceCollector` class which can 
 		be used as a plugin for iterative algorithms. The plugin gathers 
-		performance information from the :data:`results` member of the 
+		performance information from the :attr:`results` member of the 
 		:class:`PerformanceEvaluator` object across iterations of the algorithm. 
 		"""
 		return PerformanceCollector(self)
@@ -824,7 +824,7 @@ class PerformanceAnnotator(Plugin):
 	* update the *performanceEvaluator* object with the given annotation 
 	  (when invoked with an *annotation* that is not ``None``)
 	
-	Annotation is a copy of the :data:`results` member of 
+	Annotation is a copy of the :attr:`results` member of 
 	*performanceEvaluator*. 
 	
 	Annotators are used for propagating the details of the cost function from 
@@ -846,18 +846,18 @@ class PerformanceCollector(Plugin):
 	A subclass of the :class:`~pyopus.optimizer.base.Plugin` iterative 
 	algorithm plugin class. This is a callable object invoked at every 
 	iteration of the algorithm. It collects the summary of the evaluated 
-	performance measures from the :data:`results` member of the 
+	performance measures from the :attr:`results` member of the 
 	*performanceEvaluator* object (member of the :class:`PerformanceEvaluator` 
 	class). 
 	
 	Let niter denote the number of stored iterations. The *results* structures 
 	are stored in a list where the index of an entry represents the iteration 
-	number. The list can be obtained from the :data:`performance` member of the 
+	number. The list can be obtained from the :attr:`performance` member of the 
 	:class:`PerformanceCollector` object. 
 	
 	Some iterative algorithms do not evaluate iterations sequentially. Such 
-	algorithms denote the iteration number with the :data:`index` member. If 
-	the :data:`index` is not present in the iterative algorithm object the 
+	algorithms denote the iteration number with the :attr:`index` member. If 
+	the :attr:`index` is not present in the iterative algorithm object the 
 	internal iteration counter of the :class:`PerformanceCollector` is used. 
 	
 	If iterations are not performed sequentially the *performance* list may 
@@ -898,7 +898,7 @@ class PerformanceCollector(Plugin):
 		
 	def reset(self):
 		"""
-		Clears the :data:`performance` member. 
+		Clears the :attr:`performance` member. 
 		"""
 		
 		self.performance=[]

@@ -1,12 +1,18 @@
-# Low level interface to matplotlib and wxWindows. 
-# Based on wxmpl. 
-# Copyright 2008 Arpad Buermen
-
 """
-Embedding matplotlib in wxPython applications is straightforward, but the
-default plotting widget lacks the capabilities necessary for interactive use.
-WxMplItf (wxPython+matplotlib interface) is a library of components that 
-provide these missing features in the form of a better matplolib FigureCanvas.
+.. inheritance-diagram:: pyopus.wxmplplot.wxmplitf
+    :parts: 1
+	
+**wxPython canvas for displaying Matplotlib plots**
+
+This module provides a wxPython canvas for Matplotlib to render its plots on. 
+The canvas supports zooming and displays cursor position in axes coordinates 
+as the cursor moves across the canvas. 
+
+A plot window is an object of the :class:`PlotFrame` class. The canvas itself 
+is an object of the :class:`PlotPanel` class. 
+
+The module also provides print preview, printing, and saving of the plots to 
+raster (e.g. PNG) or vector files (e.g. Postscript). 
 """
 
 # Bugs: annotations, when zoomed outside visible area, cause Python to crash.
@@ -29,13 +35,26 @@ from matplotlib.figure import Figure
 
 __version__ = '1.0'
 
-__all__ = ['PlotPanel', 'PlotFrame', 'FigurePrinter', 'EVT_POINT', 'EVT_SELECTION', 'EVT_CLOSEALL']
+__all__ = [
+	'PlotFrame', 'PlotPanel', 
+	'AxesLimits', 'DestructableViewMixin', 'Painter', 'CrosshairPainter', 
+	'RubberbandPainter', 'CursorChanger', 
+	'FigurePrinter', 'FigurePrintout', 
+	'EVT_POINT_ID', 'EVT_SELECTION_ID', 'EVT_COORDINATES_ID', 'EVT_CLOSEALL_ID', 
+	'EVT_POINT', 'EVT_SELECTION', 'EVT_COORDINATES', 'EVT_CLOSEALL']
 
 
-
-# Stores the zoom history and alters the Y and Y limits
-class AxesLimits:
+class AxesLimits(object):
 	"""
+	Stores the zoom history for Matplotlib :class:`Axes` objects. The history 
+	is stored in a :class:`WeakKeyDictionary` with :class:`Axes` objects for 
+	keys. 
+	
+	History is a list of tuples of the form (*xlim*, *ylim*) where *xlim* and 
+	*ylim* are the return values of the :meth:`get_xlim` and :meth:`get_ylim` 
+	methods of the corresponding :class:`Axes` object. 
+	
+	
 	Alters the X and Y limits of C{Axes} objects while maintaining a history of
 	the changes.
 	"""
@@ -44,14 +63,15 @@ class AxesLimits:
 
 	def _get_history(self, axes):
 		"""
-		Returns the history list of X and Y limits associated with C{axes}.
+		Returns the history list of X and Y limits associated with the *axes*
+		object. 
 		"""
 		# Return history for axes, set it to [] if not in the dictionary
 		return self.history.setdefault(axes, [])
 
 	def zoomed(self, axes):
 		"""
-		Returns a boolean indicating whether C{axes} has had its limits
+		Returns a boolean indicating whether *axes* has had its limits
 		altered.
 		"""
 		# Return True if there is anything in the history for axes
@@ -59,10 +79,12 @@ class AxesLimits:
 
 	def set(self, axes, xrange, yrange):
 		"""
-		Changes the X and Y limits of C{axes} to C{xrange} and {yrange}
-		respectively.  A boolean indicating whether or not the
-		axes should be redraw is returned, because polar axes cannot have
-		their limits changed sensibly.
+		Changes the X and Y limits of *axes* to *xrange* and *yrange*
+		respectively by calling the :meth:`set_xlim` and :meth:`set_ylim` 
+		methods of the *axes* object. The old state of axes is stored in the 
+		history list. A boolean indicating whether or not the axes should be 
+		redrawn is returned, because polar axes cannot have their limits 
+		changed sensibly.
 		"""
 		# Can handle only rectilinear exes
 		if axes.name!='rectilinear':
@@ -95,9 +117,10 @@ class AxesLimits:
 
 	def restore(self, axes):
 		"""
-		Changes the X and Y limits of C{axes} to their previous values.  A
-		boolean indicating whether or not the axes should be redraw is
-		returned.
+		Changes the X and Y limits of C{axes} to their previous values 
+		obtained from teh corresponding history list. A boolean indicating 
+		whether or not the axes should be redrawn is returned, because polar 
+		axes cannot have their limits changed sensibly.
 		"""
 		# Get history for axes
 		hist = self._get_history(axes)
@@ -124,14 +147,14 @@ class AxesLimits:
 				return False
 
 
-class DestructableViewMixin:
+class DestructableViewMixin(object):
 	"""
 	Utility class to break the circular reference between an object and its
 	associated "view".
 	"""
 	def destroy(self):
 		"""
-		Sets this object's C{view} attribute to C{None}.
+		Sets this object's *view-* attribute to ``None``.
 		"""
 		self.view = None
 
@@ -143,15 +166,26 @@ class DestructableViewMixin:
 class Painter(DestructableViewMixin):
 	"""
 	Painters encapsulate the mechanics of drawing some value in a wxPython
-	window and erasing it.  Subclasses override template methods to process
-	values and draw them.
-
-	@cvar PEN: C{wx.Pen} to use (defaults to C{wx.BLACK_PEN})
-	@cvar BRUSH: C{wx.Brush} to use (defaults to C{wx.TRANSPARENT_BRUSH})
-	@cvar FUNCTION: Logical function to use (defaults to C{wx.COPY})
-	@cvar FONT: C{wx.Font} to use (defaults to C{wx.NORMAL_FONT})
-	@cvar TEXT_FOREGROUND: C{wx.Colour} to use (defaults to C{wx.BLACK})
-	@cvar TEXT_BACKGROUND: C{wx.Colour} to use (defaults to C{wx.WHITE})
+	window and erasing it. Subclasses override template methods to process
+	values and draw them. 
+	
+	The :attr:`PEN` and :attr:`BRUSH` members specify the 
+	:class:`wx.Pen` and :class:`wx.Brush` objects to use for drawing (defaults 
+	are :obj:`wx.BLACK_PEN` and :obj:`wx.TRANSPARENT_BRUSH`). 
+	
+	:attr:`FUNCTION` is the logical function to use for drawing 
+	(defaults to :obj:`wx.COPY`). 
+	
+	The font is specified with the :attr:`FONT` member (a :class:`wx.Font` 
+	object, defaults to :obj:`wx.NORMAL_FONT`). 
+	
+	The :attr:`TEXT_FOREGROUND` and the :attr:`TEXT_BACKGROUND` 
+	members specify the :class:`wx.Colour` objects for text (defaults are 
+	:obj:`wx.BLACK` and :obj:`wx.WHITE`). 
+	
+	*view* specifies the wxPython window to which the new :class:`Painter` 
+	object is attached. The *enabled* argument sets the state of this painter 
+	(``True`` for enabled). 
 	"""
 
 	PEN = wx.BLACK_PEN
@@ -162,11 +196,6 @@ class Painter(DestructableViewMixin):
 	TEXT_BACKGROUND = wx.WHITE
 
 	def __init__(self, view, enabled=True):
-		"""
-		Create a new painter attached to the wxPython window C{view}.  The
-		keyword argument C{enabled} has the same meaning as the argument to the
-		C{setEnabled()} method.
-		"""
 		self.view = view
 		self.lastValue = None
 		self.enabled = enabled
@@ -180,7 +209,7 @@ class Painter(DestructableViewMixin):
 	def setEnabled(self, state):
 		"""
 		Enable or disable this painter.  Disabled painters do not draw their
-		values and calls to C{set()} have no effect on them.
+		values and calls to the :meth:`set` method have no effect on them.
 		"""
 		
 		# Currently enabled, we are disabling it
@@ -195,9 +224,11 @@ class Painter(DestructableViewMixin):
 		
 	def set(self, *value):
 		"""
-		Update this painter's value and then draw it.  Values may not be
-		C{None}, which is used internally to represent the absence of a current
-		value.
+		Update this painter's value and then draw it. *value* is a tuple of 
+		arguments representing the new value of the painter. The painter 
+		stores the value as a formatted value in the :attr:`value` member. 
+		Value may not be ``None``, which is used internally to represent the 
+		absence of a current value. 
 		"""
 		if self.enabled:
 			value = self.formatValue(value)
@@ -205,9 +236,10 @@ class Painter(DestructableViewMixin):
 	
 	def redraw(self, dc=None, restoreValue=None):
 		"""
-		Redraw this painter's current value.
-		If restoreValue is not None, the formatted value is restored. 
-		In the latter case the painter must be cleared first. 
+		Redraw this painter's current value using wxPython device context *dc*. 
+		If *restoreValue* is not ``None``, the formatted value is restored 
+		from *restoreValue*. In the latter case the painter must be cleared 
+		first. 
 		"""
 		if restoreValue is not None:
 			value = restoreValue
@@ -219,7 +251,8 @@ class Painter(DestructableViewMixin):
 	def clear(self, dc=None):
 		"""
 		Clear the painter's current value from the screen and the painter
-		itself. Return its formatted value. 
+		itself using wxPython device context *dc*. Returns last formatted 
+		value. 
 		"""
 		retval=self.lastValue
 		if self.lastValue is not None:
@@ -228,7 +261,8 @@ class Painter(DestructableViewMixin):
 		
 	def _paint(self, value, dc):
 		"""
-		Draws a previously processed C{value} on this painter's window.
+		Draws a previously processed *value* on this painter's window using 
+		wxPython device context *dc*. 
 		"""
 		if dc is None:
 			dc = wx.ClientDC(self.view)
@@ -258,31 +292,35 @@ class Painter(DestructableViewMixin):
 
 	def formatValue(self, value):
 		"""
-		Template method that processes the C{value} tuple passed to the
-		C{set()} method, returning the processed version.
+		Template method that processes the *value* tuple passed to the
+		:meth:`set` method, returning the processed version.
 		"""
 		return value
 
 	def drawValue(self, dc, value):
 		"""
-		Template method that draws a previously processed C{value} using the
-		wxPython device context C{dc}.  This DC has already been configured, so
-		calls to C{BeginDrawing()} and C{EndDrawing()} may not be made.
+		Template method that draws a previously processed *value* using the
+		wxPython device context *dc*.  This DC has already been configured, so
+		calls to the :meth:`BeginDrawing` and :meth:`EndDrawing` methods may 
+		not be made.
 		"""
 		pass
 
 	def clearValue(self, dc, value):
 		"""
-		Template method that clears a previously processed C{value} that was
-		previously drawn, using the wxPython device context C{dc}.  This DC has
-		already been configured, so calls to C{BeginDrawing()} and
-		C{EndDrawing()} may not be made.
+		Template method that clears a previously processed *value* that was
+		previously drawn, using the wxPython device context *dc*.  This DC has
+		already been configured, so calls to the :meth:`BeginDrawing` and
+		:meth:`EndDrawing` methods may not be made.
 		"""
 		pass
 
 class CrosshairPainter(Painter):
 	"""
 	Draws crosshairs through the current position of the mouse.
+	
+	*value* is a tuple of the form (*x*, *y*) specifying the coordinates for 
+	the DC where the crosshair will be painted or erased. 
 	"""
 
 	PEN = wx.WHITE_PEN
@@ -290,13 +328,15 @@ class CrosshairPainter(Painter):
 	
 	def drawValue(self, dc, value):
 		"""
-		Draws crosshairs through the C{(X, Y)} coordinates.
+		Draws crosshairs through the ``(X, Y)`` coordinates using wxPython 
+		device context *dc*. 
 		"""
 		dc.CrossHair(*value)
 		
 	def clearValue(self, dc, value):
 		"""
-		Clears the crosshairs drawn through the C{(X, Y)} coordinates.
+		Clears the crosshairs drawn through the ``(X, Y)`` coordinates using 
+		wxPython device context *dc*. 
 		"""
 		dc.CrossHair(*value)
 		
@@ -304,6 +344,9 @@ class CrosshairPainter(Painter):
 class RubberbandPainter(Painter):
 	"""
 	Draws a selection rubberband from one point to another.
+	
+	*value* is a tuple of the form (*x1*, *y1*, *x2*, *y2*) specifying the 
+	position of the rubberband in Matplotlib mouse coordinates. 
 	"""
 
 	PEN = wx.WHITE_PEN
@@ -311,8 +354,9 @@ class RubberbandPainter(Painter):
 
 	def formatValue(self, value):
 		"""
-		Converts the C{(x1, y1, x2, y2)} mouse coordinates from matplotlib to
-		wxPython.
+		Converts the ``(x1, y1, x2, y2)`` mouse coordinates from Matplotlib to
+		wxPython. Basically makes sure that x1<=x2, y1<=y2, and coordinates 
+		are integer. 
 		"""
 		x1, y1, x2, y2 = value
 		if x2 < x1: x1, x2 = x2, x1
@@ -321,32 +365,32 @@ class RubberbandPainter(Painter):
 
 	def drawValue(self, dc, value):
 		"""
-		Draws the selection rubberband around the rectangle
-		C{(x1, y1, x2, y2)}.
+		Draws the selection rubberband around the rectangle specified by the 
+		(*x1*, *y1*, *x2*, *y2*) tuple in *value* using exPython device 
+		context *dc*. 
 		"""
 		self.PEN=wx.Pen(wx.Colour(255,70,255))
 		dc.DrawRectangle(*value)
+		PEN = wx.WHITE_PEN
 
 	def clearValue(self, dc, value):
 		"""
-		Clears the selection rubberband around the rectangle
-		C{(x1, y1, x2, y2)}.
+		Clears the selection rubberband around the rectangle specified by the 
+		(*x1*, *y1*, *x2*, *y2*) tuple in *value* using exPython device 
+		context *dc*. 
 		"""
 		self.PEN=wx.Pen(wx.Colour(255,70,255))
 		dc.DrawRectangle(*value)
+		PEN = wx.WHITE_PEN
 
 
 class CursorChanger(DestructableViewMixin):
 	"""
 	Manages the current cursor of a wxPython window, allowing it to be switched
-	between a normal arrow and a square cross.
+	between a normal arrow (when no crosshair is plotted) and a square cross
+	(when crosshair is plotted).
 	"""
 	def __init__(self, view, enabled=True):
-		"""
-		Create a CursorChanger attached to the wxPython window C{view}.  The
-		keyword argument C{enabled} has the same meaning as the argument to the
-		C{setEnabled()} method.
-		"""
 		self.view = view
 		self.cursor = wx.CURSOR_DEFAULT
 		self.enabled = enabled
@@ -354,7 +398,7 @@ class CursorChanger(DestructableViewMixin):
 	def setEnabled(self, state):
 		"""
 		Enable or disable this cursor changer.  When disabled, the cursor is
-		reset to the normal arrow and calls to the C{set()} methods have no
+		reset to the normal arrow and calls to the :meth:`set` methods have no
 		effect.
 		"""
 		oldState, self.enabled = self.enabled, state
@@ -391,7 +435,7 @@ class CursorChanger(DestructableViewMixin):
 class FigurePrinter(DestructableViewMixin):
 	"""
 	Provides a simplified interface to the wxPython printing framework that's
-	designed for printing matplotlib figures.
+	designed for printing Matplotlib figures.
 	"""
 
 	# Collect paper sizes
@@ -421,9 +465,8 @@ class FigurePrinter(DestructableViewMixin):
 
 	def __init__(self, view):
 		"""
-		Create a new C{FigurePrinter} associated with the wxPython widget
-		C{view}.  The keyword argument C{printData} supplies a C{wx.PrintData}
-		object containing the default printer settings.
+		Create a new :class:`FigurePrinter` associated with the wxPython widget
+		*view*. 
 		"""
 		self.view = view
 		
@@ -437,7 +480,9 @@ class FigurePrinter(DestructableViewMixin):
 		
 	def pageSetup(self):
 		"""
-		Opens a page setup dialog.
+		Opens a page setup dialog. Collects settings and stores them as static 
+		members in the :class:`FigurePrinter` class so they become persistent 
+		across plot windows. 
 		"""
 		
 		# Create dialog
@@ -491,8 +536,8 @@ class FigurePrinter(DestructableViewMixin):
 		
 	def previewFigure(self, figure, title=None):
 		"""
-		Open a "Print Preview" window for the matplotlib chart C{figure}.  The
-		keyword argument C{title} provides the printing framework with a title
+		Open a "Print Preview" window for the matplotlib *figure*.  The
+		keyword argument *title* provides the printing framework with a title
 		for the print job.
 		"""
 		# Make a copy of print data in print dialog data
@@ -529,8 +574,8 @@ class FigurePrinter(DestructableViewMixin):
 		
 	def printFigure(self, figure, title=None):
 		"""
-		Open a "Print" dialog to print the matplotlib chart C{figure}.  The
-		keyword argument C{title} provides the printing framework with a title
+		Open a "Print" dialog to print the matplotlib chart *figure*.  The
+		keyword argument *title* provides the printing framework with a title
 		for the print job.
 		"""
 		# Make a copy of print data in print dialog data
@@ -562,17 +607,26 @@ class FigurePrinter(DestructableViewMixin):
 
 class FigurePrintout(wx.Printout):
 	"""
-	Render a matplotlib C{Figure} to a page or file using wxPython's printing
-	framework.
+	Render a matplotlib :class:`Figure` object *figure* to a page or file using 
+	wxPython's printing framework. *title* is used for the print job title. 
+	
+	*marginTL* and *marginBR* specify the top-left and the bottom-right 
+	margins in the form of tuples with two members (i.e. (*left*, *top*) and 
+	(*right*, *bottom*)). The margins are in millimeters. 
+	
+	If *scaleFigure* is ``True`` the figure is scaled to the paper size. 
+	If *keepAspect* is not ``True`` the aspect ration of the figure can be 
+	broken when the figure is scaled to the paper size. 
+	
+	The figure is rendered as a raster image. The DPI setting of the printer 
+	is used for image rasterization. 
+	
+	Use the :meth:`print_figure` method of the :class:`PlotPanel` class 
+	(inherited from its base class) for saving vector images in a vector 
+	format (i.e. Postscript). 
 	"""
 
 	def __init__(self, figure, title=None, marginTL=(5,5), marginBR=(5,5), scaleFigure=True, keepAspect=True):
-		"""
-		Create a printout for the matplotlib chart C{figure}.  The
-		keyword argument C{title} provides the printing framework with a title
-		for the print job.  The keyword argument C{size} specifies how to scale
-		the figure, from 1 to 100 percent. 
-		"""
 		self.figure = figure
 		
 		# Store margins in inches
@@ -707,9 +761,10 @@ class FigurePrintout(wx.Printout):
 	# This renders an image and returns it as wxImage
 	def render_figure_as_image(self, wFig, hFig, dpi):
 		"""
-		Renders a matplotlib figure using the Agg backend and stores the result
-		in a C{wx.Image}.  The arguments C{wFig} and {hFig} are the width and
-		height of the figure, and C{dpi} is the dots-per-inch to render at.
+		Renders a Matplotlib figure using the Agg backend and stores the result
+		in a class:`wx.Image`.  The arguments *wFig* and *hFig* are the width 
+		and the height of the figure, and *dpi* is the dots-per-inch to render 
+		at.
 		"""
 		figure = self.figure
 
@@ -749,68 +804,72 @@ class FigurePrintout(wx.Printout):
 #
 
 EVT_POINT_ID = wx.NewId()
-
+"The wxPython identifier of a :class:`PointEvent` event."
 
 def EVT_POINT(win, id, func):
 	"""
-	Register to receive wxPython C{PointEvent}s from a C{PlotPanel} or
-	C{PlotFrame}.
+	Register to receive wxPython :class:`PointEvent` events from a 
+	:class:`PlotPanel` or :class:`PlotFrame`. 
+	The events originating from *win* are to be handled by function *func*. 
+	
+	*id* is the identifier to be associated with the event. 
 	"""
 	win.Connect(id, -1, EVT_POINT_ID, func)
 
 
 class PointEvent(wx.PyCommandEvent):
 	"""
-	wxPython event emitted when a left-click-release occurs in a matplotlib
+	wxPython event emitted when a left-click-release occurs in a Matplotlib
 	axes of a window without an area selection.
 
-	@cvar axes: matplotlib C{Axes} which was left-clicked
-	@cvar xdata: axes X coordinate
-	@cvar ydata: axes Y coordinate
+	The :attr:`axes` member holds the :class:`Axes` object on which the 
+	click occurred. :attr:`xdata` and :attr:`ydata` are the axes 
+	coordinates of the click. 
+	
+	*id* is the identifier to be associated with the event. 
 	"""
 	def __init__(self, id, axes, xdata, ydata):
-		"""
-		Create a new C{PointEvent} for the matplotlib coordinates C{(x, y)} of
-		an C{axes}.
-		"""
 		wx.PyCommandEvent.__init__(self, EVT_POINT_ID, id)
 		self.axes = axes
 		self.xdata = xdata
 		self.ydata = ydata
 
 	def Clone(self):
+		"""
+		Creates a clone of the :class:`PointEvent` object. 
+		"""
 		return PointEvent(self.GetId(), self.axes, self.xdata, self.ydata)
 
 
 EVT_SELECTION_ID = wx.NewId()
-
+"The wxPython identifier of a :class:`SelectionEvent` event."
 
 def EVT_SELECTION(win, id, func):
 	"""
-	Register to receive wxPython C{SelectionEvent}s from a C{PlotPanel} or
-	C{PlotFrame}.
+	Register to receive wxPython :class:`SelectionEvent` events from a 
+	:class:`PlotPanel` or :class:`PlotFrame`. 
+	The events originating from *win* are to be handled by function *func*. 
+	
+	*id* is the identifier to be associated with the event. 
 	"""
 	win.Connect(id, -1, EVT_SELECTION_ID, func)
 
 
 class SelectionEvent(wx.PyCommandEvent):
 	"""
-	wxPython event emitted when an area selection occurs in a matplotlib axes
-	of a window for which zooming has been disabled.  The selection is
-	described by a rectangle from C{(x1, y1)} to C{(x2, y2)}, of which only
+	wxPython event emitted when an area selection occurs in a Matplotlib axes
+	of a window for which zooming has been enabled.  The selection is
+	described by a rectangle from (*x1*, *y1*) to (*x2*, *y2*), of which only
 	one point is required to be inside the axes.
 
-	@cvar axes: matplotlib C{Axes} which was left-clicked
-	@cvar x1data: axes x1 coordinate
-	@cvar y1data: axes y1 coordinate
-	@cvar x2data: axes x2 coordinate
-	@cvar y2data: axes y2 coordinate
+	The :attr:`axes` member holds the :class:`Axes` object on which the 
+	selection occurred. :attr:`x1data`, :attr:`y1data`, 
+	:attr:`x2data`, and :attr:`y2data` are the axes coordinates of
+	the selection. 
+	
+	*id* is the identifier to be associated with the event. 
 	"""
 	def __init__(self, id, axes, x1data, y1data, x2data, y2data):
-		"""
-		Create a new C{SelectionEvent} for the area described by the rectangle
-		from C{(x1, y1)} to C{(x2, y2)} in an C{axes}.
-		"""
 		wx.PyCommandEvent.__init__(self, EVT_SELECTION_ID, id)
 		self.axes = axes
 		self.x1data = x1data
@@ -819,6 +878,9 @@ class SelectionEvent(wx.PyCommandEvent):
 		self.y2data = y2data
 
 	def Clone(self):
+		"""
+		Creates a clone of the :class:`SelectionEvent` object. 
+		"""
 		return SelectionEvent(self.GetId(), self.axes, self.x1data, self.y1data, self.x2data, self.y2data)
 
 
@@ -827,12 +889,15 @@ class SelectionEvent(wx.PyCommandEvent):
 #
 
 EVT_COORDINATES_ID = wx.NewId()
-
+"The wxPython identifier of a :class:`CoordinatesEvent` event."
 
 def EVT_COORDINATES(win, id, func):
 	"""
-	Register to receive wxPython C{CoordinatesEvent}s from a C{PlotPanel} or
-	C{PlotFrame}.
+	Register to receive wxPython :class:`CoordinatesEvent` events from a 
+	:class:`PlotPanel` or :class:`PlotFrame`. 
+	The events originating from *win* are to be handled by function *func*. 
+	
+	*id* is the identifier to be associated with the event. 
 	"""
 	win.Connect(id, -1, EVT_COORDINATES_ID, func)
 
@@ -841,10 +906,9 @@ class CoordinatesEvent(wx.PyCommandEvent):
 	"""
 	wxPython event emitted when cursor moves over axes. 
 	
-	@cvar cotype: coordinates type string
-	@cvar c1: first coordinate value
-	@cvar c2: second coordinate value
-	@cvar str: formatted coordinates string
+	The :attr:`cotype` member is a string describing the type of 
+	coordinates given by :attr:`c1` and :attr:`c2` members. 
+	:attr:`str` holds the formatted coordinates. 
 	"""
 	def __init__(self, id, cotype, c1, c2, str):
 		"""
@@ -857,6 +921,9 @@ class CoordinatesEvent(wx.PyCommandEvent):
 		self.str = str
 
 	def Clone(self):
+		"""
+		Creates a clone of the :class:`CoordinatesEvent` object. 
+		"""
 		return CoordinatesEvent(self.GetId(), self.cotype, self.c1, self.c2, self.str)
 
 		
@@ -865,12 +932,15 @@ class CoordinatesEvent(wx.PyCommandEvent):
 #
 
 EVT_CLOSEALL_ID = wx.NewId()
-
+"The wxPython identifier of a :class:`CloseAll` event."
 
 def EVT_CLOSEALL(win, id, func):
 	"""
-	Register to receive wxPython C{CloseAllEvent}s from a C{PlotPanel} or
-	C{PlotFrame}.
+	Register to receive wxPython :class:`CloseAllEvent` events from a 
+	:class:`PlotPanel` or :class:`PlotFrame`.  
+	The events originating from *win* are to be handled by function *func*. 
+	
+	*id* is the identifier to be associated with the event. 
 	"""
 	win.Connect(id, -1, EVT_CLOSEALL_ID, func)
 
@@ -886,6 +956,9 @@ class CloseAllEvent(wx.PyCommandEvent):
 		wx.PyCommandEvent.__init__(self, EVT_CLOSEALL_ID, id)
 
 	def Clone(self):
+		"""
+		Creates a clone of the :class:`CloseAllEvent` object. 
+		"""
 		return CoordinatesEvent(self.GetId())
 
 #
@@ -894,25 +967,38 @@ class CloseAllEvent(wx.PyCommandEvent):
 
 class PlotPanel(FigureCanvasWxAgg):
 	"""
-	A matplotlib canvas suitable for embedding in wxPython applications.
+	A Matplotlib canvas suitable for embedding in wxPython applications. 
+	
+	Setting *cursor*, *crosshairs*, and *rubberband* to ``True`` enables the 
+	corresponding facilities of the canvas. 
+	
+	By setting *point* and *selection* to ``True`` the canvas emits 
+	:class:`PointEvent` and :class:`SelectionEvent` events. 
+	
+	Setting *zoom* to ``True`` enables zooming. 
+	
+	*figsize* is a tuple specifying the figure width and height in inches. 
+	Together with *dpi* they define the size of the figure in pixels. 
+	
+	*figpx* is a tuple with the horizontal and vertical size of the figure 
+	in pixels. If it is given it overrides the *figsize* setting. *dpi* is used 
+	for obtaining the figure size in inches. 
+	
+	For *parent* and *id* see wxPython documentation. 
+	
+	If neither *figsize* nor *figpx* are given the settings from matplotlibrc 
+	are used. The same holds for *dpi*. 
+	
+	Holding down the left button and moving the mouse selects the area to be 
+	zoomed. The zooming is performed when the button is released. 
+	
+	Right-clicking zooms out to the previous view. 
+	
+	Pressing the ``I`` key identifies the nearest curve. 
 	"""
 	def __init__(self, parent, id, 
 					cursor=True, crosshairs=True, rubberband=True, point=True, selection=True, zoom=True, 
 					figpx=None, figsize=None, dpi=None):
-		"""
-		Creates a new PlotPanel window that is the child of the wxPython window
-		C{parent} with the wxPython identifier C{id}.
-
-		The keyword arguments C{panelSize} and {panelDPI} are used to create the
-		matplotlib C{Figure} associated with this canvas.  C{panelSize} is the
-		desired width and height of the figure, in inches, as the 2-tuple
-		C{(width, height)}.  C{panelDPI} is the dots-per-inch of the figure.
-
-		The keyword arguments C{cursor}, C{location}, C{crosshairs},
-		C{selection}, and C{zoom} enable or disable various user interaction
-		features that are descibed in their associated C{set()} methods.
-		"""
-		
 		# If no figsize is given, use figure.figsize from matplotlibrc
 		if figsize is None:
 			figsize=rcParams['figure.figsize']
@@ -979,7 +1065,8 @@ class PlotPanel(FigureCanvasWxAgg):
 	
 	def _to_data_coords(self, axes, x, y):
 		"""
-		Takes coordinates in wxWindows system and converts them to coordinates on axes. 
+		Takes coordinates in wxWindows system and converts them to 
+		axes coordinates. Returns a tuple of two values. 
 		"""
 		
 		# No axes, nothing to do
@@ -997,9 +1084,16 @@ class PlotPanel(FigureCanvasWxAgg):
 		else:
 			return (xdata, ydata)
 
-	# Matplotlib events
-	# Received on mouse move and button release
+	#
+	# Matplotlib event handling 
+	#
+	
 	def on_motion_notify_event(self, event):
+		"""
+		A handler for matplotlib ``motion_notify_event`` events. 
+		Invoked every time mouse moves across the canvas and on 
+		when a mouse button is released.  
+		"""
 		axes=event.inaxes
 		x = event.guiEvent.GetX()
 		y = event.guiEvent.GetY()
@@ -1037,8 +1131,11 @@ class PlotPanel(FigureCanvasWxAgg):
 			# Post coordinates event
 			wx.PostEvent(self, CoordinatesEvent(self.GetId(), 'No axes', None, None, 'unknown'))
 			
-	# Received on button press
 	def on_button_press_event(self, event):
+		"""
+		A handler for matplotlib ``button_press_event`` events. 
+		Invoked every time a mouse button is pressed. 
+		"""
 		axes=event.inaxes
 		x = event.guiEvent.GetX()
 		y = event.guiEvent.GetY()
@@ -1066,8 +1163,12 @@ class PlotPanel(FigureCanvasWxAgg):
 					# We have axes and zoom out requires a redraw
 					self.forceDraw()
 	
-	# Received on button release
 	def on_button_release_event(self, event):
+		"""
+		A handler for matplotlib ``button_release_event`` events. 
+		Invoked every time a mouse button is released. 
+		"""
+		
 		axes=event.inaxes
 		x = event.guiEvent.GetX()
 		y = event.guiEvent.GetY()
@@ -1129,16 +1230,54 @@ class PlotPanel(FigureCanvasWxAgg):
 			self.cursor.setCross()
 	
 	def on_key_press_event(self, event):
+		"""
+		A handler for matplotlib ``key_press_event`` events. 
+		Invoked every time a key is pressed. 
+		"""
 		if event.key=='i':
 			# Identification
 			if event.inaxes is not None:
 				# Tell artists to fire pick events
 				event.inaxes.pick(event)
 				
-		
 	def on_pick_event(self, event):
+		"""
+		A handler for matplotlib ``pick_event`` events. 
+		Invoked every time user picks a location close to some object. 
+		"""
 		self.SetToolTipString("'"+event.artist.get_label()+"'")
+	
+	def _onPaint(self, evt):
+		"""
+		Overrides the :class:`FigureCanvasWxAgg` paint event to redraw the
+		crosshairs, etc.
+		"""
 		
+		# We have now 
+		dc = wx.ClientDC(self)
+		if self.repaintEnabled:
+			# Clear the crosshairs and the rubberband from the whole area
+			# This will damage the area that will be repainted, but after repaint
+			# it will be OK. 
+			ch=self.crosshairs.clear(dc)
+			rb=self.rubberband.clear(dc)
+			del dc
+			
+			FigureCanvasWxAgg._onPaint(self, evt)
+			# At this point the figure should be complete clear of any crosshairs or rubberband
+		
+			# Now paint the crosshairs and the rubberband on the whole area
+			dc = wx.ClientDC(self)
+			self.crosshairs.redraw(dc, ch)
+			self.rubberband.redraw(dc, rb)
+			del dc
+		
+		dc = wx.PaintDC(self)
+
+	#
+	# wxPython event handling 
+	#
+	
 	def OnActivate(self, evt):
 		"""
 		Handles the wxPython window activation event.
@@ -1170,36 +1309,13 @@ class PlotPanel(FigureCanvasWxAgg):
 			topwin = self._get_toplevel_parent()
 			topwin.Disconnect(-1, self.GetId(), wx.wxEVT_ACTIVATE)
 
-	def _onPaint(self, evt):
-		"""
-		Overrides the C{FigureCanvasWxAgg} paint event to redraw the
-		crosshairs, etc.
-		"""
-		
-		# We have now 
-		dc = wx.ClientDC(self)
-		if self.repaintEnabled:
-			# Clear the crosshairs and the rubberband from the whole area
-			# This will damage the area that will be repainted, but after repaint
-			# it will be OK. 
-			ch=self.crosshairs.clear(dc)
-			rb=self.rubberband.clear(dc)
-			del dc
-			
-			FigureCanvasWxAgg._onPaint(self, evt)
-			# At this point the figure should be complete clear of any crosshairs or rubberband
-		
-			# Now paint the crosshairs and the rubberband on the whole area
-			dc = wx.ClientDC(self)
-			self.crosshairs.redraw(dc, ch)
-			self.rubberband.redraw(dc, rb)
-			del dc
-		
-		dc = wx.PaintDC(self)
-
+	#
+	# Force drawing 
+	#
+	
 	def forceDraw(self):
 		"""
-		Draw the associated C{Figure} onto the screen.
+		Forces the drawing of the associated :class:`Figure` onto the canvas. 
 		"""
 		if self.repaintEnabled:
 			dc = wx.ClientDC(self)
@@ -1213,7 +1329,11 @@ class PlotPanel(FigureCanvasWxAgg):
 			self.crosshairs.redraw(dc, ch)
 			self.rubberband.redraw(dc, rb)
 			del dc
-		
+	
+	#
+	# Getters and setters
+	#
+	
 	def get_figure(self):
 		"""
 		Returns the figure associated with this canvas.
@@ -1224,7 +1344,7 @@ class PlotPanel(FigureCanvasWxAgg):
 		"""
 		Enable or disable the changing mouse cursor.  When enabled, the cursor
 		changes from the normal arrow to a square cross when the mouse enters a
-		matplotlib axes on this canvas.
+		Matplotlib axes on this canvas.
 		"""
 		self.cursor.setEnabled(state)
 
@@ -1255,8 +1375,8 @@ class PlotPanel(FigureCanvasWxAgg):
 
 	def set_zoom(self, state):
 		"""
-		Enable or disable zooming in when the user makes an area selection and
-		zooming out again when the user right-clicks.
+		Enable or disable zooming in/out when the user makes an area selection 
+		or right-clicks the axes. 
 		"""
 		self.zoom=state
 	
@@ -1265,7 +1385,6 @@ class PlotPanel(FigureCanvasWxAgg):
 		Enable or disable repainting. 
 		"""
 		self.repaintEnabled=state
-	
 		
 #
 # Matplotlib canvas in a top-level wxPython window
@@ -1273,30 +1392,14 @@ class PlotPanel(FigureCanvasWxAgg):
 
 class PlotFrame(wx.Frame):
 	"""
-	A matplotlib canvas embedded in a wxPython top-level window.
+	A matplotlib canvas embedded in a wxPython window.
 
-	@cvar ABOUT_TITLE: Title of the "About" dialog.
-	@cvar ABOUT_MESSAGE: Contents of the "About" dialog.
+	*title* is the title of teh window. See wxPython documentation for *parent* 
+	and *id*. 
+	
+	All remaining arguments are passed to the :class:`PlotPanel` constructor. 
 	"""
-
-	ABOUT_TITLE = 'About wxmpl.PlotFrame'
-	ABOUT_MESSAGE = ('wxmpl.PlotFrame %s\n' %  __version__
-		+ 'Written by Ken McIvor <mcivor@iit.edu>\n'
-		+ 'Copyright 2005 Illinois Institute of Technology')
-
 	def __init__(self, parent, id, title, **kwargs):
-		"""
-		Creates a new PlotFrame top-level window that is the child of the
-		wxPython window C{parent} with the wxPython identifier C{id} and the
-		title of C{title}.
-
-		All of the named keyword arguments to this constructor have the same
-		meaning as those arguments to the constructor of C{PlotPanel}.
-
-		Any additional keyword arguments are passed to the constructor of
-		C{wx.Frame}.
-		"""
-		
 		wx.Frame.__init__(self, parent, id, title)
 		# We are the PlotPanel's parent, id is chosen automatically
 		# kwargs go to PlotPanel
@@ -1324,9 +1427,22 @@ class PlotFrame(wx.Frame):
 
 		wx.EVT_WINDOW_DESTROY(self, self.OnDestroy)
 		
+		# Make OnCoordinates handle CoordinateEvent events originating from 
+		# the PlotPanel object. 
 		EVT_COORDINATES(self.panel, self.panel.GetId(), self.OnCoordinates)
-		
+	
+	ABOUT_TITLE = 'About wxmpl.PlotFrame'
+	ABOUT_MESSAGE = ('wxmpl.PlotFrame %s\n' %  __version__
+		+ 'Written by Ken McIvor <mcivor@iit.edu>\n'
+		+ 'Copyright 2005 Illinois Institute of Technology'
+		+ '\n'
+		+ 'Adapted by Arpad Buermen'
+		+ 'Copyright 2011 Arpad Buermen')
+	
 	def create_menus(self):
+		"""
+		Creates the main menu of the window. 
+		"""
 		mainMenu = wx.MenuBar()
 		menu = wx.Menu()
 
@@ -1379,14 +1495,24 @@ class PlotFrame(wx.Frame):
 		self.SetMenuBar(mainMenu)
 
 	def PrintCoordinates(self, text):
+		"""
+		Displays the formatted coordinates given by *text* in the status bar. 
+		"""
 		self.GetStatusBar().SetStatusText(text)
 		
 	def OnCoordinates(self, evt):
+		"""
+		Handler for :class:`CoordinatesEvent` events coming from the 
+		:class:`PlotPanel`. 
+		"""
 		self.GetStatusBar().SetStatusText(
 				"%s: %s" % (evt.cotype, evt.str)
 		)
 		
 	def OnDestroy(self, evt):
+		"""
+		Handler for wxPython window destruction events. 
+		"""
 		if self.GetId() == evt.GetEventObject().GetId():
 			self.printer.destroy()
 
@@ -1449,7 +1575,7 @@ class PlotFrame(wx.Frame):
 	
 	def OnMenuFileCloseAll(self, evt):
 		"""
-		Handles File->Close menu events. 
+		Handles File->Close All menu events. 
 		"""
 		wx.PostEvent(self, CloseAllEvent(self.GetId()))
 
@@ -1474,7 +1600,7 @@ class PlotFrame(wx.Frame):
 
 	def draw(self):
 		"""
-		Draw the associated C{Figure} onto the screen. 
-		Shortcut to the PlotPanel's draw method. 
+		Draw the associated :class:`Figure` onto the screen. 
+		Shortcut to the PlotPanel's :meth:`forceDraw` method. 
 		"""
 		self.panel.forceDraw()

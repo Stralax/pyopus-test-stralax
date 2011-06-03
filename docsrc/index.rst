@@ -18,6 +18,8 @@ Contents:
    evaluator.rst
    parallel.rst
    optimizer.rst
+   wxmplplot.rst
+   visual.rst
    misc.rst
 
 Indices and tables

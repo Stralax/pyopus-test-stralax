@@ -803,7 +803,7 @@ class SpiceOpus(Simulator):
 		:meth:`cleanupResults` method that removes any old results produced by 
 		previous runs of the jobs in *i*-th job group. Finally the 
 		:meth:`runFile` method is invoked. Its return value is stored in the 
-		:data:`lastRunStatus` member. 
+		:attr:`lastRunStatus` member. 
 		
 		The function returns a tuple (*jobIndices*, *status*) where 
 		*jobIndices* is a list of job indices corresponding to the *i*-th job 

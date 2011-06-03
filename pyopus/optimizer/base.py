@@ -106,13 +106,13 @@ class Reporter(Plugin):
 	annotations mechanism in order for them to work correctly in parallel 
 	computing environments. 
 	
-	The iteration number is obtained from the :data:`niter` member of the *opt* 
+	The iteration number is obtained from the :attr:`niter` member of the *opt* 
 	object passed when  the reporter is called. The best-yet value of the cost 
-	function is obtained from the :data:`f` member of the *opt* object. This 
-	member is ``None`` at the first iteration. Note that the :data:`f` member 
+	function is obtained from the :attr:`f` member of the *opt* object. This 
+	member is ``None`` at the first iteration. Note that the :attr:`f` member 
 	is updated after all plugins are called. 
 	
-	The :data:`bestIter` member of *obj* lists the iteration in which the 
+	The :attr:`bestIter` member of *obj* lists the iteration in which the 
 	best-yet function value was obtained. 
 	"""
 	
@@ -150,7 +150,7 @@ class Stopper(Plugin):
 	remote worker. 
 	
 	The actuall stopping (consumption of the annotation) is achieved by 
-	setting the :data:`stop` member of the *opt* object to ``True``. 
+	setting the :attr:`stop` member of the *opt* object to ``True``. 
 	
 	This base class merely propagates the stopping condition in the *opt* 
 	object at the worker to the *opt* object of the master. 
@@ -184,20 +184,20 @@ class Optimizer(object):
 	The following members are available in every object of the 
 	:class:`Optimizer` class
 	
-	* :data:`ndim` - dimension of the problem. Updated when the :meth:`reset` 
+	* :attr:`ndim` - dimension of the problem. Updated when the :meth:`reset` 
 	  method is called. 
-	* :data:`niter` - the consecutive number of cost function evaluation.
-	* :data:`x` - the argument to the cost function resulting in the best-yet 
+	* :attr:`niter` - the consecutive number of cost function evaluation.
+	* :attr:`x` - the argument to the cost function resulting in the best-yet 
 	  (lowest) value.
-	* :data:`f` - the best-yet value of the cost function. 
-	* :data:`bestIter` - the iteration in which the best-yet value of the cost 
+	* :attr:`f` - the best-yet value of the cost function. 
+	* :attr:`bestIter` - the iteration in which the best-yet value of the cost 
 	  function was found. 
-	* :data:`bestAnnotations` - a list of annotations produced by the installed 
+	* :attr:`bestAnnotations` - a list of annotations produced by the installed 
 	  plugins for the best-yet value of the cost function.
-	* :data:`stop` - boolean flag indicating that the algorithm should stop. 
-	* :data:`annotations` - a list of annotations produced by the installed 
+	* :attr:`stop` - boolean flag indicating that the algorithm should stop. 
+	* :attr:`annotations` - a list of annotations produced by the installed 
 	  plugins for the last evaluated cost function value
-	* :data:`plugins` - a list of installed plugin objects
+	* :attr:`plugins` - a list of installed plugin objects
 	
 	Plugin objects are called at every cost function evaluation or whenever a 
 	remotely evaluated cost function value is registered by the 
@@ -294,28 +294,28 @@ class Optimizer(object):
 		Registers the cost function value *f* obtained at point *x* with 
 		annotations list given by *annotations*. 
 		
-		Increases the :data:`niter` member to reflect the iteration number of 
-		the point being registered and updates the :data:`f`, :data:`x`, and 
-		:data:`bestIter` members. 
+		Increases the :attr:`niter` member to reflect the iteration number of 
+		the point being registered and updates the :attr:`f`, :attr:`x`, and 
+		:attr:`bestIter` members. 
 		
 		If the *annotations* argument is not given, produces annotations by 
-		calling the plugin objects from the :data:`plugins` member. The 
-		plugins produce annotations that get stored in the :data:`annotations` 
+		calling the plugin objects from the :attr:`plugins` member. The 
+		plugins produce annotations that get stored in the :attr:`annotations` 
 		member. If *f* improves on the best-yet value, the obtained annotations 
-		are also stored in the :data:`bestAnnotations` member. 
+		are also stored in the :attr:`bestAnnotations` member. 
 		
 		If the *annotations* argument is given, it must be a list with as many 
 		members as there are plugin objects installed in the optimizer. The 
-		annotations list is stored in the :data:`annotations` member. If *f* 
+		annotations list is stored in the :attr:`annotations` member. If *f* 
 		improves the best-yet value annotations are also stored in the 
-		:data:`bestAnnotations` member.  Plugins are invoked with *annotations* 
+		:attr:`bestAnnotations` member.  Plugins are invoked with *annotations* 
 		as their last agrument thus applying the annotations to the objects in 
 		the local Python interpreter. 
 		
 		Finally it is checked if the best-yet value of cost function is below 
-		:data:`fstop` or the number of iterations exceeded :data:`maxiter`. If 
+		:attr:`fstop` or the number of iterations exceeded :attr:`maxiter`. If 
 		any of these two conditions is satisfied, the algorithm is stopped by 
-		setting the :data:`stop` member to ``True``. 
+		setting the :attr:`stop` member to ``True``. 
 		"""
 		# Increase evaluation counter
 		self.niter+=1
@@ -373,7 +373,7 @@ class Optimizer(object):
 		"""
 		Puts the optimizer in its initial state and sets the initial point to 
 		be the 1-dimensional array *x0*. The length of the array becomes the 
-		dimension of the optimization problem (:data:`ndim` member). 
+		dimension of the optimization problem (:attr:`ndim` member). 
 		"""
 		# Debug message
 		if self.debug:
@@ -454,7 +454,7 @@ class BoxConstrainedOptimizer(Optimizer):
 		"""
 		Puts the optimizer in its initial state and sets the initial point to 
 		be the 1-dimensional array *x0*. The length of the array becomes the 
-		dimension of the optimization problem (:data:`ndim` member). 
+		dimension of the optimization problem (:attr:`ndim` member). 
 		The shape of *x* must match that of *xlo* and *xhi*. 
 		
 		Normalization origin :math:`n_o` and scaling :math:`n_s` are calculated 

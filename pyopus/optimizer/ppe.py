@@ -244,7 +244,7 @@ class ParallelPointEvaluator(Optimizer, EventDrivenMS):
 	the results are obtained is not nccessarilly the order in which they 
 	are roduced by the generators. Therefore every point receives a unique 
 	index when it is generated and this index is available in the 
-	:data:`index` member of the :class:`ParallelPointEvakuator` object 
+	:attr:`index` member of the :class:`ParallelPointEvakuator` object 
 	when a point is registered (plugins are called). 
 	
 	The algorithm is capable of handling notification messages received when a 

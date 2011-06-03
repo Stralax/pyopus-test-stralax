@@ -50,8 +50,8 @@ pp. 72-105, Springer, Berlin, 1984.
 If a function's documentation does not say anything about bounds, the bounds 
 are defined for all allowed values of *n*. 
 
-This module is self-contained meaning that it can be taked out of PyOPUS and 
-used as a module in some other package. 
+This module is independent of PyOPUS, meaning that it can be taken as is 
+and used as a module in some other package. 
 """
 
 # TODO: speedup powell singular, kowalik, brown almost, gaussian, brown and dennis, penalty II, biggs, rosex, ext pow sing, watson
@@ -257,10 +257,10 @@ class MGH(object):
 	"""
 	Base class for test functions 
 	
-	The initial point can be obtained from the :data:`initial` member. The full 
-	name of the problem is in the :data:`name` member. 
+	The initial point can be obtained from the :attr:`initial` member. The full 
+	name of the problem is in the :attr:`name` member. 
 	
-	The :data:`xl` and :data:`xh` members specify the lower and the upper bound 
+	The :attr:`xl` and :attr:`xh` members specify the lower and the upper bound 
 	given by D. M. Gay in his paper. If they are ``None`` no known lower or 
 	upper bound is available in the literature. 
 	
@@ -270,8 +270,8 @@ class MGH(object):
 	
 	where *x* is the input values vector and *gradients* is a boolean flag 
 	specifying whether the Jacobian should be evaluated. The values of the 
-	auxiliary functions and the jacobian are stored in the :data:`fi` and 
-	:data:`J` members. 
+	auxiliary functions and the jacobian are stored in the :attr:`fi` and 
+	:attr:`J` members. 
 	
 	To create an instance of the extended Rosenbrock function with n=m=4 and 
 	evaluate the function and the gradient at the initial point one should:: 

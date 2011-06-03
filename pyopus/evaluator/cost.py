@@ -589,7 +589,7 @@ class CostEvaluator:
 	at the standard output. 
 	
 	Objects of this class store the details of the last evaluated cost function 
-	value in the :data:`results` member which is a list (one member for every 
+	value in the :attr:`results` member which is a list (one member for every 
 	cost function component) of dictionaries with the following members:
 	
 	* ``worst`` - the worst value of corresponding performance mesure across 
@@ -633,7 +633,7 @@ class CostEvaluator:
 	object (see :class:`~pyopus.evaluator.performance.PerformanceEvaluator` 
 	class). 
 	
-	The :data:`paramVector` member holds the input parameter values passed at 
+	The :attr:`paramVector` member holds the input parameter values passed at 
 	the last call to this object. 
 	"""
 	# Constructor
@@ -979,7 +979,7 @@ class CostEvaluator:
 		"""
 		Returns an object of the :class:`CostAnnotator` class which can be used 
 		as a plugin for iterative algorithms. The plugin takes care of cost 
-		function details (:data:`results` member) propagation from the machine 
+		function details (:attr:`results` member) propagation from the machine 
 		where the evaluation of the cost function takes place to the machine 
 		where the evaluation was requested (usually the master). 
 		"""
@@ -1112,7 +1112,7 @@ class CostAnnotator(Plugin):
 	* update the *costEvaluator* object with the given annotation 
 	  (when invoked with an *annotation* that is not ``None``)
 	
-	Annotation is a copy of the :data:`results` member of *costEvaluator*. 
+	Annotation is a copy of the :attr:`results` member of *costEvaluator*. 
 	
 	Annotators are used for propagating the details of the cost function from 
 	the machine where the evaluation takes place to the machine where the 
@@ -1137,13 +1137,13 @@ class CostCollector(Plugin):
 	(n components) and the cost function value. 
 	
 	Let niter denote the number of stored iterations. The input parameter 
-	values are stored in the :data:`xval` member which is an array of shape 
-	(niter, n) while the cost function values are stored in the :data:`fval` 
+	values are stored in the :attr:`xval` member which is an array of shape 
+	(niter, n) while the cost function values are stored in the :attr:`fval` 
 	member (array with shape (niter)). 
 	
 	Some iterative algorithms do not evaluate iterations sequentially. Such 
-	algorithms denote the iteration number with the :data:`index` member. If 
-	the :data:`index` member is not present in the iterative algorithm object 
+	algorithms denote the iteration number with the :attr:`index` member. If 
+	the :attr:`index` member is not present in the iterative algorithm object 
 	the internal iteration counter of the :class:`CostCollector` is used. 
 	
 	The first index in the *xval* and *fval* arrays is the iteration index. If 
@@ -1208,7 +1208,7 @@ class CostCollector(Plugin):
 
 	def reset(self):
 		"""
-		Clears the :data:`xval`, :data:`fval`, and :data:`valid` members.
+		Clears the :attr:`xval`, :attr:`fval`, and :attr:`valid` members.
 		"""
 		
 		self.xval = None

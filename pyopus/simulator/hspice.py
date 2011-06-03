@@ -941,7 +941,7 @@ class HSpice(Simulator):
 		previous runs of the jobs. 
 		
 		Finally the :meth:`runFile` method is invoked. Its return value is 
-		stored in the :data:`lastRunStatus` member. 
+		stored in the :attr:`lastRunStatus` member. 
 		
 		The function returns a tuple (*jobIndices*, *status*) where 
 		*jobIndices* is a list of job indices corresponding to the jobs that 
@@ -1045,7 +1045,7 @@ class HSpice(Simulator):
 		``[[0], [1], ..., [n-1]]``. 
 		This means we have n job groups with every one of them holding one job. 
 		
-		Also stores the flat job sequence in the :data:`flatJobSequence` 
+		Also stores the flat job sequence in the :attr:`flatJobSequence` 
 		member. A flat job sequence is a list of jobs appearing in the order 
 		in which they will be simulated. In this case the flat job list is 
 		[0, 1, ..., n-1]. The flast job sequence is the first and only job 
@@ -1068,7 +1068,7 @@ class HSpice(Simulator):
 		topology. They are ordered by their indices with lowest job index 
 		listed as the first in the group. 
 		
-		Also stores the flat job sequence in the :data:`flatJobSequence` 
+		Also stores the flat job sequence in the :attr:`flatJobSequence` 
 		member. A flat job sequence is a list of jobs appearing in the order 
 		in which they will be simulated. In this case the flat job sequence 
 		is actually the flattened version of the optimized internal job 

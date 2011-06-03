@@ -20,10 +20,19 @@ The functions were taken from
 
 Yao X., Liu Y., Lin G.: Evolutionary programming made faster. 
 IEEE Transactions on Evolutionary Computation, vol. 3, pp. 82-102, 1999. 
+
+This module is independent of PyOPUS, meaning that it can be taken as is 
+and used as a module in some other package. 
 """
 
 from numpy import array, zeros, ones, sin, cos, exp, pi, sum, prod, floor, arange, sqrt	
 from numpy.random import rand
+
+try:
+	from ..misc.debug import DbgMsg
+except:
+	def DbgMsg(x, y):
+		return x+": "+y
 
 __all__ = [ 
     'GlobalProblem', 
@@ -54,11 +63,11 @@ class GlobalProblem(object):
 	"""
 	Base class for global optimization test functions 
 	
-	The full name of the problem is in the :data:`name` member. The lower and 
-	the upper bounds are in the :data:`xl` and :data:`xh` member. 
+	The full name of the problem is in the :attr:`name` member. The lower and 
+	the upper bounds are in the :attr:`xl` and :attr:`xh` member. 
 	
 	The position and the function value for the best known solution are given 
-	by :data:`xmin` and :data:`fmin`. 
+	by :attr:`xmin` and :attr:`fmin`. 
 	
 	Objects of this class are callable. The calling convention is 
 	

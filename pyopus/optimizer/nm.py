@@ -186,7 +186,7 @@ class NelderMeadOptimizer(Optimizer):
 		"""
 		Puts the optimizer in its initial state and sets the initial point to 
 		be the 1-dimensional array *x0*. The length of the array becomes the 
-		dimension of the optimization problem (:data:`ndim` member). 
+		dimension of the optimization problem (:attr:`ndim` member). 
 		
 		The initial simplex is built around *x0* by calling the 
 		:meth:`buildSimplex` method with default values for the *rel* and 
