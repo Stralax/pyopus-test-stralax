@@ -1,3 +1,25 @@
+Authors
+=======
+Arpad Buermen
+
+parts of the code contributed by 
+
+Janez Puhan (HSPICE interface)
+Jernej Olensek (global optimization test problems)
+Gregor Cijan (cost collector and point generators)
+
+
+Credits 
+=======
+PyOpus uses code from the following packages
+- PyPVM by W. Michael Petullo and Gregory D. Baker
+- wxMpl by Ken McIvor
+
+See src/*.zip and src/*.tar.gz for details on respective licenses. 
+
+
+What platforms was PyOPUS tested on? 
+====================================
 Windows binary tested under Windows 7 (64-bit)
   - Python 2.6.4 (32-bit)
   - wxPython 2.8 (32-bit)
@@ -13,25 +35,16 @@ Linux binary tested under Debian Squeeze (64-bit)
   - SciPy 0.7.2
   - PVM 3.4.5
 
-
-Building the Windows version
-  - Tested with 32-bit Python only. 
-  - Use the compiler from Visual Studio 2008. 
+Building the Windows version tested with 
+  - 32-bit Python only 
+  - Compiler from Visual Studio 2008 
   
-Building the Linux version
-  - Compiler: gcc 4.4
-  - Requires PVM libraries to be installed on the system. 
-
+Building the Linux version requires PVM libraries to be installed on the 
+system. It was tested with 
+  - gcc 4.4
 	
 Windows specifics:
-  - PVM is not supported.
-
-
-PyOpus uses code from following packages
-- PyPVM by W. Michael Petullo and Gregory D. Baker
-- wxMpl by Ken McIvor
-
-See src/*.zip and src/*.tar.gz for details on licenses. 
+  - PVM is not supported
 
 
 Using distutils: 
@@ -112,6 +125,27 @@ Using distutils:
 
 	python setup.py sdist --format=zip
 	
+
+	
+Building documentation
+======================
+Documentation is built from the docstrings and the .rst files in docsrc/
+
+You first need a working PyOPUS installation and a working Python Sphinx 
+installation. A Makefile is available in docsrc/. 
+
+To build the .html docomentation go to docsrc/ and type
+
+	make clean
+	make html
+	
+The documentation will be built in docsrc/_build/html with index.html as the 
+main document and entry point. 
+
+Do not build the documentation under windows because the documentation of the 
+PVM based modules will not be built (Python can't import the parallel.pvm 
+module). 
+
 
 Tips
 ====
