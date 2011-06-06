@@ -4,7 +4,7 @@ Arpad Buermen
 
 parts of the code contributed by 
 
-Janez Puhan (HSPICE interface)
+Janez Puhan (HSPICE file interface)
 Jernej Olensek (global optimization test problems)
 Gregor Cijan (cost collector and point generators)
 
@@ -142,9 +142,9 @@ To build the .html docomentation go to docsrc/ and type
 The documentation will be built in docsrc/_build/html with index.html as the 
 main document and entry point. 
 
-Do not build the documentation under windows because the documentation of the 
+Do not build the documentation under Windows because the documentation of the 
 PVM based modules will not be built (Python can't import the parallel.pvm 
-module). 
+module because Windows version of PyOPUS does not support PVM). 
 
 
 Tips
