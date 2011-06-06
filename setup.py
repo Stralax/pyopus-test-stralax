@@ -13,7 +13,7 @@ else:
 	define_macros=[('LINUX', None)]
 	include_dirs=[os.path.join(get_python_inc(plat_specific=1), 'numpy')]
 	
-# Extensions for all platforms
+# Extensions
 ext_modules=[
 	Extension(
 		'pyopus.simulator._rawfile', 
@@ -26,25 +26,28 @@ ext_modules=[
 		['src/hspicefile/hspice_read.c'], 
 		include_dirs=include_dirs, 
 		define_macros=define_macros
-	)
+	) 
 ]
 
-# Extensions for Linux
-if system()!='Windows':
+# If not building under Windows, add the pypvm extension. 
+# Version 2.6.x does not have the 'optional' option for extension so we have to 
+# do this the old fashined way (if platform()!='WINDOWS'). 
+if system()!='WINDOWS':
 	ext_modules.append(
 		Extension(
 			'pyopus.parallel._pypvm_core', 
 			['src/pypvm/pypvm_coremodule.c'], 
-			include_dirs=[os.path.join(get_python_inc(plat_specific=1), 'numpy')], 
+			include_dirs=include_dirs, 
 			define_macros=define_macros, 
-			libraries=['pvm3', 'fpvm3', 'gpvm3', 'pvmtrc']
+			libraries=['pvm3', 'fpvm3', 'gpvm3', 'pvmtrc'], 
+			# optional=True # Not supported in 2.6.x
 		)
 	)
 
 # Settings
-setup(name='PyOpus',
+setup(name='PyOPUS',
 	version='0.6',
-	description='A simulation-based optimization library',
+	description='A simulation-based design optimization library',
 	long_description=\
 """
 PyOpus is a library for simulation-based circuit optimization. It provides 
@@ -68,29 +71,32 @@ a user-defined cost function which can be used for guiding the optimization
 algorithms toward better circuits. 
 
 Parallel computing is supported through the use of the PVM library. The 
-cluister of computers is represenmted by a VirtualMachine object which 
-provides a simple interface to the underlying PVM library. An event-driven 
-master-slave model of computation is implemented in the EvtDrvMS class and 
-enables you to quicly and easily implement parallel algorithms by means of 
-messages and message handlers. EvtDrvMS is capable of handling host and task 
-failures, as well as on-the-fly addition of new hosts to the parallel 
-computing environment provided that the underlying virtual machine library 
-supports it (e.g. PVM). 
-Currently only the Parallel Point Evaluator (e.g. Monte-Carlo) and the PSADE 
-(global optimization) method support parallel runs across multiple computers. 
+cluster of computers is represented by a VirtualMachine object which 
+provides a simple interface to the underlying parallel programming library. 
 
-PyOpus provides a plotting mechanism based on MatPlotLib and wxPython which 
-has an interface and capabilities similar to those available in Matlab. 
+An event-driven master-slave model of computation is implemented in the 
+EvtDrvMS class and enables you to quicly and easily implement parallel 
+algorithms by means of messages and message handlers. EvtDrvMS is capable of 
+handling host and task failures, as well as on-the-fly addition of new hosts 
+to the parallel computing environment provided that the underlying 
+virtual machine library supports it (e.g. PVM). 
+
+Currently the Parallel Point Evaluator (for Monte-Carlo and sweeps) and the 
+PSADE (global optimization) method support parallel runs across multiple 
+computers. 
+
+PyOpus provides a plotting mechanism based on Matplotlib and wxPython which 
+has an interface and capabilities similar to those available in MATLAB. 
 The plots are handled by a separate thread so you can write your programs 
-just like you are were used to in Matlab. The plotting capability is used in 
-the visual module that enables the programmer to visualize the simulation 
-results after or even during the optimization run. 
+just like you were used to in MATLAB. The plotting capability is used in 
+the visual module that enables the programmer to quickly visualize the 
+simulation results after or even during the optimization run. 
 """, 
 	author='Arpad Buermen',
 	author_email='arpadb@fides.fe.uni-lj.si',
 	url='http://www.pyopus.si/',
 	platforms='Linux, Windows', 
-	license='GPL V2', 
+	license='LGPL V3', 
 	packages=[
 		'pyopus', 
 		'pyopus.misc', 
@@ -99,7 +105,7 @@ results after or even during the optimization run.
 		'pyopus.optimizer', 
 		'pyopus.parallel', 
 		'pyopus.simulator', 
-		'pyopus.performance'
+		'pyopus.evaluator'
 	],
 	ext_modules=ext_modules
 )

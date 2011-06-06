@@ -34,7 +34,73 @@ PyOpus uses code from following packages
 See src/*.zip and src/*.tar.gz for details on licenses. 
 
 
+Using distutils: 
+================
+- To build PyOPUS
+
+	python setup.py build
+	
+  The library is built under build/lib.*/pyopus/
+  The objetc files for extensions are built under build/temp.*/
+  
+- There are several ways how to install the library after a successfull build 
+
+  1. Default location 
+  
+		python setup.py install
+
+     installs under default install prefix in folder
+  
+		/usr/local/lib/python2.6/dist-packages/pyopus	
+  
+     You will have to add /usr/local/lib/python2.6/dist-packages to your 
+     PYTHONPATH. 
+  
+  2. To install in a different install prefix use for instance 
+  
+		python setup.py install --prefix /home/arpadb/pfx
+
+     which places the files under
+  
+		/home/arpadb/pfx/lib/python2.6/site-packages/pyopus/
+
+     In this case you must add /home/arpadb/pfx/lib/python2.6/site-packages to 
+     your PYTHONPATH. 
+  
+  3. By running setup.py with --install-lib option 
+  
+		python setup.py install --install-lib /home/arpadb/pfx
+	
+     the files are installed under
+  
+		/home/arpadb/pfx/pyopus/
+  
+     so you have to add /home/arpadb/pfx to your PYTHONPATH. 
+  
+  
+- To build a dumb distribution (.tar.gz for Linux)
+
+	python setup.py bdist_dumb --format=gztar
+
+  The package is created in dist/ with name PyOPUS*.tar.gz
+  The contents are prefixed with the following path
+  
+    ./usr/local/lib/python2.6/dist-packages/pyopus
+  
+- To build a source distribution 
+
+	python setup.py sdist --format=gztar
+  
+  or (for .zip format)
+
+	python setup.py sdist --format=zip
+	
+
 Tips
+====
 1. If multiprocessing module fails to work, check if /dev/shm is mounted. 
    Mount with
+
      mount tmpfs /dev/shm -t tmpfs
+	 
+	 
