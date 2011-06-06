@@ -32,7 +32,7 @@ ext_modules=[
 # If not building under Windows, add the pypvm extension. 
 # Version 2.6.x does not have the 'optional' option for extension so we have to 
 # do this the old fashined way (if platform()!='WINDOWS'). 
-if system()!='WINDOWS':
+if system()!='Windows':
 	ext_modules.append(
 		Extension(
 			'pyopus.parallel._pypvm_core', 

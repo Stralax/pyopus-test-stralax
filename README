@@ -78,15 +78,32 @@ Using distutils:
      so you have to add /home/arpadb/pfx to your PYTHONPATH. 
   
   
-- To build a dumb distribution (.tar.gz for Linux)
+- To build a dumb distribution (.tar.gz) for Linux or Windows
 
 	python setup.py bdist_dumb --format=gztar
 
   The package is created in dist/ with name PyOPUS*.tar.gz
-  The contents are prefixed with the following path
+  
+  To build a .zip file
+  
+	python setup.py bdist_dumb --format=zip
+
+  The package is created in dist/ with name PyOPUS*.zip
+  
+  Under Linux the contents are prefixed with the following path
   
     ./usr/local/lib/python2.6/dist-packages/pyopus
+
+  Under Windows the prefix is
   
+	Python26\Lib\site-packages\pyopus
+
+- To build a Windows installer distribution
+
+	python setup.py bdist --format=wininst
+  
+  The package is created in dist/ with name PyOPUS*.exe
+  	
 - To build a source distribution 
 
 	python setup.py sdist --format=gztar
