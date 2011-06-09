@@ -1,17 +1,14 @@
 # Optimize Rosenbrock function with coordinate search optimizer. 
 
-from pyopus import *
-from pyopus.optimizer.mgh import *
+from pyopus.optimizer.coordinate import CoordinateSearch
+from pyopus.optimizer.mgh import Rosenbrock, Quadratic
 from numpy import array
-from time import clock
 
 if __name__=='__main__':
-	prob=Rosenbrock()
-	opt=CoordinateSearchOptimizer(prob.f, debug=1)
-	opt.step0=array(1e-1)
-	opt.minstep=array(1e-4)
+	prob=Quadratic()
+	opt=CoordinateSearch(prob.f, debug=1, maxiter=100000, 
+			step0=array(1e-1), minstep=array(1e-15))
 	opt.reset(Rosenbrock.initial)
-	opt.maxiter=100000
 	opt.run()
 
 	print("x=%s f=%e" % (str(opt.x), opt.f))
