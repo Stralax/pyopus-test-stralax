@@ -31,10 +31,11 @@ import funclib
 
 if __name__=='__main__':
 	# Settings 
-	funcIndicesList=range(len(glbctf.GlobalBCsuite))
-	nRun=50
-	nGen=1500
-	popSizeList=range(10, 101)
+	funcIndicesList=[0,1] # range(len(glbctf.GlobalBCsuite))
+	nRun=5
+	nGen=None
+	maxIter=75000
+	popSizeList=range(10, 15) #101)
 	writeFhist=True
 	
 	# funcIndicesList=[1,2]
@@ -73,7 +74,9 @@ if __name__=='__main__':
 			popSize=popSizeList[atPopSize]
 			
 			# Spawn
-			taskIDs=vm.spawnFunction(funclib.deRun, kwargs={'prob': prob, 'popSize': popSize}, count=1, sendBack=True)
+			taskIDs=vm.spawnFunction(funclib.deRun, 
+				kwargs={'prob': prob, 'popSize': popSize, 'maxiter': maxIter, 'maxGen': nGen}, 
+				count=1, sendBack=True)
 			taskID=taskIDs[0]
 			
 			# Store job
@@ -117,6 +120,7 @@ if __name__=='__main__':
 				finalF[iFunc][iPopSize][iRun]=f
 				
 				# Store f history
+				#  and iRun%10==0 # za vsako 10. 
 				if writeFhist:
 					fp=open("fhist_f%d_p%d_r%d.pck" % (funcIndicesList[iFunc], popSizeList[iPopSize], iRun), "wb")
 					dump(fHistory, fp, protocol=-1)

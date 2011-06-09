@@ -14,7 +14,7 @@ if __name__=='__main__':
 	print summary
 	
 	findex=1
-	popsize=40
+	popsize=10
 	runindex=0
 	
 	f=open("fhist_f%d_p%d_r%d.pck" % (findex, popsize, runindex), "rb")
