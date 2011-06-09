@@ -233,7 +233,7 @@ class MNabove(MNbase):
 	Performance normalization class requiring the performance to to be above 
 	the given *goal*. See :class:`MNbase` for more information. 
 	"""
-	def __init__(self, goal, norm=None, failure=None):
+	def __init__(self, goal, norm=None, failure=10000.0):
 		MNbase.__init__(self, goal, norm, failure)
 
 	def worst(self, values, total=False):
@@ -279,7 +279,7 @@ class MNbelow(MNbase):
 	Performance normalization class requiring the performance to to be below 
 	the given *goal*. See :class:`MNbase` for more information. 
 	"""
-	def __init__(self, goal, norm=None, failure=None):
+	def __init__(self, goal, norm=None, failure=10000.0):
 		MNbase.__init__(self, goal, norm, failure)
 		
 	def worst(self, values, total=False):
@@ -327,7 +327,7 @@ class MNbetween(MNbase):
 	This class is deprecated. Use two cost contributions instead (one with 
 	MNbelow and one with MNabove). 
 	"""
-	def __init__(self, goal, goalHigh, norm=None, failure=None):
+	def __init__(self, goal, goalHigh, norm=None, failure=10000.0):
 		MNbase.__init__(self, goal, norm, failure)
 		
 		self.goalHigh=array(goalHigh)
@@ -767,7 +767,6 @@ class CostEvaluator:
 				if value is None:
 					failedCorners.append(array([index]))
 				else:
-					# Check if a vector is allowed. If not, raise an exception.
 					resultCorners.append(index)
 					resultVector.append(array(value))
 			
@@ -795,7 +794,7 @@ class CostEvaluator:
 
 			# If a measure failed in some corner, the worstValueVector is simply None
 			# and the worstCornerVector is the list of corners where failure occured.
-
+			
 			# Get worst value and corner(s)
 			if len(failedCorners)>0:
 				worstValueVector=None
@@ -824,9 +823,10 @@ class CostEvaluator:
 			normMeasureGood=zeros(nGoodCorners)
 			# Add failed corners
 			normMeasureFailed[:]=compiled['goal'].failure
+			
 			# Add remaining corners (the ones where measure didn't fail)
 			normMeasureGood=compiled['goal'](resultVector)
-				
+			
 			# Check if the measure is fulfilled (in all corners)
 			if len(failedCorners)<=0:
 				if normMeasureGood.max()<=0:
@@ -839,10 +839,11 @@ class CostEvaluator:
 			# Shape normalized measure values
 			shapedMeasureFailed=compiled['shape'](normMeasureFailed)
 			shapedMeasureGood=compiled['shape'](normMeasureGood)
-				
+			
 			# Reduce multiple corners to a single value
 			# The failed part is just added up
 			cfPartFailed=shapedMeasureFailed.sum()
+			
 			# This is still a vector if the measure is a vector
 			if nGoodCorners>0:
 				reduced=compiled['reduce'](shapedMeasureGood)
@@ -1156,7 +1157,7 @@ class CostCollector(Plugin):
 	*chunkSize*. 
 	"""
 	def __init__(self, chunkSize=100): 
-		OptTrigger.__init__(self)
+		Plugin.__init__(self)
 		
 		self.xval=None
 		self.fval=None

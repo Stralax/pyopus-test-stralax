@@ -601,7 +601,7 @@ def ACgain(tf, unit='db'):
 	  10dB = gain factor of 10.0
 	* ``abs`` stands for gain factor
 	"""
-	mag=ACmag(tf, type)
+	mag=ACmag(tf, unit)
 	return mag.max()
 
 

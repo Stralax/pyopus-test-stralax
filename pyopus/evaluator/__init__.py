@@ -12,9 +12,8 @@ performance of some simulated system.
 A **corner** is a set of operating conditions under which the system is 
 simulated. Typically a system is simulated across several corners.
 
-Members of this module and of the :mod:`~pyopus.evaluator.performance` and the 
-:mod:`~pyopus.evaluator.cost` submodules are automatically imported into the 
-main PyOPUS module. 
+Everything from the :mod:`performance` and :mod:`cost` submodules of this 
+module is imported to the main :mod:`evaluator` module. 
 """
 
 from performance import *
