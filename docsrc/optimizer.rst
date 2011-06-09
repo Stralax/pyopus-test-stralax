@@ -2,6 +2,7 @@
 ============================================================================
 
 .. automodule:: pyopus.optimizer
+	:members:
 
 .. toctree::
    :maxdepth: 2
