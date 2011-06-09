@@ -12,7 +12,7 @@ if __name__=='__main__':
 		# Set up this task as spawner, 60s timeout.  
 		vm.spawnerBarrier(timeout=60.0) 
 
-		# Set work direcotry on worker to be the same as on the spawner. 
+		# Set work directory on worker to be the same as on the spawner. 
 		vm.setSpawn(startupDir=os.getcwd())
 		
 		# Prepare expressions

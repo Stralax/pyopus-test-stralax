@@ -1,0 +1,29 @@
+# PVM host file
+
+# Defaults for the master (must make python interpreter accessible through ep path)
+
+# Master and workers have core speed 1 (speed refers to relative speed of a single processor). 
+# Processes spawned by pvm will wake up in /home/arpadb/pytest (specified by wd). 
+* sp=1 lo=arpadb ep=/bin:/usr/bin:/usr/local/bin wd=/home/arpadb/
+
+# Remote workers - with default options 
+worker36 sp=1
+worker37 sp=1
+worker38 sp=1
+worker39 sp=1
+worker40 sp=1
+worker41 sp=1
+worker42 sp=1
+worker43 sp=1
+worker44 sp=1
+worker45 sp=1
+worker46 sp=1
+worker47 sp=1
+worker48 sp=1
+worker49 sp=1
+worker50 sp=1
+worker51 sp=1
+worker52 sp=1
+worker53 sp=1
+worker54 sp=1
+worker55 sp=1
