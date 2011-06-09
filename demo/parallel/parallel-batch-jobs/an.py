@@ -1,7 +1,6 @@
 # Load results summary, plot function value history for given function, 
 # population size, and run. 
 
-import os
 from numpy import array, zeros, arange
 from cPickle import dump, load
 import pyopus.wxmplplot as pyopl

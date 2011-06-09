@@ -17,7 +17,8 @@
 #     second index - population size index 
 #     third index - run index
 # 
-# Every run evolves 1500 generations. 
+# Every run evaluates 75000 candidates or evolves 1500 generations, depending 
+# on the nGen and maxIter settings. 
 # Produces a large number of fhist*.pck files (around 60GB) if writeFhist is 
 # set to True. 
 
@@ -31,15 +32,12 @@ import funclib
 
 if __name__=='__main__':
 	# Settings 
-	funcIndicesList=[0,1] # range(len(glbctf.GlobalBCsuite))
-	nRun=5
-	nGen=None
-	maxIter=75000
-	popSizeList=range(10, 15) #101)
+	funcIndicesList=range(len(glbctf.GlobalBCsuite))
+	nRun=50
+	nGen=None # or 1500
+	maxIter=75000 # or None
+	popSizeList=range(10, 101) 
 	writeFhist=True
-	
-	# funcIndicesList=[1,2]
-	# popSizeList=[40,50]
 	
 	vm=PVM(debug=0)
 	
