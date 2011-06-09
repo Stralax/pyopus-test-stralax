@@ -1,6 +1,7 @@
 # Test cost evaluator
 
-from pyopus import *
+from pyopus.evaluator.performance import PerformanceEvaluator
+from pyopus.evaluator.cost import CostEvaluator, parameterSetup
 
 if __name__=='__main__':
 	heads = {

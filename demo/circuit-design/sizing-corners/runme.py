@@ -1,4 +1,8 @@
-from pyopus import *
+from pyopus.evaluator.performance import PerformanceEvaluator
+from pyopus.evaluator.cost import CostEvaluator, parameterSetup
+from pyopus.optimizer import optimizerClass
+from pyopus.visual.wxmplplotter import WxMplPlotter
+from pyopus.visual.plotter import IterationPlotter
 from numpy import array
 from time import time
 import sys
@@ -671,7 +675,7 @@ def main(simulator, method, nworkers, visualizeRun):
 	# Prepare virtual machine
 	try:
 		from pyopus.parallel.pvm import PVM
-		vm=PVM(debug=0)
+		vm=PVM(debug=2)
 		vm.spawnerBarrier()
 		vm.setSpawn(mirrorMap={'*':'.'})
 	except:
@@ -703,18 +707,12 @@ def main(simulator, method, nworkers, visualizeRun):
 
 	# Select method
 	if method=="hj":
-		opt=HookeJeevesOptimizer(ce, array(xlo), array(xhi), debug=0)
-		opt.maxiter=1000
+		opt=optimizerClass("HookeJeeves")(ce, array(xlo), array(xhi), debug=0, maxiter=1000)
 	elif method=="bc":
-		opt=BoxComplexOptimizer(ce, array(xlo), array(xhi), debug=0)
-		opt.maxiter=1000
-	elif method=="bcsa":
-		opt=BCSANelderMeadOptimizer(ce, array(xlo), array(xhi), debug=0)
-		opt.maxiter=1000
+		opt=optimizerClass("BoxComplex")(ce, array(xlo), array(xhi), debug=0, maxiter=1000)
 	elif method=="psade":
-		opt=ParallelSADE(ce, array(xlo), array(xhi), vm, nworkers, 2, debug=0)
-		opt.debugEvt=1			# Event debugging
-		opt.maxiter=100000
+		opt=optimizerClass("ParallelSADE")(ce, array(xlo), array(xhi), debug=0, maxiter=100000, 
+			vm=vm, maxSlaves=nworkers)
 	else:
 		print("Unknown method '"+method+"'.")
 	
@@ -813,9 +811,9 @@ runme.py run <simulator> <method> <nworkers> <visualize>
   simulator: 
     hspice 
     spiceopus - default
-  method: hj (Hooke-Jeeves) - default
+  method: 
+    hj (Hooke-Jeeves) - default
     bc (Box complex - Box constrained simplex)
-    bcsa (Bound constrained successive approximation Nelder Mead)
     psade (Parallel simulated annealing with differential evolution)
   nworkers
     0  .. local run - default

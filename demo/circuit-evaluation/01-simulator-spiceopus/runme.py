@@ -1,7 +1,6 @@
 # Test SpiceOpus simulator interface
 
-from pyopus import *
-from pyopus.simulator.spiceopus import SpiceOpus
+from pyopus.simulator import simulatorClass
 
 if __name__=='__main__':
 	# Job list for simulator
@@ -100,7 +99,7 @@ if __name__=='__main__':
 	}
 
 	# Create simulator
-	sim=SpiceOpus(debug=1)
+	sim=simulatorClass("SpiceOpus")(debug=1)
 
 	# Set job list and optimize it
 	sim.setJobList(jobList)
@@ -138,29 +137,4 @@ if __name__=='__main__':
 		print("")
 
 	sim.cleanup()
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+	

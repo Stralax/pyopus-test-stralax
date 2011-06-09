@@ -1,7 +1,6 @@
 # Test SpiceOpus simulator interface
 
-from pyopus import *
-from pyopus.simulator.hspice import HSpice
+from pyopus.simulator import simulatorClass
 
 if __name__=='__main__':
 	# Job list for simulator
@@ -99,8 +98,8 @@ if __name__=='__main__':
 		'mirr_l': 5.63e-007
 	}
 
-	# Create simulator
-	sim=HSpice(debug=1)
+	# Create simulator, load HSpice class on demand. 
+	sim=simulatorClass("HSpice")(debug=1)
 
 	# Set job list and optimize it
 	sim.setJobList(jobList)

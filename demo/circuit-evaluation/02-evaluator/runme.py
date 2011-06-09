@@ -1,6 +1,7 @@
 # Test performance evaluator
 
-from pyopus import *
+from pyopus.evaluator.performance import PerformanceEvaluator
+from pyopus.evaluator.cost import formatParameters
 
 if __name__=='__main__':
 	heads = {

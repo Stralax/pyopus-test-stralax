@@ -1,6 +1,6 @@
 # Test plotter
 
-from pyopus import *
+from pyopus.evaluator.performance import PerformanceEvaluator
 from pyopus.visual.wxmplplotter import WxMplPlotter
 
 # Need to protect this from being evaluated at import. 

@@ -1,7 +1,10 @@
 # Optimize with cost evaluator and iteration plotter
 
-from pyopus import *
+from pyopus.evaluator.performance import PerformanceEvaluator
+from pyopus.evaluator.cost import CostEvaluator, parameterSetup
+from pyopus.optimizer import optimizerClass
 from pyopus.visual.wxmplplotter import WxMplPlotter
+from pyopus.visual.plotter import IterationPlotter
 from numpy import array
 
 # Need to protect this from being evaluated at import. 
@@ -440,12 +443,9 @@ if __name__=='__main__':
 	(xinit, xlow, xhigh, xstep)=parameterSetup(inOrder, costInput)
 
 	# Optimizer (Hooke-Jeeves). xlo and xhi must be numpy arrays. 
-	opt=HookeJeevesOptimizer(ce, xlo=array(xlow), xhi=array(xhigh))
+	opt=optimizerClass("HookeJeeves")(ce, xlo=array(xlow), xhi=array(xhigh), maxiter=1000)
 
-	# Maximal number of cost evaluations. 
-	opt.maxiter=1000
-
-	# Set initial point. Must be a numpy array; xinit is a python list. 
+	# Set initial point. Must be a numpy array; xinit is a Python list. 
 	opt.reset(array(xinit))
 
 	# Install reporter plugin. 
