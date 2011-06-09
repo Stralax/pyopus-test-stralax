@@ -100,7 +100,6 @@ class GlobalProblem(object):
 	
 	def __init__(self, n):
 		self.n=n
-		self.fi=0
 	
 	def __call__(self, x):
 		return None
@@ -127,7 +126,7 @@ class Quadratic(GlobalProblem):
 		self.fmin=0.0
 	
 	def __call__(self, x):
-		self.fi=sum(x**2)
+		return sum(x**2)
 
 # 2
 class SchwefelA(GlobalProblem):
@@ -151,7 +150,7 @@ class SchwefelA(GlobalProblem):
 		self.fmin=0.0
 		
 	def __call__(self, x):
-		self.fi=sum(abs(x)) + prod(abs(x))
+		return sum(abs(x)) + prod(abs(x))
 		
 # 3
 class SchwefelB(GlobalProblem):
@@ -175,7 +174,7 @@ class SchwefelB(GlobalProblem):
 		self.fmin=0.0
 		
 	def __call__(self, x):
-		self.fi=0.0
+		return 0.0
 		for i in range(1,self.n+1):
 			self.fi+=sum(x[0:i])**2
 			
@@ -200,7 +199,7 @@ class SchwefelC(GlobalProblem):
 		self.fmin=0.0
 		
 	def __call__(self, x):
-		self.fi=max(abs(x))
+		return max(abs(x))
 		
 # 5
 class Rosenbrock(GlobalProblem):
@@ -224,7 +223,7 @@ class Rosenbrock(GlobalProblem):
 		self.fmin=0.0
 		
 	def __call__(self, x):
-		self.fi=sum(100*(x[1:self.n] - x[0:self.n-1]**2)**2 + (x[0:self.n-1]-1)**2)
+		return sum(100*(x[1:self.n] - x[0:self.n-1]**2)**2 + (x[0:self.n-1]-1)**2)
 
 # 6
 class Step(GlobalProblem):
@@ -248,7 +247,7 @@ class Step(GlobalProblem):
 		self.fmin=0.0
 		
 	def __call__(self, x):
-		self.fi=sum(floor(x+0.5)**2)
+		return sum(floor(x+0.5)**2)
 
 # 7
 class QuarticNoisy(GlobalProblem):
@@ -272,7 +271,7 @@ class QuarticNoisy(GlobalProblem):
 		self.fmin=0.0
 		
 	def __call__(self, x):
-		self.fi=sum((arange(len(x))+1)*x**4) + rand(1)[0]
+		return sum((arange(len(x))+1)*x**4) + rand(1)[0]
 
 # 8
 class SchwefelD(GlobalProblem):
@@ -297,7 +296,7 @@ class SchwefelD(GlobalProblem):
 			self.fmin=-12569.5
 		
 	def __call__(self, x):
-		self.fi=sum(-x*sin(sqrt(abs(x))))
+		return sum(-x*sin(sqrt(abs(x))))
 		
 # 9
 class Rastrigin(GlobalProblem):
@@ -321,7 +320,7 @@ class Rastrigin(GlobalProblem):
 		self.fmin=0.0
 		
 	def __call__(self, x):
-		self.fi=sum(x**2-10*cos(2*pi*x)+10)
+		return sum(x**2-10*cos(2*pi*x)+10)
 		
 # 10
 class Ackley(GlobalProblem):
@@ -345,7 +344,7 @@ class Ackley(GlobalProblem):
 		self.fmin=0.0
 		
 	def __call__(self, x):
-		self.fi=-20.0*exp(-0.2*sqrt(1.0/self.n*sum(x**2))) - exp(1.0/self.n*sum(cos(2*pi*x))) + 20.0 + exp(1.0)
+		return -20.0*exp(-0.2*sqrt(1.0/self.n*sum(x**2))) - exp(1.0/self.n*sum(cos(2*pi*x))) + 20.0 + exp(1.0)
 
 # 11
 class Griewank(GlobalProblem):
@@ -369,7 +368,7 @@ class Griewank(GlobalProblem):
 		self.fmin=0.0
 		
 	def __call__(self, x):
-		self.fi=1.0/4000*sum(x**2) - prod(cos(x * 1.0/sqrt(arange(self.n)+1))) + 1.0
+		return 1.0/4000*sum(x**2) - prod(cos(x * 1.0/sqrt(arange(self.n)+1))) + 1.0
 
 # 12
 class Penalty1(GlobalProblem):
@@ -397,7 +396,7 @@ class Penalty1(GlobalProblem):
 		
 	def __call__(self, x):
 		y=1+1.0/4*(x+1)
-		self.fi=pi/self.n*(
+		return pi/self.n*(
 					10.0*sin(pi*y[0])**2+
 					sum((y[0:self.n-1]-1)**2 *(1.0+10.0*sin(pi*y[1:self.n])**2))+
 					(y[-1]-1)**2
@@ -429,7 +428,7 @@ class Penalty2(GlobalProblem):
 		
 	def __call__(self, x):
 		y=1+1.0/4*(x+1)
-		self.fi=0.1*(
+		return 0.1*(
 					sin(3*pi*x[0])**2+
 					sum(((x[0:self.n-1]-1)**2)*(1+sin(3*pi*x[1:self.n])**2))+
 					((x[-1]-1)**2)*(1+sin(2*pi*x[-1])**2)
@@ -462,10 +461,10 @@ class ShekelFoxholes(GlobalProblem):
 		self.fmin=1.0
 
 	def __call__(self, x):
-		self.fi=1.0/500
+		return 1.0/500
 		for k in range(25):
 			self.fi+=1.0/((k+1)+sum((x-self.a[:,k])**6))
-		self.fi=1.0/self.fi
+		return 1.0/self.fi
 
 # 15
 class Kowalik(GlobalProblem):
@@ -492,7 +491,7 @@ class Kowalik(GlobalProblem):
 		self.fmin=3.075e-4
 
 	def __call__(self, x):
-		self.fi=0
+		return 0
 		for i in range(11):
 			self.fi+=(self.a[i] - x[0]*(self.b[i]**2 + self.b[i]*x[1])/(self.b[i]**2 + self.b[i]*x[2] + x[3]))**2
 
@@ -519,7 +518,7 @@ class SixHump(GlobalProblem):
 		self.fmin=-1.0316285
 
 	def __call__(self, x):
-		self.fi=4*x[0]**2 - 2.1*x[0]**4 + 1.0/3*x[0]**6 + x[0]*x[1] - 4*x[1]**2 + 4*x[1]**4
+		return 4*x[0]**2 - 2.1*x[0]**4 + 1.0/3*x[0]**6 + x[0]*x[1] - 4*x[1]**2 + 4*x[1]**4
 				
 # 17
 class Branin(GlobalProblem):
@@ -544,7 +543,7 @@ class Branin(GlobalProblem):
 		self.fmin=0.397887
 
 	def __call__(self, x):
-		self.fi=(x[1]-5.1/(4*pi**2)*x[0]**2 + 5.0/pi*x[0] - 6)**2+10*(1-1.0/(8*pi))*cos(x[0])+10
+		return (x[1]-5.1/(4*pi**2)*x[0]**2 + 5.0/pi*x[0] - 6)**2+10*(1-1.0/(8*pi))*cos(x[0])+10
 		
 # 18
 class GoldsteinPrice(GlobalProblem):
@@ -568,7 +567,7 @@ class GoldsteinPrice(GlobalProblem):
 		self.fmin=3.0
 
 	def __call__(self, x):
-		self.fi=(
+		return (
 				1.0 + (x[0]+x[1]+1)**2 * (19-14*x[0]+3*x[0]**2-14*x[1]+6*x[0]*x[1]+3*x[1]**2)
 			)*( 
 				30.0 + (2*x[0]-3*x[1])**2 * (18-32*x[0]+12*x[0]**2+48*x[1]-36*x[0]*x[1]+27*x[1]**2)
@@ -628,7 +627,7 @@ class Hartman(GlobalProblem):
 			self.fmin=-3.322
 
 	def __call__(self, x):
-		self.fi=0
+		return 0
 		for i in range(4):
 			self.fi-=self.c[i]*exp(-sum(self.a[i,:]*(x-self.p[i,:])**2))
 
@@ -681,7 +680,7 @@ class Shekel(GlobalProblem):
 			self.fmin=-10.536
 
 	def __call__(self, x):
-		self.fi=0
+		return 0
 		for i in range(self.m):
 			self.fi-=sum(1.0/(sum((x-self.a[i,:])**2) + self.c[i]))
 

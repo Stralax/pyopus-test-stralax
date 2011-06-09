@@ -7,9 +7,9 @@ algorithms.
 Suites of test functions for local and global optimization algorithms are also 
 available. 
 
-Everything from the submodules of this module is imported to the main PyOPUS 
-module, wxcept for the :mod:`mgh` and the :mod:`glbctf` submodules which are 
-imported as ``mgh`` and ``glbctf``. 
+Nothing from the submodules of this module is imported into the main 
+:mod:`optimizer` module. The :mod:`optimizer` module provides only the 
+:func:`optimizerClass` function for on-demand loading of optimizer classes. 
 
 The :mod:`mgh` and the :mod:`glbctf` submodule are self-contained and can be 
 used separately from PyOPUS by simply copying ``mgh.py`` or the ``glbctf.py`` 
@@ -20,18 +20,38 @@ possible value of the **cost function**. The search can be **constrained**
 meaning that only certain values of the argument are allowed. 
 
 **Iteration of the optimization algorithm** is another name for the 
-consecutive number of the cost function evaluation. 
+consecutive number of cost function evaluation. 
 """
 
-from base import *
-from coordinate import *
-from hj import *
-from nm import *
-from boxcomplex import *
-from sanm import *
-from psade import *
-from ppe import *
+__all__=[ 'optimizerClass' ]
 
-import mgh
-import glbctf
+optimizers={
+	'CoordinateSearch': 'coordinate', 
+	'HookeJeeves': 'hj', 
+	'NelderMead': 'nm', 
+	'BoxComplex': 'boxcomplex', 
+	'SANelderMead': 'sanm', 
+	'DifferentialEvolution': 'de', 
+	'ParallelSADE': 'psade', 
+	'ParallelPointEvaluator': 'ppe'
+}
+"""
+A dictionary with optimizer class name for key holding the module names 
+corresponding to optimizer classes. 
+"""
 
+def optimizerClass(className): 
+	"""
+	Returns the class object of the optimizer named *className*. 
+	Raises an exception if the optimizer class object is not found. 
+	
+	This function provides on-demand loading of optimizer classes. 
+	
+	To create an optimizer object of the class HookeJeeves that minimizes 
+	function ``f`` and put it in ``opt`` use::
+	
+		from pyopus.optimizer import optimizerClass
+		OptClass=optimizerClass('HookeJeeves')
+		opt=OptClass(f)
+	"""
+	return __import__("pyopus.optimizer."+optimizers[className], globals(), locals(), [className]).__dict__[className]

@@ -22,10 +22,10 @@ from base import Optimizer
 
 from numpy import array, abs, argsort, zeros, where
 
-__all__ = [ 'NelderMeadOptimizer' ]
+__all__ = [ 'NelderMead' ]
 
 
-class NelderMeadOptimizer(Optimizer):
+class NelderMead(Optimizer):
 	"""
 	Nelder-Mead optimizer class
 	

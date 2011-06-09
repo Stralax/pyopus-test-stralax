@@ -657,7 +657,7 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 		if len(self.pointsForEvaluation)+len(self.pointsBeingEvaluated)>0:
 			# Mark point as unevaluated, remove it from the set of points being evaluated
 			taskStorage=self.taskStorage(id)
-			if 'ip' in taskStorage: 
+			if taskStorage is not None and 'ip' in taskStorage: 
 				ip=taskStorage['ip']
 				self.pointsBeingEvaluated.discard(ip)
 				self.pointsForEvaluation.add(ip)

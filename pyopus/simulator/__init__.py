@@ -1,8 +1,9 @@
 """
 **Simulator support module**
 
-Nothing except for the :func:`simulatorClass` function is imported from this 
-module to the main PyOPUS module. 
+Nothing from the submodules of this module is imported into the main 
+:mod:`simulator` module. The :mod:`simulator` module provides only the 
+:func:`simulatorClass` function for on-demand loading of simulator classes. 
 """
 
 __all__=[ 'simulatorClass' ]
@@ -12,7 +13,7 @@ simulators={
 	'HSpice': 'hspice'
 }
 """
-A dictionary with simulator class for name holding the 
+A dictionary with simulator class name for key holding the 
 module names corresponding to simulator classes. 
 """
 
@@ -26,9 +27,9 @@ def simulatorClass(className):
 	To create a simulator object of the class SpiceOpus and put it in ``sim`` 
 	use::
 	
-		from pyopus import simulatorClass
-		Simulator=simulatorClass('SpiceOpus')
-		sim=Simulator()
+		from pyopus.simulator import simulatorClass
+		SimClass=simulatorClass('SpiceOpus')
+		sim=SimClass()
 	"""
 	return __import__("pyopus.simulator."+simulators[className], globals(), locals(), [className]).__dict__[className]
 

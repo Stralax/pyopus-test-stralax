@@ -136,7 +136,7 @@ class Reporter(Plugin):
 		if not self.quiet:
 			if (self.onImprovement and improved) or (self.onIterStep!=0 and opt.niter%self.onIterStep==0): 
 				print("iter="+str(opt.niter)+" f="+str(f)+" fbest="+str(opt.f))
-		
+
 		# Return annotation
 		return None
 

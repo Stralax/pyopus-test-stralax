@@ -20,16 +20,16 @@ vol. 223, pp. 62-74, 2009.
 
 from ..misc.debug import DbgMsgOut, DbgMsg
 from base import Optimizer
-from nm import NelderMeadOptimizer
+from nm import NelderMead
 
 from numpy import abs, argsort, where, round, sign, diag, sqrt, log, array, zeros, dot
 from numpy.linalg import qr, det
 
 # import matplotlib.pyplot as pl
 
-__all__ = [ 'SANelderMeadOptimizer' ]
+__all__ = [ 'SANelderMead' ]
 
-class SANelderMeadOptimizer(NelderMeadOptimizer): 
+class SANelderMead(NelderMead): 
 	"""
 	Unconstrained successive approximation Nelder-Mead optimizer class
 	
@@ -47,14 +47,14 @@ class SANelderMeadOptimizer(NelderMeadOptimizer):
 	when its density falls below the relative(*tau_r*) and absolute (*tau_a*) 
 	bound with respect to the grid origin. 
 	
-	See the :class:`~pyopus.optimizer.nm.NelderMeadOptimizer` class for more 
+	See the :class:`~pyopus.optimizer.nm.NelderMead` class for more 
 	information. 
 	"""
 	def __init__(self, function, debug=0, fstop=None, maxiter=None, 
 					reflect=1.0, expand=1.2, outerContract=0.5, innerContract=-0.5, shrink=0.25, 
 					reltol=1e-16, ftol=1e-16, xtol=1e-9, simplex=None, 
 					lam=2.0, Lam=2.0**52, c=1e-6, tau_r=2e-52, tau_a=1e-100):
-		NelderMeadOptimizer.__init__(self, function, debug, fstop, maxiter, 
+		NelderMead.__init__(self, function, debug, fstop, maxiter, 
 										reflect, expand, outerContract, innerContract, shrink, 
 										reltol, ftol, xtol, simplex)
 		
@@ -84,7 +84,7 @@ class SANelderMeadOptimizer(NelderMeadOptimizer):
 		Checks the optimization algorithm's settings and raises an exception if 
 		something is wrong. 
 		"""
-		NelderMeadOptimizer.check(self)
+		NelderMead.check(self)
 		
 		if self.lam<=0:
 			raise Exception, DbgMsg("SANMOPT", "lambda should be positive.")
@@ -278,7 +278,7 @@ class SANelderMeadOptimizer(NelderMeadOptimizer):
 		if x0.ndim==1:
 			# Point
 			# Set x now
-			NelderMeadOptimizer.reset(self, x0)
+			NelderMead.reset(self, x0)
 			
 			if self.debug:
 				DbgMsgOut("SANMOPT", "Generating initial simplex from initial point.")

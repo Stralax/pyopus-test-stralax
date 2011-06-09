@@ -24,10 +24,10 @@ from ..misc.debug import DbgMsgOut, DbgMsg
 from base import BoxConstrainedOptimizer
 from numpy import max, abs
 
-__all__ = [ 'CoordinateSearchOptimizer' ] 
+__all__ = [ 'CoordinateSearch' ] 
 
 
-class CoordinateSearchOptimizer(BoxConstrainedOptimizer):
+class CoordinateSearch(BoxConstrainedOptimizer):
 	"""
 	Coordinate search optimizer class
 	
@@ -157,7 +157,7 @@ class CoordinateSearchOptimizer(BoxConstrainedOptimizer):
 				fnew=self.fun(xnew)
 				# Debug message
 				if self.debug:
-					DbgMsgOut("CSOPT", "Iteration i="+str(self.niter)+": f="+str(f)+" step="+str(max(abs(step))))
+					DbgMsgOut("CSOPT", "Iteration i="+str(self.niter)+": di="+str(i+1)+" f="+str(f)+" step="+str(max(abs(step))))
 				if fnew<f:
 					break
 									
@@ -166,7 +166,7 @@ class CoordinateSearchOptimizer(BoxConstrainedOptimizer):
 				fnew=self.fun(xnew)
 				# Debug message
 				if self.debug:
-					DbgMsgOut("CSOPT", "Iteration i="+str(self.niter)+": f="+str(f)+" step="+str(max(abs(step))))
+					DbgMsgOut("CSOPT", "Iteration i="+str(self.niter)+": di="+str(-i-1)+" f="+str(f)+" step="+str(max(abs(step))))
 				if fnew<f:
 					break
 				

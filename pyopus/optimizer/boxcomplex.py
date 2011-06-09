@@ -22,9 +22,9 @@ from base import BoxConstrainedOptimizer
 from numpy import sqrt, isinf, Inf, abs, floor, array, where, zeros, ones, argsort
 from numpy import random
 
-__all__ = [ 'BoxComplexOptimizer' ]
+__all__ = [ 'BoxComplex' ]
 
-class BoxComplexOptimizer(BoxConstrainedOptimizer):
+class BoxComplex(BoxConstrainedOptimizer):
 	"""
 	Box's constrained simplex optimizer class
 	

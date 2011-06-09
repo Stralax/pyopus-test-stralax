@@ -775,7 +775,7 @@ class EventDrivenMS(object):
 			# Generate a startup message and handle it immediately. Discard the responses. 
 			if VMup:
 				# Get task ID
-				taskID=vm.taskID()
+				taskID=self.vm.taskID()
 			else:
 				taskID=None
 			
@@ -949,7 +949,7 @@ class EventDrivenMS(object):
 		self.storage={}
 		
 		# Send started message to master
-		if self.vm.sendMessage(self.vm.parentTaskID(), MsgSlaveStarted(vm.taskID())) is False:
+		if self.vm.sendMessage(self.vm.parentTaskID(), MsgSlaveStarted(self.vm.taskID())) is False:
 			# Sending failed. Something is wrong. Stop. 
 			if self.debugEvt:
 				DbgMsgOut("EDMS", "Failed to send SlaveStarted message. Exiting.")

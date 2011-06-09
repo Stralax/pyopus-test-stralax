@@ -10,8 +10,8 @@ facilities which provides sending and receiving data between two hosts.
 Messages are used at higher levels of abstraction. See 
 :mod:`pyopus.parallel.evtdrvms`. 
 
-Nothing from this module and its submodules is imported into the main PyOPUS 
-module. 
+Nothing from this module's submodules is imported into the main 
+:mod:`parallel` module.
 """
 
 # Export only portable stuff.

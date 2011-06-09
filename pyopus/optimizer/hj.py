@@ -18,26 +18,26 @@ Problems. Journal of the ACM (JACM), vol. 8, pp. 212-229, 1961.
 
 from ..misc.debug import DbgMsgOut, DbgMsg
 
-from coordinate import CoordinateSearchOptimizer
+from coordinate import CoordinateSearch
 
 from numpy import where, isinf, where, abs, max
 
-__all__ = [ 'HookeJeevesOptimizer' ]
+__all__ = [ 'HookeJeeves' ]
 
 
-class HookeJeevesOptimizer(CoordinateSearchOptimizer):
+class HookeJeeves(CoordinateSearch):
 	"""
 	Hooke-Jeeves optimizer class
 	
 	*speculative* is the step length factor for the speculative step. 
 	
-	See the :class:`~pyopus.optimizer.base.coordinate.CoordinateSearchOptimizer` 
+	See the :class:`~pyopus.optimizer.base.coordinate.CoordinateSearch` 
 	class for more information. 
 	"""
 	def __init__(self, function, xlo=None, xhi=None, debug=0, fstop=None, maxiter=None, 
 					stepup=1.0, stepdn=0.5, step0=None, minstep=None, speculative=2.0):
 		# It has all members of a coordinate search
-		CoordinateSearchOptimizer.__init__(self, function, xlo, xhi, debug, fstop, maxiter)
+		CoordinateSearch.__init__(self, function, xlo, xhi, debug, fstop, maxiter)
 		
 		# Speculative step length (factor)
 		self.speculative=speculative
@@ -58,7 +58,7 @@ class HookeJeevesOptimizer(CoordinateSearchOptimizer):
 		Checks the optimization algorithm's settings and raises an exception if 
 		something is wrong. 
 		"""
-		CoordinateSearchOptimizer.check(self)
+		CoordinateSearch.check(self)
 		
 		if (self.step0<=0).any():
 			raise Exception, DbgMsg("HJOPT", "Initial step must be greater than 0.")
@@ -76,7 +76,7 @@ class HookeJeevesOptimizer(CoordinateSearchOptimizer):
 		dimension of the optimization problem (:attr:`ndim` member). The shape 
 		of *x* must match that of *xlo* and *xhi*. 
 		"""
-		CoordinateSearchOptimizer.reset(self, x0)
+		CoordinateSearch.reset(self, x0)
 		
 		# Debug message
 		if self.debug:
