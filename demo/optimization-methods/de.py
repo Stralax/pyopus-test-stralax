@@ -1,16 +1,19 @@
 # Optimize Rosenbrock function with differential evolution
 # Collect cost function and plot progress
 
-from pyopus import DifferentialEvolution, glbctf, Reporter, CostCollector
+from pyopus.optimizer.de import DifferentialEvolution
+from pyopus.optimizer import glbctf
+from pyopus.optimizer.base import Reporter
+from pyopus.evaluator.cost import CostCollector
 import pyopus.wxmplplot as pyopl
 from numpy import array, zeros, arange
-from time import clock
 
 if __name__=='__main__':
-	prob=glbctf.Rosenbrock(n=30)
-	
-	# 1500 generations
+	ndim=30
 	popSize=50
+	
+	prob=glbctf.Rosenbrock(n=ndim)
+	
 	opt=DifferentialEvolution(
 		prob, prob.xl, prob.xh, debug=0, 
 		maxGen=1500, populationSize=popSize, w=0.5, pc=0.3
@@ -18,7 +21,7 @@ if __name__=='__main__':
 	cc=CostCollector()
 	opt.installPlugin(cc)
 	opt.installPlugin(Reporter(onIterStep=1000))
-	opt.reset(zeros(30))
+	opt.reset(zeros(ndim))
 	opt.run()
 	cc.finalize()
 	
