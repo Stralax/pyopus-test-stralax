@@ -251,15 +251,16 @@ class SANelderMead(NelderMead):
 	def reset(self, x0):
 		"""
 		Puts the optimizer in its initial state and sets the initial point to 
-		be the 1-dimensional array *x0*. The length of the array becomes the 
-		dimension of the optimization problem (:attr:`ndim` member). 
+		be the 1-dimensional array or list *x0*. The length of the array 
+		becomes the dimension of the optimization problem 
+		(:attr:`ndim` member). 
 		
 		The initial simplex is built around *x0* by calling the 
 		:meth:`buildSimplex` method with default values for the *rel* and *abs* 
 		arguments. 
 		
-		If *x0* is a 2-dimensional array of size (*ndim*+1) times *ndim* it 
-		specifies the initial simplex. 
+		If *x0* is a 2-dimensional array or list of size 
+		(*ndim*+1) times *ndim* it specifies the initial simplex. 
 		
 		A corresponding grid is created by calling the :meth:`buildGrid` method. 
 		
@@ -273,7 +274,10 @@ class SANelderMead(NelderMead):
 		# Debug message
 		if self.debug:
 			DbgMsgOut("SANMOPT", "Resetting.")
-
+		
+		# Make it an array
+		x0=array(x0)
+		
 		# Is x0 a point or a simplex?
 		if x0.ndim==1:
 			# Point

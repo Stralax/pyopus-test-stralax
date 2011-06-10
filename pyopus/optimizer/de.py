@@ -451,9 +451,10 @@ class DifferentialEvolution(BoxConstrainedOptimizer, EventDrivenMS):
 		
 		*x* is eiter the initial point (which must be within bounds and is 
 		ignored) or the initial population in the form of a 2-dimensional 
-		array where the first index is the population member index while the 
-		second index is the component index. The initial population must lie 
-		within bounds *xlo* and *xhi* and have *populationSize* members. 
+		array or list where the first index is the population member index 
+		while the second index is the component index. The initial population 
+		must lie within bounds *xlo* and *xhi* and have *populationSize* 
+		members. 
 		
 		If *x* is ``None`` the initial population is generated automatically. 
 		In this case *xlo* and *xhi* determine the dimension of the problem. 
@@ -463,6 +464,9 @@ class DifferentialEvolution(BoxConstrainedOptimizer, EventDrivenMS):
 			# Generate a point within bounds, use xlo and xhi for dimension
 			x0=zeros(len(self.xlo))
 			self.bound(x0)
+		else:
+			# Make it an array
+			x0=array(x0)
 		
 		if len(x0.shape)==2:
 			# Initial population

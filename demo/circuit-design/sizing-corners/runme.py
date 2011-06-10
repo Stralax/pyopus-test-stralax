@@ -3,7 +3,6 @@ from pyopus.evaluator.cost import CostEvaluator, parameterSetup
 from pyopus.optimizer import optimizerClass
 from pyopus.visual.wxmplplotter import WxMplPlotter
 from pyopus.visual.plotter import IterationPlotter
-from numpy import array
 from time import time
 import sys
 
@@ -675,7 +674,7 @@ def main(simulator, method, nworkers, visualizeRun):
 	# Prepare virtual machine
 	try:
 		from pyopus.parallel.pvm import PVM
-		vm=PVM(debug=2)
+		vm=PVM(debug=0)
 		vm.spawnerBarrier()
 		vm.setSpawn(mirrorMap={'*':'.'})
 	except:
@@ -707,17 +706,17 @@ def main(simulator, method, nworkers, visualizeRun):
 
 	# Select method
 	if method=="hj":
-		opt=optimizerClass("HookeJeeves")(ce, array(xlo), array(xhi), debug=0, maxiter=1000)
+		opt=optimizerClass("HookeJeeves")(ce, xlo, xhi, debug=0, maxiter=1000)
 	elif method=="bc":
-		opt=optimizerClass("BoxComplex")(ce, array(xlo), array(xhi), debug=0, maxiter=1000)
+		opt=optimizerClass("BoxComplex")(ce, xlo, xhi, debug=0, maxiter=1000)
 	elif method=="psade":
-		opt=optimizerClass("ParallelSADE")(ce, array(xlo), array(xhi), debug=0, maxiter=100000, 
+		opt=optimizerClass("ParallelSADE")(ce, xlo, xhi, debug=0, maxiter=100000, 
 			vm=vm, maxSlaves=nworkers)
 	else:
 		print("Unknown method '"+method+"'.")
 	
 	# Set initial point
-	opt.reset(array(xini))
+	opt.reset(xini)
 
 	# Install stopper and reporter plugins
 	opt.installPlugin(ce.getStopWhenAllSatisfied())	

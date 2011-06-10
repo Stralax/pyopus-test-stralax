@@ -182,17 +182,21 @@ class BoxComplex(BoxConstrainedOptimizer):
 	def reset(self, x0):
 		"""
 		Puts the optimizer in its initial state and sets the initial point to 
-		be the 1-dimensional array *x0*. The length of the array becomes the 
-		dimension of the optimization problem (:attr:`ndim` member). The shape 
-		of *x0* must match that of *xlo* and *xhi*. The initial complex is 
-		built around *x0* by calling the :meth:`buildComplex` method. 
+		be the 1-dimensional array or list *x0*. The length of the array 
+		becomes the dimension of the optimization problem (:attr:`ndim` 
+		member). The shape of *x0* must match that of *xlo* and *xhi*. 
+		The initial complex is built around *x0* by calling the 
+		:meth:`buildComplex` method. 
 		
-		If *x0* is a 2-dimensional array of size *npts* times *ndim* it 
+		If *x0* is a 2-dimensional array or list of size *npts* times *ndim* it 
 		specifies the initial complex. 
 		"""
 		# Debug message
 		if self.debug:
 			DbgMsgOut("BCOPT", "Resetting complex optimizer.")
+		
+		# Make it an array
+		x0=array(x0)
 		
 		# Is x0 a point or a complex?
 		if x0.ndim==1:

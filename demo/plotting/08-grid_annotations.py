@@ -48,6 +48,8 @@ if __name__ == '__main__':
 	pyopl.xlabel('t')
 	pyopl.ylabel('r(t)')
 	# Add text, x and y coordinates are in scale units
+	# Backslashes in LaTeX markup must be escaped (double backslashes)
+	pyopl.text(20, 0.5, 'Look mom, a fraction! $a \\cdot b = \\frac{t}{sin(x)}$', backgroundcolor=(1,1,1))
 	pyopl.text(2*pi, 0.75, 'Magnitude: $r(t)=2\\pi(2\\pi+t)^{-1}$')
 	# Add annotation with arrow
 	# First point is the arrowhead point.

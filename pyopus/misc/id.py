@@ -1,5 +1,5 @@
 """
-**A unique identifier generator module**
+**A unique identifier generator module** 
 
 Also provides the PyOPUS revision number. 
 

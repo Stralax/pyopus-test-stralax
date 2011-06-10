@@ -5,7 +5,6 @@ from pyopus.evaluator.cost import CostEvaluator, parameterSetup
 from pyopus.optimizer import optimizerClass
 from pyopus.visual.wxmplplotter import WxMplPlotter
 from pyopus.visual.plotter import IterationPlotter
-from numpy import array
 
 # Need to protect this from being evaluated at import. 
 # If not, we get an infinite loop when multiprocessing forks the gui thread. 
@@ -443,10 +442,10 @@ if __name__=='__main__':
 	(xinit, xlow, xhigh, xstep)=parameterSetup(inOrder, costInput)
 
 	# Optimizer (Hooke-Jeeves). xlo and xhi must be numpy arrays. 
-	opt=optimizerClass("HookeJeeves")(ce, xlo=array(xlow), xhi=array(xhigh), maxiter=1000)
+	opt=optimizerClass("HookeJeeves")(ce, xlo=xlow, xhi=xhigh, maxiter=1000)
 
 	# Set initial point. Must be a numpy array; xinit is a Python list. 
-	opt.reset(array(xinit))
+	opt.reset(xinit)
 
 	# Install reporter plugin. 
 	# Print cost. Print performance every time cost is decreased. 

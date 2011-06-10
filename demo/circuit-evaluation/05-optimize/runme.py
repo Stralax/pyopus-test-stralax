@@ -3,7 +3,6 @@
 from pyopus.evaluator.performance import PerformanceEvaluator
 from pyopus.evaluator.cost import CostEvaluator, parameterSetup
 from pyopus.optimizer import optimizerClass
-from numpy import array
 
 if __name__=='__main__':
 	heads = {
@@ -258,10 +257,10 @@ if __name__=='__main__':
 	(xinit, xlow, xhigh, xstep)=parameterSetup(inOrder, costInput)
 
 	# Optimizer (Hooke-Jeeves). xlo and xhi must be numpy arrays. 
-	opt=optimizerClass("HookeJeeves")(ce, xlo=array(xlow), xhi=array(xhigh), maxiter=1000)
+	opt=optimizerClass("HookeJeeves")(ce, xlo=xlow, xhi=xhigh, maxiter=1000)
 
 	# Set initial point. Must be a numpy array; xinit is a python list. 
-	opt.reset(array(xinit))
+	opt.reset(xinit)
 
 	# Install reporter plugin. 
 	# Print cost. Print performance every time cost is decreased. 

@@ -20,7 +20,7 @@ from ..misc.debug import DbgMsgOut, DbgMsg
 
 from coordinate import CoordinateSearch
 
-from numpy import where, isinf, where, abs, max
+from numpy import where, isinf, where, abs, max, array
 
 __all__ = [ 'HookeJeeves' ]
 
@@ -73,9 +73,9 @@ class HookeJeeves(CoordinateSearch):
 	def reset(self, x0):
 		"""
 		Puts the optimizer in its initial state and sets the initial point to 
-		be the 1-dimensional array *x0*. The length of the array becomes the 
-		dimension of the optimization problem (:attr:`ndim` member). The shape 
-		of *x* must match that of *xlo* and *xhi*. 
+		be the 1-dimensional array or list *x0*. The length of the array 
+		becomes the dimension of the optimization problem (:attr:`ndim` 
+		member). The shape of *x0* must match that of *xlo* and *xhi*. 
 		"""
 		CoordinateSearch.reset(self, x0)
 		
@@ -85,9 +85,9 @@ class HookeJeeves(CoordinateSearch):
 		
 		self.step=self.step0
 		self.isSpeculative=False
-		self.xt=x0
+		self.xt=array(x0)
 		self.ft=None
-		self.xo=x0
+		self.xo=array(x0)
 		self.fo=None
 
 		# Debug message

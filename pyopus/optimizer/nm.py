@@ -198,6 +198,9 @@ class NelderMead(Optimizer):
 		# Debug message
 		if self.debug:
 			DbgMsgOut("NM", "Resetting.")
+			
+		# Make it an array
+		x0=array(x0)
 
 		# Is x0 a point or a simplex?
 		if x0.ndim==1:

@@ -409,15 +409,24 @@ class PVM(VirtualMachine):
 		The ``ncpu`` and the ``responsive`` dictionary members of the ``hosts`` 
 		dictionary are obtained with the :meth:`updateCoreCount` method. Hosts 
 		marked as unresponsive are not used for spawning new tasks. 
+		
+		Returns ``True`` on success. 
 		"""
 		
 		# Update worker info
 		self.updateWorkerInfo()
 		
 		# Get hosts and tasks
-		cfg=pypvm.config()
-		tsk=pypvm.tasks()
-		
+		try:
+			cfg=pypvm.config()
+			tsk=pypvm.tasks()
+		except KeyboardInterrupt:
+			DbgMsgOut("PVM", "Keyboard interrupt.")
+			raise
+		except:
+			PVM.pvmStatus=None
+			return False
+			
 		# Number of architectures
 		narch=cfg[1]
 		
@@ -462,6 +471,8 @@ class PVM(VirtualMachine):
 		
 		# Update core count
 		self.updateCoreCount(timeout)
+		
+		return True
 
 	def formatSpawnerConfig(self):
 		"""
@@ -507,9 +518,9 @@ class PVM(VirtualMachine):
 		# Receive notification messages about new hosts. 
 		self._monitorNewHost()
 		# Update spawner information (hosts, tasks). 
-		self.updateSpawnerInfo(timeout)
-		# Receive notification messages about failed hosts. 
-		self._monitorHostFailure(PVM.pvmStatus['hosts'].keys())
+		if self.updateSpawnerInfo(timeout):
+			# Receive notification messages about failed hosts. 
+			self._monitorHostFailure(PVM.pvmStatus['hosts'].keys())
 		
 	def spawnFunction(self, function, args=(), kwargs={}, count=None, targetList=None, sendBack=False):
 		"""

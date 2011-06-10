@@ -35,6 +35,6 @@ if __name__=='__main__':
 	for func in functions:
 		xglob=func.xmin
 		fglob=func.fmin
-		f=func.f(xglob)
+		f=func(xglob)
 		print(" %30s (%2d): fglob=%14.5e f=%14.5e" % (func.name, func.n, fglob, f))
 		

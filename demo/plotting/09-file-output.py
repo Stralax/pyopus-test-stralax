@@ -55,7 +55,7 @@ if __name__ == '__main__':
 	pyopl.saveFigure("demo-visible.png", f1)
 	pyopl.saveFigure("demo-visible.eps", f1)
 	
-	# Close figure without ever showing it
+	# Close figure
 	pyopl.closeFigure(f1)
 	
 	# Shut down plot gui. This way the user does not have to 

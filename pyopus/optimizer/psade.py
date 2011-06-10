@@ -1009,10 +1009,10 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 		"""
 		Puts the optimizer in its initial state. 
 		
-		If the initial point *x* is a 1-dimensional array, it is ignored. It 
-		must, however, match the dimension of the bounds. 
+		If the initial point *x* is a 1-dimensional array or list, it is 
+		ignored. It must, however, match the dimension of the bounds. 
 		
-		If it is a 2-dimensional array the first index is the initial 
+		If it is a 2-dimensional array or list the first index is the initial 
 		population member index while the second index is the component index. 
 		The initial population must lie within bounds *xlo* and *xhi* and have 
 		*populationSize* members. 
@@ -1023,7 +1023,10 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 		if x0 is None:
 			x0=zeros(len(self.xlo))
 			self.bound(x0)
-		
+		else:
+			# Make it an array
+			x0=array(x0)
+			
 		if len(x0.shape)==2:
 			# Initial population
 			if x0.shape[0]!=self.Np:

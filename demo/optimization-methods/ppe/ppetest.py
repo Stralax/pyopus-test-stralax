@@ -1,6 +1,6 @@
-from pyopus import *
-from pyopus.optimizer.mgh import *
-
+from pyopus.optimizer.base import Reporter, RandomDelay
+from pyopus.optimizer.ppe import ParallelPointEvaluator, GenPointSet
+from pyopus.optimizer.mgh import Rosenbrock, MGHf
 from numpy import array, random, mgrid, concatenate
 from time import time
 import sys
@@ -8,7 +8,7 @@ import sys
 def testalg(f, maxiter, nw, chunkSize, vm):
 	# 2D Rosenbrock, evaluate points on a grid covering [-10,10)x[-10,10), 
 	# stepx=stepy=0.25
-	gr=mgrid[-10:10:0.25,-10:10:0.25]
+	gr=mgrid[-10:10:0.1,-10:10:0.1]
 	xgr=gr[0]
 	ygr=gr[1]
 	shp=xgr.shape
@@ -23,7 +23,6 @@ def testalg(f, maxiter, nw, chunkSize, vm):
 	# generator=GenNormal(array([0.0, 0.0]), array([10.0, 10.0]))
 	
 	ppe=ParallelPointEvaluator(f, [generator], maxSlaves=nw, vm=vm, debug=0)
-	ppe.debugEvt=1
 	ppe.installPlugin(Reporter())
 	
 	ppe.maxiter=maxiter
@@ -97,10 +96,16 @@ if __name__=='__main__':
 		print("""
 Syntax: 
   ppetest.py run Nworkers Maxiter ChunkSize DelayExpr
-    Runs with given number of workers, generates Maxiter points 
-	(up to, (20*4+1)**2) processes them in chunks of size ChunkSize, 
-    uses delay delayExpr=[min,max] for calculating random evaluation delay 
-	of one point 
+    Runs with given number of workers, generates Maxiter points from a grid 
+	spanning the [-10, 10)x[-10, 10) range with step equal to 0.1.
+	
+	Maxiter can be at most (20*10)**2=40000. 
+	
+	The points are processed in chunks of size ChunkSize. 
+    
+	Every point evaluation takes some time. 
+	
+	delayExpr=[min,max] is the interval for the random evaluation delay. 
 
     Default Nworkers=None, Maxiter=1000, ChunkSize=1, DelayExpr=None
 
