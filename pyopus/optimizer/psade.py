@@ -196,7 +196,7 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 		self.pxmin=pxmin
 		self.pxmax=pxmax
 		
-		# Population
+		# Population (normalized points)
 		self.population=None
 		self.fpopulation=None
 		
@@ -1037,13 +1037,18 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 				raise Exception, DbgMsg("DEOPT", "Initial population is outside bounds.")
 			
 			# Set initial population
-			self.population=x0.copy()
+			self.population=self.normalize(x0.copy())
+			
+			# Build functiom values vector
 			self.fpopulation=zeros(self.Np)
+			
+			# Build indices
+			self.indices=permutation(self.Np)
 		elif len(x0.shape)==1:
 			BoxConstrainedOptimizer.reset(self, x0)
 			
 			# Initialize population
-			self.population=self.initialPopulation()
+			self.population=self.normalize(self.initialPopulation())
 			
 			# Build functiom values vector
 			self.fpopulation=zeros(self.Np)

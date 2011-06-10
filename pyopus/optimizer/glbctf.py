@@ -174,10 +174,10 @@ class SchwefelB(GlobalProblem):
 		self.fmin=0.0
 		
 	def __call__(self, x):
-		return 0.0
+		fi=0.0
 		for i in range(1,self.n+1):
-			self.fi+=sum(x[0:i])**2
-			
+			fi+=sum(x[0:i])**2
+		return fi
 # 4
 class SchwefelC(GlobalProblem):
 	"""
@@ -461,10 +461,10 @@ class ShekelFoxholes(GlobalProblem):
 		self.fmin=1.0
 
 	def __call__(self, x):
-		return 1.0/500
+		fi=1.0/500
 		for k in range(25):
-			self.fi+=1.0/((k+1)+sum((x-self.a[:,k])**6))
-		return 1.0/self.fi
+			fi+=1.0/((k+1)+sum((x-self.a[:,k])**6))
+		return 1.0/fi
 
 # 15
 class Kowalik(GlobalProblem):
@@ -491,10 +491,10 @@ class Kowalik(GlobalProblem):
 		self.fmin=3.075e-4
 
 	def __call__(self, x):
-		return 0
+		fi=0
 		for i in range(11):
-			self.fi+=(self.a[i] - x[0]*(self.b[i]**2 + self.b[i]*x[1])/(self.b[i]**2 + self.b[i]*x[2] + x[3]))**2
-
+			fi+=(self.a[i] - x[0]*(self.b[i]**2 + self.b[i]*x[1])/(self.b[i]**2 + self.b[i]*x[2] + x[3]))**2
+		return fi
 # 16
 class SixHump(GlobalProblem):
 	"""
@@ -627,9 +627,10 @@ class Hartman(GlobalProblem):
 			self.fmin=-3.322
 
 	def __call__(self, x):
-		return 0
+		fi=0.0
 		for i in range(4):
-			self.fi-=self.c[i]*exp(-sum(self.a[i,:]*(x-self.p[i,:])**2))
+			fi-=self.c[i]*exp(-sum(self.a[i,:]*(x-self.p[i,:])**2))
+		return fi
 
 # 20
 class Shekel(GlobalProblem):
@@ -680,10 +681,12 @@ class Shekel(GlobalProblem):
 			self.fmin=-10.536
 
 	def __call__(self, x):
-		return 0
+		fi=0.0
 		for i in range(self.m):
-			self.fi-=sum(1.0/(sum((x-self.a[i,:])**2) + self.c[i]))
-
+			fi-=sum(1.0/(sum((x-self.a[i,:])**2) + self.c[i]))
+		return fi
+		
+		
 GlobalBCsuite=[
 	Quadratic, 
 	SchwefelA, 
