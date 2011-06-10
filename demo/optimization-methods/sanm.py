@@ -1,9 +1,16 @@
 # Optimize MGH suite with Successive Approximation Nelder-Mead optimizer. 
 
-from pyopus import *
+from pyopus.optimizer.sanm import SANelderMead
+from pyopus.optimizer.base import Reporter
 from pyopus.optimizer.mgh import *
 from numpy import array, sqrt
-from time import clock
+from platform import system
+if system()=='Windows':
+	# clock() is the most precise timer in Windows
+	from time import clock as timer
+else:
+	# time() is the most precise timer in Linux
+	from time import time as timer
 from sys import stdout
 
 # Custom reporter that prints dots 
@@ -104,8 +111,7 @@ if __name__=='__main__':
 		print("\nProcessing: "+prob.name+" ("+str(prob.n)+") ") 
 		
 		# Create optimizer object.
-		opt=SANelderMeadOptimizer(prob.f, debug=0)
-		opt.maxiter=100000
+		opt=SANelderMead(prob.f, debug=0, maxiter=100000)
 		
 		# Install custom reporter plugin. Print dot for 500 evaluations. 
 		opt.installPlugin(MyReporter(prob.name, 1000, concise=True, printImprovement=False))
@@ -118,9 +124,9 @@ if __name__=='__main__':
 			opt.reset(probdef[1])
 		
 		# Start timing, run, measure time. 
-		dt=clock()
+		dt=timer()
 		opt.run()
-		dt=clock()-dt
+		dt=timer()-dt
 		
 		# Write number of function evaluations. 
 		print(" %d evaluations" % opt.niter)

@@ -1,17 +1,12 @@
 # Optimize Rosenbrock function with Hooke-Jeeves optimizer. 
 
-from pyopus import *
-from pyopus.optimizer.mgh import *
-from numpy import array
-from time import clock
+from pyopus.optimizer.hj import HookeJeeves
+from pyopus.optimizer.mgh import Rosenbrock
 
 if __name__=='__main__':
 	prob=Rosenbrock()
-	opt=HookeJeevesOptimizer(prob.f, debug=1)
-	opt.step0=array(1e-1)
-	opt.minstep=array(1e-4)
-	opt.reset(Rosenbrock.initial)
-	opt.maxiter=100000
+	opt=HookeJeeves(prob.f, debug=1, maxiter=100000, step0=1e-1, minstep=1e-6)
+	opt.reset(prob.initial)
 	opt.run()
 
 	print("x=%s f=%e" % (str(opt.x), opt.f))

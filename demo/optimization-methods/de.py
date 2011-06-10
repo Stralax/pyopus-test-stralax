@@ -21,7 +21,7 @@ if __name__=='__main__':
 	cc=CostCollector()
 	opt.installPlugin(cc)
 	opt.installPlugin(Reporter(onIterStep=1000))
-	opt.reset(zeros(ndim))
+	opt.reset()
 	opt.run()
 	cc.finalize()
 	

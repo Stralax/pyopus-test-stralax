@@ -229,7 +229,7 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 	
 	def initialPopulation(self):
 		"""
-		Constructs the initial population. 
+		Constructs and returns the initial population. 
 		"""
 		# Random permutations of Np subintervals for every variable
 		# One column is one variable (it has Np rows)
@@ -237,20 +237,11 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 		for i in range(self.ndim):
 			perm[:,i]=(permutation(self.Np))
 		
-		# Initial population (one row is one individual)
-		self.population=zeros([self.Np, self.ndim])
-		
 		# Random relative interval coordinates (0,1)
 		randNum=rand(self.Np, self.ndim)
 		
 		# Build Np points from random subintervals
-		self.population=(perm+randNum)/self.Np
-		
-		# Build functiom values vector
-		self.fpopulation=zeros(self.Np)
-		
-		# Build indices
-		self.indices=permutation(self.Np)
+		return self.denormalize((perm+randNum)/self.Np)
 		
 	def initialTempRange(self):
 		"""
@@ -684,9 +675,6 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 			self.pointsForEvaluation=set(range(self.Np))
 			self.pointsBeingEvaluated=set()
 			
-			# Initialize population
-			self.initialPopulation()
-			
 			if self.debug:
 				DbgMsgOut("PSADEOPT", "Master started.") 
 		else:
@@ -1017,15 +1005,54 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 		if (~isfinite(self.xlo)).any() or (~isfinite(self.xhi)).any():
 			raise Exception, DbgMsg("PSADEOPT", "Bounds must be finite.")
 	
-	def reset(self, x):
+	def reset(self, x0=None):
 		"""
-		Puts the optimizer in its initial state. The intial point *x* is 
-		ignored because the nitial population is chosen randomly. The length of 
-		*x* is the dimension of the optimization problem and must match the 
-		lengths of the bounds *xlo* and *xhi*. 
-		"""
-		BoxConstrainedOptimizer.reset(self, x)
+		Puts the optimizer in its initial state. 
 		
+		If the initial point *x* is a 1-dimensional array, it is ignored. It 
+		must, however, match the dimension of the bounds. 
+		
+		If it is a 2-dimensional array the first index is the initial 
+		population member index while the second index is the component index. 
+		The initial population must lie within bounds *xlo* and *xhi* and have 
+		*populationSize* members. 
+		
+		If *x* is ``None`` the initial population is generated automatically. 
+		See the :meth:`initialPopulation` method. 
+		"""
+		if x0 is None:
+			x0=zeros(len(self.xlo))
+			self.bound(x0)
+		
+		if len(x0.shape)==2:
+			# Initial population
+			if x0.shape[0]!=self.Np:
+				raise Exception, DbgMsg("DEOPT", "Initial population has must have %d members." % self.Np)
+			
+			# Take first point to get the dimension
+			BoxConstrainedOptimizer.reset(self, x0[0])
+			
+			# Check if the population is within bounds
+			if (x0<self.xlo).any() or (x0>self.xhi).any():
+				raise Exception, DbgMsg("DEOPT", "Initial population is outside bounds.")
+			
+			# Set initial population
+			self.population=x0.copy()
+			self.fpopulation=zeros(self.Np)
+		elif len(x0.shape)==1:
+			BoxConstrainedOptimizer.reset(self, x0)
+			
+			# Initialize population
+			self.population=self.initialPopulation()
+			
+			# Build functiom values vector
+			self.fpopulation=zeros(self.Np)
+		
+			# Build indices
+			self.indices=permutation(self.Np)
+		else:
+			raise Exception, DbgMsg("PSADEOPT", "Only initial point (1D) or population (2D) can be set.")
+			
 	def run(self):
 		"""
 		Runs the optimization algorithm. 

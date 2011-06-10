@@ -22,7 +22,7 @@ minimization. SIAM Journal on Optimization, vol. 9, pp. 1082-1099, 1999.
 
 from ..misc.debug import DbgMsgOut, DbgMsg
 from base import BoxConstrainedOptimizer
-from numpy import max, abs
+from numpy import max, abs, array
 
 __all__ = [ 'CoordinateSearch' ] 
 
@@ -52,6 +52,10 @@ class CoordinateSearch(BoxConstrainedOptimizer):
 	Box constraints are handled by setting the components of a vector that 
 	violate a bound to the bound. 
 	
+	Infinite bounds are allowed. This means that the algorithm behaves as 
+	an unconstrained algorithm if lower bounds are :math:`-\\infty` and 
+	upper bounds are :math:`+\\infty`. 
+	
 	See the :class:`~pyopus.optimizer.base.BoxConstrainedOptimizer` class for 
 	more information. 
 	"""
@@ -61,13 +65,17 @@ class CoordinateSearch(BoxConstrainedOptimizer):
 		
 		# Initial step
 		self.step0=step0
-		
+		if self.step0 is not None:
+			self.step0=array(self.step0)
+			
 		# Stopping condition (step size)
 		self.minstep=minstep
+		if self.minstep is not None:
+			self.minstep=array(self.minstep)
 		
 		# Step size control
-		self.stepup=stepup
-		self.stepdn=stepdn
+		self.stepup=array(stepup)
+		self.stepdn=array(stepdn)
 	
 	def check(self):
 		"""
@@ -76,20 +84,14 @@ class CoordinateSearch(BoxConstrainedOptimizer):
 		"""
 		BoxConstrainedOptimizer.check(self)
 		
-		if self.step0 is None:
-			raise Exception, DbgMsg("CSOPT", "Initial step is not defined.")
-		
-		if self.minstep is None:
-			raise Exception, DbgMsg("CSOPT", "Stopping step is not defined.")
-			
-		if (self.step0<=0).any():
+		if self.step0 is not None and (self.step0<=0).any():
 			raise Exception, DbgMsg("CSOPT", "Initial step must be greater than 0.")
 		
 		if (self.stepup<1):
 			raise Exception, DbgMsg("CSOPT", "Step increase must be greater or equal 1.")
 			
-		if (self.stepdn>=1):
-			raise Exception, DbgMsg("CSOPT", "Step decrease must be less than 1.")
+		if (self.stepdn>=1) or (self.stepdn<=0):
+			raise Exception, DbgMsg("CSOPT", "Step decrease must be between 0 and 1.")
 			
 	def reset(self, x0):
 		"""
@@ -98,6 +100,7 @@ class CoordinateSearch(BoxConstrainedOptimizer):
 		dimension of the optimization problem (:attr:`ndim` member). The shape 
 		of *x* must match that of *xlo* and *xhi*. 
 		"""
+		
 		BoxConstrainedOptimizer.reset(self, x0)
 		
 		# Debug message
@@ -155,6 +158,7 @@ class CoordinateSearch(BoxConstrainedOptimizer):
 				xnew[i]=x[i]+delta
 				self.bound(xnew)
 				fnew=self.fun(xnew)
+				
 				# Debug message
 				if self.debug:
 					DbgMsgOut("CSOPT", "Iteration i="+str(self.niter)+": di="+str(i+1)+" f="+str(f)+" step="+str(max(abs(step))))
@@ -164,6 +168,7 @@ class CoordinateSearch(BoxConstrainedOptimizer):
 				xnew[i]=x[i]-delta
 				self.bound(xnew)
 				fnew=self.fun(xnew)
+				
 				# Debug message
 				if self.debug:
 					DbgMsgOut("CSOPT", "Iteration i="+str(self.niter)+": di="+str(-i-1)+" f="+str(f)+" step="+str(max(abs(step))))
@@ -186,5 +191,4 @@ class CoordinateSearch(BoxConstrainedOptimizer):
 			DbgMsgOut("CSOPT", "Coordinate search finished.")
 		
 		self.step=step
-
-
+		

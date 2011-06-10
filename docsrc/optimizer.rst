@@ -14,6 +14,7 @@
    optimizer.boxcomplex.rst
    optimizer.sanm.rst
    optimizer.ppe.rst
+   optimizer.de.rst
    optimizer.psade.rst
    optimizer.mgh.rst
    optimizer.glbctf.rst

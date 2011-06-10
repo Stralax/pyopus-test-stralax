@@ -57,9 +57,8 @@ and used as a module in some other package.
 # TODO: speedup powell singular, kowalik, brown almost, gaussian, brown and dennis, penalty II, biggs, rosex, ext pow sing, watson
 #       reduced gradient computation
 
-from numpy import array, dot, zeros, ones, arange, where, indices, exp, log, abs, sin, cos, arctan, pi, sqrt, sign, random
+from numpy import array, dot, zeros, ones, arange, where, indices, exp, log, abs, sin, cos, arctan, pi, sqrt, sign
 from scipy.special import chebyt
-from time import sleep
 
 try:
 	from ..misc.debug import DbgMsg
@@ -67,7 +66,7 @@ except:
 	def DbgMsg(x, y):
 		return x+": "+y
 
-__all__ = [ 'RandomDelay', 'MGHf', 'MGHg', 'MGH', 'MGHsuite', 
+__all__ = [ 'MGHf', 'MGHg', 'MGH', 'MGHsuite', 
 	'Rosenbrock', 
 	'FreudensteinAndRoth', 
 	'PowellBadlyScaled', 
@@ -106,64 +105,6 @@ __all__ = [ 'RandomDelay', 'MGHf', 'MGHg', 'MGH', 'MGHsuite',
 	'Quadratic', 
 	'McKinnon'
 ]
-
-class RandomDelay(object):
-	"""
-	A wrapper class for introducing a random delay into function evaluation
-	
-	Objects of this class are callable. On call they evaluate the callable 
-	object given by *obj* with the args passed at call. A random delay with 
-	uniform distribution specified by the *delayInterval* list is generated 
-	and applied before the return value from *obj* is returned. 
-	The two members of *delayInterval* specify the lower and the upper bound 
-	on the delay. 
-	
-	Example::
-	
-	  from pyopus.optimizer.mgh import RandomDelay
-	  
-	  def f(x):
-		return 2*x
-	  
-	  # Delayed evaluator with a random delay between 1 and 5 seconds
-	  fprime=RandomDelay(f, [1.0, 5.0])
-	  
-	  # Return f(10) without delay
-	  print f(x)
-	  
-	  # Return f(10) with a random delay between 1 and 5 seconds
-	  print fprime(10)
-	"""
-	def __init__(self, obj, delayInterval): 
-		self.obj=obj
-		self.delayInterval=delayInterval
-		self.start=delayInterval[0]
-		self.range=delayInterval[1]-delayInterval[0]
-		
-		# Seed our own random generator, remember its state and restore original state
-		state=random.get_state()
-		random.seed()
-		self.state=random.get_state()
-		random.set_state(state)
-	
-	def __call__(self, *args): 
-		# Switch to our own random generator
-		state=random.get_state()
-		random.set_state(self.state)
-		
-		# Generate delay
-		s=self.start+self.range*random.rand(1)[0]
-		
-		# Remember our state and switch back random generator
-		self.state=random.get_state()
-		random.set_state(state)
-		
-		# Sleep
-		sleep(s)
-		
-		# Evaluate
-		return self.obj(*args)
-		
 
 class MGHf(object):
 	"""

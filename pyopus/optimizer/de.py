@@ -6,6 +6,12 @@
 
 **Box constrained differential evolution global optimizer 
 (PyOPUS subsystem name: DEOPT)**
+
+Published first in 
+
+Storn R., Price K.: Differential evolution - a simple and efficient heuristic 
+for global optimization over continuous spaces. Journal of Global Optimization 
+vol. 11, pp. 341–359, 1997.
 """
 
 #"""
@@ -21,16 +27,15 @@ from base import BoxConstrainedOptimizer
 from ..parallel.evtdrvms import EventDrivenMS, MsgSlaveStarted, MsgStartup, MsgIdle
 from ..parallel.base import Msg, MsgTaskExit
 
-from numpy import array, concatenate, arange, zeros, random, where
+from numpy import array, concatenate, arange, zeros, random, where, isinf
 from numpy.random import permutation, random
 from time import sleep, time
 
-__all__ = [ 'MsgEvaluatePoint', 'MsgEvaluateGlobal', 'MsgEvaluateLocal', 
-			'MsgResult', 'MsgGlobalResult', 'MsgLocalResult', 'ParallelSADE' ] 
+__all__ = [ 'MsgEvaluatePoint', 'MsgResult', 'DifferentialEvolution' ] 
 
 class MsgEvaluatePoint(Msg):
 	"""
-	A message requesting the evaluation of a normalized point *x*. 
+	A message requesting the evaluation of a point *x*. 
 	"""
 	def __init__(self, x):
 		Msg.__init__(self)
@@ -38,7 +43,7 @@ class MsgEvaluatePoint(Msg):
 
 class MsgResult(Msg):
 	"""
-	A message holding the result of the evaluation of a normalized point *x*. 
+	A message holding the result of the evaluation of a point *x*. 
 	
 	*f* is the result of the cost function evaluation while *annotations* 
 	holds the corresponding annotations. 
@@ -80,8 +85,10 @@ class DifferentialEvolution(BoxConstrainedOptimizer, EventDrivenMS):
 	:class:`EventDrivenMS` class. Work is assigned to new slaves when the 
 	algorithm detects that they are idle. 
 	
-	All operations are performed on normalized points ([0,1] interval 
-	corresponding to the range defined by the bounds). 
+	Infinite bounds are allowed. This means that the algorithm behaves as 
+	an unconstrained algorithm if lower bounds are :math:`-\\infty` and 
+	upper bounds are :math:`+\\infty`. In this case the initial population 
+	must be defined with the :meth:`reset` method.
 	
 	See the :class:`~pyopus.optimizer.base.BoxConstrainedOptimizer` and the 
 	:class:`~pyopus.parallel.evtdrvms.EventDrivenMS` classes for more 
@@ -133,28 +140,24 @@ class DifferentialEvolution(BoxConstrainedOptimizer, EventDrivenMS):
 	
 	def initialPopulation(self):
 		"""
-		Constructs the initial population. 
+		Constructs and returns the initial population. 
+		
+		Fails if any bound is infinite. 
 		"""
+		if isinf(self.xlo).any() or isinf(self.xhi).any():
+			raise Exception, DbgMsg("DEOPT", "Infinite bounds detected. Need initial population.")
+		
 		# Random permutations of Np subintervals for every variable
 		# One column is one variable (it has Np rows)
 		perm=zeros([self.Np, self.ndim])
 		for i in range(self.ndim):
 			perm[:,i]=(permutation(self.Np))
 		
-		# Initial population (one row is one individual)
-		self.population=zeros([self.Np, self.ndim])
-		
 		# Random relative interval coordinates (0,1)
 		randNum=random((self.Np, self.ndim))
 		
 		# Build Np points from random subintervals
-		self.population=(perm+randNum)/self.Np
-		
-		# Build functiom values vector
-		self.fpopulation=zeros(self.Np)
-		
-		# Build indices
-		self.indices=permutation(self.Np)
+		return self.denormalize((perm+randNum)/self.Np)
 		
 	def generatePoint(self, i):
 		"""
@@ -173,11 +176,7 @@ class DifferentialEvolution(BoxConstrainedOptimizer, EventDrivenMS):
 		y=self.population[a]+self.w*(self.population[b]-self.population[c])
 		
 		# Place it inside the box
-		i=where((y>1.0))[0]
-		y[i]=1.0
-		
-		i=where((y<0.0))[0]
-		y[i]=0.0
+		self.bound(y)
 		
 		# Generate ndim random numbers from 0..1
 		uvec=random(self.ndim)
@@ -280,9 +279,6 @@ class DifferentialEvolution(BoxConstrainedOptimizer, EventDrivenMS):
 			self.pointsForEvaluation=set(range(self.Np))
 			self.pointsBeingEvaluated=set()
 			
-			# Initialize population
-			self.initialPopulation()
-			
 			if self.debug:
 				DbgMsgOut("DEOPT", "Master started.") 
 		else:
@@ -366,7 +362,7 @@ class DifferentialEvolution(BoxConstrainedOptimizer, EventDrivenMS):
 		"""
 		# Evaluate
 		x=message.x
-		f=self.fun(self.denormalize(x))
+		f=self.fun(x)
 		return [(source, MsgResult(x, f, self.annotations))]
 	
 	def handleResult(self, source, message): 
@@ -389,7 +385,7 @@ class DifferentialEvolution(BoxConstrainedOptimizer, EventDrivenMS):
 		# If the message was sent from None (local mode) this stuff got handled in self.fun()
 		if source is not None:
 			# Handle new result
-			self.newResult(self.denormalize(x), f, annotations)
+			self.newResult(x, f, annotations)
 		
 		# Are we in initial mode
 		if len(self.pointsForEvaluation)+len(self.pointsBeingEvaluated)>0:
@@ -449,14 +445,50 @@ class DifferentialEvolution(BoxConstrainedOptimizer, EventDrivenMS):
 		if self.pc<0.0 or self.pc>1.0:
 			raise Exception, DbgMsg("DEOPT", "Crossover probability must be from [0,1] interval.")
 	
-	def reset(self, x):
+	def reset(self, x0=None):
 		"""
-		Puts the optimizer in its initial state. The intial point *x* is 
-		ignored because the nitial population is chosen randomly. The length of 
-		*x* is the dimension of the optimization problem and must match the 
-		lengths of the bounds *xlo* and *xhi*. 
+		Puts the optimizer in its initial state. 
+		
+		*x* is eiter the initial point (which must be within bounds and is 
+		ignored) or the initial population in the form of a 2-dimensional 
+		array where the first index is the population member index while the 
+		second index is the component index. The initial population must lie 
+		within bounds *xlo* and *xhi* and have *populationSize* members. 
+		
+		If *x* is ``None`` the initial population is generated automatically. 
+		In this case *xlo* and *xhi* determine the dimension of the problem. 
+		See the :meth:`initialPopulation` method. 
 		"""
-		BoxConstrainedOptimizer.reset(self, x)
+		if x0 is None:
+			# Generate a point within bounds, use xlo and xhi for dimension
+			x0=zeros(len(self.xlo))
+			self.bound(x0)
+		
+		if len(x0.shape)==2:
+			# Initial population
+			if x0.shape[0]!=self.Np:
+				raise Exception, DbgMsg("DEOPT", "Initial population has must have %d members." % self.Np)
+			
+			# Take first point to get the dimension
+			BoxConstrainedOptimizer.reset(self, x0[0])
+			
+			# Check if the population is within bounds
+			if (x0<self.xlo).any() or (x0>self.xhi).any():
+				raise Exception, DbgMsg("DEOPT", "Initial population is outside bounds.")
+			
+			# Set initial population
+			self.population=x0.copy()
+			self.fpopulation=zeros(self.Np)
+		elif len(x0.shape)==1:
+			# Use the point to get the dimension of the problem. 
+			# Generate initial population. 
+			BoxConstrainedOptimizer.reset(self, x0)
+			
+			# Initialize population
+			self.population=self.initialPopulation()
+			self.fpopulation=zeros(self.Np)
+		else:
+			raise Exception, DbgMsg("DEOPT", "Only initial point (1D) or population (2D) can be set.")
 		
 	def run(self):
 		"""

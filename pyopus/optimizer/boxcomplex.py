@@ -206,6 +206,9 @@ class BoxComplex(BoxConstrainedOptimizer):
 			csim=self.buildComplex(x0)
 			self._setComplex(csim)
 		else:
+			# Set x to first point in complex after it was checked in _setComplex()
+			BoxConstrainedOptimizer.reset(self, x0[0,:])
+
 			# Optimizer's reset method is not called yet, but we need self.ndim. Set it now. 
 			self.ndim=self.xlo.shape[0]
 			
@@ -215,9 +218,7 @@ class BoxComplex(BoxConstrainedOptimizer):
 			if self.debug:
 				DbgMsgOut("BCOPT", "Using specified initial complex.")
 				
-			# Set x to first point in complex after it was checked in _setComplex()
-			BoxConstrainedOptimizer.reset(self, x0[0,:])
-
+			
 	def run(self):
 		"""
 		Runs the optimization algorithm. 

@@ -1,10 +1,15 @@
-from pyopus import *
-from pyopus.optimizer.mgh import *
+from pyopus.optimizer.base import RandomDelay, Reporter
+from pyopus.optimizer.psade import ParallelSADE
 from pyopus.optimizer.glbctf import *
 from pickle import dump, load
 from numpy import arange, array, random, ones, zeros
-
-from time import time
+from platform import system
+if system()=='Windows':
+	# clock() is the most precise timer in Windows
+	from time import clock as timer
+else:
+	# time() is the most precise timer in Linux
+	from time import time as timer
 import sys
 
 
@@ -22,47 +27,22 @@ def runFunction(f, maxiter, fstop, nw, xlo, xhi, vm):
 			vm=None
 	
 	# Local run for less than minslaves=2 workers (nw=0 and nw=1). 
-	opt=ParallelSADE(f, xlo, xhi, vm, maxSlaves=nw, minSlaves=2, debug=0)
+	opt=ParallelSADE(f, xlo, xhi, debug=0, maxiter=maxiter, fstop=fstop, 
+			vm=vm, maxSlaves=nw, minSlaves=2)
+	
 	# Reporter plugin
 	opt.installPlugin(Reporter(onImprovement=False, onIterStep=10000))
 
-	# Set maximum number of iterations. 
-	opt.maxiter=maxiter
-	# Set function value where optimization will stop. 
-	opt.fstop=fstop
-	
-	# Reset optimizer, set initial point 
-	# (it is ignored anyway as PSADE builds its own initial population)
-	opt.reset(xlo)
+	# Reset optimizer
+	opt.reset()
 	
 	# Run and time
-	t1=time()
+	t1=timer()
 	opt.run()
-	t2=time()
-	
-	# Print accounting information
-	#print "\n\nDistributions:"
-	#print "T", opt.T
-	#print "\nacc better", opt.accBetter
-	#print "\nacc worse", opt.accWorse
-	#print "\nrej", opt.rej
-	#print "\nsum", opt.accBetter+opt.accWorse+opt.rej
-	#print "\nparent count", opt.parentCount
-	#print "\n\nSums:"
-	#print "acc better", opt.accBetter.sum()
-	#print "acc worse", opt.accWorse.sum()
-	#print "rej", opt.rej.sum()
-	#print "sum", (opt.accBetter+opt.accWorse+opt.rej).sum()
-	#print "local acc", opt.localAcc
-	#print "local rej ", opt.localRej
-	#print "\n"
+	t2=timer()
 	
 	# Build results tuple (x, f, niter, time)
 	results=(opt.x, opt.f, opt.niter, t2-t1)
-	
-	# Delete optimizer and virtual machine object. 
-	del opt
-	del vm
 	
 	return results
 		
@@ -95,9 +75,9 @@ def runSuite(nWorkers, nTrials, delay=None, indices=None, vm=None):
 			
 			# Install delay from interval delay=[min, max] in function evaluation (if required). 
 			if delay is None:
-				f=MGHf(function)
+				f=function
 			else:
-				f=RandomDelay(MGHf(function), delay)
+				f=RandomDelay(function, delay)
 			
 			# Get limits
 			xlo=function.xl

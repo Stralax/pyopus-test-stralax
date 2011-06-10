@@ -284,19 +284,19 @@ class SANelderMead(NelderMead):
 				DbgMsgOut("SANMOPT", "Generating initial simplex from initial point.")
 				
 			sim=self.buildSimplex(x0)
-			self.setSimplex(sim)
+			self._setSimplex(sim)
 			self.delta=self.buildGrid()
 			self.z=x0
 		else:
-			# Simplex or error (handled in setSimplex())
-			self.setSimplex(x0)
+			# Simplex or error (handled in _setSimplex())
+			self._setSimplex(x0)
 			self.delta=self.buildGrid()
 			self.z=x0[0,:]
 			
 			if self.debug:
 				DbgMsgOut("SANMOPT", "Using specified initial simplex.")
 				
-			# Set x to first point in simplex after it was checked in setSimplex()
+			# Set x to first point in simplex after it was checked in _setSimplex()
 			Optimizer.reset(self, x0[0,:])
 		
 		# Calculate log of side vector determinat

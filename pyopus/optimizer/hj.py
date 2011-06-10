@@ -37,7 +37,8 @@ class HookeJeeves(CoordinateSearch):
 	def __init__(self, function, xlo=None, xhi=None, debug=0, fstop=None, maxiter=None, 
 					stepup=1.0, stepdn=0.5, step0=None, minstep=None, speculative=2.0):
 		# It has all members of a coordinate search
-		CoordinateSearch.__init__(self, function, xlo, xhi, debug, fstop, maxiter)
+		CoordinateSearch.__init__(self, function, xlo, xhi, debug, fstop, maxiter, 
+				stepup=stepup, stepdn=stepdn, step0=step0, minstep=minstep)
 		
 		# Speculative step length (factor)
 		self.speculative=speculative

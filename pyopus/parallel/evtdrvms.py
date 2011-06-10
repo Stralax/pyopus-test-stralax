@@ -122,7 +122,8 @@ class EventDrivenMS(object):
 	
 	*minSlaves* denotes the minimal number of slaves needed for the parallel 
 	algorithm to function in master-slave mode. If the number of slaves falls 
-	below *minSlaves* the algorithm is run in local mode. 
+	below *minSlaves* the algorithm is run in local mode. If local mode is not 
+	allowed the algorithm fails. 
 	
 	If *debug* is greater than 0, debug messages are printed to standard 
 	output. 
@@ -695,10 +696,12 @@ class EventDrivenMS(object):
 		
 		First it sets the :attr:`exitLoop` member to ``False``. 
 		
-		Then it checks if the virtual machine is alive. If it is not up and the 
-		algorithm requires at least one slave (*minSlaves* is greater than 0) 
-		an exception is raised. An exception is raised also if local idle 
-		messages are disabled (*localIdleMessages* is ``False``). 
+		Then it checks if the virtual machine is alive. If it is alive, slaves 
+		are spawned. If the number of slaves is below *minSlaves* the algorithm 
+		tries to run in local mode.
+		
+		An exception is raised if the alogrithm tries to run in local mode and 
+		local idle messages are disabled (*localIdleMessages* is ``False``). 
 		
 		The status of the virtual machine is checked and slaves are spawned. 
 		The initial mode of operation (local or master-slave) is set. 
@@ -761,11 +764,8 @@ class EventDrivenMS(object):
 			VMup=False
 			self.localMode=True
 			
-		# Check if local mode is allowed
+		# Check if local mode is required
 		if self.localMode:
-			# If algorithm requires more than 0 slaves. 
-			if self.minSlaves>0:
-				raise Exception, DbgMsg("EDMS", "Started in local mode, but need at least one slave. Exiting.")
 			# If local Idle messages are not allowed. 
 			if not self.localIdleMessages:
 				raise Exception, DbgMsg("EDMS", "Started in local mode, but local idle messages are disabled. Exiting.")
@@ -788,6 +788,10 @@ class EventDrivenMS(object):
 				self.localMode=self.nSlaves<self.minSlaves or self.nSlaves==0
 				
 				if localModeOld!=self.localMode: 
+					if self.localMode:
+						# Entered local mode but local Idle messages are not allowed. 
+						if not self.localIdleMessages:
+							raise Exception, DbgMsg("EDMS", "Must enter local mode but local idle messages are not allowed.") 
 					if self.debugEvt:
 						if self.localMode:
 							DbgMsgOut("EDMS", "Entering local mode with %d slaves." % self.nSlaves)
@@ -893,7 +897,12 @@ class EventDrivenMS(object):
 			# Catch keyboard interrupt
 			DbgMsgOut("EDMS", "Keyboard interrupt.")
 			keyboardInterrupt=True
-		
+		except:
+			# Catch everything else, cleanly shut down slaves, reraise
+			if len(self.spawnedSet)>0:
+				self.shutdownSlaves()
+			raise
+			
 		# Shutdown slaves
 		try:
 			# Do we have any (spawned slaves)? 

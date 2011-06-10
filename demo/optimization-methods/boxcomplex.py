@@ -1,17 +1,13 @@
 # Optimize Rosenbrock function using Box complex optimizer. 
 
-from pyopus import *
-from pyopus.optimizer.mgh import *
-from numpy import array
-from time import clock
+from pyopus.optimizer.boxcomplex import BoxComplex
+from pyopus.optimizer.mgh import Rosenbrock 
 
 if __name__=='__main__':
 	prob=Rosenbrock()
-
-	opt=BoxComplexOptimizer(prob.f, array([-10,-10]), array([10,10]), debug=1)
-	opt.maxiter=100000
+	opt=BoxComplex(prob.f, [-10,-10], [10,10], debug=1, maxiter=100000)
 	opt.reset(prob.initial)
 	opt.run()
 
 	print("x=%s f=%e" % (opt.x, opt.f))
-		
+	

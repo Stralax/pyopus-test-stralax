@@ -19,11 +19,71 @@ an optional call to :meth:`check` and a call to :meth:`run`.
 
 from ..misc.debug import DbgMsgOut, DbgMsg
 
-from numpy import sqrt, isinf, Inf, where, zeros
+from numpy import sqrt, isinf, Inf, where, zeros, array
+from numpy import random
+from time import sleep
 
 import sys
 
-__all__ = [ 'Plugin', 'Reporter', 'Stopper', 'Optimizer', 'BoxConstrainedOptimizer' ]
+__all__ = [ 'RandomDelay', 'Plugin', 'Reporter', 'Stopper', 
+			'Optimizer', 'BoxConstrainedOptimizer' ]
+
+class RandomDelay(object):
+	"""
+	A wrapper class for introducing a random delay into function evaluation
+	
+	Objects of this class are callable. On call they evaluate the callable 
+	object given by *obj* with the given args. A random delay with uniform 
+	distribution specified by the *delayInterval* list is generated and 
+	applied before the return value from *obj* is returned. The two members of 
+	*delayInterval* list specify the lower and the upper bound on the delay. 
+	
+	Example::
+	
+	  from pyopus.optimizer.mgh import RandomDelay
+	  
+	  def f(x):
+		return 2*x
+	  
+	  # Delayed evaluator with a random delay between 1 and 5 seconds
+	  fprime=RandomDelay(f, [1.0, 5.0])
+	  
+	  # Return f(10) without delay
+	  print f(x)
+	  
+	  # Return f(10) with a random delay between 1 and 5 seconds
+	  print fprime(10)
+	"""
+	def __init__(self, obj, delayInterval): 
+		self.obj=obj
+		self.delayInterval=delayInterval
+		self.start=delayInterval[0]
+		self.range=delayInterval[1]-delayInterval[0]
+		
+		# Seed our own random generator, remember its state and restore original state
+		state=random.get_state()
+		random.seed()
+		self.state=random.get_state()
+		random.set_state(state)
+	
+	def __call__(self, *args): 
+		# Switch to our own random generator
+		state=random.get_state()
+		random.set_state(self.state)
+		
+		# Generate delay
+		s=self.start+self.range*random.rand(1)[0]
+		
+		# Remember our state and switch back random generator
+		self.state=random.get_state()
+		random.set_state(state)
+		
+		# Sleep
+		sleep(s)
+		
+		# Evaluate
+		return self.obj(*args)
+
 
 class Plugin(object):
 	"""
@@ -372,21 +432,23 @@ class Optimizer(object):
 	def reset(self, x0):
 		"""
 		Puts the optimizer in its initial state and sets the initial point to 
-		be the 1-dimensional array *x0*. The length of the array becomes the 
-		dimension of the optimization problem (:attr:`ndim` member). 
+		be the 1-dimensional array or list *x0*. The length of the array 
+		becomes the dimension of the optimization problem 
+		(:attr:`ndim` member). 
 		"""
 		# Debug message
 		if self.debug:
 			DbgMsgOut("OPT", "Resetting.")
 			
 		# Determine dimension of the problem from initial point
+		x0=array(x0)
 		self.ndim=x0.shape[0]
 		
 		if x0.ndim!=1:
 			raise Exception, DbgMsg("OPT", "Initial point must be a vector.")
 			
 		# Store initial point
-		self.x=x0
+		self.x=x0.copy()
 		self.f=None
 		
 		# Reset iteration counter
@@ -409,10 +471,10 @@ class BoxConstrainedOptimizer(Optimizer):
 	"""
 	Box-constrained optimizer class 
 	
-	*xlo* and *xhi* are 1-dimensional arrays holding the lower and upper 
-	bounds on the components of *x*. Some algorithms allow the components of 
-	*xlo* to be :math:`- \infty` and the components of *xhi* to be 
-	:math:`+ \infty`. 
+	*xlo* and *xhi* are 1-dimensional arrays or lists holding the lower and 
+	upper bounds on the components of *x*. Some algorithms allow the 
+	components of *xlo* to be :math:`- \infty` and the components of *xhi* to 
+	be :math:`+ \infty`. 
 	
 	See the :class:`optimizer` class for more information. 
 	"""
@@ -453,8 +515,9 @@ class BoxConstrainedOptimizer(Optimizer):
 	def reset(self, x0):
 		"""
 		Puts the optimizer in its initial state and sets the initial point to 
-		be the 1-dimensional array *x0*. The length of the array becomes the 
-		dimension of the optimization problem (:attr:`ndim` member). 
+		be the 1-dimensional array or list *x0*. The length of the array 
+		becomes the dimension of the optimization problem 
+		(:attr:`ndim` member). 
 		The shape of *x* must match that of *xlo* and *xhi*. 
 		
 		Normalization origin :math:`n_o` and scaling :math:`n_s` are calculated 
@@ -487,6 +550,7 @@ class BoxConstrainedOptimizer(Optimizer):
 		    n_s^i &= x_{hi}^i - x_{lo}^i \\\\
 		    n_o^i &= x_{lo}
 		"""
+		x0=array(x0)
 		Optimizer.reset(self, x0)
 		
 		if self.debug:
@@ -497,10 +561,14 @@ class BoxConstrainedOptimizer(Optimizer):
 		if self.xlo is None:
 			self.xlo=zeros(self.ndim)
 			self.xlo.fill(-Inf)
+		else:
+			self.xlo=array(self.xlo)
 		
 		if self.xhi is None:
 			self.xhi=zeros(self.ndim)
 			self.xhi.fill(Inf)
+		else:
+			self.xhi=array(self.xhi)
 		
 		if (x0<self.xlo).any():
 			raise Exception, DbgMsg("OPT", "Initial point violates lower bound.")
@@ -510,7 +578,7 @@ class BoxConstrainedOptimizer(Optimizer):
 		
 		# Normalization (defaults to low-high range)
 		self.normScale=self.xhi-self.xlo
-		self.normOrigin=self.xlo
+		self.normOrigin=self.xlo.copy()
 				
 		# Update normalization origin and scaling for unbound coordinates based on initial point. 
 		ndx=where(isinf(self.xlo) & ~isinf(self.xhi))
@@ -527,7 +595,7 @@ class BoxConstrainedOptimizer(Optimizer):
 		if len(ndx[0])>0:
 			self.normScale[ndx]=x0[ndx]*0.0+2.0
 			self.normOrigin[ndx]=x0[ndx]
-	
+		
 	def bound(self, x):
 		"""
 		Fixes components of *x* so that teh bounds are enforced. If a component 
