@@ -261,6 +261,7 @@ Syntax:
       If ommited all problems are run. 
     fstop is used if Nworkers>0. With Nworkers=0 the 
     algorithm runs until maxiter iterations. 
+    A realistic delay expression is "[0.000625, 0.00125]"
   	
   psadetest.py analyze Nworkers
     Analyzes summaryNworkers.dat
