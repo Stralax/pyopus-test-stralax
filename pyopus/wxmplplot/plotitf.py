@@ -78,10 +78,11 @@ from matplotlib import rcParams
 import os
 
 __all__ = [ 'init', 'shutdown', 'setTalkback', 'updateRCParams', 
-			'plot', 'semilogx', 'semilogy', 'loglog', 
+			'plot', 'stem', 'semilogx', 'semilogy', 'loglog', 
 			'setXAxisScale', 'setYAxisScale', 
-			'grid', 'xgridline', 'ygridline', 
+			'grid', 'xgridline', 'ygridline', 'arrow', 
 			'getXlim', 'getYlim', 'getRlim', 'setXlim', 'setYlim', 'setRlim', 'autoscale', 
+			'setXTicks', 'setYTicks', 'getXTicks', 'getYTicks', 
 			'legend', 'xlabel', 'ylabel', 'title', 'text', 'annotate', 
 			'figure', 'setFigure', 'getFigure', 'getAllFigures', 'closeFigure', 'closeAllFigures', 'clearFigure', 
 			'showFigure', 'raiseFigure', 'repaintFigure', 'saveFigure', 
@@ -161,6 +162,19 @@ def plot(*args, **kwargs):
 	return GUIctl.SendMessage({
 			'cmd':['plot', 'onaxes'], 
 			'args': ('plot',) + args, 
+			'kwargs': kwargs
+		}
+	)
+
+def stem(*args, **kwargs):
+	"""
+	Plots a stem plot on the active axes of the active plot window. 
+	
+	See the Matplotlib :meth:`Axes.stem` method for details. 
+	"""
+	return GUIctl.SendMessage({
+			'cmd':['plot', 'onaxes'], 
+			'args': ('stem',) + args, 
 			'kwargs': kwargs
 		}
 	)
@@ -320,6 +334,66 @@ def autoscale(*args, **kwargs):
 		}
 	)
 
+def setXTicks(*args, **kwargs):
+	"""
+	Calling convention: setXTicks(*ticks*, *minor*)
+	
+	Sets the list of ticks for the x-axis. *minor* is ``False`` by default. 
+	
+	See the Matplotlib :meth:`Axes.set_xticks` method for details. 
+	"""
+	return GUIctl.SendMessage({
+			'cmd':['plot', 'onaxes'], 
+			'args': ('set_xticks',) + args, 
+			'kwargs': kwargs
+		}
+	)
+
+def setYTicks(*args, **kwargs):
+	"""
+	Calling convention: setYTicks(*ticks*, *minor*)
+	
+	Sets the list of ticks for the y-axis. *minor* is ``False`` by default. 
+	
+	See the Matplotlib :meth:`Axes.set_yticks` method for details. 
+	"""
+	return GUIctl.SendMessage({
+			'cmd':['plot', 'onaxes'], 
+			'args': ('set_yticks',) + args, 
+			'kwargs': kwargs
+		}
+	)
+
+def getXTicks(*args, **kwargs):
+	"""
+	Calling convention: getXTicks(*minor*)
+	
+	Returns the list of ticks for the x-axis. *minor* is ``False`` by default. 
+	
+	See the Matplotlib :meth:`Axes.get_xticks` method for details. 
+	"""
+	return GUIctl.SendMessage({
+			'cmd':['plot', 'onaxes'], 
+			'args': ('get_xticks',) + args, 
+			'kwargs': kwargs
+		}
+	)
+
+def getYTicks(*args, **kwargs):
+	"""
+	Calling convention: getYTicks(*minor*)
+	
+	Returns the list of ticks for the y-axis. *minor* is ``False`` by default. 
+	
+	See the Matplotlib :meth:`Axes.get_yticks` method for details. 
+	"""
+	return GUIctl.SendMessage({
+			'cmd':['plot', 'onaxes'], 
+			'args': ('get_yticks',) + args, 
+			'kwargs': kwargs
+		}
+	)
+	
 def grid(*args, **kwargs):
 	"""
 	Calling convention: grid(*b*, ...)
@@ -369,6 +443,23 @@ def ygridline(*args, **kwargs):
 	return GUIctl.SendMessage({
 			'cmd':['plot', 'onaxes'], 
 			'args': ('axhline',) + args, 
+			'kwargs': kwargs
+		}
+	)
+	
+def arrow(*args, **kwargs):
+	"""
+	Calling convention: arrow(*x*, *y*, *dx*, *dy*, ...)
+	
+	Draws an arrow from (*x*, *y*) to (*x*+*dx*, *y*+*dy*) in the active axes 
+	of the actigve plot window. All remaining arguments are passed to the 
+	Matplotlib :meth:`Axes.arrow` method. 
+	
+	See the Matplotlib :meth:`Axes.arrow` method for details. 
+	"""
+	return GUIctl.SendMessage({
+			'cmd':['plot', 'onaxes'], 
+			'args': ('arrow',) + args, 
 			'kwargs': kwargs
 		}
 	)
