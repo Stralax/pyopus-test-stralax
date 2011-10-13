@@ -40,5 +40,5 @@ the visual module that enables the programmer to visualize the simulation
 results after or even during the optimization run. 
 """
 
-from misc.id import revision, locationID
+from misc.id import revision, locationID 
 print("pyOpus library R%d @ %s, (c)2008-2011 Arpad Buermen" % (revision, locationID))

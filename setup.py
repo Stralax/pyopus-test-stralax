@@ -59,7 +59,7 @@ optimization algorithm.
 
 PyOpus currently supports SpiceOpus and HSPICE (supports OP, DC, AC, TRAN, 
 and NOISE analyses, supports collecting of device properties like Vdsat). 
-The simulator interface is simple can be easily extended to support any 
+The simulator interface is simple and can be easily extended to support any 
 simulator. 
 
 PyOpus provides an extensible library of postprocessing functions which 
