@@ -80,7 +80,7 @@ import os
 __all__ = [ 'init', 'shutdown', 'setTalkback', 'updateRCParams', 
 			'plot', 'stem', 'semilogx', 'semilogy', 'loglog', 
 			'setXAxisScale', 'setYAxisScale', 
-			'grid', 'xgridline', 'ygridline', 'arrow', 
+			'grid', 'xgridline', 'ygridline', 'xlines', 'ylines', 'arrow', 
 			'getXlim', 'getYlim', 'getRlim', 'setXlim', 'setYlim', 'setRlim', 'autoscale', 
 			'setXTicks', 'setYTicks', 'getXTicks', 'getYTicks', 
 			'legend', 'xlabel', 'ylabel', 'title', 'text', 'annotate', 
@@ -446,6 +446,42 @@ def ygridline(*args, **kwargs):
 			'kwargs': kwargs
 		}
 	)
+	
+	
+def xlines(*args, **kwargs):
+	"""
+	Calling convention: xgridline(*x*, *ymin*, *ymax*, ...)
+	
+	Draws a vertical line at *x* from *ymin* to *ymax* in the active axes 
+	of the active plot window. All remaining arguments are passed to the 
+	Matplotlib :meth:`Axes.vlines` method. 
+	
+	See the Matplotlib :meth:`Axes.vlines` method for details. 
+	"""
+	return GUIctl.SendMessage({
+			'cmd':['plot', 'onaxes'], 
+			'args': ('vlines',) + args, 
+			'kwargs': kwargs
+		}
+	)
+
+def ylines(*args, **kwargs):
+	"""
+	Calling convention: ygridline(*y*, *xmin*, *xmax*, ...)
+	
+	Draws a vertical grid line at *y* from *xmin* to *xmax* in the active axes 
+	of the active plot window. All remaining arguments are passed to the 
+	Matplotlib :meth:`Axes.hlines` method. 
+	
+	See the Matplotlib :meth:`Axes.hlines` method for details. 
+	"""
+	return GUIctl.SendMessage({
+			'cmd':['plot', 'onaxes'], 
+			'args': ('hlines',) + args, 
+			'kwargs': kwargs
+		}
+	)
+	
 	
 def arrow(*args, **kwargs):
 	"""
