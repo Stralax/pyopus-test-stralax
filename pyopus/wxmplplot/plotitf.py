@@ -81,7 +81,7 @@ from matplotlib import rcParams
 import os
 
 __all__ = [ 'init', 'shutdown', 'setTalkback', 'updateRCParams', 
-			'plot', 'stem', 'semilogx', 'semilogy', 'loglog', 
+			'plot', 'errorbar', 'stem', 'semilogx', 'semilogy', 'loglog', 
 			'setXAxisScale', 'setYAxisScale', 
 			'grid', 'xgridline', 'ygridline', 'xlines', 'ylines', 'arrow', 
 			'getXlim', 'getYlim', 'getRlim', 'setXlim', 'setYlim', 'setRlim', 'autoscale', 
@@ -165,6 +165,20 @@ def plot(*args, **kwargs):
 	return GUIctl.SendMessage({
 			'cmd':['plot', 'onaxes'], 
 			'args': ('plot',) + args, 
+			'kwargs': kwargs
+		}
+	)
+
+def errorbar(*args, **kwargs):
+	"""
+	Plots a trace with errorbars on the active axes of the active 
+	plot window. 
+	
+	See the Matplotlib :meth:`Axes.errorbar` method for details. 
+	"""
+	return GUIctl.SendMessage({
+			'cmd':['plot', 'onaxes'], 
+			'args': ('errorbar',) + args, 
 			'kwargs': kwargs
 		}
 	)
