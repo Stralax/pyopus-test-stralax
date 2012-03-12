@@ -44,10 +44,10 @@ if __name__=='__main__':
 				'rin': 1e6,
 				'rfb': 1e6
 			},
-			# Save current through vnap. Save voltages at inp, inn, and out. 
+			# Save current through vdd. Save voltages at inp, inn, and out. 
 			# Save vgs, vth, vds, and vdsat for mn2, mn3, and mn1. 
 			'saves': [ 
-				"i(['vnap'])", 
+				"i(['vdd'])", 
 				"v(['inp', 'inn', 'out'])", 
 				"p(ipath(['xmn2', 'xmn3', 'xmn1'], 'x1', 'm0'), ['vgs', 'vth', 'vds', 'vdsat'])"
 			],  
@@ -110,7 +110,7 @@ if __name__=='__main__':
 		'isup': {
 			'analysis': 'op', 
 			'corners': [ 'nominal', 'worst_power', 'worst_speed' ], 
-			'script': "__result=-i('vnap')"
+			'script': "__result=-i('vdd')"
 		}, 
 		'out_op': {
 			'analysis': 'op', 

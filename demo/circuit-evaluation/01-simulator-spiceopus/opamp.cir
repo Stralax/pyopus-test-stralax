@@ -59,7 +59,7 @@ rout 5 5a r={r_out}
 
 * Test topology
 x1 (inp inn out vdd 0 bias 0 vdd) amp
-vsrc (vdd 0) dc={vdd}
+vdd (vdd 0) dc={vdd}
 ibias (vdd bias) dc={ibias}
 rfb (out inn) r={rfb}
 rin (in inn) r={rin}
