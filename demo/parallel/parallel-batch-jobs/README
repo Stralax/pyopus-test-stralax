@@ -28,10 +28,10 @@ and finally edit the an.py file and run it
 
   python an.py
 
-To shut down the pvm system type 
+To shut down the pvm system run 
 
   pvm 
 
-to enter the pvm console and type
+and type
 
   halt
