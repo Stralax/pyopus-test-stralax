@@ -30,11 +30,9 @@ first index corresponds to the auxiliary function and the second index
 corresponds to the component of auxiliary function's gradient. 
 
 An exception is the McKinnon function which is not part of the original test 
-suite but is included here because it is a wll known counterexample for the 
-Nelder-Mead simplex algorithm. See
-
-McKinnon, K. I. M.: Convergence of the Nelder-Mead Simplex Method to a 
-Nonstationary Point. SIAM Journal on Optimization, vol. 9, pp. 148-158, 1998. 
+suite but is included here because it is a well known counterexample for the 
+Nelder-Mead simplex algorithm. Another exception is the Gao-Han almost 
+quadratic function. 
 
 The functions were first published as a test suite in 
 
@@ -57,7 +55,8 @@ and used as a module in some other package.
 # TODO: speedup powell singular, kowalik, brown almost, gaussian, brown and dennis, penalty II, biggs, rosex, ext pow sing, watson
 #       reduced gradient computation
 
-from numpy import array, dot, zeros, ones, arange, where, indices, exp, log, abs, sin, cos, arctan, pi, sqrt, sign
+from numpy import array, dot, zeros, ones, arange, where, indices, exp, log, abs, sin, cos, arctan, pi, sqrt, sign, diagflat, triu
+from numpy.lib.polynomial import poly1d
 from scipy.special import chebyt
 
 try:
@@ -103,7 +102,8 @@ __all__ = [ 'MGHf', 'MGHg', 'MGH', 'MGHsuite',
 	'LinearRank1ZeroColumnsAndRows', 
 	'Chebyquad', 
 	'Quadratic', 
-	'McKinnon'
+	'McKinnon', 
+	'GaoHanAlmostQuadratic'
 ]
 
 class MGHf(object):
@@ -1683,13 +1683,14 @@ class Chebyquad(MGH):
 		MGH.__init__(self, n, m)
 		if self.m<self.n: 
 			raise Exception, DbgMsg("MGH", "Bad n or m.")
-			
+		
+		# chebyt objects are not picklable, poly1d are 
 		self.T=[]
 		self.dT=[]
 		for i in range(1,m+1):
-			Ti=chebyt(i)
+			Ti=poly1d(chebyt(i).coeffs)
 			self.T.append(Ti)
-			self.dT.append(Ti.deriv(1))
+			self.dT.append(poly1d(Ti.deriv(1).coeffs))
 
 		self.initial=arange(1.0, self.n+1)/(self.n+1)	
 		
@@ -1759,6 +1760,10 @@ class McKinnon(MGH):
 	Does not calculate Jacobian, does not calculate auxiliary functions. 
 	Evaluates function and gradient in one step. 
 	
+	McKinnon, K. I. M.: Convergence of the Nelder-Mead Simplex Method to a 
+    Nonstationary Point. SIAM Journal on Optimization, vol. 9, pp. 148-158, 
+	1998. 
+	
 	See the :class:`MGH` class for more details. 
 	"""
 	name="McKinnon"
@@ -1805,7 +1810,73 @@ class McKinnon(MGH):
 	
 	def fg(self, x):
 		return (self.f(x), self.g(x))
+
+# This class is not callable
+# Call f, g, or fg method
+class GaoHanAlmostQuadratic(MGH):
+	"""
+	Gao-Han almost quadratic function. m is not used. epsilon and sigma must 
+	not be negative. 
 	
+	Function is shifted so that the solution for epsilon=sigma=0 is at 
+	[1,1, ..., 1]. 
+	
+	Does not calculate Jacobian, does not calculate auxiliary functions. 
+	Evaluates function and gradient in one step. 
+	
+	Gao, F., Han., L.: Implementing the Nelder-Mead simplex algorithm with 
+	adaptive parameters. Computational Optimization and Applications, vol 51, 
+	pp. 259-277, 2012. 
+	
+	See the :class:`MGH` class for more details. 
+	"""
+	name="GaoHanAlmostQuadratic"
+	initial=None
+	
+	def __init__(self, n=2, m=None, epsilon=0.05, sigma=0.0001):
+		if m is None:
+			m=n
+		MGH.__init__(self, n, m)
+		self.epsilon=epsilon
+		self.sigma=sigma
+		if self.n<1: 
+			raise Exception, DbgMsg("MGH", "Bad n.")
+		if self.epsilon<0 or self.sigma<0: 
+			raise Exception, DbgMsg("MGH", "Bad sigma or epsilon.")
+			
+		self.initial=zeros(self.n)+1.0
+		
+		self.xl=0.1*ones(self.n)
+		self.xl[0]=1.0
+		self.xh=100.0*ones(self.n)
+		
+		self.D=diagflat((ones(n)*(1.0+self.epsilon))**arange(1, n+1))
+		U=triu(ones((n,n)))
+		self.B=dot(U.T, U)
+		
+		self.fi=None
+		self.J=None
+	
+	def __call__(self, x, gradient=False):
+		raise Exception, DbgMsg("MGH", "This class is not callable.")
+		
+	def f(self, x):
+		return (
+			dot(dot(x.reshape(1,self.n), self.D), x.reshape(self.n,1))
+			+ self.sigma*(dot(dot(x.reshape(1,self.n), self.B), x.reshape(self.n,1)))**2
+		)
+	
+	def g(self, x):
+		return (
+			dot(self.D+self.D.T, x.reshape(self.n, 1))
+			+ 2*self.sigma*dot(dot(x.reshape(1,self.n), self.B), x.reshape(self.n,1))
+			   *dot(self.B+self.B.T, x.reshape(self.n, 1))
+		).reshape((self.n))
+		
+	def fg(self, x):
+		return (self.f(x), self.g(x))
+
+		
 MGHsuite=[
 	Rosenbrock, 
 	FreudensteinAndRoth, 
@@ -1841,10 +1912,10 @@ MGHsuite=[
 	LinearFullRank, 
 	LinearRank1, 	
 	LinearRank1ZeroColumnsAndRows, 
-	Chebyquad, # Agrees with Mathematica for n=m=9, but not with Matlab for n=m=7. Probably Matlab implementation is broken.
-	Quadratic, 						# No bounds (TODO)
-	McKinnon	# Derivative ok, central diff. at [0,0] has large error, forward diff. is better
-									# No bounds
+	Chebyquad,	# Agrees with Mathematica for n=m=9, but not with Matlab for n=m=7. Probably Matlab implementation is broken.
+	Quadratic, 
+	McKinnon,	# Derivative ok, central diff. at [0,0] has large error, forward diff. is better
+	GaoHanAlmostQuadratic	# No bounds
 ]
 """
 A list holding references to all function classes in this module. 
