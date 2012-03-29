@@ -726,6 +726,9 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 				
 				# Prepare EvaluatePoint message
 				return [(message.taskID, MsgEvaluatePoint(x))]
+			else:
+				# Nothing more to evaluate
+				return []
 		else:
 			# Algorithm running, request a global search point evaluation
 			
@@ -838,6 +841,10 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 			
 			# Initialize temperatures and range parameters
 			self.initialTempRange()
+		
+		# Exit loop if stopping condition satisfied
+		if self.stop:
+			self.exitLoop=True
 			
 		# Mark slave as idle - end message chain
 		self.markSlaveIdle(source, True)

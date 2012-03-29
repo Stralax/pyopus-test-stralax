@@ -171,7 +171,7 @@ class NelderMead(Optimizer):
 	def checkXtol(self):
 		"""
 		Returns ``True`` if the components of points in the simplex are within 
-		:math:`max(reltol \\cdot x_{best}^i, xtol)` of the corresponding 
+		:math:`max(reltol \\cdot |x_{best}^i|, xtol)` of the corresponding 
 		components of the point with the lowest cost function value 
 		(:math:`x_{best}`). 
 		"""
