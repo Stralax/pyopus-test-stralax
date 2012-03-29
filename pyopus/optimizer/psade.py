@@ -155,7 +155,7 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 	information. 
 	"""
 	def __init__(self, function, xlo, xhi, debug=0, fstop=None, maxiter=None, 
-					vm=None, maxSlaves=None, minSlaves=0, loadRatio=1, 
+					vm=None, maxSlaves=None, minSlaves=0, 
 					populationSize=20, pLocal=0.01, Tmin=1e-10, Rmin=1e-10, Rmax=1.0, 
 					wmin=0.5, wmax=1.5, pxmin=0.1, pxmax=0.9):
 		
@@ -168,7 +168,7 @@ class ParallelSADE(BoxConstrainedOptimizer, EventDrivenMS):
 			
 		# This will call the fillHandlerTable() method of ParallelSADE. 
 		EventDrivenMS.__init__(self, vm=vm, maxSlaves=maxSlaves, minSlaves=minSlaves, 
-								loadRatio=loadRatio, debug=debugEvt, 
+								debug=debugEvt, 
 								slaveIdleMessages=True, localIdleMessages=True)
 
 		# Number of variables is the number of dimensions

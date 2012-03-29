@@ -116,9 +116,7 @@ class EventDrivenMS(object):
 	
 	*maxSlaves* denotes the desired number of slaves. The actual number of 
 	slaves spawned depends on the number of free slots in the virtual machine. 
-	If there are *n* free slots the number of spawned slaves is at most *n* 
-	times *loadRatio*. Normally *loadRatio* is 1 meaning that no 
-	oversubscription of the computing nodes occurs. 
+	If there are *n* free slots the number of spawned slaves is at most *n*.  
 	
 	*minSlaves* denotes the minimal number of slaves needed for the parallel 
 	algorithm to function in master-slave mode. If the number of slaves falls 
@@ -162,7 +160,7 @@ class EventDrivenMS(object):
 	storage dictionary available. It can be retrieved by specifying ``None`` as 
 	the task identifier object. 
 	"""
-	def __init__(self, vm=None, maxSlaves=None, minSlaves=0, loadRatio=1, debug=0, receiveTimeout=5.0, 
+	def __init__(self, vm=None, maxSlaves=None, minSlaves=0, debug=0, receiveTimeout=5.0, 
 					slaveIdleMessages=True, localIdleMessages=False):
 		# Debug events flag
 		self.debugEvt=debug
@@ -172,9 +170,6 @@ class EventDrivenMS(object):
 		
 		# Minimal number of slaves. If the number falls below this value, we stop. 
 		self.minSlaves=minSlaves
-		
-		# Oversubscription factor (number of tasks per slot)
-		self.loadRatio=loadRatio
 		
 		# Timeout for receiving messages in an iteration of the event loop
 		# After this time receive is repeated. This is nothing bad,
@@ -594,9 +589,8 @@ class EventDrivenMS(object):
 		Spawns slaves on the hosts in the virtual machine. 
 		
 		Retrieves the number of free slots from the virtual machine. The upper 
-		limit on the number of slaves is the number of free slots multiplied by 
-		*loadRatio* (1 by default). The obtained number is adjusted to the 
-		value of *maxSlaves*. 
+		limit on the number of slaves is set by *maxSlaves*. If *maxSlaves* is 
+		``None`` the upper limit is equal to teh number of free slots. 
 		
 		The spawning is performed without specifying the hosts on which the 
 		tasks shoukld be spawned. The choice of slots is left over to the 
@@ -617,15 +611,12 @@ class EventDrivenMS(object):
 			# Calculate number of slaves to spawn
 			if self.maxSlaves is None:
 				# Fill all free slots
-				nSpawn=freeSlots*self.loadRatio
+				nSpawn=freeSlots
 			else:
 				# Have a desired number of slaves
 				# Calculate the number of slaves to spawn. 
 				nSpawn=self.maxSlaves-self.nSlaves
-				# Limit to freeSlots*loadRatio
-				if nSpawn>freeSlots*self.loadRatio:
-					nSpawn=freeSlots*self.loadRatio
-			
+				
 			# Do nothing if there is nothing to do :)
 			if nSpawn<=0:
 				return 

@@ -259,7 +259,7 @@ class ParallelPointEvaluator(Optimizer, EventDrivenMS):
 	information. 
 	"""
 	def __init__(self, function, generators, debug=0, fstop=None, maxiter=None, 
-					chunkSize=1, vm=None, maxSlaves=None, minSlaves=0, loadRatio=1):
+					chunkSize=1, vm=None, maxSlaves=None, minSlaves=0):
 		Optimizer.__init__(self, function, debug, fstop, maxiter)
 		
 		if debug>1:
@@ -270,7 +270,7 @@ class ParallelPointEvaluator(Optimizer, EventDrivenMS):
 		# This one will call the fillHandlerTable() method of ParallelMonteCarlo. 
 		# Emulate SlaveIdle messages for idle slaves
 		# Emulate local Idle messages (local run)
-		EventDrivenMS.__init__(self, vm=vm, maxSlaves=maxSlaves, minSlaves=minSlaves, loadRatio=loadRatio, debug=debugEvt, 
+		EventDrivenMS.__init__(self, vm=vm, maxSlaves=maxSlaves, minSlaves=minSlaves, debug=debugEvt, 
 			slaveIdleMessages=True, localIdleMessages=True)
 
 		# Generators
