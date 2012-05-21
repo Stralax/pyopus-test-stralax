@@ -53,7 +53,7 @@ class SANelderMead(NelderMead):
 	def __init__(self, function, debug=0, fstop=None, maxiter=None, 
 					reflect=1.0, expand=1.2, outerContract=0.5, innerContract=-0.5, shrink=0.25, 
 					reltol=1e-16, ftol=1e-16, xtol=1e-9, simplex=None, 
-					lam=2.0, Lam=2.0**52, c=1e-6, tau_r=2e-52, tau_a=1e-100):
+					lam=2.0, Lam=2.0**52, c=1e-6, tau_r=2.0**(-52), tau_a=1e-100):
 		NelderMead.__init__(self, function, debug, fstop, maxiter, 
 										reflect, expand, outerContract, innerContract, shrink, 
 										reltol, ftol, xtol, simplex)
@@ -99,7 +99,7 @@ class SANelderMead(NelderMead):
 			raise Exception, DbgMsg("SANMOPT", "c should be greater or equal zero.")
 		
 		if self.tau_r<0 or self.tau_a<0:
-			raise Exception, DbgMsg("SANMOPT", "Relative and absolite grid continuity bounds should be positive.")
+			raise Exception, DbgMsg("SANMOPT", "Relative and absolute grid continuity bounds should be positive.")
 
 	def buildGrid(self, density=10.0):
 		"""
@@ -206,7 +206,7 @@ class SANelderMead(NelderMead):
 	def reshape(self, v):
 		"""
 		Reshapes simpex side vectors given by *v* into orthogonal sides with 
-		their bounding box boundex in length by *lam* and *Lam* with respect 
+		their bounding box bounded in length by *lam* and *Lam* with respect 
 		to the grid density. 
 		
 		Returns a tuple (*vnew*, *logDet*, *l*) where *vnew* holds the reshaped 
