@@ -14,6 +14,10 @@ The algorithm was published in
 
 Buermen A., Puhan J., Tuma T.: Grid Restrained Nelder-Mead Algorithm.
 Computational Optimization and Applications, vol. 34, pp. 359-375, 2006. 
+
+There is an error in Algorithm 2, step 5. The correct step 5 is: 
+If $f^{pe}<\min(f^{pe}, f^1, f^2, ..., f^{n+1})$ replace $x^i$ with $x^{pe}$ 
+where $x^{i}$ denotes the point for which $f(x^i)$ is the lowest of all points. 
 """
 
 from ..misc.debug import DbgMsgOut, DbgMsg
@@ -45,7 +49,11 @@ class GRNelderMead(NelderMead):
 	when its density falls below the relative(*tau_r*) and absolute (*tau_a*) 
 	bound with respect to the grid origin. 
 	
-	If *gridRestrainInitial* is ``True`` the points of teh initial simplex are 
+	If *originalGrid* is ``True`` the initial grid has the same density in all 
+	directions (as in the paper). If ``False`` the initial grid density adapts 
+	to the bounding box shape. 
+	
+	If *gridRestrainInitial* is ``True`` the points of the initial simplex are 
 	restrained to the grid. 
 	
 	See the :class:`~pyopus.optimizer.nm.NelderMead` class for more 
@@ -55,7 +63,7 @@ class GRNelderMead(NelderMead):
 					reflect=1.0, expand=1.2, outerContract=0.5, innerContract=-0.5, shrink=0.25, 
 					reltol=1e-15, ftol=1e-15, xtol=1e-8, simplex=None, 
 					lam=2.0, Lam=2.0**52, psi=1e-6, tau_r=2.0**(-52), tau_a=1e-100, 
-					gridRestrainInitial=False):
+					originalGrid=False, gridRestrainInitial=False):
 		NelderMead.__init__(self, function, debug, fstop, maxiter, 
 										reflect, expand, outerContract, innerContract, shrink, 
 										reltol, ftol, xtol, simplex)
@@ -77,6 +85,9 @@ class GRNelderMead(NelderMead):
 		# Grid continuity bound (relative and absolute)
 		self.tau_r=tau_r
 		self.tau_a=tau_a
+		
+		# Create initial grid with the procedure described in the paper
+		self.originalGrid=originalGrid
 		
 		# Grid restrain initial simplex
 		self.gridRestrainInitial=gridRestrainInitial
@@ -103,7 +114,7 @@ class GRNelderMead(NelderMead):
 		if self.tau_r<0 or self.tau_a<0:
 			raise Exception, DbgMsg("GRNMOPT", "Relative and absolute grid continuity bounds should be positive.")
 
-	def buildGrid(self, density=8.0, original=False):
+	def buildGrid(self, density=10.0):
 		"""
 		Generates the intial grid density for the algorithm. The grid is 
 		determined relative to the bounding box of initial simplex sides. 
@@ -112,12 +123,7 @@ class GRNelderMead(NelderMead):
 		
 		If any side of the bounding box has zero length, the mean of all side 
 		lengths divided by *density* is used as grid density in the 
-		corresponding direction. Default density is also different than in the 
-		specified in the paper. 
-		
-		If *original* is ``True`` the original (published in the paper) 
-		algorithm for initial grid density is used. Instead we choose a grid 
-		density that adapts itself to the bounding box shape. 
+		corresponding direction. 
 		
 		Returns the 1-dimensional array of length *ndim* holding the grid 
 		densities. 
@@ -127,7 +133,7 @@ class GRNelderMead(NelderMead):
 		# Side vectors (to the first point)
 		v=self.simplex[1:,:]-self.simplex[0,:]
 		
-		if not original:
+		if not self.originalGrid:
 			# Maximal absolute components (bounding box sides)
 			vmax=abs(v).max(0)
 			
@@ -193,7 +199,7 @@ class GRNelderMead(NelderMead):
 		if v is not None:
 			(Q, R)=qr(v.T)
 		
-		# Get scaling factors and their signs signs
+		# Get scaling factors and their signs 
 		Rdiag=R.diagonal()
 		Rsign=sign(Rdiag)
 		Rsign=where(Rsign!=0, Rsign, 1.0)
@@ -429,43 +435,37 @@ class GRNelderMead(NelderMead):
 						self.simplexf[i+1]=f
 						if self.debug:
 							DbgMsgOut("GRNMOPT", "Iteration i="+str(self.niter)+": reshape   : f="+str(f))
-					
-				# Order simplex (best point first)
-				self.orderSimplex()
 				
-				# Centroid of the n worst points
+				# Do not order simplex here, even if reshape results in a point that improves over x0. 
+				# The algorithm in the paper orders the simplex here. This is not in the sense of the
+				# Price-Coope-Byatt paper, which introduced pseudo-expand. Therefore do not sort. 
+				
+				# Centroid of the n worst points (or if a reshape took place - n new points)
 				xcw=self.simplex[1:,:].sum(0)/self.ndim
-				
-				# Best point (possibly new)
-				xbpe=self.simplex[0,:]
-				fbpe=self.simplexf[0]
-				
+					
 				# Pseudo-expand point
-				xpe=self.gridRestrain(xbpe+(self.expand/self.reflect-1.0)*(xbpe-xcw))
+				xpe=self.gridRestrain(xb+(self.expand/self.reflect-1.0)*(xb-xcw))
 				fpe=self.fun(xpe)
 				if self.debug:
 					DbgMsgOut("GRNMOPT", "Iteration i="+str(self.niter)+": pseudo exp: f="+str(fpe))
-				
-				# Do we have improvement over old best point?
-				if min(fpe, fbpe)<fb:
-					# Yes, replace new best point if psudo-expand is better
-					if fpe<fbpe:
-						# The paper states that we have to replace the old best point (te one that was best before reshape)
-						# We choose to replace the best point after reshape, which makes more sense. 
-						self.simplex[0,:]=xpe
-						self.simplexf[0]=fpe
-						if self.debug:
-							DbgMsgOut("GRNMOPT", "Iteration i="+str(self.niter)+": accepted pseudo exp")
-					else: 
-						if self.debug:
-							DbgMsgOut("GRNMOPT", "Iteration i="+str(self.niter)+": accepted reshape")
+					
+				# Check if there is any improvement
+				if fpe<fb:
+					# Pseudo-expand point is better than old best point
+					self.simplex[0,:]=xpe
+					self.simplexf[0]=fpe
+					if self.debug:
+						DbgMsgOut("GRNMOPT", "Iteration i="+str(self.niter)+": accepted pseudo exp")
+				elif self.simplexf.min()<fb:
+					# One of the points obtained by reshape is better than old best point
+					if self.debug:
+						DbgMsgOut("GRNMOPT", "Iteration i="+str(self.niter)+": accepted reshape")
 				else:
 					# No improvement, enter shrink loop
 					
-					# Even though we had a reshape and the simplex was reordered, 
-					# if we end up here the ordering didn't change the first point 
-					# of the simplex (the one that was best before reshape). If not, 
-					# we would end up in the if branch. 
+					# Even though we had a reshape the reshape did not improve the best point, 
+					# and neither did pseudo-expand. This means that the best point before 
+					# reshape is still the best point.
 					
 					if x0 is None:
 						# No reshape yet, reshape now

@@ -222,7 +222,7 @@ class SANelderMead(NelderMead):
 		# QR decomposition of a matrix with side vectors as columns
 		(Q, R)=qr(v.T)
 		
-		# Get scaling factors and their signs signs
+		# Get scaling factors and their signs 
 		Rdiag=R.diagonal()
 		Rsign=sign(Rdiag)
 		Rsign=where(Rsign!=0, Rsign, 1.0)
@@ -459,35 +459,34 @@ class SANelderMead(NelderMead):
 						if self.debug:
 							DbgMsgOut("SANMOPT", "Iteration i="+str(self.niter)+": reshape   : f="+str(f))
 				
-				# Order simplex (best point first)
-				self.orderSimplex()
+				# Do not order simplex here, even if reshape results in a point that improves over x0. 
+				# The algorithm in the paper orders the simplex here. This is not in the sense of the
+				# Price-Coope-Byatt paper, which introduced pseudo-expand. Therefore do not sort. 
 				
 				# Centroid of the n worst points
 				xcw=self.simplex[1:,:].sum(0)/self.ndim
 				
-				# Best point (possibly new)
-				xbpe=self.simplex[0,:]
-				fbpe=self.simplexf[0]
-				
 				# Pseudo-expand point
-				xpe=xbpe+(self.expand/self.reflect-1.0)*(xbpe-xcw)
+				xpe=xb+(self.expand/self.reflect-1.0)*(xb-xcw)
 				fpe=self.grfun(xpe)
 				if self.debug:
 					DbgMsgOut("SANMOPT", "Iteration i="+str(self.niter)+": pseudo exp: f="+str(fpe))
 				
-				# Do we have improvement over old best point?
-				if min(fpe, fbpe)<fb:
-					# Yes, replace new best point if psudo-expand is better
-					if fpe<fbpe:
-						self.simplex[0,:]=xpe
-						self.simplexf[0]=fpe
-						# Error in the paper - should be gammae/gammar, not gammae/gammar-1
-						self.logDet+=log(abs(self.expand/self.reflect))		
-						if self.debug:
-							DbgMsgOut("SANMOPT", "Iteration i="+str(self.niter)+": accepted pseudo exp")
-					else: 
-						if self.debug:
-							DbgMsgOut("SANMOPT", "Iteration i="+str(self.niter)+": accepted reshape")
+				# Check if there is any improvement
+				if fpe<fb: 
+					# Pseudo-expand point is better than old best point
+					self.simplex[0,:]=xpe
+					self.simplexf[0]=fpe 
+					
+					# Error in the paper - should be gammae/gammar, not gammae/gammar-1
+					self.logDet+=log(abs(self.expand/self.reflect))	
+					
+					if self.debug:
+						DbgMsgOut("SANMOPT", "Iteration i="+str(self.niter)+": accepted pseudo exp")
+				elif self.simplexf.min()<fb: 
+					# One of the points obtained by reshape is better than old best point
+					if self.debug:
+						DbgMsgOut("SANMOPT", "Iteration i="+str(self.niter)+": accepted reshape")
 				else:
 					# No improvement, enter shrink loop
 					
