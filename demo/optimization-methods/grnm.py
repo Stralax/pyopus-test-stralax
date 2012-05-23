@@ -1,4 +1,4 @@
-# Optimize MGH suite with Successive Approximation Nelder-Mead optimizer. 
+# Optimize MGH suite with grid restrained Nelder-Mead optimizer. 
 
 from pyopus.optimizer.grnm import GRNelderMead
 from pyopus.optimizer.base import Reporter

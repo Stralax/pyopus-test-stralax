@@ -239,11 +239,7 @@ class GRNelderMead(NelderMead):
 		A corresponding grid is created by calling the :meth:`buildGrid` method. 
 		
 		The initial value of the natural logarithm of the simplex side vectors 
-		determinant is calculated and stored. This value gets updated at every 
-		simplex algorithm step. The only time it needs to be reevaluated is at 
-		reshape. But that is also quite simple because the reshaped simplex 
-		is orthogonal. The only place where a full determinant needs to be 
-		calculated is here. 
+		determinant is calculated and stored. 
 		"""
 		# Debug message
 		if self.debug:
@@ -404,7 +400,11 @@ class GRNelderMead(NelderMead):
 				# Normal NM steps failed
 				
 				# No reshape happened yet
-				x0=None
+				reshaped=False
+				
+				# Create origin vector and function value
+				x0=zeros(self.ndim)
+				f0=0.0
 				
 				# Check simplex shape
 				# Simplex is already sorted
@@ -423,9 +423,10 @@ class GRNelderMead(NelderMead):
 				if abs(Rdiag).min()<self.psi*sqrt(self.ndim)*norm_delta/2:
 					# Shape not good, reshape
 					(v, l)=self.reshape(Q=Q, R=R)
-										
+					reshaped=True
+					
 					# Origin for building the new simplex
-					x0=self.simplex[0,:]
+					x0[:]=self.simplex[0,:]
 					f0=self.simplexf[0]
 					
 					# Build new simplex
@@ -467,12 +468,13 @@ class GRNelderMead(NelderMead):
 					# and neither did pseudo-expand. This means that the best point before 
 					# reshape is still the best point.
 					
-					if x0 is None:
+					if not reshaped:
 						# No reshape yet, reshape now
 						(v, l)=self.reshape(Q=Q, R=R)
+						reshaped=True
 											
 						# Origin for building the new simplex
-						x0=self.simplex[0,:]
+						x0[:]=self.simplex[0,:]
 						f0=self.simplexf[0]
 						
 						if self.debug:
@@ -572,7 +574,7 @@ class GRNelderMead(NelderMead):
 			f=self.fun(self.simplex[i,:], False)
 			
 			if ff!=f and self.debug:
-				DbgMsgOut("GRNMOPT", "Simplex consistency broken from member #"+str(i))
+				DbgMsgOut("GRNMOPT", "Simplex consistency broken for member #"+str(i))
 				raise Exception, ""
 	
 	def _checkLogDet(self):

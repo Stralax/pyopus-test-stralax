@@ -1,4 +1,4 @@
-# Optimize MGH suite with Successive Approximation Nelder-Mead optimizer. 
+# Optimize MGH suite with successive approximation Nelder-Mead optimizer. 
 
 from pyopus.optimizer.sanm import SANelderMead
 from pyopus.optimizer.base import Reporter

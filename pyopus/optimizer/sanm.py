@@ -436,7 +436,11 @@ class SANelderMead(NelderMead):
 				# Normal NM steps failed
 				
 				# No reshape happened yet
-				x0=None
+				reshaped=False
+				
+				# Create origin vector and function value
+				x0=zeros(self.ndim)
+				f0=0.0
 				
 				# Check simplex shape
 				# Simplex is already sorted
@@ -444,9 +448,10 @@ class SANelderMead(NelderMead):
 				if self.logDet-log(l).sum()<log(self.c)*self.ndim:
 					# Shape not good, reshape
 					(v, self.logDet, l)=self.reshape(v)
+					reshaped=True
 										
 					# Origin for building the new simplex
-					x0=self.simplex[0,:]
+					x0[:]=self.simplex[0,:]
 					f0=self.simplexf[0]
 					
 					# Build new simplex
@@ -495,13 +500,14 @@ class SANelderMead(NelderMead):
 					# of the simplex (it must still be the best point). If not, 
 					# we would end up in the if branch. 
 					
-					if x0 is None:
+					if not reshaped:
 						# No reshape yet, reshape now
 						(v, l)=self.sortedSideVectors()
 						(v, self.logDet, l)=self.reshape(v)
+						reshaped=True
 						
 						# Origin for building the new simplex and for shrink steps
-						x0=self.simplex[0,:]
+						x0[:]=self.simplex[0,:]
 						f0=self.simplexf[0]
 						
 						if self.debug:
@@ -599,7 +605,7 @@ class SANelderMead(NelderMead):
 			f=self.grfun(self.simplex[i,:], False)
 			
 			if ff!=f and self.debug:
-				DbgMsgOut("SANMOPT", "Simplex consistency broken from member #"+str(i))
+				DbgMsgOut("SANMOPT", "Simplex consistency broken for member #"+str(i))
 	
 	def _checkLogDet(self):
 		"""
