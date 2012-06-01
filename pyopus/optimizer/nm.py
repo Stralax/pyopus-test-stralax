@@ -51,6 +51,11 @@ class NelderMead(Optimizer):
 	See the :class:`~pyopus.optimizer.base.Optimizer` class for more 
 	information. 
 	"""
+	# Note: shrink coefficient should be <0.5, because larger values may cause stagnation
+	#       due to roundoff errors (succesive shrinks do not result in a zero-diameter
+	#       simplex after infinite number of steps). If the value of the coefficient is 0.5 
+	#       or larger, roundoff errors may keep the simplex size at floating point precision 
+	#       limit (relative tolerance 2**-52 = 2.22e-16) and it never reaches 0. 
 	def __init__(self, function, debug=0, fstop=None, maxiter=None, 
 					reflect=1.0, expand=2.0, outerContract=0.5, innerContract=-0.5, shrink=0.5, 
 					reltol=1e-15, ftol=1e-15, xtol=1e-8, simplex=None):
