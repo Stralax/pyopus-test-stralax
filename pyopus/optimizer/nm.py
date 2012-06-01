@@ -310,7 +310,7 @@ class NelderMead(Optimizer):
 				fo=self.fun(xo)
 				if self.debug:
 					DbgMsgOut("NM", "Iteration i="+str(self.niter)+": outer con : f="+str(fo))
-				if fo<fw:
+				if fo<=fw:
 					# Accept
 					self.simplex[-1,:]=xo
 					self.simplexf[-1]=fo
@@ -324,7 +324,7 @@ class NelderMead(Optimizer):
 				fi=self.fun(xi)
 				if self.debug:
 					DbgMsgOut("NM", "Iteration i="+str(self.niter)+": inner con : f="+str(fi))
-				if fi<fw:
+				if fi<=fw:
 					# Accept
 					self.simplex[-1,:]=xi
 					self.simplexf[-1]=fi
