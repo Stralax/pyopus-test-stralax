@@ -20,7 +20,7 @@ from ..misc.debug import DbgMsgOut, DbgMsg
 
 from base import Optimizer
 
-from numpy import array, abs, argsort, zeros, where
+from numpy import array, abs, lexsort, zeros, where
 
 __all__ = [ 'NelderMead' ]
 
@@ -152,9 +152,10 @@ class NelderMead(Optimizer):
 		is the first point in the simplex. 
 		"""
 		# Order simplex
-		i=argsort(self.simplexf, 0, 'mergesort')
+		i=lexsort((-self.simplexmoves, self.simplexf), 0)
 		self.simplexf=self.simplexf[i]
 		self.simplex=self.simplex[i,:]
+		self.simplexmoves=self.simplexmoves[i]
 	
 	def checkFtol(self):
 		"""
@@ -223,6 +224,9 @@ class NelderMead(Optimizer):
 			# Set x to first point in simplex after it was checked in _setSimplex()
 			Optimizer.reset(self, x0[0,:])
 		
+		# Reset point moves counter 
+		self.simplexmoves=zeros(self.ndim+1)
+		
 		# Make x tolerance an array
 		self.xtol=array(self.xtol)
 	
@@ -289,24 +293,28 @@ class NelderMead(Optimizer):
 					# Accept expansion
 					self.simplex[-1,:]=xe
 					self.simplexf[-1]=fe
+					self.simplexmoves[-1]+=1
 				else:
 					# Accept reflection
 					self.simplex[-1,:]=xr
 					self.simplexf[-1]=fr
+					self.simplexmoves[-1]+=1
 			elif fb<=fr and fr<fsw:
 				# Accept reflection
 				self.simplex[-1,:]=xr
 				self.simplexf[-1]=fr
+				self.simplexmoves[-1]+=1
 			elif fsw<=fr and fr<fw:
 				# Try outer contraction
 				xo=xc+(xc-xw)*self.outerContract
 				fo=self.fun(xo)
 				if self.debug:
 					DbgMsgOut("NM", "Iteration i="+str(self.niter)+": outer con : f="+str(fo))
-				if fo<=fw:
+				if fo<fw:
 					# Accept
 					self.simplex[-1,:]=xo
 					self.simplexf[-1]=fo
+					self.simplexmoves[-1]+=1
 				else:
 					# Shrink
 					shrink=True
@@ -316,10 +324,11 @@ class NelderMead(Optimizer):
 				fi=self.fun(xi)
 				if self.debug:
 					DbgMsgOut("NM", "Iteration i="+str(self.niter)+": inner con : f="+str(fi))
-				if fi<=fw:
+				if fi<fw:
 					# Accept
 					self.simplex[-1,:]=xi
 					self.simplexf[-1]=fi
+					self.simplexmoves[-1]+=1
 				else:
 					# Shrink
 					shrink=True
@@ -331,6 +340,7 @@ class NelderMead(Optimizer):
 					fs=self.fun(xs)
 					self.simplex[i,:]=xs
 					self.simplexf[i]=fs
+					self.simplexmoves[i]+=1
 					if self.debug:
 						DbgMsgOut("NM", "Iteration i="+str(self.niter)+": shrink    : f="+str(fs))
 			

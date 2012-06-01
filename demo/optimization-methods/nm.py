@@ -106,7 +106,7 @@ if __name__=='__main__':
 		print("\nProcessing: "+prob.name+" ("+str(prob.n)+") ") 
 		
 		# Create optimizer object. 
-		opt=NelderMead(prob.f, maxiter=100000)
+		opt=NelderMead(prob.f, maxiter=100000,  reltol=1e-16, ftol=1e-16, xtol=1e-9)
 		
 		# Install custom reporter plugin. Print dot for 1000 evaluations. 
 		opt.installPlugin(MyReporter(prob.name, 1000, concise=True, printImprovement=False))

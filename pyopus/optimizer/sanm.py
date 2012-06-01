@@ -52,7 +52,7 @@ class SANelderMead(NelderMead):
 	"""
 	def __init__(self, function, debug=0, fstop=None, maxiter=None, 
 					reflect=1.0, expand=1.2, outerContract=0.5, innerContract=-0.5, shrink=0.25, 
-					reltol=1e-16, ftol=1e-16, xtol=1e-9, simplex=None, 
+					reltol=1e-15, ftol=1e-15, xtol=1e-9, simplex=None, 
 					lam=2.0, Lam=2.0**52, c=1e-6, tau_r=2.0**(-52), tau_a=1e-100):
 		NelderMead.__init__(self, function, debug, fstop, maxiter, 
 										reflect, expand, outerContract, innerContract, shrink, 
@@ -303,6 +303,9 @@ class SANelderMead(NelderMead):
 			# Set x to first point in simplex after it was checked in _setSimplex()
 			Optimizer.reset(self, x0[0,:])
 		
+		# Reset point moves counter 
+		self.simplexmoves=zeros(self.ndim+1)
+		
 		# Calculate log of side vector determinat
 		(v, l)=self.sortedSideVectors()
 		self.logDet=log(abs(det(v)))
@@ -373,6 +376,7 @@ class SANelderMead(NelderMead):
 					# Accept expansion
 					self.simplex[-1,:]=xe
 					self.simplexf[-1]=fe
+					self.simplexmoves[-1]+=1
 					self.logDet+=log(abs(self.expand))
 					
 					if self.debug:
@@ -381,6 +385,7 @@ class SANelderMead(NelderMead):
 					# Accept reflection
 					self.simplex[-1,:]=xr
 					self.simplexf[-1]=fr
+					self.simplexmoves[-1]+=1
 					self.logDet+=log(abs(self.reflect))
 					
 					if self.debug:
@@ -389,6 +394,7 @@ class SANelderMead(NelderMead):
 				# Accept reflection
 				self.simplex[-1,:]=xr
 				self.simplexf[-1]=fr
+				self.simplexmoves[-1]+=1
 				self.logDet+=log(abs(self.reflect))
 				if self.debug:
 					DbgMsgOut("SANMOPT", "Iteration i="+str(self.niter)+": accepted reflection")
@@ -402,6 +408,7 @@ class SANelderMead(NelderMead):
 					# Accept
 					self.simplex[-1,:]=xo
 					self.simplexf[-1]=fo
+					self.simplexmoves[-1]+=1
 					self.logDet+=log(abs(self.outerContract))
 					if self.debug:
 						DbgMsgOut("SANMOPT", "Iteration i="+str(self.niter)+": accepted outer contraction")
@@ -418,6 +425,7 @@ class SANelderMead(NelderMead):
 					# Accept
 					self.simplex[-1,:]=xi
 					self.simplexf[-1]=fi
+					self.simplexmoves[-1]+=1
 					self.logDet+=log(abs(self.innerContract))
 					
 					if self.debug:
@@ -463,7 +471,9 @@ class SANelderMead(NelderMead):
 						self.simplexf[i]=f
 						if self.debug:
 							DbgMsgOut("SANMOPT", "Iteration i="+str(self.niter)+": reshape   : f="+str(f))
-				
+					
+					self.simplexmoves[:]=0
+					
 				# Do not order simplex here, even if reshape results in a point that improves over x0. 
 				# The algorithm in the paper orders the simplex here. This is not in the sense of the
 				# Price-Coope-Byatt paper, which introduced pseudo-expand. Therefore do not sort. 
@@ -482,6 +492,7 @@ class SANelderMead(NelderMead):
 					# Pseudo-expand point is better than old best point
 					self.simplex[0,:]=xpe
 					self.simplexf[0]=fpe 
+					self.simplexmoves[0]+=1
 					
 					# Error in the paper - should be gammae/gammar, not gammae/gammar-1
 					self.logDet+=log(abs(self.expand/self.reflect))	
@@ -509,6 +520,8 @@ class SANelderMead(NelderMead):
 						# Origin for building the new simplex and for shrink steps
 						x0[:]=self.simplex[0,:]
 						f0=self.simplexf[0]
+						
+						self.simplexmoves[:]=0
 						
 						if self.debug:
 							DbgMsgOut("SANMOPT", "Iteration i="+str(self.niter)+": reshape")

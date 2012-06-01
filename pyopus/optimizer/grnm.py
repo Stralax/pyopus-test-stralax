@@ -61,7 +61,7 @@ class GRNelderMead(NelderMead):
 	"""
 	def __init__(self, function, debug=0, fstop=None, maxiter=None, 
 					reflect=1.0, expand=1.2, outerContract=0.5, innerContract=-0.5, shrink=0.25, 
-					reltol=1e-15, ftol=1e-15, xtol=1e-8, simplex=None, 
+					reltol=1e-15, ftol=1e-15, xtol=1e-9, simplex=None, 
 					lam=2.0, Lam=2.0**52, psi=1e-6, tau_r=2.0**(-52), tau_a=1e-100, 
 					originalGrid=False, gridRestrainInitial=False):
 		NelderMead.__init__(self, function, debug, fstop, maxiter, 
@@ -272,6 +272,9 @@ class GRNelderMead(NelderMead):
 				
 			# Set x to first point in simplex after it was checked in _setSimplex()
 			Optimizer.reset(self, x0[0,:])
+			
+		# Reset point moves counter 
+		self.simplexmoves=zeros(self.ndim+1)
 		
 		# Make x tolerance an array
 		self.xtol=array(self.xtol)
@@ -343,12 +346,14 @@ class GRNelderMead(NelderMead):
 					# Accept expansion
 					self.simplex[-1,:]=xe
 					self.simplexf[-1]=fe
+					self.simplexmoves[-1]+=1
 					if self.debug:
 						DbgMsgOut("GRNMOPT", "Iteration i="+str(self.niter)+": accepted expansion")
 				else:
 					# Accept reflection
 					self.simplex[-1,:]=xr
 					self.simplexf[-1]=fr
+					self.simplexmoves[-1]+=1
 					if self.debug:
 						DbgMsgOut("GRNMOPT", "Iteration i="+str(self.niter)+": accepted reflection after expansion")
 						
@@ -356,6 +361,7 @@ class GRNelderMead(NelderMead):
 				# Accept reflection
 				self.simplex[-1,:]=xr
 				self.simplexf[-1]=fr
+				self.simplexmoves[-1]+=1
 				if self.debug:
 					DbgMsgOut("GRNMOPT", "Iteration i="+str(self.niter)+": accepted reflection")
 					
@@ -369,6 +375,7 @@ class GRNelderMead(NelderMead):
 					# Accept
 					self.simplex[-1,:]=xo
 					self.simplexf[-1]=fo
+					self.simplexmoves[-1]+=1
 					if self.debug:
 						DbgMsgOut("GRNMOPT", "Iteration i="+str(self.niter)+": accepted outer contraction")
 				else:
@@ -385,6 +392,7 @@ class GRNelderMead(NelderMead):
 					# Accept
 					self.simplex[-1,:]=xi
 					self.simplexf[-1]=fi
+					self.simplexmoves[-1]+=1
 					if self.debug:
 						DbgMsgOut("GRNMOPT", "Iteration i="+str(self.niter)+": accepted inner contraction")
 				else:
@@ -436,6 +444,8 @@ class GRNelderMead(NelderMead):
 						self.simplexf[i+1]=f
 						if self.debug:
 							DbgMsgOut("GRNMOPT", "Iteration i="+str(self.niter)+": reshape   : f="+str(f))
+					
+					self.simplexmoves[:]=0
 				
 				# Do not order simplex here, even if reshape results in a point that improves over x0. 
 				# The algorithm in the paper orders the simplex here. This is not in the sense of the
@@ -455,6 +465,7 @@ class GRNelderMead(NelderMead):
 					# Pseudo-expand point is better than old best point
 					self.simplex[0,:]=xpe
 					self.simplexf[0]=fpe
+					self.simplexmoves[0]+=1
 					if self.debug:
 						DbgMsgOut("GRNMOPT", "Iteration i="+str(self.niter)+": accepted pseudo exp")
 				elif self.simplexf.min()<fb:
@@ -476,6 +487,8 @@ class GRNelderMead(NelderMead):
 						# Origin for building the new simplex
 						x0[:]=self.simplex[0,:]
 						f0=self.simplexf[0]
+						
+						self.simplexmoves[:]=0
 						
 						if self.debug:
 							DbgMsgOut("GRNMOPT", "Iteration i="+str(self.niter)+": reshape")

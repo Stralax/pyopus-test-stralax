@@ -57,7 +57,7 @@ class SDNelderMead(NelderMead):
 	"""
 	def __init__(self, function, debug=0, fstop=None, maxiter=None, 
 					reflect=1.0, expand=2.0, outerContract=0.5, innerContract=-0.5, shrink=0.5, 
-					reltol=1e-15, ftol=1e-15, xtol=1e-8, simplex=None, 
+					reltol=1e-15, ftol=1e-15, xtol=1e-9, simplex=None, 
 					kappa=4.0, K0=1e3, N0=100.0, nu=4.5, tau=1e-18):
 		NelderMead.__init__(self, function, debug, fstop, maxiter, 
 										reflect, expand, outerContract, innerContract, shrink, 
@@ -241,7 +241,7 @@ class SDNelderMead(NelderMead):
 			# Set x to first point in simplex after it was checked in _setSimplex()
 			Optimizer.reset(self, x0[0,:])
 		
-		# Reset point age 
+		# Reset point moves counter 
 		self.simplexmoves=zeros(self.ndim+1)
 		
 		# Calculate log(n! det([v])) where [v] are the n side vectors
