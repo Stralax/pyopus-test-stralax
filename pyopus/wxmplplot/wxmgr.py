@@ -30,16 +30,21 @@ import threading
 # Use multiprocessing, if available. 
 try:
 	import multiprocessing
-	use_multiprocessing=True
+	multiprocessing_available=True
 except:
-	use_multiprocessing=False
+	multiprocessing_available=False
 
 import Queue
 import cPickle
 import traceback
+import time
 
 from matplotlib import rcParams
 from matplotlib.lines import Line2D
+try:
+	from mpl_toolkits.mplot3d import Axes3D
+except:
+	print "Failed to import Axes3D. 3D plotting is not available."
 
 import wx 
 from wxmplitf import *
@@ -48,7 +53,7 @@ __all__ = [ 'GUIfactory', 'GUIControl', 'GUIControlThreading',
 			'GUIControlMultiprocessing', 'GUIentry', 
 			'ControlApp', 'ControlWindow', 'QueueMonitor', 
 			'ControlEvent', 'EVT_CONTROL', 'EVT_CONTROL_ID', 'CONTROL_MSG',
-			'use_multiprocessing' ]
+			'multiprocessing_available' ]
 
 #
 # MessageCanvas providing a main window for messages
@@ -61,8 +66,8 @@ class ControlWindow(wx.Frame):
 	*parent* is the parent window. *title* is the window title. 
 	"""
 	def __init__(self, parent, title):
-		wx.Frame.__init__(self, parent, -1, title, pos=(150, 150), size=(350, 200))
-
+		wx.Frame.__init__(self, parent, -1, title, pos=(150, 150), size=(600, 300))
+		
 		# Create the menubar
 		menuBar = wx.MenuBar()
 
@@ -92,7 +97,7 @@ class ControlWindow(wx.Frame):
 		panel = wx.Panel(self)
 
 		# Create message frame
-		self.messages = wx.TextCtrl(panel, -1, style=wx.TE_MULTILINE|wx.TE_RICH2)
+		self.messages = wx.TextCtrl(panel, -1, style=wx.TE_MULTILINE|wx.TE_RICH2) 
 		self.messages.SetFont(wx.Font(8, wx.SWISS, wx.NORMAL, wx.NORMAL))
 		self.messages.SetSize(self.messages.GetBestSize())
 		self.messages.SetEditable(False)
@@ -179,9 +184,11 @@ class ControlWindow(wx.Frame):
 		  active plot window
 		* ``savefigure`` - saves the contents of a figure to a file
 		* ``onfigure`` - calls a method of the :class:`Figure` object 
-		  corresponding to teh active plot window
+		  corresponding to the active plot window
 		* ``onaxes`` - calls a method of the :class:`Axes` object corresponding 
 		  to the active axes of the active figure
+		* ``objects`` - returns a tuple (PlotPanel, Figure) for a plot 
+		  window 
 		  
 		Note that the return values can be collected in the main thread 
 		(process) only if talkback is enabled. 
@@ -210,7 +217,8 @@ class ControlWindow(wx.Frame):
 			'clearaxes':		self.ClearAxes, 
 			'savefigure':		self.SaveFigure, 
 			'onfigure':			self.DoOnFigure, 
-			'onaxes':			self.DoOnAxes
+			'onaxes':			self.DoOnAxes, 
+			'objects':			self.Objects
 		}
 		
 	def ExitInterpreter(self):
@@ -456,7 +464,7 @@ class ControlWindow(wx.Frame):
 		self.plotWindows[tag]['activeAxesTag']=None
 			
 		fig.clf()
-		window.draw();
+		window.draw()
 		
 		return True
 	
@@ -667,6 +675,7 @@ class ControlWindow(wx.Frame):
 			return None
 		
 		axes=fig.add_subplot(*args, **kwargs)
+		
 		if axes in self.plotWindows[tag]['axesTagIndex']:
 			# Old axes returned
 			axndx=self.plotWindows[tag]['axesTagIndex'][axes]
@@ -817,7 +826,7 @@ class ControlWindow(wx.Frame):
 		
 		# Run the command
 		retval=(eval('fig.'+args[0]))(*(args[1:]), **kwargs)
-		window.draw();
+		window.draw()
 			
 		return retval
 	
@@ -868,9 +877,31 @@ class ControlWindow(wx.Frame):
 				if isinstance(artist, (Line2D,)):
 					artist.set_picker(10.0)
 	
-		window.draw();
+		window.draw()
 			
 		return retval
+		
+	def Objects(self, tag=None):
+		"""
+		Handles the ``['plot', 'objects']`` command.
+		
+		Returns the PlotPanel and the Figure object corresponding to a plot 
+		window. Returns ``None`` if the plot window is not found. 
+		
+		If *tag* is ``None`` the active plot window's objects are returned. 
+		"""
+		
+		# Default tag (active plot window)
+		if tag is None:
+			tag=self.activePlotWindowTag
+		
+		# Get window (PlotFrame)
+		if tag is not None and tag in self.plotWindows:
+			window=self.plotWindows[tag]['obj']
+		else:
+			return False
+		
+		return (window.get_panel(), window.get_figure())
 			
 	def OutputMessage(self, msg, colour=(0,0,0), bgcolour=(255,255,255), fontfamily=wx.FONTFAMILY_SWISS):
 		"""
@@ -888,6 +919,7 @@ class ControlWindow(wx.Frame):
 		wxfont.SetFamily(fontfamily)
 		style.SetFont(wxfont)
 		self.messages.AppendText(msg)
+		self.messages.SetModified(True)
 			
 	def InterpretCommand(self, command, args=[], kwargs={}):
 		"""
@@ -924,6 +956,7 @@ class ControlWindow(wx.Frame):
 					response=self.plot_cmdtab[command[1]](*args, **kwargs)
 					# self.OutputMessage("Response: '"+str(response)+"'\n")
 				except:
+					
 					self.OutputMessage('Exception in '+str(command)+'\n', bgcolour=(255,200,200), colour=(0,0,0))
 					self.OutputMessage(traceback.format_exc(), colour=(180,0,0))
 					response=None
@@ -991,13 +1024,15 @@ class ControlApp(wx.App):
 	back through the *responseQueue*. The *commandQueue* is monitored for 
 	incoming messages by a :class:`QueueMonitor` object. 
 	
-	Any additional arguments are passed to teh constructor of :class:`wx.App`. 
+	Any additional arguments are passed to the constructor of :class:`wx.App`. 
 	"""
 
-	def __init__(self, title="GUI Control App", responseQueue=None, commandQueue=None, **kwds):
+	def __init__(self, title="GUI Control App", responseQueue=None, commandQueue=None, lock=None, pickle=False, **kwds):
 		self.controlWindow=None
 		self.responseQueue=responseQueue
 		self.commandQueue=commandQueue
+		self.pickle=pickle
+		self.lock=lock
 		
 		# Create a queue monitor that will pass the messages to us
 		if self.commandQueue is not None:
@@ -1006,7 +1041,47 @@ class ControlApp(wx.App):
 			self.inputMonitor=None
 		
 		wx.App.__init__(self, **kwds)
+	
+	# Custom MainLoop
+	def MainLoop(self):
+		"""
+		Custom main loop with a mutex that prevents main thread from messing up 
+		the Matplotlib structures while they are being used here. 
+		"""
+		# Create an event loop and make it active. 
+		evtloop = wx.EventLoop()
+		old = wx.EventLoop.GetActive()
+		wx.EventLoop.SetActive(evtloop)
 
+		# Main loop exits when keepGoing becomes False. 
+		last=time.clock()
+		while self.keepGoing:  
+			# At this point in the outer loop you could do
+			# whatever you implemented your own MainLoop for.  It
+			# should be quick and non-blocking, otherwise your GUI
+			# will freeze.  
+
+			# Process all queued events. 
+			self.lock.acquire(True)
+			while evtloop.Pending():
+				evtloop.Dispatch()
+
+			# Send idle events to idle handlers.  You may want to
+			# throttle this back a bit somehow so there is not too
+			# much CPU time spent in the idle handlers.  For this
+			# example, I'll just snooze a little...
+			if time.clock()-last<0.01:
+				self.lock.release()
+				time.sleep(0.01)
+			else:
+				while self.ProcessIdle():
+					pass
+				self.lock.release()
+				last=time.clock()
+		
+		# Restore the original event loop. 
+		wx.EventLoop.SetActive(old)
+		
 	def OnInit(self):
 		"""
 		Called automatically when the control GUI application starts. 
@@ -1032,10 +1107,14 @@ class ControlApp(wx.App):
 		# Start queue monitor
 		if self.inputMonitor is not None:
 			self.inputMonitor.run()
+			
+		wx.EVT_CLOSE(controlWindow, self.OnTopWindowClose)
+		
+		self.keepGoing=True
 		
 		return True
 		
-	def OnExit(self):
+	def OnTopWindowClose(self, evt):
 		"""
 		Handles the wxPyton exit event by stopping the main loop of the 
 		:class:`QueueMonitor` object. 
@@ -1043,8 +1122,11 @@ class ControlApp(wx.App):
 		if self.inputMonitor is not None:
 			self.inputMonitor.halt()
 			self.inputMonitor=None
-			
-		return True # wx.App.OnExit()
+		
+		self.keepGoing=False
+		
+		# Pass the event to the control window. 
+		self.controlWindow.OnClose(evt)
 		
 	def ProcessMessage(self, message, wantResponse=True): 
 		"""
@@ -1059,7 +1141,7 @@ class ControlApp(wx.App):
 		:class:`QueueMonitor` object. 
 		"""
 		wx.PostEvent(self, ControlEvent(CONTROL_MSG, message, wantResponse))
-
+		
 	def OnControlEvent(self, evt):
 		"""
 		Handles a :class:`ControlEvent` event. The handler runs in the thread 
@@ -1072,12 +1154,14 @@ class ControlApp(wx.App):
 		"""
 		response=self.controlWindow.InterpretCommand(evt.message['cmd'], evt.message['args'], evt.message['kwargs'])
 		if self.responseQueue and evt.wantResponse: 
-			try:
-				pr=cPickle.dumps(response)
-			except:
-				pr=cPickle.dumps(None)
-			self.responseQueue.put(pr, True)
-			
+			if self.pickle:
+				try:
+					pr=cPickle.dumps(response)
+				except:
+					pr=cPickle.dumps(None)
+				self.responseQueue.put(pr, True)
+			else:
+				self.responseQueue.put(response, True)
 
 #
 # Monitor a queue in a thread and post events to the wx event loop
@@ -1111,13 +1195,14 @@ class QueueMonitor(object):
 				wx.CallAfter(self.callback, *msg)
 			except: 
 				pass
-				
+		
 	def run(self):
 		"""
 		Starts the main loop's thread. 
 		"""
 		self.doLoop=True
 		self.thread=threading.Thread(target=self.mainLoop)
+		# self.thread.daemon=True
 		self.thread.start()
 	
 	def halt(self):
@@ -1173,7 +1258,7 @@ class ControlEvent(wx.PyCommandEvent):
 # This are the GUIcontrol classes.  
 #
 
-def GUIentry(queueFromGUI, queueToGUI, redirect):
+def GUIentry(queueFromGUI, queueToGUI, lock, redirect, pickle):
 	"""
 	Entry point of the GUI thread. 
 	
@@ -1186,8 +1271,9 @@ def GUIentry(queueFromGUI, queueToGUI, redirect):
 	window that pops up when needed. *redirect* is passed to the constructor of 
 	:class:`wx.App`. 
 	"""
-	app=ControlApp(responseQueue=queueFromGUI, commandQueue=queueToGUI, redirect=redirect)
+	app=ControlApp(responseQueue=queueFromGUI, commandQueue=queueToGUI, lock=lock, redirect=redirect, pickle=pickle)
 	app.MainLoop()
+
 	# This is reached after main loop finishes
 
 class GUIControl(object):
@@ -1246,7 +1332,10 @@ class GUIControl(object):
 
 			if self.talkback:
 				# print "  awaiting response"
-				response=cPickle.loads(self.queueFromGUI.get(True))
+				if self.pickle:
+					response=cPickle.loads(self.queueFromGUI.get(True))
+				else:
+					response=self.queueFromGUI.get(True)
 				# print "    got it"
 				return response
 			else:
@@ -1279,6 +1368,9 @@ class GUIControlThreading(GUIControl):
 		self.queueFromGUI=Queue.Queue(-1)
 		self.queueToGUI=Queue.Queue(-1)
 		self.controlThread=None
+		self.pickle=False
+		self.lock=threading.Lock()
+		self.locked=False
 	
 	def CheckIfAlive(self):
 		"""
@@ -1299,10 +1391,39 @@ class GUIControlThreading(GUIControl):
 		:func:`GUIentry` function. 
 		"""
 		if not self.CheckIfAlive():
-			self.controlThread=threading.Thread(target=GUIentry, args=(self.queueFromGUI, self.queueToGUI, self.redirect))
+			self.controlThread=threading.Thread(target=GUIentry, args=(self.queueFromGUI, self.queueToGUI, self.lock, self.redirect, self.pickle))
+			# self.controlThread.daemon=True
 			self.controlThread.start()
 			# We pass control to the rest of the program here. GUI thread is running now. 
-		
+	
+	def Lock(self):
+		"""
+		Marks the beginning of a section of code where Matplotlib API calls are 
+		made. Locking prevents these calls from interfering with the wxPython
+		event loop and crashing the application. 
+		"""
+		# Lock if not already locked
+		if not self.locked:
+			self.locked=True
+			self.lock.acquire(True)
+	
+	def UnLock(self):
+		"""
+		Marks the end of a section of code where Matplotlib API calls are made. 
+		It reenables the wxPython event loop.  
+		"""
+		if self.locked:
+			self.lock.release()
+			self.locked=False
+			
+	def Join(self):
+		"""
+		Waits for the GUI thread to finish. 
+		Keyboard interrupts are not ignored. 
+		"""
+		while self.controlThread.is_alive():
+			self.controlThread.join(timeout=0.1)
+			
 
 class GUIControlMultiprocessing(GUIControl):
 	"""
@@ -1317,6 +1438,7 @@ class GUIControlMultiprocessing(GUIControl):
 		self.queueFromGUI=None
 		self.queueToGUI=None
 		self.controlProcess=None
+		self.pickle=True
 	
 	def CheckIfAlive(self):
 		"""
@@ -1342,27 +1464,35 @@ class GUIControlMultiprocessing(GUIControl):
 			self.queueToGUI=multiprocessing.Queue(-1)
 		
 			self.controlProcess=multiprocessing.Process(target=GUIentry, 
-					args=(self.queueFromGUI, self.queueToGUI, self.redirect)
-				)
+					args=(self.queueFromGUI, self.queueToGUI, self.redirect, self.pickle)
+					)
 			self.controlProcess.start()
 			# We pass control to the rest of the program here. GUI thread is running now. 
-			
+	
+	def Join(self):
+		"""
+		Waits for the GUI thread to finish. 
+		Nothing to do here. Python waits for running processes to finish. 
+		"""
+		pass
 
 #
 # This is the factory for creating GUIcontrol objects
 #
 			
-def GUIfactory(*args, **kwargs):
+def GUIfactory(useMultiprocessing=False, *args, **kwargs):
 	"""
 	This is a factory function that returns the appropriate :class:`GUIcontrol` 
 	object depending on the availability of the :mod:`multiprocessing` module. 
+	Multiprocessing is used only if it is available and *useMultiprocessing* is 
+	``True``. 
 	
 	The arguments are passed on to the constructor of the :class:`GUIcontrol` 
 	object. 
 	"""
-	global use_multiprocessing
+	global multiprocessing_available
 	
-	if use_multiprocessing:
+	if multiprocessing_available and useMultiprocessing:
 		return GUIControlMultiprocessing(*args, **kwargs)
 	else:
 		return GUIControlThreading(*args, **kwargs)

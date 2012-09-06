@@ -49,3 +49,5 @@ if __name__ == '__main__':
 	# Retireve all figure tags
 	print("Figure tags: "+str(pyopl.getAllFigures()))
 	
+	# Wait for the user to close the GUI Control Window. 
+	pyopl.join()

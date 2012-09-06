@@ -49,3 +49,6 @@ if __name__ == '__main__':
 	
 	# Enable repainting
 	pyopl.repaintFigure(True)
+	
+	# Wait for the user to close the GUI Control Window. 
+	pyopl.join()

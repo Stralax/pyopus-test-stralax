@@ -74,6 +74,115 @@ An example will explain more than ten paragraphs of text::
 	
 	# Enable active figure updates. 
 	pyopl.repaintFigure(True)
+	
+	# Wait for the user to close the GUI Control Window. 
+	pyopl.join()
+	
+The next example shows hot to use the Matplotlib API::
+
+	import pyopus.wxmplplot as pyopl
+	from numpy import arange, sin, cos, exp, pi, e
+
+	# Initialize gui thread, clean up. 
+	pyopl.init()
+	pyopl.closeAllFigures()
+
+	# Plot data - sin(x), cos(x), exp(x/pi) .. for x in [0, 2pi] with 0.2 step. 
+	x = arange(0.0, 2*pi, 0.2)
+	y1 = sin(x)
+	y2 = cos(x)
+	y3 = exp(x/pi)
+	
+	# Create first figure (plot window). This is now the active figure. 
+	# Tag is assigned automatically by the system. 
+	f1=pyopl.figure(None, windowTitle="Figure - single axes", figpx=(600,400), dpi=100)	
+	
+	# Get the PlotPanel object and the corresponding Matplotlib Figure object. 
+	(panel, fig)=pyopl.objects(f1)
+	
+	# Stop repainting and lock the main GUI event loop. 
+	pyopl.repaintFigure(False)
+	pyopl.lock(True)
+	
+	# If the window is closed the C++ part of the panel object is deleted, 
+	# but the wxPython wrapper is still around. Accessing any attribute of the 
+	# panel results in an exception. To check if the C++ part is still there, 
+	# simply use an 'if' statement. 
+	# If the C++ part is no longer there the window was closed and you better 
+	# not perform any API calls on the Figure object. 
+	if panel:
+		ax=fig.add_axes((0.12,0.12,0.76,0.76))
+		ax.plot(x, y1, '-o', label='sin(x)', color=(1,0,0))
+		ax.hold(True)
+		ax.plot(x, y2, 'rx', label='cos(x)')
+		ax.plot(x, y3, '--k|', label='exp(x/pi)')
+		ax.legend()
+		ax.set_xlabel("x-axis")
+		ax.set_xlabel("y-axis")
+		ax.set_title("Axes title")
+		ax.grid(True)
+		ax.hold(False)
+		fig.suptitle("Figure title")
+		
+	# Now unlock the main GUI event loop and enable repainting. 
+	pyopl.lock(False)
+	pyopl.repaintFigure(True)
+	
+	# Once you used the Matplotlib API on a figure, you can no longer use 
+	# drawing functions from the wxmplplot module with that figure. 
+	# If you do it anyway, weird things will happen. 
+	
+	# Wait for the user to close the GUI Control Window. 
+	pyopl.join()
+
+	
+To create 3D axes pass the ``projection='3d'`` argument to ``axes`` or 
+``subplot``. Active 3D axes support the following API functions: 
+	* ``plot3d()`` for plotting 2D and 3D data, see the Matplotlib 
+	  :meth:`Axes3D.plot3D` method. 
+	* ``scatter3d()`` for plotting scattered 3D data, see the Matplotlib 
+	  :meth:`Axes3D.scatter3D` method. 
+	* ``wireframe()`` for plotting 3D wireframes, see the Matplotlib 
+	  :meth:`Axes3D.plot_wireframe` method. 
+	* ``surface()`` for plotting 3D sufraces, see the Matplotlib 
+	  :meth:`Axes3D.plot_surface` method. 
+	* ``contour3d()`` for plotting contours, see the Matplotlib 
+	  :meth:`Axes3D.contour3D` method. 
+	* ``contourf3d()`` for plotting filled contours, see the Matplotlib 
+	  :meth:`Axes3D.contourf3D` method. 
+	* ``bar3d()`` for plotting 3D bar plots, see the Matplotlib 
+	  :meth:`Axes3D.bar3d` method. 
+	* ``text3d()`` for displaying text on 3D plots, see the Matplotlib 
+	  :meth:`Axes3D.text3D` method. 
+	* ``setView()``for setting the elevation and azimuth of the axes. 
+      See the Matplotlib :meth:`Axes3D.view_init` method. 
+	* ``autoscale()`` for autoscaling 3D plots, see the Matplotlib 
+	  :meth:`Axes3D.autoscale_view` method. 
+	* ``setXlim()``, ``setYlim()``, and ``setZlim()`` for 
+	  setting plot limits, see the :meth:`Axes3D.set_xlim`, 
+	  :meth:`Axes3D.set_ylim`, and :meth:`Axes3D.set_zlim` methods. 
+	* ``getXlim()``, ``getYlim()``, and ``getZlim()`` for 
+      getting plot limits, see the :meth:`Axes3D.get_xlim`, 
+	  :meth:`Axes3D.get_ylim`, and :meth:`Axes3D.get_zlim` methods. 
+	* ``setXTicks()``, ``setYTicks()``, and ``setZTicks()`` for 
+	  setting tick positions, see the :meth:`Axes3D.set_xticks`, 
+	  :meth:`Axes3D.set_yticks`, and :meth:`Axes3D.set_zticks` methods. 
+	* ``getXTicks()``, ``getYTicks()``, and ``getZTicks()`` for 
+	  getting tick positions, see the :meth:`Axes3D.get_xticks`, 
+	  :meth:`Axes3D.get_yticks`, and :meth:`Axes3D.get_zticks` methods. 
+	* ``setXAxisScale()``, ``setYAxisScale()``, and ``setZAxisScale()`` for 
+	  setting the scale type, see the :meth:`Axes3D.set_xscale`, 
+	  :meth:`Axes3D.set_yscale`, and :meth:`Axes3D.set_zscale` methods.
+	* ``grid()`` for turning 3D grid on/off, see the Matplotlib 
+	  :meth:`Axes3D.grid` method. 
+	* ``xlabel()``, ``ylabel()``, and ``zlabel()`` for setting axis labels, 
+	  see the Matplotlib :meth:`Axes3D.set_xlabel`, :meth:`Axes3D.set_ylabel`, 
+      and :meth:`Axes3D.set_zlabel` methods. 
+	* ``title()`` for setting the axes title, see the Matplotlib 
+	  :meth:`Axes3D.set_title` method. 
+	  
+To find out how to create 3D plots using the Matplotlib API refer to the 
+Matplotlib documentation. 
 """
 
 from wxmgr import *
@@ -81,15 +190,22 @@ from matplotlib import rcParams
 import os
 
 __all__ = [ 'init', 'shutdown', 'setTalkback', 'updateRCParams', 
-			'plot', 'errorbar', 'stem', 'semilogx', 'semilogy', 'loglog', 
-			'setXAxisScale', 'setYAxisScale', 
+			'plot', 'semilogx', 'semilogy', 'loglog', 
+			'scatter', 'errorbar', 'stem', 'bar', 'contour', 'contourf', 
+			'plot3d', 'scatter3d', 'wireframe', 'surface', 
+			'contour3d', 'contourf3d', 'bar3d', 'text3d', 
+			'setXAxisScale', 'setYAxisScale', 'setZAxisScale', 
 			'grid', 'xgridline', 'ygridline', 'xlines', 'ylines', 'arrow', 
-			'getXlim', 'getYlim', 'getRlim', 'setXlim', 'setYlim', 'setRlim', 'autoscale', 
-			'setXTicks', 'setYTicks', 'getXTicks', 'getYTicks', 
-			'legend', 'xlabel', 'ylabel', 'title', 'text', 'annotate', 
+			'getXlim', 'getYlim', 'getZlim', 'getRlim', 
+			'setXlim', 'setYlim', 'setZlim', 'setRlim', 
+			'autoscale', 'setView',
+			'setXTicks', 'setYTicks', 'setZTicks', 
+			'getXTicks', 'getYTicks', 'getZTicks', 
+			'legend', 'xlabel', 'ylabel', 'zlabel', 'title', 
+			'text', 'annotate', 
 			'figure', 'setFigure', 'getFigure', 'getAllFigures', 'closeFigure', 'closeAllFigures', 'clearFigure', 
 			'showFigure', 'raiseFigure', 'repaintFigure', 'saveFigure', 
-			'figureTitle', 'windowTitle', 
+			'figureTitle', 'windowTitle', 'objects', 'lock', 'join', 
 			'axes', 'subplot', 'setAxes', 'getAxes', 'getAllAxes', 'deleteAxes', 'clearAxes', 'hold'
 		]
 
@@ -169,6 +285,32 @@ def plot(*args, **kwargs):
 		}
 	)
 
+def scatter(*args, **kwargs):
+	"""
+	Plots a scatter plot on the active axes of the active plot window. 
+	
+	See the Matplotlib :meth:`Axes.scatter` method for details. 
+	"""
+	return GUIctl.SendMessage({
+			'cmd':['plot', 'onaxes'], 
+			'args': ('scatter',) + args, 
+			'kwargs': kwargs
+		}
+	)
+
+def bar(*args, **kwargs):
+	"""
+	Plots a bar plot on the active axes of the active plot window. 
+	
+	See the Matplotlib :meth:`Axes.bar` method for details. 
+	"""
+	return GUIctl.SendMessage({
+			'cmd':['plot', 'onaxes'], 
+			'args': ('bar',) + args, 
+			'kwargs': kwargs
+		}
+	)
+	
 def errorbar(*args, **kwargs):
 	"""
 	Plots a trace with errorbars on the active axes of the active 
@@ -237,6 +379,156 @@ def loglog(*args, **kwargs):
 			'kwargs': kwargs
 		}
 	)
+	
+def plot3d(*args, **kwargs):
+	"""
+	Calling convention: plot3d(*x*, *y*, *z*, ...)
+	
+	Plots a 3D trace on the active 3D axes of the active plot window. 
+	The first three arguments are the x, the y, and the z coordinates array. 
+	Visualizes a curve in 3D space. 
+	
+	See the Matplotlib :meth:`Axes3D.plot3D` method for details. 
+	"""
+	return GUIctl.SendMessage({
+			'cmd':['plot', 'onaxes'], 
+			'args': ('plot3D',) + args, 
+			'kwargs': kwargs
+		}
+	)
+
+def scatter3d(*args, **kwargs):
+	"""
+	Calling convention: scatter3d(*x*, *y*, *z*, ...)
+	
+	Plots a 3D scatter plot on the active 3D axes of the active plot window. 
+	The first three arguments are the x, the y, and the z 1D coordinates array. 
+	Visualizes a list of points in 3D space.  
+	
+	See the Matplotlib :meth:`Axes3D.scatter3D` method for details. 
+	"""
+	return GUIctl.SendMessage({
+			'cmd':['plot', 'onaxes'], 
+			'args': ('scatter3D',) + args, 
+			'kwargs': kwargs
+		}
+	)
+
+def wireframe(*args, **kwargs):
+	"""
+	Calling convention: wireframe(*x*, *y*, *z*, ...)
+	
+	Plots a wireframe plot on the active 3D axes of the active plot window. 
+	The first three arguments are the x, the y, and the z 2D coordinates array. 
+	Visualizes a 2D function on a mesh of points in 3D space. 
+	
+	See the Matplotlib :meth:`Axes3D.plot_wireframe` method for details. 
+	"""
+	return GUIctl.SendMessage({
+			'cmd':['plot', 'onaxes'], 
+			'args': ('plot_wireframe',) + args, 
+			'kwargs': kwargs
+		}
+	)
+
+def surface(*args, **kwargs):
+	"""
+	Calling convention: surface(*x*, *y*, *z*, ...)
+	
+	Plots a surface plot on the active 3D axes of the active plot window. 
+	The first three arguments are the x, the y, and the z 2D coordinates array. 
+	Visualizes a 2D function on a 2D mesh of points in 3D space. 
+	
+	See the Matplotlib :meth:`Axes3D.plot_surface` method for details. 
+	"""
+	return GUIctl.SendMessage({
+			'cmd':['plot', 'onaxes'], 
+			'args': ('plot_surface',) + args, 
+			'kwargs': kwargs
+		}
+	)
+	
+def contour3d(*args, **kwargs):
+	"""
+	Calling convention: contour3d(*x*, *y*, *z*, ...)
+	
+	Draws a contour plot in active 3D axes of the active plot window. 
+	The first three arguments are the x, the y, and the z 2D coordinates array. 
+	Visualizes the contours of a 2D function on a 2D mesh of points in 3D space. 
+	
+	See the Matplotlib :meth:`Axes3D.contour3D` method for details. 
+	"""
+	return GUIctl.SendMessage({
+			'cmd':['plot', 'onaxes'], 
+			'args': ('contour3D',) + args, 
+			'kwargs': kwargs
+		}
+	)
+	
+def contourf3d(*args, **kwargs):
+	"""
+	Calling convention: contourf3d(*x*, *y*, *z*, ...)
+	
+	Draws a filled contour plot in active 3D axes of the active plot window. 
+	The first three arguments are the x, the y, and the z 2D coordinates array. 
+	Visualizes the contours of a 2D function on a 2D mesh of points in 3D space. 
+	
+	See the Matplotlib :meth:`Axes3D.contourf3D` method for details. 
+	"""
+	return GUIctl.SendMessage({
+			'cmd':['plot', 'onaxes'], 
+			'args': ('contourf3D',) + args, 
+			'kwargs': kwargs
+		}
+	)
+	
+def bar3d(*args, **kwargs):
+	"""
+	Calling convention: contourf3d(*x*, *y*, *z*, *dx*, *dy*, *dz*, ...)
+	
+	Plots a 3D bar plot on the active 3D axes of the active plot window. 
+	
+	See the Matplotlib :meth:`Axes3D.bar3d` method for details. 
+	"""
+	return GUIctl.SendMessage({
+			'cmd':['plot', 'onaxes'], 
+			'args': ('bar3d',) + args, 
+			'kwargs': kwargs
+		}
+	)
+
+def setView(*args, **kwargs):
+	"""
+	Calling convention: setView(*elev*, *azim*)
+	
+	Sets the elevation and the azimuth of the 3D axes. 
+	
+	See the Matplotlib :meth:`Axes3D.view_init` method for details. 
+	"""
+	return GUIctl.SendMessage({
+			'cmd':['plot', 'onaxes'], 
+			'args': ('view_init',) + args, 
+			'kwargs': kwargs
+		}
+	)
+	
+def text3d(*args, **kwargs):
+	"""
+	Calling convention: text(*x*, *y*, *z*, *s*, ...)
+	
+	Prints a text given by *s* at coordinates *x*, *y*, *z* in the active 
+	3D axes of the active plot window. All remaining arguments are passed to the 
+	Matplotlib :meth:`Axes3D.text3D` method. 
+	
+	See the Matplotlib :meth:`Axes3D.text3D` method for details. 
+	"""
+	return GUIctl.SendMessage({
+			'cmd':['plot', 'onaxes'], 
+			'args': ('text3D', ) + args, 
+			'kwargs': kwargs
+		}
+	)
+
 
 def getXlim():
 	"""
@@ -262,6 +554,20 @@ def getYlim():
 	return GUIctl.SendMessage({
 			'cmd':['plot', 'onaxes'], 
 			'args': ('get_ylim',), 
+			'kwargs': {}
+		}
+	)
+	
+def getZlim():
+	"""
+	Returns the z-axis range for the active axes (3D) of the active plot window. 
+	The range is returned as a list with 2 members (low and high). 
+	
+	See the Matplotlib :meth:`Axes3D.get_zlim` method for details. 
+	"""
+	return GUIctl.SendMessage({
+			'cmd':['plot', 'onaxes'], 
+			'args': ('get_zlim',), 
 			'kwargs': {}
 		}
 	)
@@ -318,6 +624,24 @@ def setYlim(*args, **kwargs):
 		}
 	)
 
+def setZlim(*args, **kwargs):
+	"""
+	Calling convention: setZlim(*zmin*, *zmax*)
+	
+	Sets the z-axis limits for the active axes (3D) of the active plot window. 
+	The limits are specified with the *zmin* and the *zmax* argument. 
+	Any of the two arguments can be ommitted. This way only the specified limit 
+	is affected. 
+	
+	See the Matplotlib :meth:`Axes3D.set_zlim` method for details. 
+	"""
+	return GUIctl.SendMessage({
+			'cmd':['plot', 'onaxes'], 
+			'args': ('set_zlim',) + args, 
+			'kwargs': kwargs
+		}
+	)
+	
 def setRlim(*args, **kwargs):
 	"""
 	Calling convention: setRlim(*rmax*)
@@ -380,6 +704,22 @@ def setYTicks(*args, **kwargs):
 			'kwargs': kwargs
 		}
 	)
+	
+def setZTicks(*args, **kwargs):
+	"""
+	Calling convention: setZTicks(*ticks*, *minor*)
+	
+	Sets the list of ticks for the z-axis (for 3D axes). 
+	*minor* is ``False`` by default. 
+	
+	See the Matplotlib :meth:`Axes3D.set_zticks` method for details. 
+	"""
+	return GUIctl.SendMessage({
+			'cmd':['plot', 'onaxes'], 
+			'args': ('set_zticks',) + args, 
+			'kwargs': kwargs
+		}
+	)
 
 def getXTicks(*args, **kwargs):
 	"""
@@ -403,6 +743,22 @@ def getYTicks(*args, **kwargs):
 	Returns the list of ticks for the y-axis. *minor* is ``False`` by default. 
 	
 	See the Matplotlib :meth:`Axes.get_yticks` method for details. 
+	"""
+	return GUIctl.SendMessage({
+			'cmd':['plot', 'onaxes'], 
+			'args': ('get_yticks',) + args, 
+			'kwargs': kwargs
+		}
+	)
+	
+def getZTicks(*args, **kwargs):
+	"""
+	Calling convention: getZTicks(*minor*)
+	
+	Returns the list of ticks for the z-axis (for 3D axes). 
+	*minor* is ``False`` by default. 
+	
+	See the Matplotlib :meth:`Axes3D.get_zticks` method for details. 
 	"""
 	return GUIctl.SendMessage({
 			'cmd':['plot', 'onaxes'], 
@@ -505,7 +861,7 @@ def arrow(*args, **kwargs):
 	Calling convention: arrow(*x*, *y*, *dx*, *dy*, ...)
 	
 	Draws an arrow from (*x*, *y*) to (*x*+*dx*, *y*+*dy*) in the active axes 
-	of the actigve plot window. All remaining arguments are passed to the 
+	of the active plot window. All remaining arguments are passed to the 
 	Matplotlib :meth:`Axes.arrow` method. 
 	
 	See the Matplotlib :meth:`Axes.arrow` method for details. 
@@ -513,6 +869,38 @@ def arrow(*args, **kwargs):
 	return GUIctl.SendMessage({
 			'cmd':['plot', 'onaxes'], 
 			'args': ('arrow',) + args, 
+			'kwargs': kwargs
+		}
+	)
+
+def contour(*args, **kwargs):
+	"""
+	Calling convention: contour(...)
+	
+	Draws a contour plot in active axes of the active plot window. 
+	All arguments are passed to the Matplotlib :meth:`Axes.contour` method. 
+	
+	See the Matplotlib :meth:`Axes.contour` method for details. 
+	"""
+	return GUIctl.SendMessage({
+			'cmd':['plot', 'onaxes'], 
+			'args': ('contour',) + args, 
+			'kwargs': kwargs
+		}
+	)
+	
+def contourf(*args, **kwargs):
+	"""
+	Calling convention: contourf(...)
+	
+	Draws a filled contour plot in active axes of the active plot window. 
+	All arguments are passed to the Matplotlib :meth:`Axes.contourf` method. 
+	
+	See the Matplotlib :meth:`Axes.contourf` method for details. 
+	"""
+	return GUIctl.SendMessage({
+			'cmd':['plot', 'onaxes'], 
+			'args': ('contourf',) + args, 
 			'kwargs': kwargs
 		}
 	)
@@ -561,6 +949,23 @@ def ylabel(__ylabel, *args, **kwargs):
 	return GUIctl.SendMessage({
 			'cmd':['plot', 'onaxes'], 
 			'args': ('set_ylabel', __ylabel) + args, 
+			'kwargs': kwargs
+		}
+	)
+
+def zlabel(__zlabel, *args, **kwargs):
+	"""
+	Calling convention: zlabel(*zlabel*, ...)
+	
+	Labels the z-axis in the active 3D axes of the active plot window with the 
+	string given by *zlabel*. All remaining arguments are passed to the 
+	Matplotlib :meth:`Axes3D.set_zlabel` method. 
+	
+	See the Matplotlib :meth:`Axes3D.set_zlabel` method for details. 
+	"""
+	return GUIctl.SendMessage({
+			'cmd':['plot', 'onaxes'], 
+			'args': ('set_zlabel', __zlabel) + args, 
 			'kwargs': kwargs
 		}
 	)
@@ -805,6 +1210,25 @@ def setYAxisScale(*args, **kwargs):
 		}
 	)
 	
+def setZAxisScale(*args, **kwargs):
+	"""
+	Calling convention: setZAxisScale(*type*, ...)
+	
+	Sets the type of the z-axis scale in the active 3D axes of the active plot 
+	window. Possible values of *type* are `linear`, `log`, and `symlog`. 
+	
+	All remaining arguments are passed to the Matplotlib 
+	:meth:`Axes.set_zscale` method. 
+	
+	See the Matplotlib :meth:`Axes3D.set_zscale` method for details. 
+	"""
+	return GUIctl.SendMessage({
+			'cmd':['plot', 'onaxes'], 
+			'args': ( 'set_zscale', ) + args, 
+			'kwargs': kwargs
+		}
+	)
+	
 def figure(tag=None, *args, **kwargs):
 	"""
 	Calling convention: figure(*tag*, *windowTitle*, *show*, *inFront*, 
@@ -842,7 +1266,50 @@ def figure(tag=None, *args, **kwargs):
 			'kwargs': kwargs
 		}
 	)
+	
+def objects(tag=None):
+	"""
+	Calling convention: objects(*tag*)
+	
+	Returns the :class:`PlotPanel` and :class:`Figure` object that correspond 
+	to the given *tag*. If *tag* is ``None`` the objects corresponding to the 
+	active plot window are returned. If the window is not found, ``None`` is 
+	returned. 
+	"""
+	return GUIctl.SendMessage({
+			'cmd':['plot', 'objects'], 
+			'args': ( tag, ), 
+			'kwargs': {}
+		}
+	)
 
+def lock(state=True):
+	"""
+	Calling convention: lock(*state*)
+
+	Locks the main event loop so Matplotlib API calls can be made using the 
+	matplotlib :class:`Figure` objects without interfering with the repainting 
+	of the plot window. 
+	
+	If *state* is ``False`` the main event loop is unlocked and can procees. 
+	Multiple calls with *state* set to ``True`` (or ``False``) are equovalent 
+	to a single call. 
+	"""
+	if state is True:
+		GUIctl.Lock()
+	else:
+		GUIctl.UnLock()
+
+def join():
+	"""
+	Calling convention: join()
+
+	Joins the GUI thread. Usually called at the end of the main thread so the 
+	windows don't close immediately after the main thread is finished. 
+	The waiting can be interrupted by a keyboard interrupt. 
+	"""
+	GUIctl.Join()
+			
 def setFigure(tag):
 	"""
 	Sets the active plot window to be the window tagged with *tag*. 

@@ -1300,6 +1300,7 @@ class PlotPanel(FigureCanvasWxAgg):
 		"""
 		Handles the wxPython window destruction event.
 		"""
+		
 		if self.GetId() == evt.GetEventObject().GetId():
 			objects = [self.cursor, self.rubberband, self.crosshairs]
 			for obj in objects:
