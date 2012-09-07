@@ -199,7 +199,43 @@ event loop first):
 :func:`closeFigure`, :func:`closeAllFigures`, :func:`clearFigure`, 
 :func:`showFigure`, :func:`raiseFigure`, :func:`repaintFigure`, 
 :func:`saveFigure`, :func:`figureTitle`, :func:`windowTitle`, 
-:func:`lock`, :func:`join`
+:func:`lock`, :func:`join`. 
+
+Using the Matplotlib API is faster in most cases than using the functions in 
+this module. The following replacements can be used (assuming ``win`` is the 
+:class:`PlotFrame` object and ``fig`` is the :class:`Figure` object). 
+
+Instead of saving a figure to a file with :func:`saveFigure`, use::
+
+	win.get_panel().print_figure("fileName")
+	
+Instead of setting the title of the figure with :func:`figureTitle`, use::
+
+	artist=fig.suptitle("Figure title")
+	
+You can call this only once per figure. It returns an artist object that is 
+responsible for drawing the figure title. To change the title later, use::
+
+	artist.set_text("Figure title")
+	
+Instead of calling :func:`repaintFigure` once with ``False`` and then with 
+``True`` to refresh the plot window you can use the API call:: 
+
+	win.draw()
+	
+Instead of raising the plot window with :func:`raiseFigure` you can use::
+
+	win.Raise()
+
+Instead of showing/hiding the figure with :func:`showFigure` you can use:: 
+	
+	win.Show(boolean)
+	
+Instead of clearing the figure with :func:`clearFigure` you can use::
+	
+	fig.clf()
+	
+Do not forget to redraw the figure with ``win.draw()`` afterwards. 
 """
 
 from wxmgr import *
