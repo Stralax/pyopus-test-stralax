@@ -277,7 +277,7 @@ class ControlWindow(wx.Frame):
 		
 		return self.plotWindows.keys() 
 		
-	def NewPlotWindow(self, tag=None, windowTitle="Untitled", show=True, inFront=True, **kwargs):
+	def NewPlotWindow(self, tag=None, objects=False, windowTitle="Untitled", show=True, inFront=True, **kwargs):
 		"""
 		Handles the ``['plot', 'new']`` command.
 		
@@ -327,7 +327,10 @@ class ControlWindow(wx.Frame):
 			if inFront:
 				window.Raise()
 			
-			return tag
+			if objects:
+				return tag, window
+			else:
+				return tag
 			
 	def _RemovePlotWindow(self, tag):
 		"""
@@ -1419,10 +1422,17 @@ class GUIControlThreading(GUIControl):
 	def Join(self):
 		"""
 		Waits for the GUI thread to finish. 
-		Keyboard interrupts are not ignored. 
+		
+		:obj:`KeyboardInterrupt` and :obj:`SystemExit` are caught and the GUI 
+		is stopped upon which the exception is re-raised. 
 		"""
-		while self.controlThread.is_alive():
-			self.controlThread.join(timeout=0.1)
+		try:
+			while self.controlThread.is_alive():
+				self.controlThread.join(timeout=0.1)
+		except (KeyboardInterrupt, SystemExit):
+			self.StopGUI()
+			raise
+			
 			
 
 class GUIControlMultiprocessing(GUIControl):

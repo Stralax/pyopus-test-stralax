@@ -14,18 +14,17 @@ if __name__ == '__main__':
 	
 	# Create first figure (plot window). This is now the active figure. 
 	# Tag is assigned automatically by the system. 
-	f1=pyopl.figure(None, windowTitle="Figure - single axes", figpx=(600,400), dpi=100)	
-	(panel, fig)=pyopl.objects(f1)
+	(f1, win)=pyopl.figure(tag=None, objects=True, windowTitle="Figure - single axes", figpx=(600,400), dpi=100)	
 	
-	# Stop repainting and lock the main GUI event loop. 
-	pyopl.repaintFigure(False)
+	# Lock the main GUI event loop. This implicitly disables repainting. 
 	pyopl.lock(True)
 	
 	# If the window is closed the C++ part of the panel object is deleted, 
 	# but the wxPython wrapper is still around. Accessing any attribute then 
 	# results in an exception. To check if the C++ part is still there, simply 
 	# use an 'if' statement. 
-	if panel:
+	if win:
+		fig=win.get_figure()
 		ax=fig.add_axes((0.12,0.12,0.76,0.76))
 		#ax=fig.gca()
 		ax.plot(x, y1, '-o', label='sin(x)', color=(1,0,0))
@@ -39,18 +38,13 @@ if __name__ == '__main__':
 		ax.grid(True)
 		ax.hold(False)
 		fig.suptitle("Figure title")
-	
-	# Now unlock the main GUI event loop and enable repainting. 
+		# Paint the changes on the screen. 
+		win.draw()
+		
+	# Now unlock the main GUI event loop
 	pyopl.lock(False)
-	pyopl.repaintFigure(True)
-	
-	# Once you used the Matplotlib API on a figure, you can no longer use 
-	# drawing functions from the wxmplplot module with that figure. 
-	# If you do it anyway, weird things will happen. 
-	
-	# Shuts down the GUI immediately. 
-	# pyopl.shutdown()
 	
 	# Wait for the user to close the GUI Control Window. 
 	pyopl.join()
+	
 	

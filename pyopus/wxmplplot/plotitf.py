@@ -78,64 +78,6 @@ An example will explain more than ten paragraphs of text::
 	# Wait for the user to close the GUI Control Window. 
 	pyopl.join()
 	
-The next example shows hot to use the Matplotlib API::
-
-	import pyopus.wxmplplot as pyopl
-	from numpy import arange, sin, cos, exp, pi, e
-
-	# Initialize gui thread, clean up. 
-	pyopl.init()
-	pyopl.closeAllFigures()
-
-	# Plot data - sin(x), cos(x), exp(x/pi) .. for x in [0, 2pi] with 0.2 step. 
-	x = arange(0.0, 2*pi, 0.2)
-	y1 = sin(x)
-	y2 = cos(x)
-	y3 = exp(x/pi)
-	
-	# Create first figure (plot window). This is now the active figure. 
-	# Tag is assigned automatically by the system. 
-	f1=pyopl.figure(None, windowTitle="Figure - single axes", figpx=(600,400), dpi=100)	
-	
-	# Get the PlotPanel object and the corresponding Matplotlib Figure object. 
-	(panel, fig)=pyopl.objects(f1)
-	
-	# Stop repainting and lock the main GUI event loop. 
-	pyopl.repaintFigure(False)
-	pyopl.lock(True)
-	
-	# If the window is closed the C++ part of the panel object is deleted, 
-	# but the wxPython wrapper is still around. Accessing any attribute of the 
-	# panel results in an exception. To check if the C++ part is still there, 
-	# simply use an 'if' statement. 
-	# If the C++ part is no longer there the window was closed and you better 
-	# not perform any API calls on the Figure object. 
-	if panel:
-		ax=fig.add_axes((0.12,0.12,0.76,0.76))
-		ax.plot(x, y1, '-o', label='sin(x)', color=(1,0,0))
-		ax.hold(True)
-		ax.plot(x, y2, 'rx', label='cos(x)')
-		ax.plot(x, y3, '--k|', label='exp(x/pi)')
-		ax.legend()
-		ax.set_xlabel("x-axis")
-		ax.set_xlabel("y-axis")
-		ax.set_title("Axes title")
-		ax.grid(True)
-		ax.hold(False)
-		fig.suptitle("Figure title")
-		
-	# Now unlock the main GUI event loop and enable repainting. 
-	pyopl.lock(False)
-	pyopl.repaintFigure(True)
-	
-	# Once you used the Matplotlib API on a figure, you can no longer use 
-	# drawing functions from the wxmplplot module with that figure. 
-	# If you do it anyway, weird things will happen. 
-	
-	# Wait for the user to close the GUI Control Window. 
-	pyopl.join()
-
-	
 To create 3D axes pass the ``projection='3d'`` argument to ``axes`` or 
 ``subplot``. Active 3D axes support the following API functions: 
 	* ``plot3d()`` for plotting 2D and 3D data, see the Matplotlib 
@@ -181,8 +123,83 @@ To create 3D axes pass the ``projection='3d'`` argument to ``axes`` or
 	* ``title()`` for setting the axes title, see the Matplotlib 
 	  :meth:`Axes3D.set_title` method. 
 	  
-To find out how to create 3D plots using the Matplotlib API refer to the 
-Matplotlib documentation. 
+The next example shows hot to use the Matplotlib API::
+
+	import pyopus.wxmplplot as pyopl
+	from numpy import arange, sin, cos, exp, pi, e
+
+	# Initialize gui thread, clean up. 
+	pyopl.init()
+	pyopl.closeAllFigures()
+
+	# Plot data - sin(x), cos(x), exp(x/pi) .. for x in [0, 2pi] with 0.2 step. 
+	x = arange(0.0, 2*pi, 0.2)
+	y1 = sin(x)
+	y2 = cos(x)
+	y3 = exp(x/pi)
+	
+	# Create first figure (plot window). This is now the active figure. 
+	# Tag is assigned automatically by the system. 
+	(f1, win)=pyopl.figure(tag=None, objects=True, windowTitle="Figure - single axes", figpx=(600,400), dpi=100)	
+	
+	# Lock the main GUI event loop. This implicitly disables repainting. 
+	pyopl.lock(True)
+	
+	# If the window is closed the C++ part of the panel object is deleted, 
+	# but the wxPython wrapper is still around. Accessing any attribute then 
+	# results in an exception. To check if the C++ part is still there, simply 
+	# use an 'if' statement. 
+	if win:
+		fig=win.get_figure()
+		ax=fig.add_axes((0.12,0.12,0.76,0.76))
+		#ax=fig.gca()
+		ax.plot(x, y1, '-o', label='sin(x)', color=(1,0,0))
+		ax.hold(True)
+		ax.plot(x, y2, 'rx', label='cos(x)')
+		ax.plot(x, y3, '--k|', label='exp(x/pi)')
+		ax.legend()
+		ax.set_xlabel("x-axis")
+		ax.set_xlabel("y-axis")
+		ax.set_title("Axes title")
+		ax.grid(True)
+		ax.hold(False)
+		fig.suptitle("Figure title")
+		# Paint the changes on the screen. 
+		win.draw()
+		
+	# Now unlock the main GUI event loop
+	pyopl.lock(False)
+	
+	# Wait for the user to close the GUI Control Window. 
+	pyopl.join()
+
+1. You can obtain the window (:class:`PlotFrame` object) from the GUI by passing 
+``True`` as the *objects* argument to the :func:`figure` function. It returns a 
+tuple holding the window tag and the window object. 
+2. Next you have to lock the GUI event loop (call :func:`lock` and pass ``True``
+to it). Now the GUI stops and the window is not refreshed anymore thus 
+preventing any interference from the GUI while API calls are being made. 
+3. Before making API calls you have to verify that the window is not closed 
+with a simple ``if`` statement using the window object used as the condition. 
+4. Retrieve the :class:`Figure` object from the window by calling the 
+:meth:`get_figure` method of the window object. You can use the returned 
+object for making Matplotlib API calls. 
+5. Do your API stuff. 
+6. Do a manual redraw of the plot window by calling the :meth:`draw` method of 
+the window object. 
+7. Unlock the GUI event loop by calling :func:`lock` and passing ``False`` as 
+its argument. 
+
+Once the Matplotlib API is used for drawing on a particular figure, you can no 
+longer use most of the drawing functions from this module with that figure 
+because the internal structure holding the list of axes may be out of date. 
+Only the following functions can be used (provided that you unlock the GUI 
+event loop first): 
+:func:`figure`, :func:`setFigure`, :func:`getFigure`, :func:`getAllFigures`, 
+:func:`closeFigure`, :func:`closeAllFigures`, :func:`clearFigure`, 
+:func:`showFigure`, :func:`raiseFigure`, :func:`repaintFigure`, 
+:func:`saveFigure`, :func:`figureTitle`, :func:`windowTitle`, 
+:func:`lock`, :func:`join`
 """
 
 from wxmgr import *
@@ -205,7 +222,7 @@ __all__ = [ 'init', 'shutdown', 'setTalkback', 'updateRCParams',
 			'text', 'annotate', 
 			'figure', 'setFigure', 'getFigure', 'getAllFigures', 'closeFigure', 'closeAllFigures', 'clearFigure', 
 			'showFigure', 'raiseFigure', 'repaintFigure', 'saveFigure', 
-			'figureTitle', 'windowTitle', 'objects', 'lock', 'join', 
+			'figureTitle', 'windowTitle', 'lock', 'join', 
 			'axes', 'subplot', 'setAxes', 'getAxes', 'getAllAxes', 'deleteAxes', 'clearAxes', 'hold'
 		]
 
@@ -1229,10 +1246,10 @@ def setZAxisScale(*args, **kwargs):
 		}
 	)
 	
-def figure(tag=None, *args, **kwargs):
+def figure(tag=None, objects=False, *args, **kwargs):
 	"""
-	Calling convention: figure(*tag*, *windowTitle*, *show*, *inFront*, 
-	*figpx*, *dpi*, *figsize*, ...)
+	Calling convention: figure(*tag*, *objects*, *windowTitle*, *show*, 
+	*inFront*, *figpx*, *dpi*, *figsize*, ...)
 	
 	Create a new plot window with tag given by *tag*. If a plot window with 
 	the same tag exists it becomes inaccessible through its tag. If no *tag* 
@@ -1254,6 +1271,15 @@ def figure(tag=None, *args, **kwargs):
 	saving the figure in a Postscript file). When specified, *figpx* overrides 
 	*figsize*. 
 	
+	If *objects* is set to ``True`` the function returns a tuple containing 
+	the plot window tag and a :class:`PlotFrame` object. The latter represents 
+	the plot window. The corresponding :class:`PlotPanel` and :class:`Figure` 
+	objects can be retrieved using the :meth:`get_panel` and :meth:`get_figure` 
+	member functions of the :class:`PlotFrame` object. Note that these two 
+	member functions can be called only after the GUI thread's main loop is 
+	locked by calling the :func:`lock` function. The value of *objects* 
+	defaults to ``False``. 
+		
 	All remaining arguments are passed to the constructor of the 
 	:class:`pyopus.wxmplitf.PlotFrame` object which passes them on to the 
 	constructor of the :class:`pyopus.wxmplitf.Plotpanel` object. 
@@ -1262,24 +1288,8 @@ def figure(tag=None, *args, **kwargs):
 	"""
 	return GUIctl.SendMessage({
 			'cmd':['plot', 'new'], 
-			'args': ( tag, ) + args, 
+			'args': ( tag, objects ) + args, 
 			'kwargs': kwargs
-		}
-	)
-	
-def objects(tag=None):
-	"""
-	Calling convention: objects(*tag*)
-	
-	Returns the :class:`PlotPanel` and :class:`Figure` object that correspond 
-	to the given *tag*. If *tag* is ``None`` the objects corresponding to the 
-	active plot window are returned. If the window is not found, ``None`` is 
-	returned. 
-	"""
-	return GUIctl.SendMessage({
-			'cmd':['plot', 'objects'], 
-			'args': ( tag, ), 
-			'kwargs': {}
 		}
 	)
 
