@@ -1558,8 +1558,6 @@ class PlotFrame(wx.Frame):
 		"""
 		if self.GetId() == evt.GetEventObject().GetId():
 			self.printer.destroy()
-			
-		self.peh.Destroy()
 
 	def OnMenuFileSave(self, evt):
 		"""

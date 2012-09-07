@@ -595,7 +595,7 @@ class ParallelPointEvaluator(Optimizer, EventDrivenMS):
 		
 		# No response to this message
 		return []
-		
+	
 	def run(self):
 		"""
 		Runs the optimization algorithm. 

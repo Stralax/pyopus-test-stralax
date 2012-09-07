@@ -48,6 +48,12 @@ class NelderMead(Optimizer):
 	an initial simplex is constructed around the initial point *x0*. See the 
 	:meth:`buildSimplex` method for details. 
 	
+	If *looseContraction* is ``True`` the acceptance condition for contraction 
+	steps requres that the new point is not worse than the worst point. This is 
+	the behavior of the original algorithm. If this parameter is ``False`` 
+	(which is also the default) the new point is accepted if it is better than 
+	the worst point. 
+	
 	See the :class:`~pyopus.optimizer.base.Optimizer` class for more 
 	information. 
 	"""
@@ -58,7 +64,7 @@ class NelderMead(Optimizer):
 	#       limit (relative tolerance 2**-52 = 2.22e-16) and it never reaches 0. 
 	def __init__(self, function, debug=0, fstop=None, maxiter=None, 
 					reflect=1.0, expand=2.0, outerContract=0.5, innerContract=-0.5, shrink=0.5, 
-					reltol=1e-15, ftol=1e-15, xtol=1e-8, simplex=None):
+					reltol=1e-15, ftol=1e-15, xtol=1e-9, simplex=None, looseContraction=False):
 		Optimizer.__init__(self, function, debug, fstop, maxiter)
 		
 		# Coefficients
@@ -76,6 +82,9 @@ class NelderMead(Optimizer):
 		# Simplex
 		self.simplex=simplex
 		
+		# Modifications
+		self.looseContraction=looseContraction
+		
 	def check(self):
 		"""
 		Checks the optimization algorithm's settings and raises an exception if 
@@ -92,14 +101,14 @@ class NelderMead(Optimizer):
 		if self.reflect<=0.0:
 			raise Exception, DbgMsg("NMOPT", "Reflection coefficient should be greater than 0.")
 		
-		if (self.outerContract<=0.0) or (self.outerContract>=1.0):
-			raise Exception, DbgMsg("NMOPT", "Outer contraction factor must be from (0,1).")
+		if (self.outerContract<=0.0) or (self.outerContract>=self.reflect):
+			raise Exception, DbgMsg("NMOPT", "Outer contraction coefficient should be between 0 and reflection coefficient.")
 			
 		if (self.innerContract>=0.0) or (self.innerContract<=-1.0):
-			raise Exception, DbgMsg("NMOPT", "Inner contraction factor must be from (-1,0).")
+			raise Exception, DbgMsg("NMOPT", "Inner contraction coefficient must be from (-1,0).")
 
 		if (self.shrink<=0.0) or (self.shrink>=1.0):
-			raise Exception, DbgMsg("NMOPT", "Shrink factor must be from (0,1).")
+			raise Exception, DbgMsg("NMOPT", "Shrink coefficient must be from (0,1).")
 			
 		if self.reltol<0:
 			raise Exception, DbgMsg("NMOPT", "Negative relative tolerance.")
@@ -234,6 +243,21 @@ class NelderMead(Optimizer):
 		
 		# Make x tolerance an array
 		self.xtol=array(self.xtol)
+		
+		# Reset counters
+		self.nr=0
+		self.ne=0
+		self.noc=0
+		self.nic=0
+		self.ns=0
+
+		self.nrok=0
+		self.neok=0
+		self.nocok=0
+		self.nicok=0
+		
+		self.icconv=0
+		self.occonv=0
 	
 	def run(self):
 		"""
@@ -284,6 +308,7 @@ class NelderMead(Optimizer):
 			# Reflect
 			xr=xc+(xc-xw)*self.reflect
 			fr=self.fun(xr)
+			self.nr+=1
 			if self.debug:
 				DbgMsgOut("NM", "Iteration i="+str(self.niter)+": reflect   : f="+str(fr))
 			
@@ -291,6 +316,7 @@ class NelderMead(Optimizer):
 				# Try expansion
 				xe=xc+(xc-xw)*self.expand
 				fe=self.fun(xe)
+				self.ne+=1
 				if self.debug:
 					DbgMsgOut("NM", "Iteration i="+str(self.niter)+": expand    : f="+str(fe))
 				
@@ -299,27 +325,34 @@ class NelderMead(Optimizer):
 					self.simplex[-1,:]=xe
 					self.simplexf[-1]=fe
 					self.simplexmoves[-1]+=1
+					self.neok+=1
 				else:
 					# Accept reflection
 					self.simplex[-1,:]=xr
 					self.simplexf[-1]=fr
 					self.simplexmoves[-1]+=1
+					self.nrok+=1
 			elif fb<=fr and fr<fsw:
 				# Accept reflection
 				self.simplex[-1,:]=xr
 				self.simplexf[-1]=fr
 				self.simplexmoves[-1]+=1
+				self.nrok+=1
 			elif fsw<=fr and fr<fw:
 				# Try outer contraction
 				xo=xc+(xc-xw)*self.outerContract
 				fo=self.fun(xo)
+				self.noc+=1
+				if fo<((1+self.outerContract)*fw+(self.reflect-self.outerContract)*fr):
+					self.occonv+=1
 				if self.debug:
 					DbgMsgOut("NM", "Iteration i="+str(self.niter)+": outer con : f="+str(fo))
-				if fo<=fw:
+				if fo<fw or (self.looseContraction and fo==fw):
 					# Accept
 					self.simplex[-1,:]=xo
 					self.simplexf[-1]=fo
 					self.simplexmoves[-1]+=1
+					self.nocok+=1
 				else:
 					# Shrink
 					shrink=True
@@ -327,13 +360,17 @@ class NelderMead(Optimizer):
 				# Try inner contraction
 				xi=xc+(xc-xw)*self.innerContract
 				fi=self.fun(xi)
+				self.nic+=1
+				if fi<((1+self.innerContract)*fw+(self.reflect-self.innerContract)*fr):
+					self.icconv+=1
 				if self.debug:
 					DbgMsgOut("NM", "Iteration i="+str(self.niter)+": inner con : f="+str(fi))
-				if fi<=fw:
+				if fi<fw or (self.looseContraction and fi==fw):
 					# Accept
 					self.simplex[-1,:]=xi
 					self.simplexf[-1]=fi
 					self.simplexmoves[-1]+=1
+					self.nicok+=1
 				else:
 					# Shrink
 					shrink=True
@@ -343,6 +380,7 @@ class NelderMead(Optimizer):
 				for i in range(1, self.ndim+1):
 					xs=xb+(self.simplex[i,:]-xb)*self.shrink
 					fs=self.fun(xs)
+					self.ns+=1
 					self.simplex[i,:]=xs
 					self.simplexf[i]=fs
 					self.simplexmoves[i]+=1
