@@ -1068,20 +1068,10 @@ class ControlApp(wx.App):
 			self.lock.acquire(True)
 			while evtloop.Pending():
 				evtloop.Dispatch()
+			self.ProcessIdle()
+			self.lock.release()
+			time.sleep(0.01)
 
-			# Send idle events to idle handlers.  You may want to
-			# throttle this back a bit somehow so there is not too
-			# much CPU time spent in the idle handlers.  For this
-			# example, I'll just snooze a little...
-			if time.clock()-last<0.01:
-				self.lock.release()
-				time.sleep(0.01)
-			else:
-				while self.ProcessIdle():
-					pass
-				self.lock.release()
-				last=time.clock()
-		
 		# Restore the original event loop. 
 		wx.EventLoop.SetActive(old)
 		
