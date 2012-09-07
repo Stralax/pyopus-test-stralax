@@ -1302,8 +1302,6 @@ class PlotPanel(FigureCanvasWxAgg):
 		Handles the wxPython window destruction event.
 		"""
 		
-		self.PopEventHandler(True)
-		
 		if self.GetId() == evt.GetEventObject().GetId():
 			objects = [self.cursor, self.rubberband, self.crosshairs]
 			for obj in objects:
@@ -1447,8 +1445,8 @@ class PlotFrame(wx.Frame):
 		# Push a new event handler that wraps ProcesEvent and inserts a lock 
 		# thereby preventing other threads from accessing Matplotlib objects 
 		# while wxPython events are processed. 
-		peh=ProtectedEvtHandler(lock, self.panel)
-		self.panel.PushEventHandler(peh)
+		self.peh=ProtectedEvtHandler(lock, self.panel)
+		self.panel.SetEventHandler(self.peh)
 		
 		# Get the calculated panel size
 		calculatedSize=self.panel.GetSize()
@@ -1560,6 +1558,8 @@ class PlotFrame(wx.Frame):
 		"""
 		if self.GetId() == evt.GetEventObject().GetId():
 			self.printer.destroy()
+			
+		self.peh.Destroy()
 
 	def OnMenuFileSave(self, evt):
 		"""
