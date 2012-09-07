@@ -64,9 +64,15 @@ class ControlWindow(wx.Frame):
 	This is the main GUI ControlWindow and command dispatcher. 
 	
 	*parent* is the parent window. *title* is the window title. 
+	
+	*lock* is the :class:`Lock` object that prevents other threads from 
+	messing up Matplotlib objects while wxPython events are processed. 
 	"""
-	def __init__(self, parent, title):
+	def __init__(self, parent, title, lock):
 		wx.Frame.__init__(self, parent, -1, title, pos=(150, 150), size=(600, 300))
+		
+		# Store the lock
+		self.lock=lock
 		
 		# Create the menubar
 		menuBar = wx.MenuBar()
@@ -305,7 +311,8 @@ class ControlWindow(wx.Frame):
 				tag=self.plotWindowCounter
 			self.plotWindowCounter+=1
 			
-			window=PlotFrame(self, -1, str(tag)+": "+windowTitle, **kwargs)
+			# Pass the lock to the PlotFrame (plot window). 
+			window=PlotFrame(self, -1, str(tag)+": "+windowTitle, lock=self.lock, **kwargs)
 			
 			self.plotTagIndex[window]=tag
 			self.plotWindows[tag]={}
@@ -1045,36 +1052,6 @@ class ControlApp(wx.App):
 		
 		wx.App.__init__(self, **kwds)
 	
-	# Custom MainLoop
-	def MainLoop(self):
-		"""
-		Custom main loop with a mutex that prevents main thread from messing up 
-		the Matplotlib structures while they are being used here. 
-		"""
-		# Create an event loop and make it active. 
-		evtloop = wx.EventLoop()
-		old = wx.EventLoop.GetActive()
-		wx.EventLoop.SetActive(evtloop)
-
-		# Main loop exits when keepGoing becomes False. 
-		last=time.clock()
-		while self.keepGoing:  
-			# At this point in the outer loop you could do
-			# whatever you implemented your own MainLoop for.  It
-			# should be quick and non-blocking, otherwise your GUI
-			# will freeze.  
-
-			# Process all queued events. 
-			self.lock.acquire(True)
-			while evtloop.Pending():
-				evtloop.Dispatch()
-			self.ProcessIdle()
-			self.lock.release()
-			time.sleep(0.01)
-
-		# Restore the original event loop. 
-		wx.EventLoop.SetActive(old)
-		
 	def OnInit(self):
 		"""
 		Called automatically when the control GUI application starts. 
@@ -1088,7 +1065,9 @@ class ControlApp(wx.App):
 		:class:`ControlEvent` event to the :class:`ControlApp` for every 
 		received message.
 		"""
-		self.controlWindow=controlWindow=ControlWindow(None, "GUI Control Window")
+		# Pass the lock to the ControlWindow so it can pass it on to the 
+		# PlotFrame objects (plot windows). 
+		self.controlWindow=controlWindow=ControlWindow(None, "GUI Control Window", lock=self.lock)
 		
 		EVT_CONTROL(self, CONTROL_MSG, self.OnControlEvent)
 		
@@ -1101,25 +1080,7 @@ class ControlApp(wx.App):
 		if self.inputMonitor is not None:
 			self.inputMonitor.run()
 			
-		wx.EVT_CLOSE(controlWindow, self.OnTopWindowClose)
-		
-		self.keepGoing=True
-		
 		return True
-		
-	def OnTopWindowClose(self, evt):
-		"""
-		Handles the wxPyton exit event by stopping the main loop of the 
-		:class:`QueueMonitor` object. 
-		"""
-		if self.inputMonitor is not None:
-			self.inputMonitor.halt()
-			self.inputMonitor=None
-		
-		self.keepGoing=False
-		
-		# Pass the event to the control window. 
-		self.controlWindow.OnClose(evt)
 		
 	def ProcessMessage(self, message, wantResponse=True): 
 		"""
@@ -1195,7 +1156,7 @@ class QueueMonitor(object):
 		"""
 		self.doLoop=True
 		self.thread=threading.Thread(target=self.mainLoop)
-		# self.thread.daemon=True
+		self.thread.daemon=True
 		self.thread.start()
 	
 	def halt(self):

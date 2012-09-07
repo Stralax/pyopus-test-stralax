@@ -999,6 +999,7 @@ class PlotPanel(FigureCanvasWxAgg):
 	def __init__(self, parent, id, 
 					cursor=True, crosshairs=True, rubberband=True, point=True, selection=True, zoom=True, 
 					figpx=None, figsize=None, dpi=None):
+					
 		# If no figsize is given, use figure.figsize from matplotlibrc
 		if figsize is None:
 			figsize=rcParams['figure.figsize']
@@ -1301,6 +1302,8 @@ class PlotPanel(FigureCanvasWxAgg):
 		Handles the wxPython window destruction event.
 		"""
 		
+		self.PopEventHandler(True)
+		
 		if self.GetId() == evt.GetEventObject().GetId():
 			objects = [self.cursor, self.rubberband, self.crosshairs]
 			for obj in objects:
@@ -1386,6 +1389,37 @@ class PlotPanel(FigureCanvasWxAgg):
 		Enable or disable repainting. 
 		"""
 		self.repaintEnabled=state
+
+#
+# A class derived from PyEvtHandler that overrides the EventHandler
+#
+
+class ProtectedEvtHandler(wx.PyEvtHandler):
+	"""
+	An event handler object that wraps the EventHandler of a wxPython object 
+	and inserts a :class:`Lock` that prevents other threads from accessing 
+	Matplotlib objects while wxPython events are handled. 
+	
+	*lock* is the :class:`Lock` object. 
+	
+	*obj* is the wxPython object whose events are going to be intercepted. 
+	"""
+	def __init__(self, lock, obj):
+		wx.PyEvtHandler.__init__(self)
+		self.lock=lock
+		self.obj=obj
+		
+	def ProcessEvent(self, evt):
+		"""
+		Wrapper for the EventHandler. 
+		"""
+		if self.lock:
+			self.lock.acquire()
+		retval=self.obj.ProcessEvent(evt)
+		if self.lock:
+			self.lock.release()
+		return retval
+
 		
 #
 # Matplotlib canvas in a top-level wxPython window
@@ -1395,16 +1429,26 @@ class PlotFrame(wx.Frame):
 	"""
 	A matplotlib canvas embedded in a wxPython window.
 
-	*title* is the title of teh window. See wxPython documentation for *parent* 
+	*title* is the title of the window. See wxPython documentation for *parent* 
 	and *id*. 
+	
+	*lock* is a :class:`Lock` object that prevents other threads from accessing 
+	Matplotlib objects while wxPython events are handled. It is passed to the 
+	:class:`PlotPanel`. 
 	
 	All remaining arguments are passed to the :class:`PlotPanel` constructor. 
 	"""
-	def __init__(self, parent, id, title, **kwargs):
+	def __init__(self, parent, id, title, lock, **kwargs):
 		wx.Frame.__init__(self, parent, id, title)
 		# We are the PlotPanel's parent, id is chosen automatically
 		# kwargs go to PlotPanel
 		self.panel = PlotPanel(self, -1, **kwargs)
+
+		# Push a new event handler that wraps ProcesEvent and inserts a lock 
+		# thereby preventing other threads from accessing Matplotlib objects 
+		# while wxPython events are processed. 
+		peh=ProtectedEvtHandler(lock, self.panel)
+		self.panel.PushEventHandler(peh)
 		
 		# Get the calculated panel size
 		calculatedSize=self.panel.GetSize()
