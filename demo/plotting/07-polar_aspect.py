@@ -4,7 +4,7 @@ from numpy import arange, sin, cos, exp, pi, e
 if __name__ == '__main__':
 	# Initialize gui thread, clean up. 
 	pyopl.init()
-	pyopl.closeAllFigures()
+	pyopl.close()
 
 	# Plot data - sin(x), cos(x), exp(x/pi) .. for x in [0, 2pi] with 0.2 step. 
 	t = arange(0.0, 10*pi, 0.2)
@@ -13,42 +13,48 @@ if __name__ == '__main__':
 	x = cos(t)*r
 	
 	# Plot window
-	f1=pyopl.figure("fig1", windowTitle="xy and polar plot", figpx=(800,400), dpi=100)
+	f1=pyopl.figure(windowTitle="xy and polar plot", figpx=(800,400), dpi=100)
 	
-	# Disable repainting
-	pyopl.repaintFigure(False)
+	# Lock GUI
+	pyopl.lock(True)
 	
-	# Create 2 subplots, horizontal stack of 2
-	ax1=pyopl.subplot(1,2,1, aspect='equal')	# Equal aspect ratio
-	ax2=pyopl.subplot(1,2,2, aspect='equal', projection='polar')	# Equal aspect ratio, polar plot
+	# Check if figure is alive
+	if pyopl.alive(f1):
+		# Create 2 subplots, horizontal stack of 2
+		ax1=f1.add_subplot(1,2,1, aspect='equal')	# Equal aspect ratio
+		ax2=f1.add_subplot(1,2,2, aspect='equal', projection='polar')	# Equal aspect ratio, polar plot
+		
+		# First axes
+		ax1.hold(True)
+		ax1.plot(x, y, '-', label='sin(x)', color=(1,0,0))
+		ax1.grid(True)
+		ax1.set_xlabel('x')
+		ax1.set_ylabel('y')
+		ax1.set_title('Equal aspect ratio, x-y plot')
+		ax1.hold(False)
+		
+		# Second axes
+		ax2.hold(True)
+		ax2.plot(t, r, '-', label='r=r(t)', color=(1,0,0))
+		ax2.grid(True)
+		
+		# Get r limits
+		r1=ax2.get_rmin()
+		r2=ax2.get_rmax()
+		print("R limits: %f..%f" % (r1, r2))
+		# Reduce rmax by 20%, set rmin to 5.0. The latter means that only 
+		# points with r>=5 are plotted. Points with r=5 are at the origin. 
+		ax2.set_rmin(5.0)
+		ax2.set_rmax(r2*0.8)
+		ax2.set_title('Equal aspect ratio, polar plot r=r(t)')
+		
+		ax2.hold(False)
+		
+		# Draw figure on screen
+		pyopl.draw(f1)
+		
+	# Unlock GUI
+	pyopl.lock(False)
 	
-	# First axes
-	pyopl.setAxes(ax1)
-	pyopl.hold(True)
-	pyopl.plot(x, y, '-', label='sin(x)', color=(1,0,0))
-	pyopl.grid(True)
-	pyopl.xlabel('x')
-	pyopl.ylabel('y')
-	pyopl.title('Equal aspect ratio, x-y plot')
-	pyopl.hold(False)
-	
-	# Second axes
-	pyopl.setAxes(ax2)
-	pyopl.hold(True)
-	pyopl.plot(t, r, '-', label='r=r(t)', color=(1,0,0))
-	pyopl.grid(True)
-	
-	# Get r limits
-	rl=pyopl.getRlim()
-	print("R limits: "+str(rl))
-	# Expand by 20%
-	pyopl.setRlim(rl*1.2)
-	
-	pyopl.title('Equal aspect ratio, polar plot r=r(t)')
-	pyopl.hold(False)
-	
-	# Enable repainting
-	pyopl.repaintFigure(True)
-	
-	# Wait for the user to close the GUI Control Window. 
+	# Handle keyboard interrupts properly. 
 	pyopl.join()

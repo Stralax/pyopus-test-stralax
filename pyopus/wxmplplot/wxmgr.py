@@ -13,27 +13,18 @@ commands (defined in the :mod:`~pyopus.wxmplplot.plotitf` module) runs in
 the main thread (or process). 
 
 The main thread uses a :class:`GUIControl` object for sending and receiving 
-messages from the graphical thread. The messages are sent and received using 
-two :class:`Queue` objects. On the graphical thread's side a 
-:class:`ControlApp` application is running. The main window of the application 
-is a :class:`ControlWindow` object. Within the application there is a 
-:class:`QueueMonitor` object watching the queue of incoming messages. 
-The :class:`QueueMonitor` runs a separate thread with an infinite loop that 
-picks up the incoming messages and dispatches them as :class:`ControlEvent` 
-events to the :class:`ControlApp`. The :class:`ControlEvent` handler in 
-:class:`ControlApp` calls the :meth:`ControlWindow.InterpretCommand` method 
-that dispatches the message to the corresponding command handler. 
+messages from the graphical thread. The messages are sent yo the GUI using
+a :class:`Queue` object. On the graphical thread's side a :class:`ControlApp` 
+application is running. The main window of the application is a 
+:class:`ControlWindow` object. Commands to the GUI are sent by posting 
+:class:`ControlEvent` events to the :class:`ControlApp`.
+
+The :class:`ControlEvent` handler in :class:`ControlApp` calls the 
+:meth:`ControlWindow.InterpretCommand` method that dispatches the message to 
+the corresponding command handler. 
 """
 
 import threading
-
-# Use multiprocessing, if available. 
-try:
-	import multiprocessing
-	multiprocessing_available=True
-except:
-	multiprocessing_available=False
-
 import Queue
 import cPickle
 import traceback
@@ -49,11 +40,9 @@ except:
 import wx 
 from wxmplitf import *
 
-__all__ = [ 'GUIfactory', 'GUIControl', 'GUIControlThreading', 
-			'GUIControlMultiprocessing', 'GUIentry', 
-			'ControlApp', 'ControlWindow', 'QueueMonitor', 
-			'ControlEvent', 'EVT_CONTROL', 'EVT_CONTROL_ID', 'CONTROL_MSG',
-			'multiprocessing_available' ]
+__all__ = [ 'GUIControl', 'GUIentry', 
+			'ControlApp', 'ControlWindow', 
+			'ControlEvent', 'EVT_CONTROL', 'EVT_CONTROL_ID', 'CONTROL_MSG' ]
 
 #
 # MessageCanvas providing a main window for messages
@@ -119,12 +108,6 @@ class ControlWindow(wx.Frame):
 		self.plotWindows={}
 		self.plotTagIndex={}
 		
-		# Active plot window
-		self.activePlotWindowTag=None
-		
-		# Window counter
-		self.plotWindowCounter=0
-		
 		# Initialize interpreter
 		self.plot_cmdtab={}
 		self.InitInterpreter()
@@ -165,66 +148,24 @@ class ControlWindow(wx.Frame):
 		* ``updatercparams`` - update the rc parameters with the given 
 		  dictionary
 		* ``new`` - create a new plot window and return its tag
-		* ``set`` - activate a plot window
-		* ``get`` - return the active plot window's tag
-		* ``getall`` - return the list of tags coreresponding to all plot 
-		  windows
 		* ``close`` - close a plot window
 		* ``closeall`` - close all plot windows
-		* ``clear`` - clear contents of a plot window
+		* ``setwindowtitle`` - sets the title of a plot window
 		* ``show`` - show or hide aplot window
 		* ``raise`` - raise a plot window
-		* ``enablerepaint`` - enables/disables repainting of a plot window
-		* ``setwindowtitle`` - sets the title of a plot window
-		* ``setfiguretitle`` - sets the title of a figure (displayed on canvas)
-		* ``setaxes`` - activate axes in the active plot window
-		* ``getaxes`` - get the tag of the active axes in the active plot window
-		* ``getallaxes`` - return the list of tags corresponding to all axes 
-		  in the active plot window
-		* ``axes`` - create new axes (from the relative position and size of 
-		  axes within figure) and return the corresponding tag
-		* ``subplot`` - create new axes (from the MATLAB style suplot 
-		  specification) and return the corresponding tag
-		* ``delaxes`` - removes axes from the active plot window
-		* ``clearaxes`` - clears whatever is displayed within active axes of 
-		  active plot window
 		* ``savefigure`` - saves the contents of a figure to a file
-		* ``onfigure`` - calls a method of the :class:`Figure` object 
-		  corresponding to the active plot window
-		* ``onaxes`` - calls a method of the :class:`Axes` object corresponding 
-		  to the active axes of the active figure
-		* ``objects`` - returns a tuple (PlotPanel, Figure) for a plot 
-		  window 
-		  
-		Note that the return values can be collected in the main thread 
-		(process) only if talkback is enabled. 
+		
 		"""
 		self.plot_cmdtab={
 			'exit':				self.ExitInterpreter, 
 			'updatercparams':	self.UpdateRCParams, 
 			'new':				self.NewPlotWindow, 
-			'set':				self.ActivatePlotWindow, 
-			'get':				self.GetActivePlotWindow, 
-			'getall':			self.GetAllPlotWindows, 
 			'close':			self.ClosePlotWindow, 
 			'closeall':			self.CloseAllPlotWindows, 
-			'clear':			self.ClearPlotWindow, 
+			'setwindowtitle':	self.SetPlotWindowTitle, 
 			'show':				self.ShowPlotWindow,
 			'raise':			self.RaisePlotWindow, 
-			'enablerepaint':	self.EnableRepaint, 
-			'setwindowtitle':	self.SetPlotWindowTitle, 
-			'setfiguretitle':	self.SetFigureTitle, 
-			'setaxes':			self.ActivateAxes, 
-			'getaxes':			self.GetActiveAxes, 
-			'getallaxes':		self.GetAllAxes, 
-			'axes':				self.NewAxes, 
-			'subplot':			self.NewSubplot, 
-			'delaxes':			self.DeleteAxes, 
-			'clearaxes':		self.ClearAxes, 
 			'savefigure':		self.SaveFigure, 
-			'onfigure':			self.DoOnFigure, 
-			'onaxes':			self.DoOnAxes, 
-			'objects':			self.Objects
 		}
 		
 	def ExitInterpreter(self):
@@ -250,40 +191,7 @@ class ControlWindow(wx.Frame):
 		
 		return retval
 		
-	def ActivatePlotWindow(self, tag):
-		"""
-		Handles the ``['plot', 'set']`` command.
-		
-		Activates a plot window. Returns ``True`` on success.
-		"""
-		
-		if tag in self.plotWindows:
-			self.activePlotWindowTag=tag
-			return True
-		else:
-			self.activePlotWindowTag=None
-			return False
-	
-	def GetActivePlotWindow(self):
-		"""
-		Handles the ``['plot', 'get']`` command.
-		
-		Returns the tag of the active plot window.
-		Returns ``None`` if no plot window is active. 
-		"""
-		
-		return self.activePlotWindowTag
-	
-	def GetAllPlotWindows(self):
-		"""
-		Handles the ``['plot', 'getall']`` command.
-		
-		Returns the list of tags of all plot windows. 
-		"""
-		
-		return self.plotWindows.keys() 
-		
-	def NewPlotWindow(self, tag=None, objects=False, windowTitle="Untitled", show=True, inFront=True, **kwargs):
+	def NewPlotWindow(self, windowTitle="Untitled", show=True, inFront=True, **kwargs):
 		"""
 		Handles the ``['plot', 'new']`` command.
 		
@@ -295,116 +203,42 @@ class ControlWindow(wx.Frame):
 		If *inFront* is ``True`` the window is created atop of all other 
 		windows. 
 		
-		Creates a new plot window with tag given by *tag*. 
-		If *tag* is ``None`` a tag for the window is generated automatically.  
-		
 		All remaining arguments are passed on to the constructor of the 
 		:class:`~pyopus.wxmplplot.wxmplitf.PlotFrame` object. 
 		
-		Returns the plot window's tag or ``None`` on failure.
+		Returns the plot window's :class:`Figure` object or ``None`` on failure.
 		"""
 		
-		if tag in self.plotWindows:
-			return None
-		else:
-			if tag is None:
-				tag=self.plotWindowCounter
-			self.plotWindowCounter+=1
-			
-			# Pass the lock to the PlotFrame (plot window). 
-			window=PlotFrame(self, -1, str(tag)+": "+windowTitle, lock=self.lock, **kwargs)
-			
-			self.plotTagIndex[window]=tag
-			self.plotWindows[tag]={}
-			self.plotWindows[tag]['obj']=window
-			self.plotWindows[tag]['titleArtist']=window.get_figure().suptitle('')
-			self.plotWindows[tag]['axes']={}
-			self.plotWindows[tag]['axesTagIndex']={}
-			self.plotWindows[tag]['activeAxesTag']=None
-			self.plotWindows[tag]['axndx']=0
-			
-			window.Connect(window.GetId(), -1, wx.wxEVT_CLOSE_WINDOW, self.OnChildClosed)
-			EVT_CLOSEALL(window, window.GetId(), self.OnCloseAll)
-			
-			self.activePlotWindowTag=tag
+		# Pass the lock to the PlotFrame (plot window). 
+		window=PlotFrame(self, -1, windowTitle, lock=self.lock, **kwargs)
+		tag=window.get_figure()
 		
-			if show:
-				window.Show(True)
-			
-			if inFront:
-				window.Raise()
-			
-			if objects:
-				return tag, window
-			else:
-				return tag
-			
-	def _RemovePlotWindow(self, tag):
-		"""
-		Removes a plot window with givent *tag* from the list of plot windows. 
+		self.plotTagIndex[window]=tag
+		self.plotWindows[tag]={}
+		self.plotWindows[tag]['obj']=window
+				
+		window.Connect(window.GetId(), -1, wx.wxEVT_CLOSE_WINDOW, self.OnChildClosed)
+		EVT_CLOSEALL(window, window.GetId(), self.OnCloseAll)
 		
-		Returns ``True`` on success.
+		if show:
+			window.Show(True)
 		
-		This should not be called directly. Call ClosePlotWindow() instead.
-		"""
+		if inFront:
+			window.Raise()
 		
-		if tag in self.plotWindows:
-			window=self.plotWindows[tag]['obj']
-		else:
-			return False
-		
-		if window is not None:
-			if tag is self.activePlotWindowTag:
-				self.activePlotWindow=None
-			
-			del self.plotWindows[tag]
-			del self.plotTagIndex[window]
-			
-			return True
-		else:
-			return False
-		
-	def _RemovePlotWindowByObject(self, window):
-		"""
-		Removes a plot window given by object *window* from the list of plot 
-		windows. 
-		
-		Returns ``True`` on success.
-		
-		This should not be called directly. Call ClosePlotWindow() instead.
-		"""
-		
-		if window in self.plotTagIndex:
-			tag=self.plotTagIndex[window]
-		else:
-			return False
-		
-		if tag is not None:
-			if tag is self.activePlotWindowTag:
-				self.activePlotWindow=None
-			
-			del self.plotWindows[tag]
-			del self.plotTagIndex[window]
-			
-			return True
-		else:
-			return False
+		return tag
 		
 	def ClosePlotWindow(self, tag=None):
 		"""
 		Handles the ``['plot', 'close']`` command.
 		
-		Closes a plot window with given *tag*. If *tag* is ``None`` closes the 
-		active plot window.
+		Closes a plot window with given *tag*. 
 		
 		Returns ``True`` on success.
 		"""
-		
-		if tag is None:
-			tag=self.activePlotWindowTag
-		
 		if tag in self.plotWindows:
 			self.plotWindows[tag]['obj'].Close()
+			return True
 		else:
 			return False
 			
@@ -414,123 +248,21 @@ class ControlWindow(wx.Frame):
 		
 		Closes all plot windows.
 		"""
-		
 		tags=self.plotWindows.keys()
 		for tag in tags:
 			self.plotWindows[tag]['obj'].Close()
-	
-	def EnableRepaint(self, on=True, tags=None):
-		"""
-		Handles the ``['plot', 'enablerepaint']`` command.
-		
-		Enables (*on* set to ``True``) or disables repainting for a list of 
-		plot windows given by *tags*. 
-		
-		If *tags* is ``None`` the command is applied to the active plot window. 
-		
-		Returns ``True`` on success. 
-		"""
-		
-		if tags is None:
-			tags=[self.activePlotWindowTag]
-			
-		response=[]
-		for tag in tags:
-			if tag is not None and tag in self.plotWindows:
-				window=self.plotWindows[tag]['obj']
-				window.get_panel().set_repaint(on)
-				if on:
-					window.draw()
-				response.append(True)
-			else: 
-				response.append(False)
-
-		return response
-	
-	def ClearPlotWindow(self, tag=None):
-		"""
-		Handles the ``['plot', 'clear']`` command.
-		
-		Clears a plot window with given *tag*. If *tag* is ``None`` clears 
-		the active plot window. 
-		
-		Returns ``True`` on success. 
-		
-		See the :meth:``Figure.clf`` method in Matplotlib. 
-		"""
-		
-		if tag is None:
-			tag=self.activePlotWindowTag
-			
-		if tag is not None:
-			window=self.plotWindows[tag]['obj']
-			fig=window.get_figure()
-		else:
-			return False
-		
-		# Remove all axes, set active axes to None, but leave counter untouched
-		self.plotWindows[tag]['axes']={}
-		self.plotWindows[tag]['axesTagIndex']={}
-		self.plotWindows[tag]['activeAxesTag']=None
-			
-		fig.clf()
-		window.draw()
 		
 		return True
 	
-	def ShowPlotWindow(self, on=True, tag=None):
-		"""
-		Handles the ``['plot', 'show']`` command.
-		
-		Shows (*on* set to ``True``) or hides a plot window. If *tag* is 
-		``None`` the command is applied to the active plot window. 
-		
-		Returns ``True`` on success. 
-		"""
-		
-		if tag is None:
-			tag=self.activePlotWindowTag
-			
-		if tag is not None and tag in self.plotWindows:
-			window=self.plotWindows[tag]['obj']
-		else:
-			return False
-		
-		window.Show(on)
-		
-		return True
-	
-	def RaisePlotWindow(self, tag=None):
-		"""
-		Handles the ``['plot', 'raise']`` command.
-		
-		Raises a plot window with given *tag*. If *tag* is ``None`` the command 
-		is applied to the active plot window. 
-		
-		Returns ``True`` on success. 
-		"""
-		
-		if tag is None:
-			tag=self.activePlotWindowTag
-			
-		if tag is not None and tag in self.plotWindows:
-			window=self.plotWindows[tag]['obj']
-		else:
-			return False
-		
-		window.Raise()
-		
-		return True
-		
-	def SetPlotWindowTitle(self, title):
+	def SetPlotWindowTitle(self, tag, title):
 		"""
 		Handles the ``['plot', 'setwindowtitle']`` command.
 		
 		Sets the window title of the active plot window. 
-		"""
 		
-		tag=self.activePlotWindowTag
-		if tag is not None:
+		Returns ``True`` on success. 
+		"""
+		if tag in self.plotWindows:
 			window=self.plotWindows[tag]['obj']
 		else:
 			return False
@@ -539,243 +271,41 @@ class ControlWindow(wx.Frame):
 		
 		return True
 	
-	def SetFigureTitle(self, title):
+	def ShowPlotWindow(self, tag, on=True):
 		"""
-		Handles the ``['plot', 'setfiguretitle']`` command.
+		Handles the ``['plot', 'show']`` command.
 		
-		Sets the window title of the active plot window. 
+		Shows (*on* set to ``True``) or hides a plot window. 
+		
+		Returns ``True`` on success. 
 		"""
-		
-		tag=self.activePlotWindowTag
-		if tag is not None:
+		if tag in self.plotWindows:
 			window=self.plotWindows[tag]['obj']
 		else:
 			return False
 		
-		artist=self.plotWindows[tag]['titleArtist'].set_text(title)
-		window.draw()
+		window.Show(on)
+		
+		return True
+	
+	def RaisePlotWindow(self, tag):
+		"""
+		Handles the ``['plot', 'raise']`` command.
+		
+		Raises a plot window with given *tag*. 
+		
+		Returns ``True`` on success. 
+		"""
+		if tag in self.plotWindows:
+			window=self.plotWindows[tag]['obj']
+		else:
+			return False
+		
+		window.Raise()
 		
 		return True
 		
-	def ActivateAxes(self, axndx):
-		"""
-		Handles the ``['plot', 'setaxes']`` command.
-		
-		Activates axes tagged with *axndx* within the active plot window. 
-		
-		Returns ``True`` on success.
-		"""
-		
-		if self.activePlotWindowTag is not None:
-			tag=self.activePlotWindowTag
-			fig=self.plotWindows[tag]['obj'].get_figure()
-		else:
-			return False
-		
-		if axndx in self.plotWindows[tag]['axes']:
-			self.plotWindows[tag]['activeAxesTag']=axndx
-			return True
-		else:
-			self.plotWindows[tag]['activeAxesTag']=None
-			return False
-	
-	def GetActiveAxes(self):
-		"""
-		Handles the ``['plot', 'getaxes']`` command.
-		
-		Returns the tag of the active axes in the active plot window.
-		
-		Returns ``None`` if no plot window is active or there are no active 
-		axes in the active plot window. 
-		"""
-		
-		if self.activePlotWindowTag is not None:
-			tag=self.activePlotWindowTag
-			fig=self.plotWindows[tag]['obj'].get_figure()
-		else:
-			return None
-		
-		return self.plotWindows[tag]['activeAxesTag']
-	
-	def GetAllAxes(self):
-		"""
-		Handles the ``['plot', 'getallaxes']`` command.
-		
-		Returns the list of tags corresponding to all axes in the active plot 
-		window. 
-		
-		Returns ``None`` if no plot window is active. 
-		"""
-		
-		if self.activePlotWindowTag is not None:
-			tag=self.activePlotWindowTag
-			fig=self.plotWindows[tag]['obj'].get_figure()
-		else:
-			return None
-		
-		return self.plotWindows[tag]['axes'].keys()
-		
-	def NewAxes(self, *args, **kwargs):
-		"""
-		Handles the ``['plot', 'axes']`` command.
-		
-		Creates new axes in the active plot window from the relative position 
-		and size of axes within figure. This method actually invokes the 
-		:meth:`add_axes` method of a :class:`Figure`. The axes are tagged with 
-		a unique numerical tag. The newly created axes become the active axes 
-		of the plot window. 
-		
-		If axes with identical size and position are created twice, the second 
-		time the existing axes become active and no additional axes are 
-		created. 
-		
-		Returns the tag of the axes that become active or ``None`` on failure.
-		"""
-		
-		if self.activePlotWindowTag is not None:
-			tag=self.activePlotWindowTag
-			window=self.plotWindows[tag]['obj']
-			fig=window.get_figure()
-		else:
-			return None
-		
-		axes=fig.add_axes(*args, **kwargs)
-		if axes is None:
-			return None
-		
-		if axes in self.plotWindows[tag]['axesTagIndex']:
-			# Old axes returned
-			axndx=self.plotWindows[tag]['axesTagIndex'][axes]
-		else:
-			# New axes
-			axndx=self.plotWindows[tag]['axndx']
-			self.plotWindows[tag]['axndx']+=1
-			self.plotWindows[tag]['axes'][axndx]=axes
-			self.plotWindows[tag]['axesTagIndex'][axes]=axndx
-		
-		# Activate
-		self.plotWindows[tag]['activeAxesTag']=axndx
-		
-		window.draw()
-		
-		return axndx
-		
-	def NewSubplot(self, *args, **kwargs):
-		"""
-		Handles the ``['plot', 'subplot']`` command.
-		
-		Creates new axes in the active plot window from the MATLAB style 
-		subplot specification. This method actually invokes the 
-		:meth:`add_subplot` method of a :class:`Figure`. The axes are tagged 
-		with a unique numerical tag. The newly created axes become the active 
-		axes of the plot window. 
-		
-		If axes with identical size and position are created twice, the second 
-		time the existing axes become active and no additional axes are 
-		created. 
-		
-		Returns the tag of the axes that become active or ``None`` on failure.
-		"""
-		
-		if self.activePlotWindowTag is not None:
-			tag=self.activePlotWindowTag
-			window=self.plotWindows[tag]['obj']
-			fig=window.get_figure()
-		else:
-			return None
-		
-		axes=fig.add_subplot(*args, **kwargs)
-		
-		if axes in self.plotWindows[tag]['axesTagIndex']:
-			# Old axes returned
-			axndx=self.plotWindows[tag]['axesTagIndex'][axes]
-		else:
-			# New axes
-			axndx=self.plotWindows[tag]['axndx']
-			self.plotWindows[tag]['axndx']+=1
-			self.plotWindows[tag]['axes'][axndx]=axes
-			self.plotWindows[tag]['axesTagIndex'][axes]=axndx
-		
-		# Activate
-		self.plotWindows[tag]['activeAxesTag']=axndx
-		
-		window.draw()
-		
-		return axndx
-	
-	def DeleteAxes(self, axndx):
-		"""
-		Handles the ``['plot', 'delaxes']`` command.
-		
-		Deletes axes with numerical tag *axndx* from active figure. 
-		
-		If *axndx* is ``None`` deletes the active axes. 
-		
-		If active axes are deleted no axes are made active and the active plot 
-		window has no active axes. 
-		
-		Returns ``True`` on success.
-		
-		See the :meth:`Figure.delaxes` method in Matplotlib. 
-		"""
-		
-		if self.activePlotWindowTag is not None:
-			tag=self.activePlotWindowTag
-			window=self.plotWindows[tag]['obj']
-			fig=window.get_figure()
-		else:
-			return False
-		
-		if axndx is None:
-			axndx=self.plotWindows[tag]['activeAxesTag']
-		
-		if axndx in self.plotWindows[tag]['axes']:
-			axes=self.plotWindows[tag]['axes'][axndx]
-			del self.plotWindows[tag]['axes'][axndx]
-			del self.plotWindows[tag]['axesTagIndex'][axes]
-			if axndx is self.plotWindows[tag]['activeAxesTag']:
-				plotWindows[tag]['activeAxesTag']=None
-			fig.delaxes(axes)
-			window.draw()
-			
-			return True
-		else:
-			return False
-	
-	def ClearAxes(self, axndx=None):
-		"""
-		Handles the ``['plot', 'clearaxes']`` command.
-		
-		Clears the contents of axes with numerical tag *axndx*. 
-		
-		If *axndx* is ``None`` the active axes are cleared. 
-		
-		Returns ``True`` on success. 
-		
-		See the :meth:`Axes.clear` method in Matplotlib. 
-		"""
-		
-		if self.activePlotWindowTag is not None:
-			tag=self.activePlotWindowTag
-			window=self.plotWindows[tag]['obj']
-			fig=window.get_figure()
-		else:
-			return False
-		
-		if axndx is None:
-			axndx=self.plotWindows[tag]['activeAxesTag']
-		
-		if axndx is not None:
-			axes=self.plotWindows[tag]['axes'][axndx]
-			
-			axes.clear()
-			window.draw()
-			
-			return True
-		else:
-			return False
-	
-	def SaveFigure(self, fileName, tag=None):
+	def SaveFigure(self, tag, fileName):
 		"""
 		Handles the ``['plot', 'savefigure']`` command.
 		
@@ -783,21 +313,14 @@ class ControlWindow(wx.Frame):
 		name given by *fileName*. File type is determined from the extension 
 		in the *fileName*. 
 		
-		If *tag* is ``None`` the active plot window's contents are saved. 
-		
 		See the :meth:`FigureCanvasWxAgg.print_figure` method. The available 
 		file types are listed in the :attr:`FigureCanvasWxAgg.filetypes` 
 		dictionary. 
 		
 		Returns ``True`` on success. 
 		"""
-		
-		# Default tag (active plot window)
-		if tag is None:
-			tag=self.activePlotWindowTag
-		
 		# Get window (PlotFrame)
-		if tag is not None and tag in self.plotWindows:
+		if tag in self.plotWindows:
 			window=self.plotWindows[tag]['obj']
 		else:
 			return False
@@ -810,109 +333,49 @@ class ControlWindow(wx.Frame):
 		
 		return True
 		
-	def DoOnFigure(self, *args, **kwargs):
+	def FigureAlive(self, tag):
 		"""
-		Handles the ``['plot', 'onfigure']`` command.
-		
-		Runs a method of the :class:`Figure` object corresponding to the active 
-		plot window. The method name is the first positional argument in the 
-		*args* tuple. The remaining arguments in *args* and *kwargs* are 
-		passed to the method. 
-		
-		Returns ``None`` on failure (no plot). 
-		
-		On success returns the method's return value. 
+		Returns ``True`` if figure *tag* is alive (i.e. window is not closed). 
 		"""
-		
-		# Get figure tag
-		if self.activePlotWindowTag is not None:
-			tag=self.activePlotWindowTag
-		else:
-			return None
-			
-		# Get window (PlotFrame) and its figure (PlotPanel)
-		window=self.plotWindows[tag]['obj']
-		fig=window.get_figure()
-		
-		# Run the command
-		retval=(eval('fig.'+args[0]))(*(args[1:]), **kwargs)
-		window.draw()
-			
-		return retval
-	
-	def DoOnAxes(self, *args, **kwargs):
-		"""
-		Handles the ``['plot', 'onaxes']`` command.
-		
-		Runs a method of the :class:`Axes` object corresponding to the active 
-		axes of the active plot window. The method name is the first 
-		positional argument in the *args* tuple. The remaining arguments in 
-		*args* and *kwargs* are passed to the method. 
-		
-		Returns ``None`` on failure (no axes). 
-		
-		On success returns the method's return value. 
-		"""
-		
-		# Get figure tag
-		if self.activePlotWindowTag is not None:
-			tag=self.activePlotWindowTag
-		else:
-			return None
-			
-		# Get window and its figure
-		window=self.plotWindows[tag]['obj']
-		fig=window.get_figure()
-		
-		# Get axes tag
-		if self.plotWindows[tag]['activeAxesTag'] is not None:
-			axndx=self.plotWindows[tag]['activeAxesTag']
-		else:
-			return None
-		
-		# Get axes
-		axes=self.plotWindows[tag]['axes'][axndx]
-		
-		# Run the command
-		retval=(eval('axes.'+args[0]))(*(args[1:]), **kwargs)
-		
-		# If picker not specified, use default picker with 10 pt tolerance
-		if 'picker' not in kwargs:
-			if type(retval) is not list:
-				artists=[retval]
-			else:
-				artists=retval
-
-			for artist in artists: 
-				if isinstance(artist, (Line2D,)):
-					artist.set_picker(10.0)
-	
-		window.draw()
-			
-		return retval
-		
-	def Objects(self, tag=None):
-		"""
-		Handles the ``['plot', 'objects']`` command.
-		
-		Returns the PlotPanel and the Figure object corresponding to a plot 
-		window. Returns ``None`` if the plot window is not found. 
-		
-		If *tag* is ``None`` the active plot window's objects are returned. 
-		"""
-		
-		# Default tag (active plot window)
-		if tag is None:
-			tag=self.activePlotWindowTag
-		
-		# Get window (PlotFrame)
-		if tag is not None and tag in self.plotWindows:
-			window=self.plotWindows[tag]['obj']
+		if tag in self.plotWindows and self.plotWindows[tag]['obj']:
+			return True
 		else:
 			return False
 		
-		return (window.get_panel(), window.get_figure())
+	def FigureDraw(self, tag):
+		"""
+		Redraws the figure *tag* immediately. 
+		
+		If *tag* is not alive doesn't do anything. 
+		"""
+		if tag in self.plotWindows:
+			window=self.plotWindows[tag]['obj']
+		
+			if window:
+				window.draw()
+		
+	def _RemovePlotWindow(self, window):
+		"""
+		Removes a plot window given by object *window* from the list of plot 
+		windows. 
+		
+		Returns ``True`` on success.
+		
+		This should not be called directly. Call ClosePlotWindow() instead.
+		"""
+		if window in self.plotTagIndex:
+			tag=self.plotTagIndex[window]
+		else:
+			return False
+		
+		if tag is not None:
+			del self.plotWindows[tag]
+			del self.plotTagIndex[window]
 			
+			return True
+		else:
+			return False
+				
 	def OutputMessage(self, msg, colour=(0,0,0), bgcolour=(255,255,255), fontfamily=wx.FONTFAMILY_SWISS):
 		"""
 		Displays a message given by *msg* in the control window. The message 
@@ -966,7 +429,6 @@ class ControlWindow(wx.Frame):
 					response=self.plot_cmdtab[command[1]](*args, **kwargs)
 					# self.OutputMessage("Response: '"+str(response)+"'\n")
 				except:
-					
 					self.OutputMessage('Exception in '+str(command)+'\n', bgcolour=(255,200,200), colour=(0,0,0))
 					self.OutputMessage(traceback.format_exc(), colour=(180,0,0))
 					response=None
@@ -1016,7 +478,7 @@ class ControlWindow(wx.Frame):
 		"""
 		
 		# Remove it from the list
-		self._RemovePlotWindowByObject(evt.GetEventObject())
+		self._RemovePlotWindow(evt.GetEventObject())
 		
 		evt.Skip()
 
@@ -1027,30 +489,26 @@ class ControlWindow(wx.Frame):
 
 class ControlApp(wx.App):
 	"""
-	This is the GUI control application that will run in the GUI thread 
-	(or process if the :mod:`multiprocessing` module is available). 
+	This is the GUI control application that will run in the GUI thread. 
 	
-	The commands are received through the *commandQueue*. Responses are sent 
-	back through the *responseQueue*. The *commandQueue* is monitored for 
-	incoming messages by a :class:`QueueMonitor` object. 
+	The commands are posted as :class:`ControlEvent` events. Responses are sent 
+	back through the *responseQueue*. 
 	
 	Any additional arguments are passed to the constructor of :class:`wx.App`. 
 	"""
 
-	def __init__(self, title="GUI Control App", responseQueue=None, commandQueue=None, lock=None, pickle=False, **kwds):
+	def __init__(self, title="GUI Control App", responseQueue=None, lock=None, **kwds):
 		self.controlWindow=None
 		self.responseQueue=responseQueue
-		self.commandQueue=commandQueue
-		self.pickle=pickle
 		self.lock=lock
 		
-		# Create a queue monitor that will pass the messages to us
-		if self.commandQueue is not None:
-			self.inputMonitor=QueueMonitor(self.commandQueue, self.ProcessMessage)
-		else:
-			self.inputMonitor=None
-		
 		wx.App.__init__(self, **kwds)
+	
+	def ControlWindow(self):
+		"""
+		Returns the :class:`ControlWindow` object. 
+		"""
+		return self.controlWindow
 	
 	def OnInit(self):
 		"""
@@ -1059,11 +517,6 @@ class ControlApp(wx.App):
 		Initializes the main GUI control window and makes it the top window. 
 		Associates the :meth:`OnControlEvent` method with :class:`ControlEvent` 
 		events. 
-
-		This method starts to monitor the *commandQueue* with a 
-		:class:`QueueMonitor` object. This object will post a 
-		:class:`ControlEvent` event to the :class:`ControlApp` for every 
-		received message.
 		"""
 		# Pass the lock to the ControlWindow so it can pass it on to the 
 		# PlotFrame objects (plot windows). 
@@ -1076,30 +529,18 @@ class ControlApp(wx.App):
 		controlWindow.Raise()
 		controlWindow.Show(True)
 		
-		# Start queue monitor
-		if self.inputMonitor is not None:
-			self.inputMonitor.run()
-			
 		return True
 		
-	def ProcessMessage(self, message, wantResponse=True): 
+	def ProcessMessage(self, message): 
 		"""
-		This is the callback function that is invoked for every received 
-		message. It posts a :class:`ControlEvent` event to :class:`ControlApp` 
-		for every message received from the *commandQueue*. 
-		
-		If *wantResponse* is ``True`` the :class:`ControlEvent` requests 
-		from its handler to send back the return value of the message handler. 
-		
-		Note that this method is invoked from the main loop's thread of the 
-		:class:`QueueMonitor` object. 
+		This is the function that is invoked for every command that is sent to 
+		the GUI. It posts a :class:`ControlEvent` event to :class:`ControlApp`. 
 		"""
-		wx.PostEvent(self, ControlEvent(CONTROL_MSG, message, wantResponse))
+		wx.PostEvent(self, ControlEvent(CONTROL_MSG, message))
 		
 	def OnControlEvent(self, evt):
 		"""
-		Handles a :class:`ControlEvent` event. The handler runs in the thread 
-		in which the :class:`QueueMonitor` object was created. 
+		Handles a :class:`ControlEvent` event. 
 		
 		For every event it calls the :meth:`InterpretCommand` method of the 
 		:class:`ControlWindow` object. If response is requested the return 
@@ -1107,66 +548,11 @@ class ControlApp(wx.App):
 		pickling it and putting it in the *responseQueue*. 
 		"""
 		response=self.controlWindow.InterpretCommand(evt.message['cmd'], evt.message['args'], evt.message['kwargs'])
-		if self.responseQueue and evt.wantResponse: 
-			if self.pickle:
-				try:
-					pr=cPickle.dumps(response)
-				except:
-					pr=cPickle.dumps(None)
-				self.responseQueue.put(pr, True)
-			else:
-				self.responseQueue.put(response, True)
-
-#
-# Monitor a queue in a thread and post events to the wx event loop
-#
-
-class QueueMonitor(object):
-	"""
-	This is a simple queue monitor. It monitors *queue* for incoming messages 
-	(Python objects) and invokes *callback* for every received message. 
-	Every message must be a tuple. Its members are the arguments passed to 
-	*callback*. 
-	
-	The main loop calls the :meth:`get` method of the queue and waits 
-	indefinitely on a message. When a message is received, *callback* is
-	invoked. The main loop executes in a separate thread so blocking does 
-	not affect the thread in which the :class:`QueueMonitor` was created. 
-	
-	The main loop's thread is started with the :meth:`run` method. 
-	"""
-	def __init__(self, queue, callback):
-		self.queue=queue
-		self.callback=callback
-	
-	def mainLoop(self):
-		"""
-		The main loop. 
-		"""
-		while self.doLoop:
-			try:
-				msg=self.queue.get(True, 1)
-				wx.CallAfter(self.callback, *msg)
-			except: 
-				pass
 		
-	def run(self):
-		"""
-		Starts the main loop's thread. 
-		"""
-		self.doLoop=True
-		self.thread=threading.Thread(target=self.mainLoop)
-		self.thread.daemon=True
-		self.thread.start()
-	
-	def halt(self):
-		"""
-		Stops the main loop and exits its thread by setting a flag that signals
-		the main loop to exit. 
-		"""
-		self.doLoop=False
+		if self.responseQueue: 
+			self.responseQueue.put(response, True)
 
-
+				
 #
 # This is the EVT_CONTROL event. 
 #
@@ -1191,41 +577,44 @@ class ControlEvent(wx.PyCommandEvent):
 	"""
 	Control event for the ControlApp's main window. 
 	
-	The event carries a *message*. The response from the message receiver is 
-	requested if *wantResponse* is ``True``. 
+	The event carries a *message*. 
 	
 	*id* is the identifier associated with the event. 
 	"""
-	def __init__(self, id, message, wantResponse=True):
+	def __init__(self, id, message):
 		wx.PyCommandEvent.__init__(self, EVT_CONTROL_ID, id)
 		
 		self.message=message
-		self.wantResponse=wantResponse
-
+		
 	def Clone(self):
 		"""
 		Creates a clone of the :class:`ControlEvent` object. 
 		"""
-		return ControlEvent(self.GetId(), self.message, self.wantResponse)
+		return ControlEvent(self.GetId(), self.message)
 
 #
 # This are the GUIcontrol classes.  
 #
 
-def GUIentry(queueFromGUI, queueToGUI, lock, redirect, pickle):
+def GUIentry(queueFromGUI, lock, redirect):
 	"""
 	Entry point of the GUI thread. 
 	
 	This function creates a :class:`ControlApp` object and starts the GUI 
-	application's main loop. *queueFromGUI* and *queueToGUI* are two queues 
-	that are used for communicating with the GUI. Commands are sent by writing 
-	to *queueToGUI* and the responses are obtained by reading *queueFromGUI*. 
+	application's main loop. *queueFromGUI* is the queue that is used for 
+	returning values from the GUI. Commands are sent to the GUI by posting 
+	events to the ControlApp object.
 	
 	If set to ``True`` *redirect* redirects ``stdout`` and ``stderr`` to a 
 	window that pops up when needed. *redirect* is passed to the constructor of 
 	:class:`wx.App`. 
 	"""
-	app=ControlApp(responseQueue=queueFromGUI, commandQueue=queueToGUI, lock=lock, redirect=redirect, pickle=pickle)
+	app=ControlApp(responseQueue=queueFromGUI, lock=lock, redirect=redirect)
+	
+	# Send the ControlApp object to the main thread. 
+	queueFromGUI.put(app, True)
+	
+	# Enter GUI main loop. 
 	app.MainLoop()
 
 	# This is reached after main loop finishes
@@ -1235,100 +624,22 @@ class GUIControl(object):
 	This object is used in the main thread (or process) for sending the plot 
 	commands to the graphical thread. It can also collect the value returned 
 	by the functions called by the graphical thread for every command sent. 
-	Sending back the return values (talkback) is enabled by default. 
 	
 	If *redirect* is ``True`` all output from ``stdout`` and ``stderr`` is 
 	redirected to a window that pops up when needed. *redirect* is passed to 
 	the constructor of :class:`wx.App`. 
-	
-	This is an abstract class. It lacks a queue for sending commands to the 
-	graphical thread and a queue for receiving responses from the graphical 
-	thread. 
 	"""
 	def __init__(self, redirect=False):
 		self.redirect=redirect
-		self.talkback=True
+		self.queueFromGUI=Queue.Queue(-1)
+		self.controlThread=None
+		self.lock=threading.Lock()
+		self.locked=False
+		self.controlApp=None
 	
-	def setTalkback(self, on):
-		"""
-		Enables (*on* set to ``True``) or disables the graphical thread 
-		sending back the return values of the commands it executes. 
-		"""
-		self.talkback=on
-		
 	def CheckIfAlive(self):
 		"""
 		Returns ``True`` if the graphical thread (or process) is running. 
-		"""
-		return False
-		
-	def StartGUI(self):
-		"""
-		Starts the graphical thread (or process). 
-		"""
-		pass
-	
-	def SendMessage(self, message):
-		"""
-		Sends a *message* (Python object) to the graphical thread. 
-		
-		If talkback is enabled (see the :meth:`setTalkback` method) collects 
-		the return value of the executed graphical command and returns it. 
-		
-		Returns ``None`` if talkback is disabled. This is also the case if 
-		the graphical thread is not running. 
-		"""
-		if self.CheckIfAlive():
-			# print "sending command", message['cmd']
-			
-			# Put message in the queue
-			self.queueToGUI.put((message, self.talkback), True)
-
-			if self.talkback:
-				# print "  awaiting response"
-				if self.pickle:
-					response=cPickle.loads(self.queueFromGUI.get(True))
-				else:
-					response=self.queueFromGUI.get(True)
-				# print "    got it"
-				return response
-			else:
-				return None
-		else:
-			return None
-	
-	def StopGUI(self):
-		"""
-		Stops the graphical thread by sending it the ``['plot', 'exit']`` 
-		command. 
-		"""
-		self.SendMessage({
-				'cmd':['plot', 'exit'], 
-				'args': [], 
-				'kwargs': {}
-			}
-		)
-
-class GUIControlThreading(GUIControl):
-	"""
-	This object is used in the main thread for sending the plot 
-	commands to the graphical thread. It is used when the 
-	:mod:`multiprocessing` module is not available. 
-	
-	See the :class:`GUIControl` class for more information. 
-	"""
-	def __init__(self, redirect=False):
-		GUIControl.__init__(self, redirect)
-		self.queueFromGUI=Queue.Queue(-1)
-		self.queueToGUI=Queue.Queue(-1)
-		self.controlThread=None
-		self.pickle=False
-		self.lock=threading.Lock()
-		self.locked=False
-	
-	def CheckIfAlive(self):
-		"""
-		Returns ``True`` if the graphical thread is running. 
 		"""
 		if self.controlThread is not None: 
 			if self.controlThread.isAlive():
@@ -1345,11 +656,81 @@ class GUIControlThreading(GUIControl):
 		:func:`GUIentry` function. 
 		"""
 		if not self.CheckIfAlive():
-			self.controlThread=threading.Thread(target=GUIentry, args=(self.queueFromGUI, self.queueToGUI, self.lock, self.redirect, self.pickle))
+			self.controlThread=threading.Thread(
+				target=GUIentry, args=(self.queueFromGUI, self.lock, self.redirect)
+			)
 			# self.controlThread.daemon=True
 			self.controlThread.start()
+			# Get the control app from the GUI
+			self.controlApp=self.queueFromGUI.get(True)
 			# We pass control to the rest of the program here. GUI thread is running now. 
 	
+	
+	def SendMessage(self, message):
+		"""
+		Sends a *message* (Python object) to the graphical thread. 
+		
+		Collects the return value of the executed graphical command and 
+		returns it. 
+		
+		Returns ``None`` if talkback is disabled. This is also the case if 
+		the graphical thread is not running. 
+		"""
+		if self.CheckIfAlive():
+			# print "sending command", message['cmd']
+			
+			# Send the message to the GUI
+			try:
+				wx.CallAfter(self.controlApp.ProcessMessage, message)
+			except (KeyboardInterrupt, SystemExit):
+				# Re-reaise these two exceptions
+				raise
+			except:
+				# Everything else is an error
+				raise Exception, "Matplotlib GUI thread is not running."
+			
+			# print "  awaiting response"
+			response=self.queueFromGUI.get(True)
+			# print "    got it"
+			
+			return response
+		else:
+			return None
+			
+	def FigureAlive(self, tag):
+		try:
+			retval=self.controlApp.ControlWindow().FigureAlive(tag)
+		except (KeyboardInterrupt, SystemExit):
+			# Re-reaise these two exceptions
+			raise
+		except:
+			# Everything else is an error
+			raise Exception, "Matplotlib GUI thread is not running."
+	
+		return retval
+		
+	def FigureDraw(self, tag):
+		try:
+			self.controlApp.ControlWindow().FigureDraw(tag)
+		except (KeyboardInterrupt, SystemExit):
+			# Re-reaise these two exceptions
+			raise
+		except:
+			# Everything else is an error
+			raise Exception, "Matplotlib GUI thread is not running."
+	
+	def StopGUI(self):
+		"""
+		Stops the graphical thread by sending it the ``['plot', 'exit']`` 
+		command. 
+		"""
+		self.SendMessage({
+				'cmd':['plot', 'exit'], 
+				'args': [], 
+				'kwargs': {}
+			}
+		)
+		
 	def Lock(self):
 		"""
 		Marks the beginning of a section of code where Matplotlib API calls are 
@@ -1383,92 +764,5 @@ class GUIControlThreading(GUIControl):
 		except (KeyboardInterrupt, SystemExit):
 			self.StopGUI()
 			raise
+	
 			
-			
-
-class GUIControlMultiprocessing(GUIControl):
-	"""
-	This object is used in the main process for sending the plot 
-	commands to the graphical process. It is used when the 
-	:mod:`multiprocessing` module is available. 
-	
-	See the :class:`GUIControl` class for more information. 
-	"""
-	def __init__(self, redirect=False):
-		GUIControl.__init__(self, redirect)
-		self.queueFromGUI=None
-		self.queueToGUI=None
-		self.controlProcess=None
-		self.pickle=True
-	
-	def CheckIfAlive(self):
-		"""
-		Returns ``True`` if the graphical process is running. 
-		"""
-		if self.controlProcess is not None: 
-			if self.controlProcess.is_alive():
-				return True
-			else: 
-				self.controlProcess=None
-				self.app=None
-				return False
-		else:
-			return False
-	
-	def StartGUI(self):
-		"""
-		Starts the graphical process. The process entry point is the 
-		:func:`GUIentry` function. 
-		"""
-		if not self.CheckIfAlive():
-			self.queueFromGUI=multiprocessing.Queue(-1)
-			self.queueToGUI=multiprocessing.Queue(-1)
-		
-			self.controlProcess=multiprocessing.Process(target=GUIentry, 
-					args=(self.queueFromGUI, self.queueToGUI, self.redirect, self.pickle)
-					)
-			self.controlProcess.start()
-			# We pass control to the rest of the program here. GUI thread is running now. 
-	
-	def Join(self):
-		"""
-		Waits for the GUI thread to finish. 
-		Nothing to do here. Python waits for running processes to finish. 
-		"""
-		pass
-
-#
-# This is the factory for creating GUIcontrol objects
-#
-			
-def GUIfactory(useMultiprocessing=False, *args, **kwargs):
-	"""
-	This is a factory function that returns the appropriate :class:`GUIcontrol` 
-	object depending on the availability of the :mod:`multiprocessing` module. 
-	Multiprocessing is used only if it is available and *useMultiprocessing* is 
-	``True``. 
-	
-	The arguments are passed on to the constructor of the :class:`GUIcontrol` 
-	object. 
-	"""
-	global multiprocessing_available
-	
-	if multiprocessing_available and useMultiprocessing:
-		return GUIControlMultiprocessing(*args, **kwargs)
-	else:
-		return GUIControlThreading(*args, **kwargs)
-		
-		
-		
-		
-		
-		
-		
-		
-		
-		
-		
-		
-		
-		
-		
