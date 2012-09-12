@@ -95,7 +95,7 @@ class DifferentialEvolution(BoxConstrainedOptimizer, EventDrivenMS):
 	information. 
 	"""
 	def __init__(self, function, xlo, xhi, debug=0, fstop=None, maxiter=None,
-					vm=None, maxSlaves=None, minSlaves=0, loadRatio=1, 
+					vm=None, maxSlaves=None, minSlaves=0, 
 					maxGen=None, populationSize=100, w=0.5, pc=0.3):
 		
 		if maxGen is not None:
@@ -112,7 +112,7 @@ class DifferentialEvolution(BoxConstrainedOptimizer, EventDrivenMS):
 			
 		# This will call the fillHandlerTable() method of ParallelSADE. 
 		EventDrivenMS.__init__(self, vm=vm, maxSlaves=maxSlaves, minSlaves=minSlaves, 
-								loadRatio=loadRatio, debug=debugEvt, 
+								debug=debugEvt, 
 								slaveIdleMessages=True, localIdleMessages=True)
 
 		# Number of variables is the number of dimensions

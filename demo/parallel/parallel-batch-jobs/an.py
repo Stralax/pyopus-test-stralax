@@ -21,11 +21,22 @@ if __name__=='__main__':
 	f.close()
 	
 	pyopl.init()
-	pyopl.figure()
-	pyopl.subplot(1,1,1)
-	pyopl.semilogy(arange(len(fhist))/popsize, fhist)
-	pyopl.xlabel('generation')
-	pyopl.ylabel('f')
-	pyopl.title('Progress of differential evolution')
-	pyopl.grid()
+	pyopl.close()
+	
+	f1=pyopl.figure()
+	
+	pyopl.lock(True)
+	
+	if pyopl.alive(f1):
+		ax=f1.add_subplot(1,1,1)
+		ax.semilogy(arange(len(fhist))/popsize, fhist)
+		ax.set_xlabel('generation')
+		ax.set_ylabel('f')
+		ax.set_title('Progress of differential evolution')
+		ax.grid()
+		
+	pyopl.lock(False)
+	
+	pyopl.join()
+	
 	

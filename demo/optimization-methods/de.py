@@ -26,13 +26,19 @@ if __name__=='__main__':
 	cc.finalize()
 	
 	pyopl.init()
-	pyopl.figure()
-	pyopl.subplot(1,1,1)
-	pyopl.semilogy(arange(len(cc.fval))/popSize, cc.fval)
-	pyopl.xlabel('generations')
-	pyopl.ylabel('f')
-	pyopl.title('Progress of differential evolution')
-	pyopl.grid()
+	pyopl.close()
+	f1=pyopl.figure()
+	pyopl.lock(True)
+	if pyopl.alive(f1):
+		ax=f1.add_subplot(1,1,1)
+		ax.semilogy(arange(len(cc.fval))/popSize, cc.fval)
+		ax.set_xlabel('generations')
+		ax.set_ylabel('f')
+		ax.set_title('Progress of differential evolution')
+		ax.grid()
+	pyopl.lock(False)
 	
 	print("x=%s f=%e" % (str(opt.x), opt.f))
+	
+	pyopl.join()
 	
