@@ -212,7 +212,7 @@ def save_current(what):
 		input=[what]
 	
 	for name in input:
-		compiledList.append('i('+name+')')
+		compiledList.append(name+'#branch')
 	
 	return compiledList
 

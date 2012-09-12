@@ -267,7 +267,7 @@ class ControlWindow(wx.Frame):
 		else:
 			return False
 		
-		window.SetTitle(str(tag)+": "+title)
+		window.SetTitle(title)
 		
 		return True
 	

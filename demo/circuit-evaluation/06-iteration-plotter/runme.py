@@ -430,7 +430,7 @@ if __name__=='__main__':
 		}
 
 	# Performance and cost evaluators
-	pe=PerformanceEvaluator(heads, analyses, corners, measures, debug=0)
+	pe=PerformanceEvaluator(heads, analyses, corners, measures, debug=2)
 
 	# Plotter
 	plotter=WxMplPlotter(visualisation, pe)
@@ -442,7 +442,7 @@ if __name__=='__main__':
 	(xinit, xlow, xhigh, xstep)=parameterSetup(inOrder, costInput)
 
 	# Optimizer (Hooke-Jeeves). xlo and xhi must be numpy arrays. 
-	opt=optimizerClass("HookeJeeves")(ce, xlo=xlow, xhi=xhigh, maxiter=1000)
+	opt=optimizerClass("HookeJeeves")(ce, xlo=xlow, xhi=xhigh, maxiter=1+0*1000)
 
 	# Set initial point. Must be a numpy array; xinit is a Python list. 
 	opt.reset(xinit)

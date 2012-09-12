@@ -678,7 +678,6 @@ def main(simulator, method, nworkers, visualizeRun):
 		vm.spawnerBarrier()
 		vm.setSpawn(mirrorMap={'*':'.'})
 	except:
-		raise
 		print("Failed to initialize PVM. Only local runs possible.")
 		vm=None
 
@@ -819,6 +818,6 @@ runme.py run <simulator> <method> <nworkers> <visualize>
     >0 .. parallel run (requires running PVM)
   visualize
     runvis   .. display performance plots for every improved circuit
-    finalvis .. display performance plots for final circuit (default)
+    finalvis .. display performance plots for final circuit 
     novis    .. no performace plots - default
 """
