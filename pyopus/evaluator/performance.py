@@ -380,11 +380,11 @@ class PerformanceEvaluator:
 							options.update(corner['options'])
 						if 'options' in analysis:
 							options.update(analysis['options'])
-						job['options']=params
+						job['options']=options
 						# Append to job list for this head. 
 						jobList.append(job)
 						keyList.append(key)
-				
+			
 			# Store in jobListforHead. 
 			jobListForHead[headName]=jobList
 			keyListForHead[headName]=keyList
@@ -530,7 +530,7 @@ class PerformanceEvaluator:
 		
 		return measureValue
 		
-	def __call__(self, inputParams):
+	def __call__(self, inputParams={}):
 		if self.debug: 
 			DbgMsgOut("PE", "Evaluation started.") 
 			
