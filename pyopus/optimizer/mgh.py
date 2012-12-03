@@ -58,6 +58,7 @@ and used as a module in some other package.
 from numpy import array, dot, zeros, ones, arange, where, indices, exp, log, abs, sin, cos, arctan, pi, sqrt, sign, diagflat, triu
 from numpy.lib.polynomial import poly1d
 from scipy.special import chebyt
+import numpy as np
 
 try:
 	from ..misc.debug import DbgMsg
@@ -103,7 +104,9 @@ __all__ = [ 'MGHf', 'MGHg', 'MGH', 'MGHsuite',
 	'Chebyquad', 
 	'Quadratic', 
 	'McKinnon', 
-	'GaoHanAlmostQuadratic'
+	'GaoHanAlmostQuadratic', 
+	'Dixon', 
+	'OrenPower'
 ]
 
 class MGHf(object):
@@ -595,6 +598,7 @@ class Meyer(MGH):
 				self.J[i,0]=ei
 				self.J[i,1]=si
 				self.J[i,2]=-x[1]*qi*si
+
 
 class GulfResearchAndDevelopement(MGH):
 	"""
@@ -1164,7 +1168,7 @@ class ExtendedPowellSingular(MGH):
 			self.fi[4*i+1]=sqrt(5.0)*(x[4*i+2]-x[4*i+3])
 			self.fi[4*i+2]=(x[4*i+1]-2*(x[4*i+2]))**2
 			self.fi[4*i+3]=sqrt(10.0)*(x[4*i]-x[4*i+3])**2
-		
+			
 		if gradient:
 			for i in range(0, self.m/4):
 				self.J[4*i, 4*i]  =1.0
@@ -1876,6 +1880,75 @@ class GaoHanAlmostQuadratic(MGH):
 	def fg(self, x):
 		return (self.f(x), self.g(x))
 
+
+class Dixon(MGH):
+	"""
+	Dixon function. Minimum is at [1, 1, ..., 1]. 
+	
+	M.A. Wolfe, C. Viazminsky, Supermemory descent methods for unconstrained 
+	minimization, Journal of Optimization Theory and Applications 18 (1976) 
+	455-469.
+	
+	See the :class:`MGH` class for more details. 
+	"""
+	name="Dixon"
+	initial=zeros(10)-2.0
+	
+	xl=-5.0*ones(10)
+	xh=5.0*ones(10)
+	
+	def __init__(self, n=10, m=11):
+		MGH.__init__(self, n, m)
+		if self.n!=10 or self.m!=11:
+			raise Exception, DbgMsg("MGH", "Bad n or m.")
+	
+	def __call__(self, x, gradient=False):
+		self.fi[0]=1-x[0]
+		self.fi[1]=1-x[9]
+		self.fi[2:11]=x[0:9]**2-x[1:10]
+		
+		# One row contains derivatives wrt n dimensions (has n columns)
+		# There is one row per component (m in total)
+		if gradient:
+			self.J[0,0]=-1.0
+			self.J[1,9]=-1.0
+			ii=arange(0,9)
+			self.J[2+ii,ii]=2*x[ii]
+			self.J[2+ii,ii+1]=-1.0
+			
+			
+class OrenPower(MGH):
+	"""
+	Oren's power function. Minimum is at [0, 0, ..., 0]. 
+	
+	E. Spedicato, Computational experience with quasi-Newton algorithms for 
+	minimization problems of moderately large size, Report CISE-N-175, 
+	CISE Documentation Series, Segrato, 1975.
+	
+	Definition from
+	D. F. Shanno, Kang-Hoh Phua, Matrix conditioning and nonlinear optimization, 
+	Mathematical Programming, Volume 14, Issue 1, 1978, pp 149-160. 
+
+	See the :class:`MGH` class for more details. 
+	"""
+	name="OrenPower"
+	
+	def __init__(self, n=2, m=None):
+		if m is None:
+			m=n
+		MGH.__init__(self, n, m)
+		self.initial=zeros(n)+1.0
+		self.xl=-5.0*ones(n)
+		self.xh=5.0*ones(n)
+	
+	def __call__(self, x, gradient=False):
+		self.fi=x*x*arange(1,self.n+1)
+		
+		# One row contains derivatives wrt n dimensions (has n columns)
+		# There is one row per component (m in total)
+		if gradient:
+			self.J[:,:]=np.diag(2*x*arange(1,self.n+1))
+			
 		
 MGHsuite=[
 	Rosenbrock, 
@@ -1915,7 +1988,9 @@ MGHsuite=[
 	Chebyquad,	# Agrees with Mathematica for n=m=9, but not with Matlab for n=m=7. Probably Matlab implementation is broken.
 	Quadratic, 
 	McKinnon,	# Derivative ok, central diff. at [0,0] has large error, forward diff. is better
-	GaoHanAlmostQuadratic	# No bounds
+	GaoHanAlmostQuadratic,	# No bounds
+	Dixon, 
+	OrenPower
 ]
 """
 A list holding references to all function classes in this module. 
