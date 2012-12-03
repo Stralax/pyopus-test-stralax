@@ -11,7 +11,7 @@ from socket import gethostname
 
 __all__ = [ 'locationID', 'revision' ] 
 
-revision_str="$Rev$" 
+revision_str="$Rev$"
 """
 Temporary storage for revision number where Subversion writes the 
 revision number.

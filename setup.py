@@ -46,7 +46,7 @@ if system()!='Windows':
 
 # Settings
 setup(name='PyOPUS',
-	version='0.6',
+	version='0.7',
 	description='A simulation-based design optimization library',
 	long_description=\
 """
