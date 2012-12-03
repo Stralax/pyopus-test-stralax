@@ -1765,9 +1765,9 @@ class McKinnon(MGH):
 	Evaluates function and gradient in one step. 
 	
 	McKinnon, K. I. M.: Convergence of the Nelder-Mead Simplex Method to a 
-    Nonstationary Point. SIAM Journal on Optimization, vol. 9, pp. 148-158, 
+	Nonstationary Point. SIAM Journal on Optimization, vol. 9, pp. 148-158, 
 	1998. 
-	
+
 	See the :class:`MGH` class for more details. 
 	"""
 	name="McKinnon"
