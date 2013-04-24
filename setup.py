@@ -26,7 +26,13 @@ ext_modules=[
 		['src/hspicefile/hspice_read.c'], 
 		include_dirs=include_dirs, 
 		define_macros=define_macros
-	) 
+	), 
+	Extension( 
+		'pyopus.misc._ghalton', 
+		["src/ghalton/Halton_wrap.cxx", "src/ghalton/Halton.cpp"], 
+		include_dirs=include_dirs, 
+		define_macros=define_macros
+	), 
 ]
 
 # If not building under Windows, add the pypvm extension. 
