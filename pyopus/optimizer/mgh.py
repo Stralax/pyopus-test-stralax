@@ -58,6 +58,7 @@ and used as a module in some other package.
 from numpy import array, dot, zeros, ones, arange, where, indices, exp, log, abs, sin, cos, arctan, pi, sqrt, sign, diagflat, triu
 from numpy.lib.polynomial import poly1d
 from scipy.special import chebyt
+# from scipy.linalg import hilbert  # Not supported in Debian Squeeze
 import numpy as np
 
 try:
@@ -105,6 +106,7 @@ __all__ = [ 'MGHf', 'MGHg', 'MGH', 'MGHsuite',
 	'Quadratic', 
 	'McKinnon', 
 	'GaoHanAlmostQuadratic', 
+	'HilbertQuadratic', 
 	'Dixon', 
 	'OrenPower'
 ]
@@ -224,21 +226,15 @@ class MGH(object):
 	  rb=ExtendedRosenbrock(n=4, m=4)
 	  (f, g)=rb(rb.initial)
 	"""
-	initial=None
-	"The initial value of the test function"
-	
 	name=None
 	"The name of the test function"
-	
-	xl=None
-	"The lower bound (``None`` if no lower bound is available)"
-	
-	xh=None
-	"The upper bound (``None`` if no upper bound is available)"
 	
 	def __init__(self, n=2, m=2):
 		self.n=n
 		self.m=m
+		self.initial=None
+		self.xl=None
+		self.xh=None
 		self.fi=zeros(m)
 		self.J=zeros([m,n])
 	
@@ -276,17 +272,20 @@ class Rosenbrock(MGH):
 	See the :class:`MGH` class for more details. 
 	"""
 	name="Rosenbrock function"
-	initial=array([-1.2, 1])
-	
-	xl=array([-50.0,   0.0])
-	xh=array([  0.5, 100.0])
 	
 	def __init__(self, n=2, m=2):
 		MGH.__init__(self, n, m)
+		
+		self.initial=array([-1.2, 1])
+	
+		self.xl=array([-50.0,   0.0])
+		self.xh=array([  0.5, 100.0])
+	
 		if self.n!=2 or self.m!=2:
 			raise Exception, DbgMsg("MGH", "Bad n or m.")
 	
 	def __call__(self, x, gradient=False):
+		print self.fi, x
 		self.fi[0]=10.0*(x[1]-x[0]**2)
 		self.fi[1]=1.0-x[0]
 		
@@ -306,13 +305,15 @@ class FreudensteinAndRoth(MGH):
 	See the :class:`MGH` class for more details. 
 	"""
 	name="Freudenstein and Roth"
-	initial=array([0.5, -2.0])
-	
-	xl=array([ 0.0, -30.0])
-	xh=array([20.0,  -0.9])
 	
 	def __init__(self, n=2, m=2):
 		MGH.__init__(self, n, m)
+		
+		self.initial=array([0.5, -2.0])
+	
+		self.xl=array([ 0.0, -30.0])
+		self.xh=array([20.0,  -0.9])
+	
 		if self.n!=2 or self.m!=2:
 			raise Exception, DbgMsg("MGH", "Bad n or m.")
 		
@@ -334,13 +335,16 @@ class PowellBadlyScaled(MGH):
 	See the :class:`MGH` class for more details. 
 	"""
 	name="Powell badly scaled"
-	initial=array([0.0, 1.0])
 	
-	xl=array([0.0, 1.0])
-	xh=array([1.0, 9.0])
 	
 	def __init__(self, n=2, m=2):
 		MGH.__init__(self, n, m)
+		
+		self.initial=array([0.0, 1.0])
+	
+		self.xl=array([0.0, 1.0])
+		self.xh=array([1.0, 9.0])
+	
 		if self.n!=2 or self.m!=2:
 			raise Exception, DbgMsg("MGH", "Bad n or m.")
 	
@@ -362,13 +366,15 @@ class BrownBadlyScaled(MGH):
 	See the :class:`MGH` class for more details. 
 	"""
 	name="Brown badly scaled"
-	initial=array([1.0, 1.0])
-	
-	xl=array([0.0, 3e-5])
-	xh=array([1e6, 100.0])
 	
 	def __init__(self, n=2, m=3):
 		MGH.__init__(self, n, m)
+		
+		self.initial=array([1.0, 1.0])
+	
+		self.xl=array([0.0, 3e-5])
+		self.xh=array([1e6, 100.0])
+	
 		if self.n!=2 or self.m!=3:
 			raise Exception, DbgMsg("MGH", "Bad n or m.")
 				  
@@ -394,13 +400,15 @@ class Beale(MGH):
 	See the :class:`MGH` class for more details. 
 	"""
 	name="Beale"
-	initial=array([1.0, 1.0])
-	
-	xl=array([ 0.6,   0.5])
-	xh=array([10.0, 100.0])
 	
 	def __init__(self, n=2, m=3):
 		MGH.__init__(self, n, m)
+		
+		self.initial=array([1.0, 1.0])
+	
+		self.xl=array([ 0.6,   0.5])
+		self.xh=array([10.0, 100.0])
+		
 		if self.n!=2 or self.m!=3:
 			raise Exception, DbgMsg("MGH", "Bad n or m.")
 				  
@@ -426,13 +434,15 @@ class JennrichAndSampson(MGH):
 	See the :class:`MGH` class for more details. 
 	"""
 	name="Jennrich and Sampson"
-	initial=array([0.3, 0.4])
-	
-	xl=array([ 0.26, 0.0])
-	xh=array([10.0, 20.0])
 	
 	def __init__(self, n=2, m=10):
 		MGH.__init__(self, n, m)
+		
+		self.initial=array([0.3, 0.4])
+	
+		self.xl=array([ 0.26, 0.0])
+		self.xh=array([10.0, 20.0])
+		
 		if self.n!=2 or self.m<self.n:
 			raise Exception, DbgMsg("MGH", "Bad n or m.")
 
@@ -452,13 +462,15 @@ class HelicalValley(MGH):
 	See the :class:`MGH` class for more details. 
 	"""
 	name="Helical valley"
-	initial=array([-1.0, 0.0, 0.0])
-	
-	xl=array([-100.0, -1.0, -1.0])
-	xh=array([   0.8,  1.0,  1.0])
 	
 	def __init__(self, n=3, m=3):
 		MGH.__init__(self, n, m)
+		
+		self.initial=array([-1.0, 0.0, 0.0])
+	
+		self.xl=array([-100.0, -1.0, -1.0])
+		self.xh=array([   0.8,  1.0,  1.0])
+		
 		if self.n!=3 or self.m!=3:
 			raise Exception, DbgMsg("MGH", "Bad n or m.")
 
@@ -492,16 +504,18 @@ class Bard(MGH):
 	See the :class:`MGH` class for more details. 
 	"""
 	name="Bard"
-	initial=array([1.0, 1.0, 1.0])
-	
-	xl=array([ 0.1,   0.0,  0.0])
-	xh=array([50.0, 100.0, 50.0])
 	
 	y=array([.14,  .18,  .22,  .25,  .29,  .32,  .35,  .39,  .37,  .58,
 				.73,  .96,  1.34, 2.10, 4.39,   0,    0,    0,    0,    0 ])
 	
 	def __init__(self, n=3, m=15):
 		MGH.__init__(self, n, m)
+		
+		self.initial=array([1.0, 1.0, 1.0])
+	
+		self.xl=array([ 0.1,   0.0,  0.0])
+		self.xh=array([50.0, 100.0, 50.0])
+		
 		if self.n!=3 or self.m!=15:
 			raise Exception, DbgMsg("MGH", "Bad n or m.")
 
@@ -530,16 +544,18 @@ class Gaussian(MGH):
 	See the :class:`MGH` class for more details. 
 	"""
 	name="Gaussian"
-	initial=array([0.4, 1.0, 0.0])
-	
-	xl=array([0.398, 1.0, -0.5])
-	xh=array([4.2,   2.0,  0.1])
 	
 	y=array([.0009,  .0044,  .0175,  .0540,  .1295,  .2420,  .3521,  .3989, 
 		.3521,  .2420,  .1295,  .0540,  .0175,  .0044,  .0009,   0 ])
 			
 	def __init__(self, n=3, m=15):
 		MGH.__init__(self, n, m)
+		
+		self.initial=array([0.4, 1.0, 0.0])
+	
+		self.xl=array([0.398, 1.0, -0.5])
+		self.xh=array([4.2,   2.0,  0.1])
+	
 		if self.n!=3 or self.m!=15:
 			raise Exception, DbgMsg("MGH", "Bad n or m.")
 	
@@ -564,16 +580,18 @@ class Meyer(MGH):
 	See the :class:`MGH` class for more details. 
 	"""
 	name="Meyer"
-	initial=array([0.02, 4000.0, 250.0])
-	
-	xl=array([0.006, 0.0, 0.0])
-	xh=array([2.0,   3e5, 3e4])
 	
 	y=array([ 34780.0, 28610.0, 23650.0, 19630.0, 16370.0, 13720.0, 11540.0, 9744.0, 
 				8261.0, 7030.0, 6005.0, 5147.0, 4427.0, 3820.0, 3307.0, 2872.0 ])
 			
 	def __init__(self, n=3, m=16):
 		MGH.__init__(self, n, m)
+		
+		self.initial=array([0.02, 4000.0, 250.0])
+	
+		self.xl=array([0.006, 0.0, 0.0])
+		self.xh=array([2.0,   3e5, 3e4])
+	
 		if self.n!=3 or self.m!=16:
 			raise Exception, DbgMsg("MGH", "Bad n or m.")
 	
@@ -607,13 +625,15 @@ class GulfResearchAndDevelopement(MGH):
 	See the :class:`MGH` class for more details. 
 	"""
 	name="Gulf research and developement"
-	initial=array([5.0, 2.5, 0.15])
 	
-	xl=array([ 0.0,  0.0,  0.0])
-	xh=array([10.0, 10.0, 10.0])
-
 	def __init__(self, n=3, m=3):
 		MGH.__init__(self, n, m)
+		
+		self.initial=array([5.0, 2.5, 0.15])
+	
+		self.xl=array([ 0.0,  0.0,  0.0])
+		self.xh=array([10.0, 10.0, 10.0])
+
 		if self.n!=3 or self.m>100 or self.m<self.n:
 			raise Exception, DbgMsg("MGH", "Bad n or m.")
 	
@@ -642,13 +662,15 @@ class Box3D(MGH):
 	See the :class:`MGH` class for more details. 
 	"""
 	name="Box 3D"
-	initial=array([0.0, 10.0, 20.0])
-	
-	xl=array([0.0, 5.0,  0.0])
-	xh=array([2.0, 9.5, 20.0])
 	
 	def __init__(self, n=3, m=10):
 		MGH.__init__(self, n, m)
+		
+		self.initial=array([0.0, 10.0, 20.0])
+	
+		self.xl=array([0.0, 5.0,  0.0])
+		self.xh=array([2.0, 9.5, 20.0])
+		
 		if self.n!=3 or self.m<self.n:
 			raise Exception, DbgMsg("MGH", "Bad n or m.")
 	
@@ -671,13 +693,15 @@ class PowellSingular(MGH):
 	See the :class:`MGH` class for more details. 
 	"""
 	name="Powell singular"
-	initial=array([3.0, -1.0, 0.0, 1.0])
-	
-	xl=array([  0.1, -20.0, -1.0, -1.0])
-	xh=array([100.0,  20.0,  1.0, 50.0])
 	
 	def __init__(self, n=4, m=4):
 		MGH.__init__(self, n, m)
+		
+		self.initial=array([3.0, -1.0, 0.0, 1.0])
+	
+		self.xl=array([  0.1, -20.0, -1.0, -1.0])
+		self.xh=array([100.0,  20.0,  1.0, 50.0])
+		
 		if self.n!=4 or self.m!=4:
 			raise Exception, DbgMsg("MGH", "Bad n or m.")
 	
@@ -715,13 +739,15 @@ class Wood(MGH):
 	See the :class:`MGH` class for more details. 
 	"""
 	name="Wood"
-	initial=array([-3.0, -1.0, -3.0, -1.0])
-	
-	xl=array([-100.0, -100.0, -100.0, -100.0])
-	xh=array([   0.0,   10.0,  100.0,  100.0])
 	
 	def __init__(self, n=4, m=6):
 		MGH.__init__(self, n, m)
+		
+		self.initial=array([-3.0, -1.0, -3.0, -1.0])
+	
+		self.xl=array([-100.0, -100.0, -100.0, -100.0])
+		self.xh=array([   0.0,   10.0,  100.0,  100.0])
+		
 		if self.n!=4 or self.m!=6:
 			raise Exception, DbgMsg("MGH", "Bad n or m.")
 	
@@ -771,10 +797,6 @@ class KowalikAndOsborne(MGH):
 	See the :class:`MGH` class for more details. 
 	"""
 	name="Kowalik and Osborne"
-	initial=array([0.25, 0.39, 0.415, 0.39])
-	
-	xl=array([ 0.0, -1.0,  0.13, 0.12])
-	xh=array([10.0, 12.0, 13.0, 12.0])
 	
 	y=array([.1957,  .1947,  .1735,  .1600,  .0844,  .0627, 
 				.0456,  .0342,  .0323,  .0235,  .0246,      0.0 ])
@@ -784,6 +806,12 @@ class KowalikAndOsborne(MGH):
 	
 	def __init__(self, n=4, m=11):
 		MGH.__init__(self, n, m)
+		
+		self.initial=array([0.25, 0.39, 0.415, 0.39])
+	
+		self.xl=array([ 0.0, -1.0,  0.13, 0.12])
+		self.xh=array([10.0, 12.0, 13.0, 12.0])
+		
 		if self.n!=4 or self.m!=11:
 			raise Exception, DbgMsg("MGH", "Bad n or m.")
 	
@@ -811,13 +839,15 @@ class BrownAndDennis(MGH):
 	See the :class:`MGH` class for more details. 
 	"""
 	name="Brown and Dennis"
-	initial=array([25.0, 5.0, -5.0, -1.0])
-	
-	xl=array([-10.0,  0.0, -100.0, -20.0])
-	xh=array([100.0, 15.0,    0.0,   0.2])
 	
 	def __init__(self, n=4, m=20):
 		MGH.__init__(self, n, m)
+		
+		self.initial=array([25.0, 5.0, -5.0, -1.0])
+	
+		self.xl=array([-10.0,  0.0, -100.0, -20.0])
+		self.xh=array([100.0, 15.0,    0.0,   0.2])
+		
 		if self.n!=4 or self.m<self.n:
 			raise Exception, DbgMsg("MGH", "Bad n or m.")
 	
@@ -851,10 +881,6 @@ class Osborne1(MGH):
 	See the :class:`MGH` class for more details. 
 	"""
 	name="Osborne 1"
-	initial=array([0.5, 1.5, -1.0, 0.01, 0.02])
-	
-	xl=array([ 0.0, 0.0, -50.0,  0.0,  0.0])
-	xh=array([50.0, 1.9,  -0.1, 10.0, 10.0])
 	
 	y=array([0.844, 0.908, 0.932, 0.936, 0.925,	0.908, 0.881, 0.850, 0.818, 0.784,
 				0.751, 0.718, 0.685, 0.658, 0.628, 0.603, 0.580, 0.558, 0.538, 0.522,
@@ -863,6 +889,12 @@ class Osborne1(MGH):
 	
 	def __init__(self, n=5, m=33):
 		MGH.__init__(self, n, m)
+		
+		self.initial=array([0.5, 1.5, -1.0, 0.01, 0.02])
+	
+		self.xl=array([ 0.0, 0.0, -50.0,  0.0,  0.0])
+		self.xh=array([50.0, 1.9,  -0.1, 10.0, 10.0])
+		
 		if self.n!=5 or self.m!=33:
 			raise Exception, DbgMsg("MGH", "Bad n or m.")
 	
@@ -903,13 +935,15 @@ class BiggsEXP6(MGH):
 	See the :class:`MGH` class for more details. 
 	"""
 	name="Biggs EXP6"
-	initial=array([1.0, 2.0, 1.0, 1.0, 1.0, 1.0])
-	
-	xl=array([0.0, 0.0, 0.0, 1.0, 0.0, 0.0])
-	xh=array([2.0, 8.0, 1.0, 7.0, 5.0, 5.0])
 	
 	def __init__(self, n=6, m=13):
 		MGH.__init__(self, n, m)
+		
+		self.initial=array([1.0, 2.0, 1.0, 1.0, 1.0, 1.0])
+	
+		self.xl=array([0.0, 0.0, 0.0, 1.0, 0.0, 0.0])
+		self.xh=array([2.0, 8.0, 1.0, 7.0, 5.0, 5.0])
+		
 		if self.n!=6 or self.m<self.n:
 			raise Exception, DbgMsg("MGH", "Bad n or m.")
 	
@@ -939,11 +973,6 @@ class Osborne2(MGH):
 	See the :class:`MGH` class for more details. 
 	"""
 	name="Osborne 2"
-	initial=array([1.3, 0.65, 0.65, 0.7, 0.6, 3.0, 5.0, 7.0, 2.0, 4.5, 5.5])
-	
-	# NOTE: Modified last component upper limit to 10 (in paper it is 0 resulting in [0,0] which makes no sense)
-	xl=array([  1.0,   0.5,   0.0,   0.6,   0.0,   0.0,   0.0,   0.0,   0.0,  0.0,  0.0])
-	xh=array([150.0, 100.0, 100.0, 100.0, 100.0, 500.0, 500.0, 500.0, 100.0, 10.00, 10.0])
 	
 	y=array([  1.366, 1.191, 1.112, 1.013,  .991, 
 				.885,  .831,  .847,  .786,  .725, 
@@ -961,6 +990,13 @@ class Osborne2(MGH):
 	
 	def __init__(self, n=11, m=65):
 		MGH.__init__(self, n, m)
+		
+		self.initial=array([1.3, 0.65, 0.65, 0.7, 0.6, 3.0, 5.0, 7.0, 2.0, 4.5, 5.5])
+	
+		# NOTE: Modified last component upper limit to 10 (in paper it is 0 resulting in [0,0] which makes no sense)
+		self.xl=array([  1.0,   0.5,   0.0,   0.6,   0.0,   0.0,   0.0,   0.0,   0.0,  0.0,  0.0])
+		self.xh=array([150.0, 100.0, 100.0, 100.0, 100.0, 500.0, 500.0, 500.0, 100.0, 10.00, 10.0])
+		
 		if self.n!=11 or self.m!=65:
 			raise Exception, DbgMsg("MGH", "Bad n or m.")
 	
@@ -1036,7 +1072,6 @@ class Watson(MGH):
 	See the :class:`MGH` class for more details. 
 	"""
 	name="Watson"
-	initial=None
 	
 	def __init__(self, n=6, m=31):
 		MGH.__init__(self, n, m)
@@ -1099,7 +1134,6 @@ class ExtendedRosenbrock(MGH):
 	See the :class:`MGH` class for more details. 
 	"""
 	name="Extended Rosenbrock"
-	initial=None
 	
 	def __init__(self, n=2, m=None):
 		if m is None:
@@ -1137,7 +1171,6 @@ class ExtendedPowellSingular(MGH):
 	See the :class:`MGH` class for more details. 
 	"""
 	name="Extended Powell Singular"
-	initial=None
 	
 	def __init__(self, n=4, m=None):
 		if m is None:
@@ -1200,7 +1233,6 @@ class PenaltyI(MGH):
 	See the :class:`MGH` class for more details. 
 	"""
 	name="Penalty I"
-	initial=None
 	
 	def __init__(self, n=4, m=None):
 		if m is None:
@@ -1232,7 +1264,6 @@ class PenaltyII(MGH):
 	See the :class:`MGH` class for more details. 
 	"""
 	name="Penalty II"
-	initial=None
 	
 	def __init__(self, n=4, m=None):
 		if m is None:
@@ -1286,7 +1317,6 @@ class VariablyDimensioned(MGH):
 	"""
 	
 	name="Variably dimensioned"
-	initial=None
 	
 	def __init__(self, n=8, m=None):
 		if m is None:
@@ -1325,7 +1355,6 @@ class Trigonometric(MGH):
 	"""
 	
 	name="Trigonometric"
-	initial=None
 	
 	def __init__(self, n=10, m=None):
 		if m is None:
@@ -1357,7 +1386,6 @@ class BrownAlmostLinear(MGH):
 	"""
 	
 	name="Brown almost-linear"
-	initial=None
 	
 	def __init__(self, n=5, m=None):
 		if m is None:
@@ -1401,7 +1429,6 @@ class DiscreteBoundaryValue(MGH):
 	"""
 	
 	name="Discrete boundary value"
-	initial=None
 	
 	def __init__(self, n=5, m=None):
 		if m is None:
@@ -1440,7 +1467,6 @@ class DiscreteIntegralEquation(MGH):
 	"""
 	
 	name="Discrete integral equation"
-	initial=None
 	
 	def __init__(self, n=5, m=None):
 		if m is None:
@@ -1485,7 +1511,6 @@ class BroydenTridiagonal(MGH):
 	"""
 	
 	name="Broyden tridiagonal"
-	initial=None
 	
 	def __init__(self, n=5, m=None):
 		if m is None:
@@ -1521,7 +1546,6 @@ class BroydenBanded(MGH):
 	"""
 	
 	name="Broyden banded"
-	initial=None
 	
 	def __init__(self, n=5, m=None):
 		if m is None:
@@ -1566,7 +1590,6 @@ class LinearFullRank(MGH):
 	"""
 	
 	name="Linear (full rank)"
-	initial=None
 	
 	def __init__(self, n=5, m=None):
 		if m is None:
@@ -1603,7 +1626,6 @@ class LinearRank1(MGH):
 	"""
 	
 	name="Linear (rank 1)"
-	initial=None
 	
 	def __init__(self, n=5, m=None):
 		if m is None:
@@ -1640,7 +1662,6 @@ class LinearRank1ZeroColumnsAndRows(MGH):
 	"""
 	
 	name="Linear (rank 1) with zero columns and rows"
-	initial=None
 	
 	def __init__(self, n=5, m=None):
 		if m is None:
@@ -1679,7 +1700,6 @@ class Chebyquad(MGH):
 	"""
 	
 	name="Chebyquad"
-	initial=None
 	
 	def __init__(self, n=7, m=None):
 		if m is None:
@@ -1733,7 +1753,6 @@ class Quadratic(MGH):
 	See the :class:`MGH` class for more details. 
 	"""
 	name="Quadratic"
-	initial=None
 	
 	def __init__(self, n=2, m=None):
 		if m is None:
@@ -1771,7 +1790,6 @@ class McKinnon(MGH):
 	See the :class:`MGH` class for more details. 
 	"""
 	name="McKinnon"
-	initial=None
 	
 	def __init__(self, n=2, m=1):
 		if m is None:
@@ -1835,7 +1853,6 @@ class GaoHanAlmostQuadratic(MGH):
 	See the :class:`MGH` class for more details. 
 	"""
 	name="GaoHanAlmostQuadratic"
-	initial=None
 	
 	def __init__(self, n=2, m=None, epsilon=0.05, sigma=0.0001):
 		if m is None:
@@ -1880,6 +1897,49 @@ class GaoHanAlmostQuadratic(MGH):
 	def fg(self, x):
 		return (self.f(x), self.g(x))
 
+		
+# This class is not callable
+# Call f, g, or fg method
+class HilbertQuadratic(MGH):
+	"""
+	TODO
+	"""
+	name="HilbertQuadratic"
+	
+	def __init__(self, n=2, m=None):
+		if m is None:
+			m=n
+		MGH.__init__(self, n, m)
+		if self.n<1: 
+			raise Exception, DbgMsg("MGH", "Bad n.")
+			
+		self.initial=zeros(self.n)+1.0
+		
+		self.xl=0.1*ones(self.n)
+		self.xl[0]=1.0
+		self.xh=100.0*ones(self.n)
+		
+		# self.D=hilbert(self.n)
+		
+		# Manually construct Hilbert matrix
+		(u,v)=np.meshgrid(range(self.n),range(self.n))
+		self.D=1.0/(u+v+1)
+		
+		self.fi=None
+		self.J=None
+	
+	def __call__(self, x, gradient=False):
+		raise Exception, DbgMsg("MGH", "This class is not callable.")
+		
+	def f(self, x):
+		return 0.5*float(dot(x.reshape(1,self.n), dot(self.D, x.reshape(self.n,1))))
+	
+	def g(self, x):
+		return dot(self.D, x.reshape(self.n,1)).reshape(self.n)
+		
+	def fg(self, x):
+		return (self.f(x), self.g(x))
+
 
 class Dixon(MGH):
 	"""
@@ -1892,13 +1952,15 @@ class Dixon(MGH):
 	See the :class:`MGH` class for more details. 
 	"""
 	name="Dixon"
-	initial=zeros(10)-2.0
-	
-	xl=-5.0*ones(10)
-	xh=5.0*ones(10)
 	
 	def __init__(self, n=10, m=11):
 		MGH.__init__(self, n, m)
+		
+		self.initial=zeros(10)-2.0
+	
+		self.xl=-5.0*ones(10)
+		self.xh=5.0*ones(10)
+		
 		if self.n!=10 or self.m!=11:
 			raise Exception, DbgMsg("MGH", "Bad n or m.")
 	

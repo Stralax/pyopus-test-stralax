@@ -22,6 +22,8 @@ from base import Optimizer
 
 from numpy import array, abs, lexsort, zeros, where
 
+import numpy as np
+
 __all__ = [ 'NelderMead' ]
 
 
@@ -245,6 +247,8 @@ class NelderMead(Optimizer):
 		self.xtol=array(self.xtol)
 		
 		# Reset counters
+		self.ncyc=0
+    
 		self.nr=0
 		self.ne=0
 		self.noc=0
@@ -258,7 +262,68 @@ class NelderMead(Optimizer):
 		
 		self.icconv=0
 		self.occonv=0
-	
+		
+		self.H=np.eye(self.ndim)
+		
+	def pTHp(self, f0, f1, f2, t1, t2): 
+		"""
+		Calculates p.T*H0*p when f(x0+p*t) is given at t=0, t1, and t2. 
+		
+		Assumes f(x)=1/2 x.T H0 x + g.T x + c. 
+		"""
+		return 2.0/(t1-t2)*((f1-f0)/t1-(f2-f0)/t2)
+		
+	def update_p_H(self, p, pTH0p):
+		alpha=(pTH0p-np.dot(p.T, np.dot(self.H, p)))/np.dot(p.T, p)**2
+		self.H=self.H+alpha*np.dot(p, p.T)
+		
+	def simplex_g_cg_1(self):
+		df=(self.simplexf[0:self.ndim]-self.simplexf[-1]).reshape((self.ndim,1))
+		dx=self.simplex[0:self.ndim,:]-self.simplex[-1,:]
+		g=np.linalg.solve(dx,df)
+		return g
+		
+	def simplex_g_w_2(self):
+		df=self.simplexf[0:self.ndim]-self.simplexf[-1]
+		dx=self.simplex[0:self.ndim,:]-self.simplex[-1,:]
+		sim2=dx/2+self.simplex[-1,:]
+		f2=zeros(self.ndim)
+		for i in range(self.ndim):
+			f2[i]=self.fun(sim2[i])
+			
+			a=self.pTHp(self.simplexf[-1], f2[i], self.simplexf[i], 0.5, 1.0)
+			p=dx[i,:].reshape((self.ndim,1))
+			self.update_p_H(p, a)
+				
+		df2=f2-self.simplexf[-1]
+		
+		gd=(1.0/(1.0/1.0-1.0/0.5)*(df/1.0-df2/0.5**2)).reshape((self.ndim,1))
+		g=np.linalg.solve(dx,gd)
+		return g
+		
+	def bidir_line_search(self, x0, f0, p, nmax=10, alpha_stop=0.1):
+		switch=0
+		n=0
+		x=x0.copy()
+		f=f0
+		alpha=1.0
+		while n<nmax and alpha>alpha_stop:
+			x1=x+p*alpha
+			f1=self.fun(x1)
+			if f1<f:
+				x=x1
+				f=f1
+				switch=0
+			else:
+				if switch==1:
+					alpha/=4.0
+					switch=0
+				else:
+					alpha=-alpha
+					switch+=1
+			n+=1
+		return (x,f)
+		
 	def run(self):
 		"""
 		Runs the optimization algorithm. 
@@ -283,6 +348,7 @@ class NelderMead(Optimizer):
 					DbgMsgOut("NM", "Initial simplex point i="+str(self.niter)+": f="+str(self.simplexf[i]))
 		
 		# Loop
+		doit=0
 		while not self.stop:
 			# Order simplex (best point first)
 			self.orderSimplex()
@@ -302,6 +368,51 @@ class NelderMead(Optimizer):
 			xb=self.simplex[0,:]
 			fb=self.simplexf[0]
 			
+			if 1:
+				# Center of gravity
+				xcg=self.simplex.sum(0)/(self.ndim+1)
+				fcg=self.fun(xcg, count=True)
+				
+				# Mean function value
+				fmean=self.simplexf.sum()/(self.ndim+1)
+				
+				# Max function difference
+				df=self.simplexf.max()-self.simplexf.min()
+				
+				# Curvature estimation
+				dfcg=np.abs(fmean-fcg)/df
+				
+				if dfcg<0.5e6:
+					g=self.simplex_g_cg_1()
+					x0=xcg
+					f0=fcg
+				else:
+					g=self.simplex_g_w_2()
+					x0=xw
+					f0=fw
+				
+				d=-np.linalg.solve(self.H, g).reshape((self.ndim))
+				nd=(d**2).sum()**0.5
+				sl=nd
+				if nd>5.0:
+					sl=5.0
+				
+				if not doit or 1:
+					xd1=x0+d/nd*sl
+					fd1=self.fun(xd1)
+				else:
+					(xd1, fd1)=self.bidir_line_search(x0, fb, d/nd*sl, nmax=10, alpha_stop=0.1)
+				
+				doit=0
+				
+				if fd1<fb:
+					print "acc", fb-fd1, "sl", sl, "nd", nd
+					self.simplex[0,:]=xd1
+					self.simplexf[0]=fd1
+					self.simplexmoves[0]+=1
+					xb=xd1
+					fb=fd1
+			
 			# No shrink
 			shrink=False
 			
@@ -317,6 +428,11 @@ class NelderMead(Optimizer):
 				xe=xc+(xc-xw)*self.expand
 				fe=self.fun(xe)
 				self.ne+=1
+				
+				a=self.pTHp(fw, fr, fe, 2.0, 1.0+self.expand)
+				p=(xc-xw).reshape((self.ndim,1))
+				self.update_p_H(p, a)
+				
 				if self.debug:
 					DbgMsgOut("NM", "Iteration i="+str(self.niter)+": expand    : f="+str(fe))
 				
@@ -340,9 +456,15 @@ class NelderMead(Optimizer):
 				self.nrok+=1
 			elif fsw<=fr and fr<fw:
 				# Try outer contraction
+				doit=1
 				xo=xc+(xc-xw)*self.outerContract
 				fo=self.fun(xo)
 				self.noc+=1
+				
+				a=self.pTHp(fw, fr, fo, 2.0, 1.0+self.outerContract)
+				p=(xc-xw).reshape((self.ndim,1))
+				self.update_p_H(p, a)
+				
 				if fo<((1+self.outerContract)*fw+(self.reflect-self.outerContract)*fr):
 					self.occonv+=1
 				if self.debug:
@@ -358,9 +480,15 @@ class NelderMead(Optimizer):
 					shrink=True
 			elif fw<=fr:
 				# Try inner contraction
+				doit=1
 				xi=xc+(xc-xw)*self.innerContract
 				fi=self.fun(xi)
 				self.nic+=1
+				
+				a=self.pTHp(fw, fr, fi, 2.0, 1.0+self.innerContract)
+				p=(xc-xw).reshape((self.ndim,1))
+				self.update_p_H(p, a)
+				
 				if fi<((1+self.innerContract)*fw+(self.reflect-self.innerContract)*fr):
 					self.icconv+=1
 				if self.debug:
@@ -392,6 +520,9 @@ class NelderMead(Optimizer):
 				if self.debug:
 					DbgMsgOut("NM", "Iteration i="+str(self.niter)+": simplex x and f tolerance reached, stopping.")
 				break
+       
+      # Increase cycle count
+			self.ncyc+=1
 				
 		# Debug message
 		if self.debug:
