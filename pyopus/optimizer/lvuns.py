@@ -30,7 +30,16 @@ __all__ = [
 	'LVUNS', 
 	'Rosenbrock', 
 	'Crescent', 
-	# 
+	'CB2', 
+	'CB3', 
+	'DEM', 
+	'QL', 
+	'LQ', 
+	'Mifflin1', 
+	'Mifflin2', 
+	'Wolfe', 
+	'RosenSuzuki', 
+	'Shor', 
 	'Colville1', 
 	'HS78', 
 	'ElAttar', 
@@ -167,13 +176,361 @@ class Crescent(LVUNS):
 	def greductor(self):
 		ii=np.argmax(self.fi)
 		return self.J[ii,:]*1.0
+
+class CB2(LVUNS):
+	"""
+	CB2 test function (n=2). 
+	
+	See the :class:`LVUNS` class for more details. 
+	"""
+	name="CB2"
+	
+	def __init__(self):
+		LVUMM.__init__(self, 2, 3)
+		self.initial=np.array([1.0,-0.1])
+		self.fmin=1.9522245
+		
+	def __call__(self, x, gradient=False):
+		self.fi[0]=x[0]**2+x[1]**4
+		self.fi[1]=(2.0-x[0])**2+(2.0-x[1])**2
+		self.fi[2]=2.0*np.exp(-x[0]+x[1])
+		
+		if gradient:
+			self.J[0,0]=2.0*x[0]
+			self.J[0,1]=4.0*x[1]**3
 			
-# TODO:
-#   CB2, CB3, DEM, QL, LQ, Mifflin1, Mifflin2, Wolfe, Rosen-Suzuki
+			self.J[1,0]=-2.0*(2.0-x[0])
+			self.J[1,1]=-2.0*(2.0-x[1])
+			
+			self.J[2,0]=-2.0*np.exp(-x[0]+x[1])
+			self.J[2,1]=2.0*np.exp(-x[0]+x[1])
+			
+	def freductor(self):
+		ii=np.argmax(self.fi)
+		return self.fi[ii]*1.0
+	
+	def greductor(self):
+		ii=np.argmax(self.fi)
+		return self.J[ii,:]*1.0
+
+class CB3(LVUNS):
+	"""
+	CB3 test function (n=2). 
+	
+	See the :class:`LVUNS` class for more details. 
+	"""
+	name="CB3"
+	
+	def __init__(self):
+		LVUMM.__init__(self, 2, 3)
+		self.initial=np.array([2.0, 2])
+		self.fmin=2.0
+		
+	def __call__(self, x, gradient=False):
+		self.fi[0]=x[0]**4+x[1]**2
+		self.fi[1]=(2.0-x[0])**2+(2.0-x[1])**2
+		self.fi[2]=2.0*np.exp(-x[0]+x[1])
+		
+		if gradient:
+			self.J[0,0]=4.0*x[0]**3
+			self.J[0,1]=2.0*x[1]
+			
+			self.J[1,0]=-2.0*(2.0-x[0])
+			self.J[1,1]=-2.0*(2.0-x[1])
+			
+			self.J[2,0]=-2.0*np.exp(-x[0]+x[1])
+			self.J[2,1]=2.0*np.exp(-x[0]+x[1])
+			
+	def freductor(self):
+		ii=np.argmax(self.fi)
+		return self.fi[ii]*1.0
+	
+	def greductor(self):
+		ii=np.argmax(self.fi)
+		return self.J[ii,:]*1.0
+
+class DEM(LVUNS):
+	"""
+	DEM test function (n=2). 
+	
+	See the :class:`LVUNS` class for more details. 
+	"""
+	name="DEM"
+	
+	def __init__(self):
+		LVUMM.__init__(self, 2, 3)
+		self.initial=np.array([1.0, 1])
+		self.fmin=-3.0
+		
+	def __call__(self, x, gradient=False):
+		self.fi[0]=5.0*x[0]+x[1]
+		self.fi[1]=-5.0*x[0]+x[1]
+		self.fi[2]=x[0]**2+x[1]**2+4.0*x[1]
+		
+		if gradient:
+			self.J[0,0]=5.0
+			self.J[0,1]=1.0
+			
+			self.J[1,0]=-5.0
+			self.J[1,1]=1.0
+			
+			self.J[2,0]=2.0*x[0]
+			self.J[2,1]=2.0*x[1]+4.0
+			
+	def freductor(self):
+		ii=np.argmax(self.fi)
+		return self.fi[ii]*1.0
+	
+	def greductor(self):
+		ii=np.argmax(self.fi)
+		return self.J[ii,:]*1.0
+
+class QL(LVUNS):
+	"""
+	QL test function (n=2). 
+	
+	See the :class:`LVUNS` class for more details. 
+	"""
+	name="QL"
+	
+	def __init__(self):
+		LVUMM.__init__(self, 2, 3)
+		self.initial=np.array([-1.0, 5])
+		self.fmin=7.20
+		
+	def __call__(self, x, gradient=False):
+		self.fi[0]=x[0]**2+x[1]**2
+		self.fi[1]=x[0]**2+x[1]**2+10.0*(-4*x[0]-x[1]+4.0)
+		self.fi[2]=x[0]**2+x[1]**2+10.0*(-x[0]-2.0*x[1]-6.0)
+		
+		if gradient:
+			self.J[0,0]=2.0*x[0]
+			self.J[0,1]=2.0*x[1]
+			
+			self.J[1,0]=2.0*x[0]-40.0
+			self.J[1,1]=2.0*x[1]-10.0
+			
+			self.J[2,0]=2.0*x[0]-10.0
+			self.J[2,1]=2.0*x[1]-20.0
+			
+	def freductor(self):
+		ii=np.argmax(self.fi)
+		return self.fi[ii]*1.0
+	
+	def greductor(self):
+		ii=np.argmax(self.fi)
+		return self.J[ii,:]*1.0		
+
+class LQ(LVUNS):
+	"""
+	LQ test function (n=2). 
+	
+	See the :class:`LVUNS` class for more details. 
+	"""
+	name="LQ"
+	
+	def __init__(self):
+		LVUMM.__init__(self, 2, 2)
+		self.initial=np.array([-0.5, -0.5])
+		self.fmin=−1.4142136
+		
+	def __call__(self, x, gradient=False):
+		self.fi[0]=-x[0]-x[1]
+		self.fi[1]=-x[0]-x[1]+(x[0]**2+x[1]**2-1.0)
+		
+		if gradient:
+			self.J[0,0]=-1.0
+			self.J[0,1]=-1.0
+			
+			self.J[1,0]=-1.0+2.0*x[0]
+			self.J[1,1]=-1.0+2.0*x[1]
+			
+	def freductor(self):
+		ii=np.argmax(self.fi)
+		return self.fi[ii]*1.0
+	
+	def greductor(self):
+		ii=np.argmax(self.fi)
+		return self.J[ii,:]*1.0		
+
+class Mifflin1(LVUNS):
+	"""
+	Mifflin1 test function (n=2). 
+	
+	See the :class:`LVUNS` class for more details. 
+	"""
+	name="Mifflin1"
+	
+	def __init__(self):
+		LVUMM.__init__(self, 2, 2)
+		self.initial=np.array([0.8, 0.6])
+		self.fmin=−1.0
+		
+	def __call__(self, x, gradient=False):
+		self.fi[0]=-x[0]
+		self.fi[1]=x[0]**2+x[1]**2-1.0
+		
+		if gradient:
+			self.J[0,0]=-1.0
+			self.J[0,1]=0.0
+			
+			self.J[1,0]=2*x[0]
+			self.J[1,1]=2*x[1]
+			
+	def freductor(self):
+		return (
+			self.fi[0]
+			+np.where(self.fi[1]>0, self.fi[1], 0.0)
+		)
+	
+	def greductor(self):
+		return (
+			self.J[0,:]
+			+np.where(self.fi[1]>0, self.J[1,:], 0.0)
+		)
+
+class Mifflin2(LVUNS):
+	"""
+	Mifflin2 test function (n=2). 
+	
+	See the :class:`LVUNS` class for more details. 
+	"""
+	name="Mifflin2"
+	
+	def __init__(self):
+		LVUMM.__init__(self, 2, 2)
+		self.initial=np.array([-1.0, -1.0])
+		self.fmin=−1.0
+		
+	def __call__(self, x, gradient=False):
+		self.fi[0]=-x[0]+2.0*(x[0]**2+x[1]**2-1.0)
+		self.fi[1]=1.75*(x[0]**2+x[1]**2-1.0)
+		
+		if gradient:
+			self.J[0,0]=-1.0+2*2.0*x[0]
+			self.J[0,1]=2*2.0*x[1]
+			
+			self.J[1,0]=1.75*2*x[0]
+			self.J[1,1]=1.75*2*x[1]
+			
+	def freductor(self):
+		return (
+			self.fi[0]
+			+np.where(self.fi[1]>0, self.fi[1], -self.fi[1])
+		)
+	
+	def greductor(self):
+		return (
+			self.J[0,:]
+			+np.where(self.fi[1]>0, self.J[1,:], -self.J[1,:])
+		)
+
+class Wolfe(LVUNS):
+	"""
+	Wolfe test function (n=2). 
+	
+	See the :class:`LVUNS` class for more details. 
+	"""
+	name="Wolfe"
+	
+	def __init__(self):
+		LVUMM.__init__(self, 2, 3)
+		self.initial=np.array([3.0, 2.0])
+		self.fmin=−8.0
+		
+	def __call__(self, x, gradient=False):
+		self.fi[0]=5*(9*x[0]**2+16*x[1]**2)**0.5
+		self.fi[1]=9*x[0]+16*np.abs(x[1])
+		self.fi[2]=9*x[0]+16*np.abs(x[1])-x[0]**9
+		
+		if gradient:
+			self.J[0,0]=5*0.5/(9*x[0]**2+16*x[1]**2)**0.5*9.0*x[0]
+			self.J[0,1]=5*0.5/(9*x[0]**2+16*x[1]**2)**0.5*16.0*x[1]
+			
+			self.J[1,0]=9.0
+			self.J[1,1]=16.0*np.where(x[1]>=0, 1.0, -1.0)
+			
+			self.J[2,0]=9.0-9.0*x[0]**8
+			self.J[2,1]=16.0*np.where(x[1]>=0, 1.0, -1.0)
+			
+	def freductor(self):
+		if x[0]>=np.abs(x[1]):
+			return self.fi[0]
+		elif 0<x[0] and x[0]<np.abs(x[1]:
+			return self.fi[1]
+		else
+			return self.fi[2]
+		
+	def greductor(self):
+		if x[0]>=np.abs(x[1]):
+			return self.J[0,:]
+		elif 0<x[0] and x[0]<np.abs(x[1]:
+			return self.J[1,:]
+		else
+			return self.J[2,:]
+		
+class RosenSuzuki(LVUNS):
+	"""
+	RosenSuzuki test function (n=2). 
+	
+	See the :class:`LVUNS` class for more details. 
+	"""
+	name="RosenSuzuki"
+	
+	def __init__(self):
+		LVUMM.__init__(self, 4, 4)
+		self.initial=np.zeros(4)
+		self.fmin=-44.0
+		
+	def __call__(self, x, gradient=False):
+		self.fi[0]=-x[0]**2+x[1]**2+2.0*x[2]**2+x[3]**2-5.0*x[0]-5.0*x[1]-21.0*x[2]+7.0*x[3]
+		self.fi[1]=(x**2).sum()+x[0]-x[1]+x[2]-x[3]-8.0
+		self.si[2]=x[0]**2+2.0*x[1]**2+x[2]**2+2.0*x[3]**2-x[0]-x[3]-10.0
+		self.si[3]=x[0]**2+x[1]**2+x[2]**2+2.0*x[3]-x[1]-x[3]-5.0
+		
+		if gradient:
+			self.J[0,:]=np.array([
+				2.0*x[0]-5.0, 2.0*x[1]-5.0, 2.0*2*x[2]-21.0, 2.0*x[3]+7.0
+			])
+			self.J[1,:]=np.array([
+				2.0*x[0]+1.0, 2.0*x[1]-1.0, 2.0*x[2]+1.0, 2.0*x[3]-1.0
+			])
+			self.J[2,:]=np.array([
+				2.0*x[0]-1.0, 2.0*2*x[1], 2.0*x[2], 2.0*2*x[3]-1.0
+			])
+			self.J[2,:]=np.array([
+				2.0*x[0]+2.0, 2.0*x[1]-1.0, 2.0*x[2], -1.0
+			])
+			
+	def freductor(self):
+		ftmp=np.zeros(4)
+		ftmp[0]=self.fi[0]
+		ftmp[1]=self.fi[0]+10*self.fi[1]
+		ftmp[2]=self.fi[0]+10*self.fi[2]
+		ftmp[3]=self.fi[0]+10*self.fi[3]
+		
+		return ftmp.max()
+	
+	def greductor(self):
+		ftmp=np.zeros(4)
+		ftmp[0]=self.fi[0]
+		ftmp[1]=self.fi[0]+10*self.fi[1]
+		ftmp[2]=self.fi[0]+10*self.fi[2]
+		ftmp[3]=self.fi[0]+10*self.fi[3]
+		
+		ii=np.argmax(ftmp)
+		
+		J=np.zeros((4,4))
+		J[0,:]=self.J[0,:]
+		J[1,:]=self.J[0,:]+10*self.J[1,:]
+		J[2,:]=self.J[0,:]+10*self.J[2,:]
+		J[3,:]=self.J[0,:]+10*self.J[3,:]
+		
+		return J[ii,:]*1.0
 
 class Shor(LVUNS):
 	"""
-	Shor test function (n=2). 
+	Shor test function (n=5). 
 	
 	See the :class:`LVUNS` class for more details. 
 	"""
@@ -200,16 +557,13 @@ class Shor(LVUNS):
 		self.fmin=22.600162
 		
 	def __call__(self, x, gradient=False):
-		self.fi[0]=x[0]**2+(x[1]-1.0)**2+x[1]-1.0
-		self.fi[1]=-x[0]**2-(x[1]-1.0)**2+x[1]+1.0
+		for ii in range(10):
+			self.fi[ii]=self.b[ii]*((x-self.A[ii,:])**2).sum()
 		
 		if gradient:
-			self.J[0,0]=2.0*x[0]
-			self.J[0,1]=(x[1]-1.0)*2.0+1.0
-			
-			self.J[1,0]=-2.0*x[0]
-			self.J[1,1]=-(x[1]-1.0)*2.0-1.0
-	
+			for ii in range(10):
+				self.J[ii,:]=self.b[ii]*2*(x-self.A[ii,:])
+
 	def freductor(self):
 		ii=np.argmax(self.fi)
 		return self.fi[ii]*1.0
@@ -220,7 +574,7 @@ class Shor(LVUNS):
 		
 class Colville1(LVUNS):
 	"""
-	Colville1 test function (n=2). 
+	Colville1 test function (n=5). 
 	
 	See the :class:`LVUNS` class for more details. 
 	"""
@@ -290,7 +644,7 @@ class Colville1(LVUNS):
 
 class HS78(LVUNS):
 	"""
-	HS78 test function (n=2). 
+	HS78 test function (n=5). 
 	
 	See the :class:`LVUNS` class for more details. 
 	"""
@@ -488,7 +842,7 @@ class L1HILB(LVUNS):
 
 class ShellDual(LVUNS):
 	"""
-	ShellDual test function (n=50). 
+	ShellDual test function (n=15). 
 	
 	See the :class:`LVUNS` class for more details. 
 	"""
@@ -577,7 +931,15 @@ class ShellDual(LVUNS):
 LVUNSsuite=[
 	Rosenbrock, 
 	Crescent,
-	# 
+	CB2, 
+	CB3, 
+	DEM, 
+	QL, 
+	LQ, 
+	Mifflin1, 
+	Mifflin2, 
+	Wolfe,
+	RosenSuzuki, 
 	Shor, 
 	Colville1, 
 	HS78, 

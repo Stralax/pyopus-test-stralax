@@ -45,6 +45,7 @@ __all__ = [
 	'CB2', 
 	'WF', 
 	#
+	'PBC1', 
 	'EVD61', 
 	#
 	'Filter', 
@@ -209,7 +210,42 @@ class WF(LVUMM):
 
 # TODO:
 #   SPIRAL, EVD52, Rosen-Suzuki, Polak6, PBC3, Bard, Kowalik-Osborne, Davidon2
-#   OET5, OET6, GAMMA, EXP, PBC1, 
+#   OET5, OET6, GAMMA, EXP
+
+class PBC1(LVUMM):
+	"""
+	PBC1 test function (n=5, m=30). 
+	
+	See the :class:`LVUMM` class for more details. 
+	"""
+	name="PBC1"
+	
+	def __init__(self):
+		LVUMM.__init__(self, 5, 30)
+		self.absolute=True
+		self.initial=np.array([0.0, -1, 10, 1, 10])
+		self.fmin=0.22340496e-1
+		
+		self.ti=-1.0+2.0*np.arange(30)/29.0
+		
+	def __call__(self, x, gradient=False):
+		self.fi=(
+			(x[0]+x[1]*self.ti+x[2]*self.ti**2)/
+			(1.0+x[3]*self.ti+x[4]*self.ti**2)
+		) - ((8.0*self.ti-1.0)**2+1.0)**0.5*np.arctan(8.0*self.ti)/(8.0*self.ti)
+		
+		if gradient:
+			self.J[:,0]=1.0/(1.0+x[3]*self.ti+x[4]*self.ti**2)
+			self.J[:,1]=self.ti/(1.0+x[3]*self.ti+x[4]*self.ti**2)
+			self.J[:,2]=self.ti**2/(1.0+x[3]*self.ti+x[4]*self.ti**2)
+			self.J[:,3]=(
+				-(x[0]+x[1]*self.ti+x[2]*self.ti**2)/
+				(1.0+x[3]*self.ti+x[4]*self.ti**2)**2*self.ti
+			)
+			self.J[:,4]=(
+				-(x[0]+x[1]*self.ti+x[2]*self.ti**2)/
+				(1.0+x[3]*self.ti+x[4]*self.ti**2)**2*self.ti**2
+			)
 
 class EVD61(LVUMM):
 	"""
@@ -556,6 +592,7 @@ LVUMMsuite=[
 	CB2, 
 	WF, 
 	#
+	PBC1, 
 	EVD61, 
 	#
 	Filter, 
