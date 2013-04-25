@@ -462,9 +462,6 @@ class B250(MADSPROB):
 			(self.func1.fi**2).sum()
 			+(self.func2.fi**2).sum()
 			+(self.func3.fi**2).sum()
-			-(self.func4.fi**2).sum()
-			-(self.func5.fi**2).sum()
-			-(self.func6.fi**2).sum()
 		)
 		
 		self.ci[0]=-(
@@ -474,13 +471,13 @@ class B250(MADSPROB):
 		)-250
 		
 		if gradient:
-			self.J[0,:15]=2*dot(self.func1.J.T, self.func1.fi)
-			self.J[0,15:45]=2*dot(self.func2.J.T, self.func2.fi)
-			self.J[0,45:]=2*dot(self.func3.J.T, self.func3.fi)
+			self.J[0,:15]=2*np.dot(self.func1.J.T, self.func1.fi)
+			self.J[0,15:45]=2*np.dot(self.func2.J.T, self.func2.fi)
+			self.J[0,45:]=2*np.dot(self.func3.J.T, self.func3.fi)
 			
-			self.Jc[0,:15]=-2*dot(self.func4.J.T, self.func4.fi)
-			self.Jc[0,15:45]=-2*dot(self.func5.J.T, self.func5.fi)
-			self.Jc[0,45:]=-2*dot(self.func6.J.T, self.func6.fi)
+			self.Jc[0,:15]=2*np.dot(self.func4.J.T, self.func4.fi)
+			self.Jc[0,15:45]=2*np.dot(self.func5.J.T, self.func5.fi)
+			self.Jc[0,45:]=2*np.dot(self.func6.J.T, self.func6.fi)
 			
 class B500(B250):
 	"""
