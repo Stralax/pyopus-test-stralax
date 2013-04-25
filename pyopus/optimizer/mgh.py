@@ -224,7 +224,7 @@ class MGH(object):
 	  
 	  from pyopus.optimizer.mgh import ExtendedRosenbrock
 	  rb=ExtendedRosenbrock(n=4, m=4)
-	  (f, g)=rb(rb.initial)
+	  (f, g)=rb.fg(rb.initial)
 	"""
 	name=None
 	"The name of the test function"

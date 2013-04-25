@@ -84,7 +84,7 @@ class LVUMM(object):
 	  
 	  from pyopus.optimizer.lvumm import CB2
 	  cb2=CB2()
-	  (f, g)=cb2(cb2.initial)
+	  (f, g)=cb2.fg(cb2.initial)
 	"""
 	name=None
 	"The name of the test function"

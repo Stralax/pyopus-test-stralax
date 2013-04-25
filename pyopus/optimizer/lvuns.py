@@ -64,7 +64,7 @@ class LVUNS(object):
 	  
 	  from pyopus.optimizer.lvuns import Rosenbrock
 	  rb=Rosenbrock()
-	  (f, g)=rb(rb.initial)
+	  (f, g)=rb.fg(rb.initial)
 	"""
 	name=None
 	"The name of the test function"
