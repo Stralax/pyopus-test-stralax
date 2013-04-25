@@ -23,7 +23,7 @@ or
 .. math::
   f(x) = \\max_{i=1}^m \\left| f_i(x) \\right|
   
-The *nc* Constraints are linear and are of the form
+The *nc* constraints are linear and are of the form
 
 .. math::
   cl \\leq c(x) \\leq ch
