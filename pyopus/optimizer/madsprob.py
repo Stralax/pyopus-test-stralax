@@ -471,7 +471,7 @@ class B250(MADSPROB):
 			(self.func4.fi**2).sum()
 			+(self.func5.fi**2).sum()
 			+(self.func6.fi**2).sum()
-		)+250
+		)-250
 		
 		if gradient:
 			self.J[0,:15]=2*dot(self.func1.J.T, self.func1.fi)
@@ -535,7 +535,7 @@ class B500(B250):
 		
 	def __call__(self, x, gradient=False):
 		B250.__call__(self, x, gradient)
-		self.ci[0]+=250
+		self.ci[0]-=250
 			
 MADSPROBsuite=[
 	# Nonlinearly constrained problems
