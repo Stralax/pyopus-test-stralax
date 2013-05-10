@@ -1,23 +1,11 @@
 """
-.. inheritance-diagram:: pyopus.optimizer.coordinate
+.. inheritance-diagram:: pyopus.optimizer.qnmds
     :parts: 1
 
-**Box constrained coordinate search optimizer (PyOPUS subsystem name: CSOPT)**
+**Quasi-Newton multi-directional search (PyOPUS subsystem name: QNMDS)**
 
-The algorithm (asymptotically) converges to a point where the projection of the 
-cost function gradient is normal to the active constraint (i.e. stationary 
-point in the sense of constrained optimization) if the following holds
-
-* the cost function is continuously differentiable, 
-* the step size is a rational multiple of :math:`n_s` 
-  (see :class:`~pyopus.optimizer.base.BoxConstrainedOptimizer`), 
-* the step scaling factors *stepup* and *stepdn* are rational. 
-
-If the above conditions hold the algorithm can be classified as a pattern 
-search algorithm. For a proof see
-
-Lewis R. M., Torczon V.: Pattern search algorithms for bound constrained 
-minimization. SIAM Journal on Optimization, vol. 9, pp. 1082-1099, 1999. 
+Torczon V.: Multi-Directional Search: A Direct Search Algorithm for Parallel 
+Machines. Ph.D. Thesis, Rice University, 1989. 
 """
 
 from ..misc.debug import DbgMsgOut, DbgMsg
@@ -72,9 +60,14 @@ class QuasiNewtonMDS(Optimizer):
 	
 	*minlen* and *maxlen* are bounds on conjugate direction length. 
 	
-	*reltol* and *xtol* are the relative and the absolute step length 
-	tolerances. If a step is smaller than these tolerances, the Hessian 
-	update is skipped. 
+	*randrel* and *randabs* are the relative and the absolute tolerances 
+	with respect to the norm of the current point. They are used for 
+	calculating the random step length used for Hessian update in random 
+	directions. 
+	
+	*hreltol* and *habstol* are the relative and the absolute error with 
+	respect to the root mean square element of current H. If the Hessian 
+	update error exceeds these tolerances, the update is not applied. 
 	
 	See the :class:`~pyopus.optimizer.base.Optimizer` class for 
 	more information. 
@@ -130,13 +123,13 @@ class QuasiNewtonMDS(Optimizer):
 		Optimizer.check(self)
 		
 		if self.step0 is not None and (self.step0<=0).any():
-			raise Exception, DbgMsg("CSOPT", "Initial step must be greater than 0.")
+			raise Exception, DbgMsg("QNMDS", "Initial step must be greater than 0.")
 		
 		if (self.expand<1):
-			raise Exception, DbgMsg("CSOPT", "Expansion must be greater or equal 1.")
+			raise Exception, DbgMsg("QNMDS", "Expansion must be greater or equal 1.")
 			
 		if (self.contract>=1) or (self.contract<=0):
-			raise Exception, DbgMsg("CSOPT", "Contraction must be between 0 and 1.")
+			raise Exception, DbgMsg("QNMDS", "Contraction must be between 0 and 1.")
 			
 	def reset(self, x0, dirs0=None):
 		"""
@@ -150,7 +143,7 @@ class QuasiNewtonMDS(Optimizer):
 		
 		# Debug message
 		if self.debug:
-			DbgMsgOut("CSOPT", "Resetting coordinate search.")
+			DbgMsgOut("QNMDS", "Resetting multidirectional search.")
 		
 		self.step=self.step0
 		
@@ -478,7 +471,7 @@ class QuasiNewtonMDS(Optimizer):
 		"""
 		# Debug message
 		if self.debug:
-			DbgMsgOut("MDSOPT", "Starting a coordinate search run at i="+str(self.niter))
+			DbgMsgOut("MDSOPT", "Starting a multidirectional search run at i="+str(self.niter))
 		
 		# Reset stop flag
 		self.stop=False
@@ -542,11 +535,10 @@ class QuasiNewtonMDS(Optimizer):
 					if self.debug:
 						DbgMsgOut("MDSOPT", "Updated H (random): %d" % self.nH)
 					
-			(u,v)=np.meshgrid(range(self.ndim),range(self.ndim))
-			Hilb=1.0/(u+v+1)
-			
-			A=Hilb
-			print "Frob diff/el %e, i=%d f=%.2e s=%.2e nh=%d" % ((((self.H-A)**2).sum()/(self.ndim**2))**0.5, self.niter, self.f, self.step, self.nH)
+			#(u,v)=np.meshgrid(range(self.ndim),range(self.ndim))
+			#Hilb=1.0/(u+v+1)
+			#A=Hilb
+			#print "Frob diff/el %e, i=%d f=%.2e s=%.2e nh=%d" % ((((self.H-A)**2).sum()/(self.ndim**2))**0.5, self.niter, self.f, self.step, self.nH)
 			
 			# Generate reflected points
 			for ii in range(1,self.ndim+1):
@@ -821,5 +813,4 @@ class QuasiNewtonMDS(Optimizer):
 		if self.debug:
 			DbgMsgOut("MDSOPT", "Search finished.")
 		
-		print "Point evaluations in line search:", nls
 		
