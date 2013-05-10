@@ -1122,7 +1122,7 @@ class CostAnnotator(Plugin):
 	def __init__(self, costEvaluator):
 		self.ce=costEvaluator
 	
-	def __call__(self, x, f, opt, annotation=None):
+	def __call__(self, x, ft, opt, annotation=None):
 		if annotation is None:
 			return self.ce.results.copy()
 		else:
@@ -1140,20 +1140,22 @@ class CostCollector(Plugin):
 	Let niter denote the number of stored iterations. The input parameter 
 	values are stored in the :attr:`xval` member which is an array of shape 
 	(niter, n) while the cost function values are stored in the :attr:`fval` 
-	member (array with shape (niter)). 
+	member (array with shape (niter)). If the algorithm supplies constraint 
+	violations they are stored in the :attr:`hval` member. Otherwise this 
+	member is set to ``None``. 
 	
 	Some iterative algorithms do not evaluate iterations sequentially. Such 
 	algorithms denote the iteration number with the :attr:`index` member. If 
 	the :attr:`index` member is not present in the iterative algorithm object 
 	the internal iteration counter of the :class:`CostCollector` is used. 
 	
-	The first index in the *xval* and *fval* arrays is the iteration index. If 
-	iterations are not performed sequentially these two arrays may contain gaps 
-	where no valid input parameter or cost function value is found. The gaps 
-	are denoted by the *valid* array (of shape (niter)) where zeros denote a 
-	gap. 
+	The first index in the *xval*, *fval*, and *hval* arrays is the iteration 
+	index. If iterations are not performed sequentially these two arrays may 
+	contain gaps where no valid input parameter or cost function value is 
+	found. The gaps are denoted by the *valid* array (of shape (niter)) where 
+	zeros denote a gap. 
 	
-	*xval*, *fval*, and *valid* arrays are resized in chunks of size 
+	*xval*, *fval*, *hval*, and *valid* arrays are resized in chunks of size 
 	*chunkSize*. 
 	"""
 	def __init__(self, chunkSize=100): 
@@ -1161,14 +1163,17 @@ class CostCollector(Plugin):
 		
 		self.xval=None
 		self.fval=None
+		self.hval=None
 		self.n = chunkSize
 		self.memLen = chunkSize
 		
-	def __call__(self, x, f, opt, annotation=None):
+	def __call__(self, x, ft, opt, annotation=None):
 		if self.xval is None:
 			#allocate space in memory
 			self.xval = zeros([self.n,len(x)])
 			self.fval = zeros([self.n])
+			if type(ft) is tuple:
+				self.hval = zeros([self.n])
 			self.valid = zeros([self.n])
 			self.localindex = 0 
 		
@@ -1182,12 +1187,20 @@ class CostCollector(Plugin):
 		while index >= self.memLen: 
 			self.xval = concatenate((self.xval, zeros([self.n,len(x)])), axis=0)
 			self.fval = concatenate((self.fval, zeros([self.n])), axis=0)
+			if type(ft) is tuple:
+				self.hval = concatenate((self.hval, zeros([self.n])), axis=0)
 			self.valid = concatenate((self.valid, zeros([self.n])), axis=0)
 			self.memLen += self.n
 				
 		#write data
 		self.xval[index] = x
-		self.fval[index] = f
+		
+		if type(ft) is tuple:
+			self.fval[index] = ft[0]
+			self.hval[index] = (ft[1]**2).sum()
+		else:
+			self.fval[index] = ft
+			
 		self.valid[index] += 1 
 					
 		return None
@@ -1205,14 +1218,18 @@ class CostCollector(Plugin):
 		lastIndex=nonZeroIndex[0].max()+1
 		self.xval = self.xval[0:lastIndex][:]
 		self.fval = self.fval[0:lastIndex]
+		if self.hval is not None:
+			self.hval = self.hval[0:lastIndex]
 		self.valid = self.valid[0:lastIndex]
 
 	def reset(self):
 		"""
-		Clears the :attr:`xval`, :attr:`fval`, and :attr:`valid` members.
+		Clears the :attr:`xval`, :attr:`fval`, :attr:`hval`, and :attr:`valid` 
+		members.
 		"""
 		
 		self.xval = None
 		self.fval = None
+		self.hval = None
 		self.valid = None
 		self.memLen = self.n

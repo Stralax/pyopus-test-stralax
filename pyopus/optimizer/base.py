@@ -19,6 +19,7 @@ an optional call to :meth:`check` and a call to :meth:`run`.
 
 from ..misc.debug import DbgMsgOut, DbgMsg
 
+import numpy as np
 from numpy import sqrt, isinf, Inf, where, zeros, array
 from numpy import random
 from time import sleep
@@ -26,7 +27,8 @@ from time import sleep
 import sys
 
 __all__ = [ 'RandomDelay', 'Plugin', 'Reporter', 'Stopper', 
-			'Optimizer', 'BoxConstrainedOptimizer' ]
+			'Optimizer', 'BoxConstrainedOptimizer', 'ConstrainedOptimizer',
+			'CPI', 'MemberWrapper' ]
 
 class RandomDelay(object):
 	"""
@@ -84,6 +86,7 @@ class RandomDelay(object):
 		# Evaluate
 		return self.obj(*args)
 
+# TODO: f is a tuple (f, c)
 
 class Plugin(object):
 	"""
@@ -91,35 +94,40 @@ class Plugin(object):
 	
 	A plugin is a callable object with the following calling convention
 	
-	``plugin_object(x, f, opt, annotation)``
+	``plugin_object(x, ft, opt, annotation)``
 	
-	where x is an array representing a point in the search space and *f* is 
-	its corresponding cost function value. *opt* is a reference to the 
-	optimization algorithm where the plugin is installed. 
+	where *x* is an array representing a point in the search space and *ft* is 
+	the corresponding cost function value. If *ft* is a tuple the first member 
+	is the corresponding cost function value while the second member is and 
+	array of nonlinear constraint violations. A violation of 0 means that the 
+	corresponding constraint is not violated. Positive (negative) values 
+	indicate a violation of the upper (lower) bound. *opt* is a reference to 
+	the optimization algorithm where the plugin is installed. 
 	
 	The plugin's job is to produce output or update some internal structures 
-	with the data collected from *x*, *f*, and *opt*. For transferring 
-	auxiliary data that is not included in *x* or *f* from remote workers the 
+	with the data collected from *x*, *ft*, and *opt*. For transferring 
+	auxiliary data not included in *x* or *ft* from remote workers the 
 	annotations mechanism can be used. 
 	
 	A plugin collects this auxiliary data from local structures returns it when 
-	it is called with *annotation* set to ``None``. We say that the annotation 
-	is produced. 
+	it is called with *annotation* set to ``None``. One can say that the 
+	annotation is produced. 
 	
 	If the *annotation* argument that is not ``None`` is passed to the plugin 
-	at call time the plugin must use this data for updating the local 
-	structures. We say that the annotation is consumed. 
+	at call time, the plugin must use this data for updating the local 
+	structures. One can say that the annotation is consumed. 
 	
 	Usually the annotation is produced on remote workers when the cost function 
 	is evaluated. It is the job of the optimization algorithm to send the value 
-	of *f* along with the corresponding annotations from worker (where the 
-	evaluation took place) to the master where the annotation is consumed. 
+	of *ft* along with the corresponding annotations from worker (where the 
+	evaluation took place) to the master where the annotation is consumed (by
+	a call to the :meth:`newResult` method of the optimization algorithm). 
 	This way the master can access all the auxiliary data which is normally 
 	produced only on the machine where the evaluation of the cost function 
 	takes place. 
 	
-	If *quiet* is ``True`` the plugin supresses its output. Useful on remote 
-	workers where the output of a plugin is often uneccessary. 
+	If *quiet* is ``True`` the plugin supresses its output. This is useful on 
+	remote workers where the output of a plugin is often uneccessary. 
 	"""
 	def __init__(self, quiet=False):
 		# Stop flag
@@ -143,7 +151,7 @@ class Plugin(object):
 		"""
 		self.quiet=quiet
 	
-	def __call__(self, x, f, opt, annotation=None): 
+	def __call__(self, x, ft, opt, annotation=None): 
 		return None
 
 class Reporter(Plugin):		
@@ -159,21 +167,25 @@ class Reporter(Plugin):
 	Setting *onIterStep* to 0 disables this feature. 
 	
 	The value of the cost function at the first call to the reporter (after the 
-	last call to the :meth:`reset` method) is always reported. 
+	last call to the :meth:`reset` method) is always reported. The mechanism 
+	for detecting an improvement is simple. It compares the :attr:`niter` and 
+	the :attr:`bestIter` attributes of *opt*. The latter becomes equal to the 
+	former whenever a new better point is found. See the :meth:`updateBest` 
+	method of the optimization algorithm for more details. 
 	
 	This basic reporter class produces and consumes no annotations. Advanced 
 	reporters which report the details of the cost function must implement the 
 	annotations mechanism in order for them to work correctly in parallel 
 	computing environments. 
 	
+	If *ft* is a tuple the reporter prints (beside the tuple's first member 
+	which is the function value) the cumulative squared nonlinear constraint 
+	violation (h). 
+	
 	The iteration number is obtained from the :attr:`niter` member of the *opt* 
 	object passed when  the reporter is called. The best-yet value of the cost 
 	function is obtained from the :attr:`f` member of the *opt* object. This 
-	member is ``None`` at the first iteration. Note that the :attr:`f` member 
-	is updated after all plugins are called. 
-	
-	The :attr:`bestIter` member of *obj* lists the iteration in which the 
-	best-yet function value was obtained. 
+	member is ``None`` at the first iteration. 
 	"""
 	
 	def __init__(self, onImprovement=True, onIterStep=1):
@@ -183,7 +195,7 @@ class Reporter(Plugin):
 		self.onImprovement=onImprovement
 		self.onIterStep=onIterStep
 		
-	def __call__(self, x, f, opt, annotation=None):
+	def __call__(self, x, ft, opt, annotation=None):
 		# This reporter uses no annotations
 		
 		# We have improvement at first iteration or whenever optimizer says there is improvement
@@ -195,7 +207,13 @@ class Reporter(Plugin):
 		# Report
 		if not self.quiet:
 			if (self.onImprovement and improved) or (self.onIterStep!=0 and opt.niter%self.onIterStep==0): 
-				print("iter="+str(opt.niter)+" f="+str(f)+" fbest="+str(opt.f))
+				# Is ft a tuple
+				if type(ft) is tuple:
+					# Nonlinear constraint violations given, print cumulative squared violation (h)
+					print("iter="+str(opt.niter)+" f="+str(ft[0])+" h="+str((ft[1]**2).sum())+" fbest="+str(opt.f))
+				else:
+					# No nonlinear constraints, just f
+					print("iter="+str(opt.niter)+" f="+str(ft)+" fbest="+str(opt.f))
 
 		# Return annotation
 		return None
@@ -216,7 +234,7 @@ class Stopper(Plugin):
 	object at the worker to the *opt* object of the master. 
 	"""
 	
-	def __call__(self, x, f, opt, annotation=None):
+	def __call__(self, x, ft, opt, annotation=None):
 		if annotation is not None: 
 			# Use annotation for setting the stop condition
 			opt.stop=opt.stop or annotation
@@ -330,11 +348,11 @@ class Optimizer(object):
 		Evaluates the cost function at *x* (array). If *count* is ``True`` the 
 		:meth:`newResult` method is invoked with *x*, the obtained cost 
 		function value, and *annotations* argument set to ``None``. This means 
-		that the reuslt is registered (best-yet point information are updated) 
+		that the result is registered (best-yet point information are updated) 
 		and the plugins are called to produce annotations. 
 		
 		Use ``False`` for *count* if you need to evaluate the cost function 
-		for degugging purposes. 
+		for debugging purposes. 
 		
 		Returns the value of the cost function at *x*. 
 		"""
@@ -349,6 +367,19 @@ class Optimizer(object):
 			
 		return f
 	
+	def updateBest(self, x, f):
+		"""
+		Updates best yet function value. 
+		Returns ``True`` if an update takes place. 
+		"""
+		if (self.f is None) or (self.f>f):
+			self.f=f
+			self.x=x
+			self.bestIter=self.niter
+			return True
+		
+		return False
+		
 	def newResult(self, x, f, annotations=None):
 		"""
 		Registers the cost function value *f* obtained at point *x* with 
@@ -381,13 +412,7 @@ class Optimizer(object):
 		self.niter+=1
 	
 		# Update best-yet
-		if (self.f is None) or (self.f>f):
-			self.f=f
-			self.x=x
-			self.bestIter=self.niter
-			updated=True
-		else:
-			updated=False
+		updated=self.updateBest(x, f)
 		
 		# If no annotation is given, function evaluation happened in this process
 		if annotations is None:
@@ -476,7 +501,11 @@ class BoxConstrainedOptimizer(Optimizer):
 	components of *xlo* to be :math:`- \infty` and the components of *xhi* to 
 	be :math:`+ \infty`. 
 	
-	See the :class:`optimizer` class for more information. 
+	If the :attr:`extremeBarrierBox` member is set to ``True`` the :meth:`fun` 
+	method returns :math:`\infty` if the supplied point violates the box 
+	constraints. 
+	
+	See the :class:`Optimizer` class for more information. 
 	"""
 	def __init__(self, function, xlo=None, xhi=None, debug=0, fstop=None, maxiter=None):
 		Optimizer.__init__(self, function, debug, fstop, maxiter)
@@ -484,12 +513,15 @@ class BoxConstrainedOptimizer(Optimizer):
 		# Constraints
 		self.xlo=xlo
 		self.xhi=xhi
+		
+		self.extremeBarrierBox=False
 	
 	def check(self):
 		"""
 		Checks the optimization algorithm's settings and raises an exception if 
 		something is wrong. 
 		"""
+		# Check bounds
 		if self.xlo is not None:
 			if (self.xlo.ndim!=1 or self.xhi.ndim!=1): 
 				raise Exception, DbgMsg("OPT", "Bounds must be one-dimensional vectors.")
@@ -501,16 +533,9 @@ class BoxConstrainedOptimizer(Optimizer):
 		if (self.xlo is not None) and (self.xhi is not None):
 			if (self.xlo>=self.xhi).any():
 				raise Exception, DbgMsg("OPT", "Lower bound must be below upper bound.")
-				
-		Optimizer.check(self)
 		
-		if self.x is not None:
-			if self.xlo is not None:
-				if (self.x<self.xlo).any():
-					raise Exception, DbgMsg("OPT", "Current point violates lower bound.")
-			if self.xhi is not None:
-				if (self.x>self.xhi).any():
-					raise Exception, DbgMsg("OPT", "Current point violates upper bound.")
+		# Unconstraint checks
+		Optimizer.check(self)
 		
 	def reset(self, x0):
 		"""
@@ -570,11 +595,12 @@ class BoxConstrainedOptimizer(Optimizer):
 		else:
 			self.xhi=array(self.xhi)
 		
+		# Check initial point against bounds
 		if (x0<self.xlo).any():
-			raise Exception, DbgMsg("OPT", "Initial point violates lower bound.")
+			raise Exception, DbgMsg("BCOPT", "Initial point violates lower bound.")
 		
 		if (x0>self.xhi).any():
-			raise Exception, DbgMsg("OPT", "Initial point violates upper bound.")
+			raise Exception, DbgMsg("BCOPT", "Initial point violates upper bound.")
 		
 		# Normalization (defaults to low-high range)
 		self.normScale=self.xhi-self.xlo
@@ -598,7 +624,7 @@ class BoxConstrainedOptimizer(Optimizer):
 		
 	def bound(self, x):
 		"""
-		Fixes components of *x* so that teh bounds are enforced. If a component 
+		Fixes components of *x* so that the bounds are enforced. If a component 
 		is below lower bound it is set to the lower bound. If a component is 
 		above upper bound it is set to the upper bound. 
 		"""
@@ -639,4 +665,408 @@ class BoxConstrainedOptimizer(Optimizer):
 		.. math:: x^i = y^i n_s^i + n_o^i
 		"""
 		return y*self.normScale+self.normOrigin
+		
+	def fun(self, x, count=True):
+		"""
+		First checks if *x* is within bounds. If bounds are violated an 
+		exception is raised. 
+		
+		Evaluates the cost function at *x* (array). If *count* is ``True`` the 
+		:meth:`newResult` method is invoked with *x*, the obtained cost 
+		function value, and *annotations* argument set to ``None``. This means 
+		that the result is registered (best-yet point information are updated) 
+		and the plugins are called to produce annotations. 
+		
+		Use ``False`` for *count* if you need to evaluate the cost function 
+		for debugging purposes. 
+		
+		Returns the value of the cost function at *x*. 
+		"""
+		
+		# Check box constraint violations
+		violatedLo=(x<self.xlo).any()
+		violatedHi=(x>self.xhi).any()
+		
+		# Enforce box constraints if extreme barrier approach is used
+		if self.extremeBarrierBox:
+			if violatedLo or violatedHi:
+				return Inf
+		else:
+			if violatedLo:
+				raise Exception, DbgMsg("BCOPT", "Point violates lower bound.")
+			
+			if violatedHi:
+				raise Exception, DbgMsg("BCOPT", "Point violates upper bound.")
+			
+		return Optimizer.fun(self, x, count)
 	
+class ConstrainedOptimizer(BoxConstrainedOptimizer):
+	"""
+	Constrained optimizer class 
+	
+	*xlo* and *xhi* are 1-dimensional arrays or lists holding the lower and 
+	upper bounds on the components of *x*. Some algorithms allow the 
+	components of *xlo* to be :math:`- \infty` and the components of *xhi* to 
+	be :math:`+ \infty`. 
+	
+	*constraints* is a function that returns an array holding the values of 
+	the general nonlinear constraints. 
+	
+	*clo* and *chi* are vectors of lower and upper bounds on the constraint 
+	functions in *constraints*. Nonlinear constraints are of the form 
+	:math:`\leq c_{lo} \leq f(x) \leq c_{hi}`. 
+	
+	If the :attr:`extremeBarrier` member is set to ``True`` the :meth:`funcon` 
+	method returns :math:`\infty` if the supplied point violates the box 
+	constraints. 
+	
+	See the :class:`BoxConstrainedOptimizer` class for more information. 
+	"""
+	def __init__(self, function, xlo=None, xhi=None, constraints=None, 
+		clo=None, chi=None, debug=0, fstop=None, maxiter=None):
+		BoxConstrainedOptimizer.__init__(self, function, xlo, xhi, debug, fstop, maxiter)
+		
+		# Constraints
+		self.xlo=xlo
+		self.xhi=xhi
+		
+		self.constraints=constraints
+		self.clo=clo
+		self.chi=chi
+		
+		self.extremeBarrier=False
+	
+	def check(self):
+		"""
+		Checks the optimization algorithm's settings and raises an exception if 
+		something is wrong. 
+		"""
+		# Unconstrained and box constrained checks
+		BoxConstrainedOptimizer.check(self)
+		
+		# Nonlinear constraint checks
+		if self.constraints is not None:
+			if (self.clo.ndim!=1 or self.chi.ndim!=1): 
+				raise Exception, DbgMsg("COPT", "Constraint bounds must be one-dimensional vectors.")
+			
+			if (self.clo.shape[0]!=self.chi.shape[0]):
+				raise Exception, DbgMsg("COPT", "Constraint bounds must match in length.")
+			
+			if (self.clo>self.chi).any():
+				raise Exception, DbgMsg("COPT", "Lower constraint bound must not be greater than upper constraint bound.")
+		
+	def reset(self, x0):
+		"""
+		Puts the optimizer in its initial state and sets the initial point to 
+		be the 1-dimensional array or list *x0*. The length of the array 
+		becomes the dimension of the optimization problem 
+		(:attr:`ndim` member). 
+		The shape of *x* must match that of *xlo* and *xhi* and *x* must 
+		be within the bounds specified by *xlo* and *xhi*. 
+		
+		See the :meth:`reset` method of :class:`BoxConstrainedOptimizer` class 
+		for more information. 
+		"""
+		x0=array(x0)
+		BoxConstrainedOptimizer.reset(self, x0)
+		
+		if self.debug:
+			DbgMsgOut("COPT", "Resetting.")
+			
+		# Default constraint bounds
+		if self.clo is None:
+			self.clo=zeros(self.chi.shape[0])
+			self.clo.fill(-Inf)
+		else:
+			self.clo=array(self.clo)
+		
+		if self.chi is None:
+			self.chi=zeros(self.clo.shape[0])
+			self.chi.fill(Inf)
+		else:
+			self.chi=array(self.chi)
+		
+		# Count nonlinear constraints
+		self.nc=self.clo.shape[0]
+		
+		# Reset nonlinear constraint values at best point
+		self.c=None
+		
+	def funcon(self, x, count=True):
+		"""
+		Evaluates the cost function and the nonlinear constraints at *x*. 
+		
+		If *count* is ``True`` the :meth:`newResult` method is invoked with 
+		*x*, the obtained cost function value, the nonlinear constraint 
+		values, and the *annotations* argument set to ``None``. 
+		This means that the result is registered (best-yet point information 
+		are updated) and the plugins are called to produce annotations. 
+		
+		Use ``False`` for *count* if you need to evaluate the cost function 
+		and the constraints for debugging purposes. 
+		
+		Returns the value of the cost function at *x* and a vector of 
+		constraint function values.
+		"""
+		
+		# Check box constraint violations
+		violatedLo=(x<self.xlo).any()
+		violatedHi=(x>self.xhi).any()
+		
+		# No function value
+		f=None
+		
+		# Enforce box constraints if extreme barrier approach is used
+		if self.extremeBarrierBox:
+			if violatedLo or violatedHi:
+				f=Inf
+		else:
+			if violatedLo:
+				raise Exception, DbgMsg("BCOPT", "Point violates lower bound.")
+			
+			if violatedHi:
+				raise Exception, DbgMsg("BCOPT", "Point violates upper bound.")
+			
+		# Evaluate constraints 
+		c=self.constraints(x)
+		
+		# If constraints are violated and extremeBarrier is set to True, 
+		# return +inf for cost function value
+		if extremeBarrier and ((c<self.clo).any() or (c>self.chi).any()):
+			f=Inf
+		
+		# Evaluate f if we still have no value
+		if f is None:
+			f=self.function(x)
+		
+		# Register result
+		if count:
+			self.newResult(x, f, c)
+			
+		return f, c
+	
+	def constraintViolation(self, c):
+		"""
+		Returns constraint violation. Negative values correspond to lower bound 
+		violation while positive values correspond to upper bound violation. 
+		"""
+		vlo=c-self.clo
+		vlo=np.where(vlo>=0.0, 0.0, vlo)
+		
+		vhi=c-self.chi
+		vhi=np.where(vhi<=0.0, 0.0, vhi) 
+		
+		return vlo+vhi
+		
+	def updateBest(self, x, f, c):
+		"""
+		Updates best yet function and constraint values. 
+		
+		Calculates cumulative squared constraint violation (h). 
+		If hbest>0 and h<=hbest, replace best point.
+		If hbest<=0 and f<fbest, replace best point.
+		
+		Returns ``True`` if an update takes place. 
+		"""
+		if self.f is None:
+			self.f=f
+			self.x=x
+			self.c=c
+			self.bestIter=self.niter
+			return True
+		else:
+			h=(self.constraintViolation(c)**2).sum()
+			hbest=(self.constraintViolation(self.c)**2).sum()
+			if self.f is None or h<hbest or (hbest<=0 and f<self.f):
+				self.f=f
+				self.x=x
+				self.c=c
+				self.bestIter=self.niter
+				return True
+		
+		return False
+		
+	def newResult(self, x, f, c, annotations=None):
+		"""
+		Registers the cost function value *f* and constraints values *c* 
+		obtained at point *x* with annotations list given by *annotations*. 
+		
+		Increases the :attr:`niter` member to reflect the iteration number of 
+		the point being registered and updates the :attr:`f`, :attr:`x`, 
+		:attr:`c`, and :attr:`bestIter` members. 
+		
+		See the :meth:`newResult` method of the :class:`Optimizer` class for 
+		more information. 
+		"""
+		# Increase evaluation counter
+		self.niter+=1
+	
+		# Update best-yet
+		updated=self.updateBest(x, f, c)
+		
+		# If no annotation is given, function evaluation happened in this process
+		if annotations is None:
+			# Produce a list of None annotations for plugins
+			self.annotations=[]
+			for plugin in self.plugins:
+				self.annotations.append(None)
+		else:
+			# Put annotations in annotations list
+			self.annotations=annotations
+		
+		# Update best-yet annotations
+		if updated:
+			self.bestAnnotations=self.annotations
+		
+		# Annotations are set up. Call plugins. 
+		nplugins=len(self.plugins)
+		for index in range(0,nplugins):
+			plugin=self.plugins[index]
+			if plugin is not None:
+				stopBefore=self.stop
+				
+				self.annotations[index]=plugin(x, (f,c), self, self.annotations[index])
+				
+				if self.debug and self.stop and not stopBefore: 
+					DbgMsgOut("OPT", "Run stopped by plugin object.")
+		
+		# Force stop condition on f<=fstop
+		if (self.fstop is not None) and (self.f<=self.fstop):
+			self.stop=True
+			
+			if self.debug:
+				DbgMsgOut("OPT", "Function fell below desired value. Stopping.")
+		
+		# Force stop condition on niter>maxiter
+		if self.maxiter is not None and self.niter>=self.maxiter:
+			self.stop=True
+			
+			if self.debug:
+				DbgMsgOut("OPT", "Maximal number of iterations exceeded. Stopping.")
+		
+"""
+.. inheritance-diagram:: pyopus.optimizer.base
+    :parts: 1
+
+**Common problem interface (PyOPUS subsystem name: CPI)**
+
+Common problem interface (CPI) is a picklable dictionary containing all the 
+information that is needed to describe an optimization problem. 
+
+The dictionary contains the following members:
+
+	* name - problem name
+	* n    - number of variables
+	* m    - number of nonlinear constraints
+	* x0   - the initial point
+	* f    - a function that returns the cost function value
+	* g    - a function that returns the cost function gradient
+	* c    - a function that returns the vector of nonlinear constraints
+	* cg   - a function that returns the Jacobian of the constraint functions, 
+	         one row corresponds to one constraint, columns represent variables
+	* xlo  - a vector of lower bounds on variables
+	* xhi  - a vector of upper bounds on variables
+	* clo  - a vector of lower bounds on nonlinear constraints
+	* chi  - a vector of upper bounds on nonlinear constraints
+	* fmin - best known minimum function values
+	* xmin - best known minimum 
+	* info - additional problem information dictionary (suite dependent)
+	
+Lower and upper bounds are always defined. If some bound is not defined, it is 
+set to +Inf or -Inf. If some memeber is not available it is set to None. 
+
+This class is inherited by optimization problems that support CPI.
+The :meth:`cpi` method returns the CPI dictionary of the problem. 
+
+Classes that inherit this class must reimplement the :meth:`cpi` method. 
+"""
+class CPI(object):
+	def __init__(self):
+		pass
+	
+	def prepareCPI(self, n, m):
+		"""
+		Prepares a blank CPI dictionary for a problem with *n* variables and 
+		*m* nonlinear constraints. 
+		
+		Sets missing members to ``None`` (f, g, c, cg) or 0 (m). 
+		"""
+		return {
+			"name": "unknown", 
+			"n": n, 
+			"m": m, 
+			"x0": None, 
+			"f": None, 
+			"g": None, 
+			"c": None, 
+			"cg": None, 
+			"xlo": None, 
+			"xhi": None, 
+			"clo": None, 
+			"chi": None, 
+			"fmin": None, 
+			"xmin": None, 
+		}
+		
+	def fixBounds(self, itf):
+		"""
+		Set default bounds and change <-1e20 (>1e20) to -Inf(+Inf).
+		Assumes n and m are already set. 
+		"""
+		if itf['xlo'] is None:
+			itf['xlo']=np.zeros(itf['n'])
+			itf['xlo'].fill(-Inf)
+			
+		if itf['xhi'] is None:
+			itf['xhi']=np.zeros(itf['n'])
+			itf['xhi'].fill(Inf)
+			
+		if itf['m']>0 and itf['clo'] is None:
+			itf['clo']=np.zeros(itf['m'])
+			itf['clo'].fill(-Inf)
+			
+		if itf['m']>0 and itf['chi'] is None:
+			itf['chi']=np.zeros(itf['m'])
+			itf['chi'].fill(Inf)
+		
+		itf['xlo']=np.where(itf['xlo']<=-1e20, -Inf, itf['xlo'])
+		itf['xhi']=np.where(itf['xhi']>=1e20, Inf, itf['xhi'])
+		
+		if itf['m']>0:
+			itf['clo']=np.where(itf['clo']<=-1e20, -Inf, itf['clo'])
+			itf['chi']=np.where(itf['chi']>=1e20, Inf, itf['chi'])
+			
+		return itf
+		
+	def cpi(self):
+		raise Exception, DbgMsg("CPI", "Common problem interface is not su[pported by this problem.")
+
+class MemberWrapper(object):
+	"""
+	Wraps a member function in a callable object. 
+	
+	*obj* is the object and *memberName* is the name of the member to wrap. 
+	"""
+	
+	def __init__(self, obj, memberName):
+		self.obj=obj
+		self.n=memberName
+		self.f=getattr(obj, memberName)
+		
+	def __call__(self, *args, **kwargs):
+		return self.f(*args, **kwargs)
+	
+	# For pickling - copy object's dictionary and remove members 
+	# with references to member functions so that the object can be pickled. 
+	def __getstate__(self):
+		state=self.__dict__.copy()
+		del state['f']
+		
+		return state
+	
+	# For unpickling - update object's dictionary and rebuild members with references
+	# to member functions. 
+	def __setstate__(self, state):
+		self.__dict__.update(state)
+		self.f=getattr(obj, self.n)
+		

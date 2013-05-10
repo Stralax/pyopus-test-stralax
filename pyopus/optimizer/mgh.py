@@ -60,6 +60,7 @@ from numpy.lib.polynomial import poly1d
 from scipy.special import chebyt
 # from scipy.linalg import hilbert  # Not supported in Debian Squeeze
 import numpy as np
+from base import CPI, MemberWrapper
 
 try:
 	from ..misc.debug import DbgMsg
@@ -113,6 +114,8 @@ __all__ = [ 'MGHf', 'MGHg', 'MGH', 'MGHsuite',
 
 class MGHf(object):
 	"""
+	OBSOLETE
+	
 	A test function wrapper class for obtaining the function's value. 
 	
 	The :meth:`f` method of test function objects is not picklable while 
@@ -157,6 +160,8 @@ class MGHf(object):
 		
 class MGHg(object):
 	"""
+	OBSOLETE
+	
 	A test function wrapper class for obtaining the function's gradient. 
 	
 	The :meth:`g` method of test function objects is not picklable while 
@@ -199,7 +204,7 @@ class MGHg(object):
 	def __call__(self, x):
 		return self.MGHfunc.g(x)
 
-class MGH(object):
+class MGH(CPI):
 	"""
 	Base class for test functions 
 	
@@ -264,7 +269,43 @@ class MGH(object):
 		"""
 		self(x, True)
 		return (sum(self.fi**2), 2*dot(self.J.T, self.fi))
-
+		
+	def cpi(self, bounds=False):
+		"""
+		Returns the common problem interface. 
+		
+		If *bounds* is ``True`` the bounds defined by Gay are included. 
+		Best known minimum information is missing for some problems. 
+		
+		The info member of the returned dictionary is itself a dictionary with 
+		the following members:
+		
+			* MGH_m - m parameter of the MGH problem
+		
+		See the :class:`CPI` class for more information. 
+		"""
+		itf=self.prepareCPI(self.n, m=0)
+		itf['name']=self.name
+		itf['x0']=self.initial
+		if bounds:
+			if 'xl' in self.__dict__:
+				itf['xlo']=self.xl
+			
+			if 'xh' in self.__dict__:
+				itf['xhi']=self.xh
+		itf['f']=MemberWrapper(self, 'f')
+		itf['g']=MemberWrapper(self, 'g')
+		if 'fmin' in self.__dict__:
+			itf['fmin']=self.fmin
+		if 'xmin' in self.__dict__:
+			itf['xmin']=self.xmin
+			
+		itf['info']={
+			'MGH_m': self.m
+		}
+		
+		return self.fixBounds(itf)
+		
 class Rosenbrock(MGH):
 	"""
 	Rosenbrock test function (n=m=2). 
@@ -285,7 +326,6 @@ class Rosenbrock(MGH):
 			raise Exception, DbgMsg("MGH", "Bad n or m.")
 	
 	def __call__(self, x, gradient=False):
-		print self.fi, x
 		self.fi[0]=10.0*(x[1]-x[0]**2)
 		self.fi[1]=1.0-x[0]
 		

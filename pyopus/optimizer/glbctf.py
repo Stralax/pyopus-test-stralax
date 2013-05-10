@@ -103,6 +103,29 @@ class GlobalProblem(object):
 	
 	def __call__(self, x):
 		return None
+		
+	def cpi(self):
+		"""
+		Returns the common problem interface. 
+		
+		Initial point and gradient function are not available. 
+		
+		See the :class:`CPI` class for more information. 
+		"""
+		itf=self.prepareCPI(self.n, m=0)
+		itf['name']=self.name
+		itf['fmin']=self.fmin
+		itf['xmin']=self.xmin
+		if bounds:
+			if 'xl' in self.__dict__:
+				itf['xlo']=self.xl
+			
+			if 'xh' in self.__dict__:
+				itf['xhi']=self.xh
+		itf['f']=MemberWrapper(self, 'f')
+		itf['g']=MemberWrapper(self, 'g')
+		
+		return self.fixBounds(itf)
 	
 
 # 1		

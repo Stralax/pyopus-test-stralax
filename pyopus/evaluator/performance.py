@@ -834,7 +834,7 @@ class PerformanceAnnotator(Plugin):
 	def __init__(self, performanceEvaluator):
 		self.pe=performanceEvaluator
 	
-	def __call__(self, x, f, opt, annotation=None):
+	def __call__(self, x, ft, opt, annotation=None):
 		if annotation is None:
 			return pe.results.copy()
 		else:
@@ -877,7 +877,7 @@ class PerformanceCollector(Plugin):
 		# Local index - used when opt does not impose iteration ordering with an index member
 		self.localIndex=0
 				
-	def __call__(self, x, f, opt, annotation=None):
+	def __call__(self, x, ft, opt, annotation=None):
 		if 'index' in opt.__dict__:
 			# Iteration ordering imposed by opt
 			index = opt.index 
