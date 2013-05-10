@@ -1,5 +1,5 @@
 """
-.. inheritance-diagram:: pyopus.optimizer.mgh
+.. inheritance-diagram:: pyopus.problems.mgh
     :parts: 1
 	
 **More-Garbow-Hillstrom test functions with first derivatives 
@@ -49,7 +49,7 @@ If a function's documentation does not say anything about bounds, the bounds
 are defined for all allowed values of *n*. 
 
 This module is independent of PyOPUS, meaning that it can be taken as is 
-and used as a module in some other package. 
+and used as a module in some other package. It depends only on the cpi module. 
 """
 
 # TODO: speedup powell singular, kowalik, brown almost, gaussian, brown and dennis, penalty II, biggs, rosex, ext pow sing, watson
@@ -60,7 +60,7 @@ from numpy.lib.polynomial import poly1d
 from scipy.special import chebyt
 # from scipy.linalg import hilbert  # Not supported in Debian Squeeze
 import numpy as np
-from base import CPI, MemberWrapper
+from cpi import CPI, MemberWrapper
 
 try:
 	from ..misc.debug import DbgMsg
@@ -1942,7 +1942,13 @@ class GaoHanAlmostQuadratic(MGH):
 # Call f, g, or fg method
 class HilbertQuadratic(MGH):
 	"""
-	TODO
+	Quadratic function with Hilbert matrix for Hessian. 
+	Does not depend on *m*. 
+	
+	Does not calculate Jacobian, does not calculate auxiliary functions. 
+	Evaluates function and gradient in one step. 
+	
+	See the :class:`MGH` class for more details. 
 	"""
 	name="HilbertQuadratic"
 	

@@ -1,5 +1,5 @@
 """
-.. inheritance-diagram:: pyopus.optimizer.lvlcmm
+.. inheritance-diagram:: pyopus.problems.lvlcmm
     :parts: 1
 	
 ** Linearly constrained minimax optimization test functions by Luksan and Vlcek 
@@ -41,7 +41,7 @@ Luksan L., Vlcek J.: Test Problems for Nonsmooth Unconstrained and Linearly
 Constrained Optimization, Technical report V-798, ICS AS CR, Prague, 2000. 
 
 This module is independent of PyOPUS, meaning that it can be taken as is 
-and used as a module in some other package. 
+and used as a module in some other package. It depends only on the cpi module. 
 """
 
 import numpy as np

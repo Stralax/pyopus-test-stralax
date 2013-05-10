@@ -1,5 +1,5 @@
 """
-.. inheritance-diagram:: pyopus.optimizer.lvuns
+.. inheritance-diagram:: pyopus.problems.lvuns
     :parts: 1
 	
 ** Nonsmooth unconstrained optimization test functions by Luksan and Vlcek 
@@ -9,17 +9,17 @@ All test functions in this module are maps from :math:`R` to :math:`R^n`.
 Gradients are valid only where the functions are smooth (continuously 
 differentiable). 
 
+This module is independent of PyOPUS, meaning that it can be taken as is 
+and used as a module in some other package. It depends only on the cpi module. 
+
 The functions were published as a test suite in 
 
 Luksan L., Vlcek J.: Test Problems for Nonsmooth Unconstrained and Linearly 
 Constrained Optimization, Technical report V-798, ICS AS CR, Prague, 2000. 
-
-This module is independent of PyOPUS, meaning that it can be taken as is 
-and used as a module in some other package. 
 """
 
 import numpy as np
-
+from cpi import CPI, MemberWrapper
 try:
 	from ..misc.debug import DbgMsg
 except:
@@ -50,7 +50,7 @@ __all__ = [
 	'Shell Dual'
 ]
 
-class LVUNS(object):
+class LVUNS(CPI):
 	"""
 	Base class for the test functions 
 	
@@ -75,8 +75,8 @@ class LVUNS(object):
 		self.initial=None
 		self.fmin=None
 		
-		self.fi=zeros(m)
-		self.J=zeros([m,n])
+		self.fi=np.zeros(m)
+		self.J=np.zeros([m,n])
 		# Index of the function with maximal (absolute) value
 		self.findex=None
 		
@@ -112,6 +112,30 @@ class LVUNS(object):
 		"""
 		self(x, True)
 		return self.freductor(), self.greductor()
+	
+	def cpi(self):
+		"""
+		Returns the common problem interface. 
+		
+		Gradient is not supported because it is untested at this time. 
+		Anyway it is valid only where the functions are smooth. 
+		
+		xmin is also not available. 
+		
+		See the :class:`CPI` class for more information. 
+		"""
+		itf=self.prepareCPI(self.n, m=0)
+		itf['name']=self.name
+		itf['x0']=self.initial
+		itf['f']=MemberWrapper(self, 'f')
+		
+		# Gradient is not supported
+		# itf['g']=MemberWrapper(self, 'g')
+		
+		if 'fmin' in self.__dict__:
+			itf['fmin']=self.fmin
+		
+		return self.fixBounds(itf)
 
 class Rosenbrock(LVUNS):
 	"""
@@ -154,7 +178,7 @@ class Crescent(LVUNS):
 	name="Crescent"
 	
 	def __init__(self):
-		LVUMM.__init__(self, 2, 2)
+		LVUNS.__init__(self, 2, 2)
 		self.initial=np.array([-1.5,2.0])
 		self.fmin=0.0
 		
@@ -186,7 +210,7 @@ class CB2(LVUNS):
 	name="CB2"
 	
 	def __init__(self):
-		LVUMM.__init__(self, 2, 3)
+		LVUNS.__init__(self, 2, 3)
 		self.initial=np.array([1.0,-0.1])
 		self.fmin=1.9522245
 		
@@ -222,7 +246,7 @@ class CB3(LVUNS):
 	name="CB3"
 	
 	def __init__(self):
-		LVUMM.__init__(self, 2, 3)
+		LVUNS.__init__(self, 2, 3)
 		self.initial=np.array([2.0, 2])
 		self.fmin=2.0
 		
@@ -258,7 +282,7 @@ class DEM(LVUNS):
 	name="DEM"
 	
 	def __init__(self):
-		LVUMM.__init__(self, 2, 3)
+		LVUNS.__init__(self, 2, 3)
 		self.initial=np.array([1.0, 1])
 		self.fmin=-3.0
 		
@@ -294,7 +318,7 @@ class QL(LVUNS):
 	name="QL"
 	
 	def __init__(self):
-		LVUMM.__init__(self, 2, 3)
+		LVUNS.__init__(self, 2, 3)
 		self.initial=np.array([-1.0, 5])
 		self.fmin=7.20
 		
@@ -330,9 +354,9 @@ class LQ(LVUNS):
 	name="LQ"
 	
 	def __init__(self):
-		LVUMM.__init__(self, 2, 2)
+		LVUNS.__init__(self, 2, 2)
 		self.initial=np.array([-0.5, -0.5])
-		self.fmin=−1.4142136
+		self.fmin=-1.4142136
 		
 	def __call__(self, x, gradient=False):
 		self.fi[0]=-x[0]-x[1]
@@ -362,9 +386,9 @@ class Mifflin1(LVUNS):
 	name="Mifflin1"
 	
 	def __init__(self):
-		LVUMM.__init__(self, 2, 2)
+		LVUNS.__init__(self, 2, 2)
 		self.initial=np.array([0.8, 0.6])
-		self.fmin=−1.0
+		self.fmin=-1.0
 		
 	def __call__(self, x, gradient=False):
 		self.fi[0]=-x[0]
@@ -398,9 +422,9 @@ class Mifflin2(LVUNS):
 	name="Mifflin2"
 	
 	def __init__(self):
-		LVUMM.__init__(self, 2, 2)
+		LVUNS.__init__(self, 2, 2)
 		self.initial=np.array([-1.0, -1.0])
-		self.fmin=−1.0
+		self.fmin=-1.0
 		
 	def __call__(self, x, gradient=False):
 		self.fi[0]=-x[0]+2.0*(x[0]**2+x[1]**2-1.0)
@@ -434,9 +458,9 @@ class Wolfe(LVUNS):
 	name="Wolfe"
 	
 	def __init__(self):
-		LVUMM.__init__(self, 2, 3)
+		LVUNS.__init__(self, 2, 3)
 		self.initial=np.array([3.0, 2.0])
-		self.fmin=−8.0
+		self.fmin=-8.0
 		
 	def __call__(self, x, gradient=False):
 		self.fi[0]=5*(9*x[0]**2+16*x[1]**2)**0.5
@@ -456,17 +480,17 @@ class Wolfe(LVUNS):
 	def freductor(self):
 		if x[0]>=np.abs(x[1]):
 			return self.fi[0]
-		elif 0<x[0] and x[0]<np.abs(x[1]:
+		elif 0<x[0] and x[0]<np.abs(x[1]):
 			return self.fi[1]
-		else
+		else:
 			return self.fi[2]
 		
 	def greductor(self):
 		if x[0]>=np.abs(x[1]):
 			return self.J[0,:]
-		elif 0<x[0] and x[0]<np.abs(x[1]:
+		elif 0<x[0] and x[0]<np.abs(x[1]):
 			return self.J[1,:]
-		else
+		else:
 			return self.J[2,:]
 		
 class RosenSuzuki(LVUNS):
@@ -478,7 +502,7 @@ class RosenSuzuki(LVUNS):
 	name="RosenSuzuki"
 	
 	def __init__(self):
-		LVUMM.__init__(self, 4, 4)
+		LVUNS.__init__(self, 4, 4)
 		self.initial=np.zeros(4)
 		self.fmin=-44.0
 		
@@ -552,7 +576,7 @@ class Shor(LVUNS):
 	b=np.array([1.0, 5, 10, 2, 4, 3, 1.7, 2.5, 6, 3.5])
 	
 	def __init__(self):
-		LVUMM.__init__(self, 5, 10)
+		LVUNS.__init__(self, 5, 10)
 		self.initial=np.array([0.0, 0, 0, 0, 1])
 		self.fmin=22.600162
 		
@@ -608,7 +632,7 @@ class Colville1(LVUNS):
 	e=np.array([-15.0, -27, -36, -18, -12])
 	
 	def __init__(self):
-		LVUMM.__init__(self, 5, 11)
+		LVUNS.__init__(self, 5, 11)
 		self.initial=np.array([0.0, 0, 0, 0, 1])
 		self.fmin=-32.348679
 		
@@ -620,7 +644,7 @@ class Colville1(LVUNS):
 			+(self.e*x).sum()
 		)
 		# Arguments to max (inner one)
-		self.fi[1:11]=self.b-np.dot(self.A, x.reshape((5,1))
+		self.fi[1:11]=self.b-np.dot(self.A, x.reshape((5,1)))
 		
 		if gradient:
 			self.J[0,:]=self.d*3.0*x**2+np.dot(self.C, x.reshape((5,1))).reshape((5))+self.e
@@ -651,7 +675,7 @@ class HS78(LVUNS):
 	name="HS78"
 	
 	def __init__(self):
-		LVUMM.__init__(self, 5, 3)
+		LVUNS.__init__(self, 5, 3)
 		self.initial=np.array([-2.0, 1.5, 2.0, -1.0, -1.0])
 		self.fmin=-2.9197004
 		
@@ -707,7 +731,7 @@ class ElAttar(LVUNS):
 	name="ElAttar"
 	
 	def __init__(self):
-		LVUMM.__init__(self, 6, 51)
+		LVUNS.__init__(self, 6, 51)
 		self.initial=np.array([2.0, 2.0, 7.0, 0.0, -2.0, 1.0])
 		self.fmin=0.5598131
 		
@@ -756,7 +780,7 @@ class Goffin(LVUNS):
 	name="Goffin"
 	
 	def __init__(self):
-		LVUMM.__init__(self, 50, 50)
+		LVUNS.__init__(self, 50, 50)
 		self.initial=np.arange(1,51)-25.5
 		self.fmin=0.0
 		
@@ -785,7 +809,7 @@ class MXHILB(LVUNS):
 	name="MXHILB"
 	
 	def __init__(self):
-		LVUMM.__init__(self, 50, 50)
+		LVUNS.__init__(self, 50, 50)
 		self.initial=np.ones(50)
 		self.fmin=0.0
 		
@@ -819,7 +843,7 @@ class L1HILB(LVUNS):
 	name="L1HILB"
 	
 	def __init__(self):
-		LVUMM.__init__(self, 50, 50)
+		LVUNS.__init__(self, 50, 50)
 		self.initial=np.ones(50)
 		self.fmin=0.0
 		
@@ -838,7 +862,7 @@ class L1HILB(LVUNS):
 	
 	def greductor(self):
 		sgn=np.where(self.fi<0, -1.0, 1.0)
-		return np.dot(self.J, sgn.reshape((50,1))
+		return np.dot(self.J, sgn.reshape((50,1)))
 
 class ShellDual(LVUNS):
 	"""
@@ -876,7 +900,7 @@ class ShellDual(LVUNS):
 	e=np.array([-15.0, -27, -36, -18, -12])
 	
 	def __init__(self):
-		LVUMM.__init__(self, 15, 22)
+		LVUNS.__init__(self, 15, 22)
 		self.initial=np.ones(15)*1e-4
 		self.initial[6]=60.0
 		self.fmin=32.348679
@@ -916,15 +940,15 @@ class ShellDual(LVUNS):
 			np.abs(self.fi[0])
 			+self.fi[1]
 			+100.0*np.where(self.fi[2:7]>0, fi[2:7], 0.0)
-			-100.0*np.where(self.fi[7:22]<0, fi[7:22], 0.0)
-		return f
+			-100.0*np.where(self.fi[7:22]<0, fi[7:22], 0.0).sum()
+		)
 	
 	def greductor(self):
 		return (
 			np.where(self.fi[0]<0, -self.J[0,:], self.J[0,:])
 			+self.J[1,:]
 			+100.0*np.where(self.fi[2:7]<0, 0.0, self.J[2:7,:])
-			-100.0*np.where(self.fi[7:22]>0, 0.0, self.J[7:22,:])
+			-100.0*np.where(self.fi[7:22]>0, 0.0, self.J[7:22,:]).sum(axis=0)
 		)
 		
 	

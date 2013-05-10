@@ -1,5 +1,5 @@
 """
-.. inheritance-diagram:: pyopus.optimizer.madsprob
+.. inheritance-diagram:: pyopus.problems.madsprob
     :parts: 1
 	
 ** Optimization test functions from papers on MADS. 

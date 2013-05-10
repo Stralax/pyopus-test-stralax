@@ -1,7 +1,7 @@
 # -*- coding: cp1250 -*-
 
 """
-.. inheritance-diagram:: pyopus.optimizer.glbctf
+.. inheritance-diagram:: pyopus.problems.glbctf
     :parts: 1
 
 **Global optimization test functions (PyOPUS subsystem name: GLTF)** 
@@ -22,11 +22,12 @@ Yao X., Liu Y., Lin G.: Evolutionary programming made faster.
 IEEE Transactions on Evolutionary Computation, vol. 3, pp. 82-102, 1999. 
 
 This module is independent of PyOPUS, meaning that it can be taken as is 
-and used as a module in some other package. 
+and used as a module in some other package. It depends only on the cpi module. 
 """
 
 from numpy import array, zeros, ones, sin, cos, exp, pi, sum, prod, floor, arange, sqrt	
 from numpy.random import rand
+from cpi import CPI
 
 try:
 	from ..misc.debug import DbgMsg
@@ -59,7 +60,7 @@ __all__ = [
 	'Shekel' 
 ]
 
-class GlobalProblem(object):
+class GlobalProblem(CPI):
 	"""
 	Base class for global optimization test functions 
 	

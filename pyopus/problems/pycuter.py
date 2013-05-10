@@ -1,5 +1,5 @@
 """
-.. inheritance-diagram:: pyopus.optimizer.pycuter
+.. inheritance-diagram:: pyopus.problems.pycuter
     :parts: 1
 
 **Wrapper for the PyCUTEr interface to CUTEr problems. 
@@ -8,9 +8,18 @@
 This is a CPI interface to PyCUTEr. You nedd to have PyCUTEr installed. 
 PyCUTEr is available at
 
+This module is independent of PyOPUS, meaning that it can be taken as is 
+and used as a module in some other package. It depends only on the cpi module. 
+
 http://fides.fe.uni-lj.si/~arpadb/software-pycuter.html
 """
 
+try:
+	from ..misc.debug import DbgMsg
+except:
+	def DbgMsg(x, y):
+		return x+": "+y
+		
 try:
 	import pycutermgr as pcm
 	available=True
@@ -18,7 +27,7 @@ except:
 	available=False
 	raise Exception, DbgMsgOut("PYCUTER", "PyCUTEr interface is not available. Install PyCUTEr.")
 
-from base import CPI
+from cpi import CPI
 
 __all__ = [ 'PyCUTEr' ]
 
@@ -91,6 +100,7 @@ class PyCUTEr(CPI):
 		itf['f']=lambda x: self.mod.obj(x)
 		itf['g']=lambda x: self.mod.obj(x, True)[1]
 		
+		# Problems with nonlinear constraints
 		if info['m']>0:
 			itf['clo']=info['cl']
 			itf['chi']=info['cu']

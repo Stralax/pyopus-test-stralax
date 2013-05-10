@@ -1,5 +1,5 @@
 """
-.. inheritance-diagram:: pyopus.optimizer.lvumm
+.. inheritance-diagram:: pyopus.problems.lvumm
     :parts: 1
 	
 ** Unconstrained minimax optimization test functions by Luksan and Vlcek 
@@ -29,11 +29,11 @@ Luksan L., Vlcek J.: Test Problems for Nonsmooth Unconstrained and Linearly
 Constrained Optimization, Technical report V-798, ICS AS CR, Prague, 2000. 
 
 This module is independent of PyOPUS, meaning that it can be taken as is 
-and used as a module in some other package. 
+and used as a module in some other package. It depends only on the cpi module. 
 """
 
 import numpy as np
-
+from cpi import CPI, MemberWrapper
 try:
 	from ..misc.debug import DbgMsg
 except:
@@ -58,7 +58,7 @@ __all__ = [
 	'Osborne2'
 ]
 
-class LVUMM(object):
+class LVUMM(CPI):
 	"""
 	Base class for the test functions 
 	
@@ -96,8 +96,8 @@ class LVUMM(object):
 		self.initial=None
 		self.fmin=None
 		
-		self.fi=zeros(m)
-		self.J=zeros([m,n])
+		self.fi=np.zeros(m)
+		self.J=np.zeros([m,n])
 		
 	def __call__(self, x, gradients=False):
 		self.fi=None
@@ -147,6 +147,30 @@ class LVUMM(object):
 		"""
 		self(x, True)
 		return self.freductor(), self.greductor()
+		
+	def cpi(self):
+		"""
+		Returns the common problem interface. 
+		
+		Gradient is not supported because it is untested at this time. 
+		Anyway it is valid only where the functions are smooth. 
+		
+		xmin is also not available. 
+		
+		See the :class:`CPI` class for more information. 
+		"""
+		itf=self.prepareCPI(self.n, m=0)
+		itf['name']=self.name
+		itf['x0']=self.initial
+		itf['f']=MemberWrapper(self, 'f')
+		
+		# Gradient is not supported
+		# itf['g']=MemberWrapper(self, 'g')
+		
+		if 'fmin' in self.__dict__:
+			itf['fmin']=self.fmin
+		
+		return self.fixBounds(itf)
 
 class CB2(LVUMM):
 	"""
@@ -304,10 +328,10 @@ class Filter(LVUMM):
 		self.ti=0.01*(ii-1)
 		self.ti=np.where(ii>=7, 0.07+0.03*(ii-7), self.ti)
 		self.ti=np.where(ii==21, 0.5, self.ti)
-		self.ti=np.where(ii>=22, 0.54+0.03*(i-22), self.ti)
-		self.ti=np.where(ii>=36, 0.95+0.01*(i-36), self.ti)
+		self.ti=np.where(ii>=22, 0.54+0.03*(ii-22), self.ti)
+		self.ti=np.where(ii>=36, 0.95+0.01*(ii-36), self.ti)
 		
-		self.yi=np.abs(1.0-2.0*ti)
+		self.yi=np.abs(1.0-2.0*self.ti)
 		self.thi=np.pi*self.ti
 		
 	def __call__(self, x, gradient=False):
@@ -337,7 +361,7 @@ class Filter(LVUMM):
 			)*x[9]
 			self.J[:,6]=(n1/d1)**0.5*0.5*(n2/d2)**(-0.5)*n2/(-d2**2)*(x[6]+(1.0+x[7])*np.cos(self.thi))*2*x[9]
 			self.J[:,7]=(n1/d1)**0.5*0.5*(n2/d2)**(-0.5)*n2/(-d2**2)*(
-				2*1.0+x[7])*np.cos(self.thi))*np.con(self.thi)
+				2*(x[6]+(1.0+x[7])*np.cos(self.thi))*np.cos(self.thi)
 				+2*((1-x[7])*np.sin(self.thi))*(-np.sin(self.thi))
 			)*x[9]
 			
@@ -433,7 +457,7 @@ class Wong2(LVUMM):
 				0.5*2*(x[0]-8.0), 2.0*2*(x[1]-4.0), 0.0, 0.0,  3.0*2*x[4], -1.0, 0.0, 0.0, 0.0, 0.0
 			])
 			self.J[4,:]=self.J[0,:]+10.0*np.array([
-				2.0*x[0]-2.0*x[1], 2.0*2*(x[1]-2.0)2-2.0*x[0], 0.0, 0.0, 14.0, -6.0, 0.0, 0.0, 0.0, 0.0
+				2.0*x[0]-2.0*x[1], 2.0*2*(x[1]-2.0)-2.0*x[0], 0.0, 0.0, 14.0, -6.0, 0.0, 0.0, 0.0, 0.0
 			])
 			self.J[5,:]=self.J[0,:]+10.0*np.array([4.0, 5.0, 0.0, 0.0, 0.0, 0.0, -3.0, 9.0, 0.0, 0.0])
 			self.J[6,:]=self.J[0,:]+10.0*np.array([10.0, -8.0, 0.0, 0.0, 0.0, 0.0, -17.0, 2.0, 0.0, 0.0])
@@ -542,7 +566,7 @@ class Osborne2(LVUMM):
 	"""
 	name="Osborne2"
 	
-	y=array([  1.366, 1.191, 1.112, 1.013,  .991, 
+	y=np.array([  1.366, 1.191, 1.112, 1.013,  .991, 
 				.885,  .831,  .847,  .786,  .725, 
 				.746,  .679,  .608,  .655,  .616, 
 				.606,  .602,  .626,  .651,  .724, 
