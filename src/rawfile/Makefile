@@ -1,7 +1,7 @@
 CC=gcc
 CCOPTS=-fPIC -DLINUX
-INCLUDES=-I/usr/include/python2.6 \
-	-I/usr/lib/pyshared/python2.6/numpy/core/include/numpy/ \
+INCLUDES=-I/usr/include/python2.7 \
+	-I/usr/lib/pyshared/python2.7/numpy/core/include/numpy/ \
 	-I/usr/share/pyshared/numpy/core/include/numpy
 LINKER=ld
 LINKOPTS=-shared
