@@ -1,17 +1,15 @@
 """
-.. inheritance-diagram:: pyopus.problems.pycuter
+.. inheritance-diagram:: pyopus.problems.cuter
     :parts: 1
 
-**Wrapper for the PyCUTEr interface to CUTEr problems. 
-(PyOPUS subsystem name: PYCUTER)**
+**Wrapper for the problems (PyOPUS subsystem name: CUTER)**
 
-This is a CPI interface to PyCUTEr. You nedd to have PyCUTEr installed. 
-PyCUTEr is available at
+This is a CPI interface to CUTEr. You nedd to have CUTEr installed. 
+See the :module:`cutermgr` module for more information. 
 
 This module is independent of PyOPUS, meaning that it can be taken as is 
-and used as a module in some other package. It depends only on the cpi module. 
-
-http://fides.fe.uni-lj.si/~arpadb/software-pycuter.html
+and used as a module in some other package. It depends only on the cpi and the 
+cutermgr module. 
 """
 
 try:
@@ -21,17 +19,18 @@ except:
 		return x+": "+y
 		
 try:
-	import pycutermgr as pcm
+	import cutermgr as pcm
 	available=True
 except:
 	available=False
-	raise Exception, DbgMsgOut("PYCUTER", "PyCUTEr interface is not available. Install PyCUTEr.")
+	raise
+	raise Exception, DbgMsgOut("CUTER", "CUTEr interface is not available. Install CUTEr.")
 
 from cpi import CPI
 
-__all__ = [ 'PyCUTEr' ]
+__all__ = [ 'CUTEr' ]
 
-class PyCUTEr(CPI):
+class CUTEr(CPI):
 	"""
 	A wrapper class for accessing PyCUTEr.
 	
