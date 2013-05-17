@@ -176,8 +176,12 @@ class Reporter(Plugin):
 	annotations mechanism in order for them to work correctly in parallel 
 	computing environments. 
 	
-	If *ft* is a tuple the reporter prints (beside the tuple's first member 
-	which is the function value) the cumulative squared nonlinear constraint 
+	If *ft* is a tuple, the first member is the function value, the second
+	member are the values of the constraint functions, while the third 
+	member are the violations of the constraint functions (0 if no constraint 
+	functions are given). 
+	
+	The reporter prints the function value and the cumulative constraint 
 	violation (h). 
 	
 	The iteration number is obtained from the :attr:`niter` member of the *opt* 
@@ -208,7 +212,7 @@ class Reporter(Plugin):
 				# Is ft a tuple
 				if type(ft) is tuple:
 					# Nonlinear constraint violations given, print cumulative squared violation (h)
-					print("iter="+str(opt.niter)+" f="+str(ft[0])+" h="+str((ft[1]**2).sum())+" fbest="+str(opt.f))
+					print("iter="+str(opt.niter)+" f="+str(ft[0])+" h="+str((ft[2]**2).sum())+" fbest="+str(opt.f))
 				else:
 					# No nonlinear constraints, just f
 					print("iter="+str(opt.niter)+" f="+str(ft)+" fbest="+str(opt.f))
@@ -257,6 +261,9 @@ class Optimizer(object):
 	the algorithm is stopped. If it is ``None`` the number of cost function 
 	evaluations is unlimited. 
 	
+	*nanBarrier* specifies if NaN function values should be treated as 
+	infinite thus resulting in an extreme barrier. 
+	
 	The following members are available in every object of the 
 	:class:`Optimizer` class
 	
@@ -281,7 +288,7 @@ class Optimizer(object):
 	
 	Values of *x* and related members are arrays. 
 	"""
-	def __init__(self, function, debug=0, fstop=None, maxiter=None):
+	def __init__(self, function, debug=0, fstop=None, maxiter=None, nanBarrier=False):
 		# Function subject to optimization, must be picklable for parallel optimization methods. 
 		self.function=function
 		
@@ -294,6 +301,9 @@ class Optimizer(object):
 		# Stopping conditions
 		self.fstop=fstop
 		self.maxiter=maxiter
+		
+		# NaN barrier
+		self.nanBarrier=nanBarrier
 		
 		# Iteration counter
 		self.niter=0
@@ -357,6 +367,9 @@ class Optimizer(object):
 		# Evaluate
 		f=self.function(x)
 		
+		if self.nanBarrier and np.isnan(f):
+			f=np.Inf
+		
 		# Do the things that need to be done with a new result
 		# No annotation is provided telling the newResult() method that the 
 		# function evaluation actually happened in this process. 
@@ -412,7 +425,7 @@ class Optimizer(object):
 		# Update best-yet
 		updated=self.updateBest(x, f)
 		
-		# If no annotation is given, function evaluation happened in this process
+		# If no annotation are given, function evaluation happened in this process
 		if annotations is None:
 			# Produce a list of None annotations for plugins
 			self.annotations=[]
@@ -695,8 +708,13 @@ class BoxConstrainedOptimizer(Optimizer):
 			
 			if violatedHi:
 				raise Exception, DbgMsg("BCOPT", "Point violates upper bound.")
+		
+		Optimizer.fun(self, x, count)
+		
+		if self.nanBarrier and np.isnan(f):
+			f=np.Inf
 			
-		return Optimizer.fun(self, x, count)
+		return f
 	
 class ConstrainedOptimizer(BoxConstrainedOptimizer):
 	"""
@@ -714,6 +732,10 @@ class ConstrainedOptimizer(BoxConstrainedOptimizer):
 	functions in *constraints*. Nonlinear constraints are of the form 
 	:math:`\leq c_{lo} \leq f(x) \leq c_{hi}`. 
 	
+	*fc* is a function that simultaneously evaluates the function and the 
+	constraints. When it is given, *function* and *constraints* must be 
+	``None``. 
+	
 	If the :attr:`extremeBarrier` member is set to ``True`` the :meth:`funcon` 
 	method returns :math:`\infty` if the supplied point violates the box 
 	constraints. 
@@ -721,16 +743,22 @@ class ConstrainedOptimizer(BoxConstrainedOptimizer):
 	See the :class:`BoxConstrainedOptimizer` class for more information. 
 	"""
 	def __init__(self, function, xlo=None, xhi=None, constraints=None, 
-		clo=None, chi=None, debug=0, fstop=None, maxiter=None):
+		clo=None, chi=None, fc=None, debug=0, fstop=None, maxiter=None, nanBarrier=False):
 		BoxConstrainedOptimizer.__init__(self, function, xlo, xhi, debug, fstop, maxiter)
-		
 		# Constraints
-		self.xlo=xlo
-		self.xhi=xhi
-		
 		self.constraints=constraints
+		
+		# Function and constraints
+		self.fc=fc
+		
+		if fc is not None and (function is not None or constraints is not None): 
+			raise Exception, DbgMsg("COPT", "When fc is given, function and constraints must be None.")
+		
+		# Constraint bounds
 		self.clo=clo
 		self.chi=chi
+		
+		self.nanBarrier=nanBarrier
 		
 		self.extremeBarrier=False
 	
@@ -771,24 +799,36 @@ class ConstrainedOptimizer(BoxConstrainedOptimizer):
 		if self.debug:
 			DbgMsgOut("COPT", "Resetting.")
 			
-		# Default constraint bounds
-		if self.clo is None:
-			self.clo=zeros(self.chi.shape[0])
-			self.clo.fill(-Inf)
-		else:
-			self.clo=array(self.clo)
+		# Default constraint bounds - don't known number of constraints, error 
+		if self.constraints is not None and self.clo is None and self.chi is None:
+			raise Exception, DbgMsg("COPT", "Cannot deduce the number of constraints")
 		
-		if self.chi is None:
-			self.chi=zeros(self.clo.shape[0])
-			self.chi.fill(Inf)
-		else:
-			self.chi=array(self.chi)
+		if self.constraints is not None:
+			if self.clo is None:
+				self.clo=zeros(self.chi.shape[0])
+				self.clo.fill(-Inf)
+			else:
+				self.clo=array(self.clo)
+			
+			if self.chi is None:
+				self.chi=zeros(self.clo.shape[0])
+				self.chi.fill(Inf)
+			else:
+				self.chi=array(self.chi)
 		
-		# Count nonlinear constraints
-		self.nc=self.clo.shape[0]
+			# Count nonlinear constraints
+			self.nc=self.clo.shape[0]
+		else:
+			self.nc=0
 		
 		# Reset nonlinear constraint values at best point
 		self.c=None
+	
+	def fun(self, x, count=True):
+		"""
+		The use of this function is not allowed in constrained optimization.
+		"""
+		raise DbgMsg("COPT", "fun() is not allowed. Use funcon().")
 		
 	def funcon(self, x, count=True):
 		"""
@@ -818,25 +858,47 @@ class ConstrainedOptimizer(BoxConstrainedOptimizer):
 		if self.extremeBarrierBox:
 			if violatedLo or violatedHi:
 				f=Inf
+				c=np.array([])
 		else:
 			if violatedLo:
 				raise Exception, DbgMsg("BCOPT", "Point violates lower bound.")
 			
 			if violatedHi:
 				raise Exception, DbgMsg("BCOPT", "Point violates upper bound.")
-			
-		# Evaluate constraints 
-		c=self.constraints(x)
 		
-		# If constraints are violated and extremeBarrier is set to True, 
-		# return +inf for cost function value
-		if extremeBarrier and ((c<self.clo).any() or (c>self.chi).any()):
-			f=Inf
-		
-		# Evaluate f if we still have no value
+		# Do wee need to evaluate f
 		if f is None:
-			f=self.function(x)
+			# Do we have fc
+			if self.fc is not None: 
+				# Yes
+				# Evaluate f and c
+				(f,c)=self.fc(x)
+				
+				# If constraints are violated and extremeBarrier is set to True, 
+				# return +inf for cost function value
+				if self.extremeBarrier and ((c<self.clo).any() or (c>self.chi).any()):
+					f=Inf
+			else:
+				# No
+				# Evaluate constraints 
+				if self.constraints is not None:
+					c=self.constraints(x)
+				else:
+					c=np.array([])
+				
+				# If constraints are violated and extremeBarrier is set to True, 
+				# return +inf for cost function value
+				if self.extremeBarrier and self.constraints is not None and ((c<self.clo).any() or (c>self.chi).any()):
+					f=Inf
+				
+				# Evaluate f if we still have no value
+				if f is None:
+					f=self.function(x)
 		
+		# Nan barrier
+		if self.nanBarrier and np.isnan(f):
+			f=np.Inf
+			
 		# Register result
 		if count:
 			self.newResult(x, f, c)
@@ -845,24 +907,32 @@ class ConstrainedOptimizer(BoxConstrainedOptimizer):
 	
 	def constraintViolation(self, c):
 		"""
-		Returns constraint violation. Negative values correspond to lower bound 
-		violation while positive values correspond to upper bound violation. 
+		Returns constraint violation vector. Negative values correspond to 
+		lower bound violation while positive values correspond to upper bound 
+		violation. 
+		
+		Returns an empty array if *c* is zero-length. 
 		"""
-		vlo=c-self.clo
-		vlo=np.where(vlo>=0.0, 0.0, vlo)
-		
-		vhi=c-self.chi
-		vhi=np.where(vhi<=0.0, 0.0, vhi) 
-		
-		return vlo+vhi
+		if c.size>0:
+			vlo=c-self.clo
+			vlo=np.where(vlo>=0.0, 0.0, vlo)
+			
+			vhi=c-self.chi
+			vhi=np.where(vhi<=0.0, 0.0, vhi) 
+			
+			return vlo+vhi
+		else:
+			return np.array([])
 		
 	def updateBest(self, x, f, c):
 		"""
 		Updates best yet function and constraint values. 
 		
-		Calculates cumulative squared constraint violation (h). 
-		If hbest>0 and h<=hbest, replace best point.
-		If hbest<=0 and f<fbest, replace best point.
+		Calculates cumulative squared constraint violation (h). It is 0 if 
+		there are no constraints. 
+		
+		If h<hbest, replace best point.
+		If h==hbest and f<fbest, replace best point.
 		
 		Returns ``True`` if an update takes place. 
 		"""
@@ -875,7 +945,8 @@ class ConstrainedOptimizer(BoxConstrainedOptimizer):
 		else:
 			h=(self.constraintViolation(c)**2).sum()
 			hbest=(self.constraintViolation(self.c)**2).sum()
-			if self.f is None or h<hbest or (hbest<=0 and f<self.f):
+			
+			if (h<hbest) or (h==hbest and f<self.f):
 				self.f=f
 				self.x=x
 				self.c=c
@@ -902,7 +973,7 @@ class ConstrainedOptimizer(BoxConstrainedOptimizer):
 		# Update best-yet
 		updated=self.updateBest(x, f, c)
 		
-		# If no annotation is given, function evaluation happened in this process
+		# If no annotation are given, function evaluation happened in this process
 		if annotations is None:
 			# Produce a list of None annotations for plugins
 			self.annotations=[]
@@ -922,8 +993,7 @@ class ConstrainedOptimizer(BoxConstrainedOptimizer):
 			plugin=self.plugins[index]
 			if plugin is not None:
 				stopBefore=self.stop
-				
-				self.annotations[index]=plugin(x, (f,c), self, self.annotations[index])
+				self.annotations[index]=plugin(x, (f,c,self.constraintViolation(c)), self, self.annotations[index])
 				
 				if self.debug and self.stop and not stopBefore: 
 					DbgMsgOut("OPT", "Run stopped by plugin object.")

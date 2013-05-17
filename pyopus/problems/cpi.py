@@ -13,11 +13,12 @@ The dictionary contains the following members:
 	* n    - number of variables
 	* m    - number of nonlinear constraints
 	* x0   - the initial point
-	* f    - a function that returns the cost function value
-	* g    - a function that returns the cost function gradient
-	* c    - a function that returns the vector of nonlinear constraints
-	* cg   - a function that returns the Jacobian of the constraint functions, 
+	* f    - returns the cost function value
+	* g    - returns the cost function gradient
+	* c    - returns the vector of nonlinear constraints
+	* cg   - returns the Jacobian of the constraint functions, 
 	         one row corresponds to one constraint, columns represent variables
+	* fc   - returns the cost function value and the constraint function values 
 	* xlo  - a vector of lower bounds on variables
 	* xhi  - a vector of upper bounds on variables
 	* clo  - a vector of lower bounds on nonlinear constraints
@@ -57,7 +58,7 @@ class CPI(object):
 		Prepares a blank CPI dictionary for a problem with *n* variables and 
 		*m* nonlinear constraints. 
 		
-		Sets missing members to ``None`` (f, g, c, cg) or 0 (m). 
+		Sets missing members to ``None`` or 0. 
 		"""
 		return {
 			"name": "unknown", 
@@ -68,6 +69,7 @@ class CPI(object):
 			"g": None, 
 			"c": None, 
 			"cg": None, 
+			"fc": None, 
 			"xlo": None, 
 			"xhi": None, 
 			"clo": None, 

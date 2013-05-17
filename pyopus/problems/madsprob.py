@@ -5,7 +5,7 @@
 ** Optimization test functions from papers on MADS. 
 (PyOPUS subsystem name: MADSPROB)**
 
-All test functions in this module are maps from :math:`R` to :math:`R^n`. 
+All test functions in this module are maps from :math:`R^n` to :math:`R`. 
 
 The *nc* nonlinear constraints are of the form
 
@@ -17,12 +17,29 @@ Beside linear constraints a problem can also have bounds of the form
 .. math::
   xl \\leq x \\leq xh
   
-Values -1e20 and 1e20 in *cl*, *ch*, *xl*, and *xh* indicate infinity 
-
 This module is independent of PyOPUS, meaning that it can be taken as is 
-and used as a module in some other package. 
+and used as a module in some other package. It depends only on the cpi and 
+the mgh module. 
+
+References:
+
+Audet C., Dennis J.E. Jr., Mesh Adaptive Direct Search Algorithms for 
+Constrained Optimization. SIAM Journal on Optimization, vol. 17, pp. 188-217, 
+2006. 
+
+Audet C., Dennis Jr J.E., Le Digabel S., Parallel Space Decomposition of the 
+Mesh Adaptive Direct Search Algorithm. SIAM Journal on Optimization, vol. 19, 
+pp. 1150-1170, 2008. 
+
+Abramson M.A., Audet C., Dennis J.E. Jr., Le Digabel S.,
+ORTHO-MADS: A Deterministic MADS Instance with Orthogonal Directions.
+SIAM Journal on Optimization, vol. 20, pp.948-966,2009.
+
+Audet C., Dennis J.E. Jr., A Progressive Barrier for Derivative-Free Nonlinear 
+Programming. SIAM Journal on Optimization, vol. 20, pp. 445-472, 2009. 
 """
 
+from cpi import CPI, MemberWrapper
 import numpy as np
 import mgh
 
@@ -41,7 +58,7 @@ __all__ = [
 	'B500', 
 ]
 
-class MADSPROB(object):
+class MADSPROB(CPI):
 	"""
 	Base class for the test functions 
 	
@@ -85,17 +102,19 @@ class MADSPROB(object):
 		self.fmin=None
 		
 		# No bounds by default
-		self.xl=ones(n)*-1e20
-		self.xh=ones(n)*1e20
+		self.xl=np.ones(n)
+		self.xl.fill(-np.Inf)
+		self.xh=np.ones(n)
+		self.xh.fill(np.Inf)
 		
 		# Equality constraint of the form =0 by default
-		self.cl=zeros(n)
-		self.ch=zeros(n)
+		self.cl=np.zeros(nc)
+		self.ch=np.zeros(nc)
 		
-		self.fi=zeros(m)
-		self.J=zeros([m,n])
-		self.ci=zeros(nc)
-		self.Jc=zeros([nc,n])
+		self.fi=np.zeros(m)
+		self.J=np.zeros([m,n])
+		self.ci=np.zeros(nc)
+		self.Jc=np.zeros([nc,n])
 		
 	def __call__(self, x, gradients=False):
 		self.fi=None
@@ -126,28 +145,46 @@ class MADSPROB(object):
 		self(x, True)
 		return self.greductor()
 	
-	def fg(self, x):
+	def c(self, x):
 		"""
-		Returns a tuple of the form (*f*, *g*) where *f* is the function value 
-		at *x* and *g* is the corresponding value of the function's gradient. 
-		"""
-		self(x, True)
-		return self.freductor(), self.greductor()
-
-	def fc(self, x):
-		"""
-		Returns the value of the function and the constraints at *x*. 
+		Returns the value of the constraints at *x*. 
 		"""
 		self(x)
-		return self.freductor(), self.ci*1.0
+		return self.ci*1.0
 		
-	def fgcjc(self, x):
+	def cjc(self, x):
 		"""
-		Returns the value of the function, the gradient, the constraints, and 
-		the constraint Jacobian at *x*. 
+		Returns the constraint Jacobian at *x*. 
 		"""
 		self(x, True)
-		return self.freductor(), self.greductor(), self.ci*1.0, self.Jc*1.0
+		return self.Jc*1.0
+		
+	def cpi(self):
+		"""
+		Returns the common problem interface. 
+		
+		xmin is not available. 
+		
+		See the :class:`CPI` class for more information. 
+		"""
+		itf=self.prepareCPI(self.n, m=self.nc)
+		itf['name']=self.name
+		itf['x0']=self.initial
+		itf['f']=MemberWrapper(self, 'f')
+		itf['c']=MemberWrapper(self, 'c')
+		
+		itf['g']=MemberWrapper(self, 'g')
+		itf['cg']=MemberWrapper(self, 'cjc')
+		
+		if 'fmin' in self.__dict__:
+			itf['fmin']=self.fmin
+		
+		itf['xlo']=self.xl
+		itf['xhi']=self.xh
+		itf['clo']=self.cl
+		itf['chi']=self.ch
+		
+		return self.fixBounds(itf)
 	
 	
 class THINDOM(MADSPROB):
@@ -172,11 +209,11 @@ class THINDOM(MADSPROB):
 		
 		self.fmin=0.08098
 		
-		self.cl[0]=-1e20
-		self.ch[0]=0.0
+		self.cl[0]=-np.Inf
+		self.ch[0]=0
 		
-		self.cl[0]=0
-		self.ch[0]=1e20
+		self.cl[1]=0
+		self.ch[1 ]=np.Inf
 		
 	def __call__(self, x, gradient=False):
 		self.fi[0]=((x[0]-20)**2+(x[1]-1)**2)**0.5
@@ -211,7 +248,7 @@ class CRESCENT(MADSPROB):
 	def __init__(self, n=10):
 		MADSPROB.__init__(self, n=n, nc=2)
 		self.initial=np.zeros(n)
-		self.initial[0]=n
+		self.initial[0]=n+0.1
 		
 		self.initialinf=np.zeros(n)
 		self.initialinf[0]=n
@@ -219,11 +256,11 @@ class CRESCENT(MADSPROB):
 		
 		self.fmin=1.0-n
 		
-		self.cl[0]=-1e20
+		self.cl[0]=-np.Inf
 		self.ch[0]=0.0
 		
 		self.cl[1]=0.0
-		self.ch[1]=1e20
+		self.ch[1]=np.Inf
 		
 	def __call__(self, x, gradient=False):
 		self.fi[0]=x[-1]
@@ -238,7 +275,7 @@ class CRESCENT(MADSPROB):
 			self.J[0,-1]=1.0
 			
 			self.Jc[0,:]=2*(x-1.0)
-			self.Jc[0,1]=2*(x+1.0)
+			self.Jc[1,:]=2*(x+1.0)
 
 class DISK(MADSPROB):
 	"""
@@ -262,7 +299,7 @@ class DISK(MADSPROB):
 		
 		self.fmin=-3**0.5*n
 		
-		self.cl[0]=-1e20
+		self.cl[0]=-np.Inf
 		self.ch[0]=0.0
 		
 	def __call__(self, x, gradient=False):
@@ -301,10 +338,10 @@ class G2(MADSPROB):
 		self.xl[:]=0.0
 		self.xh[:]=10.0
 		
-		self.cl[0]=-1e20
+		self.cl[0]=-np.Inf
 		self.ch[0]=0.0
 		
-		self.cl[1]=-1e20
+		self.cl[1]=-np.Inf
 		self.ch[1]=0.0
 		
 	def __call__(self, x, gradient=False):
@@ -322,7 +359,7 @@ class G2(MADSPROB):
 				self.J[0,i]=(
 					(
 						4*np.cos(x[i])**3*(-np.sin(x[i]))
-						-2*cv*cv[:i].prod()*cv[i+1:].prod()*(-np.sin(x[i]))
+						-2*cv.prod()*cv[:i].prod()*cv[i+1:].prod()*(-np.sin(x[i]))
 					)/den2**0.5
 					-(
 						((cv**4).sum()-2*(cv**2).prod())/den2*
@@ -341,7 +378,7 @@ class G2(MADSPROB):
 			return -self.fi[0]
 			
 	def greductor(self):
-		if self.fi[0]<0
+		if self.fi[0]<0:
 			return self.J[0,:]*1.0
 		else:
 			return -self.J[0,:]*1.0
@@ -388,8 +425,8 @@ class B250(MADSPROB):
 			0.825,
 			0.825,
 			0.825,
-			-0.575,
-			-0.575,
+			-0.575, 
+			-0.575, 
 			0.825,
 			0.125,
 			0.825,
@@ -438,8 +475,8 @@ class B250(MADSPROB):
 		self.xl[45:]=-0.2
 		self.xh[45:]=2.0
 		
-		self.cl=0.0
-		self.ch=1e20
+		self.cl[0]=250.0
+		self.ch[0]=np.inf
 		
 		self.func1=mgh.PenaltyII(n=15)
 		self.func2=mgh.Trigonometric(n=30)
@@ -464,11 +501,11 @@ class B250(MADSPROB):
 			+(self.func3.fi**2).sum()
 		)
 		
-		self.ci[0]=-(
+		self.ci[0]=(
 			(self.func4.fi**2).sum()
 			+(self.func5.fi**2).sum()
 			+(self.func6.fi**2).sum()
-		)-250
+		)
 		
 		if gradient:
 			self.J[0,:15]=2*np.dot(self.func1.J.T, self.func1.fi)
@@ -499,41 +536,40 @@ class B500(B250):
 		B250.__init__(self)
 		self.initial=np.array([
 			0.2500000000000000000000000, 0.2500000000000000000000000,
-			-0.0500000000000000000108420 -0.0500000000000000000108420,
-			0.8500000000000000000216840 -0.3500000000000000000216840,
-			0.8500000000000000000216840 0.5500000000000000000108420,
-			1.0000000000000000000000000 -0.3500000000000000000216840,
-			1.0000000000000000000000000 -0.0500000000000000000108420,
-			0.8500000000000000000216840 -0.3500000000000000000216840,
-			-0.0500000000000000000108420 -0.5749999999999999999891580,
-			-0.2249999999999999999945790 -0.7500000000000000000000000,
-			0.8249999999999999999891580 -0.5749999999999999999891580,
-			0.4749999999999999999945790 -0.7500000000000000000000000,
-			1.0000000000000000000000000 0.8249999999999999999891580,
-			-0.2249999999999999999945790 -0.7500000000000000000000000,
-			0.8249999999999999999891580 -0.2249999999999999999945790,
-			0.4749999999999999999945790 -0.2249999999999999999945790,
-			-0.7500000000000000000000000 0.4749999999999999999945790,
-			-0.2249999999999999999945790 0.8249999999999999999891580,
-			-0.2249999999999999999945790 -0.2249999999999999999945790,
-			-0.2249999999999999999945790 0.4749999999999999999945790,
-			0.4749999999999999999945790 0.1250000000000000000000000,
-			-0.2249999999999999999945790 0.4749999999999999999945790,
-			0.8249999999999999999891580 0.4749999999999999999945790,
-			1.0000000000000000000000000 0.8999999999999999999783160,
-			-0.2000000000000000000433681 1.7799999999999999999739791,
-			0.8999999999999999999783160 -0.2000000000000000000433681,
-			1.7799999999999999999739791 1.3400000000000000000303577,
-			0.0199999999999999999284427 1.7799999999999999999739791,
-			-0.2000000000000000000433681 1.7799999999999999999739791,
-			0.4599999999999999999533793 0.8999999999999999999783160,
-			1.3400000000000000000303577 0.4599999999999999999533793
+			-0.0500000000000000000108420, -0.0500000000000000000108420,
+			0.8500000000000000000216840, -0.3500000000000000000216840,
+			0.8500000000000000000216840, 0.5500000000000000000108420,
+			1.0000000000000000000000000, -0.3500000000000000000216840,
+			1.0000000000000000000000000, -0.0500000000000000000108420,
+			0.8500000000000000000216840, -0.3500000000000000000216840,
+			-0.0500000000000000000108420, -0.5749999999999999999891580,
+			-0.2249999999999999999945790, -0.7500000000000000000000000,
+			0.8249999999999999999891580, -0.5749999999999999999891580,
+			0.4749999999999999999945790, -0.7500000000000000000000000,
+			1.0000000000000000000000000, 0.8249999999999999999891580,
+			-0.2249999999999999999945790, -0.7500000000000000000000000,
+			0.8249999999999999999891580, -0.2249999999999999999945790,
+			0.4749999999999999999945790, -0.2249999999999999999945790,
+			-0.7500000000000000000000000, 0.4749999999999999999945790,
+			-0.2249999999999999999945790, 0.8249999999999999999891580,
+			-0.2249999999999999999945790, -0.2249999999999999999945790,
+			-0.2249999999999999999945790, 0.4749999999999999999945790,
+			0.4749999999999999999945790, 0.1250000000000000000000000,
+			-0.2249999999999999999945790, 0.4749999999999999999945790,
+			0.8249999999999999999891580, 0.4749999999999999999945790,
+			1.0000000000000000000000000, 0.8999999999999999999783160,
+			-0.2000000000000000000433681, 1.7799999999999999999739791,
+			0.8999999999999999999783160, -0.2000000000000000000433681,
+			1.7799999999999999999739791, 1.3400000000000000000303577,
+			0.0199999999999999999284427, 1.7799999999999999999739791,
+			-0.2000000000000000000433681, 1.7799999999999999999739791,
+			0.4599999999999999999533793, 0.8999999999999999999783160,
+			1.3400000000000000000303577, 0.4599999999999999999533793
 		])
-		
-	def __call__(self, x, gradient=False):
-		B250.__call__(self, x, gradient)
-		self.ci[0]-=250
-			
+		self.cl[0]=500.0
+		self.ch[0]=np.Inf
+	
+	
 MADSPROBsuite=[
 	# Nonlinearly constrained problems
 	THINDOM, 
@@ -541,9 +577,134 @@ MADSPROBsuite=[
 	DISK, 
 	G2,	# nonsmooth objective 
 	B250,  
-	B500,  
+	B500, 
 ]
 """
 A list holding references to all function classes in this module. 
 """
+
+try:
+	import _mads
+	
+	__all__.append("MDO")
+	__all__.append("STY")
+	
+	class MDO(CPI):
+		"""
+		A multidisciplinary design optimization problem - maximization of 
+		aircraft range. 
+		
+		Warning - possible memory leaks and crashes the c++ code is not 
+		cleaned up. 
+		
+		Audet C., Bechard V., Le Digabel S., Nonsmooth Optimization Through 
+		Mesh Adaptive Direct Search and Variable Neighbourhood Search. Journal 
+		of Global Optimization, vol 41, pp. 299-318, 2008. 
+		"""
+		def __init__(self, eps=1e-12, maxiter=100):
+			self.name="MDO"
+			self.n=10
+			self.nc=10
+			self.eps=eps
+			self.maxiter=maxiter
+			
+			self.cl=np.zeros(10)
+			self.ch=np.zeros(10)
+			self.cl.fill(-np.Inf)
+			self.ch.fill(1e-14)
+			
+			self.xl=np.array([0.10, 0.75, 0.75, 0.1, 0.01, 30000, 1.4, 2.5, 40, 500])
+			self.xh=np.array([0.40, 1.25, 1.25, 1.0, 0.09, 60000, 1.8, 8.5, 70, 1500])
+			
+			self.initial=np.array([0.4, 1, 0.872, 0.4433, 0.05, 45000, 1.728, 3.196, 62.68, 1000])
+			self.initialinf=np.array([0.4, 0.75, 0.75, 0.189296875, 0.09, 57000, 1.4, 2.5, 70, 1500])
+			
+			self.fmin=-3964.0
+		
+		def fc(self, x):
+			"""
+			Returns the value of the function and the constraints at *x*. 
+			"""
+			return _mads.mdo_wrap(x, self.eps, self.maxiter)
+		
+		def cpi(self):
+			"""
+			Returns the common problem interface. 
+			
+			xmin, f, and c are not available. Only fc is available. 
+			
+			See the :class:`CPI` class for more information. 
+			"""
+			itf=self.prepareCPI(self.n, m=self.nc)
+			itf['name']=self.name
+			itf['x0']=self.initial
+			itf['fc']=MemberWrapper(self, 'fc')
+			
+			itf['xlo']=self.xl
+			itf['xhi']=self.xh
+			itf['clo']=self.cl
+			itf['chi']=self.ch
+			
+			return self.fixBounds(itf)
+			
+	class STY(CPI):
+		"""
+		An engineering optimization problem - styrene process optimization
+		
+		Warning - possible memory leaks and crashes the c++ code is not 
+		cleaned up. 
+		
+		Audet C., Bechard V., Le Digabel S., Nonsmooth Optimization Through 
+		Mesh Adaptive Direct Search and Variable Neighbourhood Search. Journal 
+		of Global Optimization, vol 41, pp. 299-318, 2008. 
+		"""
+		def __init__(self):
+			self.name="STY"
+			self.n=8
+			self.nc=11
+			
+			self.cl=np.zeros(11)
+			self.ch=np.zeros(11)
+			self.cl.fill(-np.Inf)
+			self.ch.fill(1e-14)
+			
+			self.xl=np.zeros(8)
+			self.xh=np.ones(8)*100.0
+			
+			self.initial=np.array([54.0, 66, 86, 8, 29, 51, 32, 15])
+			self.initialinf=None
+			
+			self.fmin=-3.35
+		
+		def fc(self, x):
+			"""
+			Returns the value of the function and the constraints at *x*. 
+			"""
+			return _mads.sty_wrap(x)
+		
+		def cpi(self):
+			"""
+			Returns the common problem interface. 
+			
+			xmin, f, and c are not available. Only fc is available. 
+			
+			See the :class:`CPI` class for more information. 
+			"""
+			itf=self.prepareCPI(self.n, m=self.nc)
+			itf['name']=self.name
+			itf['x0']=self.initial
+			itf['fc']=MemberWrapper(self, 'fc')
+			
+			itf['xlo']=self.xl
+			itf['xhi']=self.xh
+			itf['clo']=self.cl
+			itf['chi']=self.ch
+			
+			return self.fixBounds(itf)
+		
+	MADSPROBsuite.append(MDO)
+	MADSPROBsuite.append(STY)
+except:
+	pass
+
 

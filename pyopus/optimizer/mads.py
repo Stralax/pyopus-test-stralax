@@ -4,21 +4,21 @@
 
 **Mesh Adaptive Direct Search (PyOPUS subsystem name: MADSOPT)**
 
-Audet C., Dennis J.E. Jr., Mesh Adaptive Direct Search Algorithms for 
+Audet C., Dennis Jr. J.E., Mesh Adaptive Direct Search Algorithms for 
 Constrained Optimization. SIAM Journal on Optimization, vol. 17, pp. 188-217, 
 2006. 
 
-Abramson M.A., Audet C., Dennis J.E. Jr., Le Digabel S.,
+Abramson M.A., Audet C., Dennis Jr. J.E., Le Digabel S.,
 ORTHO-MADS: A Deterministic MADS Instance with Orthogonal Directions.
 SIAM Journal on Optimization, vol. 20, pp.948-966,2009.
 
-Audet C., Dennis J.E. Jr., A Progressive Barrier for Derivative-Free Nonlinear 
+Audet C., Dennis Jr. J.E., A Progressive Barrier for Derivative-Free Nonlinear 
 Programming. SIAM Journal on Optimization, vol. 20, pp. 445-472, 2009. 
 """
 
 from ..misc import ghalton
 from ..misc.debug import DbgMsgOut, DbgMsg
-from base import Optimizer
+from base import ConstrainedOptimizer
 from numpy import max, abs, array
 import numpy as np
 
@@ -34,7 +34,7 @@ def floatTol(x, abstol=2.0**-1074, reltol=2.0**-52):
 	xr=np.abs(x)*reltol
 	return np.where(xr>abstol, xr, x*0+abstol)
 
-class MADS(Optimizer):
+class MADS(ConstrainedOptimizer):
 	"""
 	Mesh Adaptive Direct Search
 	
@@ -76,30 +76,34 @@ class MADS(Optimizer):
 	See the :class:`~pyopus.optimizer.base.Optimizer` class for 
 	more information. 
 	"""
-	def __init__(self, function, debug=0, fstop=None, maxiter=None, 
-					mesh0=1.0, stopmesh=1e-7, maxmesh=None, meshBase=4.0, 
-					step0=None, stepExp=0.5, 
+	def __init__(self, function, xlo=None, xhi=None, constraints=None, clo=None, chi=None, fc=None, 
+					debug=0, fstop=None, maxiter=None, 
+					scaling=1.0, mesh0=1.0, maxmesh=1.0, meshBase=4.0, 
+					step0=1.0, stepExp=0.5, stopStep=1e-12, 
 					expandExp=1, contractExp=-1, 
 					progressiveBarrier=False, 
 					greedy=True, lineSearch=True, beta=0.001, 
 					hreltol=1e-8, habstol=1e-20, 
 					dblreltol=2.0**-52, dblabstol=2.0**-1000):
-		Optimizer.__init__(self, function, debug, fstop, maxiter)
+		ConstrainedOptimizer.__init__(
+			self, function, xlo, xhi, constraints, clo, chi, fc=fc, 
+			debug=debug, fstop=fstop, maxiter=maxiter, nanBarrier=True
+		)
 		
-		self.mesh0=mesh0
+		if progressiveBarrier is True:
+			raise Exception, DbgMsg("MADSOPT", "Progressive barrier not implemented.")
+			
+		self.extremeBarrierBox=True
+		self.extremeBarrier=not progressiveBarrier
+		
+		self.scaling=scaling
 		self.meshBase=meshBase
-		
-		if maxmesh is None:
-			self.maxmesh=mesh0
-		else:
-			self.maxmesh=maxmesh
-			
-		if step0 is None:
-			self.step0=mesh0
-		else:
-			self.step0=step0
-			
+		self.maxmesh=maxmesh
+		self.step0=step0
 		self.stepExp=stepExp
+		
+		# Stopping condition (poll step size)
+		self.stopStep=stopStep
 
 		self.expandExp=int(expandExp)
 		self.contractExp=int(contractExp)
@@ -114,18 +118,14 @@ class MADS(Optimizer):
 		self.hreltol=1e-8
 		self.habstol=1e-20
 		
-		# Stopping condition (step size)
-		self.stopmesh=stopmesh
-		
 	def check(self):
 		"""
 		Checks the optimization algorithm's settings and raises an exception if 
 		something is wrong. 
 		"""
-		Optimizer.check(self)
+		ConstrainedOptimizer.check(self)
 		
-		if self.mesh0 is not None and self.mesh0<=0:
-			raise Exception, DbgMsg("MADSOPT", "Initial mesh size must be greater than 0.")
+		# TODO scaling
 		
 		if (self.expandExp<0):
 			raise Exception, DbgMsg("MADSOPT", "Expansion exponent must be greater or equal to 0.")
@@ -146,7 +146,8 @@ class MADS(Optimizer):
 		
 		# Create Halton sequence generators
 		# Length should be even (for generating normally distributed numbers)
-		n=int(np.ceil(self.ndim/2)*2)
+		n=int(np.ceil(self.ndim/2.0)*2)
+		
 		self.halton=ghalton.Halton(n)
 		self.haltonAlt=ghalton.Halton(n)
 		
@@ -161,7 +162,7 @@ class MADS(Optimizer):
 			DbgMsgOut("MADSOPT", "Resetting MADS.")
 		
 		# Initial mesh and step
-		self.mesh=self.mesh0
+		self.mesh=1.0
 		self.step=self.step0
 		
 		# Initial Hessian approximation
@@ -170,8 +171,7 @@ class MADS(Optimizer):
 		
 		self.nH=0
 		
-		# Grid restrain initial point
-		Optimizer.reset(self, self.gridRestrain(x0))
+		ConstrainedOptimizer.reset(self, x0)
 		
 	def gridRestrain(self, x):
 		"""
@@ -191,7 +191,7 @@ class MADS(Optimizer):
 				x=np.array(self.haltonAlt.get(1)[0])
 			else:
 				x=np.array(self.haltonAlt.get(1)[0])
-				
+			
 			# Box Mueller method (nn normal random numbers)
 			x2k=x[::2]*2
 			x2k1=x[1::2]*2
@@ -214,7 +214,7 @@ class MADS(Optimizer):
 		
 	def generateBasis(self, reduction=False):
 		"""
-		Generate an orthogonal basis with columns for basis vectors. 
+		Generate an orthonormal basis. 
 		
 		If *reduction* is ``True`` use an alternative Halton generator. 
 		"""
@@ -230,7 +230,9 @@ class MADS(Optimizer):
 		
 		# Grid restrain scaled basis
 		for ii in range(self.ndim):
-			p[:,ii]=self.gridRestrain(p[:,ii])
+			tmp=self.gridRestrain(p[:,ii])
+			#print ((p[:,ii]-tmp)**2).sum()**0.5, self.mesh, self.meshExp
+			p[:,ii]=tmp
 		
 		return np.hstack((p, -p))
 		
@@ -367,7 +369,7 @@ class MADS(Optimizer):
 			# Try + and - 
 			alpha1=alpha+dalpha
 			x1=x0i+d*alpha1
-			f1=self.fun(x1)
+			f1,c1=self.funcon(x1)
 			lalpha.append(alpha1)
 			lf.append(f1)
 			if f1<f:
@@ -384,7 +386,7 @@ class MADS(Optimizer):
 				# Evaluate a point
 				alpha1=alpha+dalpha
 				x1=x0i+d*alpha1
-				f1=self.fun(x1)
+				f1,c1=self.funcon(x1)
 				lalpha.append(alpha1)
 				lf.append(f1)
 				
@@ -413,7 +415,7 @@ class MADS(Optimizer):
 					if a>0:
 						alpha1=-b/(2*a)
 						x1=x0i+d*alpha1
-						f1=self.fun(x1)
+						f1,c1=self.funcon(x1)
 						if f1<f:
 							x=x1
 							f=f1
@@ -448,7 +450,7 @@ class MADS(Optimizer):
 		
 		# Evaluate initial point
 		if self.f is None:
-			self.f=self.fun(self.x)
+			self.f,c=self.funcon(self.x)
 		
 		# Current point
 		x=self.x.copy()
@@ -456,9 +458,9 @@ class MADS(Optimizer):
 		
 		# Main loop
 		while not self.stop:
-			if self.mesh<self.stopmesh:
+			if self.step<self.stopStep:
 				if self.debug:
-					DbgMsgOut("MADSOPT", "Iteration i="+str(self.niter)+": mesh size small enough, stopping")
+					DbgMsgOut("MADSOPT", "Iteration i="+str(self.niter)+": step size small enough, stopping")
 				break
 			
 			# Generate basis
@@ -475,8 +477,8 @@ class MADS(Optimizer):
 			nsteps=steps.shape[1]
 			failed=True
 			for ii in range(nsteps):
-				xt=x+steps[:,ii]
-				ft=self.fun(xt)
+				xt=x+steps[:,ii]*self.scaling
+				ft,ct=self.funcon(xt)
 				if ft<f:
 					x=xt
 					f=ft
@@ -495,8 +497,38 @@ class MADS(Optimizer):
 				break
 				
 			# Check success
-			if failed:
-				# Failed poll step
+			if not failed:	
+				# Successfull poll step
+				self.meshExp+=1
+				
+				# New mesh and step size
+				self.mesh=self.meshBase**self.meshExp
+				self.step=self.step0*self.meshBase**(self.stepExp*self.meshExp)
+				if self.mesh>self.maxmesh:
+					self.mesh=self.maxmesh
+				
+				if self.debug:
+					DbgMsgOut("MADSOPT", "Poll successfull, mesh=%.1e step=%.1e" % (self.mesh, self.step))
+					
+				# Opportunistic search in the direction of success
+				scale=1
+				while not self.stop:
+					delta=scale*steps[:,ii]*self.scaling
+					xt=x+delta
+					
+					# Reflect if a bound is violated
+					xt=x+np.where((xt<self.xlo) | (xt>self.xhi), -delta, delta)
+					
+					ft,ct=self.funcon(xt)
+					if ft<f:
+						x=xt
+						f=ft
+						scale*=4
+					else:
+						break
+					# break
+			else:
+				# Failed poll step, adjust mesh and step size
 				self.meshExp-=1
 				if self.meshExp<self.minMeshExp:
 					# New minimal mesh basis 
@@ -504,25 +536,13 @@ class MADS(Optimizer):
 					self.minMeshBasis=self.generateBasis(reduction=True)
 
 				# New mesh and step size
-				self.mesh=self.mesh0*self.meshBase**self.meshExp
+				self.mesh=self.meshBase**self.meshExp
 				self.step=self.step0*self.meshBase**(self.stepExp*self.meshExp)
 				if self.mesh>self.maxmesh:
 					self.mesh=self.maxmesh
 				
 				if self.debug:
 					DbgMsgOut("MADSOPT", "Poll failed, mesh=%.1e step=%.1e" % (self.mesh, self.step))
-			else:
-				# Successfull poll step
-				self.meshExp+=1
-				
-				# New mesh and step size
-				self.mesh=self.mesh0*self.meshBase**self.meshExp
-				self.step=self.step0*self.meshBase**(self.stepExp*self.meshExp)
-				if self.mesh>self.maxmesh:
-					self.mesh=self.maxmesh
-				
-				if self.debug:
-					DbgMsgOut("MADSOPT", "Poll successfull, mesh=%.1e step=%.1e" % (self.mesh, self.step))
 			
 		if self.debug:
 			DbgMsgOut("MADSOPT", "Search finished.")
