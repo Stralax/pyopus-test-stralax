@@ -79,9 +79,6 @@ $PYCUTER_CACHE/pycuter/PROBLEM_NAME are needed for the problem to work:
 A cached problem can be imported with 'from pycuter import PROBLEM_NAME'. One 
 can also use importProblem() which returns a reference to the problem module. 
 
-This module does not depend on PyOPUS. It can be taken as is and used as 
-a module in some other package. 
-
 Available functions
 clearCache     -- remove Python interface to problem from cache
 prepareProblem -- decode problem and build Python interface
@@ -455,6 +452,8 @@ scons() returns the scipy.sparse.coo_matrix object for J instead of a NumPy
 array object. The problem's _pycuteritf binary module is also accessible. If 
 the interface module is imported as rb then the _scons() interface function 
 can be accessed as rb._pycuteritf._scons. 
+
+This module does not depend on PyOPUS. It depends only on the cuteritf module. 
 """
 
 # (C)2011 Arpad Buermen

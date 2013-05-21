@@ -1,14 +1,22 @@
 # Demo of the Common Problem Interface
 
-from pyopus.problems import mgh, glbctf, lvns
+from pyopus.problems import mgh, glbctf, lvns, mwbm
 import numpy as np
 
 if __name__ == '__main__':
 	# Build a list of problems from various collections
 	problems=[
+		# A More-Garbow-Hillstrom problem
 		mgh.ExtendedRosenbrock(n=10), 
+		# A Luksan-Vlcek problem
 		lvns.UNS("ElAttar"), 
-		glbctf.Rastrigin(n=30)
+		# A global optimization problem
+		glbctf.Rastrigin(n=30), 
+		# All variants of the More-Wild problem 9
+		mwbm.MWBM(9, type=0), # Smooth
+		mwbm.MWBM(9, type=1), # Piecewise-smooth
+		mwbm.MWBM(9, type=2, epsilon=1e-3), # Deterministically noisy
+		mwbm.MWBM(9, type=3, epsilon=1e-3), # Stochastically noisy
 	]
 
 	# Try adding some CUTEr problems

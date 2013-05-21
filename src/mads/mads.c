@@ -66,6 +66,7 @@ static PyObject *mdo_wrap(PyObject *self, PyObject *args) {
 	}
 	
 	if (!PyArg_ParseTuple(args, "Odi", &Mx, &eps, &maxit)) {
+		PyErr_SetString(PyExc_Exception, "Bad input arguments.");
 		return NULL; 
 	}
 	
@@ -131,6 +132,7 @@ static PyObject *sty_wrap(PyObject *self, PyObject *args) {
 	}
 	
 	if (!PyArg_ParseTuple(args, "O", &Mx)) {
+		PyErr_SetString(PyExc_Exception, "Bad input arguments.");
 		return NULL; 
 	}
 	

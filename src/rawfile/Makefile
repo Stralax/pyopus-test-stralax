@@ -7,17 +7,22 @@ LINKER=ld
 LINKOPTS=-shared
 LINKLIBS=
 LIBNAME=_rawfile
-SOURCE=rawfile.c
+OBJECTS=rawfile.o
 INSTALLDIR=../../pyopus/simulator
 
-all: library
+all: library 
 
 library: $(LIBNAME).so
 
-$(LIBNAME).so: $(SOURCE)
-	$(CC) $(CCOPTS) $(INCLUDES) -c $(SOURCE) -o $(LIBNAME).o
-	$(LINKER) $(LINKOPTS) -o $@ $(LIBNAME).o $(LINKLIBS)
+%.o: %.c
+	$(CC) $(CCOPTS) $(INCLUDES) -c $< -o $@
+
+%.o: %.cpp
+	$(CPP) $(CCOPTS) $(INCLUDES) -c $< -o $@
+
+$(LIBNAME).so: $(OBJECTS)
+	$(LINKER) $(LINKOPTS) -o $@ $(OBJECTS) $(LINKLIBS)
 	cp $@ $(INSTALLDIR)
 
 clean:
-	rm *.o *.so
+	rm -f *.o *.so

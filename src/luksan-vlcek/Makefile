@@ -11,25 +11,19 @@ LIBNAME=_lvns
 OBJECTS=lvns.o lvlcmm.o lvumm.o lvuns.o
 INSTALLDIR=../../pyopus/problems
 
-all: library
+all: library 
 
 library: $(LIBNAME).so
 
-lvns.o: lvns.c
-	$(CC) $(CCOPTS) -c $< 
+%.o: %.c
+	$(CC) $(CCOPTS) $(INCLUDES) -c $< -o $@
 
-lvlcmm.o: lvlcmm.c
-	$(CC) $(CCOPTS) -c $< 
-	
-lvumm.o: lvumm.c
-	$(CC) $(CCOPTS) -c $< 
-
-lvuns.o: lvuns.c
-	$(CC) $(CCOPTS) -c $< 
+%.o: %.cpp
+	$(CPP) $(CCOPTS) $(INCLUDES) -c $< -o $@
 
 $(LIBNAME).so: $(OBJECTS)
 	$(LINKER) $(LINKOPTS) -o $@ $(OBJECTS) $(LINKLIBS)
 	cp $@ $(INSTALLDIR)
 
 clean:
-	rm *.o *.so
+	rm -f *.o *.so

@@ -8,8 +8,8 @@ This is a CPI interface to CUTEr. You nedd to have CUTEr installed.
 See the :mod:`cutermgr` module for more information. 
 
 This module is independent of PyOPUS, meaning that it can be taken as is 
-and used as a module in some other package. It depends only on the cpi and the 
-cutermgr module. 
+and used as a module in some other package. It depends only on the cpi, 
+the cutermgr, and the cuteritf modules. 
 """
 
 try:

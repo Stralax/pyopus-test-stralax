@@ -1,21 +1,29 @@
 CC=gcc
-CCOPTS=-fPIC -DLINUX
-INCLUDES=-I/usr/include/python2.6 \
-	-I/usr/lib/pyshared/python2.6/numpy/core/include/numpy/ \
-	-I/usr/share/pyshared/numpy/core/include/numpy
-LINKER=ld
+INCLUDES=-I/usr/include/python2.7 \
+	-I/usr/lib/pyshared/python2.7/numpy/core/include/numpy/ \
+	-I/usr/share/pyshared/numpy/core/include/numpy \
+	-I../libf2c
+CCOPTS=-fPIC -DLINUX $(INCLUDES)
+LINKER=gcc
 LINKOPTS=-shared
-LINKLIBS=
+LINKLIBS=-lm
 LIBNAME=_hspice_read
-SOURCE=hspice_read.c
+OBJECTS=hspice_read.o
 INSTALLDIR=../../pyopus/simulator
 
-all: $(LIBNAME).so
+all: library 
 
-$(LIBNAME).so: $(SOURCE)
-	$(CC) $(CCOPTS) $(INCLUDES) -c $(SOURCE) -o $(LIBNAME).o
-	$(LINKER) $(LINKOPTS) -o $@ $(LIBNAME).o $(LINKLIBS)
+library: $(LIBNAME).so
+
+%.o: %.c
+	$(CC) $(CCOPTS) $(INCLUDES) -c $< -o $@
+
+%.o: %.cpp
+	$(CPP) $(CCOPTS) $(INCLUDES) -c $< -o $@
+
+$(LIBNAME).so: $(OBJECTS)
+	$(LINKER) $(LINKOPTS) -o $@ $(OBJECTS) $(LINKLIBS)
 	cp $@ $(INSTALLDIR)
 
 clean:
-	rm *.o *.so
+	rm -f *.o *.so

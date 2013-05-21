@@ -72,6 +72,7 @@ static PyObject *tiud06_wrap(PyObject *self, PyObject *args) {
 	}
 	
 	if (!PyArg_ParseTuple(args, "i", &i_problem)) {
+		PyErr_SetString(PyExc_Exception, "Bad input arguments.");
 		return NULL; 
 	}
 
@@ -168,10 +169,12 @@ static PyObject *tafu06_wrap(PyObject *self, PyObject *args) {
 	
 	if (PyObject_Length(args)==2) {
 		if (!PyArg_ParseTuple(args, "iO", &i_problem, &Mx)) {
+			PyErr_SetString(PyExc_Exception, "Bad input arguments.");
 			return NULL; 
 		}
 	} else {
 		if (!PyArg_ParseTuple(args, "iOi", &i_problem, &Mx, &i_function)) {
+			PyErr_SetString(PyExc_Exception, "Bad input arguments.");
 			return NULL; 
 		}
 		function=i_function+1;
@@ -262,6 +265,7 @@ static PyObject *tiud19_wrap(PyObject *self, PyObject *args) {
 	}
 	
 	if (!PyArg_ParseTuple(args, "i", &i_problem)) {
+		PyErr_SetString(PyExc_Exception, "Bad input arguments.");
 		return NULL; 
 	}
 
@@ -343,6 +347,7 @@ static PyObject *tffu19_wrap(PyObject *self, PyObject *args) {
 	
 	if (PyObject_Length(args)==2) {
 		if (!PyArg_ParseTuple(args, "iO", &i_problem, &Mx)) {
+			PyErr_SetString(PyExc_Exception, "Bad input arguments.");
 			return NULL; 
 		}
 	} 
@@ -436,6 +441,7 @@ static PyObject *eild22_wrap(PyObject *self, PyObject *args) {
 	}
 	
 	if (!PyArg_ParseTuple(args, "i", &i_problem)) {
+		PyErr_SetString(PyExc_Exception, "Bad input arguments.");
 		return NULL; 
 	}
 
@@ -580,10 +586,12 @@ static PyObject *tafu22_wrap(PyObject *self, PyObject *args) {
 	
 	if (PyObject_Length(args)==2) {
 		if (!PyArg_ParseTuple(args, "iO", &i_problem, &Mx)) {
+			PyErr_SetString(PyExc_Exception, "Bad input arguments.");
 			return NULL; 
 		}
 	} else {
 		if (!PyArg_ParseTuple(args, "iOi", &i_problem, &Mx, &i_function)) {
+			PyErr_SetString(PyExc_Exception, "Bad input arguments.");
 			return NULL; 
 		}
 		function=i_function+1;
