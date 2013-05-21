@@ -11,10 +11,6 @@ Nothing from the submodules of this module is imported into the main
 :mod:`optimizer` module. The :mod:`optimizer` module provides only the 
 :func:`optimizerClass` function for on-demand loading of optimizer classes. 
 
-The :mod:`mgh` and the :mod:`glbctf` submodule are self-contained and can be 
-used separately from PyOPUS by simply copying ``mgh.py`` or the ``glbctf.py`` 
-file to your own project. 
-
 Optimization algorithms search for the argument which results in the lowest 
 possible value of the **cost function**. The search can be **constrained** 
 meaning that only certain values of the argument are allowed. 

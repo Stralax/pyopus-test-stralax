@@ -2,7 +2,7 @@
 
 from pyopus.optimizer.grnm import GRNelderMead
 from pyopus.optimizer.base import Reporter
-from pyopus.optimizer.mgh import *
+from pyopus.problems.mgh import *
 from numpy import array, sqrt
 from platform import system
 if system()=='Windows':

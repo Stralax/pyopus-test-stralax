@@ -709,7 +709,7 @@ class BoxConstrainedOptimizer(Optimizer):
 			if violatedHi:
 				raise Exception, DbgMsg("BCOPT", "Point violates upper bound.")
 		
-		Optimizer.fun(self, x, count)
+		f=Optimizer.fun(self, x, count)
 		
 		if self.nanBarrier and np.isnan(f):
 			f=np.Inf

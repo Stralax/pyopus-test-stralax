@@ -68,7 +68,7 @@ except:
 	def DbgMsg(x, y):
 		return x+": "+y
 
-__all__ = [ 'MGHf', 'MGHg', 'MGH', 'MGHsuite', 
+__all__ = [ 'MGH', 'MGHsuite', 
 	'Rosenbrock', 
 	'FreudensteinAndRoth', 
 	'PowellBadlyScaled', 
@@ -111,98 +111,6 @@ __all__ = [ 'MGHf', 'MGHg', 'MGH', 'MGHsuite',
 	'Dixon', 
 	'OrenPower'
 ]
-
-class MGHf(object):
-	"""
-	OBSOLETE
-	
-	A test function wrapper class for obtaining the function's value. 
-	
-	The :meth:`f` method of test function objects is not picklable while 
-	objects of this class are. 
-	
-	Objects of this class are callable and pass the arguments to the 
-	:meth:`f` method function of *MGHfunc*. The return value is the value 
-	returned by :meth:`MGHfunc.f`. 
-	
-	Example::
-	  
-	  from pyopus.optimizer.mgh import ExtendedRosenbrock, MGHf
-	  from numpy import array
-	  from cPickle import dumps
-	  
-	  # Create an instance of the extended Rosenbrock function with n=m=4
-	  rb=ExtenedRosenbrock(n=4, m=4)
-	  
-	  # This cannot be pickled
-	  func=rb.f
-	  
-	  # This one does the same thing when called, but is picklable
-	  funcprime=MGHf(rb)
-	  
-	  # These two are equivalent
-	  print func(array[1.0, 1.0, 1.0, 1.0])
-	  print funcprime(array[1.0, 1.0, 1.0, 1.0])
-	  
-	  # This will fail
-	  str=dumps(func)
-	  
-	  # This will work
-	  str=dumps(funcprime)
-	"""
-	MGHfunc=None
-	
-	def __init__(self, MGHfunc):
-		self.MGHfunc=MGHfunc
-		
-	def __call__(self, x):
-		return self.MGHfunc.f(x)
-		
-class MGHg(object):
-	"""
-	OBSOLETE
-	
-	A test function wrapper class for obtaining the function's gradient. 
-	
-	The :meth:`g` method of test function objects is not picklable while 
-	objects of this class are. 
-	
-	Objects of this class are callable and pass the arguments to the 
-	:meth:`g` method function of *MGHfunc*. The return value is the value 
-	returned by :meth:`MGHfunc.g`. 
-	
-	Example::
-	  
-	  from pyopus.optimizer.mgh import ExtendedRosenbrock, MGHg
-	  from numpy import array
-	  from cPickle import dumps
-	  
-	  # Create an instance of the extended Rosenbrock function with n=m=4
-	  rb=ExtenedRosenbrock(n=4, m=4)
-	  
-	  # This cannot be pickled
-	  g=rb.g
-	  
-	  # This one does the same thing when called, but is picklable
-	  gprime=MGHg(rb)
-	  
-	  # These two are equivalent
-	  print g(array[1.0, 1.0, 1.0, 1.0])
-	  print gprime(array[1.0, 1.0, 1.0, 1.0])
-	  
-	  # This will fail
-	  str=dumps(g)
-	  
-	  # This will work
-	  str=dumps(gprime)
-	"""
-	MGHfunc=None
-	
-	def __init__(self, MGHfunc):
-		self.MGHfunc=MGHfunc
-		
-	def __call__(self, x):
-		return self.MGHfunc.g(x)
 
 class MGH(CPI):
 	"""

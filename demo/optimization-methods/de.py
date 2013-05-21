@@ -2,7 +2,7 @@
 # Collect cost function and plot progress
 
 from pyopus.optimizer.de import DifferentialEvolution
-from pyopus.optimizer import glbctf
+from pyopus.problems import glbctf
 from pyopus.optimizer.base import Reporter
 from pyopus.evaluator.cost import CostCollector
 import pyopus.wxmplplot as pyopl

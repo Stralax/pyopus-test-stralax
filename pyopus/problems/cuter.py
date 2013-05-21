@@ -5,7 +5,7 @@
 **Wrapper for the problems (PyOPUS subsystem name: CUTER)**
 
 This is a CPI interface to CUTEr. You nedd to have CUTEr installed. 
-See the :module:`cutermgr` module for more information. 
+See the :mod:`cutermgr` module for more information. 
 
 This module is independent of PyOPUS, meaning that it can be taken as is 
 and used as a module in some other package. It depends only on the cpi and the 
@@ -23,8 +23,7 @@ try:
 	available=True
 except:
 	available=False
-	raise
-	raise Exception, DbgMsgOut("CUTER", "CUTEr interface is not available. Install CUTEr.")
+	raise Exception, DbgMsgOut("CUTER", "CUTEr is not available. Install CUTEr.")
 
 from cpi import CPI
 
@@ -32,7 +31,7 @@ __all__ = [ 'CUTEr' ]
 
 class CUTEr(CPI):
 	"""
-	A wrapper class for accessing PyCUTEr.
+	A wrapper class for accessing CUTEr problems.
 	
 	*cuterName*    - CUTEr problem name (described by cuterName.sif)
 	*cachedName*   - compiled problem name, defaults to cuterName
@@ -47,8 +46,9 @@ class CUTEr(CPI):
 	*cachedName* must not contain dots because it is a part of a Python module 
 	name. 
 	
-	See the :func:`prepareProblem` function in the :mod:`pycutermgr` module for 
-	more information. 
+	The actual compiled problem module is in the :attr:`mod` attribute. See 
+	the :mod:`cutermgr` module on how to compile and import a CUTEr problem 
+	without using this wrapper. 
 	"""
 	def __init__(self, cuterName, cachedName=None, 
 				sifParams=None, sifOptions=None, 

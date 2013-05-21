@@ -1,7 +1,7 @@
 # Optimize Rosenbrock function with Hooke-Jeeves optimizer. 
 
 from pyopus.optimizer.hj import HookeJeeves
-from pyopus.optimizer.mgh import Rosenbrock
+from pyopus.problems.mgh import Rosenbrock
 
 if __name__=='__main__':
 	prob=Rosenbrock()

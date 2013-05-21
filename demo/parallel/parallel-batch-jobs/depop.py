@@ -25,7 +25,7 @@
 import os
 from numpy import array, zeros, arange
 from cPickle import dump
-from pyopus.optimizer import glbctf 
+from pyopus.problems import glbctf 
 from pyopus.parallel.pvm import PVM
 from pyopus.parallel.base import MsgTaskExit, MsgTaskResult
 import funclib

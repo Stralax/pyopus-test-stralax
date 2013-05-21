@@ -1,7 +1,7 @@
 # Optimize Rosenbrock function with coordinate search optimizer. 
 
 from pyopus.optimizer.coordinate import CoordinateSearch
-from pyopus.optimizer.mgh import Rosenbrock
+from pyopus.problems.mgh import Rosenbrock
 from numpy import array
 
 if __name__=='__main__':

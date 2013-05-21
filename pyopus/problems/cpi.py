@@ -123,6 +123,10 @@ class MemberWrapper(object):
 		self.obj=obj
 		self.n=memberName
 		self.f=getattr(obj, memberName)
+		self.compile()
+	
+	def compile(self):
+		self.f=getattr(self.obj, self.n)
 		
 	def __call__(self, *args, **kwargs):
 		return self.f(*args, **kwargs)
@@ -139,5 +143,5 @@ class MemberWrapper(object):
 	# to member functions. 
 	def __setstate__(self, state):
 		self.__dict__.update(state)
-		self.f=getattr(obj, self.n)
+		self.compile()
 		

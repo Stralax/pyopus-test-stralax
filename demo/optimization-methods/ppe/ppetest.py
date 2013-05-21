@@ -1,6 +1,6 @@
 from pyopus.optimizer.base import Reporter, RandomDelay
 from pyopus.optimizer.ppe import ParallelPointEvaluator, GenPointSet
-from pyopus.optimizer.mgh import Rosenbrock, MGHf
+from pyopus.problems.mgh import Rosenbrock
 from numpy import array, random, mgrid, concatenate
 from time import time
 import sys
@@ -40,7 +40,7 @@ def testalg(f, maxiter, nw, chunkSize, vm):
 if __name__=='__main__':
 	try:
 		from pyopus.parallel.pvm import PVM
-		vm=PVM(debug=0)
+		vm=PVM(debug=10)
 		vm.spawnerBarrier()
 	except:
 		print("Failed to initialize PVM. Only local runs possible.")
@@ -83,9 +83,9 @@ if __name__=='__main__':
 			delay=None
 			
 		if delay is not None:
-			f=RandomDelay(MGHf(Rosenbrock()), delay)
+			f=RandomDelay(Rosenbrock().cpi()['f'], delay)
 		else:
-			f=MGHf(Rosenbrock())
+			f=Rosenbrock().cpi()['f']
 				
 		testalg(f, maxiter, nw, chunkSize, vm)
 		

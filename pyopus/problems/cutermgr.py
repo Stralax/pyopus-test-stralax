@@ -1,6 +1,3 @@
-# (C)2011 Arpad Buermen
-# Licensed under LGPL V2.1
-
 """
 .. inheritance-diagram:: pyopus.problems.cutermgr
     :parts: 1
@@ -82,7 +79,8 @@ $PYCUTER_CACHE/pycuter/PROBLEM_NAME are needed for the problem to work:
 A cached problem can be imported with 'from pycuter import PROBLEM_NAME'. One 
 can also use importProblem() which returns a reference to the problem module. 
 
-This module does not depend on PyOPUS. 
+This module does not depend on PyOPUS. It can be taken as is and used as 
+a module in some other package. 
 
 Available functions
 clearCache     -- remove Python interface to problem from cache
@@ -90,12 +88,383 @@ prepareProblem -- decode problem and build Python interface
 importProblem  -- import problem interface module from cache
                   (prepareProblem must be called first)
 isCached       -- returns ``True`` if a problem is in cache 
+
+CUTEr problem structure
+=======================
+CUTEr provides constrained and unconstrained test problems. The objective 
+function is a map from Rn to R:
+
+.. math::
+  y = f(x)
+  
+where y is a real scalar (member of R) and x is a n-dimensional real vector 
+(member of Rn). The i-th component of x is denoted by xi and is also referred 
+to as the i-th problem variable. Problem variables can be continuous (take 
+any value from R), integer (take only integer values) or boolean (only 0 and 
+1 are allowed as variable's value).
+
+The optimization problem can be subject to simple bounds of the form
+
+.. math::
+  bli \le xi \le bui
+  
+where bli and bui denote the lower and the upper bound on the i-th component 
+of vector x. If there is no lower (or upper) bound on xi CUTEr reports 
+bli=-1e20 (or bui=1e20).
+
+Beside simple bounds on problem variables some CUTEr problems also have more 
+sophisticated constraints of the form
+
+.. math::
+  cli \leq ci(x) \leq cui   
+  ci(x) = 0   
+  
+where ci is the i-th constraint function. The former is an inequality 
+constraint while the latter is an equality constraint. CUTEr problems have 
+generally m such constraints. In cli and cui the values -1e20 and 1e20 stand 
+for :math:`-\infty` and :math:`+\infty`. For equality constraints cli and cui 
+are both equal to 0. All constraint functions ci(x) are joined in a single 
+vector-valued function (map from Rn to Rm) named c(x).
+
+CUTEr can order the constraints in such manner that equality constraints 
+appear before inequality constraints. It is also possible to place linear 
+constraints before nonlinear constraints. This of course reorders the 
+components of c(x). Similarly variables (components of x) can also be 
+reordered in such manner that nonlinear variables appear before linear ones. 
+
+The Lagrangian function, the Jacobian matrix, and the Hessian matrix
+====================================================================
+The Lagrangian function is defined as
+
+.. math::
+  L(x, v) = f(x) + v1 c1(x) + v2 c2(x) + ... + vm cm(x)
+  
+Vector v is m-dimensional. Its components are the Lagrange multipliers.
+
+The Jacobian matrix (J) is the matrix of constraint gradients. One row 
+corresponds to one constraint function ci(x). The matrix has n columns. The 
+element in the i-th row and j-th column is the derivative of the i-th 
+constraint function with respect to the j-th problem variable. 
+
+The Hessian matrix (H) is the matrix of second derivatives. The element in 
+i-th row and j-th column corresponds to the second derivative with respect to 
+the i-th and j-th problem variable. The Hessian is a symmetric matrix so it is 
+sufficient to know its diagonal and its upper triangle.
+
+Beside Hessian of the objective CUTEr can also calculate the Hessian of the 
+Lagrangian and the Hessians of the constraint functions.
+
+The gradient (of objective, Lagrangian, or constraint functions) is always 
+taken with respect to the problem's variables. Therefore it always has n 
+components. 
+
+What does the CUTEr interface of a problem offer
+================================================
+All compiled test problems are stored in a cache. The location of the cache 
+can be set by defining the PYCUTER_CACHE environmental variable. If no cache 
+location is defined the current working directory is used for caching the 
+compiled test problems. The CUTEr interface to Python has a manager module 
+named cutermgr.
+
+The manager module (cutermgr) offers the following functions:
+
+* clearCache()
+  remove a compiled problem from cache
+* prepareProblem()
+  compile a problem, place it in the cache, and return a reference to the imported problem module
+* importProblem()
+  import an already compiled problem from cache and return a reference to its module
+
+Every problem module has several functions that access the corresponding problem's CUTEr tools:
+
+* getinfo()
+  get problem description
+* varnames()
+  get names of problem's variables
+* connames()
+  get names of problem's constraints
+* objcons()
+  objective and constraints
+* obj()
+  objective and objective gradient
+* cons()
+  constraints and constraints gradients/Jacobian
+* lagjac()
+  gradient of objective/Lagrangian and constraints Jacobian
+* jprod()
+  product of constraints Jacobian with a vector
+* hess()
+  Hessian of objective/Lagrangian
+* ihess()
+  Hessian of objective/constraint
+* hprod()
+  product of Hessian of objective/Lagrangian with a vector
+* gradhess()
+  gradient and Hessian of objective (if m=0) or
+  gradient of objective/Lagrangian, Jacobian, and Hessian of Lagrangian (if m > 0)
+* scons()
+  constraints and sparse Jacobian of constraints
+* slagjac()
+  gradient of objective/Lagrangian and sparse Jacobian
+* sphess()
+  sparse Hessian of objective/Lagrangian
+* isphess()
+  sparse Hessian of objective/constraint
+* gradsphess()
+  gradient and sparse Hessian of objective (if m=0) or
+  gradient of objective/Lagrangian, sparse Jacobian, and sparse Hessian of Lagrangian (if m > 0)
+* report()
+  get usage statistics
+
+All sparse matrices are returned as scipy.sparse.coo_matrix objects.
+
+How to use cutermgr
+===================
+First you have to import the cutermgr module::
+
+  from pyopus.problems import cutermgr
+
+If you want to remove the HS71 problem from the cache, type::
+
+  cutermgr.clearCache('HS71')
+
+To prepare the ROSENBR problem, type::
+
+  cutermgr.prepareProblem('ROSENBR')
+
+This removes the existing ROSENBR entry from the cache before rebuilding the 
+problem interface. The compiled problem is stored as ROSENBR in cache.
+
+Importing a prepared problem can be done with cutermgr::
+
+  rb=cutermgr.importProblem('ROSENBR')
+
+Now you can use the problem. Let's get the information about the imported 
+problem and extract the initial point::
+
+  info=rb.getinfo()
+  x0=info['x']
+
+To evaluate the objective function's value at the extracted initial point, 
+type::
+
+  f=rb.obj(x0)
+  print "f(x0)=", f
+
+To get help on all interface functions of the previously imported problem, 
+type::
+
+  help(rb)
+
+You can also get help on individual functions of a problem interface::
+
+  help(rb.obj)
+
+The cutermgr module has also builtin help::
+
+  help(cutermgr)
+  help(cutermgr.importProblem)
+
+Storing compiled problems in cache under arbitrary names
+========================================================
+A problem can be stored in cache using a different name than the original 
+CUTEr problem name (the name of the corresponding SIF file) by specifying the 
+destination parameter to cutermgr.prepareProblem(). For instance to prepare 
+the ROSENBR problem (the one defined by ROSENBR.SIF) and store it in cache as 
+rbentry, type::
+
+  cutermgr.prepareProblem('ROSENBR', destination='rbentry')
+
+Importing the compiled problem interface and its removal from the cache must 
+now use rbentry instead of ROSENBR::
+
+  # Use cutermgr.importProblem()
+  rb=cutermgr.importProblem('rbentry')  
+
+  # Remove the compiled problem from cache
+  cutermgr.clearCache('rbentry')  
+
+To check if a problem is in cache under the name 'rbentry' without trying to 
+import the actual module, use::
+
+  if cutermgr.isCached('rbentry'):
+  ...
+
+Specifying problem parameters and sifdecode command line options
+================================================================
+Some CUTEr problems have parameters on which the problem itself depends. Often 
+the dimension of the problem depends on some parameter. Such parameters must 
+be passed to sifdecode with the -param option. The CUTEr interface handles 
+such parameters with the sifParams argument to cuter.prepareProblem(). 
+Parameters are passed in the form of a Python dictionary, where the key 
+specifies the name of a parameter. The value of a parameter is converted 
+using str() to a string and passed to sifdecode's command line as 
+'-param key=value'::
+
+  # Prepare the LUBRIFC problem, pass NN=10 to sifdecode
+  cutermgr.prepareProblem("LUBRIFC", sifParams={'NN': 10})
+
+Arbitrary command line options can be passed to sifdecode by specifying them 
+in form of a list of strings and passing the list to cutermgr.prepareProblem() 
+as sifOptions. The following is the equivalent of the last example::
+
+  # Prepare the LUBRIFC problem, pass NN=10 to sifdecode
+  cutermgr.prepareProblem("LUBRIFC", sifOptions=['-param', 'NN=10'])
+
+Specifying variable and constraint ordering
+===========================================
+To put nonlinear variables before linear variables set the nvfirst parameter 
+to ``True`` and pass it to cutermgr.prepareProblem()::
+
+  cutermgr.prepareProblem("SOMEPROBLEM", nvfirst=True)
+
+If nvfirst is not specified it defaults to ``False``. In that case no 
+particular variable ordering is imposed. The variable ordering will be 
+reflected in the order of variable names returned by the varnames() problem 
+interface function.
+
+To put equality constraints before inequality constraints set the efirst 
+parameter to ``True``::
+
+  pycutermgr.prepareProblem("SOMEPROBLEM", efirst=True)
+
+Similarly linear constraints can be placed before nonlinear ones by setting 
+lfirst to ``True``::
+
+  pycutermgr.prepareProblem("SOMEPROBLEM", lfirst=True)
+
+Parameters efirst and lfirst default to False meaning that no particular 
+constraint ordering is imposed. The constraint ordering will be reflected in 
+the order of constraint names returned by the connames() problem interface 
+function.
+
+If both efirst and lfirst are set to True, the ordering is a follows: 
+linear equality constraints followed by linear inequality constraints, 
+nonlinear equality constraints, and finally nonlinear inequality constraints. 
+
+Problem information
+===================
+The problem information dictionary is returned by the getinfo() problem 
+interface function. The dictionary has the following entries
+
+* name
+  problem name
+* n
+  number of variables
+* m
+  number of constraints (excluding bounds)
+* x
+  initial point (1D array of length n)
+* bl
+  1D array of length n with lower bounds on variables
+* bu
+  1D array of length n with upper bounds on variables
+* nnzh
+  number of nonzero elements in the diagonal and upper triangle of sparse 
+  Hessian
+* vartype
+  1D integer array of length n storing variable type
+  0=real, 1=boolean (0 or 1), 2=integer
+* nvfirst
+  boolean flag indicating that nonlinear variables were placed before linear 
+  variables
+* sifparams
+  parameters passed to sifdecode with the sifParams argument to 
+  prepareProblem(). None if no parameters were given
+* sifoptions
+  additional options passed to sifdecode with the sifOptions argument to 
+  prepareProblem(). None if no additional options were given.
+
+Additional entries are available if the problem han constraints (m>0):
+
+* nnzj
+  number of nonzero elements in sparse Jacobian of constraints
+* v
+  1D array of length m with initial values of Lagrange multipliers
+* cl
+  1D array of length m with lower bounds on constraint functions
+* cu
+  1D array of length m with upper bounds on constraint functions
+* equatn
+  1D boolean array of length m indicating whether a constraint is an equality 
+  constraint
+* linear
+  1D boolean array of length m indicating whether a constraint is a linear 
+  constraint
+* efirst
+  boolean flag indicating that equality constraints were places before 
+  inequality constraints
+* lfirst
+  boolean flag indicating that linear constraints were placed before 
+  nonlinear constraints
+
+The names of variables and constraints are returned by the varnames() and 
+connames() problem interface functions.
+
+Usage statistics
+================
+The usage statistics dictionary is returned by the report() problem interface 
+function. The dictionary has the following entries
+
+* f
+  number of objective evaluations
+* g
+  number of objective gradient evaluations
+* H
+  number of objective Hessian evaluations
+* Hprod
+  number of Hessian multiplications with a vector
+* tsetup
+  CPU time used in setup
+* trun
+  CPU time used in run
+
+For constrained problems the following additional members are available
+* c
+  number of constraint evaluations
+* cg
+  number of constraint gradient evaluations
+* cH
+  number of constraint Hessian evaluations 
+  
+Problem preparation and internal cache organization
+===================================================
+The cache ($PYCUTER_CACHE) has one single subdirectory named pycuter holding 
+all compiled problem interafaces. This way problem interface moduels are 
+accessible as pycuter.NAME because $PYCUTER_CACHE is also listed in PYTHONPATH.
+
+$PYCUTER_CACHE/pycuter has a dummy __init__.py file generated by 
+cutermgr.prepareProblem() which specifies that $PYCUTER_CACHE/pycuter is a 
+Python module. Every problem has its own subdirectory in 
+$PYCUTER_CACHE/pycuter. In that subdirectory problem decoding (with sifdecode) 
+and compilation (with gfortran and Python distutils) take place. 
+cutermgr.prepareProblem() also generates an __init__.py file for every problem 
+which takes care of initialization when the problem interface is imported.
+
+The actual binary interaface is in _pycuteritf.so. The __init__.py script 
+requires the presence of the OUTSDIF.d file where the problem description is 
+stored. Everything else is neded at compile time only.
+
+Some functions in the _pycuteritf.so module are private (their name starts 
+with an underscore. These functions are called by wrappers defined in 
+problem's __init__.py. An example for this are the sparse CUTEr tools 
+like scons(). scons() is actually a wrapper defined in __init__.py. It calls 
+the _scons() function from the problem's _pycuteritf.so binary interface 
+module and converts its return values to a scipy.sparse.coo_matrix object. 
+scons() returns the scipy.sparse.coo_matrix object for J instead of a NumPy 
+array object. The problem's _pycuteritf binary module is also accessible. If 
+the interface module is imported as rb then the _scons() interface function 
+can be accessed as rb._pycuteritf._scons. 
 """
+
+# (C)2011 Arpad Buermen
+# Licensed under LGPL V2.1
 
 import os, shutil, sys, platform
 from os import environ, getcwd
 import subprocess
 from glob import glob
+from cuteritf import itf_c_source
 
 __all__ = [ 'clearCache', 'prepareProblem', 'importProblem', 'isCached' ]
 
@@ -127,7 +496,7 @@ if not os.path.isfile(os.path.join(os.environ['MYCUTER'], 'double', 'lib', 'libc
 	raise Exception, "libcuter.a is not available. Is CUTEr installed?"
 
 if not os.environ['PYCUTER_CACHE'] in sys.path:
-	raise Exception, "PYCUTER_CACHE/pycuter is not in PYTHONPATH."
+	raise Exception, "$PYCUTER_CACHE is not in PYTHONPATH."
 	
 	
 #
@@ -157,8 +526,6 @@ from glob import glob
 # End of OS specific
 #
 
-interface_source_file=os.path.join(%s, 'pycuteritf.c')
-
 # Settings
 setup(name='PyCuter automatic test function interface builder',
 	version='1.0',
@@ -173,7 +540,7 @@ setup(name='PyCuter automatic test function interface builder',
 	ext_modules=[
 		Extension(
 			'_pycuteritf', 
-			[interface_source_file], 
+			['cuteritf.c'], 
 			include_dirs=include_dirs, 
 			define_macros=define_macros, 
 			extra_objects=objFileList, 
@@ -707,11 +1074,15 @@ def compileAndInstallInterface(problemName, objFileList, destination=None, sifPa
 	fromDir=os.getcwd()
 	os.chdir(problemDir)
 	
-	# Prepare a script file 
+	# Prepare C source of the interface
 	modulePath=os.path.split(__file__)[0]
+	f=open('cuteritf.c', 'w')
+	f.write(itf_c_source)
+	f.close()
 	
+	# Prepare a setup script file 
 	f=open('setup.py', 'w+')
-	f.write(setupScript % (setupScriptLinux, repr(modulePath)))
+	f.write(setupScript % (setupScriptLinux))
 	f.close()
 	
 	# Convert sifParams to a string

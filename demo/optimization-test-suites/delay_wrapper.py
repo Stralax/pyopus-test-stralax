@@ -1,7 +1,7 @@
 # Delaying the evaluation of a test function. 
 
 from pyopus.optimizer.base import RandomDelay
-from pyopus.optimizer.mgh import Rosenbrock, MGHf, MGHg
+from pyopus.problems.mgh import Rosenbrock
 from numpy import where, zeros, sqrt
 from platform import system
 if system()=='Windows':
@@ -38,7 +38,7 @@ if __name__=='__main__':
 	rosenbrockObject=Rosenbrock()
 	xini=rosenbrockObject.initial
 	# Delaying function evaluation
-	delayedF=RandomDelay(MGHf(rosenbrockObject), [1.0, 2.0])
+	delayedF=RandomDelay(rosenbrockObject.cpi()['f'], [1.0, 2.0])
 	print("\n\nStarting Rosenbrock f evaluation with delay.")
 	t1=timer()
 	f=delayedF(xini)
@@ -46,7 +46,7 @@ if __name__=='__main__':
 	print("Evaluation took %.3fs, f=%e" % (dt, f))
 	
 	# Delaying gradient evaluation
-	delayedG=RandomDelay(MGHg(rosenbrockObject), [1.0, 2.0])
+	delayedG=RandomDelay(rosenbrockObject.cpi()['g'], [1.0, 2.0])
 	print("\nStarting Rosenbrock g evaluation with delay.")
 	t1=timer()
 	g=delayedG(xini)

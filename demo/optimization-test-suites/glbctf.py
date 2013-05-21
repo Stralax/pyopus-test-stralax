@@ -1,6 +1,6 @@
 # Global bound constrained optimization test suite. 
 
-from pyopus.optimizer.glbctf import *
+from pyopus.problems.glbctf import *
 
 if __name__=='__main__':
 	# Create functions

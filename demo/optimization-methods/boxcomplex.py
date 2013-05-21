@@ -1,7 +1,7 @@
 # Optimize Rosenbrock function using Box complex optimizer. 
 
 from pyopus.optimizer.boxcomplex import BoxComplex
-from pyopus.optimizer.mgh import Rosenbrock 
+from pyopus.problems.mgh import Rosenbrock 
 
 if __name__=='__main__':
 	prob=Rosenbrock()

@@ -1,6 +1,6 @@
 # More-Garbow-Hillstrom test suite
 
-from pyopus.optimizer.mgh import MGHsuite
+from pyopus.problems.mgh import MGHsuite
 from numpy import where, zeros, sqrt
 
 def numGradCentral(f, x, tol=1e-6, abstol=1e-9):

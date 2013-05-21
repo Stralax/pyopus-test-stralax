@@ -27,7 +27,7 @@ and used as a module in some other package. It depends only on the cpi module.
 
 from numpy import array, zeros, ones, sin, cos, exp, pi, sum, prod, floor, arange, sqrt	
 from numpy.random import rand
-from cpi import CPI
+from cpi import CPI, MemberWrapper
 
 try:
 	from ..misc.debug import DbgMsg
@@ -117,14 +117,14 @@ class GlobalProblem(CPI):
 		itf['name']=self.name
 		itf['fmin']=self.fmin
 		itf['xmin']=self.xmin
-		if bounds:
-			if 'xl' in self.__dict__:
-				itf['xlo']=self.xl
+		
+		if 'xl' in self.__dict__:
+			itf['xlo']=self.xl
 			
-			if 'xh' in self.__dict__:
-				itf['xhi']=self.xh
-		itf['f']=MemberWrapper(self, 'f')
-		itf['g']=MemberWrapper(self, 'g')
+		if 'xh' in self.__dict__:
+			itf['xhi']=self.xh
+			
+		itf['f']=self
 		
 		return self.fixBounds(itf)
 	
