@@ -8,8 +8,9 @@ if __name__ == '__main__':
 	problems=[
 		# A More-Garbow-Hillstrom problem
 		mgh.ExtendedRosenbrock(n=10), 
-		# A Luksan-Vlcek problem
+		# Luksan-Vlcek problems
 		lvns.UNS("ElAttar"), 
+		lvns.LCMM("PENTAGON"), 
 		# A global optimization problem
 		glbctf.Rastrigin(n=30), 
 		# All variants of the More-Wild problem 9
@@ -28,14 +29,14 @@ if __name__ == '__main__':
 		quiet=True
 	  
 		problems.extend([
-			# Store as ARWHEAD_10 in cache, use N=10
 			CUTEr("HS71",  forceRebuild=rebuild, quiet=quiet), 
+			CUTEr("HS80",  forceRebuild=rebuild, quiet=quiet), 
 			CUTEr("ROSENBR",  forceRebuild=rebuild, quiet=quiet), 
+			# Store as ARWHEAD_10 in cache, use N=10
 			CUTEr("ARWHEAD",  "ARWHEAD_10",  sifParams={ "N": 10 },   forceRebuild=rebuild, quiet=quiet), 
 		])
   
 	except:
-		raise
 		print("CUTEr not available")
   
 	for problem in problems:

@@ -25,7 +25,7 @@ except:
 	available=False
 	raise Exception, DbgMsgOut("CUTER", "CUTEr is not available. Install CUTEr.")
 
-from cpi import CPI
+from cpi import CPI, MemberWrapper
 
 __all__ = [ 'CUTEr' ]
 
@@ -96,15 +96,15 @@ class CUTEr(CPI):
 		itf['xlo']=info['bl']
 		itf['xhi']=info['bu']
 		itf['x0']=info['x']
-		itf['f']=lambda x: self.mod.obj(x)
-		itf['g']=lambda x: self.mod.obj(x, True)[1]
+		itf['f']=self.mod.obj
+		itf['g']=CUTErWrapper(self.mod.obj, args=[True], selector=1)
 		
 		# Problems with nonlinear constraints
 		if info['m']>0:
 			itf['clo']=info['cl']
 			itf['chi']=info['cu']
-			itf['c']=lambda x: self.mod.cons(x)
-			itf['cg']=lambda x: self.mod.cons(x, True)[1]
+			itf['c']=self.mod.cons
+			itf['cg']=CUTErWrapper(self.mod.cons, args=[True], selector=1)
 		
 		itf['info']={
 			'sifParams': info['sifparams'], 
@@ -112,3 +112,27 @@ class CUTEr(CPI):
 		}
 		
 		return self.fixBounds(itf)
+
+class CUTErWrapper(object):
+	"""
+	Wraps a function *fun* in a callable object. On __call__ invokes it with 
+	addittional positional arguments *args* and keyword arguments *kwargs*. 
+	Extracts and returns the *selector* -th component of the returned 
+	tuple/list/dictionary. If *selector* is ``None``, *fun*'s return value is 
+	returned untouched. 
+	
+	*fun*, *args*, *kwargs*, and *selector* must be picklable. 
+	"""
+	
+	def __init__(self, fun, args=[], kwargs={}, selector=None):
+		self.fun=fun
+		self.args=args
+		self.kwargs=kwargs
+		self.selector=selector
+	
+	def __call__(self, x):
+		if self.selector is None:
+			return self.fun(x, *self.args, **self.kwargs)
+		else:
+			return self.fun(x, *self.args, **self.kwargs)[self.selector]
+	

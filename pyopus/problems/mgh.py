@@ -188,7 +188,7 @@ class MGH(CPI):
 		The info member of the returned dictionary is itself a dictionary with 
 		the following members:
 		
-			* MGH_m - m parameter of the MGH problem
+			* m - m parameter of the MGH problem
 		
 		See the :class:`CPI` class for more information. 
 		"""
@@ -209,7 +209,7 @@ class MGH(CPI):
 			itf['xmin']=self.xmin
 			
 		itf['info']={
-			'MGH_m': self.m
+			'm': self.m
 		}
 		
 		return self.fixBounds(itf)

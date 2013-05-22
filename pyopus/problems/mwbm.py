@@ -201,12 +201,23 @@ class MWBM(CPI):
 		
 		xmin, fmin, and g are not available. 
 		
+		The info member of the returned dictionary is itself a dictionary with 
+		the following members:
+		
+			* m - m parameter of the MWBM problem
+			* s - s parameter of the MWBM problem
+		
 		See the :class:`CPI` class for more information. 
 		"""
 		itf=self.prepareCPI(self.n, m=0)
 		itf['name']=self.name
 		itf['x0']=self.initial
 		itf['f']=MemberWrapper(self, 'f')
+		
+		itf['info']={
+			'm': self.m, 
+			's': self.s
+		}
 		
 		return self.fixBounds(itf)
 	

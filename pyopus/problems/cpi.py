@@ -23,7 +23,7 @@ The dictionary contains the following members:
 	* xhi  - a vector of upper bounds on variables
 	* clo  - a vector of lower bounds on nonlinear constraints
 	* chi  - a vector of upper bounds on nonlinear constraints
-	* fmin - best known minimum function values
+	* fmin - best known minimum function value
 	* xmin - best known minimum 
 	* info - additional problem information dictionary (suite dependent)
 	
@@ -122,7 +122,6 @@ class MemberWrapper(object):
 	def __init__(self, obj, memberName):
 		self.obj=obj
 		self.n=memberName
-		self.f=getattr(obj, memberName)
 		self.compile()
 	
 	def compile(self):
