@@ -456,9 +456,6 @@ can be accessed as rb._pycuteritf._scons.
 This module does not depend on PyOPUS. It depends only on the cuteritf module. 
 """
 
-# (C)2011 Arpad Buermen
-# Licensed under LGPL V2.1
-
 import os, shutil, sys, platform
 from os import environ, getcwd
 import subprocess

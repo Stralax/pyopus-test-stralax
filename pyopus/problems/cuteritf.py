@@ -11,7 +11,7 @@ __all__ = [ 'itf_c_source' ]
 itf_c_source=r"""
 /* CUTEr2 interface to Python and NumPy */
 /* (c)2011 Arpad Buermen */
-/* Licensed under LGPL V2.1 */
+/* Licensed under GPL V3 */
 
 /* Note that in Windows we do not use Debug compile because we don't have the debug version
    of Python libraries and interpreter. We use Release version instead where optimizations

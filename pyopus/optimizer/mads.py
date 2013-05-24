@@ -76,13 +76,16 @@ class MADS(ConstrainedOptimizer):
 	See the :class:`~pyopus.optimizer.base.Optimizer` class for 
 	more information. 
 	"""
-	def __init__(self, function, xlo=None, xhi=None, constraints=None, clo=None, chi=None, fc=None, 
+	def __init__(self, function, xlo=None, xhi=None, 
+					constraints=None, clo=None, chi=None, fc=None, 
 					debug=0, fstop=None, maxiter=None, 
-					scaling=1.0, mesh0=1.0, maxmesh=1.0, meshBase=4.0, 
+					scaling=1.0, mesh0=1.0, meshBase=4.0, 
 					step0=1.0, stepExp=0.5, stopStep=1e-12, 
-					expandExp=1, contractExp=-1, 
-					progressiveBarrier=False, 
-					greedy=True, lineSearch=True, beta=0.001, 
+					expandExp=1, contractExp=-1, maxMeshExp=0, 
+					uniformGenerator=True, sequenceReset=False, 
+					progressiveBarrier=False, greedy=True, optimist=2, 
+					# Unimplemented at this point
+					lineSearch=True, beta=0.001, 
 					hreltol=1e-8, habstol=1e-20, 
 					dblreltol=2.0**-52, dblabstol=2.0**-1000):
 		ConstrainedOptimizer.__init__(
@@ -95,10 +98,13 @@ class MADS(ConstrainedOptimizer):
 			
 		self.extremeBarrierBox=True
 		self.extremeBarrier=not progressiveBarrier
+		self.uniformGenerator=uniformGenerator # False = OrthoMADS
+		self.sequenceReset=sequenceReset # True = OrthoMADS
+		self.optimist=optimist # 1 = OrthoMADS
 		
 		self.scaling=scaling
 		self.meshBase=meshBase
-		self.maxmesh=maxmesh
+		self.mesh0=mesh0
 		self.step0=step0
 		self.stepExp=stepExp
 		
@@ -107,6 +113,7 @@ class MADS(ConstrainedOptimizer):
 
 		self.expandExp=int(expandExp)
 		self.contractExp=int(contractExp)
+		self.maxMeshExp=maxMeshExp
 		
 		self.greedy=greedy
 		self.lineSearch=lineSearch
@@ -118,14 +125,14 @@ class MADS(ConstrainedOptimizer):
 		self.hreltol=1e-8
 		self.habstol=1e-20
 		
+		
+		
 	def check(self):
 		"""
 		Checks the optimization algorithm's settings and raises an exception if 
 		something is wrong. 
 		"""
 		ConstrainedOptimizer.check(self)
-		
-		# TODO scaling
 		
 		if (self.expandExp<0):
 			raise Exception, DbgMsg("MADSOPT", "Expansion exponent must be greater or equal to 0.")
@@ -145,25 +152,35 @@ class MADS(ConstrainedOptimizer):
 		self.ndim=x0.size
 		
 		# Create Halton sequence generators
-		# Length should be even (for generating normally distributed numbers)
-		n=int(np.ceil(self.ndim/2.0)*2)
+		# haltonDim should be even (for generating normally distributed numbers)
+		if self.uniformGenerator:
+			self.haltonDim=int(np.ceil(self.ndim/2.0)*2)
+		else:
+			# OrthoMADS
+			self.haltonDim=self.ndim
 		
-		self.halton=ghalton.Halton(n)
-		self.haltonAlt=ghalton.Halton(n)
+		self.halton=ghalton.Halton(self.haltonDim)
+		self.haltonAlt=ghalton.Halton(self.haltonDim)
 		
-		self.halton.get(n)
-		self.haltonAlt.get(n)
-		
-		# Generate initial minimal mesh basis
-		self.minMeshBasis=self.generateBasis(reduction=True)
+		self.halton.get(self.haltonDim)
+		self.haltonAlt.get(self.haltonDim)
 		
 		# Debug message
 		if self.debug:
 			DbgMsgOut("MADSOPT", "Resetting MADS.")
 		
 		# Initial mesh and step
-		self.mesh=1.0
+		self.mesh=self.mesh0
 		self.step=self.step0
+		
+		# Current mesh size exponent
+		self.meshExp=0
+				
+		# Generate initial minimal mesh basis
+		self.minMeshSteps=self.generatePollSteps(reduction=True)
+		
+		# Skip one set of steps (main Halton generator)
+		self.generatePollSteps()
 		
 		# Initial Hessian approximation
 		self.H=np.eye(self.ndim)
@@ -176,8 +193,9 @@ class MADS(ConstrainedOptimizer):
 	def gridRestrain(self, x):
 		"""
 		Returns a point restrained to the current grid. 
+		Rounds away from the origin. 
 		"""
-		return np.round(x/self.mesh)*self.mesh
+		return np.sign(x)*np.ceil(abs(x)/self.mesh)*self.mesh
 	
 	def generateDirection(self, reduction=False):
 		"""
@@ -185,56 +203,100 @@ class MADS(ConstrainedOptimizer):
 		
 		If *reduction* is ``True`` use an alternative Halton generator. 
 		"""
-		while True:
-			# If reduction is True, use an alternative generator
+		if self.uniformGenerator:
+			while True:
+				# Box-Mueller generator
+				# If reduction is True, use an alternative generator
+				if reduction:
+					x=np.array(self.haltonAlt.get(1)[0])
+				else:
+					x=np.array(self.halton.get(1)[0])
+				
+				# Box Mueller method (nn normal random numbers)
+				x2k=x[::2]*2
+				x2k1=x[1::2]*2
+				s=-2*np.log(x2k)
+				y2k=s*np.cos(2*np.pi*x2k1)
+				y2k1=s*np.sin(2*np.pi*x2k1)
+				
+				# Join them in a vector, truncate its length to ndim
+				xn=x.copy()
+				xn[::2]=y2k
+				xn[1::2]=y2k1
+				xn=xn[:self.ndim]
+				
+				# Random point on a unit sphere
+				r=(xn**2).sum()**0.5
+				if (r<1e-7).any():
+					rskips+=1
+				else:
+					return xn/r
+		else:
+			# Original OrthoMADS generator
 			if reduction:
 				x=np.array(self.haltonAlt.get(1)[0])
 			else:
-				x=np.array(self.haltonAlt.get(1)[0])
+				x=np.array(self.halton.get(1)[0])
 			
-			# Box Mueller method (nn normal random numbers)
-			x2k=x[::2]*2
-			x2k1=x[1::2]*2
-			s=-2*np.log(x2k)
-			y2k=s*np.cos(2*np.pi*x2k1)
-			y2k1=s*np.sin(2*np.pi*x2k1)
+			# Normalized direction
+			x=2*x-1.0
+			return x/((x**2).sum())**0.5
 			
-			# Join them in a vector, truncate its length to ndim
-			xn=x.copy()
-			xn[::2]=y2k
-			xn[1::2]=y2k1
-			xn=xn[:self.ndim]
+	def generatePollSteps(self, reduction=False):
+		"""
+		Generates a (possibly ordered) set of poll steps as columns of a 
+		matrix. If *reduction* is ``True`` an alternative Halton generator is 
+		used. 
+		"""
+		if self.uniformGenerator: 
+			# Box-Mueller generator
+			v=self.generateDirection(reduction).reshape((self.ndim,1))
+			basis=np.eye(self.ndim)-2*np.dot(v, v.T)
+			p=basis*self.step
 			
-			# Random point on a unit sphere
-			r=(xn**2).sum()**0.5
-			if (r<1e-7).any():
-				rskips+=1
-			else:
-				return xn/r
-		
-	def generateBasis(self, reduction=False):
-		"""
-		Generate an orthonormal basis. 
-		
-		If *reduction* is ``True`` use an alternative Halton generator. 
-		"""
-		v=self.generateDirection(reduction).reshape((self.ndim,1))
-		
-		return np.eye(self.ndim)-2*np.dot(v, v.T)
-		
-	def pollSteps(self, basis, length):
-		"""
-		Returns a (possibly ordered) set of poll steps as columns of a matrix. 
-		"""
-		p=length*basis
-		
-		# Grid restrain scaled basis
-		for ii in range(self.ndim):
-			tmp=self.gridRestrain(p[:,ii])
-			#print ((p[:,ii]-tmp)**2).sum()**0.5, self.mesh, self.meshExp
-			p[:,ii]=tmp
-		
-		return np.hstack((p, -p))
+			# Grid restrain scaled basis
+			for ii in range(self.ndim):
+				tmp=self.gridRestrain(p[:,ii])
+				#print ((p[:,ii]-tmp)**2).sum()**0.5, self.mesh, self.meshExp
+				p[:,ii]=tmp
+			
+			return np.hstack((p, -p))
+		else:
+			# Original OrthoMADS generator
+			v=self.generateDirection(reduction).reshape((self.ndim,1))
+			
+			# Scale with (step/mesh)**0.5
+			vl=(self.step/self.mesh)**0.5
+			v=v*vl
+			
+			# Find maximal alpha so that round(alpha*v) is not longer than vl
+			alpha1=0.0
+			alpha2=2*self.ndim**0.5
+			ql1=(np.round(alpha1*v)**2).sum()**0.5
+			ql2=(np.round(alpha2*v)**2).sum()**0.5
+			
+			alphaBest=0.0
+			while alpha2-alpha1>1e-9:
+				alpha=(alpha1+alpha2)/2
+				ql=(np.round(alpha*v)**2).sum()**0.5
+				if ql<=vl:
+					alpha1=alpha
+					if alpha>alphaBest:
+						alphaBest=alpha
+				if ql>vl:
+					alpha2=alpha
+			
+			q=(np.round(alphaBest*v)).reshape((self.ndim,1))
+			ql=(q**2).sum()**0.5
+			
+			# Basis vector length is approximately step/mesh
+			basis=ql**2*np.eye(self.ndim)-2*np.dot(q, q.T)
+			
+			# Scale basis with mesh size to obtain poll steps
+			p=basis*self.mesh
+			
+			return np.hstack((p, -p))
+			
 		
 	def pTHp(self, f0, f1, f2, t1, t2): 
 		"""
@@ -445,9 +507,6 @@ class MADS(ConstrainedOptimizer):
 		# Smallest mesh size exponent
 		self.minMeshExp=0
 		
-		# Current mesh size exponent
-		self.meshExp=0
-		
 		# Evaluate initial point
 		if self.f is None:
 			self.f,c=self.funcon(self.x)
@@ -463,21 +522,32 @@ class MADS(ConstrainedOptimizer):
 					DbgMsgOut("MADSOPT", "Iteration i="+str(self.niter)+": step size small enough, stopping")
 				break
 			
-			# Generate basis
-			if self.meshExp==self.minMeshExp:
-				# Get basis generated with alternate generator
-				self.basis=self.minMeshBasis
-			else:
-				self.basis=self.generateBasis()
-			
 			# Generate poll steps
-			steps=self.pollSteps(self.basis, self.step)
+			if self.meshExp==self.minMeshExp:
+				# Get steps generated with alternate generator
+				steps=self.minMeshSteps
+				
+				# This resets the main generator so that its state becomes identical to
+				# that of the alternate generator whenever mesh size decreases or becomes 
+				# same as the smallest observed mesh size. 
+				if self.sequenceReset:
+					# Skip haltonDim+(maxMeshExp-minMeshExp)+1 values
+					# This makes the sequence generators behave like in OrthoMADS. 
+					self.halton=ghalton.Halton(self.haltonDim)
+					self.halton.get(self.haltonDim+(self.maxMeshExp-self.minMeshExp)+1)
+			else:
+				steps=self.generatePollSteps()
 			
 			# Poll
 			nsteps=steps.shape[1]
 			failed=True
 			for ii in range(nsteps):
 				xt=x+steps[:,ii]*self.scaling
+				
+				if (steps[:,ii]**2).sum()**0.5<self.step*1e-6:
+					print steps[:,ii], self.step
+					raise Exception, "zero"
+				
 				ft,ct=self.funcon(xt)
 				if ft<f:
 					x=xt
@@ -499,13 +569,14 @@ class MADS(ConstrainedOptimizer):
 			# Check success
 			if not failed:	
 				# Successfull poll step
-				self.meshExp+=1
+				self.meshExp+=self.expandExp
 				
 				# New mesh and step size
-				self.mesh=self.meshBase**self.meshExp
+				if self.meshExp<=self.maxMeshExp:
+					self.mesh=self.mesh0*self.meshBase**self.meshExp
+				else:
+					self.mesh=self.mesh0*self.meshBase**self.maxMeshExp
 				self.step=self.step0*self.meshBase**(self.stepExp*self.meshExp)
-				if self.mesh>self.maxmesh:
-					self.mesh=self.maxmesh
 				
 				if self.debug:
 					DbgMsgOut("MADSOPT", "Poll successfull, mesh=%.1e step=%.1e" % (self.mesh, self.step))
@@ -513,6 +584,10 @@ class MADS(ConstrainedOptimizer):
 				# Opportunistic search in the direction of success
 				scale=1
 				while not self.stop:
+					# Optimist strategy turned off
+					if self.optimist==0:
+						break
+					
 					delta=scale*steps[:,ii]*self.scaling
 					xt=x+delta
 					
@@ -523,24 +598,30 @@ class MADS(ConstrainedOptimizer):
 					if ft<f:
 						x=xt
 						f=ft
-						scale*=4
+						scale*=2
 					else:
 						break
-					# break
+					
+					# OrthoMADS optimist strategy (one step)
+					if self.optimist==1:
+						break
 			else:
 				# Failed poll step, adjust mesh and step size
-				self.meshExp-=1
+				self.meshExp+=self.contractExp
+				
+				# New mesh and step size
+				if self.meshExp<=self.maxMeshExp:
+					self.mesh=self.mesh0*self.meshBase**self.meshExp
+				else:
+					self.mesh=self.mesh0*self.meshBase**self.maxMeshExp
+				self.step=self.step0*self.meshBase**(self.stepExp*self.meshExp)
+				
+				# Smallest mesh size update 
 				if self.meshExp<self.minMeshExp:
 					# New minimal mesh basis 
 					self.minMeshExp=self.meshExp
-					self.minMeshBasis=self.generateBasis(reduction=True)
+					self.minMeshSteps=self.generatePollSteps(reduction=True)
 
-				# New mesh and step size
-				self.mesh=self.meshBase**self.meshExp
-				self.step=self.step0*self.meshBase**(self.stepExp*self.meshExp)
-				if self.mesh>self.maxmesh:
-					self.mesh=self.maxmesh
-				
 				if self.debug:
 					DbgMsgOut("MADSOPT", "Poll failed, mesh=%.1e step=%.1e" % (self.mesh, self.step))
 			
