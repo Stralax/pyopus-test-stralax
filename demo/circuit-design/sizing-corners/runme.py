@@ -6,7 +6,7 @@ from pyopus.visual.plotter import IterationPlotter
 from time import time
 import sys
 
-def main(simulator, method, nworkers, visualizeRun):
+def main(vm, simulator, method, nworkers, visualizeRun):
 	# Common part of head
 	common_head_sim = {
 		'options': {
@@ -671,16 +671,6 @@ def main(simulator, method, nworkers, visualizeRun):
 		},
 	}
 	
-	# Prepare virtual machine
-	try:
-		from pyopus.parallel.pvm import PVM
-		vm=PVM(debug=0)
-		vm.spawnerBarrier()
-		vm.setSpawn(mirrorMap={'*':'.'})
-	except:
-		print("Failed to initialize PVM. Only local runs possible.")
-		vm=None
-
 	# Update measures with visualisation measures
 	measures.update(visMeasures)
 
@@ -768,7 +758,17 @@ if __name__=='__main__':
 	
 	action=sys.argv[1]
 	
-	if action=="run":
+	if action[:3]=="run":
+		# Prepare virtual machine
+		if action[3:]=="pvm":
+			from pyopus.parallel.pvm import PVM
+			vm=PVM(mirrorMap={'*':'.'}, debug=0)
+		elif action[3:]=="mpi":
+			from pyopus.parallel.mpi import MPI
+			vm=MPI(mirrorMap={'*':'.'}, debug=0)
+		else:
+			vm=None
+
 		# Simulator
 		if len(sys.argv)>2:
 			simulator=sys.argv[2]
@@ -796,8 +796,10 @@ if __name__=='__main__':
 		else: 
 			visualizeRun='novis'
 		
-		main(simulator, method, nworkers, visualizeRun)
+		main(vm, simulator, method, nworkers, visualizeRun)
 		
+		if vm is not None:
+			vm.finalize()
 	else:
 		if action!="help":
 			print "Bad option."
@@ -805,7 +807,7 @@ if __name__=='__main__':
 		print """
 Syntax: 
 runme.py help
-runme.py run <simulator> <method> <nworkers> <visualize>
+runme.py runpvm|runmpi|run <simulator> <method> <nworkers> <visualize>
   simulator: 
     hspice 
     spiceopus - default

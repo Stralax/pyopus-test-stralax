@@ -23,11 +23,9 @@ def runFunction(f, maxiter, fstop, nw, xlo, xhi, vm):
 	if vm is None:
 		if nw>1:
 			raise Exception, "No virtual machine. Runs with nw>1 are not possible."
-		else:
-			vm=None
-	
+		
 	# Local run for less than minslaves=2 workers (nw=0 and nw=1). 
-	opt=ParallelSADE(f, xlo, xhi, debug=0, maxiter=maxiter, fstop=fstop, 
+	opt=ParallelSADE(f, xlo, xhi, debug=2, maxiter=maxiter, fstop=fstop, 
 			vm=vm, maxSlaves=nw, minSlaves=2)
 	
 	# Reporter plugin
@@ -187,21 +185,22 @@ problems=[
 ]
 	
 if __name__=='__main__':
-	try:
-		from pyopus.parallel.pvm import PVM
-		vm=PVM(debug=0)
-		vm.spawnerBarrier()
-	except:
-		print("Failed to initialize PVM. Only local runs possible.")
-		vm=None
-		
 	if len(sys.argv)<2:
 		print("\nNot enough arguments. Use help to get help.")
 		sys.exit(1)
 	
 	action=sys.argv[1]
 	
-	if action=="run":
+	if action[:3]=="run":
+		if action[3:]=="pvm":
+			from pyopus.parallel.pvm import PVM
+			vm=PVM(debug=0)
+		elif action[3:]=="mpi":
+			from pyopus.parallel.mpi import MPI
+			vm=MPI(debug=0)
+		else:
+			vm=None
+		
 		if len(sys.argv)>=3:
 			nw=eval(sys.argv[2])
 		else:
@@ -223,6 +222,9 @@ if __name__=='__main__':
 			indices=None
 		
 		runSuite(nw, ntrials, delay, indices, vm)
+		
+		if vm is not None:
+			vm.finalize()
 	elif action=="analyze":
 		if len(sys.argv)>=3:
 			nw=int(sys.argv[2])
@@ -248,7 +250,7 @@ if __name__=='__main__':
 		
 		print("""
 Syntax: 
-  psadetest.py run Nworkers Ntrials delayExpr indicesExpr
+  psadetest.py runpvm|runmpi|run Nworkers Ntrials delayExpr indicesExpr
     Runs witn given number of workers and trials, 
     saves results to summaryNworkers.dat
       Default: Ntrials=1, Nworkers=0
@@ -270,5 +272,12 @@ Syntax:
     Analyzes average speedups for Nworkers wrt Nworkers_reference. 
     Takes into account only those runs where global minimum was 
     found (below fmin). 
+	
+  To run under PVM, type (assuming PVM is configured and running):
+    python psadetest.py runpvm <Nworkers> ...
+  To start under OpenMPI, type:
+    mpirun -n <Nworkers+1> -hostfile hosts.openmpi python psadetest.py runmpi <Nworkers> ...
+  To start a local run, type:
+    python psadetest.py run 0 ...
 """)
 			

@@ -41,4 +41,4 @@ results after or even during the optimization run.
 """
 
 from misc.id import revision, locationID 
-print("pyOpus library R%d @ %s, (c)2008-2011 Arpad Buermen" % (revision, locationID))
+# print("pyOpus library R%d @ %s, (c)2008-2011 Arpad Buermen" % (revision, locationID))

@@ -38,14 +38,6 @@ def testalg(f, maxiter, nw, chunkSize, vm):
 	
 
 if __name__=='__main__':
-	try:
-		from pyopus.parallel.pvm import PVM
-		vm=PVM(debug=10)
-		vm.spawnerBarrier()
-	except:
-		print("Failed to initialize PVM. Only local runs possible.")
-		vm=None
-
 	random.seed(0)
 	
 	if len(sys.argv)<2:
@@ -54,7 +46,16 @@ if __name__=='__main__':
 	
 	action=sys.argv[1]
 	
-	if action=="run":
+	if action[:3]=="run":
+		if action[3:]=="pvm":
+			from pyopus.parallel.pvm import PVM
+			vm=PVM(debug=0)
+		elif action[3:]=="mpi":
+			from pyopus.parallel.mpi import MPI
+			vm=MPI(debug=0)
+		else:
+			vm=None
+		
 		# Number of workers
 		if len(sys.argv)>2:
 			nw=eval(sys.argv[2])
@@ -89,13 +90,15 @@ if __name__=='__main__':
 				
 		testalg(f, maxiter, nw, chunkSize, vm)
 		
+		if vm is not None:
+			vm.finalize()
 	else:
 		if action!="help":
 			print("Bad option.")
 		
 		print("""
 Syntax: 
-  ppetest.py run Nworkers Maxiter ChunkSize DelayExpr
+  ppetest.py runpvm|runmpi|run Nworkers Maxiter ChunkSize DelayExpr
     Runs with given number of workers, generates Maxiter points from a grid 
 	spanning the [-10, 10)x[-10, 10) range with step equal to 0.1.
 	
@@ -110,7 +113,15 @@ Syntax:
     Default Nworkers=None, Maxiter=1000, ChunkSize=1, DelayExpr=None
 
     A realistic delay expression is "[0.000625, 0.00125]"
+	
+	To start under PVM, type (assuming PVM is configured and running):
+		python ppetest.py runpvm <Nworkers> ...
+	To start under OpenMPI, type:
+		mpirun -n <Nworkers+1> -hostfile hosts.openmpi python ppetest.py runmpi <Nworkers> ...
+	To start a local run, type:
+		python ppetest.py run 0 ...
 """)
+
 	
 # Random delay unif(max/2,max)
 # ATHLON XP

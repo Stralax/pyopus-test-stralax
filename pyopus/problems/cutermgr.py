@@ -21,8 +21,8 @@ Python. The evaluators must be compiled with the same compiler as CUTEr tools.
 The loadable Python module is stored in a cache so that it does not have to be 
 recompiled every time one wants to use the CUTEr problem. 
 
-Installing CUTEr
-================
+**Installing CUTEr**
+
 Before you use this module, you must build sifdecode and the CUTEr tools library. 
 
 Unpack the SIF decoder, build it by running install_sifdec (answers to the first 
@@ -58,8 +58,8 @@ http://www.cuter.rl.ac.uk/ and create a SIF repository (create a directory,
 unpack the problems, and set the MASTSIF environmental variable to point to 
 the directory holding the SIF files). 
 
-The Python interface to CUTEr
-=============================
+**The Python interface to CUTEr**
+
 Create a folder for the CUTEr cache. Set the PYCUTER_CACHE environmental 
 variable to contain the path to the cache folder. Add $PYCUTER_CACHE to the 
 PYTHONPATH envorinmental variable. The last step will make sure you can access 
@@ -86,8 +86,8 @@ importProblem  -- import problem interface module from cache
                   (prepareProblem must be called first)
 isCached       -- returns ``True`` if a problem is in cache 
 
-CUTEr problem structure
-=======================
+**CUTEr problem structure**
+
 CUTEr provides constrained and unconstrained test problems. The objective 
 function is a map from Rn to R:
 
@@ -129,8 +129,8 @@ constraints before nonlinear constraints. This of course reorders the
 components of c(x). Similarly variables (components of x) can also be 
 reordered in such manner that nonlinear variables appear before linear ones. 
 
-The Lagrangian function, the Jacobian matrix, and the Hessian matrix
-====================================================================
+**The Lagrangian function, the Jacobian matrix, and the Hessian matrix**
+
 The Lagrangian function is defined as
 
 .. math::
@@ -155,8 +155,8 @@ The gradient (of objective, Lagrangian, or constraint functions) is always
 taken with respect to the problem's variables. Therefore it always has n 
 components. 
 
-What does the CUTEr interface of a problem offer
-================================================
+**What does the CUTEr interface of a problem offer**
+
 All compiled test problems are stored in a cache. The location of the cache 
 can be set by defining the PYCUTER_CACHE environmental variable. If no cache 
 location is defined the current working directory is used for caching the 
@@ -215,8 +215,8 @@ Every problem module has several functions that access the corresponding problem
 
 All sparse matrices are returned as scipy.sparse.coo_matrix objects.
 
-How to use cutermgr
-===================
+**How to use cutermgr**
+
 First you have to import the cutermgr module::
 
   from pyopus.problems import cutermgr
@@ -262,8 +262,8 @@ The cutermgr module has also builtin help::
   help(cutermgr)
   help(cutermgr.importProblem)
 
-Storing compiled problems in cache under arbitrary names
-========================================================
+**Storing compiled problems in cache under arbitrary names**
+
 A problem can be stored in cache using a different name than the original 
 CUTEr problem name (the name of the corresponding SIF file) by specifying the 
 destination parameter to cutermgr.prepareProblem(). For instance to prepare 
@@ -287,8 +287,8 @@ import the actual module, use::
   if cutermgr.isCached('rbentry'):
   ...
 
-Specifying problem parameters and sifdecode command line options
-================================================================
+**Specifying problem parameters and sifdecode command line options**
+
 Some CUTEr problems have parameters on which the problem itself depends. Often 
 the dimension of the problem depends on some parameter. Such parameters must 
 be passed to sifdecode with the -param option. The CUTEr interface handles 
@@ -308,8 +308,8 @@ as sifOptions. The following is the equivalent of the last example::
   # Prepare the LUBRIFC problem, pass NN=10 to sifdecode
   cutermgr.prepareProblem("LUBRIFC", sifOptions=['-param', 'NN=10'])
 
-Specifying variable and constraint ordering
-===========================================
+**Specifying variable and constraint ordering**
+
 To put nonlinear variables before linear variables set the nvfirst parameter 
 to ``True`` and pass it to cutermgr.prepareProblem()::
 
@@ -339,8 +339,8 @@ If both efirst and lfirst are set to True, the ordering is a follows:
 linear equality constraints followed by linear inequality constraints, 
 nonlinear equality constraints, and finally nonlinear inequality constraints. 
 
-Problem information
-===================
+**Problem information**
+
 The problem information dictionary is returned by the getinfo() problem 
 interface function. The dictionary has the following entries
 
@@ -398,8 +398,8 @@ Additional entries are available if the problem han constraints (m>0):
 The names of variables and constraints are returned by the varnames() and 
 connames() problem interface functions.
 
-Usage statistics
-================
+**Usage statistics**
+
 The usage statistics dictionary is returned by the report() problem interface 
 function. The dictionary has the following entries
 
@@ -424,8 +424,8 @@ For constrained problems the following additional members are available
 * cH
   number of constraint Hessian evaluations 
   
-Problem preparation and internal cache organization
-===================================================
+**Problem preparation and internal cache organization**
+
 The cache ($PYCUTER_CACHE) has one single subdirectory named pycuter holding 
 all compiled problem interafaces. This way problem interface moduels are 
 accessible as pycuter.NAME because $PYCUTER_CACHE is also listed in PYTHONPATH.
