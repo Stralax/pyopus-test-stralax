@@ -22,34 +22,30 @@
 # Produces a large number of fhist*.pck files (around 60GB) if writeFhist is 
 # set to True. 
 
-import os
+import os, sys
 from numpy import array, zeros, arange
 from cPickle import dump
 from pyopus.problems import glbctf 
-from pyopus.parallel.pvm import PVM
+
+if len(sys.argv)>1 and sys.argv[1]=='pvm':
+	print("Using PVM")
+	from pyopus.parallel.pvm import PVM as VM
+else:
+	from pyopus.parallel.mpi import MPI as VM
+
 from pyopus.parallel.base import MsgTaskExit, MsgTaskResult
 import funclib
 
 if __name__=='__main__':
 	# Settings 
 	funcIndicesList=range(len(glbctf.GlobalBCsuite))
-	nRun=50
+	nRun=5 #50
 	nGen=None # or 1500
 	maxIter=75000 # or None
-	popSizeList=range(10, 101) 
+	popSizeList=range(10, 101, 40) 
 	writeFhist=True
 	
-	vm=PVM(debug=0)
-	
-	# Is PVM alive
-	if not vm.alive():
-		raise Exception, "Something is wrong with the virtual machine."
-	
-	# Set up this task as spawner, 60s timeout.  
-	vm.spawnerBarrier(timeout=60.0) 
-
-	# Set work directory on worker to be the same as on the spawner. 
-	vm.setSpawn(startupDir=os.getcwd())
+	vm=VM(startupDir=os.getcwd(), debug=0)
 	
 	# Prepare results storage
 	finalF=zeros((len(funcIndicesList), len(popSizeList), nRun))
@@ -81,7 +77,7 @@ if __name__=='__main__':
 			jobs[taskID]=(atFunc, atPopSize, atRun)
 			
 			# Debug message
-			print "Sent run", atRun+1, " with population size", popSize, " to task", str(taskID)
+			print "Sent func=%2d, run=%2d, popsize=%3d -> %s" % (funcIndicesList[atFunc], atRun+1, popSize, str(taskID))
 			
 			# Next job
 			atRun+=1
@@ -102,7 +98,7 @@ if __name__=='__main__':
 			(srcID, msg)=recv
 			
 			# Is it a result?
-			if type(msg) is MsgTaskResult:
+			if type(msg) is MsgTaskResult and srcID in jobs:
 				# Yes, unpack it
 				(f, fHistory)=msg.returnValue
 				
@@ -111,8 +107,8 @@ if __name__=='__main__':
 				del jobs[srcID]
 				
 				# Debug message
-				print "Received func %2d, run %2d/%2d, popsize %3d from %s" % \
-					(funcIndicesList[iFunc], iRun+1, nRun, popSizeList[iPopSize], str(srcID))
+				print "Rcvd func=%2d, run=%2d, popsize=%3d <- %s" % \
+					(funcIndicesList[iFunc], iRun+1, popSizeList[iPopSize], str(srcID))
 				
 				# Store final f
 				finalF[iFunc][iPopSize][iRun]=f
