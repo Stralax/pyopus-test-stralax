@@ -22,7 +22,9 @@ if __name__=='__main__':
 	# Get host list. 
 	hostIDs=vm.hosts()
 	initialFreeSlots=vm.freeSlots()
-	print("Hosts: "+funclib.idList2str(hostIDs))
+	print("Hosts: ")
+	for hostID in hostIDs:
+		print("  "+str(hostID))
 	print("Free slots: "+str(initialFreeSlots))
 	
 	# Spawn 2 tasks anywhere, send vm as argument with name 'vm'.  

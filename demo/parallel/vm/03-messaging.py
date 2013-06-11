@@ -1,5 +1,4 @@
 import sys
-
 if len(sys.argv)>1 and sys.argv[1]=='pvm':
 	print("Using PVM")
 	from pyopus.parallel.pvm import PVM as VM
@@ -9,6 +8,7 @@ else:
 from pyopus.parallel.base import MsgTaskExit, MsgTaskResult
 import funclib
 import os, time
+import numpy as np
 
 if __name__=='__main__':
 	# Set work direcotry on worker to be the same as on the spawner. 
@@ -49,11 +49,7 @@ if __name__=='__main__':
 	total_time=0
 	for dataSize in dataSizes:
 		# Create data
-		data=os.urandom(dataSize)
-		
-		# One send and receive to get things started
-		vm.sendMessage(taskID, data)
-		(srcID, msg)=vm.receiveMessage()
+		data=np.random.randint(0, 256, size=dataSize).astype(np.uint8)
 		
 		# How many times do we need to cycle send/receive for runtime=1s? 
 		if total_time>0 and oldDataSize>0:
@@ -64,18 +60,26 @@ if __name__=='__main__':
 		else:
 			# Initial repeats
 			repeats=10000
-		# Send and receive
-		total_time=0.0
+		
+		# Warm up
+		for count in range(repeats):
+			vm.sendMessage(taskID, data)
+			dummy=vm.receiveMessage()
+		
+		# Time
 		mark=time.time()
 		for count in range(repeats):
 			vm.sendMessage(taskID, data)
-			(srcID, msg)=vm.receiveMessage()
+			dummy=vm.receiveMessage()
 		total_time=time.time()-mark
+		
+		# Evaluate
 		dt=total_time/2.0/repeats
 		oldDataSize=dataSize
+		tp=dataSize*8/dt
 		
 		# Print result
-		print("Data size %9.2fkB, iterations=%6d, time=%7.0fus, speed=%9.1fkB/s" % (dataSize/1000.0, repeats, dt*1e6, dataSize/dt/1000.0))
+		print("Data size %9.2fkB, iterations=%6d, time=%7.0fus, speed=%5.3fMb/s" % (dataSize/1000.0, repeats, dt*1e6, tp/1e6))
 		
 	# Send None (will make bounceBack() exit. 
 	vm.sendMessage(taskID, None)

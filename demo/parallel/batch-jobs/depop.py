@@ -140,3 +140,4 @@ if __name__=='__main__':
 	dump(summary, fp, protocol=-1)
 	fp.close()
 	
+	vm.finalize()

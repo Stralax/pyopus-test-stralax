@@ -9,7 +9,6 @@ MPI library is not available on the platform and an arror is raised.
 """
 
 # MPI launcher module
-from cPickle import dumps, loads
 from ..misc.debug import DbgMsgOut, DbgMsg
 import base
 from base import VirtualMachine, HostID, TaskID, MsgTaskExit, MsgTaskResult, getNumberOfCores
@@ -343,7 +342,7 @@ class MPI(VirtualMachine):
 			
 			# Spawn
 			comm.send(
-				dumps((self, function, args, kwargs, sendBack, taskNumber)), 
+				(self, function, args, kwargs, sendBack, taskNumber), 
 				dest=slot, 
 				tag=MPIMSGTAG_SPAWN
 			)
@@ -413,7 +412,7 @@ class MPI(VirtualMachine):
 				sys.exit()
 		elif msgTag==MPIMSGTAG_MESSAGE:
 			# Unpack task number and message
-			(fromTaskNumber, toTaskNumber, message)=loads(msg)
+			(fromTaskNumber, toTaskNumber, message)=msg
 			# Discard if toTaskNumber does not match our task number
 			if toTaskNumber!=MPI.taskNumber:
 				return None
@@ -421,11 +420,11 @@ class MPI(VirtualMachine):
 				return (MPITaskID(source, fromTaskNumber), message)
 		elif msgTag==MPIMSGTAG_TASK_RETVAL:
 			# Unpack task number, success flag, and response
-			(taskNumber, success, response)=loads(msg)
+			(taskNumber, success, response)=msg
 			return (MPITaskID(source, taskNumber), MsgTaskResult(success, response))
 		elif msgTag==MPIMSGTAG_TASK_EXIT:
 			# Unpack task number, success flag, and response
-			taskNumber=loads(msg)
+			taskNumber=msg
 			if self.debug:
 				DbgMsgOut("MPI", "Task "+str(MPITaskID(source, taskNumber))+" exit detected.")
 			
@@ -451,7 +450,7 @@ class MPI(VirtualMachine):
 		"""
 		return sendMPIMessage(
 			destination.rank, MPIMSGTAG_MESSAGE, 
-			dumps((MPI.taskNumber, destination.number, message))
+			(MPI.taskNumber, destination.number, message)
 		)
 
 		
@@ -713,7 +712,7 @@ def updateSpawnerInfo():
 		st=mpi.Status()
 		msg=comm.recv(source=mpi.ANY_SOURCE, tag=MPIMSGTAG_NCPU, status=st)
 		src=st.Get_source()
-		(ncpu, hostname)=loads(msg)
+		(ncpu, hostname)=msg
 		# hosts
 		if hostname not in MPI.vmStatus['hosts']:
 			MPI.vmStatus['hosts'][hostname]={'slots': set(), 'freeSlots': set(), 'ncpu': ncpu}
@@ -752,11 +751,11 @@ if mpi.COMM_WORLD.Get_rank()>0:
 		tag=st.Get_tag()
 		
 		if tag==MPIMSGTAG_REQUEST_NCPU:
-			comm.send(dumps((getNumberOfCores(), MPI.host)), dest=src, tag=MPIMSGTAG_NCPU)
+			comm.send((getNumberOfCores(), MPI.host), dest=src, tag=MPIMSGTAG_NCPU)
 		if tag==MPIMSGTAG_EXIT:
 			break
 		if tag==MPIMSGTAG_SPAWN:
-			(mpi_vm, function, args, kwargs, sendBack, taskNumber)=loads(msg)
+			(mpi_vm, function, args, kwargs, sendBack, taskNumber)=msg
 		
 			# Prepare environment
 			taskStorage=mpi_vm.prepareEnvironment()
@@ -785,14 +784,14 @@ if mpi.COMM_WORLD.Get_rank()>0:
 			# Send back response if requested
 			if sendBack:
 				comm.send(
-					dumps((taskNumber, success, response)), 
+					(taskNumber, success, response), 
 					dest=0, 
 					tag=MPIMSGTAG_TASK_RETVAL
 				)
 			
 			# Send back task exit message
 			comm.send(
-				dumps(taskNumber), 
+				taskNumber, 
 				dest=0, 
 				tag=MPIMSGTAG_TASK_EXIT
 			)

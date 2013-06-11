@@ -16,6 +16,7 @@ def bounceBack(vm=None):
 	# Loop
 	while True:
 		recv=vm.receiveMessage()
+		
 		# Not an error and not timeout
 		if recv is not None and len(recv)==2:
 			# Get source and message
