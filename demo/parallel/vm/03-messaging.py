@@ -27,7 +27,7 @@ if __name__=='__main__':
 		print("\nWarning. Measuring local communication speed.")
 	
 	# Prepare data sizes
-	dataSizes=[0, 10, 100, 1000, 10000, 100000, 1000000, 10000000]
+	dataSizes=[0, 1, 10, 100, 1000, 10000, 100000, 1000000, 10000000]
 	
 	# Spawn bounceBack()
 	taskIDs=vm.spawnFunction(funclib.bounceBack, kwargs={'vm': vm}, targetList=[hostID], count=1)
@@ -79,7 +79,7 @@ if __name__=='__main__':
 		tp=dataSize*8/dt
 		
 		# Print result
-		print("Data size %9.2fkB, iterations=%6d, time=%7.0fus, speed=%5.3fMb/s" % (dataSize/1000.0, repeats, dt*1e6, tp/1e6))
+		print("Data size %9.3fkB, iterations=%6d, time=%7.0fus, speed=%5.3fMb/s" % (dataSize/1000.0, repeats, dt*1e6, tp/1e6))
 		
 	# Send None (will make bounceBack() exit. 
 	vm.sendMessage(taskID, None)
