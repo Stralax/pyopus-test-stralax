@@ -82,7 +82,7 @@ class MADS(ConstrainedOptimizer):
 					scaling=1.0, mesh0=1.0, meshBase=4.0, 
 					step0=1.0, stepExp=0.5, stopStep=1e-12, 
 					expandExp=1, contractExp=-1, maxMeshExp=0, 
-					uniformGenerator=True, sequenceReset=False, 
+					generator=2, sequenceReset=False, 
 					progressiveBarrier=False, greedy=True, optimist=2, 
 					# Unimplemented at this point
 					lineSearch=True, beta=0.001, 
@@ -98,7 +98,7 @@ class MADS(ConstrainedOptimizer):
 			
 		self.extremeBarrierBox=True
 		self.extremeBarrier=not progressiveBarrier
-		self.uniformGenerator=uniformGenerator # False = OrthoMADS
+		self.generator=generator  # 0 = OrthoMADS, 1 = Box-Muller, 2 = uniform orthogonal matrix
 		self.sequenceReset=sequenceReset # True = OrthoMADS
 		self.optimist=optimist # 1 = OrthoMADS
 		
@@ -153,18 +153,25 @@ class MADS(ConstrainedOptimizer):
 		
 		# Create Halton sequence generators
 		# haltonDim should be even (for generating normally distributed numbers)
-		if self.uniformGenerator:
-			self.haltonDim=int(np.ceil(self.ndim/2.0)*2)
+		if self.generator<=1:
+			if self.generator==1:
+				# modified OrthoMADS
+				self.haltonDim=int(np.ceil(self.ndim/2.0)*2)
+			else:
+				# OrthoMADS
+				self.haltonDim=self.ndim
+			
+			self.halton=ghalton.Halton(self.haltonDim)
+			self.haltonAlt=ghalton.Halton(self.haltonDim)
+			
+			# Skip first haltonDim values
+			self.halton.get(self.haltonDim)
+			self.haltonAlt.get(self.haltonDim)
 		else:
-			# OrthoMADS
-			self.haltonDim=self.ndim
-		
-		self.halton=ghalton.Halton(self.haltonDim)
-		self.haltonAlt=ghalton.Halton(self.haltonDim)
-		
-		self.halton.get(self.haltonDim)
-		self.haltonAlt.get(self.haltonDim)
-		
+			# Uniformly distributed orthogonal matrix
+			self.gen=np.random.RandomState(0)
+			self.genAlt=np.random.RandomState(0)
+			
 		# Debug message
 		if self.debug:
 			DbgMsgOut("MADSOPT", "Resetting MADS.")
@@ -203,16 +210,16 @@ class MADS(ConstrainedOptimizer):
 		
 		If *reduction* is ``True`` use an alternative Halton generator. 
 		"""
-		if self.uniformGenerator:
+		if self.generator:
 			while True:
-				# Box-Mueller generator
+				# Box-Muller generator
 				# If reduction is True, use an alternative generator
 				if reduction:
 					x=np.array(self.haltonAlt.get(1)[0])
 				else:
 					x=np.array(self.halton.get(1)[0])
 				
-				# Box Mueller method (nn normal random numbers)
+				# Box Muller method (nn normal random numbers)
 				x2k=x[::2]*2
 				x2k1=x[1::2]*2
 				s=-2*np.log(x2k)
@@ -248,8 +255,34 @@ class MADS(ConstrainedOptimizer):
 		matrix. If *reduction* is ``True`` an alternative Halton generator is 
 		used. 
 		"""
-		if self.uniformGenerator: 
-			# Box-Mueller generator
+		if self.generator==2: 
+			# Uniformly distributed orthogonal matrix
+			while True:
+				if reduction:
+					nm=self.genAlt.randn(self.ndim, self.ndim)
+				else:
+					nm=self.gen.randn(self.ndim, self.ndim)
+			
+				q,r=np.linalg.qr(nm)
+				d=np.diag(r)
+				if np.abs(d).min()<np.abs(d).max()*1e-24:
+					continue
+				d=np.diag(d/np.abs(d))
+				break
+				
+			basis=np.dot(q,d)
+			
+			p=basis*self.step
+			
+			# Grid restrain scaled basis
+			for ii in range(self.ndim):
+				tmp=self.gridRestrain(p[:,ii])
+				#print ((p[:,ii]-tmp)**2).sum()**0.5, self.mesh, self.meshExp
+				p[:,ii]=tmp
+			
+			return np.hstack((p, -p))
+		elif self.generator==1:
+			# Box-Muller generator
 			v=self.generateDirection(reduction).reshape((self.ndim,1))
 			basis=np.eye(self.ndim)-2*np.dot(v, v.T)
 			p=basis*self.step
@@ -533,8 +566,11 @@ class MADS(ConstrainedOptimizer):
 				if self.sequenceReset:
 					# Skip haltonDim+(maxMeshExp-minMeshExp)+1 values
 					# This makes the sequence generators behave like in OrthoMADS. 
-					self.halton=ghalton.Halton(self.haltonDim)
-					self.halton.get(self.haltonDim+(self.maxMeshExp-self.minMeshExp)+1)
+					if self.generator<2:
+						self.halton=ghalton.Halton(self.haltonDim)
+						self.halton.get(self.haltonDim+(self.maxMeshExp-self.minMeshExp)+1)
+					else:
+						self.gen.set_state(self.genAlt.get_state())
 			else:
 				steps=self.generatePollSteps()
 			

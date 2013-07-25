@@ -180,8 +180,8 @@ C 94/12/01 VL : ORIGINAL VERSION
       RETURN
   150 IF (N.LT.48) GO TO 999
       N=48
-      OPEN(777,FILE='TEST19.DAT')
-      READ(777,*)((Y(N*(I-2)+J),J=I,N),I=2,N)
+      OPEN(50,FILE='TEST19.DAT')
+      READ(50,*)((Y(N*(I-2)+J),J=I,N),I=2,N)
      & ,(Y(N*N+I),I=1,N),(Y(N*N+N+I),I=1,N)
       DO 151 I=1,N
       Y(N*(I-1)+I)=1.0D 5

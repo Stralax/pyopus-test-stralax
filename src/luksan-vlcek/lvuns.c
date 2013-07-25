@@ -82,7 +82,7 @@ static doublereal c_b272 = 12.;
     static integer kk;
 
     /* Fortran I/O blocks */
-    static cilist io___12 = { 0, 777, 0, 0, 0 };
+    static cilist io___12 = { 0, 50, 0, 0, 0 };
 
 
     /* Parameter adjustments */
@@ -344,7 +344,7 @@ L150:
     }
     *n = 48;
     o__1.oerr = 0;
-    o__1.ounit = 777;
+    o__1.ounit = 50;
     o__1.ofnmlen = 10;
     o__1.ofnm = "TEST19.DAT";
     o__1.orl = 0;

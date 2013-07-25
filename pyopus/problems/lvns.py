@@ -9,7 +9,7 @@ This module is independent of PyOPUS, meaning that it can be taken as is
 and used as a module in some other package. It depends only on the cpi and the 
 _lvns modules. 
 """
-import _lvns
+import _lvns, os
 import numpy as np
 from cpi import CPI, MemberWrapper
 try:
@@ -268,7 +268,18 @@ class UNS(CPI):
 		self.number=self.functionNumber[name]
 		self.name=name
 		
+		# Need to read test19.dat for problem 20, go to module folder
+		if self.number==20:
+			# Store working directory
+			wd=os.getcwd()
+			# Set the working directory to the path of the _lvns binary module
+			os.chdir(os.path.dirname(_lvns.__file__))
+			
 		info=_lvns.tiud19(self.number)
+		
+		if self.number==20:
+			# Go back to original working directory
+			os.chdir(wd)
 		
 		self.n=info['n']
 		self.initial=info['x0']

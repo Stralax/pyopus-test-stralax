@@ -3,7 +3,7 @@ INCLUDES=-I/usr/include/python2.7 \
 	-I/usr/lib/pyshared/python2.7/numpy/core/include/numpy/ \
 	-I/usr/share/pyshared/numpy/core/include/numpy \
 	-I../libf2c
-CCOPTS=-fPIC -DLINUX $(INCLUDES)
+CCOPTS=-fPIC -DLINUX $(INCLUDES) -g
 LINKER=gcc
 LINKOPTS=-shared
 LINKLIBS=../libf2c/libf2c.a -lm
