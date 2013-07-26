@@ -8,6 +8,10 @@
 This module is independent of PyOPUS, meaning that it can be taken as is 
 and used as a module in some other package. It depends only on the cpi and the 
 _lvns modules. 
+
+The code in the binary module shares variables. Therefore the function should 
+be created and then used immediately. Creating another function may change 
+the previously created one. Sucks :(
 """
 import _lvns, os
 import numpy as np
@@ -121,6 +125,15 @@ class UMM(CPI):
 	
 	functionNumber=dict(zip(names, range(len(names))))
 	
+	def setup(self):
+		"""
+		Initializes the binary implementation of the function. 
+		After this function is called no other function from the same test set 
+		may be created or initialized because that will change the internal 
+		variables and break the function. Returns an info structure. 
+		"""
+		return _lvns.tiud06(self.number)
+	
 	def __init__(self, name):
 		if name not in self.functionNumber:
 			raise Exception, DbgMsg("LVNS", "Function not found.")
@@ -128,7 +141,7 @@ class UMM(CPI):
 		self.number=self.functionNumber[name]
 		self.name=name
 		
-		info=_lvns.tiud06(self.number)
+		info=self.setup()
 		
 		self.n=info['n']
 		self.m=info['m']
@@ -170,6 +183,7 @@ class UMM(CPI):
 		itf['name']=self.name
 		itf['x0']=self.initial
 		itf['f']=MemberWrapper(self, 'f')
+		itf['setup']=MemberWrapper(self, 'setup')
 		
 		# Gradient is not supported
 		# itf['g']=MemberWrapper(self, 'g')
@@ -261,6 +275,27 @@ class UNS(CPI):
 	
 	functionNumber=dict(zip(names, range(len(names))))
 	
+	def setup(self):
+		"""
+		Initializes the binary implementation of the function. 
+		After this function is called no other function from the same test set 
+		may be created or initialized because that will change the internal 
+		variables and break the function. Returns an info structure. 
+		"""
+		if self.number==20:
+			# Store working directory
+			wd=os.getcwd()
+			# Set the working directory to the path of the _lvns binary module
+			os.chdir(os.path.dirname(_lvns.__file__))
+			
+		retval=_lvns.tiud19(self.number)
+		
+		if self.number==20:
+			# Go back to original working directory
+			os.chdir(wd)
+		
+		return retval
+		
 	def __init__(self, name):
 		if name not in self.functionNumber:
 			raise Exception, DbgMsg("LVNS", "Function not found.")
@@ -268,18 +303,7 @@ class UNS(CPI):
 		self.number=self.functionNumber[name]
 		self.name=name
 		
-		# Need to read test19.dat for problem 20, go to module folder
-		if self.number==20:
-			# Store working directory
-			wd=os.getcwd()
-			# Set the working directory to the path of the _lvns binary module
-			os.chdir(os.path.dirname(_lvns.__file__))
-			
-		info=_lvns.tiud19(self.number)
-		
-		if self.number==20:
-			# Go back to original working directory
-			os.chdir(wd)
+		info=self.setup()
 		
 		self.n=info['n']
 		self.initial=info['x0']
@@ -306,6 +330,7 @@ class UNS(CPI):
 		itf['name']=self.name
 		itf['x0']=self.initial
 		itf['f']=MemberWrapper(self, 'f')
+		itf['setup']=MemberWrapper(self, 'setup')
 		
 		# Gradient is not supported
 		# itf['g']=MemberWrapper(self, 'g')
@@ -407,6 +432,15 @@ class LCMM(CPI):
 	
 	functionNumber=dict(zip(names, range(len(names))))
 	
+	def setup(self):
+		"""
+		Initializes the binary implementation of the function. 
+		After this function is called no other function from the same test set 
+		may be created or initialized because that will change the internal 
+		variables and break the function. Returns an info structure. 
+		"""
+		return _lvns.eild22(self.number)
+		
 	def __init__(self, name):
 		if name not in self.functionNumber:
 			raise Exception, DbgMsg("LVNS", "Function not found.")
@@ -414,8 +448,8 @@ class LCMM(CPI):
 		self.number=self.functionNumber[name]
 		self.name=name
 		
-		info=_lvns.eild22(self.number)
-		# print info
+		info=self.setup()
+		
 		self.n=info['n']
 		self.m=info['m']
 		self.nc=info['nc']
@@ -513,6 +547,7 @@ class LCMM(CPI):
 		itf['x0']=self.initial
 		itf['f']=MemberWrapper(self, 'f')
 		itf['c']=MemberWrapper(self, 'c')
+		itf['setup']=MemberWrapper(self, 'setup')
 		
 		# Gradient is not supported
 		# itf['g']=MemberWrapper(self, 'g')

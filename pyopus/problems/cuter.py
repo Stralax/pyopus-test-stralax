@@ -86,6 +86,9 @@ class CUTEr(CPI):
 			* sifParams  - SIF parameters
 			* sifOptions - additional SIF decoder command line options
 		
+		An additional member is available named ``module``. It is a reference
+		to the imported CUTEr problem module. 
+		
 		See the :class:`CPI` class for more information. 
 		"""
 		# Get problem information
@@ -106,9 +109,11 @@ class CUTEr(CPI):
 			itf['c']=self.mod.cons
 			itf['cg']=CUTErWrapper(self.mod.cons, args=[True], selector=1)
 		
+		itf['module']=self.mod
+		
 		itf['info']={
 			'sifParams': info['sifparams'], 
-			'sifOptions': info['sifoptions']
+			'sifOptions': info['sifoptions'], 
 		}
 		
 		return self.fixBounds(itf)

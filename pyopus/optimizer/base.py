@@ -626,7 +626,7 @@ class BoxConstrainedOptimizer(Optimizer):
 		ndx=where(~isinf(self.xlo) & isinf(self.xhi))
 		if len(ndx[0])>0:
 			self.normScale[ndx]=2*(x0[ndx]-self.xlo[ndx])
-			self.normOrigin[ndx]=xlo[ndx]
+			self.normOrigin[ndx]=self.xlo[ndx]
 			
 		ndx=where(isinf(self.xlo) & isinf(self.xhi))
 		if len(ndx[0])>0:

@@ -188,7 +188,7 @@ C 94/12/01 VL : ORIGINAL VERSION
       DO 151 J=1,I-1
       Y(N*(I-1)+J)=Y(N*(J-1)+I)
   151 CONTINUE
-      CLOSE(777)
+      CLOSE(50)
       GO TO 777
   160 IF (N.LT.50) GO TO 999
       N=50

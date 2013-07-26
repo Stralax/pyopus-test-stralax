@@ -43,6 +43,11 @@ if __name__ == '__main__':
 		# Get common problem interface
 		cpi=problem.cpi()
 		
+		# Some problems reuqire an initialization 
+		# (call the 'setup' member of the cpi structure)
+		if cpi['setup'] is not None:
+			cpi['setup']()
+		
 		# get dimension and number of constraints
 		n=cpi['n']
 		m=cpi['m']

@@ -384,7 +384,7 @@ L150:
 	}
     }
     cl__1.cerr = 0;
-    cl__1.cunit = 777;
+    cl__1.cunit = 50;
     cl__1.csta = 0;
     f_clos(&cl__1);
     goto L777;

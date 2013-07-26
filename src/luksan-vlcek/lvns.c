@@ -383,9 +383,10 @@ static PyObject *tffu19_wrap(PyObject *self, PyObject *args) {
 
 /* lvlcmm.c */
 /* Number of parameters for the problems */
-int n_lcmm[] ={2,2,2,2, 6,  7,8,10,20,20,  9,10, 7,8,16};
-int m_lcmm[] ={3,3,3,3, 3,163,8, 6,14,38,124, 9,13,4,19};
-int nc_lcmm[]={1,1,1,1,15,  7,1, 3, 4, 0,  4, 5, 2,3, 1};
+int n_lcmm[]  ={2,2,2,2, 6,  7,8,10,20,20,  9,10, 7,8,16};
+int m_lcmm[]  ={3,3,3,3, 3,163,8, 6,14,38,124, 9,13,4,19};
+int m1_lcmm[] ={3,3,3,3, 3,163,8, 6,14,38,124, 9,15,7,20};
+int nc_lcmm[] ={1,1,1,1,15,  7,1, 3, 4, 0,  4, 5, 2,3, 1};
 
 static char eild22_doc[]=
 "Linearly constrained minimax problems - problem information.\n"
@@ -425,7 +426,7 @@ static char eild22_doc[]=
 
 static PyObject *eild22_wrap(PyObject *self, PyObject *args) {
 	int i_problem, i; 
-	integer n, m, nc, nb, problem, objtype, err, *i_bt, *i_ct;
+	integer n, m, m1, nc, nb, problem, objtype, err, *i_bt, *i_ct;
 	doublereal fmin=0., *xini, xmax, *xl, *xh, *cl, *ch, *J;
 	PyObject *dict, *Mx0, *Mxl, *Mxh, *Mcl, *Mch, *MJ, *Mbt, *Mct, *key, *value; 
 	Py_ssize_t pos;
@@ -455,6 +456,7 @@ static PyObject *eild22_wrap(PyObject *self, PyObject *args) {
 	/* Set n, m, nc */
 	n=n_lcmm[i_problem];
 	m=m_lcmm[i_problem];
+	m1=m1_lcmm[i_problem];
 	nc=nc_lcmm[i_problem];
 	
 	/* Allocate vector for x0, xl, xh, bt */
@@ -482,17 +484,16 @@ static PyObject *eild22_wrap(PyObject *self, PyObject *args) {
 	J=(npy_double *)PyArray_DATA(MJ);
 	
 	/* Call */
-	eild22_(&n, &m, &nb, &nc, xini, i_bt, xl, xh, i_ct, cl, ch, J, &fmin, &xmax, &problem, &objtype, &err);
+	/* Must lie about m for problems 12-14. Pass m1 instead of m. */
+	eild22_(&n, &m1, &nb, &nc, xini, i_bt, xl, xh, i_ct, cl, ch, J, &fmin, &xmax, &problem, &objtype, &err);
 	
 	/* Handle error */
 	if (err) {
 		Py_XDECREF(Mx0);
 		Py_XDECREF(Mxl);
 		Py_XDECREF(Mxh);
-		Py_XDECREF(Mbt);
 		Py_XDECREF(Mcl);
 		Py_XDECREF(Mch);
-		Py_XDECREF(Mct);
 		Py_XDECREF(MJ);
 		free(i_bt);
 		free(i_ct);

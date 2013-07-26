@@ -148,6 +148,8 @@ class MADS(ConstrainedOptimizer):
 		of *x* must match that of *xlo* and *xhi*. 
 		"""
 		
+		self.orthBasisCount=0
+		
 		# Dimension of the problem
 		self.ndim=x0.size
 		
@@ -171,6 +173,13 @@ class MADS(ConstrainedOptimizer):
 			# Uniformly distributed orthogonal matrix
 			self.gen=np.random.RandomState(0)
 			self.genAlt=np.random.RandomState(0)
+			
+			nm=np.random.randn(self.ndim, self.ndim)
+				
+			q,r=np.linalg.qr(nm)
+			d=np.diag(r)
+			d=np.diag(d/np.abs(d))
+			self.fixedBasis=np.dot(q,d)
 			
 		# Debug message
 		if self.debug:
@@ -257,20 +266,30 @@ class MADS(ConstrainedOptimizer):
 		"""
 		if self.generator==2: 
 			# Uniformly distributed orthogonal matrix
-			while True:
-				if reduction:
-					nm=self.genAlt.randn(self.ndim, self.ndim)
+			if reduction:
+				useEye=False
+			else:
+				if self.orthBasisCount%2==0:
+					useEye=True
 				else:
-					nm=self.gen.randn(self.ndim, self.ndim)
-			
-				q,r=np.linalg.qr(nm)
-				d=np.diag(r)
-				if np.abs(d).min()<np.abs(d).max()*1e-24:
-					continue
-				d=np.diag(d/np.abs(d))
-				break
+					useEye=False
+				self.orthBasisCount+=1
+			if useEye:
+				basis=self.fixedBasis #np.eye(self.ndim)
+			else:
+				while True:
+					if reduction:
+						nm=self.genAlt.randn(self.ndim, self.ndim)
+					else:
+						nm=self.gen.randn(self.ndim, self.ndim)
 				
-			basis=np.dot(q,d)
+					q,r=np.linalg.qr(nm)
+					d=np.diag(r)
+					if np.abs(d).min()<np.abs(d).max()*1e-24:
+						continue
+					d=np.diag(d/np.abs(d))
+					break
+				basis=np.dot(q,d)
 			
 			p=basis*self.step
 			
