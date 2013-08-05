@@ -5,14 +5,14 @@
 ** Derivative-free optimization test functions by More and Wild. 
 (PyOPUS subsystem name: MWBM)**
 
-All 22 test functions in this module are maps from :math:`R^n` to :math:`R`. 
-All functions are unconstrained. Every function comes from the CUTEr test set 
-and is specified by a tuple (mgh_name, n, m, s), where n is the dimension, 
-m is the number of component functions, and s specified the initial point 
-scaling, i.e.  
+All 22 basic test functions in this module are maps from :math:`R^n` to 
+:math:`R`. All functions are unconstrained. Every function comes from the 
+CUTEr test set and is specified by a tuple (mgh_name, n, m, s), where n is the 
+dimension, m is the number of component functions, and s specified the initial 
+point scaling, i.e.  
 
 .. math::
-  x_0 = 10^{s} x_{0, MGH}
+  x_0 = 10^{s} x_{0, problem}
 
 Every problem can be smooth, piecewise-smooth, deterministically noisy or 
 stochastically noisy. 
@@ -23,6 +23,9 @@ This module does not depend on CUTEr.
 This module is independent of PyOPUS, meaning that it can be taken as is 
 and used as a module in some other package. It depends only on the cpi and 
 the _mwbm modules. 
+
+Beside test functions this module also includes support for data profile 
+generation from function value history. 
 
 More, J.J., Wild S.M., Benchmarking Derivative-Free Optimization Algorithms. 
 SIAM Journal on Optimization, vol. 20, pp.172-191, 2009.
@@ -148,6 +151,63 @@ class MWBM(CPI):
 			[22,	8,		8,		1],    
 	]
 	
+	# These values are not reliable, available only for the smooth problems
+	fminTab=[
+		36,
+		36, 
+		8.3803,
+		8.3803,
+		9.8806, 
+		9.8806, 
+		0.0, 
+		0.0, 
+		0.0, 
+		0.0, # 10
+		0.0, 
+		0.0, 
+		48.984, 
+		48.984, 
+		8.2149e-3, 
+		8.2149e-3, 
+		3.0751e-4, # 17
+		87.9458, 
+		2.28767e-3, # 19 Watson 6
+		2.28767e-3, 
+		1.39976e-6, # Watson 9
+		1.39976e-6, 
+		4.72238e-10, # 23 Watson 12
+		4.72238e-10, 
+		0.0, # 25 Box3D
+		124.362, 
+		85822.2, # 27 Brown and Dennis
+		85822.2, 
+		0.0, 
+		0.0, 
+		3.51687e-3, # 31 Chebyquad 8
+		0.0, 
+		4.7727e-3, # 33 Chebyquad 10 ?
+		2.7998e-3, # 34 Chebyquad 11 ?
+		1.0, # 35 Brown almost linear ?
+		5.46489e-5, # 36 Osborne 1
+		4.01377e-2, # 37 Osborne 2
+		4.01377e-2,
+		1.0239e1,
+		1.8281e1, # 40 Bdqrtic
+		2.2261e1, 
+		2.6273e1, 
+		3.2009e-03, 
+		3.6501e-03, 
+		4.5742e-03, 
+		0.0, # 46 Mancino
+		0.0, 
+		0.0, 
+		0.0, 
+		0.0, 
+		0.0, 
+		1.9699e-13, # 52 Heart8
+		1.6658e1 # 53
+	]
+	
 	type1set=set([7,8,12,15,16,17])
 	
 	def __init__(self, num, type=0, epsilon=1e-3):
@@ -214,10 +274,143 @@ class MWBM(CPI):
 		itf['x0']=self.initial
 		itf['f']=MemberWrapper(self, 'f')
 		
+		# No reliable minima available at this point
+		#if self.type==0:
+		#	itf['fmin']=self.fminTab[self.num]
+		
 		itf['info']={
 			'm': self.m, 
 			's': self.s
 		}
 		
 		return self.fixBounds(itf)
+	
+def dataProfile(hist, evalNorm, tau=0.1, fmin=None, iProblem=None, dim=None):
+	"""
+	Processes the function value history for multiple solvers and problems. 
+	Returns the data profiles of solvers. 
+	
+	hist     -- history for all solvers (list). Every entry is another list
+	            holding the function value histories (NumPy array) for every 
+		        problem. 
+	evalNorm -- a vector of norms used for normalizing the number of 
+	            evaluations, one per problem. 
+	tau      -- convergence criterion, tolerance = tau*(f0-flowest)
+	fmin     -- a vector of function minima. If not given the best values found 
+	            across all solvers are used. 
+	iProblem -- limits the analysis to problems with indices given by iProblem
+	dim      -- dimensions of problems. If given the data profiles are tuples 
+	            holding 3 elements. The third element is the vector of 
+				problem dimensions corresponding to individual events. 
+				
+	Return value is a list of data profiles. Every data profile is a tuple 
+	cosisting of the normalized function evaluation vector and the 
+	corresponding share of the problems solved within accuracy given by *tau*. 
+	If the *dim* parameter is given the third element of the tuple is the array 
+	of problem dimensions corresponding to the events (points in time when 
+	a problem is solved). 
+	"""
+	# Get the number of solvers
+	nsolv=len(hist)
+	
+	# Get the number of problems
+	if iProblem is not None:
+		nprob=len(iProblem)
+	else:	
+		nprob=len(hist[0])
+		iProblem=range(nprob)
+	
+	# Verify that all solvers have the same number of problems
+	n0=len(hist[0])
+	for solver in hist:
+		if len(solver)!=n0:
+			raise Exception, DbgMsg("MWBM", "All solvers must have the same number of problems.")
+	
+	# Find lowest function value for every problem (if it was not given)
+	if fmin is None:
+		fmin=np.zeros(n0)
+		for ii in iProblem:
+			flow=None
+			for solver in hist:
+				if len(solver[ii])>0:
+					fmin1=solver[ii].min()
+					if flow is None or fmin1<flow:
+						flow=fmin1
+			
+			if flow is None:
+				raise Exception, DbgMsg("MWBM", ("Cannot determine lowest function value for function %d." % ii))
+			
+			fmin[ii]=flow
+	
+	
+	# Generate data profiles
+	dataProfiles=[]
+	for ii in range(nsolv):
+		solver=hist[ii]
+		
+		# Prepare events storage. Event is the normalized evaluation at which some problem converges. 
+		evts=[]
+		dims=[]
+		
+		# Go through all functions
+		cnt=0
+		for jj in iProblem:
+			# History 
+			fhist=solver[jj]
+			
+			# Function value at which convergence is assumed
+			fconv=fmin[jj]+tau*(fhist[0]-fmin[jj])
+			
+			# Add event
+			if fhist.min()<=fconv:
+				isolved=np.nonzero(fhist<=fconv)[0].min()
+				evts.append(isolved*1.0/evalNorm[jj])
+				
+				if dim is not None:
+					dims.append(dim[jj])
+		
+		# Sort events
+		evts=np.array(evts)
+		ndx=np.argsort(evts)
+		evts=evts[ndx]
+		
+		# Add 0 to the beginning (makes plot nicer)
+		#evts=np.hstack((np.zeros(1), evts))
+		
+		if dim is not None:
+			dims=np.array(dims)
+			dims=dims[ndx]
+			# Need to add 0 to the beginning to match the scale length
+			#dims=np.hstack((np.zeros(1), dims))
+		
+		# Generate data profile
+		nsolved=np.arange(1,len(evts)+1)*1.0/nprob
+		
+		if dim is None:
+			dataProfiles.append((np.array(evts), nsolved))
+		else:
+			dataProfiles.append((np.array(evts), nsolved, dims))
+	
+	return dataProfiles
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
+	
 	

@@ -148,7 +148,7 @@ class UMM(CPI):
 		self.initial=info['x0']
 		self.maxAbs=info['type']>=0
 		self.fmin=self.fminTab[self.number]
-	
+		
 	def fi(self, x, i=None):
 		"""
 		Returns the value of the *i*-th partial function at *x*. 
@@ -282,6 +282,11 @@ class UNS(CPI):
 		may be created or initialized because that will change the internal 
 		variables and break the function. Returns an info structure. 
 		"""
+		# Problem #20 requires an external file named TEST19.DAT. 
+		# We must temporarily change the working directory so that the file is  
+		# found by the underlying FORTRAN code. 
+		# Note that the file was changed. The f2c compiled code does not handle 
+		# input separated by newlines. Therefore we removed them. 
 		if self.number==20:
 			# Store working directory
 			wd=os.getcwd()
