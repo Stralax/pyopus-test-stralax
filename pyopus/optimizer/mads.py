@@ -24,12 +24,6 @@ import numpy as np
 
 __all__ = [ 'MADS' ] 
 
-def random_sph(N, n, r=1.0):
-	# N random points on a unit sphere, first dim is point index
-	s=np.random.standard_normal((N,n))
-	s=s/((s*s).sum(axis=1)**0.5 ).reshape((N,1))
-	return s*r
-	
 def floatTol(x, abstol=2.0**-1074, reltol=2.0**-52):
 	xr=np.abs(x)*reltol
 	return np.where(xr>abstol, xr, x*0+abstol)
@@ -82,10 +76,10 @@ class MADS(ConstrainedOptimizer):
 					scaling=1.0, mesh0=1.0, meshBase=4.0, 
 					step0=1.0, stepExp=0.5, stopStep=1e-12, 
 					expandExp=1, contractExp=-1, maxMeshExp=0, 
-					generator=2, sequenceReset=False, 
+					generator=2, sequenceReset=False, align=0, 
 					progressiveBarrier=False, greedy=True, optimist=2, 
-					# Unimplemented at this point
-					lineSearch=True, beta=0.001, 
+					factor="cholesky", beta=0.001, 
+					lineSearch=1, 
 					hreltol=1e-8, habstol=1e-20, 
 					dblreltol=2.0**-52, dblabstol=2.0**-1000):
 		ConstrainedOptimizer.__init__(
@@ -116,7 +110,9 @@ class MADS(ConstrainedOptimizer):
 		self.maxMeshExp=maxMeshExp
 		
 		self.greedy=greedy
-		self.lineSearch=lineSearch
+		self.factor=factor
+		self.lineSearch=lineSearch # 0 = no, 1 = try Newton step only, 
+		                           # 2 = one step quadratic interpolation
 		self.beta=beta
 		
 		self.dblreltol=dblreltol
@@ -124,6 +120,8 @@ class MADS(ConstrainedOptimizer):
 		
 		self.hreltol=1e-8
 		self.habstol=1e-20
+		
+		self.align=align # 0 = OrthoMADS, 1 = align with last success
 		
 		
 		
@@ -154,32 +152,24 @@ class MADS(ConstrainedOptimizer):
 		self.ndim=x0.size
 		
 		# Create Halton sequence generators
-		# haltonDim should be even (for generating normally distributed numbers)
-		if self.generator<=1:
-			if self.generator==1:
-				# modified OrthoMADS
-				self.haltonDim=int(np.ceil(self.ndim/2.0)*2)
-			else:
-				# OrthoMADS
-				self.haltonDim=self.ndim
-			
-			self.halton=ghalton.Halton(self.haltonDim)
-			self.haltonAlt=ghalton.Halton(self.haltonDim)
-			
-			# Skip first haltonDim values
-			self.halton.get(self.haltonDim)
-			self.haltonAlt.get(self.haltonDim)
+		if self.generator==1:
+			# Box-Muller
+			self.haltonDim=int(np.ceil(self.ndim/2.0)*2)
 		else:
+			# OrthoMADS, auxiliary generator when generator=2
+			self.haltonDim=self.ndim
+		
+		self.halton=ghalton.Halton(self.haltonDim)
+		self.haltonAlt=ghalton.Halton(self.haltonDim)
+			
+		# Skip first haltonDim values
+		self.halton.get(self.haltonDim)
+		self.haltonAlt.get(self.haltonDim)		
+		
+		if self.generator>=2:
 			# Uniformly distributed orthogonal matrix
 			self.gen=np.random.RandomState(0)
 			self.genAlt=np.random.RandomState(0)
-			
-			nm=np.random.randn(self.ndim, self.ndim)
-				
-			q,r=np.linalg.qr(nm)
-			d=np.diag(r)
-			d=np.diag(d/np.abs(d))
-			self.fixedBasis=np.dot(q,d)
 			
 		# Debug message
 		if self.debug:
@@ -192,10 +182,10 @@ class MADS(ConstrainedOptimizer):
 		# Current mesh size exponent
 		self.meshExp=0
 				
-		# Generate initial minimal mesh basis
+		# Generate initial minimal mesh basis (alternative generator)
 		self.minMeshSteps=self.generatePollSteps(reduction=True)
 		
-		# Skip one set of steps (main Halton generator)
+		# Skip one set of steps (main generator)
 		self.generatePollSteps()
 		
 		# Initial Hessian approximation
@@ -203,23 +193,28 @@ class MADS(ConstrainedOptimizer):
 		#self.Hinv=np.eye(self.ndim)
 		
 		self.nH=0
+		self.deltaHmag0=1e100
+		self.deltaHmag=1e100
 		
 		ConstrainedOptimizer.reset(self, x0)
 		
-	def gridRestrain(self, x):
+	def gridRestrain(self, x, avoidOrigin=True):
 		"""
 		Returns a point restrained to the current grid. 
 		Rounds away from the origin. 
 		"""
-		return np.sign(x)*np.ceil(abs(x)/self.mesh)*self.mesh
+		if avoidOrigin:
+			return np.sign(x)*np.ceil(abs(x)/self.mesh)*self.mesh
+		else:
+			return np.round(x/self.mesh)*self.mesh
 	
-	def generateDirection(self, reduction=False):
+	def generateDirection(self, method, reduction=False):
 		"""
 		Generate a normalized direction that is dense in the unit sphere.
 		
 		If *reduction* is ``True`` use an alternative Halton generator. 
 		"""
-		if self.generator:
+		if method>0:
 			while True:
 				# Box-Muller generator
 				# If reduction is True, use an alternative generator
@@ -257,39 +252,31 @@ class MADS(ConstrainedOptimizer):
 			# Normalized direction
 			x=2*x-1.0
 			return x/((x**2).sum())**0.5
-			
-	def generatePollSteps(self, reduction=False):
+	
+	def generateBasis(self, method=0, reduction=False):
 		"""
-		Generates a (possibly ordered) set of poll steps as columns of a 
-		matrix. If *reduction* is ``True`` an alternative Halton generator is 
-		used. 
+		Generates a scaled orthogonal basis. 
+		
+		method can be
+		  0 -- original OrthoMADS
+		  1 -- Box-Muller
+		  2 -- uniformly distributed orthogonal matrix
 		"""
-		if self.generator==2: 
+		if method==2: 
 			# Uniformly distributed orthogonal matrix
-			if reduction:
-				useEye=False
-			else:
-				if self.orthBasisCount%2==0:
-					useEye=True
+			while True:
+				if reduction:
+					nm=self.genAlt.randn(self.ndim, self.ndim)
 				else:
-					useEye=False
-				self.orthBasisCount+=1
-			if useEye:
-				basis=self.fixedBasis #np.eye(self.ndim)
-			else:
-				while True:
-					if reduction:
-						nm=self.genAlt.randn(self.ndim, self.ndim)
-					else:
-						nm=self.gen.randn(self.ndim, self.ndim)
-				
-					q,r=np.linalg.qr(nm)
-					d=np.diag(r)
-					if np.abs(d).min()<np.abs(d).max()*1e-24:
-						continue
-					d=np.diag(d/np.abs(d))
-					break
-				basis=np.dot(q,d)
+					nm=self.gen.randn(self.ndim, self.ndim)
+			
+				q,r=np.linalg.qr(nm)
+				d=np.diag(r)
+				if np.abs(d).min()<np.abs(d).max()*1e-24:
+					continue
+				d=np.diag(d/np.abs(d))
+				break
+			basis=np.dot(q,d)
 			
 			p=basis*self.step
 			
@@ -298,11 +285,9 @@ class MADS(ConstrainedOptimizer):
 				tmp=self.gridRestrain(p[:,ii])
 				#print ((p[:,ii]-tmp)**2).sum()**0.5, self.mesh, self.meshExp
 				p[:,ii]=tmp
-			
-			return np.hstack((p, -p))
-		elif self.generator==1:
+		elif method==1:
 			# Box-Muller generator
-			v=self.generateDirection(reduction).reshape((self.ndim,1))
+			v=self.generateDirection(method, reduction).reshape((self.ndim,1))
 			basis=np.eye(self.ndim)-2*np.dot(v, v.T)
 			p=basis*self.step
 			
@@ -311,11 +296,9 @@ class MADS(ConstrainedOptimizer):
 				tmp=self.gridRestrain(p[:,ii])
 				#print ((p[:,ii]-tmp)**2).sum()**0.5, self.mesh, self.meshExp
 				p[:,ii]=tmp
-			
-			return np.hstack((p, -p))
 		else:
 			# Original OrthoMADS generator
-			v=self.generateDirection(reduction).reshape((self.ndim,1))
+			v=self.generateDirection(method, reduction).reshape((self.ndim,1))
 			
 			# Scale with (step/mesh)**0.5
 			vl=(self.step/self.mesh)**0.5
@@ -346,15 +329,79 @@ class MADS(ConstrainedOptimizer):
 			
 			# Scale basis with mesh size to obtain poll steps
 			p=basis*self.mesh
+		
+		return p
+		
+	def generatePollSteps(self, reduction=False, direction=None):
+		"""
+		Generates a (possibly ordered) set of poll steps as columns of a 
+		matrix. If *reduction* is ``True`` an alternative Halton generator is 
+		used. 
+		"""
+		if self.generator==3: 
+			if reduction:
+				# Original method
+				useOriginal=False
+			else:
+				# Every second basis with reduction=False is generated by the 
+				# original OrthoMADS generator. 
+				if self.orthBasisCount%2==0:
+					# Uniformly distributed orthogonal matrix
+					useOriginal=True
+				else:
+					# Original method
+					useOriginal=False
+				self.orthBasisCount+=1
+			if useOriginal:
+				p=self.generateBasis(0, reduction)
+			else:
+				p=self.generateBasis(2, reduction)
+		elif self.generator==2: 
+			p=self.generateBasis(2, reduction)
+		else:
+			p=self.generateBasis(self.generator, reduction)
+
+		# Order by angle from smallest to largest (use abs(cos(phi)) as measure)
+		if direction is None or not self.align:
+			indices=range(self.ndim)
+		else:
+			# Calculate angles and sign change
+			dn=direction/(direction**2).sum()**0.5
+			pn=np.dot(p, np.diag((p**2).sum(axis=0)**(-0.5)))
+			a=np.arccos(np.dot(pn.T,dn.reshape((self.ndim,1)))).reshape(self.ndim)
+			angle=np.where(a>np.pi/2, np.pi-a, a)
+			signch=np.where(a>np.pi/2, -1, 1)
 			
-			return np.hstack((p, -p))
+			# Order
+			ii=np.argsort(angle)
+			p=np.dot(p[ii], np.diag(signch[ii]))
 			
+			
+		#	nd=(direction**2).sum()**0.5
+		#	for ii in range(self.ndim):
+		#		a=p[ii]
+		#		na=(a**2).sum()**0.5
+				
+				
+			
+			
+		# Interleave +p, -p
+		retval=np.zeros((self.ndim, self.ndim*2))
+		for ii in range(self.ndim):
+			retval[:,(2*ii)]=p[:,ii]
+			retval[:,(2*ii+1)]=-p[:,ii]
+		
+		
+		return retval
 		
 	def pTHp(self, f0, f1, f2, t1, t2): 
 		"""
 		Calculates p.T*H0*p when f(x0+p*t) is given at t=0, t1, and t2. 
 		
 		Assumes f(x)=1/2 x.T H0 x + g.T x + c. 
+		
+		Returns also the error estimate, assuming that the relative and the 
+		absolute error of the function value is dblreltol and dblabstol. 
 		"""
 		df1=2.0/(t1-t2)*(1.0/t1)
 		df2=-2.0/(t1-t2)*(1.0/t2)
@@ -373,6 +420,20 @@ class MADS(ConstrainedOptimizer):
 		return 2.0/(t1-t2)*((f1-f0)/t1-(f2-f0)/t2), err
 		
 	def update_p_H(self, p, pTH0p, ptol, pTH0ptol):
+		"""
+		Updated the Hessian approximation. 
+		
+		Estimates the error of the entries in the Hessian. *ptol* and 
+		*pTH0ptol* are the tolerances of p and pTH0p. Assumes dblreltol 
+		and dblabstol for the relative and the absolute tolerance of the 
+		current Hessian approximation. 
+		
+		Applies the update if the error of the root means square entry of 
+		current Hessian (obtained with dblreltol and dblabstol) is greater 
+		than the error of all entries in the Hessian update. hreltol and 
+		habstol are used in the estimation of the error from the root mean 
+		square entry. 
+		"""
 		Htol=floatTol(self.H, reltol=self.dblreltol, abstol=self.dblabstol)
 		
 		Hp=np.dot(self.H, p)
@@ -406,11 +467,20 @@ class MADS(ConstrainedOptimizer):
 		Htolmax=floatTol(Hrms, reltol=self.hreltol, abstol=self.habstol)
 		
 		if (deltaHtol<Htolmax).all():
+			self.deltaHmag=deltaHmax
+			if self.nH==0:
+				self.deltaHmag0=deltaHmax
 			self.H=newH
+			self.nH+=1
 			return True
 		else:
 			return False
-		
+	
+	def updateH(self, d, f0, f1, f2, t1, t2):
+		pTH0p, err = self.pTHp(f0, f1, f2, t1, t2)
+		dtol=floatTol(d, reltol=self.dblreltol, abstol=self.dblabstol)
+		self.update_p_H(d.reshape((self.ndim,1)), pTH0p, dtol.reshape((self.ndim,1)), err)
+	
 	def gradient(self, V, fp, fn):
 		"""
 		Returns the central difference estimate of gradient. 
@@ -418,9 +488,20 @@ class MADS(ConstrainedOptimizer):
 		Columns of *V* (denoted by *v*) are directions, while *fp* and *fn* are 
 		the function values at *x0* + *v* and *x0* - *v*. 
 		""" 
-		return np.linalg.solve(V.T, (fp-fn/2).reshape((self.ndim,1))).reshape(self.ndim)
+		try:
+			return np.linalg.solve(V.T, (fp-fn/2).reshape((self.ndim,1))).reshape(self.ndim)
+		except:
+			return None
 		
 	def newDirections(self):
+		"""
+		Factors the Hessian estimate. If the Cholesky method is used the 
+		Hessian is increased by a multiple of the identity matrix until it 
+		becomes positive definite. 
+		
+		If egendecomposition is used, the eigenvectors and eigenvalues are 
+		calculated and ordered from largest to smallest eigenvalue. 
+		"""
 		A=self.H
 		
 		if self.factor=="cholesky":
@@ -441,8 +522,6 @@ class MADS(ConstrainedOptimizer):
 						tau=self.beta
 					else:
 						tau=10*tau
-		
-			self.dirs=np.linalg.inv(self.L).T
 		else:
 			# Eigendecomposition
 			(e,v)=np.linalg.eigh(A)
@@ -452,21 +531,6 @@ class MADS(ConstrainedOptimizer):
 			
 			self.eigv=e[ei]
 			self.eigvec=v[:,ei]
-			
-			self.dirs=self.eigvec
-		
-		# Columns of self.dirs are directions
-		
-		# Directions and length
-		l=((self.dirs*self.dirs).sum(axis=0))**0.5
-		lnew=l.copy()
-		
-		# Limit length
-		lnew[np.where(l>self.maxlen)[0]]=self.maxlen
-		lnew[np.where(l<self.minlen)[0]]=self.minlen
-		
-		# Rescale columns, transpose (rows become directions)
-		self.dirs=np.dot(self.dirs, np.diag(lnew/l)).T
 		
 	def quadraticLineSearch(self, x0, f0, dirs, step):
 		x=x0
@@ -491,9 +555,15 @@ class MADS(ConstrainedOptimizer):
 				x=x1
 				f=f1
 				alpha=alpha1
+				
+				
 			else:
 				# Not OK, reverse direction
 				dalpha=-dalpha
+			
+			# Quick line search (Newton step only)
+			if self.lineSearch==1:
+				return (x,f)
 			
 			# Search in descent direction
 			while len(lalpha)<3:
@@ -514,6 +584,10 @@ class MADS(ConstrainedOptimizer):
 				
 				# Enough points for interpolation? 
 				if len(lalpha)>=3:
+					# If bad function values occur, stop
+					if not np.isfinite(lf[-1]) or not np.isfinite(lf[-2]) or not np.isfinite(lf[-3]):
+						break
+					
 					# Interpolate
 					c=f0
 					a=(
@@ -528,7 +602,8 @@ class MADS(ConstrainedOptimizer):
 					# Convex? 
 					if a>0:
 						alpha1=-b/(2*a)
-						x1=x0i+d*alpha1
+						# Grid-restrain step
+						x1=self.gridRestrain(x0i+d*alpha1, avoidOrigin=False)
 						f1,c1=self.funcon(x1)
 						if f1<f:
 							x=x1
@@ -568,6 +643,7 @@ class MADS(ConstrainedOptimizer):
 		f=self.f
 		
 		# Main loop
+		lastOK=None
 		while not self.stop:
 			if self.step<self.stopStep:
 				if self.debug:
@@ -591,11 +667,13 @@ class MADS(ConstrainedOptimizer):
 					else:
 						self.gen.set_state(self.genAlt.get_state())
 			else:
-				steps=self.generatePollSteps()
+				steps=self.generatePollSteps(direction=lastOK)
 			
 			# Poll
 			nsteps=steps.shape[1]
 			failed=True
+			fvals=np.zeros(nsteps)
+			forigin=f.copy()
 			for ii in range(nsteps):
 				xt=x+steps[:,ii]*self.scaling
 				
@@ -604,10 +682,20 @@ class MADS(ConstrainedOptimizer):
 					raise Exception, "zero"
 				
 				ft,ct=self.funcon(xt)
+				
+				# Store function value
+				fvals[ii]=ft
+				
+				# Update Hessian, assume the search directions are ordered: p1, -p1, p2, -p2, ...
+				if ii>0 and ii % 2 == 1 and np.isfinite(f) and np.isfinite(fvals[ii]) and np.isfinite(fvals[ii-1]):
+					self.updateH(steps[:,ii-1], f, fvals[ii-1], fvals[ii], self.scaling, -self.scaling)
+					
+				# Check for improvement
 				if ft<f:
 					x=xt
 					f=ft
 					failed=False
+					lastOK=steps[:,ii]*self.scaling
 					if self.greedy:
 						break
 				# Exit if stopping condition satisfied
@@ -621,8 +709,7 @@ class MADS(ConstrainedOptimizer):
 				
 				break
 				
-			# Check success
-			if not failed:	
+			if not failed:
 				# Successfull poll step
 				self.meshExp+=self.expandExp
 				
@@ -638,7 +725,7 @@ class MADS(ConstrainedOptimizer):
 					
 				# Opportunistic search in the direction of success
 				scale=1
-				while not self.stop:
+				while not self.stop and scale<=128:
 					# Optimist strategy turned off
 					if self.optimist==0:
 						break
@@ -650,6 +737,11 @@ class MADS(ConstrainedOptimizer):
 					xt=x+np.where((xt<self.xlo) | (xt>self.xhi), -delta, delta)
 					
 					ft,ct=self.funcon(xt)
+					
+					# Update Hessian after the first optimist step
+					if scale==1 and np.isfinite(forigin) and np.isfinite(fvals[ii]) and np.isfinite(ft):
+						self.updateH(steps[:,ii], forigin, fvals[ii], ft, self.scaling, self.scaling*(1+scale))
+					
 					if ft<f:
 						x=xt
 						f=ft
@@ -661,7 +753,55 @@ class MADS(ConstrainedOptimizer):
 					if self.optimist==1:
 						break
 			else:
-				# Failed poll step, adjust mesh and step size
+				# Failed poll step
+				self.lastOK=None
+				if self.lineSearch:
+					# Line search 
+					
+					# Factor Hessian
+					self.newDirections()
+					
+					# Get gradient
+					g=self.gradient(steps[:,::2]*self.scaling, fvals[::2], fvals[1::2])
+					
+					# Skip line search if gradient evaluation failed
+					if g is not None:
+						# Newton direction
+						if self.factor=="cholesky":
+							d=np.linalg.solve(
+								self.L.T, 
+								np.linalg.solve(
+									self.L, 
+									-g.reshape((self.ndim,1))
+								)
+							).T
+						else:
+							emin=self.eigv.min()
+							if emin<=0:
+								tau=-emin+self.beta
+							elif emin<self.beta: 
+								tau=self.beta
+							else:
+								tau=0.0
+							d=np.dot(
+								self.eigvec, 
+								np.dot(
+									np.diag(1.0/(self.eigv+tau)), 
+									np.dot(self.eigvec.T, -g.reshape((self.ndim,1)))
+								)
+							).T
+							
+						if self.meshExp==self.minMeshExp:
+							# No grid restrainment if we are about to reach the finest mesh yet
+							(x,f)=self.quadraticLineSearch(self.x, self.f, g.reshape((1,self.ndim)), 1.0)
+						else:
+							# Line search in the grid-restrained direction
+							dg=self.gridRestrain(d)
+							# But only if the step is long enough
+							if ((dg-d)**2).sum()**0.5>self.mesh:
+								(x,f)=self.quadraticLineSearch(self.x, self.f, dg.reshape((1,self.ndim)), 1.0)
+			
+				# Adjust mesh and step size
 				self.meshExp+=self.contractExp
 				
 				# New mesh and step size
@@ -675,10 +815,13 @@ class MADS(ConstrainedOptimizer):
 				if self.meshExp<self.minMeshExp:
 					# New minimal mesh basis 
 					self.minMeshExp=self.meshExp
-					self.minMeshSteps=self.generatePollSteps(reduction=True)
+					self.minMeshSteps=self.generatePollSteps(reduction=True, direction=lastOK)
 
 				if self.debug:
 					DbgMsgOut("MADSOPT", "Poll failed, mesh=%.1e step=%.1e" % (self.mesh, self.step))
+			
+			# Print progress of Hessian approximation
+			# print "%.1e" % ((self.hfunc(x)-self.H)**2).sum()**0.5
 			
 		if self.debug:
 			DbgMsgOut("MADSOPT", "Search finished.")
