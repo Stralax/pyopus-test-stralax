@@ -92,7 +92,7 @@ class MADS(ConstrainedOptimizer):
 			
 		self.extremeBarrierBox=True
 		self.extremeBarrier=not progressiveBarrier
-		self.generator=generator  # 0 = OrthoMADS, 1 = Box-Muller, 2 = uniform orthogonal matrix
+		self.generator=generator  # 0 = OrthoMADS, 1 = Box-Muller, 2 = uniform orthogonal matrix, 3 = 50% mix of 2 and 0 
 		self.sequenceReset=sequenceReset # True = OrthoMADS
 		self.optimist=optimist # 1 = OrthoMADS
 		
@@ -123,8 +123,6 @@ class MADS(ConstrainedOptimizer):
 		
 		self.align=align # 0 = OrthoMADS, 1 = align with last success
 		
-		
-		
 	def check(self):
 		"""
 		Checks the optimization algorithm's settings and raises an exception if 
@@ -146,8 +144,6 @@ class MADS(ConstrainedOptimizer):
 		of *x* must match that of *xlo* and *xhi*. 
 		"""
 		
-		self.orthBasisCount=0
-		
 		# Dimension of the problem
 		self.ndim=x0.size
 		
@@ -161,7 +157,10 @@ class MADS(ConstrainedOptimizer):
 		
 		self.halton=ghalton.Halton(self.haltonDim)
 		self.haltonAlt=ghalton.Halton(self.haltonDim)
-			
+		
+		# Counts orthogonal bases that are not part of a refining sequence
+		self.orthBasisCount=0
+		
 		# Skip first haltonDim values
 		self.halton.get(self.haltonDim)
 		self.haltonAlt.get(self.haltonDim)		
@@ -201,7 +200,7 @@ class MADS(ConstrainedOptimizer):
 	def gridRestrain(self, x, avoidOrigin=True):
 		"""
 		Returns a point restrained to the current grid. 
-		Rounds away from the origin. 
+		If *avoidOrigin* is ``True`` rounds away from the origin. 
 		"""
 		if avoidOrigin:
 			return np.sign(x)*np.ceil(abs(x)/self.mesh)*self.mesh
@@ -280,24 +279,24 @@ class MADS(ConstrainedOptimizer):
 			
 			p=basis*self.step
 			
-			# Grid restrain scaled basis
+			# Grid restrain scaled basis, it may deviate slightly from being orthogonal
 			for ii in range(self.ndim):
-				tmp=self.gridRestrain(p[:,ii])
+				tmp=self.gridRestrain(p[:,ii], avoidOrigin=True)
 				#print ((p[:,ii]-tmp)**2).sum()**0.5, self.mesh, self.meshExp
 				p[:,ii]=tmp
 		elif method==1:
-			# Box-Muller generator
+			# Box-Muller generator, the basis is orthogonal
 			v=self.generateDirection(method, reduction).reshape((self.ndim,1))
 			basis=np.eye(self.ndim)-2*np.dot(v, v.T)
 			p=basis*self.step
 			
 			# Grid restrain scaled basis
 			for ii in range(self.ndim):
-				tmp=self.gridRestrain(p[:,ii])
+				tmp=self.gridRestrain(p[:,ii], avoidOrigin=True)
 				#print ((p[:,ii]-tmp)**2).sum()**0.5, self.mesh, self.meshExp
 				p[:,ii]=tmp
 		else:
-			# Original OrthoMADS generator
+			# Original OrthoMADS generator, the basis is orthogonal
 			v=self.generateDirection(method, reduction).reshape((self.ndim,1))
 			
 			# Scale with (step/mesh)**0.5
@@ -337,6 +336,9 @@ class MADS(ConstrainedOptimizer):
 		Generates a (possibly ordered) set of poll steps as columns of a 
 		matrix. If *reduction* is ``True`` an alternative Halton generator is 
 		used. 
+		
+		If *direction* is given, orders the steps by increasing angle with 
+		the given direction. 
 		"""
 		if self.generator==3: 
 			if reduction:
@@ -376,21 +378,11 @@ class MADS(ConstrainedOptimizer):
 			ii=np.argsort(angle)
 			p=np.dot(p[ii], np.diag(signch[ii]))
 			
-			
-		#	nd=(direction**2).sum()**0.5
-		#	for ii in range(self.ndim):
-		#		a=p[ii]
-		#		na=(a**2).sum()**0.5
-				
-				
-			
-			
 		# Interleave +p, -p
 		retval=np.zeros((self.ndim, self.ndim*2))
 		for ii in range(self.ndim):
 			retval[:,(2*ii)]=p[:,ii]
 			retval[:,(2*ii+1)]=-p[:,ii]
-		
 		
 		return retval
 		
@@ -434,10 +426,8 @@ class MADS(ConstrainedOptimizer):
 		habstol are used in the estimation of the error from the root mean 
 		square entry. 
 		"""
-		Htol=floatTol(self.H, reltol=self.dblreltol, abstol=self.dblabstol)
-		
 		Hp=np.dot(self.H, p)
-		Hptol=np.abs(np.dot(Htol, p))+np.abs(np.dot(self.H, ptol))
+		Hptol=np.abs(np.dot(self.H, ptol))
 		
 		pHp=np.dot(p.T, Hp)
 		pHptol=np.abs(np.dot(p.T, Hptol))+np.abs(np.dot(ptol.T, Hp))
@@ -458,18 +448,20 @@ class MADS(ConstrainedOptimizer):
 		deltaHtol=np.abs(alphatol*ppT)+np.abs(alpha*ppTtol)
 		
 		newH=self.H+deltaH
-		newHtol=Htol+deltaHtol
+		newHtol=deltaHtol
 		
 		deltaHmax=np.abs(deltaH).max()
-		Hmax=np.abs(np.diag(self.H)).max()
 		Hrms=(self.H**2).mean()**0.5
 		
 		Htolmax=floatTol(Hrms, reltol=self.hreltol, abstol=self.habstol)
 		
 		if (deltaHtol<Htolmax).all():
+			# Store the magnituder of the update
 			self.deltaHmag=deltaHmax
+			# Store the magnitude of the first update (for reporting and debugging)
 			if self.nH==0:
 				self.deltaHmag0=deltaHmax
+			
 			self.H=newH
 			self.nH+=1
 			return True
@@ -487,6 +479,8 @@ class MADS(ConstrainedOptimizer):
 		
 		Columns of *V* (denoted by *v*) are directions, while *fp* and *fn* are 
 		the function values at *x0* + *v* and *x0* - *v*. 
+		
+		Returns ``None`` if it cannot determine the gradient. 
 		""" 
 		try:
 			return np.linalg.solve(V.T, (fp-fn/2).reshape((self.ndim,1))).reshape(self.ndim)
@@ -532,89 +526,75 @@ class MADS(ConstrainedOptimizer):
 			self.eigv=e[ei]
 			self.eigvec=v[:,ei]
 		
-	def quadraticLineSearch(self, x0, f0, dirs, step):
+	def quadraticLineSearch(self, x0, f0, dir, step, gridRestrain=False):
 		x=x0
 		f=f0
 		
-		for ii in range(dirs.shape[0]):
-			x0i=x.copy()
-			d=(dirs[ii,:]).copy()
-			alpha=0.0
-			dalpha=float(step)
-			lalpha=[0.0]
-			lf=[f]
+		x0i=x.copy()
+		d=dir
+		alpha=0.0
+		dalpha=float(step)
+		lalpha=[0.0]
+		lf=[f]
+		
+		# Try + and - 
+		alpha1=alpha+dalpha
+		x1=x0i+d*alpha1
+		f1,c1=self.funcon(x1)
+		lalpha.append(alpha1)
+		lf.append(f1)
+		if f1<f:
+			# OK, continue in this direction
+			x=x1
+			f=f1
+			alpha=alpha1
+		else:
+			# Not OK, reverse direction
+			dalpha=-dalpha
+		
+		# Quick line search (Newton step only)
+		if self.lineSearch==1:
+			return (x,f)
+		
+		# Evaluate a point
+		alpha1=alpha+dalpha
+		x1=x0i+d*alpha1
+		f1,c1=self.funcon(x1)
+		lalpha.append(alpha1)
+		lf.append(f1)
 			
-			# Try + and - 
-			alpha1=alpha+dalpha
-			x1=x0i+d*alpha1
+		# If better, remember it
+		if f1<f:
+			x=x1
+			f=f1
+			
+		# If bad function values occur, stop
+		if not np.isfinite(lf[-1]) or not np.isfinite(lf[-2]) or not np.isfinite(lf[-3]):
+			return (x,f)
+				
+		# Interpolate
+		c=f0
+		a=(
+			 (lf[-1]-lf[-3])/(lalpha[-1]-lalpha[-3])
+			-(lf[-2]-lf[-3])/(lalpha[-2]-lalpha[-3])
+		)/(lalpha[-1]-lalpha[-2])
+		b=(
+			 (lf[-1]-lf[-3])/(lalpha[-1]-lalpha[-3])**2
+			-(lf[-2]-lf[-3])/(lalpha[-2]-lalpha[-3])**2
+		)/(1.0/(lalpha[-1]-lalpha[-3])-1.0/(lalpha[-2]-lalpha[-3]))
+		
+		# Convex? 
+		if a>0:
+			alpha1=-b/(2*a)
+			# Grid-restrain step
+			xl=x0i+d*alpha1
+			if gridRestrain:
+				x1=self.gridRestrain(xl, avoidOrigin=False)
 			f1,c1=self.funcon(x1)
-			lalpha.append(alpha1)
-			lf.append(f1)
 			if f1<f:
-				# OK, continue in this direction
 				x=x1
 				f=f1
-				alpha=alpha1
-				
-				
-			else:
-				# Not OK, reverse direction
-				dalpha=-dalpha
 			
-			# Quick line search (Newton step only)
-			if self.lineSearch==1:
-				return (x,f)
-			
-			# Search in descent direction
-			while len(lalpha)<3:
-				# Evaluate a point
-				alpha1=alpha+dalpha
-				x1=x0i+d*alpha1
-				f1,c1=self.funcon(x1)
-				lalpha.append(alpha1)
-				lf.append(f1)
-				
-				# If better, remember it
-				if f1<f:
-					x=x1
-					f=f1
-				
-				# Move forward
-				alpha=alpha1
-				
-				# Enough points for interpolation? 
-				if len(lalpha)>=3:
-					# If bad function values occur, stop
-					if not np.isfinite(lf[-1]) or not np.isfinite(lf[-2]) or not np.isfinite(lf[-3]):
-						break
-					
-					# Interpolate
-					c=f0
-					a=(
-						 (lf[-1]-lf[-3])/(lalpha[-1]-lalpha[-3])
-						-(lf[-2]-lf[-3])/(lalpha[-2]-lalpha[-3])
-					)/(lalpha[-1]-lalpha[-2])
-					b=(
-						 (lf[-1]-lf[-3])/(lalpha[-1]-lalpha[-3])**2
-						-(lf[-2]-lf[-3])/(lalpha[-2]-lalpha[-3])**2
-					)/(1.0/(lalpha[-1]-lalpha[-3])-1.0/(lalpha[-2]-lalpha[-3]))
-					
-					# Convex? 
-					if a>0:
-						alpha1=-b/(2*a)
-						# Grid-restrain step
-						x1=self.gridRestrain(x0i+d*alpha1, avoidOrigin=False)
-						f1,c1=self.funcon(x1)
-						if f1<f:
-							x=x1
-							f=f1
-							alpha=alpha1
-							
-					break
-			
-			if self.debug:
-				DbgMsgOut("MDSOPT", "Iteration i="+str(self.niter)+": line search %d, steps %d" % (ii, len(lalpha)))
-				
 		return (x,f)
 				
 	def run(self):
@@ -637,7 +617,7 @@ class MADS(ConstrainedOptimizer):
 		# Evaluate initial point
 		if self.f is None:
 			self.f,c=self.funcon(self.x)
-		
+			
 		# Current point
 		x=self.x.copy()
 		f=self.f
@@ -774,7 +754,7 @@ class MADS(ConstrainedOptimizer):
 									self.L, 
 									-g.reshape((self.ndim,1))
 								)
-							).T
+							)
 						else:
 							emin=self.eigv.min()
 							if emin<=0:
@@ -789,17 +769,19 @@ class MADS(ConstrainedOptimizer):
 									np.diag(1.0/(self.eigv+tau)), 
 									np.dot(self.eigvec.T, -g.reshape((self.ndim,1)))
 								)
-							).T
-							
+							)
+						
+						d=d.reshape(self.ndim)
+						
 						if self.meshExp==self.minMeshExp:
 							# No grid restrainment if we are about to reach the finest mesh yet
-							(x,f)=self.quadraticLineSearch(self.x, self.f, g.reshape((1,self.ndim)), 1.0)
+							(x,f)=self.quadraticLineSearch(self.x, self.f, d, 1.0, gridRestrain=False)
 						else:
 							# Line search in the grid-restrained direction
-							dg=self.gridRestrain(d)
+							dg=self.gridRestrain(d, avoidOrigin=True)
 							# But only if the step is long enough
 							if ((dg-d)**2).sum()**0.5>self.mesh:
-								(x,f)=self.quadraticLineSearch(self.x, self.f, dg.reshape((1,self.ndim)), 1.0)
+								(x,f)=self.quadraticLineSearch(self.x, self.f, dg, 1.0, gridRestrain=True)
 			
 				# Adjust mesh and step size
 				self.meshExp+=self.contractExp

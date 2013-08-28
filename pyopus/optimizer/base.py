@@ -376,7 +376,7 @@ class Optimizer(object):
 		if count:
 			self.newResult(x, f)
 			
-		return f
+		return np.array(f)
 	
 	def updateBest(self, x, f):
 		"""
@@ -714,7 +714,7 @@ class BoxConstrainedOptimizer(Optimizer):
 		if self.nanBarrier and np.isnan(f):
 			f=np.Inf
 			
-		return f
+		return np.array(f)
 	
 class ConstrainedOptimizer(BoxConstrainedOptimizer):
 	"""
@@ -903,7 +903,7 @@ class ConstrainedOptimizer(BoxConstrainedOptimizer):
 		if count:
 			self.newResult(x, f, c)
 			
-		return f, c
+		return np.array(f), np.array(c)
 	
 	def constraintViolation(self, c):
 		"""
