@@ -492,6 +492,7 @@ class LCMM(CPI):
 		#         in implementation the bounds are 140 and 160
 		
 		# PENTAGON - constraint function coefficients with sin() and cos() are exchanged in the implementations
+		# initial point violates constraints
 		
 		# Constraints
 		ct=info['ct']
@@ -510,6 +511,10 @@ class LCMM(CPI):
 		self.initial=info['x0']
 		self.maxAbs=info['type']>=0
 		self.fmin=self.fminTab[self.number]
+		
+		# Fix the initial point of the PENTAGON problem so that it satisfies the constraints
+		if self.number==4:
+			self.initial[5]=0.0
 		
 	def fi(self, x, i=None):
 		"""

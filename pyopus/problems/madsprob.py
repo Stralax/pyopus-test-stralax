@@ -37,6 +37,10 @@ SIAM Journal on Optimization, vol. 20, pp.948-966,2009.
 
 Audet C., Dennis J.E. Jr., A Progressive Barrier for Derivative-Free Nonlinear 
 Programming. SIAM Journal on Optimization, vol. 20, pp. 445-472, 2009. 
+
+Conn A.R., Le Digabel S., Use of Quadratic Models with Mesh Adaptive Direct 
+Search for Constrained Black Box Optimization. Optimization Methods and 
+Software, vol. 28, pp. 139-158, 2013. 
 """
 
 from cpi import CPI, MemberWrapper
@@ -50,12 +54,13 @@ except:
 		return x+": "+y
 
 __all__ = [ 
-	'THINDOM', 
-	'CRESCENT', 
+	'SNAKE', 
 	'DISK', 
+	'CRESCENT', 
 	'G2', 
 	'B250', 
 	'B500', 
+	'DIFF2', 
 ]
 
 class MADSPROB(CPI):
@@ -187,9 +192,9 @@ class MADSPROB(CPI):
 		return self.fixBounds(itf)
 	
 	
-class THINDOM(MADSPROB):
+class SNAKE(MADSPROB):
 	"""
-	THINDOM test function (n=2, nc=2). 
+	SNAKE test function (n=2, nc=2). 
 	
 	Published as the first problem in section 4.1 of 
 	
@@ -199,7 +204,7 @@ class THINDOM(MADSPROB):
 	
 	See the :class:`MADSPROB` class for more details. 
 	"""
-	name="THINDOM"
+	name="SNAKE"
 	
 	def __init__(self):
 		MADSPROB.__init__(self, n=2, nc=2)
@@ -231,6 +236,41 @@ class THINDOM(MADSPROB):
 			self.Jc[1,0]=np.cos(x[0])
 			self.Jc[1,1]=-1.0
 	
+class DISK(MADSPROB):
+	"""
+	DISK test function (n=arbitrary, nc=1). 
+	
+	Published as the first problem in section 4.2 of 
+	
+	Audet C., Dennis jr. J.E., A progressive barrier for derivative-free 
+	nonlinear programming, SIAM Journal on Optimization, 20 (2009), 
+	pp. 445-472. 
+	
+	See the :class:`MADSPROB` class for more details. 
+	"""
+	name="DISK"
+	
+	def __init__(self, n=10):
+		MADSPROB.__init__(self, n=n, nc=1)
+		self.initial=np.zeros(n)
+		
+		self.initialinf=np.ones(n)*2
+		
+		self.fmin=-3**0.5*n
+		
+		self.cl[0]=-np.Inf
+		self.ch[0]=0.0
+		
+	def __call__(self, x, gradient=False):
+		self.fi[0]=x.sum()
+		
+		self.ci[0]=(x**2).sum()-3*self.n
+		
+		if gradient:
+			self.J[0,:]=1.0
+			
+			self.Jc[0,:]=2*x
+
 class CRESCENT(MADSPROB):
 	"""
 	CRESCENT test function (n=arbitrary, nc=2). 
@@ -276,41 +316,6 @@ class CRESCENT(MADSPROB):
 			
 			self.Jc[0,:]=2*(x-1.0)
 			self.Jc[1,:]=2*(x+1.0)
-
-class DISK(MADSPROB):
-	"""
-	DISK test function (n=arbitrary, nc=1). 
-	
-	Published as the first problem in section 4.2 of 
-	
-	Audet C., Dennis jr. J.E., A progressive barrier for derivative-free 
-	nonlinear programming, SIAM Journal on Optimization, 20 (2009), 
-	pp. 445-472. 
-	
-	See the :class:`MADSPROB` class for more details. 
-	"""
-	name="DISK"
-	
-	def __init__(self, n=10):
-		MADSPROB.__init__(self, n=n, nc=1)
-		self.initial=np.zeros(n)
-		
-		self.initialinf=np.ones(n)*2
-		
-		self.fmin=-3**0.5*n
-		
-		self.cl[0]=-np.Inf
-		self.ch[0]=0.0
-		
-	def __call__(self, x, gradient=False):
-		self.fi[0]=x.sum()
-		
-		self.ci[0]=(x**2).sum()-3*self.n
-		
-		if gradient:
-			self.J[0,:]=1.0
-			
-			self.Jc[0,:]=2*x
 
 class G2(MADSPROB):
 	"""
@@ -569,15 +574,55 @@ class B500(B250):
 		self.cl[0]=500.0
 		self.ch[0]=np.Inf
 	
+class DIFF2(MADSPROB):
+	"""
+	DIFF2 test function (n=2, nc=0). 
 	
+	Published as the problem (4.1) in 
+	
+	Conn A.R., Le Digabel S., Use of Quadratic Models with Mesh Adaptive Direct 
+	Search for Constrained Black Box Optimization. Optimization Methods and 
+	Software, vol. 28, pp. 139-158, 2013. 
+
+	See the :class:`MADSPROB` class for more details. 
+	"""
+	name="DIFF2"
+	
+	def __init__(self):
+		MADSPROB.__init__(self, n=2, nc=0)
+		
+		# Intial point is not given, so we use (-100, -100)
+		self.initial=np.array([-90.0, -90.0])
+		
+		self.fmin=-2e-4
+		
+		self.xl[0]=-100.0
+		self.xh[0]=100.0
+		
+		self.xl[1]=-100.0
+		self.xh[1]=100.0
+		
+	def __call__(self, x, gradient=False):
+		self.fi[0]=np.abs(x[0]-x[1])-1e-6*(x[0]+x[1])
+		
+		if gradient:
+			if x[0]>x[1]:
+				self.J[0,0]=1.0-1e-6
+				self.J[0,1]=-1.0-1e-6
+			else:
+				self.J[0,0]=-1.0-1e-6
+				self.J[0,1]=1.0-1e-6
+			
+
 MADSPROBsuite=[
 	# Nonlinearly constrained problems
-	THINDOM, 
-	CRESCENT, 
+	SNAKE, 
 	DISK, 
+	CRESCENT, 
 	G2,	# nonsmooth objective 
 	B250,  
 	B500, 
+	DIFF2, 
 ]
 """
 A list holding references to all function classes in this module. 
@@ -587,7 +632,7 @@ try:
 	import _mads
 	
 	__all__.append("MDO")
-	__all__.append("STY")
+	__all__.append("STYRENE")
 	
 	class MDO(CPI):
 		"""
@@ -647,7 +692,7 @@ try:
 			
 			return self.fixBounds(itf)
 			
-	class STY(CPI):
+	class STYRENE(CPI):
 		"""
 		An engineering optimization problem - styrene process optimization
 		
@@ -659,7 +704,7 @@ try:
 		of Global Optimization, vol 41, pp. 299-318, 2008. 
 		"""
 		def __init__(self):
-			self.name="STY"
+			self.name="STYRENE"
 			self.n=8
 			self.nc=11
 			
@@ -703,7 +748,7 @@ try:
 			return self.fixBounds(itf)
 		
 	MADSPROBsuite.append(MDO)
-	MADSPROBsuite.append(STY)
+	MADSPROBsuite.append(STYRENE)
 except:
 	pass
 

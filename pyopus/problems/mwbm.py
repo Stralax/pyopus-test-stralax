@@ -76,7 +76,7 @@ class MWBM(CPI):
 		"Rosenbrock", #3
 		"HelicalValley", #4
 		"PowellSingular", #5
-		"FreudensteinAndRoth", #6
+		"FreudensteinAndRoth", #6		multimin smooth
 		"Bard", #7
 		"KowalikAndOsborne", #8
 		"Meyer", #9
@@ -85,7 +85,7 @@ class MWBM(CPI):
 		"JennrichAndSampson", #12
 		"BrownAndDennis", #13
 		"Chebyquad", #14
-		"BrownAlmostLinear", #15
+		"BrownAlmostLinear", #15		multimin smooth
 		"Osborne1", #16
 		"Osborne2", #17
 		"Bdqrtic", #18
@@ -106,8 +106,8 @@ class MWBM(CPI):
 			[4,		2,		 2,		1], 
 			[5,		3,		 3,		0], 
 			[5,		3,		 3,		1], 
-			[6,		4,		 4,		0], 
-			[6,		4,		 4,		1], 
+			[6,		4,		 4,		0], # 10 - multimin
+			[6,		4,		 4,		1], # 11 - multimin
 			[7,		2,		 2,		0], 
 			[7,		2,		 2,		1], 
 			[8,		3,		15,		0], 
@@ -124,12 +124,12 @@ class MWBM(CPI):
 			[13,	2,		10,		0], 
 			[14,	4,		20,		0], 
 			[14,	4,		20,		1], 
-			[15,	6,		6,		0], 
-			[15,	7,		7,		0], 
-			[15,	8,		8,		0], 
-			[15,	9,		9,		0], 
-			[15,	10,		10,		0], 
-			[15,	11,		11,		0], 
+			[15,	6,		6,		0], # 28 - multimin
+			[15,	7,		7,		0], # 29 - multimin
+			[15,	8,		8,		0], # 30 - multimin
+			[15,	9,		9,		0], # 31 - multimin
+			[15,	10,		10,		0], # 32 - multimin
+			[15,	11,		11,		0], # 33 - multimin
 			[16,	10,		10,		0], 
 			[17,	5,		33,		0], 
 			[18,	11,		65,		0], 
@@ -285,29 +285,25 @@ class MWBM(CPI):
 		
 		return self.fixBounds(itf)
 	
-def dataProfile(hist, evalNorm, tau=0.1, fmin=None, iProblem=None, dim=None):
+def dataProfile(hist, evalNorm, tau=0.1, fmin=None, iProblem=None):
 	"""
 	Processes the function value history for multiple solvers and problems. 
 	Returns the data profiles of solvers. 
 	
-	hist     -- history for all solvers (list). Every entry is another list
-	            holding the function value histories (NumPy array) for every 
-		        problem. 
+	hist     -- history for all solvers (list). Every entry is a list
+	            holding the function value histories (NumPy arrays) for 
+		        the problems. 
 	evalNorm -- a vector of norms used for normalizing the number of 
 	            evaluations, one per problem. 
 	tau      -- convergence criterion, tolerance = tau*(f0-flowest)
 	fmin     -- a vector of function minima. If not given the best values found 
 	            across all solvers are used. 
 	iProblem -- limits the analysis to problems with indices given by iProblem
-	dim      -- dimensions of problems. If given the data profiles are tuples 
-	            holding 3 elements. The third element is the vector of 
-				problem dimensions corresponding to individual events. 
 				
 	Return value is a list of data profiles. Every data profile is a tuple 
-	cosisting of the normalized function evaluation vector and the 
-	corresponding share of the problems solved within accuracy given by *tau*. 
-	If the *dim* parameter is given the third element of the tuple is the array 
-	of problem dimensions corresponding to the events (points in time when 
+	cosisting of the normalized function evaluation vector, the corresponding 
+	share of the problems solved within accuracy given by *tau*, and an array 
+	of problem indices corresponding to the events (points in time when 
 	a problem is solved). 
 	"""
 	# Get the number of solvers
@@ -350,7 +346,7 @@ def dataProfile(hist, evalNorm, tau=0.1, fmin=None, iProblem=None, dim=None):
 		
 		# Prepare events storage. Event is the normalized evaluation at which some problem converges. 
 		evts=[]
-		dims=[]
+		probis=[]
 		
 		# Go through all functions
 		cnt=0
@@ -366,30 +362,20 @@ def dataProfile(hist, evalNorm, tau=0.1, fmin=None, iProblem=None, dim=None):
 				isolved=np.nonzero(fhist<=fconv)[0].min()
 				evts.append(isolved*1.0/evalNorm[jj])
 				
-				if dim is not None:
-					dims.append(dim[jj])
+				probis.append(jj)
 		
 		# Sort events
 		evts=np.array(evts)
 		ndx=np.argsort(evts)
 		evts=evts[ndx]
 		
-		# Add 0 to the beginning (makes plot nicer)
-		#evts=np.hstack((np.zeros(1), evts))
-		
-		if dim is not None:
-			dims=np.array(dims)
-			dims=dims[ndx]
-			# Need to add 0 to the beginning to match the scale length
-			#dims=np.hstack((np.zeros(1), dims))
+		probis=np.array(probis)
+		probis=probis[ndx]
 		
 		# Generate data profile
 		nsolved=np.arange(1,len(evts)+1)*1.0/nprob
 		
-		if dim is None:
-			dataProfiles.append((np.array(evts), nsolved))
-		else:
-			dataProfiles.append((np.array(evts), nsolved, dims))
+		dataProfiles.append((np.array(evts), nsolved, probis))
 	
 	return dataProfiles
 	
