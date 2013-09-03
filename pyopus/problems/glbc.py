@@ -1,10 +1,11 @@
 # -*- coding: cp1250 -*-
 
 """
-.. inheritance-diagram:: pyopus.problems.glbctf
+.. inheritance-diagram:: pyopus.problems.glbc
     :parts: 1
 
-**Global optimization test functions (PyOPUS subsystem name: GLTF)** 
+**Global optimization bound constrained test problems 
+(PyOPUS subsystem name: GLBC)** 
 
 Implemented by Árpád Bűrmen and Jernej Olenšek. 
 
@@ -16,15 +17,22 @@ Gradient is not implemented and is in some cases even impossible to implement
 The functions can be wrapped into :class:`~pyopus.optimizer.mgh.RandomDelay` 
 objects to introduce a random delay in function evaluation. 
 
+The Yao et. al. set and the Hedar set have some functions in common. 
+The "Hump" function from the Hedar set is named "SixHump" here. 
+
 The functions were taken from  
 
 Yao X., Liu Y., Lin G.: Evolutionary programming made faster. 
 IEEE Transactions on Evolutionary Computation, vol. 3, pp. 82-102, 1999. 
 
+Hedar A.: Global optimization test problems. 
+http://www-optima.amp.i.kyoto-u.ac.jp/member/student/hedar/Hedar_files/TestGO.htm
+
 This module is independent of PyOPUS, meaning that it can be taken as is 
 and used as a module in some other package. It depends only on the cpi module. 
 """
 
+import numpy as np
 from numpy import array, zeros, ones, sin, cos, exp, pi, sum, prod, floor, arange, sqrt	
 from numpy.random import rand
 from cpi import CPI, MemberWrapper
@@ -57,7 +65,26 @@ __all__ = [
 	'Branin', 
 	'GoldsteinPrice', 
 	'Hartman',  
-	'Shekel' 
+	'Shekel', 
+	# Extra functions from Hedar
+	'Beale', 
+	'Bohachevsky', 
+	'Booth', 
+	'Colville', 
+	'DixonPrice', 
+	'Easom', 
+	'Levy', 
+	'Matyas', 
+	'Michalewicz', 
+	'Perm', 
+	'Powell', 
+	'PowerSum', 
+	'Schwefel', 
+	'Shubert', 
+	'Sphere', 
+	'SumSquares', 
+	'Trid', 
+	'Zakharov', 
 ]
 
 class GlobalProblem(CPI):
@@ -83,7 +110,7 @@ class GlobalProblem(CPI):
 	Example: create an instance of the Schwefel C function with n=40 and 
 	evaluate it at the origin:: 
 	  
-	  from pyopus.optimizer.glbctf import SchwefelC
+	  from pyopus.optimizer.glbc import SchwefelC
 	  from numpy import zeros
 	  
 	  sc=SchwefelC(n=40)
@@ -141,7 +168,7 @@ class Quadratic(GlobalProblem):
 	def __init__(self, n=30):
 		GlobalProblem.__init__(self, n)
 		if self.n<1:
-			raise Exception, DbgMsg("GLTF", "Bad n.")
+			raise Exception, DbgMsg("GLBC", "Bad n.")
 		
 		self.xl=-ones(self.n)*100.0
 		self.xh=ones(self.n)*100.0
@@ -165,7 +192,7 @@ class SchwefelA(GlobalProblem):
 	def __init__(self, n=30):
 		GlobalProblem.__init__(self, n)
 		if self.n<1:
-			raise Exception, DbgMsg("GLTF", "Bad n.")
+			raise Exception, DbgMsg("GLBC", "Bad n.")
 		
 		self.xl=-ones(self.n)*10.0
 		self.xh=ones(self.n)*10.0
@@ -189,7 +216,7 @@ class SchwefelB(GlobalProblem):
 	def __init__(self, n=30):
 		GlobalProblem.__init__(self, n)
 		if self.n<1:
-			raise Exception, DbgMsg("GLTF", "Bad n.")
+			raise Exception, DbgMsg("GLBC", "Bad n.")
 		
 		self.xl=-ones(self.n)*100.0
 		self.xh=ones(self.n)*100.0
@@ -214,7 +241,7 @@ class SchwefelC(GlobalProblem):
 	def __init__(self, n=30):
 		GlobalProblem.__init__(self, n)
 		if self.n<1:
-			raise Exception, DbgMsg("GLTF", "Bad n.")
+			raise Exception, DbgMsg("GLBC", "Bad n.")
 		
 		self.xl=-ones(self.n)*100.0
 		self.xh=ones(self.n)*100.0
@@ -238,7 +265,7 @@ class Rosenbrock(GlobalProblem):
 	def __init__(self, n=30):
 		GlobalProblem.__init__(self, n)
 		if self.n<2:
-			raise Exception, DbgMsg("GLTF", "Bad n.")
+			raise Exception, DbgMsg("GLBC", "Bad n.")
 		
 		self.xl=-ones(self.n)*30.0
 		self.xh=ones(self.n)*30.0
@@ -262,7 +289,7 @@ class Step(GlobalProblem):
 	def __init__(self, n=30):
 		GlobalProblem.__init__(self, n)
 		if self.n<1:
-			raise Exception, DbgMsg("GLTF", "Bad n.")
+			raise Exception, DbgMsg("GLBC", "Bad n.")
 		
 		self.xl=-ones(self.n)*100.0
 		self.xh=ones(self.n)*100.0
@@ -286,7 +313,7 @@ class QuarticNoisy(GlobalProblem):
 	def __init__(self, n=30):
 		GlobalProblem.__init__(self, n)
 		if self.n<1:
-			raise Exception, DbgMsg("GLTF", "Bad n.")
+			raise Exception, DbgMsg("GLBC", "Bad n.")
 		
 		self.xl=-ones(self.n)*1.28
 		self.xh=ones(self.n)*1.28
@@ -310,7 +337,7 @@ class SchwefelD(GlobalProblem):
 	def __init__(self, n=30):
 		GlobalProblem.__init__(self, n)
 		if self.n<1:
-			raise Exception, DbgMsg("GLTF", "Bad n.")
+			raise Exception, DbgMsg("GLBC", "Bad n.")
 		
 		self.xl=-ones(self.n)*500.0
 		self.xh=ones(self.n)*500.0
@@ -335,7 +362,7 @@ class Rastrigin(GlobalProblem):
 	def __init__(self, n=30):
 		GlobalProblem.__init__(self, n)
 		if self.n<1:
-			raise Exception, DbgMsg("GLTF", "Bad n.")
+			raise Exception, DbgMsg("GLBC", "Bad n.")
 		
 		self.xl=-ones(self.n)*5.12
 		self.xh=ones(self.n)*5.12
@@ -359,7 +386,7 @@ class Ackley(GlobalProblem):
 	def __init__(self, n=30):
 		GlobalProblem.__init__(self, n)
 		if self.n<1:
-			raise Exception, DbgMsg("GLTF", "Bad n.")
+			raise Exception, DbgMsg("GLBC", "Bad n.")
 		
 		self.xl=-ones(self.n)*32.0
 		self.xh=ones(self.n)*32.0
@@ -383,7 +410,7 @@ class Griewank(GlobalProblem):
 	def __init__(self, n=30):
 		GlobalProblem.__init__(self, n)
 		if self.n<1:
-			raise Exception, DbgMsg("GLTF", "Bad n.")
+			raise Exception, DbgMsg("GLBC", "Bad n.")
 		
 		self.xl=-ones(self.n)*600.0
 		self.xh=ones(self.n)*600.0
@@ -407,7 +434,7 @@ class Penalty1(GlobalProblem):
 	def __init__(self, n=30):
 		GlobalProblem.__init__(self, n)
 		if self.n<1:
-			raise Exception, DbgMsg("GLTF", "Bad n.")
+			raise Exception, DbgMsg("GLBC", "Bad n.")
 		
 		self.xl=-ones(self.n)*50.0
 		self.xh=ones(self.n)*50.0
@@ -439,7 +466,7 @@ class Penalty2(GlobalProblem):
 	def __init__(self, n=30):
 		GlobalProblem.__init__(self, n)
 		if self.n<1:
-			raise Exception, DbgMsg("GLTF", "Bad n.")
+			raise Exception, DbgMsg("GLBC", "Bad n.")
 		
 		self.xl=-ones(self.n)*50.0
 		self.xh=ones(self.n)*50.0
@@ -471,7 +498,7 @@ class ShekelFoxholes(GlobalProblem):
 	def __init__(self, n=2):
 		GlobalProblem.__init__(self, n)
 		if self.n!=2:
-			raise Exception, DbgMsg("GLTF", "Bad n.")
+			raise Exception, DbgMsg("GLBC", "Bad n.")
 		
 		self.a=array([
 				[-32,-16,  0, 16, 32,-32,-16,  0, 16, 32,-32,-16, 0,16,32,-32,-16, 0,16,32,-32,-16, 0,16,32],
@@ -503,7 +530,7 @@ class Kowalik(GlobalProblem):
 	def __init__(self, n=4):
 		GlobalProblem.__init__(self, n)
 		if self.n!=4:
-			raise Exception, DbgMsg("GLTF", "Bad n.")
+			raise Exception, DbgMsg("GLBC", "Bad n.")
 		
 		self.a=array([0.1957,0.1947, 0.1735, 0.1600, 0.0844, 0.0627, 0.0456, 0.0342, 0.0323, 0.0235, 0.0246]);
 		self.b=1.0/array([0.25,0.5,1.0,2.0, 4.0,6.0,8.0,10.0,12.0,14.0,16.0])
@@ -524,6 +551,8 @@ class SixHump(GlobalProblem):
 	"""
 	Six-hump camel-back function (n=2). 
 	
+	This function is named "Hump" in Hedar's set of test problems.
+	
 	See the :class:`GlobalProblem` class for more information. 
 	"""
 	
@@ -532,7 +561,7 @@ class SixHump(GlobalProblem):
 	def __init__(self, n=2):
 		GlobalProblem.__init__(self, n)
 		if self.n!=2:
-			raise Exception, DbgMsg("GLTF", "Bad n.")
+			raise Exception, DbgMsg("GLBC", "Bad n.")
 			
 		self.xl=-ones(self.n)*5.0
 		self.xh=ones(self.n)*5.0
@@ -557,7 +586,7 @@ class Branin(GlobalProblem):
 	def __init__(self, n=2):
 		GlobalProblem.__init__(self, n)
 		if self.n!=2:
-			raise Exception, DbgMsg("GLTF", "Bad n.")
+			raise Exception, DbgMsg("GLBC", "Bad n.")
 			
 		self.xl=array([-5.0, 0])
 		self.xh=array([10.0, 15.0])
@@ -582,7 +611,7 @@ class GoldsteinPrice(GlobalProblem):
 	def __init__(self, n=2):
 		GlobalProblem.__init__(self, n)
 		if self.n!=2:
-			raise Exception, DbgMsg("GLTF", "Bad n.")
+			raise Exception, DbgMsg("GLBC", "Bad n.")
 			
 		self.xl=array([-2.0, -2.0])
 		self.xh=array([2.0, 2.0])
@@ -610,7 +639,7 @@ class Hartman(GlobalProblem):
 	def __init__(self, n=3):
 		GlobalProblem.__init__(self, n)
 		if self.n!=3 and n!=6:
-			raise Exception, DbgMsg("GLTF", "Bad n.")
+			raise Exception, DbgMsg("GLBC", "Bad n.")
 			
 		self.xl=zeros(self.n)
 		self.xh=ones(self.n)
@@ -630,8 +659,8 @@ class Hartman(GlobalProblem):
 					[0.038150,0.5743,0.8828]
 				])
 			
-			self.xmin=array([0.114, 0.556, 0.852])
-			self.fmin=-3.86
+			self.xmin=array([0.114614, 0.555649, 0.852547])
+			self.fmin=-3.86278
 		else:
 			self.c=array([1,1.2,3,3.2])
 			self.a = array([
@@ -647,8 +676,8 @@ class Hartman(GlobalProblem):
 					[0.4047, 0.8828, 0.8732, 0.5743, 0.1091, 0.0381]
 				])
 		
-			self.xmin=array([0.201,0.150, 0.477,0.275,0.311,0.657])
-			self.fmin=-3.322
+			self.xmin=array([0.20169,0.150011, 0.476874,0.275332,0.311652,0.6573])
+			self.fmin=-3.32237
 
 	def __call__(self, x):
 		fi=0.0
@@ -671,10 +700,10 @@ class Shekel(GlobalProblem):
 		self.m=m
 		
 		if self.n!=4:
-			raise Exception, DbgMsg("GLTF", "Bad n.")
+			raise Exception, DbgMsg("GLBC", "Bad n.")
 		
 		if self.m!=5 and self.m!=7 and self.m!=10:
-			raise Exception, DbgMsg("GLTF", "Bad m.")
+			raise Exception, DbgMsg("GLBC", "Bad m.")
 		
 		self.xl=zeros(self.n)
 		self.xh=ones(self.n)*10.0
@@ -696,19 +725,493 @@ class Shekel(GlobalProblem):
 		# Solutions approximately a[i,:]
 		if self.m==5:
 			self.xmin=array([4, 4, 4, 4])
-			self.fmin=-10.153
+			self.fmin=-10.1532
 		elif self.m==7:
 			self.xmin=array([4, 4, 4, 4])
-			self.fmin=-10.403
+			self.fmin=-10.4029
 		else:
 			self.xmin=array([4, 4, 4, 4])
-			self.fmin=-10.536
+			self.fmin=-10.5364
 
 	def __call__(self, x):
 		fi=0.0
 		for i in range(self.m):
 			fi-=sum(1.0/(sum((x-self.a[i,:])**2) + self.c[i]))
 		return fi
+		
+class Beale(GlobalProblem):
+	"""
+	Beale function (n=2). 
+	
+	See the :class:`GlobalProblem` class for more information. 
+	"""
+	
+	name="Beale"
+
+	def __init__(self):
+		GlobalProblem.__init__(self, 2)
+		
+		self.xl=-ones(self.n)*4.5
+		self.xh=ones(self.n)*4.5
+		
+		self.xmin=np.array([3.0,0.5])
+		self.fmin=0.0
+		
+	def __call__(self, x):
+		return (1.5-x[0]*(1.0-x[1]))**2+(2.25-x[0]*(1.0-x[1]**2))**2+(2.625-x[0]*(1-x[1]**3))**2
+
+class Bohachevsky(GlobalProblem):
+	"""
+	Bohachevsky functions (n=2, j=1,2,3). 
+	
+	See the :class:`GlobalProblem` class for more information. 
+	"""
+	
+	def __init__(self, j=1):
+		GlobalProblem.__init__(self, 2)
+		
+		if j!=1 and j!=2 and j!=3:
+			raise Exception, DbgMsg("GLBC", "Bad j.")
+		
+		self.j=j
+		self.name="Bohachevsky_%d" % (j)
+		
+		self.xl=-ones(self.n)*100.0
+		self.xh=ones(self.n)*100.0
+		
+		self.xmin=np.zeros(self.n)
+		self.fmin=0.0
+		
+	def __call__(self, x):
+		if self.j==1:
+			return x[0]**2+2.0*x[1]**2-0.3*np.cos(3*np.pi*x[0])-0.4*np.cos(4*np.pi*x[1])+0.7
+		elif self.j==2:
+			return x[0]**2+2.0*x[1]**2-0.3*np.cos(3*np.pi*x[0])*np.cos(4*np.pi*x[1])+0.3
+		elif self.j==3:
+			return x[0]**2+2.0*x[1]**2-0.3*np.cos(3*np.pi*x[0]+4*np.pi*x[1])+0.3
+
+class Booth(GlobalProblem):
+	"""
+	Booth function (n=2). 
+	
+	See the :class:`GlobalProblem` class for more information. 
+	"""
+	
+	name="Booth"
+	
+	def __init__(self):
+		GlobalProblem.__init__(self, 2)
+		
+		self.xl=-ones(self.n)*10.0
+		self.xh=ones(self.n)*10.0
+		
+		self.xmin=np.array([1.0, 3.0])
+		self.fmin=0.0
+		
+	def __call__(self, x):
+		return (x[0]+2*x[1]-7.0)**2+(2*x[0]+x[1]-5.0)**2
+		
+class Colville(GlobalProblem):
+	"""
+	Colville function (n=4). 
+	
+	See the :class:`GlobalProblem` class for more information. 
+	"""
+	
+	name="Colville"
+	
+	def __init__(self):
+		GlobalProblem.__init__(self, 4)
+		
+		self.xl=-ones(self.n)*10.0
+		self.xh=ones(self.n)*10.0
+		
+		self.xmin=np.ones(4)
+		self.fmin=0.0
+		
+	def __call__(self, x):
+		return (
+			100*(x[0]**2-x[1])**2+(x[0]-1.0)**2+(x[2]-1.0)**2+90*(x[2]**2-x[3])**2
+			+10.1*((x[1]-1.0)**2+(x[3]-1.0)**2)+19.8*(x[1]**-1)*(x[3]-1.0)
+		)
+		
+class DixonPrice(GlobalProblem):
+	"""
+	Dixon and Price function (n>=2). 
+	
+	See the :class:`GlobalProblem` class for more information. 
+	"""
+	
+	name="DixonPrice"
+	
+	def __init__(self, n=30):
+		GlobalProblem.__init__(self, n)
+		
+		if self.n<2:
+			raise Exception, DbgMsg("GLBC", "Bad n.")
+		
+		self.xl=-ones(self.n)*10.0
+		self.xh=ones(self.n)*10.0
+		
+		self.xmin=None
+		self.fmin=0.0
+		
+	def __call__(self, x):
+		return (
+			(x[0]-1.0)**2+
+			(np.arange(2,n+1)*(2*x[1:]**2-x[0:-1])**2).sum()
+		)
+		
+class Easom(GlobalProblem):
+	"""
+	Easom function (n=2). 
+	
+	See the :class:`GlobalProblem` class for more information. 
+	"""
+	
+	name="Easom"
+	
+	def __init__(self):
+		GlobalProblem.__init__(self, 2)
+		
+		self.xl=-ones(self.n)*100.0
+		self.xh=ones(self.n)*100.0
+		
+		self.xmin=np.ones(self.n)*np.pi
+		self.fmin=-1.0
+		
+	def __call__(self, x):
+		return (
+			-np.cos(x[0])*np.cos(x[1])*np.exp(-(x[0]-np.pi)**2-(x[1]-np.pi)**2)
+		)		
+
+class Levy(GlobalProblem):
+	"""
+	Levy function (n>=2). 
+	
+	See the :class:`GlobalProblem` class for more information. 
+	"""
+	
+	name="Levy"
+	
+	def __init__(self, n=30):
+		GlobalProblem.__init__(self, n)
+		
+		if self.n<2:
+			raise Exception, DbgMsg("GLBC", "Bad n.")
+		
+		self.xl=-ones(self.n)*10.0
+		self.xh=ones(self.n)*10.0
+		
+		self.xmin=np.ones(self.n)
+		self.fmin=0.0
+		
+	def __call__(self, x):
+		y=1.0+(x-1.0)/4
+		return (
+			np.sin(np.pi*y[0])**2
+			+((y[:-1]-1.0)**2*(1.0+10*(np.sin(np.pi*y[:-1]+1.0))**2)).sum()
+			+(y[-1]-1.0)**2*(1.0+np.sin(2*np.pi*y[-1])**2)
+		)
+
+class Matyas(GlobalProblem):
+	"""
++	Matyas function (n=2). 
+	
+	See the :class:`GlobalProblem` class for more information. 
+	"""
+	
+	name="Matyas"
+	
+	def __init__(self):
+		GlobalProblem.__init__(self, 2)
+		
+		self.xl=-ones(self.n)*10.0
+		self.xh=ones(self.n)*10.0
+		
+		self.xmin=np.zeros(self.n)
+		self.fmin=0.0
+		
+	def __call__(self, x):
+		return (
+			0.26*(x**2).sum()-0.48*x.prod()
+		)		
+
+class Michalewicz(GlobalProblem):
+	"""
+	Michalewicz function (n>=1). 
+	
+	See the :class:`GlobalProblem` class for more information. 
+	"""
+	
+	name="Michalewicz"
+	
+	def __init__(self, n=10):
+		GlobalProblem.__init__(self, n)
+		
+		if self.n<1:
+			raise Exception, DbgMsg("GLBC", "Bad n.")
+		
+		self.xl=np.zeros(self.n)
+		self.xh=np.ones(self.n)*np.pi
+		
+		self.xmin=None
+		if self.n==2:
+			self.fmin=-1.8013
+		elif self.n==5:	
+			self.fmin=-4.687658
+		elif self.n==10:
+			self.fmin=-9.66015
+		else:
+			self.fmin=None
+		
+	def __call__(self, x):
+		return (
+			-np.sin(x)*(np.sin(np.arange(1,self.n+1)*x**2/np.pi))**(2*10)
+		)
+
+class Perm(GlobalProblem):
+	"""
+	Perm function (n>=1). 
+	
+	See the :class:`GlobalProblem` class for more information. 
+	"""
+	
+	name="Perm"
+	
+	def __init__(self, n=30):
+		GlobalProblem.__init__(self, n)
+		
+		if self.n<1:
+			raise Exception, DbgMsg("GLBC", "Bad n.")
+		
+		self.xl=-np.arange(1,self.n+1)
+		self.xh=np.arange(1,self.n+1)
+		
+		self.xmin=np.arange(1,self.n+1)
+		self.fmin=0.0
+		
+	def __call__(self, x):
+		sum=0.0
+		for k in range(1,self.n+1):
+			sum+=((np.arange(1,self.n+1)**k+0.5)*(x/np.arange(1,self.n+1))**(k-1)).sum()**2
+		return sum
+
+class Powell(GlobalProblem):
+	"""
+	Powell function (n=4k, k>0). 
+	
+	See the :class:`GlobalProblem` class for more information. 
+	"""
+	
+	name="Powell"
+	
+	def __init__(self, n=32):
+		GlobalProblem.__init__(self, n)
+		
+		if self.n<4 or self.n%4!=0:
+			raise Exception, DbgMsg("GLBC", "Bad n.")
+		
+		self.xl=-np.ones(self.n)*4
+		self.xh=np.ones(self.n)*5
+		
+		self.xmin=np.zeros(self.n)
+		self.xmin[::4]=3.0
+		self.xmin[1::4]=-1.0
+		self.xmin[3::4]=1.0
+		self.fmin=0.0
+		
+	def __call__(self, x):
+		return (
+			(( x[::4]+10*(x[1::4]-2.0) )**2).sum()
+			+(( 5.0**0.5*(x[2::4]-x[3::4]) )**2).sum()
+			+(( (x[1::4]-2*x[3::4])**2 )**2).sum()
+			+(( 10.0**0.5*(x[::4]-x[3::4])**2 )**2).sum()
+		)
+		
+class PowerSum(GlobalProblem):
+	"""
+	Power sum function (n>=1). 
+	
+	See the :class:`GlobalProblem` class for more information. 
+	"""
+	
+	name="PowerSum"
+	
+	def __init__(self, n=4, b=None):
+		GlobalProblem.__init__(self, n)
+		
+		if self.n<1:
+			raise Exception, DbgMsg("GLBC", "Bad n.")
+		
+		if b is None:
+			if self.n==4:
+				self.b=np.array([8.0,18,44,114])
+			else:
+				raise Exception, DbgMsg("GLBC", "Need vector b of length n.")
+		elif len(b.shape)!=1 or b.shape[0]!=n:
+			raise Exception, DbgMsg("GLBC", "Vector b must have n components.")
+		else:
+			self.b=b
+		
+		self.xl=np.zeros(self.n)
+		self.xh=np.ones(self.n)*self.n
+		
+		if self.n==4:
+			self.xmin=np.array([1.0,2,3,4])
+			self.fmin=0.0
+		else:
+			self.xmin=None
+			self.fmin=None
+		
+	def __call__(self, x):
+		sum=0.0
+		for k in range(1, self.n+1):
+			sum+=((x**k).sum()-b[k])**2
+		return sum
+		
+class Schwefel(GlobalProblem):
+	"""
+	Schwefel function (n>=1), slightly modified SchwefelD with a general 
+	global minimum valid for arbitrary n. 
+	
+	See the :class:`GlobalProblem` class for more information. 
+	"""
+	
+	name="Schwefel"
+
+	def __init__(self, n=30):
+		GlobalProblem.__init__(self, n)
+		if self.n<1:
+			raise Exception, DbgMsg("GLBC", "Bad n.")
+		
+		self.xl=-ones(self.n)*500.0
+		self.xh=ones(self.n)*500.0
+		
+		self.xmin=np.ones(self.n)
+		self.fmin=0.0
+		
+	def __call__(self, x):
+		return 418.9829*self.n+sum(-x*sin(sqrt(abs(x))))
+		
+class Shubert(GlobalProblem):
+	"""
+	Shubert function (n=2). 
+	
+	See the :class:`GlobalProblem` class for more information. 
+	"""
+	
+	name="Schubert"
+
+	def __init__(self):
+		GlobalProblem.__init__(self, 2)
+		
+		self.xl=-ones(self.n)*10.0
+		self.xh=ones(self.n)*10.0
+		
+		self.xmin=None
+		self.fmin=-186.7309
+		
+	def __call__(self, x):
+		ii=np.arange(1,6)
+		return (ii*np.cos((ii+1)*x[0]+ii)).sum()*(ii*np.cos((ii+1)*x[1]+ii)).sum()
+		
+class Sphere(GlobalProblem):
+	"""
+	Sphere function (n>=1). 
+	
+	See the :class:`GlobalProblem` class for more information. 
+	"""
+	name="Sphere"
+
+	def __init__(self, n=30):
+		GlobalProblem.__init__(self, n)
+		if self.n<1:
+			raise Exception, DbgMsg("GLBC", "Bad n.")
+		
+		self.xl=-ones(self.n)*5.12
+		self.xh=ones(self.n)*5.12
+		
+		self.xmin=zeros(self.n)*0.0
+		self.fmin=0.0
+	
+	def __call__(self, x):
+		return sum(x**2)	
+
+class SumSquares(GlobalProblem):
+	"""
+	Sphere function (n>=1). 
+	
+	See the :class:`GlobalProblem` class for more information. 
+	"""
+	name="SumSquares"
+
+	def __init__(self, n=30):
+		GlobalProblem.__init__(self, n)
+		if self.n<1:
+			raise Exception, DbgMsg("GLBC", "Bad n.")
+		
+		self.xl=-ones(self.n)*10.0
+		self.xh=ones(self.n)*10.0
+		
+		self.xmin=zeros(self.n)*0.0
+		self.fmin=0.0
+	
+	def __call__(self, x):
+		return sum(np.arange(1,self.n+1)*x**2)
+
+class Trid(GlobalProblem):
+	"""
+	Trid function (n>=1). 
+	
+	See the :class:`GlobalProblem` class for more information. 
+	"""
+	name="Trid"
+
+	def __init__(self, n=10):
+		GlobalProblem.__init__(self, n)
+		if self.n<1:
+			raise Exception, DbgMsg("GLBC", "Bad n.")
+		
+		self.xl=-ones(self.n)*self.n**2
+		self.xh=ones(self.n)*self.n**2
+		
+		self.xmin=None
+		if self.n==6:
+			self.fmin=-50.0
+		elif self.n==10:
+			self.fmin=-200.0
+		else:
+			self.fmin=None
+	
+	def __call__(self, x):
+		return ((x-1.0)**2).sum()-(x[1:]*x[:-1]).sum()
+
+class Zakharov(GlobalProblem):
+	"""
+	Zakharov function (n>=1). 
+	
+	See the :class:`GlobalProblem` class for more information. 
+	"""
+	name="Zakharov"
+
+	def __init__(self, n=10):
+		GlobalProblem.__init__(self, n)
+		if self.n<1:
+			raise Exception, DbgMsg("GLBC", "Bad n.")
+		
+		self.xl=-ones(self.n)*5.0
+		self.xh=ones(self.n)*10.0
+		
+		self.xmin=np.zeros(self.n)
+		self.fmin=0.0
+		
+	def __call__(self, x):
+		return (
+			(x**2).sum()
+			+((0.5*np.arange(1,self.n)*x).sum())**2
+			+((0.5*np.arange(1,self.n)*x).sum())**4
+		)
 		
 		
 GlobalBCsuite=[
@@ -732,6 +1235,25 @@ GlobalBCsuite=[
 	GoldsteinPrice, 
 	Hartman,  
 	Shekel, 
+	# Extra functions from Hedar
+	Beale, 
+	Bohachevsky, 
+	Booth, 
+	Colville, 
+	DixonPrice, 
+	Easom, 
+	Levy, 
+	Matyas, 
+	Michalewicz, 
+	Perm, 
+	Powell, 
+	PowerSum, 
+	Schwefel, 
+	Shubert, 
+	Sphere, 
+	SumSquares, 
+	Trid, 
+	Zakharov, 
 ]
 """
 A list holding references to all function classes in this module. 
