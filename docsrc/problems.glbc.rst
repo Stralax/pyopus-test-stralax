@@ -1,7 +1,7 @@
-:mod:`pyopus.problems.glbctf` --- Global optimization test functions
-====================================================================
+:mod:`pyopus.problems.glbc` --- Global optimization test functions
+==================================================================
 
-.. automodule:: pyopus.problems.glbctf
+.. automodule:: pyopus.problems.glbc
 	:members: 
 	
 
