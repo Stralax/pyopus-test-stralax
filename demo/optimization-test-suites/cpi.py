@@ -1,6 +1,6 @@
 # Demo of the Common Problem Interface
 
-from pyopus.problems import mgh, glbctf, lvns, mwbm
+from pyopus.problems import mgh, glbc, lvns, mwbm
 import numpy as np
 
 if __name__ == '__main__':
@@ -12,7 +12,7 @@ if __name__ == '__main__':
 		lvns.UNS("ElAttar"), 
 		lvns.LCMM("PENTAGON"), 
 		# A global optimization problem
-		glbctf.Rastrigin(n=30), 
+		glbc.Rastrigin(n=30), 
 		# All variants of the More-Wild problem 9
 		mwbm.MWBM(9, type=0), # Smooth
 		mwbm.MWBM(9, type=1), # Piecewise-smooth
@@ -56,7 +56,7 @@ if __name__ == '__main__':
 		if cpi['x0'] is not None:
 			x0=cpi['x0']
 		else:
-			# Use the center of bounds on x (e.g. for glbctf) as x0 when
+			# Use the center of bounds on x (e.g. for glbc) as x0 when
 			# x0 is not available
 			x0=(cpi['xlo']+cpi['xhi'])/2
 		

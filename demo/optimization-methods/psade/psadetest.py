@@ -1,6 +1,6 @@
 from pyopus.optimizer.base import RandomDelay, Reporter
 from pyopus.optimizer.psade import ParallelSADE
-from pyopus.problems.glbctf import *
+from pyopus.problems.glbc import *
 from pickle import dump, load
 from numpy import arange, array, random, ones, zeros
 from platform import system

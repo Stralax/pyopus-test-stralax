@@ -1,4 +1,4 @@
-# Runs differential evolution on all problems in glbctf for population 
+# Runs differential evolution on problems in glbc for population 
 # sizes from 10 to 100. Every run is repeated 50 times. 
 # The runs are performed in parallel by means of PVM library. 
 # 
@@ -25,7 +25,7 @@
 import os, sys
 from numpy import array, zeros, arange
 from cPickle import dump
-from pyopus.problems import glbctf 
+from pyopus.problems import glbct
 
 if len(sys.argv)>1 and sys.argv[1]=='pvm':
 	print("Using PVM")
@@ -38,7 +38,7 @@ import funclib
 
 if __name__=='__main__':
 	# Settings 
-	funcIndicesList=range(len(glbctf.GlobalBCsuite))
+	funcIndicesList=range(len(glbc.GlobalBCsuite))
 	nRun=5 #50
 	nGen=None # or 1500
 	maxIter=75000 # or None
@@ -64,7 +64,7 @@ if __name__=='__main__':
 		# Hand out jobs
 		while vm.freeSlots()>0 and not finished:
 			# Prepare 
-			prob=glbctf.GlobalBCsuite[funcIndicesList[atFunc]]()
+			prob=glbc.GlobalBCsuite[funcIndicesList[atFunc]]()
 			popSize=popSizeList[atPopSize]
 			
 			# Spawn
@@ -124,7 +124,7 @@ if __name__=='__main__':
 	names=[]
 	dims=[]
 	for i in funcIndicesList:
-		prob=glbctf.GlobalBCsuite[i]()
+		prob=glbc.GlobalBCsuite[i]()
 		names.append(prob.name)
 		dims.append(prob.n)
 	
