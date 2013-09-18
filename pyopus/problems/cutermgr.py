@@ -542,8 +542,7 @@ setup(name='PyCuter automatic test function interface builder',
 			include_dirs=include_dirs, 
 			define_macros=define_macros, 
 			extra_objects=objFileList, 
-			libraries=libraries, 
-			extra_link_args=[cuter_library]
+			libraries=libraries
 		)
 	]
 )
@@ -556,8 +555,8 @@ setupScriptLinux="""
 define_macros=[('LINUX', None)]
 include_dirs=[os.path.join(get_python_inc(plat_specific=1), 'numpy')]
 objFileList=glob('*.o')
+objFileList.append(os.path.join(os.environ['MYCUTER'], 'double', 'lib', 'libcuter.a'))
 libraries=['gfortran', 'lapack']
-cuter_library=os.path.join(os.environ['MYCUTER'], 'double', 'lib', 'libcuter.a')
 """
 
 #
