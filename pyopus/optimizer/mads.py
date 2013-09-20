@@ -73,10 +73,10 @@ class MADS(ConstrainedOptimizer):
 	def __init__(self, function, xlo=None, xhi=None, 
 					constraints=None, clo=None, chi=None, fc=None, 
 					debug=0, fstop=None, maxiter=None, 
-					scaling=1.0, mesh0=1.0, meshBase=4.0, 
-					step0=1.0, stepExp=0.5, stopStep=1e-12, 
-					expandExp=1, contractExp=-1, maxMeshExp=0, 
-					generator=2, sequenceReset=False, align=0, 
+					scaling=1.0, meshBase=4.0, 
+					stepBase=2.0, stopStep=1e-12, 
+					generator=2, qraugment=0, rounding=1, 
+					sequenceReset=False, align=0, 
 					progressiveBarrier=False, greedy=True, optimist=2, 
 					factor="cholesky", beta=0.001, 
 					lineSearch=1, 
@@ -92,23 +92,19 @@ class MADS(ConstrainedOptimizer):
 			
 		self.extremeBarrierBox=True
 		self.extremeBarrier=not progressiveBarrier
-		self.generator=generator  # 0 = OrthoMADS, 1 = Box-Muller, 2 = uniform orthogonal matrix, 3 = 50% mix of 2 and 0 
+		self.generator=generator  # 0 = OrthoMADS, 1 = QRMADS, 2 = UniMADS 
+		self.qraugment=qraugment  # 0 = uniform random from [-1,1], 1 = random from N(0,1)
+		self.rounding=rounding    # 0 = simple, 1 = with hypercube projection
 		self.sequenceReset=sequenceReset # True = OrthoMADS
-		self.optimist=optimist # 1 = OrthoMADS
+		self.optimist=optimist    # 0 = no, 1 = one step (OrthoMADS), 2 = many steps
 		
 		self.scaling=scaling
 		self.meshBase=meshBase
-		self.mesh0=mesh0
-		self.step0=step0
-		self.stepExp=stepExp
+		self.stepBase=stepBase
 		
 		# Stopping condition (poll step size)
 		self.stopStep=stopStep
 
-		self.expandExp=int(expandExp)
-		self.contractExp=int(contractExp)
-		self.maxMeshExp=maxMeshExp
-		
 		self.greedy=greedy
 		self.factor=factor
 		self.lineSearch=lineSearch # 0 = no, 1 = try Newton step only, 
@@ -121,7 +117,7 @@ class MADS(ConstrainedOptimizer):
 		self.hreltol=1e-8
 		self.habstol=1e-20
 		
-		self.align=align # 0 = OrthoMADS, 1 = align with last success
+		self.align=align # 0 = (do not align) OrthoMADS, 1 = align with last success
 		
 	def check(self):
 		"""
@@ -130,12 +126,6 @@ class MADS(ConstrainedOptimizer):
 		"""
 		ConstrainedOptimizer.check(self)
 		
-		if (self.expandExp<0):
-			raise Exception, DbgMsg("MADSOPT", "Expansion exponent must be greater or equal to 0.")
-			
-		if (self.contractExp>=0):
-			raise Exception, DbgMsg("MADSOPT", "Contraction exponent must be below 0.")
-			
 	def reset(self, x0):
 		"""
 		Puts the optimizer in its initial state and sets the initial point to 
@@ -149,37 +139,34 @@ class MADS(ConstrainedOptimizer):
 		
 		# Create Halton sequence generators
 		if self.generator==1:
-			# Box-Muller
+			# QRMADS
 			self.haltonDim=int(np.ceil(self.ndim/2.0)*2)
 		else:
-			# OrthoMADS, auxiliary generator when generator=2
+			# OrthoMADS
 			self.haltonDim=self.ndim
-		
 		self.halton=ghalton.Halton(self.haltonDim)
 		self.haltonAlt=ghalton.Halton(self.haltonDim)
-		
-		# Counts orthogonal bases that are not part of a refining sequence
-		self.orthBasisCount=0
-		
 		# Skip first haltonDim values
 		self.halton.get(self.haltonDim)
 		self.haltonAlt.get(self.haltonDim)		
 		
-		if self.generator>=2:
-			# Uniformly distributed orthogonal matrix
-			self.gen=np.random.RandomState(0)
-			self.genAlt=np.random.RandomState(0)
-			
+		# Random number generator
+		self.gen=np.random.RandomState(0)
+		self.genAlt=np.random.RandomState(0)
+
+		# Counts orthogonal bases that are not part of a refining sequence
+		self.orthBasisCount=0
+
 		# Debug message
 		if self.debug:
 			DbgMsgOut("MADSOPT", "Resetting MADS.")
 		
-		# Initial mesh and step
-		self.mesh=self.mesh0
-		self.step=self.step0
-		
 		# Current mesh size exponent
 		self.meshExp=0
+		self.newMeshStep()
+		
+		# Smallest mesh size exponent
+		self.minMeshExp=0
 				
 		# Generate initial minimal mesh basis (alternative generator)
 		self.minMeshSteps=self.generatePollSteps(reduction=True)
@@ -209,11 +196,13 @@ class MADS(ConstrainedOptimizer):
 	
 	def generateDirection(self, method, reduction=False):
 		"""
-		Generate a normalized direction that is dense in the unit sphere.
+		Generate a normalized direction that is dense in the unit sphere. 
+		
+		*method* .. 0 = original OrthoMADS, 1 = Box-Muller uniform
 		
 		If *reduction* is ``True`` use an alternative Halton generator. 
 		"""
-		if method>0:
+		if method==1:
 			while True:
 				# Box-Muller generator
 				# If reduction is True, use an alternative generator
@@ -237,10 +226,13 @@ class MADS(ConstrainedOptimizer):
 				
 				# Random point on a unit sphere
 				r=(xn**2).sum()**0.5
-				if (r<1e-7).any():
-					rskips+=1
-				else:
-					return xn/r
+				
+				#if (r<1e-7).any():
+				#	rskips+=1
+				#else:
+				#	return xn/r
+				
+				return xn/r
 		else:
 			# Original OrthoMADS generator
 			if reduction:
@@ -258,11 +250,11 @@ class MADS(ConstrainedOptimizer):
 		
 		method can be
 		  0 -- original OrthoMADS
-		  1 -- Box-Muller
-		  2 -- uniformly distributed orthogonal matrix
+		  1 -- QRMADS
+		  2 -- UniMADS
 		"""
 		if method==2: 
-			# Uniformly distributed orthogonal matrix
+			# Orthogonal matrix from Haar measure
 			while True:
 				if reduction:
 					nm=self.genAlt.randn(self.ndim, self.ndim)
@@ -273,31 +265,78 @@ class MADS(ConstrainedOptimizer):
 				d=np.diag(r)
 				if np.abs(d).min()<np.abs(d).max()*1e-24:
 					continue
-				d=np.diag(d/np.abs(d))
+				D=np.diag(d/np.abs(d))
 				break
-			basis=np.dot(q,d)
+			basis=np.dot(q,D)
 			
+			if self.rounding==1:
+				# Project to hypercube [-1,1]^n
+				linf=np.abs(basis).max(axis=0)
+				basis=np.dot(
+					basis, np.diag(linf)
+				)
+			
+			# Scale
 			p=basis*self.step
 			
 			# Grid restrain scaled basis, it may deviate slightly from being orthogonal
 			for ii in range(self.ndim):
 				tmp=self.gridRestrain(p[:,ii], avoidOrigin=True)
-				#print ((p[:,ii]-tmp)**2).sum()**0.5, self.mesh, self.meshExp
 				p[:,ii]=tmp
 		elif method==1:
-			# Box-Muller generator, the basis is orthogonal
-			v=self.generateDirection(method, reduction).reshape((self.ndim,1))
-			basis=np.eye(self.ndim)-2*np.dot(v, v.T)
+			# QRMADS with Box-Muller generator, the basis is orthogonal
+			v=self.generateDirection(1, reduction).reshape((self.ndim,1))
+			
+			# Augment with a random matrix, uniformly distributed elements from [-1,1]
+			if reduction:
+				useGen=self.genAlt
+			else:
+				useGen=self.gen
+			
+			# Augment
+			
+			Ma=useGen.rand(self.haltonDim, self.haltonDim)
+			if self.qraugment==0:
+				# Uniformly distributed from [-1,1]
+				Ma=Ma*2-1.0
+			else:
+				# Normally distributed .. N(0,1)
+				# Box-Muller
+				Ma1=MA[::2,:]
+				Ma2=MA[1::2,:]
+				s=-2*np.ln(Ma1)
+				Mn1=s*np.cos(2*np.pi*Ma2)
+				Mn2=s*np.sin(2*np.pi*Ma2)
+				Ma[::2,:]=Mn1
+				Ma[::2,:]=Mn2
+				
+			# Truncate to nxn, normalize columns
+			Ma=Ma[:self.ndim,:self.ndim]
+			Ma=np.dot(
+				Ma, 
+				np.diag((Ma**2).sum(axis=0)**(-0.5))
+			)
+			
+			# Augment and QR decompose
+			(Q,R)=np.linalg.qr(np.hstack((v.reshape((self.ndim,1)), Ma)))
+			
+			if self.rounding==1:
+				# Project to hypercube [-1,1]^n 
+				linf=np.abs(Q).max(axis=0)
+				basis=np.dot(
+					Q, np.diag(linf)
+				)
+			
+			# Scale by step
 			p=basis*self.step
 			
-			# Grid restrain scaled basis
+			# Grid-restrain (round)
 			for ii in range(self.ndim):
 				tmp=self.gridRestrain(p[:,ii], avoidOrigin=True)
-				#print ((p[:,ii]-tmp)**2).sum()**0.5, self.mesh, self.meshExp
 				p[:,ii]=tmp
 		else:
 			# Original OrthoMADS generator, the basis is orthogonal
-			v=self.generateDirection(method, reduction).reshape((self.ndim,1))
+			v=self.generateDirection(0, reduction).reshape((self.ndim,1))
 			
 			# Scale with (step/mesh)**0.5
 			vl=(self.step/self.mesh)**0.5
@@ -340,28 +379,8 @@ class MADS(ConstrainedOptimizer):
 		If *direction* is given, orders the steps by increasing angle with 
 		the given direction. 
 		"""
-		if self.generator==3: 
-			if reduction:
-				# Original method
-				useOriginal=False
-			else:
-				# Every second basis with reduction=False is generated by the 
-				# original OrthoMADS generator. 
-				if self.orthBasisCount%2==0:
-					# Uniformly distributed orthogonal matrix
-					useOriginal=True
-				else:
-					# Original method
-					useOriginal=False
-				self.orthBasisCount+=1
-			if useOriginal:
-				p=self.generateBasis(0, reduction)
-			else:
-				p=self.generateBasis(2, reduction)
-		elif self.generator==2: 
-			p=self.generateBasis(2, reduction)
-		else:
-			p=self.generateBasis(self.generator, reduction)
+		
+		p=self.generateBasis(self.generator, reduction)
 
 		# Order by angle from smallest to largest (use abs(cos(phi)) as measure)
 		if direction is None or not self.align:
@@ -377,7 +396,7 @@ class MADS(ConstrainedOptimizer):
 			# Order
 			ii=np.argsort(angle)
 			p=np.dot(p[ii], np.diag(signch[ii]))
-			
+		
 		# Interleave +p, -p
 		retval=np.zeros((self.ndim, self.ndim*2))
 		for ii in range(self.ndim):
@@ -596,7 +615,41 @@ class MADS(ConstrainedOptimizer):
 				f=f1
 			
 		return (x,f)
+	
+	def newMeshStep(self):
+		if self.rounding==0:
+			gamma=self.ndim*0.5
+		else:
+			gamma=(self.ndim**2-self.ndim)**0.5/2
 				
+		if self.generator==0:
+			# OrthoMADS
+			self.mesh=self.meshBase**self.meshExp
+			if self.mesh>1.0:
+				self.mesh=1.0
+			self.step=self.stepBase**self.meshExp
+		elif self.generator==1:
+			# QRMADS
+			self.mesh=self.meshBase**self.meshExp
+			if self.mesh>1.0:
+				self.mesh=1.0
+			# Round gamma up, bound by 1
+			gamma=np.ceil(gamma)
+			if gamma<1.0:
+				gamma=1.0
+			self.mesh/=gamma
+			self.step=self.stepBase**self.meshExp
+		else:
+			# UniMADS
+			self.mesh=self.meshBase**self.meshExp
+			if self.mesh>1.0:
+				self.mesh=1.0
+			# Bound gamma by 1
+			if gamma<1.0:
+				gamma=1.0
+			self.step=self.stepBase**self.meshExp
+			self.step*=gamma
+
 	def run(self):
 		"""
 		Runs the optimization algorithm. 
@@ -610,9 +663,6 @@ class MADS(ConstrainedOptimizer):
 		
 		# Check 
 		self.check()
-		
-		# Smallest mesh size exponent
-		self.minMeshExp=0
 		
 		# Evaluate initial point
 		if self.f is None:
@@ -641,11 +691,13 @@ class MADS(ConstrainedOptimizer):
 				if self.sequenceReset:
 					# Skip haltonDim+(maxMeshExp-minMeshExp)+1 values
 					# This makes the sequence generators behave like in OrthoMADS. 
-					if self.generator<2:
-						self.halton=ghalton.Halton(self.haltonDim)
-						self.halton.get(self.haltonDim+(self.maxMeshExp-self.minMeshExp)+1)
-					else:
-						self.gen.set_state(self.genAlt.get_state())
+					
+					# Reset Halton
+					self.halton=ghalton.Halton(self.haltonDim)
+					self.halton.get(self.haltonDim+(self.maxMeshExp-self.minMeshExp)+1)
+					
+					# Reset random generator
+					self.gen.set_state(self.genAlt.get_state())
 			else:
 				steps=self.generatePollSteps(direction=lastOK)
 			
@@ -691,14 +743,8 @@ class MADS(ConstrainedOptimizer):
 				
 			if not failed:
 				# Successfull poll step
-				self.meshExp+=self.expandExp
-				
-				# New mesh and step size
-				if self.meshExp<=self.maxMeshExp:
-					self.mesh=self.mesh0*self.meshBase**self.meshExp
-				else:
-					self.mesh=self.mesh0*self.meshBase**self.maxMeshExp
-				self.step=self.step0*self.meshBase**(self.stepExp*self.meshExp)
+				self.meshExp+=1
+				self.newMeshStep()
 				
 				if self.debug:
 					DbgMsgOut("MADSOPT", "Poll successfull, mesh=%.1e step=%.1e" % (self.mesh, self.step))
@@ -784,14 +830,8 @@ class MADS(ConstrainedOptimizer):
 								(x,f)=self.quadraticLineSearch(self.x, self.f, dg, 1.0, gridRestrain=True)
 			
 				# Adjust mesh and step size
-				self.meshExp+=self.contractExp
-				
-				# New mesh and step size
-				if self.meshExp<=self.maxMeshExp:
-					self.mesh=self.mesh0*self.meshBase**self.meshExp
-				else:
-					self.mesh=self.mesh0*self.meshBase**self.maxMeshExp
-				self.step=self.step0*self.meshBase**(self.stepExp*self.meshExp)
+				self.meshExp-=1
+				self.newMeshStep()
 				
 				# Smallest mesh size update 
 				if self.meshExp<self.minMeshExp:
