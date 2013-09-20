@@ -29,7 +29,8 @@ class UMM(CPI):
 	"""
 	Unconstrained minimax problems from the Luksan-Vlcek test suite.  
 	
-	*name* - problem name
+	*name*   - problem name
+	*number* - problem number (0-24)
 	
 	Attributes:
 	:attr:`name`    - problem name
@@ -134,13 +135,25 @@ class UMM(CPI):
 		"""
 		return _lvns.tiud06(self.number)
 	
-	def __init__(self, name):
-		if name not in self.functionNumber:
-			raise Exception, DbgMsg("LVNS", "Function not found.")
+	def __init__(self, name=None, number=None):
+		if number is None and name is None:
+			raise Exception, DbgMsg("LVNS", "Must specify name or number.")
 			
-		self.number=self.functionNumber[name]
-		self.name=name
+		if number is not None and name is not None:
+			raise Exception, DbgMsg("LVNS", "Name and number cannot be specified at the same time.")
 		
+		if number is not None:
+			self.number=number
+			if number<0 or number>24:
+				raise Exception, DbgMsg("LVNS", "Bad problem number.")
+			self.name=self.names[number]
+		
+		if name is not None:
+			if name not in self.functionNumber:
+				raise Exception, DbgMsg("LVNS", "Function not found.")
+			self.number=self.functionNumber[name]
+			self.name=name
+			
 		info=self.setup()
 		
 		self.n=info['n']
@@ -198,7 +211,8 @@ class UNS(CPI):
 	"""
 	Unconstrained nonsmooth problems from the Luksan-Vlcek test suite.  
 	
-	*name* - problem name
+	*name*   - problem name
+	*number* - problem number (0-24)
 	
 	Attributes:
 	:attr:`name`    - problem name
@@ -301,12 +315,24 @@ class UNS(CPI):
 		
 		return retval
 		
-	def __init__(self, name):
-		if name not in self.functionNumber:
-			raise Exception, DbgMsg("LVNS", "Function not found.")
+	def __init__(self, name=None, number=None):
+		if number is None and name is None:
+			raise Exception, DbgMsg("LVNS", "Must specify name or number.")
 			
-		self.number=self.functionNumber[name]
-		self.name=name
+		if number is not None and name is not None:
+			raise Exception, DbgMsg("LVNS", "Name and number cannot be specified at the same time.")
+		
+		if number is not None:
+			self.number=number
+			if number<0 or number>24:
+				raise Exception, DbgMsg("LVNS", "Bad problem number.")
+			self.name=self.names[number]
+		
+		if name is not None:
+			if name not in self.functionNumber:
+				raise Exception, DbgMsg("LVNS", "Function not found.")
+			self.number=self.functionNumber[name]
+			self.name=name
 		
 		info=self.setup()
 		
@@ -349,7 +375,8 @@ class LCMM(CPI):
 	"""
 	Linearly constrained minimax problems from the Luksan-Vlcek test suite.  
 	
-	*name* - problem name
+	*name*   - problem name
+	*number* - problem number (0-14)
 	
 	Attributes:
 	:attr:`name`    - problem name
@@ -446,12 +473,24 @@ class LCMM(CPI):
 		"""
 		return _lvns.eild22(self.number)
 		
-	def __init__(self, name):
-		if name not in self.functionNumber:
-			raise Exception, DbgMsg("LVNS", "Function not found.")
+	def __init__(self, name=None, number=None):
+		if number is None and name is None:
+			raise Exception, DbgMsg("LVNS", "Must specify name or number.")
 			
-		self.number=self.functionNumber[name]
-		self.name=name
+		if number is not None and name is not None:
+			raise Exception, DbgMsg("LVNS", "Name and number cannot be specified at the same time.")
+		
+		if number is not None:
+			self.number=number
+			if number<0 or number>14:
+				raise Exception, DbgMsg("LVNS", "Bad problem number.")
+			self.name=self.names[number]
+		
+		if name is not None:
+			if name not in self.functionNumber:
+				raise Exception, DbgMsg("LVNS", "Function not found.")
+			self.number=self.functionNumber[name]
+			self.name=name
 		
 		info=self.setup()
 		
