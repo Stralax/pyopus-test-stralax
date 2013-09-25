@@ -18,7 +18,14 @@ The functions can be wrapped into :class:`~pyopus.optimizer.mgh.RandomDelay`
 objects to introduce a random delay in function evaluation. 
 
 The Yao et. al. set and the Hedar set have some functions in common. 
-The "Hump" function from the Hedar set is named "SixHump" here. 
+The "Hump" function from the Hedar set is named "SixHump" here. Hedar's 
+version of the Rosenbrock problem is obtained by setting *hedar* to ``True``. 
+
+The Yang set of test functions extends the Easom's function to n dimensions. 
+The Zakharov test function is extended beyond K=2. 
+Yang's version of problems is obtained by setting *yang* to ``True``. 
+Equality constrained function is omitted (nonlinear equality constraint). 
+Both stochastic functions are also omitted. 
 
 The functions were taken from  
 
@@ -27,6 +34,9 @@ IEEE Transactions on Evolutionary Computation, vol. 3, pp. 82-102, 1999.
 
 Hedar A.: Global optimization test problems. 
 http://www-optima.amp.i.kyoto-u.ac.jp/member/student/hedar/Hedar_files/TestGO.htm
+
+Yang X.-S.: Test Problems in Optimization.
+arXiv preprint at http://arxiv.org/abs/1008.0549, 2010. 
 
 This module is independent of PyOPUS, meaning that it can be taken as is 
 and used as a module in some other package. It depends only on the cpi module. 
@@ -77,6 +87,7 @@ __all__ = [
 	'Matyas', 
 	'Michalewicz', 
 	'Perm', 
+	'Perm0', 
 	'Powell', 
 	'PowerSum', 
 	'Schwefel', 
@@ -85,6 +96,11 @@ __all__ = [
 	'SumSquares', 
 	'Trid', 
 	'Zakharov', 
+	# Extra functions from Yang
+	'DifferentPowerSum', 
+	'Yang1', 
+	'Yang2', 
+	'Yang3', 
 ]
 
 class GlobalProblem(CPI):
@@ -262,13 +278,20 @@ class Rosenbrock(GlobalProblem):
 	
 	name="Generalized Rosenbrock"
 
-	def __init__(self, n=30):
+	def __init__(self, n=30, yang=False, hedar=False):
 		GlobalProblem.__init__(self, n)
 		if self.n<2:
 			raise Exception, DbgMsg("GLBC", "Bad n.")
 		
-		self.xl=-ones(self.n)*30.0
-		self.xh=ones(self.n)*30.0
+		if yang:
+			self.xl=-ones(self.n)*5.0
+			self.xh=ones(self.n)*5.0
+		elif hedar:
+			self.xl=-ones(self.n)*5.0
+			self.xh=ones(self.n)*10.0
+		else:
+			self.xl=-ones(self.n)*30.0
+			self.xh=ones(self.n)*30.0
 		
 		self.xmin=ones(self.n)
 		self.fmin=0.0
@@ -383,13 +406,17 @@ class Ackley(GlobalProblem):
 	
 	name="Ackley"
 
-	def __init__(self, n=30):
+	def __init__(self, n=30, yang=False):
 		GlobalProblem.__init__(self, n)
 		if self.n<1:
 			raise Exception, DbgMsg("GLBC", "Bad n.")
 		
-		self.xl=-ones(self.n)*32.0
-		self.xh=ones(self.n)*32.0
+		if yang:
+			self.xl=-ones(self.n)*32.768
+			self.xh=ones(self.n)*32.768
+		else:
+			self.xl=-ones(self.n)*32.0
+			self.xh=ones(self.n)*32.0
 		
 		self.xmin=zeros(self.n)
 		self.fmin=0.0
@@ -558,13 +585,17 @@ class SixHump(GlobalProblem):
 	
 	name="Six-hump camel-back"
 
-	def __init__(self, n=2):
+	def __init__(self, n=2, yang=False):
 		GlobalProblem.__init__(self, n)
 		if self.n!=2:
 			raise Exception, DbgMsg("GLBC", "Bad n.")
 			
-		self.xl=-ones(self.n)*5.0
-		self.xh=ones(self.n)*5.0
+		if yang:
+			self.xl=np.array([-3.0,-2.0])
+			self.xh=np.array([3.0,2.0])
+		else:
+			self.xl=-ones(self.n)*5.0
+			self.xh=ones(self.n)*5.0
 		
 		# Also (-0.08983, 0.7126)
 		self.xmin=array([0.09883, -0.7126])
@@ -864,27 +895,38 @@ class DixonPrice(GlobalProblem):
 		
 class Easom(GlobalProblem):
 	"""
-	Easom function (n=2). 
+	Easom function (n=2). The generalization for n>2 was given by Yang. 
+	n>2 assumes Yang's version is requested. 
 	
 	See the :class:`GlobalProblem` class for more information. 
 	"""
 	
 	name="Easom"
 	
-	def __init__(self):
-		GlobalProblem.__init__(self, 2)
+	def __init__(self, n=2, yang=False):
+		GlobalProblem.__init__(self, n)
+		self.yang=yang
+		if n>2:
+			self.yang=True
 		
-		self.xl=-ones(self.n)*100.0
-		self.xh=ones(self.n)*100.0
+		if yang:
+			self.xl=-ones(self.n)*2*np.pi
+			self.xh=ones(self.n)*2*np.pi
+		else:
+			self.xl=-ones(self.n)*100.0
+			self.xh=ones(self.n)*100.0
 		
 		self.xmin=np.ones(self.n)*np.pi
 		self.fmin=-1.0
 		
 	def __call__(self, x):
-		return (
-			-np.cos(x[0])*np.cos(x[1])*np.exp(-(x[0]-np.pi)**2-(x[1]-np.pi)**2)
-		)		
-
+		self.if yang:
+			return -(-1)**self.n*(np.cos(x)**2).prod()*np.exp(-((x-np.pi)**2).sum())
+		else:
+			return (
+				-np.cos(x[0])*np.cos(x[1])*np.exp(-(x[0]-np.pi)**2-(x[1]-np.pi)**2)
+			)		
+		
 class Levy(GlobalProblem):
 	"""
 	Levy function (n>=2). 
@@ -979,14 +1021,14 @@ class Perm(GlobalProblem):
 	
 	name="Perm"
 	
-	def __init__(self, n=30):
+	def __init__(self, n=30, beta=0.5):
 		GlobalProblem.__init__(self, n)
 		
 		if self.n<1:
 			raise Exception, DbgMsg("GLBC", "Bad n.")
 		
-		self.xl=-np.arange(1,self.n+1)
-		self.xh=np.arange(1,self.n+1)
+		self.xl=-np.ones(self.n)*n
+		self.xh=np.ones(self.n)*n
 		
 		self.xmin=np.arange(1,self.n+1)
 		self.fmin=0.0
@@ -994,9 +1036,40 @@ class Perm(GlobalProblem):
 	def __call__(self, x):
 		sum=0.0
 		for k in range(1,self.n+1):
-			sum+=((np.arange(1,self.n+1)**k+0.5)*(x/np.arange(1,self.n+1))**(k-1)).sum()**2
+			sum+=((np.arange(1,self.n+1)**k+beta)*(x/np.arange(1,self.n+1))**k-1).sum()
 		return sum
 
+class Perm0(GlobalProblem):
+	"""
+	Perm function (n>=1). 
+	
+	See the :class:`GlobalProblem` class for more information. 
+	"""
+	
+	name="Perm0"
+	
+	def __init__(self, n=30, beta=10, yang=False):
+		GlobalProblem.__init__(self, n)
+		
+		if self.n<1:
+			raise Exception, DbgMsg("GLBC", "Bad n.")
+		
+		if yang:
+			self.xl=-np.ones(self.n)
+			self.xh=np.ones(self.n)
+		else:
+			self.xl=-np.ones(self.n)*n
+			self.xh=np.ones(self.n)*n
+		
+		self.xmin=1.0/np.arange(1,self.n+1)
+		self.fmin=0.0
+		
+	def __call__(self, x):
+		sum=0.0
+		for k in range(1,self.n+1):
+			sum+=(((np.arange(1,self.n+1)+beta)*(x**k-1.0/np.arange(1,self.ndim+1)**k))**2).sum()
+		return sum
+		
 class Powell(GlobalProblem):
 	"""
 	Powell function (n=4k, k>0). 
@@ -1006,7 +1079,7 @@ class Powell(GlobalProblem):
 	
 	name="Powell"
 	
-	def __init__(self, n=32):
+	def __init__(self, n=32, beta=0.5):
 		GlobalProblem.__init__(self, n)
 		
 		if self.n<4 or self.n%4!=0:
@@ -1075,24 +1148,33 @@ class Schwefel(GlobalProblem):
 	Schwefel function (n>=1), slightly modified SchwefelD with a general 
 	global minimum valid for arbitrary n. 
 	
+	Yang's version is obtained with *yang* set to ``True``. 
+	
 	See the :class:`GlobalProblem` class for more information. 
 	"""
 	
 	name="Schwefel"
 
-	def __init__(self, n=30):
+	def __init__(self, n=30, yang=False):
 		GlobalProblem.__init__(self, n)
 		if self.n<1:
 			raise Exception, DbgMsg("GLBC", "Bad n.")
+		self.yang=yang
 		
 		self.xl=-ones(self.n)*500.0
 		self.xh=ones(self.n)*500.0
 		
 		self.xmin=np.ones(self.n)
-		self.fmin=0.0
+		if yang:
+			self.fmin=-self.n*418.9829
+		else:
+			self.fmin=0.0
 		
 	def __call__(self, x):
-		return 418.9829*self.n+sum(-x*sin(sqrt(abs(x))))
+		if self.yang:
+			return sum(-x*sin(sqrt(abs(x))))
+		else:
+			return 418.9829*self.n+sum(-x*sin(sqrt(abs(x))))
 		
 class Shubert(GlobalProblem):
 	"""
@@ -1103,22 +1185,29 @@ class Shubert(GlobalProblem):
 	
 	name="Schubert"
 
-	def __init__(self):
+	def __init__(self, m=5):
 		GlobalProblem.__init__(self, 2)
+		self.m=m
+		
+		if m<1:
+			raise Exception, DbgMsg("GLBC", "Bad m.")
 		
 		self.xl=-ones(self.n)*10.0
 		self.xh=ones(self.n)*10.0
 		
 		self.xmin=None
-		self.fmin=-186.7309
+		if self.m==5:
+			self.fmin=-186.7309
+		else:
+			self.fmin=None
 		
 	def __call__(self, x):
-		ii=np.arange(1,6)
+		ii=np.arange(1,m+1)
 		return (ii*np.cos((ii+1)*x[0]+ii)).sum()*(ii*np.cos((ii+1)*x[1]+ii)).sum()
 		
 class Sphere(GlobalProblem):
 	"""
-	Sphere function (n>=1). 
+	Sphere function (n>=1). Also known as DeJong's sphere function. 
 	
 	See the :class:`GlobalProblem` class for more information. 
 	"""
@@ -1140,19 +1229,23 @@ class Sphere(GlobalProblem):
 
 class SumSquares(GlobalProblem):
 	"""
-	Sphere function (n>=1). 
+	Sphere function (n>=1). Also known as DeJong's weighted sphere function. 
 	
 	See the :class:`GlobalProblem` class for more information. 
 	"""
 	name="SumSquares"
 
-	def __init__(self, n=30):
+	def __init__(self, n=30, yang=False):
 		GlobalProblem.__init__(self, n)
 		if self.n<1:
 			raise Exception, DbgMsg("GLBC", "Bad n.")
 		
-		self.xl=-ones(self.n)*10.0
-		self.xh=ones(self.n)*10.0
+		if yang:
+			self.xl=-ones(self.n)*5.12
+			self.xh=ones(self.n)*5.12
+		else:
+			self.xl=-ones(self.n)*10.0
+			self.xh=ones(self.n)*10.0
 		
 		self.xmin=zeros(self.n)*0.0
 		self.fmin=0.0
@@ -1160,6 +1253,28 @@ class SumSquares(GlobalProblem):
 	def __call__(self, x):
 		return sum(np.arange(1,self.n+1)*x**2)
 
+class DifferentPowerSum(GlobalProblem):
+	"""
+	Sum of different powers function (n>=1). 
+	
+	See the :class:`GlobalProblem` class for more information. 
+	"""
+	name="DifferentPowerSum"
+
+	def __init__(self, n=30):
+		GlobalProblem.__init__(self, n)
+		if self.n<1:
+			raise Exception, DbgMsg("GLBC", "Bad n.")
+		
+		self.xl=-ones(self.n)*1.0
+		self.xh=ones(self.n)*1.0
+		
+		self.xmin=zeros(self.n)*0.0
+		self.fmin=0.0
+	
+	def __call__(self, x):
+		return sum(np.abs(x)**np.arange(2,n+2))
+		
 class Trid(GlobalProblem):
 	"""
 	Trid function (n>=1). 
@@ -1195,10 +1310,14 @@ class Zakharov(GlobalProblem):
 	"""
 	name="Zakharov"
 
-	def __init__(self, n=10):
+	def __init__(self, n=10, K=2):
 		GlobalProblem.__init__(self, n)
 		if self.n<1:
 			raise Exception, DbgMsg("GLBC", "Bad n.")
+		self.K=K
+		
+		if self.K<2:
+			raise Exception, DbgMsg("GLBC", "Bad K.")
 		
 		self.xl=-ones(self.n)*5.0
 		self.xh=ones(self.n)*10.0
@@ -1207,13 +1326,100 @@ class Zakharov(GlobalProblem):
 		self.fmin=0.0
 		
 	def __call__(self, x):
-		return (
-			(x**2).sum()
-			+((0.5*np.arange(1,self.n)*x).sum())**2
-			+((0.5*np.arange(1,self.n)*x).sum())**4
-		)
+		tmp=(x**2).sum()
+		tmp1=((0.5*np.arange(1,self.n)*x).sum())
+		return tmp+(tmp1**(2*np.arange(1,self.K+1))).sum()
+
+class Yang1(GlobalProblem):
+	"""
+	Yang1 function (n>=1). See (20) in the corresponding paper. 
+	
+	See the :class:`GlobalProblem` class for more information. 
+	"""
+	name="Yang1"
+
+	def __init__(self, n=10):
+		GlobalProblem.__init__(self, n)
+		if self.n<1:
+			raise Exception, DbgMsg("GLBC", "Bad n.")
 		
+		self.xl=-ones(self.n)*2*np.pi
+		self.xh=ones(self.n)*2*np.pi
 		
+		self.xmin=np.zeros(self.n)
+		self.fmin=0.0
+		
+	def __call__(self, x):
+		return np.abs(x).sum()*np.exp(-np.sin(x**2).sum())
+		
+class Yang2(GlobalProblem):
+	"""
+	Yang2 function (n>=1). See (21) in the corresponding paper. 
+	
+	See the :class:`GlobalProblem` class for more information. 
+	"""
+	name="Yang1"
+
+	def __init__(self, n=10):
+		GlobalProblem.__init__(self, n)
+		if self.n<1:
+			raise Exception, DbgMsg("GLBC", "Bad n.")
+		
+		self.xl=-ones(self.n)*2*np.pi
+		self.xh=ones(self.n)*2*np.pi
+		
+		self.xmin=None
+		self.fmin=-1.0/np.e**0.5
+		
+	def __call__(self, x):
+		return -np.abs(x).sum()*np.exp(-(x**2).sum())
+		
+class Yang2(GlobalProblem):
+	"""
+	Yang2 function (n>=1). See (21) in the corresponding paper. 
+	
+	See the :class:`GlobalProblem` class for more information. 
+	"""
+	name="Yang2"
+
+	def __init__(self, n=10):
+		GlobalProblem.__init__(self, n)
+		if self.n<1:
+			raise Exception, DbgMsg("GLBC", "Bad n.")
+		
+		self.xl=-ones(self.n)*2*np.pi
+		self.xh=ones(self.n)*2*np.pi
+		
+		self.xmin=None
+		self.fmin=-1.0/np.e**0.5
+		
+	def __call__(self, x):
+		return -np.abs(x).sum()*np.exp(-(x**2).sum())
+	
+class Yang3(GlobalProblem):
+	"""
+	Yang2 function (n>=1). See (24) in the corresponding paper. 
+	
+	See the :class:`GlobalProblem` class for more information. 
+	"""
+	name="Yang3"
+
+	def __init__(self, n=10):
+		GlobalProblem.__init__(self, n)
+		if self.n<1:
+			raise Exception, DbgMsg("GLBC", "Bad n.")
+			
+		self.xl=-ones(self.n)*10.0
+		self.xh=ones(self.n)*10.0
+		
+		self.xmin=np.zeros(self.n)
+		self.fmin=-1.0
+		
+	def __call__(self, x):
+		return ((np.sin(x)**2).sum()-np.exp(-(x**2).sum()))*np.exp(-(np.sin(np.abs(x)**0.5)**2).sum())
+	
+	
+	
 GlobalBCsuite=[
 	Quadratic, 
 	SchwefelA, 
@@ -1246,6 +1452,7 @@ GlobalBCsuite=[
 	Matyas, 
 	Michalewicz, 
 	Perm, 
+	Perm0, 
 	Powell, 
 	PowerSum, 
 	Schwefel, 
@@ -1254,6 +1461,11 @@ GlobalBCsuite=[
 	SumSquares, 
 	Trid, 
 	Zakharov, 
+	# Extra functions from Yang
+	DifferentPowerSum, 
+	Yang1, 
+	Yang2, 
+	Yang3, 
 ]
 """
 A list holding references to all function classes in this module. 

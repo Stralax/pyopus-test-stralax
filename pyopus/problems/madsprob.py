@@ -18,8 +18,11 @@ Beside linear constraints a problem can also have bounds of the form
   xl \\leq x \\leq xh
   
 This module is independent of PyOPUS, meaning that it can be taken as is 
-and used as a module in some other package. It depends only on the cpi and 
-the mgh module. 
+and used as a module in some other package. It depends only on the :mod:`cpi` 
+and the :mod:`mgh` module. 
+
+The STYRENE and the MDO problem depend on the :mod:`_mads` module. 
+HS114 and MAD6 depend on the :mod:`_lvns` module. 
 
 References:
 
@@ -33,7 +36,7 @@ pp. 1150-1170, 2008.
 
 Abramson M.A., Audet C., Dennis J.E. Jr., Le Digabel S.,
 ORTHO-MADS: A Deterministic MADS Instance with Orthogonal Directions.
-SIAM Journal on Optimization, vol. 20, pp.948-966,2009.
+SIAM Journal on Optimization, vol. 20, pp.948-966, 2009.
 
 Audet C., Dennis J.E. Jr., A Progressive Barrier for Derivative-Free Nonlinear 
 Programming. SIAM Journal on Optimization, vol. 20, pp. 445-472, 2009. 
@@ -749,6 +752,223 @@ try:
 		
 	MADSPROBsuite.append(MDO)
 	MADSPROBsuite.append(STYRENE)
+except:
+	pass
+	
+try:
+	import _lvns
+	
+	__all__.append("MAD6_mod")
+	__all__.append("HS114_mod")
+	
+	# Eliminate x7 and x6 from MAD6 to get a n=5 dimensional problem
+	class MAD6_mod(CPI):
+		"""
+		Modification of the MAD6 problem from the :mod:`lvns` module. 
+		
+		The MAD6 problem has 7 variables. One of them has an equality 
+		constraint imposed (x7). There is also a linear equality constraint 
+		involving x4 and x6. This modification eliminates x6 and x7 resulting 
+		in a problem with 5 variables and no equality constraint. 
+		
+		Abramson M.A., Audet C., Dennis J.E. Jr., Le Digabel S.,
+		ORTHO-MADS: A Deterministic MADS Instance with Orthogonal Directions.
+		SIAM Journal on Optimization, vol. 20, pp.948-966, 2009.
+		"""
+		
+		def setup(self):
+			"""
+			Initializes the binary implementation of the function. 
+			After this function is called no other function from the same test 
+			set may be created or initialized because that will change the 
+			internal variables and break the function. 
+			Returns an info structure. 
+			"""
+			return _lvns.eild22(5)
+		
+		def __init__(self):
+			self.name="MAD6_mod"
+			
+			info=self.setup()
+		
+			self.n=info['n']-2
+			self.m=info['m']
+			self.nc=info['nc']-2
+			self.initial=np.array([0.5, 1.0, 1.5, 2.0, 2.5])
+			self.fmin=0.10183089
+			
+			# Initial point
+			#   -x4+x6=1  ... x6=1+x4 ... x6=1+2=3
+			#    x7=3.5
+			# Constraints (equality)
+			#    -x4+x6=1.0 ... x6=1.0+x4
+			#    x7=3.5
+			# Elimination (constraints)
+			#    -x5+x6>=0.4 ... -x5+(1+x4)>=0.4 ... x4-x5>=-0.6
+			#    -x6+x7>=0.4 ... -(1.0+x4)+3.5>=0.4 ... -x4>=-2.1 ... x4<=2.1
+			
+			# Bounds
+			self.xl=np.array([0.4,   -np.Inf, -np.Inf, -np.Inf, -np.Inf])
+			self.xh=np.array([np.Inf, np.Inf,  np.Inf,  2.1, np.Inf])
+			
+			# Constraints
+			self.cl=np.array([0.4, 0.4, 0.4, 0.4, -0.6])
+			self.ch=np.array([np.Inf, np.Inf, np.Inf, np.Inf, np.Inf])
+			
+			# Jacobian
+			self.Jc=np.array([
+				[-1.0, 1.0, 0.0, 0.0, 0.0], 
+				[ 0.0,-1.0, 1.0, 0.0, 0.0], 
+				[ 0.0, 0.0,-1.0, 1.0, 0.0], 
+				[ 0.0, 0.0, 0.0,-1.0, 1.0], 
+				[ 0.0, 0.0, 0.0, 1.0,-1.0] 
+			])
+			
+		def fc(self, x):
+			"""
+			Returns the value of the function and the constraints at *x*. 
+			"""
+			xx=np.hstack((x,1.0+x[3],3.5))
+			f=_lvns.tafu22(5, xx).max()
+			c=np.dot(self.Jc, x.reshape((self.n,1))).reshape((self.nc))
+
+			return (f,c)
+		
+		def cpi(self):
+			"""
+			Returns the common problem interface. 
+			
+			xmin, f, and c are not available. Only fc is available. 
+			
+			See the :class:`CPI` class for more information. 
+			"""
+			itf=self.prepareCPI(self.n, m=self.nc)
+			itf['name']=self.name
+			itf['x0']=self.initial
+			itf['fc']=MemberWrapper(self, 'fc')
+			itf['setup']=MemberWrapper(self, 'setup')
+			
+			itf['xlo']=self.xl
+			itf['xhi']=self.xh
+			itf['clo']=self.cl
+			itf['chi']=self.ch
+			
+			return self.fixBounds(itf)
+			
+			
+	# Eliminate x5 from HS114 to get a n=9 dimensional problem
+	class HS114_mod(CPI):
+		"""
+		Modification of the HS114 problem from the :mod:`lvns` module. 
+		
+		The HS114 problem has 10 variables. One linear equality constraint 
+		links x1, x4, and x5. This modification eliminates x5 resulting 
+		in a problem with 9 variables and no equality constraint. 
+		
+		Abramson M.A., Audet C., Dennis J.E. Jr., Le Digabel S.,
+		ORTHO-MADS: A Deterministic MADS Instance with Orthogonal Directions.
+		SIAM Journal on Optimization, vol. 20, pp.948-966, 2009.
+		"""
+		
+		def setup(self):
+			"""
+			Initializes the binary implementation of the function. 
+			After this function is called no other function from the same test 
+			set may be created or initialized because that will change the 
+			internal variables and break the function. 
+			Returns an info structure. 
+			"""
+			return _lvns.eild22(11)
+		
+		def __init__(self):
+			self.name="HS114_mod"
+			
+			info=self.setup()
+		
+			self.n=info['n']-1
+			self.m=info['m']
+			self.nc=info['nc']-1
+			self.initial=np.hstack((info['x0'][:4], info['x0'][5:]))
+			self.fmin=-1768.8070
+			
+			# Constraints (equality)
+			#   1.22 x4 - x1 - x5 = 0 ... x5 = 1.22 x4 - x1
+			# Initial point
+			#   x5 = 1.22 x4 - x1 = 1973.56
+			
+			# Bounds
+			bt=info['bt']
+			if bt.shape[0]==0:
+				# No bounds vector given, infinite bounds
+				self.xl=np.zeros(self.n)
+				self.xl.fill(-np.Inf);
+				self.xh=np.zeros(self.n)
+				self.xh.fill(np.Inf);
+			else:
+				self.xl=info['xl']
+				self.xh=info['xh']
+				# No bound
+				self.xl=np.where(bt==0, -np.Inf, self.xl)
+				self.xh=np.where(bt==0, np.Inf, self.xh)
+				# Lower bound only
+				self.xh=np.where(bt==1, np.Inf, self.xh)
+				# Upper bound only
+				self.xl=np.where(bt==2, -np.Inf, self.xl)
+			
+			self.xl=np.hstack((self.xl[:4], self.xl[5:]))
+			self.xh=np.hstack((self.xh[:4], self.xh[5:]))
+			
+			# Constraints
+			ct=info['ct']
+			self.cl=info['cl']
+			self.ch=info['ch']
+			# No constraint
+			self.cl=np.where(ct==0, -np.Inf, self.cl)
+			self.ch=np.where(ct==0, np.Inf, self.ch)
+			# Lower bound only
+			self.ch=np.where(ct==1, np.Inf, self.ch)
+			# Upper bound only
+			self.cl=np.where(ct==2, -np.Inf, self.cl)
+			
+			self.cl=self.cl[:-1]
+			self.ch=self.ch[:-1]
+			
+			self.Jc=info['Jc']
+			
+		def fc(self, x):
+			"""
+			Returns the value of the function and the constraints at *x*. 
+			"""
+			xx=np.hstack((x[:4], 1.22*x[3]-x[0], x[4:]))
+			f=_lvns.tafu22(11, xx).max()
+			c=np.dot(self.Jc, xx.reshape((self.n+1,1))).reshape((self.nc+1))[:-1]
+
+			return (f,c)
+		
+		def cpi(self):
+			"""
+			Returns the common problem interface. 
+			
+			xmin, f, and c are not available. Only fc is available. 
+			
+			See the :class:`CPI` class for more information. 
+			"""
+			itf=self.prepareCPI(self.n, m=self.nc)
+			itf['name']=self.name
+			itf['x0']=self.initial
+			itf['fc']=MemberWrapper(self, 'fc')
+			itf['setup']=MemberWrapper(self, 'setup')
+			
+			itf['xlo']=self.xl
+			itf['xhi']=self.xh
+			itf['clo']=self.cl
+			itf['chi']=self.ch
+			
+			return self.fixBounds(itf)
+	
+	MADSPROBsuite.append(MAD6_mod)
+	MADSPROBsuite.append(HS114_mod)
+	
 except:
 	pass
 

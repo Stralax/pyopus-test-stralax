@@ -6,8 +6,8 @@
 (PyOPUS subsystem name: KARMITSA)**
 
 This module is independent of PyOPUS, meaning that it can be taken as is 
-and used as a module in some other package. It depends only on the cpi and the 
-_karmitsa modules. 
+and used as a module in some other package. It depends only on the :mod:`cpi` 
+and the :mod:`_karmitsa` modules. 
 """
 import _karmitsa, os
 import numpy as np
@@ -23,10 +23,11 @@ __all__ = [ 'LSNSU', 'LSNSB', 'LSNSI' ]
 		
 class LSNSU(CPI):
 	"""
-	Unconstrained problems from the Karmitsa test suite.  
+	Unconstrained problems from the Karmitsa test suite.  Problems 10 and 11
+	were added by A. Buermen. 
 	
 	*name*   - problem name
-	*number* - problem number (0-9)
+	*number* - problem number (0-11)
 	*n*      - problem dimension
 	
 	Attributes:
@@ -55,7 +56,9 @@ class LSNSU(CPI):
 		0.0, 
 		np.NaN, 
 		0.0, 
-		0.0
+		0.0, 
+		0.0, 
+		np.NaN
 	]
 	
 	"List of all function names"
@@ -70,6 +73,8 @@ class LSNSU(CPI):
 		"Chained_Mifflin2", 
 		"Chained_crescent_I", 
 		"Chained_crescent_II", 
+		"Generalized_L1HILB", 
+		"Generalized_Watson"
 	]
 	
 	functionNumber=dict(zip(names, range(len(names))))
@@ -83,7 +88,7 @@ class LSNSU(CPI):
 			
 		if number is not None:
 			self.number=number
-			if number<0 or number>9:
+			if number<0 or number>11:
 				raise Exception, DbgMsg("KARMITSA", "Bad problem number.")
 			self.name=self.names[number]
 			
@@ -400,7 +405,7 @@ class LSNSI(CPI):
 			self.cname=self.cnames[cnumber]
 			
 		if cname is not None:
-			if cname not in self.functionNumber:
+			if cname not in self.constraintNumber:
 				raise Exception, DbgMsg("KARMITSA", "Constraint not found.")
 			self.cnumber=self.constraintNumber[cname]
 			self.cname=cname

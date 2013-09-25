@@ -6,8 +6,8 @@
 (PyOPUS subsystem name: LVNS)**
 
 This module is independent of PyOPUS, meaning that it can be taken as is 
-and used as a module in some other package. It depends only on the cpi and the 
-_lvns modules. 
+and used as a module in some other package. It depends only on the :mod:`cpi` 
+and the :mod:`_lvns` modules. 
 
 The code in the binary module shares variables. Therefore the function should 
 be created and then used immediately. Creating another function may change 
