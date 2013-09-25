@@ -27,6 +27,104 @@
 extern "C" {
 #endif
 
+/* L1HILB and WATSON */
+int extra_u_x0(double *x, int n, int num) {
+	int i;
+	if (num==11) {
+		/* L1HILB */
+		for(i=0;i<n;i++) {
+			x[i]=1.0;
+		}
+	} else if (num==12) {
+		/* WATSON */
+		if (n<2 || n>31)
+			return 0;
+			
+		for(i=0;i<n;i++) {
+			x[i]=0.0;
+		}
+	} else {
+		return 0; 
+	}
+	return 1;
+}
+
+int extra_u_fg(double *x, int n, double *f, double *g, int num) {
+	int i, j, k, imax;
+	double tmp, fi, fii, fisign, subsum;
+	
+	if (num==11) {
+		/* L1HILB */
+		*f=0.0;
+		for(i=0;i<n;i++) {
+			g[i]=0.0;
+		}
+		for(i=0;i<n;i++) {
+			tmp=0.0;
+			for(j=0;j<n;j++) {
+				tmp+=x[j]/(i+1+j+1-1);
+			}
+			(*f)+=fabs(tmp);
+			for(k=0;k<n;k++) {
+				if (tmp>=0.0) {
+					g[k]+=1.0/(i+1+k+1-1);
+				} else {
+					g[k]-=1.0/(i+1+k+1-1);
+				}
+			}
+		}
+	} else if (num==12) {
+		/* WATSON */
+		*f=0.0;
+		for(i=0;i<n;i++) {
+			g[i]=0.0;
+		}
+		imax=1;
+		for(i=1;i<=31;i++) {
+			if (i==1) {
+				fi=x[0];
+			} else if (i==2) {
+				fi=x[1]-x[0]*x[0]-1.0;
+			} else {
+				fi=0.0;
+				for(j=2;j<=n;j++) {
+					fi+=(j-1)*x[j-1]*pow((i-2)*1.0/29, j-2);
+				}
+				fii=0.0;
+				for(j=1;j<=n;j++) {
+					fii+=x[j-1]*pow((i-2)*1.0/29, j-1);
+				}
+				fi-=fii*fii;
+			}
+			tmp=fabs(fi);
+			if (tmp>=*f) {
+				*f=tmp;
+				imax=i;
+				if (fi>=0) {
+					fisign=1.0;
+				} else {
+					fisign=-1.0;
+				}
+				subsum=fii;
+			} 
+		}
+		if (imax==1) {
+			g[0]=fisign;
+		} else if (imax==2) {
+			g[1]=fisign;
+			g[0]=-fisign*2*x[0];
+		} else {
+			for(k=1;k<=n;k++) {
+				g[k-1]=fisign * ((k-1)*pow((imax-2)*1.0/29, k-2)-2*subsum*pow((imax-2)*1.0/29, k-1));
+			}
+		}
+	} else {
+		return 0;
+	}
+	return 1;
+}
+
+
 /* Decrease reference count for newly created tuple members */
 PyObject *decRefTuple(PyObject *tuple) {
 	Py_ssize_t pos; 
@@ -73,7 +171,7 @@ static PyObject *startxu_wrap(PyObject *self, PyObject *args) {
 
 	problem=i_problem+1;
 	
-	if (problem<1 || problem>10) {
+	if (problem<1 || problem>12) {
 		PyErr_SetString(PyExc_Exception, "Bad problem number.");
 		return NULL; 
 	}
@@ -95,14 +193,23 @@ static PyObject *startxu_wrap(PyObject *self, PyObject *args) {
 	xini=(npy_double *)PyArray_DATA(Mx0);
 	
 	/* Call */
-	startxu_(&n, xini, &problem);
-	
-	/* Handle error */
-	if (problem<0) {
-		Py_XDECREF(Mx0);
-		PyErr_SetString(PyExc_Exception, "Call to startxu failed.");
-		return NULL;
+	if (problem<=10) {
+		startxu_(&n, xini, &problem);
+		
+		/* Handle error */
+		if (problem<0) {
+			Py_XDECREF(Mx0);
+			PyErr_SetString(PyExc_Exception, "Call to startxu failed.");
+			return NULL;
+		}
+	} else {
+		if (extra_u_x0(xini, n, problem)==0) {
+			Py_XDECREF(Mx0);
+			PyErr_SetString(PyExc_Exception, "Call to startxu failed.");
+			return NULL;
+		}
 	}
+	
 	
 	return Mx0; 
 }
@@ -143,7 +250,7 @@ static PyObject *funcu_wrap(PyObject *self, PyObject *args) {
 	
 	problem=i_problem+1;
 	
-	if (problem<1 || problem>10) {
+	if (problem<1 || problem>12) {
 		PyErr_SetString(PyExc_Exception, "Bad problem number.");
 		return NULL; 
 	}
@@ -169,14 +276,23 @@ static PyObject *funcu_wrap(PyObject *self, PyObject *args) {
 	x=(npy_double *)PyArray_DATA(Mx);
 	
 	/* Call */
-	funcu_(&n, x, f, g, &problem);
-	
-	/* Error */
-	if (problem<0) {
-		Py_XDECREF(Mf);
-		Py_XDECREF(Mg);
-		PyErr_SetString(PyExc_Exception, "Error in function evaluation.");
-		return NULL;
+	if (problem<=10) {
+		funcu_(&n, x, f, g, &problem);
+		
+		/* Error */
+		if (problem<0) {
+			Py_XDECREF(Mf);
+			Py_XDECREF(Mg);
+			PyErr_SetString(PyExc_Exception, "Error in function evaluation.");
+			return NULL;
+		}
+	} else {
+		if (extra_u_fg(x, n, f, g, problem)==0) {
+			Py_XDECREF(Mf);
+			Py_XDECREF(Mg);
+			PyErr_SetString(PyExc_Exception, "Error in function evaluation.");
+			return NULL;
+		}
 	}
 	
 	/* Return tuple */
