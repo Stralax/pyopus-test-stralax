@@ -54,7 +54,7 @@ static char tiud06_doc[]=
 "xmax   -- maximum stepsize for the problem\n"
 "\n"
 "The fmin value returned by the FORTRAN function tiud06 is incorrect.\n"
-"Therefore its is not included in the dictionary.\n"; 
+"Therefore it is not included in the dictionary.\n"; 
 
 static PyObject *tiud06_wrap(PyObject *self, PyObject *args) {
 	int i_problem; 
@@ -67,7 +67,7 @@ static PyObject *tiud06_wrap(PyObject *self, PyObject *args) {
 	fprintf(df, "tiud06: checking arguments\n");
 #endif
 	if (PyObject_Length(args)!=1) {
-		PyErr_SetString(PyExc_Exception, "Function takes exactly one arguments.");
+		PyErr_SetString(PyExc_Exception, "Function takes exactly one argument.");
 		return NULL; 
 	}
 	
@@ -260,7 +260,7 @@ static PyObject *tiud19_wrap(PyObject *self, PyObject *args) {
 	fprintf(df, "tiud19: checking arguments\n");
 #endif
 	if (PyObject_Length(args)!=1) {
-		PyErr_SetString(PyExc_Exception, "Function takes exactly one arguments.");
+		PyErr_SetString(PyExc_Exception, "Function takes exactly one argument.");
 		return NULL; 
 	}
 	
@@ -437,7 +437,7 @@ static PyObject *eild22_wrap(PyObject *self, PyObject *args) {
 	fprintf(df, "eild22: checking arguments\n");
 #endif
 	if (PyObject_Length(args)!=1) {
-		PyErr_SetString(PyExc_Exception, "Function takes exactly one arguments.");
+		PyErr_SetString(PyExc_Exception, "Function takes exactly one argument.");
 		return NULL; 
 	}
 	
