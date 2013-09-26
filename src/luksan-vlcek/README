@@ -1,2 +1,0 @@
-The .c files were obtained by processing .f files with f2c. Link with the
-supplied libf2c. Do not uses the system libf2c to avoid version conflicts. 
