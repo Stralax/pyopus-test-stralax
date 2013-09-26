@@ -920,7 +920,7 @@ class Easom(GlobalProblem):
 		self.fmin=-1.0
 		
 	def __call__(self, x):
-		self.if yang:
+		if self.yang:
 			return -(-1)**self.n*(np.cos(x)**2).prod()*np.exp(-((x-np.pi)**2).sum())
 		else:
 			return (

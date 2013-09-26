@@ -57,10 +57,6 @@ class UMM(CPI):
 	.. math::
 	  f(x) = \\max_{i=1}^m \\left| f_i(x) \\right|
 
-	This module is independent of PyOPUS, meaning that it can be taken as is 
-	and used as a module in some other package. It depends only on the cpi and 
-	the _lvns module. 
-
 	The functions were published as a test suite in 
 
 	Luksan L., Vlcek J.: Test Problems for Nonsmooth Unconstrained and Linearly 
