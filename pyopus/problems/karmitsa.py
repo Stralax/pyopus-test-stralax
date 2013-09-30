@@ -63,18 +63,18 @@ class LSNSU(CPI):
 	
 	"List of all function names"
 	names=[
-		"Generalized_MAXQ", 
-		"Generalized_MXHILB", 
-		"Chained_LQ", 
-		"Chained_CB3_I", 
-		"Chained_CB3_II", 
+		"GeneralizedMAXQ", 
+		"GeneralizedMXHILB", 
+		"ChainedLQ", 
+		"ChainedCB3I", 
+		"ChainedCB3II", 
 		"ActiveFaces", 
-		"Generalized_Brown2", 
-		"Chained_Mifflin2", 
-		"Chained_crescent_I", 
-		"Chained_crescent_II", 
-		"Generalized_L1HILB", 
-		"Generalized_Watson"
+		"GeneralizedBrown2", 
+		"ChainedMifflin2", 
+		"ChainedCrescentI", 
+		"ChainedCrescentII", 
+		"GeneralizedL1HILB", 
+		"GeneralizedWatson"
 	]
 	
 	functionNumber=dict(zip(names, range(len(names))))
@@ -203,16 +203,16 @@ class LSNSB(CPI):
 	
 	"List of all function names"
 	names=[
-		"Generalized_MAXQ", 
-		"Generalized_MXHILB", 
-		"Chained_LQ", 
-		"Chained_CB3_I", 
-		"Chained_CB3_II", 
+		"GeneralizedMAXQ", 
+		"GeneralizedMXHILB", 
+		"ChainedLQ", 
+		"ChainedCB3I", 
+		"ChainedCB3II", 
 		"ActiveFaces", 
-		"Generalized_Brown2", 
-		"Chained_Mifflin2", 
-		"Chained_crescent_I", 
-		"Chained_crescent_II", 
+		"GeneralizedBrown2", 
+		"ChainedMifflin2", 
+		"ChainedCrescentI", 
+		"ChainedCrescentII", 
 	]
 	
 	functionNumber=dict(zip(names, range(len(names))))
@@ -346,28 +346,28 @@ class LSNSI(CPI):
 	
 	"List of all function names"
 	names=[
-		"Gen_MAXQ", 
-		"Gen_MXHILB", 
-		"Ch_LQ", 
-		"Ch_CB3_I", 
-		"Ch_CB3_II", 
+		"GeneralizedMAXQ", 
+		"GeneralizedMXHILB", 
+		"ChainedLQ", 
+		"ChainedCB3I", 
+		"ChainedCB3II", 
 		"ActiveFaces", 
-		"Gen_Brown2", 
-		"Ch_Mifflin2", 
-		"Ch_crescent_I", 
-		"Ch_crescent_II", 
+		"GeneralizedBrown2", 
+		"ChainedMifflin2", 
+		"ChainedCrescentI", 
+		"ChainedCrescentII", 
 	]
 	
 	"List of all constraint names"
 	cnames=[
-		"Tridiag_I", 
-		"Tridiag_II", 
-		"MAD1_I", 
-		"MAD1_II", 
-		"Simp_MAD1_I", 
-		"Simp_MAD1_II", 
-		"P20_I", 
-		"P20_II", 
+		"TridiagonalI", 
+		"TridiagonalII", 
+		"MAD1I", 
+		"MAD1II", 
+		"ModifiedMAD1I", 
+		"ModifiedMAD1II", 
+		"P20I", 
+		"P20II", 
 	]
 	
 	functionNumber=dict(zip(names, range(len(names))))
@@ -410,7 +410,7 @@ class LSNSI(CPI):
 			self.cnumber=self.constraintNumber[cname]
 			self.cname=cname
 		
-		self.name=self.fname+"__"+self.cname
+		self.name=self.fname+"_"+self.cname
 		self.n=n
 		
 		dat=_karmitsa.xinit3(self.fnumber, self.cnumber, self.n)

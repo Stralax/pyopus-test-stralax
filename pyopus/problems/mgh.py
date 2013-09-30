@@ -586,8 +586,8 @@ class GulfResearchAndDevelopement(MGH):
 			raise Exception, DbgMsg("MGH", "Bad n or m.")
 	
 	def __call__(self, x, gradient=False):
-		if x[0] == 0.0:
-			raise Warning, DbgMsg("MGH", "+++ singularity in gulf function evaluation")
+		#if x[0] == 0.0:
+		#	raise Warning, DbgMsg("MGH", "+++ singularity in gulf function evaluation")
 		
 		ti=arange(1.0, self.m+1)/100.0
 		yi=25.0+(-50.0*log(ti))**(2.0/3.0)

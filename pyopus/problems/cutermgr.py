@@ -556,7 +556,7 @@ define_macros=[('LINUX', None)]
 include_dirs=[os.path.join(get_python_inc(plat_specific=1), 'numpy')]
 objFileList=glob('*.o')
 objFileList.append(os.path.join(os.environ['MYCUTER'], 'double', 'lib', 'libcuter.a'))
-libraries=['gfortran', 'lapack']
+libraries=['gfortran', 'lapack', 'blas']
 """
 
 #

@@ -1352,7 +1352,7 @@ class Yang1(GlobalProblem):
 	def __call__(self, x):
 		return np.abs(x).sum()*np.exp(-np.sin(x**2).sum())
 		
-class Yang2(GlobalProblem):
+class Yang1(GlobalProblem):
 	"""
 	Yang2 function (n>=1). See (21) in the corresponding paper. 
 	

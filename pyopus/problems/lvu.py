@@ -150,7 +150,7 @@ class LVU(CPI):
 		may be created or initialized because that will change the internal 
 		variables and break the function. Returns an info structure. 
 		"""
-		return _lvu.tiud28(self.number)
+		return _lvu.tiud28(self.number, self.n)
 	
 	def __init__(self, name=None, number=None, n=10):
 		if number is None and name is None:
@@ -170,10 +170,11 @@ class LVU(CPI):
 				raise Exception, DbgMsg("LVU", "Function not found.")
 			self.number=self.functionNumber[name]
 			self.name=name
-			
+		
+		self.n=n		
+		
 		info=self.setup()
 		
-		self.n=n
 		self.initial=info['x0']
 		
 	def f(self, x):
@@ -182,6 +183,7 @@ class LVU(CPI):
 		"""
 		if len(x.shape)>1 or x.shape[0]!=self.n:
 			raise Exception, DbgMsg("LVU", "Bad x.")
+		
 		return _lvu.tffu28(self.number, x)
 		
 	

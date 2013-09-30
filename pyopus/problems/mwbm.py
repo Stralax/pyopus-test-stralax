@@ -285,7 +285,7 @@ class MWBM(CPI):
 		
 		return self.fixBounds(itf)
 	
-def dataProfile(hist, evalNorm, tau=0.1, fmin=None, iProblem=None):
+def dataProfile(hist, evalNorm, tau=0.1, fmin=None, iProblem=None, iLimit=None, inLimit=None):
 	"""
 	Processes the function value history for multiple solvers and problems. 
 	Returns the data profiles of solvers. 
@@ -299,6 +299,10 @@ def dataProfile(hist, evalNorm, tau=0.1, fmin=None, iProblem=None):
 	fmin     -- a vector of function minima. If not given the best values found 
 	            across all solvers are used. 
 	iProblem -- limits the analysis to problems with indices given by iProblem
+	iLimit   -- considers only function evaluations up to iLimit
+	inLimit  -- considers only function evaluations up to iLimit*evalNorm
+	
+	If both iLimit and inLimit are specified iLimit is used. 
 				
 	Return value is a list of data profiles. Every data profile is a tuple 
 	cosisting of the normalized function evaluation vector, the corresponding 
@@ -322,6 +326,13 @@ def dataProfile(hist, evalNorm, tau=0.1, fmin=None, iProblem=None):
 		if len(solver)!=n0:
 			raise Exception, DbgMsg("MWBM", "All solvers must have the same number of problems.")
 	
+	if iLimit is not None:
+		maxI=evalNorm/evalNorm*iLimit
+	elif inLimit is not None:
+		maxI=evalNorm*inLimit
+	else:
+		maxI=None
+	
 	# Find lowest function value for every problem (if it was not given)
 	if fmin is None:
 		fmin=np.zeros(n0)
@@ -329,7 +340,10 @@ def dataProfile(hist, evalNorm, tau=0.1, fmin=None, iProblem=None):
 			flow=None
 			for solver in hist:
 				if len(solver[ii])>0:
-					fmin1=solver[ii].min()
+					mi=len(solver[ii])
+					if maxI is not None and maxI[ii]<mi:
+						mi=maxI[ii]
+					fmin1=solver[ii][:mi].min()
 					if flow is None or fmin1<flow:
 						flow=fmin1
 			
@@ -359,10 +373,15 @@ def dataProfile(hist, evalNorm, tau=0.1, fmin=None, iProblem=None):
 			
 			# Add event
 			if fhist.min()<=fconv:
-				isolved=np.nonzero(fhist<=fconv)[0].min()
-				evts.append(isolved*1.0/evalNorm[jj])
+				mi=len(fhist)
+				if maxI is not None and maxI[jj]<mi:
+					mi=maxI[jj]
+				flags=np.nonzero(fhist[:mi]<=fconv)[0]
+				if len(flags)>0:
+					isolved=flags.min()
+					evts.append(isolved*1.0/evalNorm[jj])
 				
-				probis.append(jj)
+					probis.append(jj)
 		
 		# Sort events
 		evts=np.array(evts)

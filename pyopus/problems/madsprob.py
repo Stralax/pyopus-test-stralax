@@ -64,6 +64,8 @@ __all__ = [
 	'B250', 
 	'B500', 
 	'DIFF2', 
+	'UFO7_26', 
+	'UFO7_29', 
 ]
 
 class MADSPROB(CPI):
@@ -193,8 +195,7 @@ class MADSPROB(CPI):
 		itf['chi']=self.ch
 		
 		return self.fixBounds(itf)
-	
-	
+
 class SNAKE(MADSPROB):
 	"""
 	SNAKE test function (n=2, nc=2). 
@@ -242,6 +243,7 @@ class SNAKE(MADSPROB):
 class DISK(MADSPROB):
 	"""
 	DISK test function (n=arbitrary, nc=1). 
+	Also referred to a the Hypersphere problem. 
 	
 	Published as the first problem in section 4.2 of 
 	
@@ -249,6 +251,12 @@ class DISK(MADSPROB):
 	nonlinear programming, SIAM Journal on Optimization, 20 (2009), 
 	pp. 445-472. 
 	
+	or as the first problem in section 5.3 of 
+	
+	Audet C., Dennis J.E. Jr., Mesh Adaptive Direct Search Algorithms for 
+	Constrained Optimization. SIAM Journal on Optimization, vol. 17, 
+	pp. 188-217, 2006. 
+
 	See the :class:`MADSPROB` class for more details. 
 	"""
 	name="DISK"
@@ -615,8 +623,129 @@ class DIFF2(MADSPROB):
 			else:
 				self.J[0,0]=-1.0-1e-6
 				self.J[0,1]=1.0-1e-6
-			
 
+class UFO7_26(MADSPROB):
+	"""
+	Problem from UFO manual (n, nc=int(3*(n-2)/2)). 
+	
+	Published as the first problem in section 7.26 of 
+	
+	Luksan L, et. al., UFO 2011 interactive system for univeral functional 
+	optimization. TR 1151 ICS, AS CR, 2011. 
+	
+	See the :class:`MADSPROB` class for more details. 
+	"""
+	name="UFO7_26"
+	
+	def __init__(self, n=10):
+		nc=int(3*(n-2)/2)
+		MADSPROB.__init__(self, n=n,nc=nc)
+		
+		self.initial=np.zeros(n)
+		
+		self.xl=np.zeros(n)
+		self.xh=np.zeros(n)
+		self.xl.fill(-np.Inf)
+		self.xh.fill(np.Inf)
+		
+		self.cl=np.zeros(nc)
+		self.ch=np.zeros(nc)
+		self.cl.fill(-np.Inf)
+		
+	def __call__(self, x, gradient=False):
+		self.fi[0]=(
+			x[0:-3]**2+x[1:-2]**2+2*x[2:-1]**2+x[3:]**2
+			-5*x[0:-3]-5*x[1:-2]-21*x[2:-1]+7*x[3:]
+		).sum()
+		
+		for k in range(self.nc):
+			j=2*(k/3+1)
+			j1=j-1
+			if k%3==0:
+				self.ci[k]=x[j1-1]**2+x[j1]**2+x[j1+1]**2+x[j1+2]**2+x[j1-1]-x[j1]+x[j1+1]-x[j1+2]-8.0
+			elif k%3==1:
+				self.ci[k]=x[j1-1]**2+2*x[j1]**2+x[j1+1]**2+2*x[j1+2]**2-x[j1-1]-x[j1+2]-10.0
+			else:
+				self.ci[k]=2*x[j1-1]**2+x[j1]**2+x[j1+1]**2+2*x[j1-1]-x[j1]-x[j1+2]-5.0
+		
+		if gradient:
+			raise Exception, DbgMsg("MADSPROB", "Gradient not implemented.")
+	
+	def cpi(self):
+		"""
+		Returns the common problem interface. 
+		
+		xmin is not available. 
+		
+		See the :class:`CPI` class for more information. 
+		"""
+		itf=MADSPROB.cpi(self)
+		itf['g']=None
+		itf['cg']=None
+		
+		return itf
+
+class UFO7_29(MADSPROB):
+	"""
+	Problem from UFO manual (n, nc=n-2). 
+	
+	Published as the first problem in section 7.29 of 
+	
+	Luksan L, et. al., UFO 2011 interactive system for univeral functional 
+	optimization. TR 1151 ICS, AS CR, 2011. 
+	
+	See the :class:`MADSPROB` class for more details. 
+	"""
+	name="UFO7_29"
+	
+	def __init__(self, n):
+		nc=n-2
+		MADSPROB.__init__(self, n=n,nc=nc)
+		
+		self.initial=np.zeros(n)
+		self.initial[0::2]=-1.2
+		self.initial[1::2]=1.0
+		
+		self.xl=np.zeros(n)
+		self.xh=np.zeros(n)
+		self.xl.fill(-np.Inf)
+		self.xh.fill(np.Inf)
+		
+		self.cl=np.zeros(nc)
+		self.ch=np.zeros(nc)
+		self.ch.fill(np.Inf)
+		
+	def __call__(self, x, gradient=False):
+		self.fi[0]=(
+			10*np.abs(x[0:-1]**2-x[1:])+np.abs(x[0:-1]-1.0)
+		).sum()
+		
+		for ii in range(self.nc):
+			self.ci[ii]=(
+				3*x[ii+1]**3+2*x[ii+2]-5.0
+				+np.sin(x[ii+1]-x[ii+2])*np.sin(x[ii+1]+x[ii+2])
+				+4*x[ii+1]-x[ii]*np.exp(x[ii]-x[ii+1])
+				-3.0-2.0
+			)
+			
+		if gradient:
+			raise Exception, DbgMsg("MADSPROB", "Gradient not implemented.")
+	
+	def cpi(self):
+		"""
+		Returns the common problem interface. 
+		
+		xmin is not available. 
+		
+		See the :class:`CPI` class for more information. 
+		"""
+		itf=MADSPROB.cpi(self)
+		itf['g']=None
+		itf['cg']=None
+		
+		return itf
+		
+		
 MADSPROBsuite=[
 	# Nonlinearly constrained problems
 	SNAKE, 
@@ -626,6 +755,8 @@ MADSPROBsuite=[
 	B250,  
 	B500, 
 	DIFF2, 
+	UFO7_26, 
+	UFO7_29, 
 ]
 """
 A list holding references to all function classes in this module. 
