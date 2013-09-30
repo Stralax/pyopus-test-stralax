@@ -27,6 +27,15 @@
 extern "C" {
 #endif
 
+/* This zeros a vector - it is an external dependency of test28.f */
+int uxvset_(integer *n, doublereal *val, doublereal *x) {
+	integer i;
+	for(i=0;i<*n;i++) {
+		x[i]=*val;
+	}
+	return 0;
+}
+
 /* test28.c */
 
 static char tiud28_doc[]=
@@ -85,7 +94,7 @@ static PyObject *tiud28_wrap(PyObject *self, PyObject *args) {
 	xini=(npy_double *)PyArray_DATA(Mx0);
 	
 	/* Call */
-	test28_(&n, xini, &fmin, &xmax, &problem, &err);
+	tiud28_(&n, xini, &fmin, &xmax, &problem, &err);
 	
 	/* Handle error */
 	if (err) {
@@ -162,10 +171,7 @@ static PyObject *tffu28_wrap(PyObject *self, PyObject *args) {
 	}
 	
 	/* Allocate vector for f */
-	if (!i_function_given)
-		dims[0]=m;
-	else
-		dims[0]=1;
+	dims[0]=1;
 	Mf=PyArray_SimpleNew(1, dims, PyArray_DOUBLE);
 	f=(npy_double *)PyArray_DATA(Mf);
 	
