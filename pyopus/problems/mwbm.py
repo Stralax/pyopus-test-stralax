@@ -343,7 +343,7 @@ def dataProfile(hist, evalNorm, tau=0.1, fmin=None, iProblem=None, iLimit=None, 
 					mi=len(solver[ii])
 					if maxI is not None and maxI[ii]<mi:
 						mi=maxI[ii]
-					fmin1=solver[ii][:mi].min()
+					fmin1=np.nanmin(solver[ii][:mi])
 					if flow is None or fmin1<flow:
 						flow=fmin1
 			
@@ -372,13 +372,13 @@ def dataProfile(hist, evalNorm, tau=0.1, fmin=None, iProblem=None, iLimit=None, 
 			fconv=fmin[jj]+tau*(fhist[0]-fmin[jj])
 			
 			# Add event
-			if fhist.min()<=fconv:
+			if np.nanmin(fhist)<=fconv:
 				mi=len(fhist)
 				if maxI is not None and maxI[jj]<mi:
 					mi=maxI[jj]
 				flags=np.nonzero(fhist[:mi]<=fconv)[0]
 				if len(flags)>0:
-					isolved=flags.min()
+					isolved=np.nanmin(flags)
 					evts.append(isolved*1.0/evalNorm[jj])
 				
 					probis.append(jj)
