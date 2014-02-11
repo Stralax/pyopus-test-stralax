@@ -512,14 +512,14 @@ class BoxConstrainedOptimizer(Optimizer):
 	components of *xlo* to be :math:`- \infty` and the components of *xhi* to 
 	be :math:`+ \infty`. 
 	
-	If the :attr:`extremeBarrierBox` member is set to ``True`` the :meth:`fun` 
-	method returns :math:`\infty` if the supplied point violates the box 
-	constraints. 
+	If *extremeBarrierBox* is set to ``True`` the :meth:`fun` method returns 
+	:math:`\infty` if the supplied point violates the box constraints. 
 	
 	See the :class:`Optimizer` class for more information. 
 	"""
-	def __init__(self, function, xlo=None, xhi=None, debug=0, fstop=None, maxiter=None):
-		Optimizer.__init__(self, function, debug, fstop, maxiter)
+	def __init__(self, function, xlo=None, xhi=None, debug=0, fstop=None, maxiter=None,
+		nanBarrier=False, extremeBarrierBox=False):
+		Optimizer.__init__(self, function, debug, fstop, maxiter, nanBarrier)
 		
 		# Constraints
 		self.xlo=xlo
@@ -736,15 +736,15 @@ class ConstrainedOptimizer(BoxConstrainedOptimizer):
 	constraints. When it is given, *function* and *constraints* must be 
 	``None``. 
 	
-	If the :attr:`extremeBarrier` member is set to ``True`` the :meth:`funcon` 
-	method returns :math:`\infty` if the supplied point violates the box 
-	constraints. 
+	If *nanBarrier* is set to ``True`` the :meth:`funcon` method returns 
+	:math:`\infty` if the function value is ``NaN``. 
 	
 	See the :class:`BoxConstrainedOptimizer` class for more information. 
 	"""
 	def __init__(self, function, xlo=None, xhi=None, constraints=None, 
-		clo=None, chi=None, fc=None, debug=0, fstop=None, maxiter=None, nanBarrier=False):
-		BoxConstrainedOptimizer.__init__(self, function, xlo, xhi, debug, fstop, maxiter)
+		clo=None, chi=None, fc=None, debug=0, fstop=None, maxiter=None, nanBarrier=False, 
+		extremeBarrierBox=False):
+		BoxConstrainedOptimizer.__init__(self, function, xlo, xhi, debug, fstop, maxiter, nanBarrier, extremeBarrierBox)
 		# Constraints
 		self.constraints=constraints
 		
@@ -758,10 +758,6 @@ class ConstrainedOptimizer(BoxConstrainedOptimizer):
 		self.clo=clo
 		self.chi=chi
 		
-		self.nanBarrier=nanBarrier
-		
-		self.extremeBarrier=False
-	
 	def check(self):
 		"""
 		Checks the optimization algorithm's settings and raises an exception if 
@@ -843,8 +839,9 @@ class ConstrainedOptimizer(BoxConstrainedOptimizer):
 		Use ``False`` for *count* if you need to evaluate the cost function 
 		and the constraints for debugging purposes. 
 		
-		Returns the value of the cost function at *x* and a vector of 
-		constraint function values.
+		Returns the value of the cost function at *x* adjusted for extreme 
+		barrier (i.e. ``Inf`` when box constraints are violated or the function 
+		value is ``Nan``) and a vector of constraint function values. 
 		"""
 		
 		# Check box constraint violations
@@ -852,13 +849,12 @@ class ConstrainedOptimizer(BoxConstrainedOptimizer):
 		violatedHi=(x>self.xhi).any()
 		
 		# No function value
-		f=None
-		
-		# Enforce box constraints if extreme barrier approach is used
+		# Enforce box constraints with extreme barrier approach 
 		if self.extremeBarrierBox:
 			if violatedLo or violatedHi:
 				f=Inf
 				c=np.array([])
+				return f, c
 		else:
 			if violatedLo:
 				raise Exception, DbgMsg("BCOPT", "Point violates lower bound.")
@@ -866,43 +862,30 @@ class ConstrainedOptimizer(BoxConstrainedOptimizer):
 			if violatedHi:
 				raise Exception, DbgMsg("BCOPT", "Point violates upper bound.")
 		
-		# Do wee need to evaluate f
-		if f is None:
-			# Do we have fc
-			if self.fc is not None: 
-				# Yes
-				# Evaluate f and c
-				(f,c)=self.fc(x)
-				
-				# If constraints are violated and extremeBarrier is set to True, 
-				# return +inf for cost function value
-				if self.extremeBarrier and ((c<self.clo).any() or (c>self.chi).any()):
-					f=Inf
+		# Do we have fc
+		if self.fc is not None: 
+			# Yes
+			# Evaluate f and c
+			(f,c)=self.fc(x)
+		else:
+			# No
+			# Evaluate constraints 
+			if self.constraints is not None:
+				c=self.constraints(x)
 			else:
-				# No
-				# Evaluate constraints 
-				if self.constraints is not None:
-					c=self.constraints(x)
-				else:
-					c=np.array([])
-				
-				# If constraints are violated and extremeBarrier is set to True, 
-				# return +inf for cost function value
-				if self.extremeBarrier and self.constraints is not None and ((c<self.clo).any() or (c>self.chi).any()):
-					f=Inf
-				
-				# Evaluate f if we still have no value
-				if f is None:
-					f=self.function(x)
+				c=np.array([])
 		
-		# Nan barrier
-		if self.nanBarrier and np.isnan(f):
-			f=np.Inf
+			# Evaluate function (always)
+			f=self.function(x)
 			
+			# Nan barrier
+			if self.nanBarrier and np.isnan(f):
+				f=np.Inf
+		
 		# Register result
 		if count:
 			self.newResult(x, f, c)
-			
+
 		return np.array(f), np.array(c)
 	
 	def constraintViolation(self, c):

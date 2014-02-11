@@ -95,6 +95,7 @@ class MADS(ConstrainedOptimizer):
 								  # 0 = uniform from [-1,1], 
 								  # 1 = uniform from [0,1], 
 								  # 2 = normal from N(0,1)
+								  # 3 = normal from N(0,1), fixed first vector 
 		self.unifmat=unifmat      # QRMADS and UniMADS initial matrix columns:  
 								  # 0 = n random(n), 
 								  # 1 = n Sobol(n)
@@ -173,10 +174,10 @@ class MADS(ConstrainedOptimizer):
 		self.sobol.skip(2)
 		self.sobolAlt.skip(2)
 		
-		# Big Sobol sequence generator (QRMADS and UniMADS with unifmat=3)
-		if self.unifmat==5:
-			self.bsobol=sobol.Sobol(self.bmDim*self.ndim)
-			self.bsobolAlt=sobol.Sobol(self.bmDim*self.ndim)
+		# Big Sobol sequence generator (QRMADS and UniMADS)
+		if self.unifmat>=5:
+			self.bsobol=sobol.Sobol(self.bmDim*(self.ndim+1))
+			self.bsobolAlt=sobol.Sobol(self.bmDim*(self.ndim+1))
 			# Skip first 2 values (all zeros and all 0.5)
 			self.bsobol.skip(2)
 			self.bsobolAlt.skip(2)
@@ -317,9 +318,16 @@ class MADS(ConstrainedOptimizer):
 					# n(n+1) Sobol
 					# Use whole-matrix Sobol 
 					if reduction:
-						nm=self.bsobolAlt.get(1).reshape((self.bmDim, self.ndim))
+						nm=self.bsobolAlt.get(1)[0,:(self.bmDim*self.ndim)].reshape((self.bmDim, self.ndim))
 					else:
-						nm=self.bsobol.get(1).reshape((self.bmDim, self.ndim))
+						nm=self.bsobol.get(1)[0,:(self.bmDim*self.ndim)].reshape((self.bmDim, self.ndim))
+				elif self.unifmat==6:
+					# (n+1)(n+1) Sobol
+					# Use whole-matrix Sobol 
+					if reduction:
+						nm=self.bsobolAlt.get(1).reshape((self.bmDim, self.ndim+1))
+					else:
+						nm=self.bsobol.get(1).reshape((self.bmDim, self.ndim+1))
 						
 				if self.generator==2: 
 					# UniMADS
@@ -339,8 +347,13 @@ class MADS(ConstrainedOptimizer):
 					elif self.qraugment==1:
 						# Convert to uniform distribution from [0,1]
 						pass
-					else:
+					elif self.qraugment==2:
 						# Convert to N(0,1)
+						nm[:,1:]=self.boxMuller(nm[:,1:])
+					else:
+						# Convert to N(0,1), fixed first vector
+						nm[:,0]=0
+						nm[0,0]=1
 						nm[:,1:]=self.boxMuller(nm[:,1:])
 					
 					# Truncate
@@ -366,7 +379,8 @@ class MADS(ConstrainedOptimizer):
 					d=np.diag(R)
 					if np.abs(d).min()<np.abs(d).max()*1e-24:
 						# raise Exception, "Weird"
-						print "Weird"
+						# print "Weird"
+						pass
 					#	continue
 					D=np.diag(1.0-2*np.signbit(d))
 					basis=np.dot(Q,D)
@@ -494,6 +508,7 @@ class MADS(ConstrainedOptimizer):
 			gamma=np.ceil(gamma)
 			if gamma<1.0:
 				gamma=1.0
+			gamma=gamma+1
 			self.mesh/=gamma
 			self.step=self.stepBase**self.meshExp
 			
@@ -575,6 +590,8 @@ class MADS(ConstrainedOptimizer):
 					raise Exception, "zero"
 				
 				ft,ct=self.funcon(xt)
+				if self.extremeBarrier and (self.constraintViolation(ct)!=0).any():
+					ft=np.Inf
 				
 				# Check for improvement
 				if ft<f:
@@ -612,6 +629,8 @@ class MADS(ConstrainedOptimizer):
 					xt=x+np.where((xt<self.xlo) | (xt>self.xhi), -delta, delta)
 					
 					ft,ct=self.funcon(xt)
+					if self.extremeBarrier and (self.constraintViolation(ct)!=0).any():
+						ft=np.Inf
 					
 					if ft<f:
 						x=xt
