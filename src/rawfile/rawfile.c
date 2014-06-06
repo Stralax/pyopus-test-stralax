@@ -77,6 +77,18 @@ __inline npy_intp validateKeyData(PyObject *key, PyObject *value, const char **k
 	return 1;
 }
 
+__inline void reverse(void *ptr, int chunksize, int nchunks) {
+  int i;
+  char *p, *p1, *p2, tmp;
+  p=(char *)ptr;
+  for(i=0;i<nchunks;i++,p+=chunksize) {
+    for(p1=p, p2=p+chunksize-1; p1<p2; p1++, p2--) {
+      tmp=*p2;
+      *p2=*p1;
+      *p1=tmp;
+    }
+  }
+}
 
 /* Write SPICE .raw file 
    Arguments:
@@ -437,7 +449,7 @@ static PyObject *raw_write(PyObject *self, PyObject *args) {
 	return PyInt_FromLong(!status);
 }
 
-/* Reads a line from file and resizes the buffer it the line doesn't fit.
+/* Reads a line from file and resizes the buffer if the line doesn't fit.
    The trailing newline is not stored in the string. 
    Returns 0 if outOfMem, 1 otherwise. 
    The number of bytes in buffer is stored in bytesInBuf. -1 means read error. 
@@ -736,7 +748,7 @@ npy_intp readDims(char **string, npy_intp **dim, npy_intp *dimSize, int *nDim) {
  */ 
 static PyObject *raw_read(PyObject *self, PyObject *args) {
 	const char *fileName;
-	int debugMode;
+	int debugMode, reverseBytes, noReadFirst;
 	npy_intp status=0;
 	FILE *f;
 	char *p, *pp, *p1, *p2, *p3, *p4, tmpc, tmpc1;
@@ -744,6 +756,7 @@ static PyObject *raw_read(PyObject *self, PyObject *args) {
 	npy_uintp lineBufSize=0, bytesRead;
 	char *lineBuf1=NULL;
 	npy_uintp lineBufSize1=0, bytesRead1;
+	char *firstTitle=NULL, *firstDate=NULL;
 	PyObject *plotTitle=NULL, *plotDate=NULL, *plotName=NULL;
 	PyObject *tmpStr=NULL, *tmpArray=NULL, *data=NULL, *scales=NULL, *dflScale=NULL;
 	PyArrayObject *numarray=NULL;
@@ -759,7 +772,7 @@ static PyObject *raw_read(PyObject *self, PyObject *args) {
 	double dd, di, cc[2];
 	npy_intp ii;
 			
-	if (!PyArg_ParseTuple(args, "si", &fileName, &debugMode)) {
+	if (!PyArg_ParseTuple(args, "sii", &fileName, &debugMode, &reverseBytes)) {
 		status=1;
 	}
 
@@ -951,7 +964,7 @@ static PyObject *raw_read(PyObject *self, PyObject *args) {
 			}
 			skipSpaces(&p);
 			if (!readDims(&p, &dim, &dimSize, &nDim)) {
-				// Out of memory
+				// Out of me				p1=lineBuf1;mory
 				status=1;
 				if (debugMode) {
 					fprintf(df, "raw_read: can't allocate default dimensions.\n");
@@ -1032,18 +1045,32 @@ static PyObject *raw_read(PyObject *self, PyObject *args) {
 			}
 			faPtr=tmpFaPtr;
 
+			// Do not read line if there is anything left in the current line to read
+			// For spectre output - 'Variables:' is followed by the first variable on the same line
+			for(;*p==' '||*p=='\t';p++);
+			noReadFirst=0;
+			if (*p!='\n' && *p!='\r' && *p!=0) {
+			  // Do not read line, use current one
+			  noReadFirst=1;
+			}
+				
 			// Read variable descriptions
 			for(i=0;i<count;i++) {
-				bytesRead1=0;
-				if (!readLine(f, &lineBuf1, &lineBufSize1, &bytesRead1)) {
-					// Out of memory
-					status=1;
-					if (debugMode) {
-						fprintf(df, "raw_read: can't allocate variable line buffer.\n");
+				if (noReadFirst && i==0) {
+					p1=p;
+				} else {
+					bytesRead1=0;
+					
+					if (!readLine(f, &lineBuf1, &lineBufSize1, &bytesRead1)) {
+						// Out of memory
+						status=1;
+						if (debugMode) {
+							fprintf(df, "raw_read: can't allocate variable line buffer.\n");
+						}
+						break;
 					}
-					break;
+					p1=lineBuf1;
 				}
-				p1=lineBuf1;
 
 				// Handle one variable entry
 				// Skip variable number (integer)
@@ -1149,7 +1176,7 @@ static PyObject *raw_read(PyObject *self, PyObject *args) {
 							}
 							break;
 						}
-						// This vector has own dimensions
+						// This vector has own dimensionsin
 						hasOwnDims=1;
 					} else {
 						// Ignore everything else
@@ -1329,12 +1356,16 @@ static PyObject *raw_read(PyObject *self, PyObject *args) {
 								ok=0;
 								break;
 							} 
+							if (reverseBytes) 
+							  reverse(&dd, sizeof(double), 1);
 							*((npy_double *)(faPos->pos))=dd;
 						} else {
 							if (fread((char *) cc, 2*sizeof(double), 1, f) != 1) {
 								ok=0;
 								break;
 							} 
+							if (reverseBytes) 
+							  reverse(&cc, sizeof(double), 2);
 							((npy_cdouble *)(faPos->pos))->real=*cc;
 							((npy_cdouble *)(faPos->pos))->imag=*(cc+1);
 						}
@@ -1363,6 +1394,8 @@ static PyObject *raw_read(PyObject *self, PyObject *args) {
 				}
 				break;
 			}
+			
+			// Reverse bytes
 
 			// Flag for triggering the creation of a tuple 
 			// and resetting temporary structure pointers
@@ -1374,6 +1407,12 @@ static PyObject *raw_read(PyObject *self, PyObject *args) {
 		if (storeResult) {
 			// Done reading, create tuple
 			if (!status) {
+				// No title, use empty string
+				if (!plotTitle)
+					plotTitle=PyString_FromString("");
+				if (!plotDate)
+					plotDate=PyString_FromString("");
+			  
 				tuple=PyTuple_Pack(6, data, dflScale, scales, plotTitle, plotDate, plotName);
 				if (!tuple) {
 					// Out of memory

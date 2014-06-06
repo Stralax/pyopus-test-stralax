@@ -199,7 +199,13 @@ class Simulator(object):
 			self.jobSequence=self.optimizedJobSequence()
 		else:
 			self.jobSequence=self.unoptimizedJobSequence()
-	
+		# Converter from jobIndex to jobGroupIndex
+		self.jobGroupIndex={}
+		for jobGroupNdx in range(len(self.jobSequence)):
+			jobGroup=self.jobSequence[jobGroupNdx]
+			for jobIndex in jobGroup:
+				self.jobGroupIndex[jobIndex]=jobGroupNdx
+		
 	def unoptimizedJobSequence(self):
 		"""
 		Returns the unoptimized job sequence. A job sequence is a list of 

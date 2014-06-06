@@ -60,7 +60,7 @@ def raw_write(filename, vectors, defaultScale='', scales={},
 								title, date, plotName, 
 								binary, append, padding, precision, debug)
 
-def raw_read(filename, debug=0):
+def raw_read(filename, debug=0, reverse=0):
 	"""
 	Returns a list of tuples, where one tuple represents one plot obtained from 
 	the raw file with *filename* for name. Every tuple consists of the 
@@ -79,4 +79,4 @@ def raw_read(filename, debug=0):
 	
 	Returns ``None`` if an error occurs during reading. 
 	"""
-	return _rawfile.raw_read(filename, debug)
+	return _rawfile.raw_read(filename, debug, reverse)
