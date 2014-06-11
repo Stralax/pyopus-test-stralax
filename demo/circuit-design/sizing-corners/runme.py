@@ -10,7 +10,7 @@ def main(vm, simulator, method, nworkers, visualizeRun):
 	# Common part of head
 	common_head_sim = {
 		'options': {
-			'method': 'trap'
+			'reltol': 1e-3
 		}, 
 		'params': {
 			'lev1': 0.0,
@@ -57,13 +57,31 @@ def main(vm, simulator, method, nworkers, visualizeRun):
 		'debug': 0
 	}
 	
+	# SPECTRE
+	spectre_head={ 'sim': {} }
+	spectre_head['sim'].update(common_head_sim)
+	spectre_head['sim']['moddefs'] = {
+		'def':    { 'file': 'sp-opamp.scs' }, 
+		'tb':     { 'file': 'sp-topdc.scs' }, 
+		'mos_tm': { 'file': 'sp-cmos180n.scs', 'section': 'tm' }, 
+		'mos_wp': { 'file': 'sp-cmos180n.scs', 'section': 'wp' }, 
+		'mos_ws': { 'file': 'sp-cmos180n.scs', 'section': 'ws' }, 
+		'mos_wo': { 'file': 'sp-cmos180n.scs', 'section': 'wo' }, 
+		'mos_wz': { 'file': 'sp-cmos180n.scs', 'section': 'wz' }
+	}
+	spectre_head['sim']['simulator'] = 'Spectre'
+	spectre_head['sim']['settings'] = {
+		'debug': 0, 
+		'saveSplit': False
+	}
+	
 	# Simulator-independent part
 	analyses = {
 		'op': {
 			'head' : 'sim', 
 			'modules': [ 'def', 'tb' ], 
 			'options': {
-				'method': 'gear'
+				'reltol': 1e-3
 			}, 
 			'params': {
 				'rin': 1e6,
@@ -81,7 +99,7 @@ def main(vm, simulator, method, nworkers, visualizeRun):
 			'head' : 'sim', 
 			'modules': [ 'def', 'tb' ], 
 			'options': {
-				'method': 'gear'
+				'reltol': 1e-3
 			},
 			'params': {
 				'rin': 1e6,
@@ -97,7 +115,7 @@ def main(vm, simulator, method, nworkers, visualizeRun):
 			'head' : 'sim', 
 			'modules': [ 'def', 'tb' ], 
 			'options': {
-				'method': 'gear'
+				'reltol': 1e-3
 			},
 			'params': {
 				'rin': 1e6,
@@ -113,7 +131,7 @@ def main(vm, simulator, method, nworkers, visualizeRun):
 			'head' : 'sim', 
 			'modules': [ 'def', 'tb' ], 
 			'options': {
-				'method': 'gear'
+				'reltol': 1e-4
 			}, 
 			'params': {
 				'rin': 1e6,
@@ -126,7 +144,7 @@ def main(vm, simulator, method, nworkers, visualizeRun):
 			'head' : 'sim', 
 			'modules': [ 'def', 'tb' ], 
 			'options': {
-				'method': 'gear'
+				'reltol': 1e-4
 			},
 			'params': {
 				'rin': 0.1e6,
@@ -136,6 +154,12 @@ def main(vm, simulator, method, nworkers, visualizeRun):
 			'command': "tran(param['tr']*10, param['pw']*4)"
 		}
 	}
+	
+	# Make simulators use method=trap in transient analysis
+	if simulator=="spectre": 
+		analyses["tran"]["command"]="tran(param['tr']*10, param['pw']*4, method='trap')"
+	else:
+		analyses["tran"]["options"]["method"]="trap"
 
 	corners = {
 		'nom': {
@@ -306,6 +330,41 @@ def main(vm, simulator, method, nworkers, visualizeRun):
 			)
 		}
 	}
+		
+		
+	# Spectre reports vgs, vds, vth, and vdsat as negative for PMOS
+	# Split into PMOS and NMOS part
+	if simulator=="spectre":
+		# Need hstack for scalar overdrives resulting from op()
+		measures["vgs_drv"]["expression"]=(
+			"np.hstack(("
+			+"array(map(m.Poverdrive(p, 'vgs', p, 'vth'), ipath(['xmn2', 'xmn3', 'xmn1b', 'xmn1', 'xmn4'], 'x1', 'm0')))"
+			+","
+			+"-array(map(m.Poverdrive(p, 'vgs', p, 'vth'), ipath(['xmp1', 'xmp2', 'xmp3'], 'x1', 'm0')))"
+			+"))"
+		)
+		measures["vds_drv"]["expression"]=(
+			"np.hstack(("
+			+"array(map(m.Poverdrive(p, 'vds', p, 'vdsat'), ipath(['xmn2', 'xmn3', 'xmn1b', 'xmn1', 'xmn4'], 'x1', 'm0')))"
+			+","
+			+"-array(map(m.Poverdrive(p, 'vds', p, 'vdsat'), ipath(['xmp1', 'xmp2', 'xmp3'], 'x1', 'm0')))"
+			+"))"
+		)
+		# Need vstack for vector overdrives resulting from dc()
+		measures["vgs_drv_cm"]["expression"]=(
+			"np.vstack(("
+			+"array(map(m.Poverdrive(p, 'vgs', p, 'vth'), ipath(['xmn2', 'xmn3', 'xmn1b', 'xmn1', 'xmn4'], 'x1', 'm0')))"
+			+","
+			+"-array(map(m.Poverdrive(p, 'vgs', p, 'vth'), ipath(['xmp1', 'xmp2', 'xmp3'], 'x1', 'm0')))"
+			+"))"
+		)
+		measures["vds_drv_cm"]["expression"]=(
+			"np.vstack(("
+			+"array(map(m.Poverdrive(p, 'vds', p, 'vdsat'), ipath(['xmn2', 'xmn3', 'xmn1b', 'xmn1', 'xmn4'], 'x1', 'm0')))"
+			+","
+			+"-array(map(m.Poverdrive(p, 'vds', p, 'vdsat'), ipath(['xmp1', 'xmp2', 'xmp3'], 'x1', 'm0')))"
+			+"))"
+		)
 
 	costInput = { 
 		'mirr_w': {
@@ -679,6 +738,8 @@ def main(vm, simulator, method, nworkers, visualizeRun):
 		head=spiceopus_head
 	elif simulator=="hspice": 
 		head=hspice_head
+	elif simulator=="spectre": 
+		head=spectre_head
 	else:
 		print("Unknown simualtor '"+simulator+"'.")
 		sys.exit(1)
@@ -810,6 +871,7 @@ runme.py help
 runme.py runpvm|runmpi|run <simulator> <method> <nworkers> <visualize>
   simulator: 
     hspice 
+    spectre
     spiceopus - default
   method: 
     hj (Hooke-Jeeves) - default

@@ -1176,6 +1176,7 @@ class HSpice(Simulator):
 		Because HSPICE output files always contain the result of only one 
 		analysis, *resIndex* should always be 0. 
 		"""
+		# TODO: units of total/partial input/output spectra (V**2/Hz or V**2)
 		if name is None:
 			# Input/output noise spectrum
 			if reference=='input':

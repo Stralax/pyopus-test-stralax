@@ -1,0 +1,73 @@
+// Simple opamp, 0.18u, 1.8V
+
+simulator lang=spectre
+
+include "sp-mosmm.scs"
+
+// RangeParam
+// parameters vdd=1.800000000000e+000 
+// parameters ibias=1.000000000000e-004 
+// // dflTemp options temp=2.500000000000e+001 
+
+// StatParam
+parameters mp1vtn=    0.000000000000e+000 
+parameters mp1u0=    0.000000000000e+000 
+parameters mp2vtn=    0.000000000000e+000 
+parameters mp2u0=    0.000000000000e+000 
+parameters mp3vtn=    0.000000000000e+000 
+parameters mp3u0=    0.000000000000e+000 
+parameters mn1vtn=    0.000000000000e+000 
+parameters mn1u0=    0.000000000000e+000 
+// parameters mn2vtn=    0.000000000000e+000 
+// parameters mn2u0=    0.000000000000e+000 
+// parameters mn3vtn=    0.000000000000e+000 
+// parameters mn3u0=    0.000000000000e+000 
+parameters mn4vtn=    0.000000000000e+000 
+parameters mn4u0=    0.000000000000e+000 
+parameters mn1bvtn=    0.000000000000e+000 
+parameters mn1bu0=    0.000000000000e+000 
+
+// DesignParam
+// parameters mirr_w=7.455884130590e-005
+// parameters mirr_l=5.627763640504e-007
+// parameters out_w=4.800592541419e-005
+// parameters out_l=3.750131780858e-007
+// parameters load_w=3.486243671853e-005
+// parameters load_l=2.572996921261e-006
+// parameters dif_w=7.728734451428e-006
+// parameters dif_l=1.082371380389e-006
+// parameters c_out=8.211596855053e-012
+// parameters r_out=1.968986740568e+001
+
+// inp inn out vdd vss bias slp slpx
+subckt amp (n3 n4 n5 n1 n2 n7 n11 n12)
+xmp1  (n9 n10 n1 n1)  submodp w=load_w l=load_l m=2  u0mm=mp1u0   vtmm=mp1vtn
+xmp2  (n10 n10 n1 n1) submodp w=load_w l=load_l m=2  u0mm=mp2u0   vtmm=mp2vtn
+xmp1s (n9 n12 n1 n1)  submodp w=1u l=0.5u
+xmp3  (n5 n9 n1 n1)   submodp w=out_w   l=out_l   m=16 vtmm=mp3vtn  u0mm=mp3u0    
+xmn2  (n9 n3 n8 n2)   submodn w=dif_w   l=dif_l        vtmm=mn2vtn  u0mm=mn2u0
+xmn3  (n10 n4 n8 n2)  submodn w=dif_w   l=dif_l        vtmm=mn3vtn  u0mm=mn3u0
+xmn1s (n7 n11 n2 n2)  submodn w=1u l=0.5u
+xmn1b (n7 n7 n2 n2)   submodn w=mirr_w  l=mirr_l  m=2  vtmm=mn1bvtn u0mm=mn1bu0 
+xmn1  (n8 n7 n2 n2)   submodn w=mirr_w  l=mirr_l  m=2  vtmm=mn1vtn  u0mm=mn1u0
+xmn4  (n5 n7 n2 n2)   submodn w=mirr_w  l=mirr_l  m=16 vtmm=mn4vtn  u0mm=mn4u0
+cout  (n5a n9)      capacitor c=c_out
+rout  (n5 n5a)      resistor  r=r_out
+ends amp
+
+
+// inp inn out vdd vss bias slp slpx
+subckt ampref (n3 n4 n5 n1 n2 n7 n11 n12)
+xmp1  (n9 n10 n1 n1)  submodp w=load_w l=load_l m=2
+xmp2  (n10 n10 n1 n1) submodp w=load_w l=load_l m=2
+xmp1s (n9 n12 n1 n1)  submodp w=1u      l=0.5u
+xmp3  (n5 n9 n1 n1)   submodp w=out_w   l=out_l   m=16
+xmn2  (n9 n3 n8 n2)   submodn w=dif_w   l=dif_l 
+xmn3  (n10 n4 n8 n2)  submodn w=dif_w   l=dif_l 
+xmn1s (n7 n11 n2 n2)  submodn w=1u      l=0.5u
+xmn1b (n7 n7 n2 n2)   submodn w=mirr_w  l=mirr_l  m=2
+xmn1  (n8 n7 n2 n2)   submodn w=mirr_w  l=mirr_l  m=2
+xmn4  (n5 n7 n2 n2)   submodn w=mirr_w  l=mirr_l  m=16
+cout  (n5a n9) capacitor c=c_out
+rout  (n5 n5a) resistor  r=r_out
+ends ampref

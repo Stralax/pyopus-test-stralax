@@ -20,7 +20,8 @@ options list.
 
 Save statements are global in SPECTRE. Therefore they apply to all analyses 
 in a file. If two analyses have different sets of save directives two separate 
-input files are generated when *noSaveSplit* is set to ``False``. 
+input files are generated when *saveSplit* is set to ``True``. Otherwise all 
+save directives from all jobs in a file are merged together. 
 
 Nutmeg rawfile (binary) files are used for collecting the reults. 
 
@@ -109,7 +110,7 @@ def ipath(input, outerHierarchy=None, innerHierarchy=None, objectType='inst'):
 		suffStr=''
 	else:
 		if type(innerHierarchy) is str:
-			suffStr='.'.innerHierarchy
+			suffStr='.'+innerHierarchy
 		else:
 			# Make a copy and reverse it
 			tmpList=list(innerHierarchy)
@@ -219,49 +220,240 @@ def save_property(devices, params, indices=None):
 # Analysis command generators
 #
 
-def an_template(name, params):
-	str=name
+def an_parameterString(params):
+	if len(params)==0:
+		return ""
+	
+	anStr=" "
 	for (key,value) in params.iteritems():
-		str+=" "+str(key)+" "+str(value)
-	return str
+		anStr+=" "+str(key)+"="+str(value)
+	return anStr
 
 def an_op(**kwargs):
 	"""
-	Generates the SPECTRE simulator command that invokes the operating 
+	Generates the SPECTRE simulator command that invokes an operating 
 	point analysis. 
-	"""
-	# Actually sweep vdummy__ for one point (dc=0.0)
-	return an_template('dc dev=vdummy__ param=dc values=[0]', kwargs)
-
-def an_dc(**kwargs):
-	"""
-	Generates the SPECTRE simulator command that invokes the operating point 
-	sweep (DC) analysis. See the SPECTRE manual for details on arguments. 
-	"""
-	return an_template('dc', kwargs)
-
-def an_ac(**kwargs):
-	"""
-	Generats the SPECTRE simulator command that invokes the small signal 
-	(AC) analysis. See the SPECTRE manual for details on arguments. 
-	"""
-	return an_template('ac', kwargs)
-		
-def an_tran(**kwargs):
-	"""
-	Generats the SPECTRE simulator command that invokes the transient 
-	analysis. See the SPECTRE manual for details on arguments.
-	"""
-	return an_template('tran', kwargs)
-
-def an_noise(**kwargs):
-	"""
-	Generats the SPECTRE simulator command that invokes the small signal 
-	noise analysis. See the SPECTRE manual for details on arguments.
-	"""
-	return an_template('noise', kwargs)
-
 	
+	Passes any additional arguments to the dc simulator directive. 
+	"""
+	# Actually sweeps idummy__ with one point (dc=0.0)
+	return 'dc dev=idummy__ param=dc values=[0]'+an_parameterString(kwargs)
+
+def an_dc(start=None, stop=None, sweep=None, points=None, name=None, parameter=None, 
+	  index=None, **kwargs):
+	"""
+	Generates the SPECTRE simulator command that invokes an operating point 
+	sweep (DC) analysis. See the SPECTRE manual for details on arguments. 
+	
+	Generates the SPECTRE simulator directive that invokes the operating point 
+	sweep (DC) analysis. *start* and *stop* give the intial and the final 
+	value of the swept parameter. 
+	
+	*sweep* can be one of 
+	
+	* ``'lin'`` - linear sweep with the number of points given by *points* 
+	* ``'dec'`` - logarithmic sweep with points per decade 
+	  (scale range of 1..10) given by *points*
+	
+	*name* gives the name of the instance whose *parameter* is swept. 
+	Because SPECTRE knows no such thing as vector parameters, *index* 
+	should never be used. 
+	
+	If *name* is not given a sweep of a circuit parameter (defined with 
+	``.param``) is performed. The name of the parameter can be specified with 
+	the *parameter* argument. If *parameter* is ``temperature`` a sweep of the 
+	circuit's temperature is performed. 
+	
+	If *star*, *stop*, *sweep*, *points*, and *parameter* are given, a 
+	common PyOPUS dc sweep is performed. Otherwise the parameters are passed 
+	to the dc simulator directive. 
+	
+	Passes any additional arguments to the dc simulator directive. 
+	"""
+	if index is not None:
+		raise Exception, DbgMsg("SPSI", "Device properties do not have indices in SPECTRE.")
+	
+	if (
+		parameter is not None and 
+		start is not None and stop is not None and 
+		sweep is not None and points is not None and
+		len(kwargs)==0
+	):
+		# Ordinary PyOPUS sweep
+		if sweep=='lin':
+			sweepName='lin'
+		elif sweep=='dec':
+			sweepName='dec'
+		else:
+			raise Exception, DbgMsg("SPSI", "SPECTRE supports only 'lin' and 'dec' sweep in a PyOPUS common sweep.")
+
+		# Check if we are sweeping a parameter
+		if name is None:
+			# Temperature and netlist parameter sweep
+			if param=='temperature':
+				usePar='temp'
+			else:
+				usePar=parameter
+
+			anStr=(
+				'dc start='+str(start)+' stop='+str(stop)+
+				' '+sweepName+'='+str(points)+' param='+str(usePar)
+			)
+		else:
+			# Device parameter sweep
+			anStr=(
+				'dc start='+str(start)+' stop='+str(stop)+
+				' '+sweepName+'='+str(points)+
+				' dev='+str(name)+' param='+str(parameter)
+			)
+	else:
+		# SPECTRE dc sweep, put start and stop in kwargs
+		kwargs["start"]=start
+		kwargs["stop"]=stop
+		
+		anStr='dc'
+	
+	# TODO: format vector parameters as string
+	
+	return anStr+an_parameterString(kwargs)
+
+def an_ac(start=None, stop=None, sweep=None, points=None, **kwargs):
+	"""
+	Generats the SPECTRE simulator command that invokes a small signal 
+	(AC) analysis. See the SPECTRE manual for details on arguments. 
+	
+	*sweep* can be one of 
+	
+	* ``'lin'`` - linear sweep with the number of points given by *points* 
+	* ``'dec'`` - logarithmic sweep with points per decade 
+	  (scale range of 1..10) given by *points*
+	
+	if *start*, *stop*, *sweep*, and *points* are given a common PyOPUS 
+	ac sweep is performed. 
+	
+	Passes any additional arguments to the ac simulator directive. 
+	"""
+	if (
+		start is not None and stop is not None and 
+		sweep is not None and points is not None and 
+		len(kwargs)==0
+	):
+		# Ordinary PyOPUS sweep
+		if sweep=='lin':
+			sweepName='lin'
+		elif sweep=='dec':
+			sweepName='dec'
+		else:
+			raise Exception, DbgMsg("SPSI", "SPECTRE supports only 'lin' and 'dec' in a PyOPUS common sweep")
+		
+		anStr=(
+			'ac start='+str(start)+' stop='+str(stop)+
+			' '+sweepName+'='+str(points)
+		)
+	else:
+		# SPECTRE ac sweep, put start and stop in kwargs
+		kwargs["start"]=start
+		kwargs["stop"]=stop
+		
+		anStr='ac'
+	
+	# TODO: format vector parameters as string
+	
+	return anStr+an_parameterString(kwargs)
+		
+def an_tran(step=None, stop=None, start=0.0, maxStep=None, uic=False, **kwargs):
+	"""
+	Generats the SPECTRE simulator command that invokes a transient 
+	analysis. See the SPECTRE manual for details on arguments.
+	
+	If *step* and *stop* (optionally *start*, *maxStep*, and *uic*)
+	are given a common PyOPUS transient analysis is performed. To force 
+	a spectre style analysis with only *stop* (and *start), specify at 
+	least one SPECTRE-only transient analysis parameter default value 
+	(e.g. skipdc=no). 
+	
+	Passes any additional arguments to the tran simulator directive. 
+	"""
+	# step and stop
+	if step is not None and stop is not None and len(kwargs)==0:
+		# Ordinary PyOPUS transient, ignore step
+		anStr='tran stop='+str(stop)+' outputstart='+str(start)
+		if uic:
+			anStr+=' ic=all skipdc=yes'
+	elif (
+		step is not None and stop is not None and 
+		maxStep is not None and len(kwargs)==0
+	):
+		# Ordinary PyOPUS transient, ignore step
+		anStr=(
+			'tran stop='+str(stop)+' outputstart='+str(start)+
+			' maxstep='+str(maxStep)
+		)
+		if uic:
+			anStr+=' ic=all skipdc=yes'
+	else:
+		# SPECTRE transient, move start and stop to kwargs
+		kwargs["start"]=start
+		kwargs["stop"]=stop
+		
+		anStr='tran'
+	
+	# TODO: format vector parameters as string
+	
+	return anStr+an_parameterString(kwargs)
+
+def an_noise(start=None, stop=None, sweep=None, points=None, input=None, outp=None, outn=None, ptsSum=1, **kwargs):
+	"""
+	Generats the SPECTRE simulator command that invokes a small signal 
+	noise analysis. See the SPECTRE manual for details on arguments.
+	
+	If *start*, *stop*, *sweep*, and *points* are given a common PyOPUS 
+	noise analysis is performed. 
+	
+	The *ptsSum* argument is ignored. 
+	
+	Passes any additional arguments to the noise simulator directive. 
+	"""
+	if (
+		start is not None and stop is not None and 
+		sweep is not None and points is not None and 
+		len(kwargs)==0
+	):
+		# Ordinary PyOPUS sweep
+		if sweep=='lin':
+			sweepName='lin'
+		elif sweep=='dec':
+			sweepName='dec'
+		else:
+			raise Exception, DbgMsg("SPSI", "SPECTRE supports only 'lin' and 'dec' in a PyOPUS common sweep")
+		
+		if outp is None:
+			raise Exception, DbgMsg("SPSI", "Need at least outp for noise analysis")
+		
+		if outn is None:
+			anStr=str(outp)+" noise"
+		else:
+			anStr=str(outp)+" "+str(outn)+" noise"
+		
+		anStr+=(
+			' start='+str(start)+' stop='+str(stop)+
+			' '+sweepName+'='+str(points)+
+			' iprobe='+str(input)
+		)
+	else:
+		# SPECTRE noise, move start and stop to kwargs
+		kwargs["start"]=start
+		kwargs["stop"]=stop
+		
+		if outp is None:
+			anStr='noise'
+		elif outn is None:
+			anStr=str(outp)+" noise"
+		else:
+			anStr=str(outp)+" "+str(outn)+" noise"
+		
+	return anStr+an_parameterString(kwargs)
+
 class Spectre(Simulator):
 	"""
 	A class for interfacing with the SPECTRE simulator. 
@@ -303,15 +495,15 @@ class Spectre(Simulator):
 	  precedence over the values passed to the :meth:`setInputParameters` 
 	  method. 
 	  
-	Seting *noSaveSplit* to ``False`` splits a job group in multiple 
+	Seting *saveSplit* to ``True`` splits a job group in multiple 
 	job groups with differing setws of save directives. Setting it to 
-	``True`` (default) joins the save directives from all jobs in a job 
+	``False`` (default) joins the save directives from all jobs in a job 
 	group. 
 	"""
-	def __init__(self, binary=None, args=[], debug=0, noSaveSplit=True):
+	def __init__(self, binary=None, args=[], debug=0, saveSplit=False):
 		Simulator.__init__(self, binary, args, debug)
 		
-		self.noSaveSplit=noSaveSplit
+		self.saveSplit=saveSplit
 		self._compile()
 	
 	def _compile(self):
@@ -447,12 +639,13 @@ class Spectre(Simulator):
 		f.write('// Simulator input file for job group '+str(i)+'\n\n')
 		f.write('simulator lang=spectre\n')
 		
-		# Dummy device to avoid a bug in rawfile output where the last
+		# Dummy devices to avoid a bug in rawfile output where the last
 		# operating poijnt analysis has 0 points if it is run as a
 		# dc analysis without any parameters and there are save diretives
 		# present. Operating point is performed as a 1 point sweep of 
 		# this dummy device. 
-		f.write('vdummy__ (dummy_node__ 0) vsource dc=0\n\n')
+		f.write('idummy__ (dummy_node__ 0) isource dc=0\n')
+		f.write('rdummy__ (dummy_node__ 0) resistor r=1k\n\n')
 		
 		# Job group
 		jobGroup=self.jobGroup(i)
@@ -538,6 +731,8 @@ class Spectre(Simulator):
 		f.write('\n')
 		if not haveAll and len(allSaves)>0:
 			f.write('setSave options save=selected\n')
+		else:
+			f.write('setSave options save=all\n')
 		f.write('\n')
 		
 		f.write('// analyses begin here\n')
@@ -837,7 +1032,7 @@ class Spectre(Simulator):
 				if (
 					self.jobList[i1]['definitions']==self.jobList[i2]['definitions'] and
 					(
-						self.noSaveSplit or
+						self.saveSplit is False or
 						self.jobList[i1]['processedSaves']==self.jobList[i2]['processedSaves']
 					)
 				):
@@ -908,8 +1103,11 @@ class Spectre(Simulator):
 		input noise spectrum density is returned (depending on the value of 
 		*reference*). 
 		
+		Partial noise spectra are in V^2/Hz, total spectra are in V/sqrt(Hz). 
+		
 		The spectrum is obtained from the active result. 
 		"""
+		# TODO: units of total/partial input/output spectra (V**2/Hz or V**2)
 		if name is None:
 			# Input/output noise spectrum
 			if reference=='input':

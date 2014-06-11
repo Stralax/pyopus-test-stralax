@@ -100,7 +100,7 @@ if __name__=='__main__':
 	}
 
 	# Create simulator
-	sim=simulatorClass("Spectre")(debug=1, noSaveSplit=True)
+	sim=simulatorClass("Spectre")(debug=1, saveSplit=False)
 
 	# Set job list and optimize it
 	sim.setJobList(jobList)
