@@ -12,7 +12,44 @@ def main(vm, simulator, method, nworkers, visualizeRun):
 		'options': {
 			'reltol': 1e-3
 		}, 
+		# Comment out parameters that are set in corner/analysis or during evaluation
 		'params': {
+			# Operating parameters
+			'vdd': 1.8,
+			'ibias': 100e-6, 
+			'temperature': 25, 
+			
+			# Statistical parameters
+			'mp1vtn': 0.0,
+			'mp1u0': 0.0,
+			'mp2vtn': 0.0,
+			'mp2u0': 0.0,
+			'mp3vtn': 0.0,
+			'mp3u0': 0.0,
+			'mn1vtn': 0.0,
+			'mn1u0': 0.0,
+			# 'mn2vtn': 0.0,
+			# 'mn2u0': 0.0,
+			# 'mn3vtn': 0.0,
+			# 'mn3u0': 0.0,
+			'mn4vtn': 0.0,
+			'mn4u0': 0.0,
+			'mn1bvtn': 0.0,
+			'mn1bu0': 0.0,
+			
+			# Design parameters
+			#'mirr_w': 7.455884130590e-005, 
+			#'mirr_l': 5.627763640504e-007,
+			#'out_w': 4.800592541419e-005,
+			#'out_l': 3.750131780858e-007,
+			#'load_w': 3.486243671853e-005,
+			#'load_l': 2.572996921261e-006,
+			#'dif_w': 7.728734451428e-006,
+			#'dif_l': 1.082371380389e-006,
+			#'c_out': 8.211596855053e-012,
+			#'r_out': 1.968986740568e+001,
+			
+			# Miscellaneous parameters
 			'lev1': 0.0,
 			'lev2': 0.5,
 			'tstart': 1e-9, 

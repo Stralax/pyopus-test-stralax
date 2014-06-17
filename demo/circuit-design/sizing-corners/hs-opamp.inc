@@ -2,41 +2,6 @@
 
 .include hs-mosmm.inc
 
-*RangeParam
-*.param vdd=1.800000000000e+000 
-*.param ibias=1.000000000000e-004 
-** .temp 2.500000000000e+001 
-
-*StatParam
-.param mp1vtn=    0.000000000000e+000 
-.param mp1u0=    0.000000000000e+000 
-.param mp2vtn=    0.000000000000e+000 
-.param mp2u0=    0.000000000000e+000 
-.param mp3vtn=    0.000000000000e+000 
-.param mp3u0=    0.000000000000e+000 
-.param mn1vtn=    0.000000000000e+000 
-.param mn1u0=    0.000000000000e+000 
-* .param mn2vtn=    0.000000000000e+000 
-.param mn2u0=    0.000000000000e+000 
-* .param mn3vtn=    0.000000000000e+000 
-.param mn3u0=    0.000000000000e+000 
-.param mn4vtn=    0.000000000000e+000 
-.param mn4u0=    0.000000000000e+000 
-.param mn1bvtn=    0.000000000000e+000 
-.param mn1bu0=    0.000000000000e+000 
-
-*DesignParam
-* .param mirr_w=7.455884130590e-005
-* .param mirr_l=5.627763640504e-007
-* .param out_w=4.800592541419e-005
-* .param out_l=3.750131780858e-007
-* .param load_w=3.486243671853e-005
-* .param load_l=2.572996921261e-006
-* .param dif_w=7.728734451428e-006
-* .param dif_l=1.082371380389e-006
-* .param c_out=8.211596855053e-012
-* .param r_out=1.968986740568e+001
-
 * inp inn out vdd vss bias slp slpx
 .subckt amp 3 4 5 1 2 7 11 12
 xmp1 9 10 1 1  submodp w=load_w l=load_l m=2  u0mm=mp1u0   vtmm=mp1vtn
