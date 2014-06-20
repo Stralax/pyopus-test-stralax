@@ -573,14 +573,14 @@ class PerformanceEvaluator:
 					job=jobList[j]
 					
 					# Prepare dictionary of local variables for measurement evaluation
-					locals=self.measureLocals[headName]
-					locals['param'].clear()
+					localsMaster=self.measureLocals[headName]
+					localsMaster['param'].clear()
 					
 					# Case: input parameters get overriden by job parameters - default
 					# Update with input params
-					locals['param'].update(inputParams)
+					localsMaster['param'].update(inputParams)
 					# Update with job params
-					locals['param'].update(job['params'])
+					localsMaster['param'].update(job['params'])
 					
 					# Case: job parameters get overriden by input parameters - unimplemented
 					
@@ -626,12 +626,12 @@ class PerformanceEvaluator:
 							# Evaluate measure, catch exception that occurs during evaluation. 
 							try: 
 								if 'expression' in measure:
-									measureValue=eval(measure['expression'], globals(), locals)	
+									measureValue=eval(measure['expression'], globals(), localsMaster)	
 								elif 'script' in measure:
 									tmpLocals={}
-									tmpLocals.update(locals)
-									exec measure['script'] in globals(), locals
-									measureValue=locals['__result']
+									tmpLocals.update(localsMaster)
+									exec measure['script'] in globals(), tmpLocals
+									measureValue=tmpLocals['__result']
 								else:
 									raise Exception, DbgMsg("PE", "No expression or script.")
 								if self.debug: 
@@ -685,15 +685,15 @@ class PerformanceEvaluator:
 						isVector=False
 						
 					# Prepare dictionary of local variables for measurement evaluation
-					locals=self.dependentMeasureLocals 
-					locals['param'].clear()
+					localsMaster=self.dependentMeasureLocals 
+					localsMaster['param'].clear()
 					
 					# Case: input parameters get overriden by job parameters - default
 					# Update with input params
-					locals['param'].update(inputParams)
+					localsMaster['param'].update(inputParams)
 					# Update with corner params (job params not available since this 
 					# measure is not associated with any analysis). 
-					locals['param'].update(corner['params'])
+					localsMaster['param'].update(corner['params'])
 					
 					# Case: job parameters get overriden by input parameters - unimplemented
 
@@ -701,12 +701,12 @@ class PerformanceEvaluator:
 					# Evaluate measure, catch exception that occurs during evaluation. 
 					try: 
 						if 'expression' in measure:
-							measureValue=eval(measure['expression'], globals(), locals)	
+							measureValue=eval(measure['expression'], globals(), localsMaster)	
 						elif 'script' in measure:
 							tmpLocals={}
-							tmpLocals.update(locals)
-							exec measure['script'] in globals(), locals
-							measureValue=locals['__result']
+							tmpLocals.update(localsMaster)
+							exec measure['script'] in globals(), tmpLocals
+							measureValue=tmpLocals['__result']
 						else:
 							raise Exception, DbgMsg("PE", "No expression or script.")
 						if self.debug: 

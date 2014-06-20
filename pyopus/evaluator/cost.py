@@ -152,8 +152,8 @@ class MNbase(object):
 	call is ``None``, the return value is equal to *failure*. 
 	
 	If *norm* is not given the default normalization is used which is equal to 
-	*goal*/10 or 1.0 if *goal* is equal to 0.0. If *goal* is a vector, *norm* 
-	must either be a vector of the same size or a scalar is which case it 
+	*goal* or 1.0 if *goal* is equal to 0.0. If *goal* is a vector, *norm* 
+	must either be a vector of the same size or a scalar in which case it 
 	applies to all components of the *goal*. 
 	"""
 	def __init__(self, goal, norm=None, failure=10000.0):
@@ -161,11 +161,11 @@ class MNbase(object):
 
 		if norm is None:
 			if self.goal.size==1:
-				self.norm=abs(self.goal)/10.0
+				self.norm=abs(self.goal) #/10.0
 				if self.norm==0:
 					self.norm=1.0
 			else:
-				self.norm=abs(self.goal)/10.0
+				self.norm=abs(self.goal) #/10.0
 				self.norm[where(self.norm==0.0)]=1.0
 		else:
 			self.norm=norm
@@ -337,11 +337,11 @@ class MNbetween(MNbase):
 			
 		if norm is None:
 			if self.goal.size==1:
-				self.norm=abs(self.goalHigh-self.goal)/10.0
+				self.norm=abs(self.goalHigh-self.goal) # /10.0
 				if self.norm==0:
 					self.norm=1.0
 			else:
-				self.norm=abs(self.goalHigh-self.goal)/10.0
+				self.norm=abs(self.goalHigh-self.goal) # /10.0
 				self.norm[where(self.norm==0.0)]=1.0
 		else:
 			self.norm=norm
