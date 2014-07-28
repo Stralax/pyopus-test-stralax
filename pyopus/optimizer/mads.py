@@ -561,8 +561,8 @@ class MADS(ConstrainedOptimizer):
 					# Reset Halton
 					if self.generator==0:
 						self.halton=ghalton.Halton(self.bmDim)
-						self.halton.get(self.bmDim+(self.maxMeshExp-self.minMeshExp)+1)
-					
+						# self.halton.get(self.bmDim+(self.maxMeshExp-self.minMeshExp)+1)
+						self.halton.get(self.bmDim+(0-self.minMeshExp)+1)
 					# Reset random generator
 					self.gen.set_state(self.genAlt.get_state())
 					

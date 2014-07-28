@@ -60,10 +60,11 @@ ordered according to a given **ordering of input parameters**.
 
 from ..optimizer.base import Reporter, Stopper, Plugin
 from ..misc.debug import DbgMsgOut, DbgMsg
+from auxfunc import paramList, paramDict
 from numpy import concatenate, array, ndarray, where, zeros, sum, abs
 import sys
 
-__all__ = [ 'formatParameters', 'parameterDictionary', 'parameterVector', 'parameterSetup', 
+__all__ = [ 'formatParameters', 'parameterSetup', 
 	'MNbase', 'MNabove', 'MNbelow', 'CSlinear2', 'CCbase', 'CCexcluded', 'CCworst', 'CCmean', 
 	'CostEvaluator', 'CostAnnotator', 'CostCollector', 'ReportCostCorners' ] 
 
@@ -91,6 +92,8 @@ def parameterDictionary(inputOrder, parameterVector):
 	Returns a parameter dictionary corresponding to *parameterVector* where the 
 	ordering of parameters is given by *inputOrder*. *parameterVector* can be a 
 	list of values or an array. 
+	
+	Obsolete
 	"""
 	if type(parameterVector) is ndarray:
 		pv=list(parameterVector)
@@ -109,6 +112,8 @@ def parameterVector(inputOrder, paramDict):
 	"""
 	Return a list of parameter values in order *inputOrder* corresponding to 
 	*paramDict* parameter dictionary. 
+	
+	Obsolete
 	"""
 	x=[]
 	for paramName in inputOrder: 
@@ -121,6 +126,8 @@ def parameterSetup(inputOrder, costInput):
 	of initial, low, high, and stepvalues for every parameter. Parameter order 
 	is given by the *inputOrder* while the values are taken from the cost 
 	function input description given by *costInput*. 
+	
+	This function is obsolete. use :func:`vectparamDesc` as replacement. 
 	"""
 	initVec=[]
 	loVec=[]
@@ -133,7 +140,6 @@ def parameterSetup(inputOrder, costInput):
 		stepVec.append(costInput[paramName]['step'])
 	
 	return (initVec, loVec, hiVec, stepVec)
-	
 
 # Basic normalization class	
 class MNbase(object):
@@ -713,7 +719,8 @@ class CostEvaluator:
 		self.paramVector=paramVector
 		
 		# Create parameter dictionary
-		params=parameterDictionary(self.inputOrder, paramVector)
+		# params=parameterDictionary(self.inputOrder, paramVector)
+		params=paramDict(paramVector, self.inputOrder)
 		
 		if self.debug:
 			DbgMsgOut("CE", "  Evaluating measures.")
@@ -973,7 +980,8 @@ class CostEvaluator:
 		else:
 			paramVec=x
 			
-		return formatParameters(parameterDictionary(self.inputOrder, paramVec), self.inputOrder, nParamName, nNumber, nSig)
+		# return formatParameters(parameterDictionary(self.inputOrder, paramVec), self.inputOrder, nParamName, nNumber, nSig)
+		return formatParameters(paramDict(paramVec, self.inputOrder), self.inputOrder, nParamName, nNumber, nSig)
 	
 	# Return annotator plugin. 
 	def getAnnotator(self):

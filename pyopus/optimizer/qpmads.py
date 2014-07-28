@@ -18,20 +18,47 @@ Programming. SIAM Journal on Optimization, vol. 20, pp. 445-472, 2009.
 
 from ..misc import ghalton, sobol
 from ..misc.debug import DbgMsgOut, DbgMsg
-from base import ConstrainedOptimizer
+from base import ConstrainedOptimizer, Filter
 from numpy import max, abs, array
 import numpy as np
+import scipy.linalg
 from cvxopt import matrix, solvers
+import scipy.optimize
+from mpi4py import MPI
+import ipopt
 
 solvers.options['show_progress']=False
 
-__all__ = [ 'MADS' ] 
+__all__ = [ 'QPMADS' ] 
 
 def floatTol(x, abstol=2.0**-1074, reltol=2.0**-52):
 	xr=np.abs(x)*reltol
 	return np.where(xr>abstol, xr, x*0+abstol)
 
-class MADS(ConstrainedOptimizer):
+class IPOPTproblemWrapper(object):
+	def __init__(self, g, H, c0, J):
+		self.g=g 
+		self.H=H 
+		self.c0=c0
+		self.J=J
+	
+	def objective(self, x):
+		return (
+			(self.g.reshape(self.g.size)*x.reshape(self.g.size)).sum()+
+			0.5*np.dot(x.reshape((1,self.g.size)), np.dot(self.H, x.reshape((self.g.size,1))))
+		)
+
+	def gradient(self, x):
+		return self.g.reshape(self.g.size)+np.dot(self.H, x.reshape((self.g.size,1))).reshape(self.g.size)
+	
+	def constraints(self, x):
+		return self.c0.reshape(self.c0.size)+np.dot(self.J, x.reshape((x.size,1))).reshape(self.c0.size)
+	
+	def jacobian(self, x):
+		return self.J
+
+	
+class QPMADS(ConstrainedOptimizer):
 	"""
 	Mesh Adaptive Direct Search
 	
@@ -77,19 +104,24 @@ class MADS(ConstrainedOptimizer):
 					constraints=None, clo=None, chi=None, fc=None, 
 					debug=0, fstop=None, maxiter=None, 
 					scaling=1.0, meshBase=4.0, 
-					stepBase=2.0, stopStep=1e-12, 
+					stepBase=2.0, maxStep=np.Inf, stopStep=1e-12, 
 					generator=2, qraugment=0, unifmat=0, protoset=1, 
 					rounding=1, sequenceReset=False, 
-					boundSnap=True, roundOnFinestMeshEntry=False, align=True, 
+					boundSnap=True, boundSlide=False, 
+					roundOnFinestMeshEntry=False, align=True, 
 					greedy=True, speculativeSteps=1, 
 					fabstol=2**-1075, freltol=2**-53,
 					xabstol=2**-1075, xreltol=2**-53, 
 					# Habstol=2**-1075, Hreltol=1e-2, 
 					Habstol=None, Hreltol=None, 
-					model=True, rho=2.0, 
-					modelOrdering=True, 
+					HinitialDiag=0.0, 
+					model=True, linearUpdate=True, simplicalUpdate=False, 
+					rho=2.0, modelOrdering=True, 
 					modelSearch=True, beta=0.001, rhoNeg=np.Inf, 
-					speculativeModelSearch=True
+					modelSearchStepLimit=1, modelSearchShrinkFactor=2.0, 
+					speculativeModelSearch=True, 
+					hmax=0.0, 
+					sufficientDescent=None, reducedDirections=None
 		):
 		ConstrainedOptimizer.__init__(
 			self, function, xlo, xhi, constraints, clo, chi, fc=fc, 
@@ -98,7 +130,7 @@ class MADS(ConstrainedOptimizer):
 		
 		self.extremeBarrierBox=True
 		self.generator=generator  # 0 = OrthoMADS, 1 = QRMADS, 2 = UniMADS 
-		self.qraugment=qraugment  # UniMADS augmentation: 
+		self.qraugment=qraugment  # QRMADS augmentation: 
 								  # 0 = uniform from [-1,1], 
 								  # 1 = uniform from [0,1], 
 								  # 2 = normal from N(0,1)
@@ -121,10 +153,16 @@ class MADS(ConstrainedOptimizer):
 		# generator=0, sequenceReset=True, qraugment=*, unifmat=*, protoset=*, rounding=*
 		
 		self.boundSnap=boundSnap # True=snap bounds violations to bounds
-		self.align=align # True=align with last success direction
+		self.boundSlide=boundSlide
+		self.align=align # True=align with last success directionNone
 		self.scaling=scaling
 		self.meshBase=meshBase
 		self.stepBase=stepBase
+		
+		# Maximal step
+		self.maxStep=maxStep
+		
+		self.stopStep=stopStep
 		
 		# Stopping condition (poll step size)
 		self.stopStep=stopStep
@@ -137,16 +175,32 @@ class MADS(ConstrainedOptimizer):
 		self.Habstol=Habstol
 		self.Hreltol=Hreltol
 		
+		# Initial Hessian
+		self.HinitialDiag=HinitialDiag
+		
 		# Hessian modification, quadratic programming
 		self.model=model
+		self.linearUpdate=linearUpdate
+		self.simplicalUpdate=simplicalUpdate
 		self.rho=rho
 		self.modelOrdering=modelOrdering
 		self.modelSearch=modelSearch
 		self.beta=beta
 		self.rhoNeg=rhoNeg
 		self.speculativeModelSearch=speculativeModelSearch
-		
+		self.modelSearchStepLimit=modelSearchStepLimit
+		self.modelSearchShrinkFactor=modelSearchShrinkFactor
 		self.roundOnFinestMeshEntry=roundOnFinestMeshEntry
+		
+		# Filtering (hmax>0 turns on filtering) - infeasible strating points are allowed in this mode
+		# hmax is the initial maximal sum of squares of nonlinear constraint violations
+		if debug>=2:
+			self.filt=Filter(hmax, debug=1)
+		else:
+			self.filt=Filter(hmax)
+			
+		self.sufficientDescent=sufficientDescent
+		self.reducedDirections=reducedDirections
 		
 	def check(self):
 		"""
@@ -164,7 +218,11 @@ class MADS(ConstrainedOptimizer):
 		"""
 		
 		# Dimension of the problem
-		self.ndim=x0.size
+		self.ndim=np.array(x0).size
+		
+		self.scaling=np.array(self.scaling)
+		if self.scaling.size==1:
+			self.scaling=np.ones(self.ndim)*self.scaling
 		
 		# Create proto set
 		if self.generator==2:
@@ -235,7 +293,16 @@ class MADS(ConstrainedOptimizer):
 		self.pGood=None
 		
 		# H approximation
-		self.H=np.eye(self.ndim)
+		if np.array(self.HinitialDiag).size==1:
+			self.H=np.eye(self.ndim)*self.HinitialDiag
+		else:
+			self.H=np.diag(np.array(self.HinitialDiag))
+		
+		# Q, R, V, dfc for simplical Hessian update
+		self.Q=None
+		self.R=None
+		self.V=None
+		self.dfc=None
 		
 		# Point set 
 		self.pointSet={}
@@ -258,28 +325,51 @@ class MADS(ConstrainedOptimizer):
 			self.ndxge=np.where((self.clo>-np.inf) & (self.clo!=self.chi))[0]
 			self.ndxle=np.where((self.chi<np.inf) & (self.clo!=self.chi))[0]
 			self.ndxeq=np.where(np.isfinite(self.chi) & (self.clo==self.chi))[0]
+		else:
+			self.ndxle=[]
+			self.ndxge=[]
+			self.ndxeq=[]
+			
+		# Prepare filter
+		self.filt.reset()
 	
 	def gridRestrain(self, x, avoidOrigin=False):
 		"""
 		Returns a point restrained to the current grid. 
 		If *avoidOrigin* is ``True`` rounds away from the origin. 
+		
+		The point is a normalized point (i.e. needs to be multiples by self.scaling
+		to get the actual step). 
 		"""
+		
+		# No rounding if sufficient descent is turned on
+		if self.sufficientDescent is not None:
+			return x
+		
 		if avoidOrigin:
-			return np.sign(x)*np.ceil(abs(x)/self.mesh)*self.mesh
+			return np.sign(x)*np.ceil(np.abs(x)/self.mesh)*self.mesh
 		else:
 			return np.round(x/self.mesh)*self.mesh
 	
-	def restoreFeasibility(self, x0, d, H=None, g=None, G=None, h=None, boundCheck=True, rounding=True):
+	def restoreFeasibility(self, x0, d, H=None, g=None, J=None, c=None, boundCheck=True, rounding=True):
 		"""
-		Restore feasibility by shrinking *d* until *x0* + *d* 
+		Restore feasibility by shrinking *d* until *x0* + *d* * *self.scaling* 
 		  satisfies bounds
 		  reduces the model (if *H* and *g* are given)
-		  satisfies linearized constraints (if *G* and *h* are given)
+		  satisfies linearized constraints (if *J* and *c* are given)
 		
-		Applies rounding to *x0* + *d* if *rounding* is set to ``True``. 
+		Note that the model applies to the normalized step. 
 		
-		Returns (rounded) point and the used shrink factor
+		Applies rounding to *d* if *rounding* is set to ``True``. 
+		
+		Returns final scaled point, the used shrink factor *a*, and a flag 
+		indicating sliding was used. 
 		"""
+		
+		# Shrink until model is reduced and constraints are satisfied
+		
+		# If bounds are still violated shrink further
+		
 		# Prepare
 		agood=0.0
 		abad=None
@@ -298,32 +388,43 @@ class MADS(ConstrainedOptimizer):
 			else:
 				dr=a*d
 				
-			x=x0+dr
+			x=x0+dr*self.scaling
 		
 			# Assume the point is OK
 			OK=True
 			
 			# Verify bounds
+			slide=False
 			if boundCheck and ((x-self.xlo<0).any() or (x-self.xhi>0).any()): 
-				OK=False
+				if self.boundSlide:
+					x=np.where(x<self.xlo, self.xlo, x)
+					x=np.where(x>self.xhi, self.xhi, x)
+					dr=(x-x0)/self.scaling
+					slide=True
+				else:
+					OK=False
 			
 			# Verify model reduction
 			if H is not None:
 				m=0.5*np.dot(dr.reshape((1,self.ndim)), np.dot(H, dr.reshape((self.ndim,1))))+(g*dr).sum()
 				if m>=0:
 					OK=False
+					#print "Model not reduced"
+					#1/0 
 			
 			# Verify linearized constraints 
-			if G is not None:
-				cv=np.dot(G, d.reshape((G.shape[1],1)))>h.reshape((G.shape[0],1))
-				if cv.any():
+			if J is not None:
+				lc=np.dot(J, d.reshape((self.ndim,1))).reshape(self.nc)+c.reshape(self.nc)
+				if (lc>self.chi).any() or (lc<self.clo).any():
 					OK=False
+					#print "Constraints violated in model"
+					#1/0 
 
 			if abad is None:
 				# This is the first try (a=1.0)
 				if OK:
 					# All requirements OK, we're done
-					return x, a
+					return x, a, slide
 				else:
 					# Store bad point, start bisection
 					abad=a
@@ -339,8 +440,105 @@ class MADS(ConstrainedOptimizer):
 				
 			# Are we done
 			if (np.abs((agood-abad)*d)<self.mesh/2).all(): 
-				return xgood, agood
+				if slide:
+					return xgood, agood, slide
+				else:
+					return xgood, agood, slide
+				
+	def restoreFeasibilityx(self, x0, d, H=None, g=None, G=None, h=None, boundCheck=True, rounding=True):
+		"""
+		Restore feasibility by shrinking *d* until *x0* + *d* * *self.scaling* 
+		  satisfies bounds
+		  reduces the model (if *H* and *g* are given)
+		  satisfies linearized constraints (if *G* and *h* are given)
 		
+		Note that the model applies to the normalized step. 
+		
+		Applies rounding to *d* if *rounding* is set to ``True``. 
+		
+		Returns final scaled point, the used shrink factor *a*, and a flag 
+		indicating sliding was used. 
+		"""
+		
+		# Shrink until model is reduced and constraints are satisfied
+		
+		# If bounds are still violated shrink further
+		
+		# Prepare
+		agood=0.0
+		abad=None
+		xgood=x0
+		xbad=None
+		while True:
+			# New value for a
+			if abad is not None:
+				a=(agood+abad)/2
+			else:
+				a=1.0
+				
+			# Step
+			if rounding:
+				dr=self.gridRestrain(a*d)
+			else:
+				dr=a*d
+				
+			x=x0+dr*self.scaling
+		
+			# Assume the point is OK
+			OK=True
+			
+			# Verify bounds
+			slide=False
+			if boundCheck and ((x-self.xlo<0).any() or (x-self.xhi>0).any()): 
+				if self.boundSlide:
+					x=np.where(x<self.xlo, self.xlo, x)
+					x=np.where(x>self.xhi, self.xhi, x)
+					dr=(x-x0)/self.scaling
+					slide=True
+				else:
+					OK=False
+			
+			# Verify model reduction
+			if H is not None:
+				m=0.5*np.dot(dr.reshape((1,self.ndim)), np.dot(H, dr.reshape((self.ndim,1))))+(g*dr).sum()
+				if m>=0:
+					OK=False
+					#print "Model not reduced"
+					#1/0 
+			
+			# Verify linearized constraints 
+			if G is not None:
+				cv=np.dot(G, d.reshape((G.shape[1],1)))>h.reshape((G.shape[0],1))
+				if cv.any():
+					OK=False
+					#print "Constraints violated in model"
+					#1/0 
+
+			if abad is None:
+				# This is the first try (a=1.0)
+				if OK:
+					# All requirements OK, we're done
+					return x, a, slide
+				else:
+					# Store bad point, start bisection
+					abad=a
+					xbad=x
+			elif OK:
+				# Bisect, replace good point
+				agood=a
+				xgood=x
+			else:
+				# Bisect, replace bad point
+				abad=a
+				xbad=x
+				
+			# Are we done
+			if (np.abs((agood-abad)*d)<self.mesh/2).all(): 
+				if slide:
+					return xgood, agood, slide
+				else:
+					return xgood, agood, slide
+			
 	def boxMuller(self, v):
 		"""
 		Box-Muller transformation of a vector / matrix columns. 
@@ -370,7 +568,10 @@ class MADS(ConstrainedOptimizer):
 		Orders the steps in ascending angle order with respect to refDir. 
 		
 		If *reverse* is `True`, steps are reversed when angle is greater than 
-		pi/2.
+		pi/2. 
+		
+		Note that *steps* are normalized steps. Actual steps are obtained by
+		multiplying them by *self.scaling*. 
 		"""
 		
 		# Normalization factors
@@ -398,13 +599,78 @@ class MADS(ConstrainedOptimizer):
 		
 		return psort
 		
-	def modelOrderSteps(self, p, H, g, G=None, h=None, reverse=False):
+	def modelOrderSteps(self, p, H, g, J=None, c=None, reverse=False):
+		"""
+		Order steps *p* according to quadratic model given by *H* and *g*. 
+		
+		If *J* and *c* are given linearized constraints of the form 
+		clo<=Jx+c<=chi
+		are considered as the primary criterion for ordering. 
+		
+		If *reverse* is ``True`` considers p and -p first. After that the 
+		resulting points are ordered. 
+		
+		Note that steps are normalized steps. The model applies to normalized 
+		steps. Actual steps are obtained by scaling *p* with *self.scaling*. 
+		"""
+		
+		# Model reduction (model=t2+t1, members are values corresponding to steps)
+		t2=(p*np.dot(H, p)).sum(axis=0).reshape((p.shape[1]))
+		t1=np.dot(p.T, g.reshape((self.ndim, 1))).reshape((p.shape[1]))
+		
+		# Constraint violation
+		if J is not None and self.nc>0:
+			# Violation in direction of positive steps
+			# Rows = constraints, columns = steps
+			cvhi=np.dot(J, p)+c.reshape((self.nc,1))-self.chi.reshape((self.nc,1))
+			cvlo=-(np.dot(J, p)+c.reshape((self.nc,1))-self.clo.reshape((self.nc,1)))
+			cvp=(np.where(cvhi>0, cvhi, 0)**2).sum(axis=0)+(np.where(cvlo>0, cvlo, 0)**2).sum(axis=0)
+			if reverse:
+				cvhi=-np.dot(J, p)+c.reshape((self.nc,1))-self.chi.reshape((self.nc,1))
+				cvlo=-(-np.dot(J, p)+c.reshape((self.nc,1))-self.clo.reshape((self.nc,1)))
+				cvn=(np.where(cvhi>0, cvhi, 0)**2).sum(axis=0)+(np.where(cvlo>0, cvlo, 0)**2).sum(axis=0)
+				
+		# Select candiates and model delta values
+		# First criterion is constraint violation (choose smaller)
+		# Second criterion is model delta (choose smaller)
+		tp=t2+t1
+		if reverse:
+			tn=t2-t1
+			if J is not None and self.nc>0:
+				psel=(cvp<cvn)|((cvp==cvn)&(tp<=tn))
+				pproc=np.where(psel, p, -p)
+				mdelta=np.where(psel, tp, tn)
+				cv=np.where(psel, cvp, cvn)
+			else:
+				psel=(tp<=tn)
+				pproc=np.where(psel, p, -p)
+				mdelta=np.where(psel, tp, tn)
+		else:
+			pproc=p
+			mdelta=tp
+			if J is not None:
+				cv=cvp
+		
+		if J is not None and self.nc>0:
+			ii=np.lexsort((mdelta, cv))
+		else:
+			# Order from smallest to largest mdelta
+			ii=np.argsort(mdelta)
+		
+		psort=pproc[:,ii]
+		
+		return psort	
+	
+	def modelOrderStepsx(self, p, H, g, G=None, h=None, reverse=False):
 		"""
 		Order steps *p* according to quadratic model given by *H* and *g*. 
 		If *G* and *h* are given linearized constraints of the form Gx<=h 
 		are considered as the primary criterion for ordering. 
 		If *reverse* is ``True`` considers p and -p first. After that the 
 		resulting points are ordered. 
+		
+		Note that steps are normalized steps. The model applies to normalized 
+		steps. Actual steps are obtained by scaling *p* with *self.scaling*. 
 		"""
 		
 		# Model reduction (model=t2+t1, members are values corresponding to steps)
@@ -462,9 +728,10 @@ class MADS(ConstrainedOptimizer):
 		  0 -- original OrthoMADS
 		  1 -- QRMADS
 		  2 -- UniMADS
+		  3 -- 2 opposite vectors
 		"""
 		if self.generator==1 or self.generator==2: 
-			# UniMADS and QRMADS
+			# UniMAD and QRMADS
 			# Build initial matrix
 			while True:
 				if self.unifmat==0:
@@ -596,6 +863,27 @@ class MADS(ConstrainedOptimizer):
 				# QRMADS
 				p=basis
 				
+			# Incline poll directions toward nearest axis
+			#for ii in range(p.shape[1]):
+				#d=p[:,ii]
+				#dn=(d*d).sum()**0.5
+				
+				#axi=np.abs(d).argmax()
+				#ei=np.zeros(self.ndim)
+				#ei[axi]=np.sign(d[axi])
+				
+				#do=d.copy()
+				#do[axi]=0
+				#do=do/(do*do).sum()**0.5
+				
+				#ang=np.arccos(np.abs(d[axi])/dn)
+				## print ei, d, ang, 
+				#ang=(ang/(np.pi/2))**self.ndim/5*np.pi/2
+				## print ang
+				
+				#d2=ei*np.cos(ang)+do*np.sin(ang)
+				#p[:,ii]=d2
+				
 			# Project to hypercube [-1,1]^n
 			if self.rounding==1:
 				linf=np.abs(p).max(axis=0)
@@ -622,6 +910,10 @@ class MADS(ConstrainedOptimizer):
 				p1=np.zeros((self.ndim, self.ndim*2))
 				p1[:,0::2]=p
 				p1[:,1::2]=-p
+			
+			# Keep only two opposite directions when reducedDirections are used
+			if self.reducedDirections is not None:
+				p1=p1[:,:(2*self.reducedDirections)]
 		else:
 			# Original OrthoMADS generator, the basis is orthogonal
 			if reduction:
@@ -700,7 +992,7 @@ class MADS(ConstrainedOptimizer):
 		else: 
 			# QRMADS, UniMADS
 			# Mesh size
-			self.mesh=self.meshBase**self.meshExp
+			self.mesh=self.meshBase**(self.meshExp) # /(self.ndim))
 			if self.mesh>1.0:
 				self.mesh=1.0
 			
@@ -715,8 +1007,10 @@ class MADS(ConstrainedOptimizer):
 			self.mesh/=gamma
 			
 			# Step size
-			self.step=self.stepBase**self.meshExp
-			#self.step*=gamma
+			self.step=self.stepBase**(self.meshExp) # /(self.ndim))
+			
+			# Correct step size
+			# self.step*=gamma
 		
 		
 	# Function error	
@@ -814,7 +1108,7 @@ class MADS(ConstrainedOptimizer):
 			(np.abs(dnepsdnT)+np.abs(dnepsdnT.T))*np.abs(d2/dnorm**2-dnTHdn)
 		)
 	
-	def updateHcore(self, d, d_error, d2, d2_error):
+	def updateHcore_linear(self, d, d_error, d2, d2_error):
 		dH=self.deltaH(self.H, d, d2)
 		if self.Habstol is None or self.Hreltol is None:
 			self.H+=dH
@@ -831,12 +1125,165 @@ class MADS(ConstrainedOptimizer):
 			else:
 				return False
 			
-	def updateH(self, x0, d, f0, fp, fn, ap=1.0, an=-1.0):
+	def updateH_linear(self, x0, d, f0, fp, fn, ap=1.0, an=-1.0):
 		if np.isfinite(fp) and np.isfinite(fn) and np.isfinite(f0):
 			d2, d2_error=self.approxd2(f0, fp, fn, ap=ap, an=an)
 			d_error = self.d_error(x0, d, ap, an)
 			
-			self.updateHcore(d, d_error, d2, d2_error)
+			self.updateHcore_linear(d, d_error, d2, d2_error)
+			
+	def simplicalBasis(self, x0, f0, c0, xn1):
+		# Computes a new simplical basis centered at current best point
+		# Leaves out point xn1
+		# Returns True on success
+		
+		# Prepare vector, function, and constraint difference storage
+		npts=len(self.pointSet)
+		nc=self.c.size
+		
+		# Columns are vectors
+		V=np.zeros((self.ndim, npts))
+		# dfc columns correspond to function and constraint value differences to wrt at columns of V
+		dfc=np.zeros((nc+1,npts))
+		
+		ii=0
+		for age in self.pointSet.keys():
+			# Skip origin
+			if age==self.bestIter:
+				continue
+			
+			# Extract point	
+			x,f,c=self.pointSet[age]
+			
+			# Skip points x0, xn1
+			if (
+				(xn1 is not None and np.abs((x-xn1)/self.scaling).max()<=self.step*1e-12) or
+				(x0 is not None and np.abs((x-x0)/self.scaling).max()<=self.step*1e-12)
+			):
+				continue
+			
+			# Compute vector and function difference
+			V[:,ii]=(x-x0)/self.scaling
+			dfc[0,ii]=f-f0
+			dfc[1:,ii]=c-c0
+			
+			ii+=1
+			
+		# Are there enough points (at least n)
+		if ii<self.ndim:
+			# No, stop now
+			return False
+			
+		# Truncate to ii points
+		V=V[:,:ii]
+		dfc=dfc[:,:ii]
+		
+		# QR decomposition
+		try:
+			# QR = VP
+			# Integers in p denote the row number where 1 is found
+			# in the permutation matrix P
+			q,r,p=scipy.linalg.qr(V, pivoting=True)
+		except:
+			# QR decomposition failed
+			return False
+		
+		# Take first n vectors as basis (use permutation matrix P)
+		# Store Q, R, permuted V, permuted dfc, and origin iteration number
+		p=p[:self.ndim]
+		self.Q=q
+		self.R=r[:,:self.ndim]
+		self.V=V[:,p]
+		self.dfc=dfc[:,p]
+		
+		# Remember origin
+		self.sim_xorigin=x0
+		self.sim_forigin=f0
+		self.sim_corigin=c0
+		
+		return True
+	
+	def updateH_simplical_engine(self, xn1, fn1, cn1):
+		# Solve for alpha vector for given vn1=xn1-sim_xorigin
+		vn1=(xn1-self.sim_xorigin)/self.scaling
+		dfn1=fn1-self.sim_forigin
+		# dcn1=cn1-self.sim_corigin	
+		
+		# Solve for alpha, given last step xn1
+		# V alpha = Q R alpha =  vn1
+		#
+		# alpha = R^-1 Q.T vn1
+		failed=False
+		try:
+			alpha=scipy.linalg.solve_triangular(
+				self.R, 
+				np.dot(self.Q.T, vn1.reshape((self.ndim,1)))
+			).reshape(self.ndim)
+			#alpha=np.linalg.solve(self.V, vn1.reshape((self.ndim,1))).reshape(self.ndim)
+		except:
+			# Failed, stop
+			failed=True
+		
+		# Verify alpha 
+		#   - avoid cases when vn1 is close to a basis vector
+		#     i.e. norm of alpha is 1 and max of abs is 1
+		if not failed:
+			# Verify alpha 
+			#   - avoid cases when vn1 is close to a basis vector
+			#     i.e. largest abs element is 1, second largest is 0
+			#   - avoid cases when vn1 is close to origin
+			#     i.e. largest abs element is 0
+			alpha_sorted=np.sort(np.abs(alpha))
+			if (
+				(
+					np.abs(alpha_sorted[-1]-1.0)<1e-4 and
+					alpha_sorted[-2]<1e-4
+				) or alpha_sorted[-1]<1e-4
+			):
+				failed=True
+		
+		if not failed:
+			# Compute a and A
+			A=np.zeros((self.ndim,self.ndim))
+			for ii in range(self.ndim):
+				v=self.V[:,ii].reshape((self.ndim,1))
+				A+=alpha[ii]*np.dot(v,v.T)
+			A-=np.dot(vn1.reshape((self.ndim,1)), vn1.reshape((1,self.ndim)))
+			a=2*((alpha*self.dfc[0,:]).sum()-dfn1)
+			
+			# Apply update
+			num=(a-(A*self.H).sum())
+			den=(A**2).sum()
+			beta=num/den
+			dH=beta*A
+			self.H+=beta*A
+		
+		return failed
+			
+	def updateH_simplical(self, x0, f0, c0, xn1=None, fn1=None, cn1=None):
+		# x0, f0, c0 is the current origin
+		# xn1, fn1, cn1 is the new point
+		
+		# Do we have a simplical basis
+		if self.Q is None:
+			# Build it, skip point xn1
+			if not self.simplicalBasis(x0, f0, c0, xn1):
+				# Failed, stop
+				return
+		
+		if xn1 is not None:
+			failed=self.updateH_simplical_engine(xn1, fn1, cn1)
+		else:
+			for jj in range(5):
+				for age in self.pointSet.keys():
+					x,f,c=self.pointSet[age]
+					failed=self.updateH_simplical_engine(x, f, c)
+		
+		# Do we need a new simplical basis (new origin)
+		if (x0!=self.sim_xorigin).any():
+			self.simplicalBasis(x0, f0, c0, None)
+		return failed
+	
 	
 	def gradient(self, steps, factors, fvals, f0):
 		"""
@@ -867,7 +1314,7 @@ class MADS(ConstrainedOptimizer):
 	def lookupPoint(self, x0):
 		for age, point in self.pointSet.iteritems():
 			x,f,c=point
-			if np.abs(x-x0).max()<self.step*1e-14:
+			if np.abs((x-x0)/self.scaling).max()<self.step*1e-14:
 				return x, f, c
 		
 		return None, None, None
@@ -892,7 +1339,7 @@ class MADS(ConstrainedOptimizer):
 				for age in ages:
 					entry=self.pointSet[age]
 					x,f,c=entry
-					if np.abs(x-self.x).max()>rho*self.step:
+					if np.abs((x-self.x)/self.scaling).max()>rho*self.step:
 						del self.pointSet[age]
 					
 			# Purge excessive points, age criterion
@@ -907,13 +1354,10 @@ class MADS(ConstrainedOptimizer):
 					if age!=self.bestIter:
 						del self.pointSet[age]
 			
-	def gradientRegression(self):
+	def gradientRegression(self, xb, fb, cb):
 		npts=len(self.pointSet)
 		if npts>self.ndim:
-			# Build system of equations
-			xb=self.x
-			fb=self.f
-			cb=self.c
+			# Build system of equations, origin is given by xb, fb, cb
 			nc=cb.size
 			V=np.zeros((npts, self.ndim))
 			FC=np.zeros((npts,nc+1))
@@ -925,7 +1369,7 @@ class MADS(ConstrainedOptimizer):
 				x,f,c=self.pointSet[age]
 				
 				# Direction from xbest
-				d=x-xb
+				d=(x-xb)/self.scaling
 				V[ii,:]=d[:]
 				
 				# Function difference from fbest, subtract second order term
@@ -938,12 +1382,19 @@ class MADS(ConstrainedOptimizer):
 				
 				ii+=1
 			
+			if self.debug:
+				DbgMsgOut("MADSOPT", ("Computing gradients with %d points.") % (ii))
 			# Solve linear least squares
-			G, residues, rank, s=np.linalg.lstsq(V,FC)
-			
-			if residues.size<=0:
-				# If V does not have full rank, ignore the result
+			try:
+				G, residues, rank, s=np.linalg.lstsq(V,FC)
+			except:
+				DbgMsgOut("MADSOPT", ("Regression failed."))
 				return None, None
+			#if rank<self.ndim:
+			#	# If V does not have full rank, ignore the result
+			#	print G
+			#	DbgMsgOut("MADSOPT", ("Insufficient rank in regression."))
+			#	return None, None
 				
 			# Extract gradient and Jacobian of constraints
 			g=G[:,0]
@@ -951,6 +1402,8 @@ class MADS(ConstrainedOptimizer):
 			
 			return g.copy(), J.copy()
 		else:
+			if self.debug:
+				DbgMsgOut("MADSOPT", ("Insufficient points for gradient computation."))
 			return None, None
 	
 	def hessianModification(self):
@@ -965,7 +1418,7 @@ class MADS(ConstrainedOptimizer):
 			try:
 				L=np.linalg.cholesky(self.H+tau*np.eye(self.ndim))
 				if self.debug:
-					DbgMsgOut("MDSOPT", ("Cholesky OK, tau=%e.") % (tau))
+					DbgMsgOut("MADSOPT", ("Cholesky OK, tau=%e.") % (tau))
 				break
 			except:
 				if 2*tau<self.beta:
@@ -974,17 +1427,18 @@ class MADS(ConstrainedOptimizer):
 					tau=2*tau
 
 				if self.debug:
-					DbgMsgOut("MDSOPT", ("Trying Cholesky with tau=%e.") % (tau))
+					DbgMsgOut("MADSOPT", ("Trying Cholesky with tau=%e.") % (tau))
 				
 		return L, tau
 	
-	def doModelSearch(self, x, f, c, g, J, rounding=True):
+	def doModelSearchCVXOPT(self, x, f, c, g, J):
 		# Hessian modification with Cholesky factorization
 		L, tau = self.hessianModification()
 		
 		# Handle lower and upper bounds
-		xhi=self.xhi-x
-		xlo=self.xlo-x
+		xhi=(self.xhi-x)/self.scaling
+		xlo=(self.xlo-x)/self.scaling
+		
 		# Clip it to rho * step (comment out to disable trust region)
 		# Turn on trust region for indefinite H
 		if tau>0 and np.isfinite(self.rhoNeg):
@@ -1090,12 +1544,317 @@ class MADS(ConstrainedOptimizer):
 				except:
 					d=None
 		
-		# Store G and H for later use
-		self.modG=G
-		self.modh=h
-		
 		return d
+	
+	def doModelSearchCVXOPT1(self, x, f, c, g, J):
+		minHdiag=np.diag(self.H).min()
+		if minHdiag>0:
+			tau=0.0
+		else:
+			tau=-minHdiag+self.beta
 		
+		solvers.options['show_progress']=False
+		done=False
+		while not done:
+			# Handle lower and upper bounds
+			xhi=(self.xhi-x)/self.scaling
+			xlo=(self.xlo-x)/self.scaling
+			
+			# Clip it to rho * step (comment out to disable trust region)
+			# Turn on trust region for indefinite H
+			if tau>0 and np.isfinite(self.rhoNeg):
+				xhi=np.where(xhi>self.rhoNeg*self.step, self.rhoNeg*self.step, xhi)
+				xlo=np.where(xlo<-self.rhoNeg*self.step, -self.rhoNeg*self.step, xlo)
+			
+			# Prepare CVXOPT constraints, cvxopt default is <=
+			G=np.vstack((
+				np.eye(self.ndim), 
+				-np.eye(self.ndim)
+			))
+			h=np.hstack((xhi, -xlo))
+			
+			# Purge all bounds that are not finite
+			nzi=np.where(np.isfinite(h))[0]
+			G=G[nzi,:]
+			h=h[nzi]
+			
+			# Get direction by solving the quadratic model
+			if self.nc==0:
+				if g is not None:
+					# Unconstrained problem
+					# Solve L LT d = -g to obtain Newton step
+					# d1=-np.linalg.solve(L.T, np.linalg.solve(L, g))
+					
+					# Solve min 0.5 x.T H x + g.T x
+					try:
+						sol=solvers.qp(
+							# Function: 1/2 x.T L LT x + g.T x 
+							matrix(self.H+tau*np.eye(self.ndim)), 
+							matrix(g), 
+							# Inequality: G x <= h
+							matrix(G), matrix(h), 
+							# Equality: A x = b
+							None, None
+						)
+						d=np.array(sol['x']).reshape((self.ndim))
+						if sol['status']=='optimal':
+							done=True
+					except KeyboardInterrupt:
+						raise
+					except:
+						d=None
+				else:
+					d=None
+			else:
+				# QP problem
+				if g is None or J is None:
+					d=None
+				else:
+					# Problem is convex (Q = L L.T is positive definite) 
+					
+					# Add inequality constraints
+					# Normalize rows for >= constraints
+					G1=J[self.ndxge,:]
+					h1=(self.clo[self.ndxge]-c[self.ndxge])
+					if self.ndxge.size>0:
+						G1norm=np.abs(G1).sum(axis=1)
+						G1=G1/G1norm[:,None]
+						h1=h1/G1norm
+						G=np.vstack((
+							G,
+							-G1
+						))
+						h=np.hstack((h, -h1))
+					# Normalize rows for <= constraints
+					G2=J[self.ndxle,:]
+					h2=(self.chi[self.ndxle]-c[self.ndxle])
+					if self.ndxle.size>0:
+						G2norm=np.abs(G2).sum(axis=1)
+						G2=G2/G2norm[:,None]
+						h2=h2/G2norm
+						G=np.vstack((
+							G,
+							G2
+						))
+						h=np.hstack((h, h2))
+					
+					# Equality constraints
+					if self.ndxeq.size==0:
+						# No equality constraints
+						A=None
+						b=None
+					else:
+						# At least one equality constraint
+						# Normalize rows
+						A1=J[self.ndxeq,:]
+						A1norm=np.abs(A1).sum(axis=1)
+						A=matrix(J[self.ndxeq,:]/A1norm[:,None])
+						b=matrix((self.clo[self.ndxeq]-c[self.ndxeq])/A1norm)
+					
+					try:
+						sol=solvers.qp(
+							# Function: 1/2 x.T Q x + p.T x 
+							matrix(self.H+tau*np.eye(self.ndim)), 
+							matrix(g), 
+							# Inequality: G x <= h
+							matrix(G), matrix(h), 
+							# Equality: A x = b
+							A, b
+						)
+						d=np.array(sol['x']).reshape((self.ndim))
+						if sol['status']=='optimal':
+							done=True
+						
+					except KeyboardInterrupt:
+						raise
+					except:
+						d=None
+			if d is None:
+				break
+			
+			if 2*tau<self.beta:
+				tau=self.beta
+			else:
+				tau=2*tau
+					
+		return d
+	
+	def doModelSearchSLSQP(self, x, f, c, g, J):
+		# Prepare bounds
+		xhi=(self.xhi-x)/self.scaling
+		xlo=(self.xlo-x)/self.scaling
+		bounds=[]
+		for ii in range(self.ndim):
+			if np.isfinite(xlo[ii]):
+				lo=xlo[ii]
+			else:
+				lo=None
+			if np.isfinite(xhi[ii]):
+				hi=xhi[ii]
+			else:
+				hi=None
+			bounds.append((lo,hi))
+		
+		# Prepare constraints
+		constr=[]
+		for ii in self.ndxle:
+			# Add upper bound on constraint
+			constr.append(
+				{
+					'type': 'ineq', 
+					'fun': lambda xv: -((J[ii,:].reshape(self.ndim)*xv.reshape(self.ndim)).sum()+c[ii]-self.chi[ii]), 
+					'jac': lambda xv:  (J[ii,:]).reshape(self.ndim)
+				}
+			)
+		for ii in self.ndxge:
+			# Add lower bound on constraint
+			constr.append(
+				{
+					'type': 'ineq', 
+					'fun': lambda xv: -((J[ii,:].reshape(self.ndim)*xv.reshape(self.ndim)).sum()+c[ii]-self.clo[ii]), 
+					'jac': lambda xv:  (J[ii,:]).reshape(self.ndim)
+				}
+			)
+		
+		# Prepare function
+		function=lambda xv: 0.5*np.dot(
+			xv.reshape((1, self.ndim)), np.dot(self.H, xv.reshape((self.ndim, 1)))
+		)+(g.reshape(self.ndim)*xv.reshape(self.ndim)).sum()+f
+		
+		# Prepare gradient
+		gradient=lambda xv: np.dot(self.H, xv.reshape((self.ndim,1))).reshape(self.ndim)+g.reshape(self.ndim)
+		
+		# Solve
+		sol=scipy.optimize.minimize(
+			function, np.zeros(self.ndim), jac=gradient, 
+			bounds=bounds, constraints=constr, 
+			method='SLSQP' #, options={'disp': True}
+		)
+		
+		if sol.success and sol.status==0:
+			return sol.x
+		else:
+			return None
+	
+	def doModelSearchIPOPT(self, x, f, c, g, J):
+		xlo=self.xlo.copy()
+		xhi=self.xhi.copy()
+		clo=self.clo.copy()
+		chi=self.chi.copy()
+		
+		xlo=np.where(np.isfinite(xlo), xlo, -2e19)
+		xhi=np.where(np.isfinite(xhi), xhi,  2e19)
+		clo=np.where(np.isfinite(clo), clo, -2e19)
+		chi=np.where(np.isfinite(chi), chi,  2e19)
+		
+		#print xlo
+		#print xhi
+		#print clo
+		#print chi
+		
+		pw=IPOPTproblemWrapper(g, self.H, c, J)
+		
+		#print
+		#print pw.objective(np.zeros(self.ndim))
+		#print pw.gradient(np.zeros(self.ndim))
+		#print pw.constraints(np.zeros(self.ndim))
+		#print pw.jacobian(np.zeros(self.ndim))
+		
+		#1/0
+		
+		nlp = ipopt.problem(
+			n=self.ndim,
+			m=self.nc,
+			problem_obj=pw,
+			lb=xlo,
+			ub=xhi,
+			cl=clo,
+			cu=chi
+		)
+		
+		nlp.addOption('mu_strategy', 'adaptive')
+		nlp.addOption('tol', 1e-7)
+		nlp.addOption('hessian_approximation', 'limited-memory')
+		nlp.addOption('print_level', 0)
+		nlp.addOption('max_iter', 100)
+
+		x, info = nlp.solve(np.zeros(self.ndim))
+		
+		# print "OK", info['status']
+		if info['status']==0:
+			return x
+		else:
+			return None
+	
+	def acceptanceCheck(self, fF, fI, hI, f, h):
+		"""
+		Returns 0 for unsuccessfull iteration, 1 for improving 
+		iteration and 2 for dominating iteration. f0 and h0 are 
+		the incumbent solution. 
+		
+		only infeasible incumbent
+		h<hI, f>fI	  improving
+		h<hi, f<=fI	  dominating
+		h=hI, f<fI        dominating
+		
+		only feasible incumbent
+		f<fF, h=0.0	  dominating
+		# f<fF, h>0	  improving
+		
+		both incumbents
+		f<fF, h=0.0	  dominating
+		f<fI, h<=hI	  dominating
+		f=fI, h<hI	  dominating
+		f>fI, h<hI, f<fF  improving
+		f<fF
+		"""
+		# print "fF=", fF, "fI=", fI, "hI=", hI, "f=", f, "h=", h
+		
+		if self.sufficientDescent is not None:
+			suffDescent=self.sufficientDescent*self.step**2
+		else:
+			suffDescent=0.0
+		# print self.step, suffDescent
+		if fF is None:
+			# Only infeasible incumbent
+			if h<hI and f>fI-suffDescent:
+				# Improving
+				return 1
+			elif (
+				(h<hI and f<=fI-suffDescent) or
+				(h<=hI and f<fI-suffDescent)
+			):
+				# Dominating
+				return 2
+			else:
+				# Unsuccessful
+				return 0
+		elif fI is None:
+			# Only feasible incumbent
+			if h==0.0 and f<fF-suffDescent:
+				# Dominating
+				return 2
+			#elif h>0 and f<fF:
+			#	# Improving
+			#	return 1
+			else:
+				# Unsuccessful
+				return 0
+		else:
+			# Both incumbents
+			if (
+				(h==0.0 and f<fF-suffDescent) or
+				(h<=hI and f<fI-suffDescent) or
+				(h<hI and f==fI-suffDescent)
+			):
+				# Dominating
+				return 2
+			elif h<hI and f>fI-suffDescent and f<fF-suffDescent:
+				# Improving
+				return 1
+			else:
+				# Unsuccessful
+				return 0
 		
 	def run(self):
 		"""
@@ -1114,14 +1873,26 @@ class MADS(ConstrainedOptimizer):
 		# Evaluate initial point
 		if self.f is None:
 			self.f,self.c=self.funcon(self.x)
-			c=self.c
-			if (self.constraintViolation(c)!=0).any():
-				raise Exception, DbgMsg("MADS", "Initial point not feasible.")
+			h=self.aggregateConstraintViolation(self.c)
+			
+			if not np.isfinite(h):
+				raise Exception, DbgMsg("MADSOPT", "Initial point constraint violation must be finite.")
+			
+			# If filtering is enabled
+			if self.filt.hmax>0.0 and h>self.filt.hmax:
+				# Stretch initial hmax when h>hmax
+				self.filt.reset(h)
+			
+			# Try to accept initial point
+			(dominates,dominated,accepted)=self.filt.accept(self.f, h, (self.x, self.c))
+			if not accepted:
+				raise Exception, DbgMsg("MADSOPT", "Initial point not accepted, increase hmax (enable filtering).")
 			
 		# Current point
 		x=self.x.copy()
 		f=self.f
-				
+		c=self.c.copy()
+		
 		if self.model:
 			self.appendPoint(x, f, c)
 		
@@ -1135,10 +1906,23 @@ class MADS(ConstrainedOptimizer):
 		self.xbestold=self.x.copy()
 		self.fbestold=self.f
 		
+		lastInfeasible=True
 		# Main loop
 		while not self.stop:
+			# Get feasible and infeasible incumbent
+			fF, hF, dataF = self.filt.bestFeasible()
+			finc=fF
+			hinc=0.0
+			
+			fI, hI, dataI = self.filt.leastInfeasible()
+			fincI=fI
+			hincI=hI
+			
 			# No success
 			iterationSuccess=False
+			ittypeCum=0 # iteration type
+			acceptedCum=False
+			dominatesCum=False
 			
 			# Step was not cut
 			stepCut=False
@@ -1157,62 +1941,111 @@ class MADS(ConstrainedOptimizer):
 			
 			# QP search if speculative search failed
 			# QP search requires a minimal number of points in the pointSet
+			if self.debug:
+				DbgMsgOut("MADSOPT", "Trying QP step, point set size=%d" % (len(self.pointSet))) 
 			haveModel=False
 			if (
 				self.model and self.modelSearch and 
 				len(self.pointSet)>=self.minPoints
 			):
 				# Construct a model
-				self.modg, self.modJ=self.gradientRegression()
+				self.modg, self.modJ=self.gradientRegression(x, f, c)
 				
 				# If we have a model, use it for QP
 				self.nqp+=1
 				if self.modg is not None and self.modJ is not None:
-					# At this point we have modG, modh
+					# At this point we have a model
 					haveModel=True
 					
 					# Model search step
-					# x1, f1, c1 = self.doModelSearch(x, f, c, self.modg, self.modJ, mustRound)
-					d = self.doModelSearch(x, f, c, self.modg, self.modJ, mustRound)
+					# x1, f1, c1 = self.doModelSearchCVXOPT(x, f, c, self.modg, self.modJ)
+					# d = self.doModelSearchCVXOPT(x, f, c, self.modg, self.modJ)
+					d = self.doModelSearchCVXOPT1(x, f, c, self.modg, self.modJ)
+					# d = self.doModelSearchSLSQP(x, f, c, self.modg, self.modJ)
+					# d = self.doModelSearchIPOPT(x, f, c, self.modg, self.modJ)
 					
 					# Do we have a step
 					if d is not None:
-						# Snap to boundary
-						if self.boundSnap:
-							xt,a = self.restoreFeasibility(x, d, self.H, self.modg, self.modG, self.modh, True, mustRound)
-						else:
-							if mustRound:
-								xt = x+self.gridRestrain(d)
-							else:
-								xt = x+d
-							a = 1.0
-						
-						# If xt after rounding is too close to x QP search fails
-						if (np.abs(xt-x)<self.mesh/2).all(): 
-							pass
-						else:
-							# Evaluate
-							ft,ct=self.funcon(xt)
-			
-							# Add to list if function has finite value
-							if self.model and np.isfinite(ft):
-								self.appendPoint(xt, ft, ct)
-			
-							# New better point if QP succeeded, constraints are not violated, and f is lower
-							if (self.constraintViolation(ct)<=0).all() and ft<f:
-								x=xt
-								f=ft
-								c=ct
-								iterationSuccess=True
-								stepCut = stepCut or (a<1.0)
-								self.nqpok+=1
+						stepCount=0
+						while True:
+							if self.debug:
+								DbgMsgOut("MADSOPT", "Trying QP step length %.1e" % ((d**2).sum()**0.5))
 								
-								if self.speculativeModelSearch:
-									trySpeculative=True
-								 
+							# Snap to boundary
+							if self.boundSnap:
+								xt,a,slide = self.restoreFeasibility(x, d, self.H, self.modg, self.modJ, c, True, mustRound)
+							else:
+								if mustRound:
+									xt = x+self.gridRestrain(d)*self.scaling
+								else:
+									xt = x+d*self.scaling
+								a = 1.0
+								slide=False
+							
+							# If xt after rounding is too close to x QP search fails
+							if (np.abs((xt-x)/self.scaling)<self.mesh/2).all(): 
 								if self.debug:
-									DbgMsgOut("MADSOPT", "QP successfull, mesh=%.1e step=%.1e" % (self.mesh, self.step))
-			
+									DbgMsgOut("MADSOPT", "QP step rounded to zero.")
+								break
+								pass
+							else:
+								# Evaluate
+								ft,ct=self.funcon(xt)
+								ht=self.aggregateConstraintViolation(ct)
+				
+								# Add to list if function has finite value
+								if self.model and np.isfinite(ft):
+									self.appendPoint(xt, ft, ct)
+				
+								# New better point if QP succeeded, constraints are not violated, and f is lower
+								(dominates, dominated, accepted)=self.filt.accept(ft, ht, (xt, ct))
+								acceptedCum=acceptedCum or accepted
+								dominatesCum=dominatesCum or dominates
+								
+								# Verify acceptance
+								ht=self.aggregateConstraintViolation(ct)
+								ittype=self.acceptanceCheck(finc, fincI, hincI, ft, ht)
+								if ittype>ittypeCum:
+									ittypeCum=ittype
+								if ittype==2 or ittype==1:
+									# Dominating or improving
+									x=xt
+									f=ft
+									c=ct
+									iterationSuccess=True
+									stepCut = stepCut or (a<1.0) or slide
+									self.nqpok+=1
+									
+									# Try speculative step if QP step was not shrinked and the point dominates
+									if self.speculativeModelSearch and stepCount==0 and ittype==2:
+										# Dominating
+										trySpeculative=True
+									
+									if self.debug:
+										DbgMsgOut("MADSOPT", "QP accepted, mesh=%.1e step=%.1e ittype=%d" % (self.mesh, self.step, ittype))
+									
+									break
+								else:
+									if self.debug:
+										DbgMsgOut("MADSOPT", "QP rejected, mesh=%.1e step=%.1e ittype=%d" % (self.mesh, self.step, ittype))
+							
+							d=d/self.modelSearchShrinkFactor
+							stepCount+=1
+							if stepCount>=self.modelSearchStepLimit:
+								break
+							
+							if self.debug:
+								DbgMsgOut("MADSOPT", "QP step shrinked, retrying")
+					else:
+						if self.debug:
+								DbgMsgOut("MADSOPT", "Failed to solve QP subproblem")
+				else:
+					if self.debug:
+						DbgMsgOut("MADSOPT", "No gradient, QP step skipped")
+			else:
+				if self.debug:
+						DbgMsgOut("MADSOPT", "Cannot compute model (insufficient points), QP step skipped")
+						
 			
 			# Poll if search failed
 			if not iterationSuccess:
@@ -1231,7 +2064,8 @@ class MADS(ConstrainedOptimizer):
 						# Reset Halton
 						if self.generator==0:
 							self.halton=ghalton.Halton(self.bmDim)
-							self.halton.get(self.bmDim+(self.maxMeshExp-self.minMeshExp)+1)
+							# self.halton.get(self.bmDim+(self.maxMeshExp-self.minMeshExp)+1)
+							self.halton.get(self.bmDim+(0-self.minMeshExp)+1)
 						
 						# Reset random generator
 						self.gen.set_state(self.genAlt.get_state())
@@ -1251,18 +2085,22 @@ class MADS(ConstrainedOptimizer):
 						# UniMADS n+1
 						# n+1 steps can be odered as is
 						if self.model and self.modelOrdering and haveModel:
-							# Model ordering
-							steps=self.modelOrderSteps(steps, self.H, self.modg, self.modG, self.modh, reverse=True)
+							# Model ordering, do not allow reversing of individual directions
+							# because it affects the distribution of directions
+							steps=self.modelOrderSteps(steps, self.H, self.modg, self.modJ, c, reverse=False)
+							# steps=self.modelOrderSteps(steps, self.H, self.modg, self.modJ, c, reverse=True)
 						elif self.pGood is not None:
-							# Last successfull direction based ordering
-							steps=self.orderSteps(steps, self.pGood)
+							# Last successfull direction based ordering, do not allow reversing of individual directions
+							# because it affects the distribution of directions
+							steps=self.orderSteps(steps, self.pGood, reverse=False)
+							# steps=self.orderSteps(steps, self.pGood, reverse=True)
 					else:
 						# 2n must be first decomposed into a linear basis by taking, 
 						# every other step, ordered, and then reassembled
 						steps1=None
 						if self.model and self.modelOrdering and haveModel:
 							# Model ordering
-							steps1=self.modelOrderSteps(steps[:,::2], self.H, self.modg, self.modG, self.modh, reverse=True)
+							steps1=self.modelOrderSteps(steps[:,::2], self.H, self.modg, self.modJ, c, reverse=True)
 						elif self.pGood is not None: 
 							# Last successfull direction based ordering
 							steps1=self.orderSteps(steps[:,::2], self.pGood, reverse=True)
@@ -1270,9 +2108,15 @@ class MADS(ConstrainedOptimizer):
 							steps=np.zeros((self.ndim, self.ndim*2))
 							steps[:,0::2]=steps1
 							steps[:,1::2]=-steps1
+							
+							# negative direction (sum of first n)
+							#steps=np.zeros((self.ndim, self.ndim+1))
+							#steps[:,0:self.ndim]=steps1
+							#steps[:,self.ndim]=-steps1.sum(axis=1)
 				
 				# Initialize function and constraint value storage
-				evaluated=np.zeros(steps.shape[1])
+				cutfactor=np.zeros(steps.shape[1])
+				slidevec=np.zeros(steps.shape[1])
 				fevaluated=np.zeros(steps.shape[1])
 				cevaluated=np.zeros((self.nc, steps.shape[1]))
 				
@@ -1280,71 +2124,116 @@ class MADS(ConstrainedOptimizer):
 				pollSuccess=False
 				for ii in range(steps.shape[1]):
 					if self.boundSnap:
-						xt,a = self.restoreFeasibility(x, steps[:,ii]*self.scaling, None, None, None, None, True, mustRound)
+						xt,a,slide = self.restoreFeasibility(x, steps[:,ii], None, None, None, None, True, mustRound)
 					else:
 						# Steps are already rounded
 						xt=x+steps[:,ii]*self.scaling
 						a=1.0
+						slide=False
 					
-					if (steps[:,ii]**2).sum()**0.5<self.step*1e-6:
-						print steps[:,ii], self.step
-						raise Exception, "zero"
+					#if (steps[:,ii]**2).sum()**0.5<self.step*1e-6:
+					#	print steps[:,ii], self.step
+					#	raise Exception, "zero"
 					
-					# Skip evaluation (step was cut to the origin)
-					if np.abs(xt-x).max()<self.mesh/2:
+					# Was step cut to the origin
+					if np.abs((xt-x)/self.scaling).max()<self.mesh/2:
+						# Yes, skip evaluation
 						ft=f
 						ct=c
+						a=0.0
+						slide=False
 					else:
+						# No, evaluate
 						ft,ct=self.funcon(xt)
-						
-						# Check if ft is finite
+					
+					ht=self.aggregateConstraintViolation(ct)
+					
+					# Store f, x, and cut factor
+					fevaluated[ii]=ft
+					if self.nc>0 and len(ct)==self.nc:
+						cevaluated[:,ii]=ct
+					cutfactor[ii]=a
+					if slide:
+						slidevec[ii]=1
+					
+					# Hessian update
+					if self.model:
+						# Append to point set, if ft is finite
 						if np.isfinite(ft):
-							# Append to point set
-							if self.model:
-								self.appendPoint(xt, ft, ct)
-							
-							# Do not consider cut steps in Hessian update
-							if a==1.0:
-								evaluated[ii]=1
-								fevaluated[ii]=ft
-								if self.nc>0:
-									cevaluated[:,ii]=ct
+							self.appendPoint(xt, ft, ct)
 						
-						# Hessian update
+						# Linear update, requires
+						#   - maximal positive basis
+						#   - on even steps (d and -d available)
+						#   - last two steps result in finite f
+						#   - last two steps were not cut (a=1.0)
+						#   - no sliding in last two steps
 						if (
-							self.model and 
+							self.linearUpdate and
 							not (self.generator==2 and self.protoset==0) and 
-							(ii%2==1)
+							(ii%2==1) and 
+							np.isfinite(fevaluated[ii-1]) and np.isfinite(fevaluated[ii]) and
+							cutfactor[ii-1]==1.0 and cutfactor[ii]==1.0 and
+							slidevec[ii-1]==0 and slidevec[ii]==0
 						): 
-							# Second directional derivative based update
 							# 2n steps, even +, odd -
-							if evaluated[ii-1] and evaluated[ii]: 
-								self.updateH(x0=x, d=steps[:,ii-1]*self.scaling, 
-									f0=f, fp=fevaluated[ii-1], fn=fevaluated[ii], 
-									ap=1.0, an=-1.0
-								)
-						
-						# Check for constraint violation
-						if (self.constraintViolation(ct)!=0).any():
-							ft=np.Inf
-						
+							self.updateH_linear(x0=x/self.scaling, d=steps[:,ii-1], 
+								f0=f, fp=fevaluated[ii-1], fn=fevaluated[ii], 
+								ap=1.0, an=-1.0
+							)
+					
+						# Simplical update, requires
+						#   - step results in finite f
+						#   - step was not cut to the origin (a>0.0)
+						if (
+							self.simplicalUpdate and
+							np.isfinite(ft) and
+							a>0
+						):
+							self.updateH_simplical(x, f, c, xt, ft, ct)
+							# self.updateH_simplical()
+					
 					# Check for improvement
-					if ft<f:
+					(dominates, dominated, accepted)=self.filt.accept(ft, ht, (xt, ct))
+					acceptedCum=acceptedCum or accepted
+					dominatesCum=dominatesCum or dominates
+					
+					#if dominates:
+					#	pointFound=2
+					#elif not dominated and pointFound<1:
+					#	pointFound=1
+					
+					ittype=self.acceptanceCheck(finc, fincI, hincI, ft, ht)
+					if ittype>ittypeCum:
+						ittypeCum=ittype
+					if ittype==2 or ittype==1:
+						# Dominating or improving
 						x=xt
 						f=ft
 						c=ct
 						pollSuccess=True
 						iterationSuccess=True
-						stepCut = stepCut or (a<1.0)
-						trySpeculative=True
+						stepCut = stepCut or (a<1.0) or slide
+						# Try speculative step if the poll step dominates
+						if ittype==2:
+							# Dominating
+							trySpeculative=True
+						if self.debug:
+							DbgMsgOut("MADSOPT", "Poll step accepted, i=%d mesh=%.1e step=%.1e ittype=%d" % (ii, self.mesh, self.step, ittype))
+							#print (self.x[:-3]**2).sum()**0.5, (xt[:-3]**2).sum()**0.5
+			
 						if self.greedy:
 							break
-					
+					else:
+						if self.debug:
+							DbgMsgOut("MADSOPT", "Poll step rejected, i=%d mesh=%.1e step=%.1e ittype=%d" % (ii, self.mesh, self.step, ittype))
+							#print (self.x[:-3]**2).sum()**0.5, (xt[:-3]**2).sum()**0.5
+			
 					# Exit if stopping condition satisfied
 					if self.stop:
 						break
 				
-				# Successfull poll step, perform speculative search
+				# Successfull poll step
 				if pollSuccess:
 					if self.debug:
 						DbgMsgOut("MADSOPT", "Poll successfull")
@@ -1372,89 +2261,135 @@ class MADS(ConstrainedOptimizer):
 					# Calculate step
 					delta=scale*doptimist
 					
+					# Incumbent
+					fspecinc=f 
+					hspecinc=self.aggregateConstraintViolation(c)
+					
 					# Snap to boundary
 					if self.boundSnap:
-						xt,a = self.restoreFeasibility(x0, delta, None, None, None, None, True, mustRound)
+						xt,a,slide = self.restoreFeasibility(x0, delta/self.scaling, None, None, None, None, True, mustRound)
 					else:
 						# Step is already rounded (i.e. it was a QP search or poll step)
 						xt=x0+delta
 						a=1.0
+						slide=False
 					
 					# Was step cut back so much we do not move from x0? 
-					if np.abs(xt-x0).max()<self.mesh/2:
+					if np.abs((xt-x0)/self.scaling).max()<self.mesh/2:
 						# Skip evaluation, stop speculative search
 						break
 					
 					# Evaluate
 					ft,ct=self.funcon(xt)
+					ht=self.aggregateConstraintViolation(ct)
 					
-					# Store if function value is finite
-					if np.isfinite(ft):
-						if self.model:
-							self.appendPoint(xt, ft, ct)
+					# Check if ft is finite
+					if not np.isfinite(ft):
+						# Infinite f, stop immediately
+						break
 					
-						# Second directional derivative based update
-						# Cannot be applied if the step was cut
+					# Hessian update
+					if self.model:
+						# Append to point set, if ft is finite
+						#if np.isfinite(ft):
+						#	self.appendPoint(xt, ft, ct)
+							
+						# Linear update, requires
+						#   - step was finite (a>0)
+						#   - step was not cut (a=1.0)
+						#   - no sliding
+						
 						# d = (x0-xold)
 						#
 						# n        0        p
 						# x0-d     x0       x0+scale*d
 						# fn=fold  f0       fp=ft
 						# an=-1    0        ap=scale
-						if self.model and a==1.0: 
-							self.updateH(
-								x0=x0, d=doptimist, 
+						if (
+							self.linearUpdate and
+							a==1.0 and
+							not slide
+						): 
+							self.updateH_linear(
+								x0=x0/self.scaling, d=doptimist/self.scaling, 
 								fn=fold, f0=f0, fp=ft, 
 								an=-1.0, ap=scale
 							)
-					
-					# Check for constraint violation
-					if (self.constraintViolation(ct)!=0).any():
-						# Stop immediately
-						break
+							
+						# Simplical update, requires
+						#   - step results in finite f
+						if (
+							self.simplicalUpdate and
+							np.isfinite(ft)
+						):
+							self.updateH_simplical(x, f, c, xt, ft, ct)
+							# self.updateH_simplical()
 					
 					# Improvement
-					if ft<f:
+					(dominates, dominated, accepted)=self.filt.accept(ft, ht, (xt, ct))
+					#if dominates:
+					#	pointFound=2
+					#elif not dominated and pointFound<1:
+					#	pointFound=1
+						
+					ht=self.aggregateConstraintViolation(ct)
+					ittype=self.acceptanceCheck(None, fspecinc, hspecinc, ft, ht)
+					if ittype==2:
+						# Dominating the origin of speculative search
 						x=xt
 						f=ft
 						c=ct
 						scale*=2
 						iterationSuccess=True
-						stepCut = stepCut or (a<1.0)
+						stepCut = stepCut or (a<1.0) or slide
 						if self.debug:
-							DbgMsgOut("MADSOPT", "Speculative step successfull")
+							DbgMsgOut("MADSOPT", "Speculative step accepted")
 					else:
+						if self.debug:
+							DbgMsgOut("MADSOPT", "Speculative step rejected")
 						# Stop on failure
 						break
 					
 					# If the step was cut, stop speculative search
 					if a<1.0:
 						break
-					
+
 					# Count speculative steps
 					ii+=1
 			
 			
-			# Update last direction of success
-			if f<self.fbestold: 
-				self.pGood=x-self.xbestold
+			# Update last direction of success - TODO: take into account filter
+			#if f<self.fbestold: 
+			#if ittypeCum==2:
+			#if ittypeCum>=1 and acceptedCum:
+			if iterationSuccess:
+				self.pGood=(x-self.xbestold)/self.scaling
 				self.xbestold=x.copy()
 				self.fbestold=f
 			
 			# Update step size
 			mustRound=True
-			
-			if iterationSuccess:
+			# print "ittypeCum", ittypeCum
+			# if ittypeCum>=1 and acceptedCum:
+			# if dominatesCum:
+			if ittypeCum==2:
 				if not stepCut:
 					self.meshExp+=1
 					self.newMeshStep()
 					
-					if self.debug:
-						DbgMsgOut("MADSOPT", "Mesh coarsened, mesh=%.1e step=%.1e" % (self.mesh, self.step))
+					# If maximal step exceeded, go back to previous step
+					if self.step>self.maxStep:
+						self.meshExp-=1
+						self.newMeshStep()
+						if self.debug:
+							DbgMsgOut("MADSOPT", "Mesh unchanged (maximal step), mesh=%.1e step=%.1e" % (self.mesh, self.step))
+					else:
+						if self.debug:
+							DbgMsgOut("MADSOPT", "Mesh coarsened, mesh=%.1e step=%.1e" % (self.mesh, self.step))
 				else:
 					if self.debug:
-						DbgMsgOut("MADSOPT", "Mesh unchanged, mesh=%.1e step=%.1e" % (self.mesh, self.step))
-			else:
+						DbgMsgOut("MADSOPT", "Mesh unchanged (last step was cut), mesh=%.1e step=%.1e" % (self.mesh, self.step))
+			elif ittypeCum==0:
 				# Adjust mesh and step size
 				self.meshExp-=1
 				self.newMeshStep()
@@ -1471,9 +2406,23 @@ class MADS(ConstrainedOptimizer):
 				else:
 					if self.debug:
 						DbgMsgOut("MADSOPT", "Mesh refined, mesh=%.1e step=%.1e" % (self.mesh, self.step))
+			else:
+				if self.debug:
+					DbgMsgOut("MADSOPT", "Mesh unchanged, mesh=%.1e step=%.1e" % (self.mesh, self.step))
+				
+			# Update hmax
+			if ittypeCum==1:
+				# Improving iteration
+				fh, hh, data = self.filt.mostInfeasible()
+				if hh is not None:
+					self.filt.updateHmax(hh)
 			
 			# Print progress of Hessian approximation
 			# print "%.1e" % ((self.hfunc(x)-self.H)**2).sum()**0.5
+			# print (self.x[:-3]**2).sum()**0.5
+			
+			# Print progress of Hilbert Hessian
+			# print "%.1e" % ((scipy.linalg.hilbert(self.ndim)-self.H)**2).sum()**0.5
 			
 		if self.debug:
 			DbgMsgOut("MADSOPT", "Search finished.")

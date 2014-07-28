@@ -346,7 +346,6 @@ def dataProfile(hist, evalNorm, tau=0.1, fmin=None, iProblem=None, iLimit=None, 
 					fmin1=np.nanmin(solver[ii][:mi])
 					if flow is None or fmin1<flow:
 						flow=fmin1
-			
 			if flow is None:
 				raise Exception, DbgMsg("MWBM", ("Cannot determine lowest function value for function %d." % ii))
 			

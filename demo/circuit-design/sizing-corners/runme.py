@@ -348,13 +348,13 @@ def main(vm, simulator, method, nworkers, visualizeRun):
 			'analysis': None, 
 			'corners': [ 'mm1' ], 
 			'depends': [ 'out_op' ], 
-			'expression': "abs(result['out_op'][thisCorner]-result['out_op']['nom'])"
+			'expression': "result['out_op'][thisCorner]-result['out_op']['nom']"
 		}, 
 		'inoffs': {
 			'analysis': None, 
 			'corners': [ 'mm1' ], 
 			'depends': [ 'out_op', ('gain', [ 'nom' ]) ], 
-			'expression': "abs(result['out_op'][thisCorner]-result['out_op']['nom'])/m.dB2gain(result['gain']['nom'])"
+			'expression': "(result['out_op'][thisCorner]-result['out_op']['nom'])/m.dB2gain(result['gain']['nom'])"
 		}, 
 		'area': {
 			'analysis': None, 
@@ -399,7 +399,7 @@ def main(vm, simulator, method, nworkers, visualizeRun):
 			"np.vstack(("
 			+"array(map(m.Poverdrive(p, 'vds', p, 'vdsat'), ipath(['xmn2', 'xmn3', 'xmn1b', 'xmn1', 'xmn4'], 'x1', 'm0')))"
 			+","
-			+"-array(map(m.Poverdrive(p, 'vds', p, 'vdsat'), ipath(['xmp1', 'xmp2', 'xmp3'], 'x1', 'm0')))"
+			+"-array(map(m.Poverdr	ive(p, 'vds', p, 'vdsat'), ipath(['xmp1', 'xmp2', 'xmp3'], 'x1', 'm0')))"
 			+"))"
 		)
 
@@ -469,10 +469,10 @@ def main(vm, simulator, method, nworkers, visualizeRun):
 	costDefinition = [
 		{
 			'measure': 'isup', 							# Measurement name
-			'goal': 'MNbelow(1e-3, 0.1e-3, 10000.0)',	# Default norm is 1/10 of goal or 1 if goal is 0
-														# Default failure penalization is 10000.0
-			'shape': 'CSlinear2(1.0,0.0)',				# This is the default shape (linear2 with w=1 and tw=0)
-			'reduce': 'CCexcluded()'					# Do not include in cost, observe only. 
+			'goal': 'MNbelow(1e-3, 0.1e-3, 10000.0)',	# Default norm is equal to goal or 1 if goal is 0
+									# Default failure penalization is 10000.0
+			'shape': 'CSlinear2(1.0,0.0)',			# This is the default shape (linear2 with w=1 and tw=0)
+			'reduce': 'CCexcluded()'			# Do not include in cost, observe only. 
 		},
 		{
 			'measure': 'out_op',

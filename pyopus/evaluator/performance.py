@@ -366,10 +366,13 @@ class PerformanceEvaluator:
 						params={}
 						if 'params' in head:
 							params.update(head['params'])
+							# print "head", head['params']
 						if 'params' in corner:
 							params.update(corner['params'])
+							# print "corner", corner['params']
 						if 'params' in analysis:
 							params.update(analysis['params'])
+							# print "analysis", analysis['params']
 						job['params']=params
 						
 						# Merge options from head, corner, and analysis. 
@@ -384,6 +387,9 @@ class PerformanceEvaluator:
 						# Append to job list for this head. 
 						jobList.append(job)
 						keyList.append(key)
+						
+						# print cornerName, corner
+						# print "comp job -- ", job
 			
 			# Store in jobListforHead. 
 			jobListForHead[headName]=jobList
