@@ -1,0 +1,331 @@
+"""
+.. inheritance-diagram:: pyopus.design.sensitivity
+    :parts: 1
+
+**Sensitivity analysis (PyOPUS subsystem name: SENS)**
+
+Uses finite differences to estimate the sensitivities of performance 
+measures to input parameters. 
+""" 
+
+from ..misc.debug import DbgMsgOut, DbgMsg
+from ..evaluator.performance import PerformanceEvaluator
+from ..evaluator.auxfunc import listParamDesc, paramDict
+import numpy as np
+
+
+__all__ = [ 'Sensitivity' ] 
+
+class Sensitivity(object):
+	def __init__(self, evaluator, paramDesc, paramNames, fixedParams=None, debug=0, 
+		diffType=0, relPerturb=0.1, absPerturb=None
+	):
+		"""
+		See :class:`Evaluator` for details on *evaluator*. 
+		
+		The parameters are given by a dictionary *paramDesc* where 
+		parameter name is the key. One entry in this dictionary 
+		corresponds to one parameter. Every entry is a dictionary 
+		with the following members 
+		
+		  * lo .. lower bound
+		  * hi .. upper bound
+		
+		*paramNames* specifies the order of parameters in the 
+		sensitivity vector. 
+		
+		*fixedParams* specifies the parameters that are not subject to 
+		sensitivity computation. They can be given either as a 
+		dictionary of key-value pairs or key-dictionary pairs. In 
+		the latter case the ``init`` member of the dictionary is used
+		as the parameter's value. 
+		
+		*paramDesc* and *fixedParams* can be a list in which case 
+		the complete set of parameters is the union of parameters 
+		specified by list memebers.  
+		
+		*diffType* is the finite difference type 
+		(0=central, 1=forward, 2=backward)
+		
+		*relPerturb* specifies the relative perturbation with respet 
+		to the allowed parameter span given by lo and hi. 
+		
+		*absPerturb* overrides *relPerturb*. It specifies the absolute
+		perturbation of the parameters. 
+		
+		If *relPerturb* (or *absPerturb*) is scalar the same 
+		perturbation is applied to all parameters. If it is a vector 
+		its components specify the perturbations of individual 
+		parameters in the order given by *paramNames*. 
+		
+		The number of evaluations is stored in the neval member. 
+		"""
+		self.diffType=diffType	# 0=central difference, 1=forward difference, 2=backward difference
+		self.relPerturb=relPerturb	# Relative to lo-hi range of a parameter
+		self.absPerturb=absPerturb	# Absolute perturvbation, overrides relPerturb
+		
+		self.evaluator=evaluator
+		self.paramNames=paramNames
+		self.debug=debug
+		
+		# Build the list of parameters by merging dictionaries
+		if type(paramDesc) is list or type(paramDesc) is tuple:
+			self.paramDescDict={}
+			for entry in paramDesc:
+				self.paramDescDict.update(entry)
+		else:
+			self.paramDescDict=paramDesc
+		
+		# Construct the list of fixed parameters
+		self.fixedParams={}
+		if fixedParams is not None:
+			if type(fixedParams) is list or type(fixedParams) is tuple:
+				lst=fixedParams
+			else:
+				lst=[fixedParams]
+			for entry in lst:
+				nameList=entry.keys()
+				if len(nameList)>0 and type(entry[nameList[0]]) is dict:
+					# Extract init
+					self.fixedParams.update(
+						paramDict(
+							listParamDesc(entry, nameList, 'init'), 
+							nameList
+						)
+					)
+				else:
+					self.fixedParams.update(entry)
+		
+	def __call__(self, x0):
+		"""
+		Compute sensitivities at x0. Stores the performance deltas 
+		in a double dictionary where the first index is the performance 
+		measure name and the second index is the corner name. 
+		
+		Performance deltas are stored as vectors where the order of 
+		parameters corresponding to vector members is given by 
+		paramNames. If a performance delta is equal to None, the 
+		sensitivity analysis failed for that particular measure, 
+		corner, and parameter. 
+		
+		The parameter perturbations are stored as a vector (deltas). 
+		Parameter ordering is given by paramNames. 
+		
+		Dividing performance deltas by parameter perturbations 
+		results in the sesitivities. 
+		
+		Returns the performance deltas and the parameter perturbations. 
+		"""
+		# Construct a performance evaluator
+		self.neval=0
+		
+		# List of parameter names, extract lo, hi, and nominal vector
+		pVal=listParamDesc(self.paramDescDict, self.paramNames)
+		vnom=np.array(x0)
+		vhi=np.array(pVal["hi"])
+		vlo=np.array(pVal["lo"])
+		
+		if self.absPerturb is None:
+			# Relative
+			delta=(np.array(pVal["hi"])-np.array(pVal["lo"]))*np.array(self.relPerturb)
+		else:
+			# Absolute
+			delta=np.zeros(self.paramNames)+np.array(self.absPerturb)
+		
+		vplus=vnom+delta
+		vminus=vnom-delta
+		
+		if (vnom>vhi).any() or (vnom<vlo).any():
+			raise Exception, DbgMsg("SENS", "Initial point violates bounds")
+		
+		if ((vplus>vhi)&(vminus<vlo)).any():
+			raise Exception, DbgMsg("SENS", "Perturbation too large")
+		
+		useDiffType=np.zeros(len(self.paramNames))-1
+		if self.diffType==0:
+			# Central difference
+			useDiffType=np.where((vplus<=vhi)&(vminus>=vlo), 0, useDiffType)
+			# Switch to backward difference
+			if ((vplus>vhi)&(vminus>=vlo)).any():
+				if self.debug:
+					DbgMsgOut("SENS", "Switching from central to backward difference for some parameters.")
+				useDiffType=np.where((vplus>vhi)&(vminus>=vlo), 2, useDiffType)
+			# Switch to forward difference
+			if ((vminus<vlo)&(vplus<=vhi)).any():
+				if self.debug:
+					DbgMsgOut("SENS", "Switching from central to forward difference for some parameters.")
+				useDiffType=np.where((vminus<vlo)&(vplus<=vhi), 1, useDiffType)
+		elif self.diffType==1:
+			# Forward difference
+			useDiffType=np.where((vplus<=vhi), 1, useDiffType)
+			# Switch to backward difference
+			if ((vplus>vhi)&(vminus>=vlo)).any():
+				if self.debug:
+					DbgMsgOut("SENS", "Switching from forward to backward difference for some parameters.")
+				useDiffType=np.where((vplus>vhi)&(vminus>=vlo), 2, useDiffType)
+		else:
+			# Backward difference
+			useDiffType=np.where((vminus>=vlo), 2, useDiffType)
+			# Switch to forward difference
+			if ((vminus<vlo)&(vplus<=vhi)).any():
+				if self.debug:
+					DbgMsgOut("SENS", "Switching from backward to forward difference for some parameters.")
+				useDiffType=np.where((vminus<vlo)&(vplus<=vhi), 1, useDiffType)
+		
+		if (useDiffType!=0).any():
+			# Need nominal values
+			if self.debug:
+				DbgMsgOut("SENS", "Evaluating nominal performance")
+			nomPerf=self.evaluator([paramDict(vnom, self.paramNames),self.fixedParams])
+			self.neval+=1
+		
+		# Prepare results structure (measure, corner -> vector)
+		# NaN means failed sensitivity
+		results={}
+		for measureName, measure in self.evaluator.measures.iteritems():
+			results[measureName]=np.zeros(len(self.paramNames))
+			results[measureName].fill(np.NaN)
+		
+		# Go through all parameters
+		for ii in range(len(self.paramNames)):
+			if self.debug:
+				DbgMsgOut("SENS", "Perturbing parameter "+str(ii)+" ("+str(self.paramNames[ii])+")")
+				
+			# Plus perturbation
+			if useDiffType[ii]==0 or useDiffType[ii]==1:
+				if self.debug:
+					DbgMsgOut("SENS", "  positive perturbation")
+				par=vnom.copy()
+				par[ii]=vplus[ii]
+				plusPerf=self.evaluator([paramDict(par, self.paramNames),self.fixedParams])
+				self.neval+=1
+				
+			# Minus perturbation
+			if useDiffType[ii]==0 or useDiffType[ii]==2:
+				if self.debug:
+					DbgMsgOut("SENS", "  negative perturbation")
+				par=vnom.copy()
+				par[ii]=vminus[ii]
+				minusPerf=self.evaluator([paramDict(par, self.paramNames),self.fixedParams])
+				self.neval+=1
+			
+			# Go through all measures and corners
+			for measureName, measure in self.evaluator.measures.iteritems():
+				if self.debug:
+					DbgMsgOut("SENS", "  computing sensitivity of "+measureName)
+				if (
+					useDiffType[ii]==0 and
+					plusPerf[measureName] is not None and
+					minusPerf[measureName] is not None 
+				):
+					results[measureName][ii]=(plusPerf[measureName]-minusPerf[measureName])/2
+				elif (
+					useDiffType[ii]==1 and
+					plusPerf[measureName] is not None and
+					nomPerf[measureName] is not None 
+				):	
+					results[measureName][ii]=(plusPerf[measureName]-nomPerf[measureName])
+				elif (
+					useDiffType[ii]==2 and
+					minusPerf[measureName] is not None and
+					nomPerf[measureName] is not None 
+				):	
+					results[measureName][ii]=(nomPerf[measureName]-minusPerf[measureName])
+				
+				if self.debug: 
+					if np.isnan(results[measureName][ii]):
+						DbgMsgOut("SENS", "    FAILED")
+					else:
+						DbgMsgOut("SENS", "    OK")
+		
+		# Return deltas and perturbations
+		self.results=results
+		self.delta=delta
+		
+		return results, delta
+	
+	def screen(self, contribThreshold=0.01, cumulativeThreshold=0.25, useSens=False, squared=True):
+		"""
+		Performs parameter screening. Returns a double dictionary with 
+		performance measure name as first index and corner name as 
+		second index. Every entry is dictionary containing two vectors of 
+		indices. The first vector (named out) lists the indices of 
+		parameters with small influence. The second one (named in) lists 
+		the remaining indices. The indices are ordered by 
+		absolute sensitivity from the smallest to the largest. 
+		
+		A parameter is considered to have low influence if its relative 
+		contribution is below *contribThreshold*. The relative cuLowest influence parameter: mulative 
+		contribution of the set of parameters with low influence may 
+		not exceed *cumulativeThreshold*. 
+		
+		If *useSens* is set to ``True`` the performance measure 
+		semnsitivities are used instead of deltas. This makes sense only 
+		if all parameters are expressed in the same units. 
+		
+		If *squared* is set to ``False`` the absolute sensitivities are 
+		used instead of squared sensitivities in the computation of the 
+		relative influence. 
+		"""
+		# Go through all measures / corners
+		indices={}
+		for measureName,measure in self.evaluator.measures.iteritems():
+			indices[measureName]={}
+			# Collect sensitivity data
+			evSens=self.results[measureName]
+			if useSens:
+				evSens=evSens/self.delta
+			# Use absolute values
+			pSens=np.abs(evSens)
+			# Are all sensitivities finite?
+			if not np.isfinite(pSens).all():
+				# No, no parameter is marked as insignificant
+				outIndex=np.array([])
+				inIndex=range(len(self.paramNames))
+				if self.debug:
+					DbgMsgOut("SENS", "All parameters are significant.")
+			else:
+				# Yes
+				# Order sensitivities from smallest to largest
+				ii=np.argsort(pSens)
+				pSensOrd=pSens[ii]
+				# Square
+				if squared:
+					pSensOrd=pSensOrd**2
+				# Compute normalized cumulative sum (relative)
+				pSensCS=pSensOrd.cumsum()
+				pSensCS/=pSensCS[-1]
+				# Compute relative contributions
+				pSensRel=pSensOrd/pSensOrd.sum()
+				# Find threshold 
+				thri=np.where((pSensCS>cumulativeThreshold)|(pSensRel>contribThreshold))[0]
+				# Extract indices
+				if len(thri)<=0:
+					# Crossing not found
+					outIndex=np.array([])
+					inIndex=ii
+				else:
+					# Crossing found
+					outIndex=ii[:thri[0]]
+					inIndex=ii[thri[0]:]
+			
+				if self.debug:
+					DbgMsgOut("SENS", "Screening report for %s" % (measureName))
+					DbgMsgOut("SENS", "Unscreened parameter with lowest influence: "+str(self.paramNames[ii[thri[0]]]))
+					DbgMsgOut("SENS", "%30s %12s %12s %12s" % ("name", "sens", "rel", "cum"))
+					for jj in range(len(self.paramNames)):
+						DbgMsgOut("SENS", "%30s %12.2e %12.2e %12.2e" % (
+								self.paramNames[ii[jj]],
+								evSens[ii[jj]],
+								pSensRel[jj],
+								pSensCS[jj]
+							)
+						)
+						
+				indices[measureName]={
+					'out': outIndex, 
+					'in': inIndex
+				}
+		
+		return indices
+	

@@ -872,7 +872,7 @@ class PerformanceCollector(Plugin):
 	"""
 	
 	def __init__(self, performanceEvaluator):
-		OptTrigger.__init__(self)
+		Plugin.__init__(self)
 		
 		# Performance evaluator object
 		self.performanceEvaluator=performanceEvaluator
