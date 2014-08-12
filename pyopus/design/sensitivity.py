@@ -130,7 +130,7 @@ class Sensitivity(object):
 			delta=(np.array(pVal["hi"])-np.array(pVal["lo"]))*np.array(self.relPerturb)
 		else:
 			# Absolute
-			delta=np.zeros(self.paramNames)+np.array(self.absPerturb)
+			delta=np.zeros(len(self.paramNames))+np.array(self.absPerturb)
 		
 		vplus=vnom+delta
 		vminus=vnom-delta

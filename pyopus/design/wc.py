@@ -15,27 +15,34 @@ from ..misc.debug import DbgMsgOut, DbgMsg
 from evaluate import Evaluator
 from sensitivity import Sensitivity
 from ..evaluator.performance import PerformanceEvaluator
-from ..evaluator.auxfunc import listParamDesc, paramDict
+from ..evaluator.auxfunc import listParamDesc, paramDict, paramList
 import numpy as np
 
+from pprint import pprint
 
 __all__ = [ 'WorstCase' ] 
 
 class StatConstr(object):
-	def __init__(self, n, beta):
+	def __init__(self, n, beta, beta0=0.0):
 		"""
 		Constraint on statistical parameter distance (below beta). 
 		
 		First *n* parameters are statistical parameters. 
+		
+		*beta0* is the projected distance of statistical parameters 
+		that are not being optimized. 
 		"""
 		self.n=n 
 		self.beta=beta
+		self.beta0=beta0
 		
 	def __call__(self, x):
-		return np.array([(x[:self.n]**2).sum()-self.beta**2])
+		dist=np.array([(x[:self.n]**2).sum()])
+		con=dist-self.beta**2
+		return con
 
 class Function(object):
-	def __init__(self, paramNames, evaluator, name, norm=1.0, failedValue=1e6, maximize=False, fixedParams=None):
+	def __init__(self, paramNames, evaluator, name, nsph, outStatVec=None, outStatNames=None, goal=0.0, norm=1.0, failedValue=1e6, maximize=False, fixedParams=None):
 		"""
 		Wrapper for computing the function subject to optimization. 
 		
@@ -59,8 +66,12 @@ class Function(object):
 		dictionary. 
 		"""
 		self.paramNames=paramNames
+		self.outStatVec=outStatVec
+		self.outStatNames=outStatNames
 		self.evaluator=evaluator
 		self.name=name
+		self.nsph=nsph
+		self.goal=goal
 		self.norm=norm
 		self.failedValue=failedValue
 		self.maximize=maximize
@@ -70,25 +81,70 @@ class Function(object):
 		params={}
 		if self.fixedParams is not None:
 			params.update(self.fixedParams)
-		params.update(paramDict(x, self.paramNames))
+		if self.outStatVec is not None:
+			params.update(paramDict(self.outStatVec*x[0], self.outStatNames))
+			params.update(paramDict(x[1:], self.paramNames[1:]))
+		else:
+			params.update(paramDict(x[0:], self.paramNames))
 		ev=self.evaluator(parameters=params)
 		# print ev[self.name]
 		if ev[self.name] is None:
 			return self.failedValue
 		else:
 			if self.maximize:
-				return -ev[self.name]/self.norm
+				return -(ev[self.name]-self.goal)/self.norm
 			else:
-				return ev[self.name]/self.norm
+				return (ev[self.name]-self.goal)/self.norm
 
+class optReporter(Reporter):
+	def __init__(self, nsph, evaluator, wcName, lower, beta0=0.0):
+		Reporter.__init__(self)
+		self.nsph=nsph
+		self.evaluator=evaluator
+		self.wcName=wcName
+		self.worst=None
+		self.hworst=None
+		self.lower=lower
+		self.beta0=beta0
+		
+	def reset(self):
+		self.worst=None
+		self.hworst=None
+		
+	def __call__(self, x, ft, opt, annot):
+		if self.nsph>0:
+			dist=((x[:self.nsph]**2).sum()+self.beta0**2)**0.5
+		perf=self.evaluator.results[self.wcName]
+		if opt.niter==opt.bestIter:
+			self.worst=perf
+			if type(ft) is tuple:
+				self.hworst=opt.aggregateConstraintViolation(ft[1])
+		print "iter=", opt.niter, 
+		if self.nsph>0:
+			print "dist=", dist, 
+		print "perf=", perf, 
+		if self.hworst is not None:
+			print "hworst=", self.hworst, 
+		print "worst=", self.worst, 
+		if 'step' in opt.__dict__:
+			print opt.step
+		else:
+			print
+		
 class evalCollector(Plugin):
-	def __init__(self, evaluator):
+	"""
+	Collects the values of the performance across iterations. 
+	
+	The values are stored in the ``history`` member. 
+	"""
+	def __init__(self, evaluator, wcName):
 		Plugin.__init__(self)
 		self.evaluator=evaluator
+		self.wcName=wcName
 		self.history=[]
 	       
 	def __call__(self, x, ft, opt, annotation=None):
-		self.history.append(self.evaluator.results)
+		self.history.append(self.evaluator.results[self.wcName])
 	
 	def reset(self):
 		self.history=[]
@@ -96,9 +152,9 @@ class evalCollector(Plugin):
 class WorstCase(object):
 	def __init__(
 		self, heads, analyses, measures, 
-		statParamDesc, opParamDesc, fixedParams=None, wcNameList=None, debug=0, 
+		statParamDesc, opParamDesc, fixedParams=None, debug=0, 
 		beta=3.0, opCorners=True, linearWc=True, screening=True, 
-		sensOptions={}, screenOptions={}
+		evaluatorOptions={}, ppeOptions={}, sensOptions={}, screenOptions={}, optimizerOptions={}
 	):
 		"""
 		See :class:`Evaluator` for details on *heads*, *analyses*, and 
@@ -120,11 +176,6 @@ class WorstCase(object):
 		dictionaries describing parameters. The set of fixed parameters 
 		is obtained by merging the information from these dictionaries. 
 		
-		*wcNameList* specifies the names of the performance measures  
-		for which the worst case is to be computed. If it is not 
-		specified the worst cases of all performance measures are 
-		computed. 
-		
 		*beta* is the maximad distance from the origin in the space 
 		of statistical parameters. 
 		
@@ -144,33 +195,38 @@ class WorstCase(object):
 		*screenOptions* specifies the option overrides for the 
 		screening. 
 		
-		The results are returned as a dictionary with performance 
-		measure name posfixed by ``_upper`` or ``_lower`` as key. 
-		The values in this doctionaary are dictionaries with the 
+		The results are returned as a list of dictionaries with the
 		following members:
 		
+		* ``name`` - name of the performance measure
+		* ``beta`` - targeted distance of statistical parameters
+		* ``type`` - ``lower`` or ``upper``
 		* ``nominal`` - nominal performance
-		* ``screened_stat`` - list of statistical parameters (screened)
-		* ``screened_op`` - list of operating parameters (screened)
-		* ``linearWc`` - performance at linearized worst case
+		* ``scr_stat`` - list of statistical parameters (screened)
+		* ``linwc`` - performance at linearized worst case
 		* ``wc`` - worst case performance
-		* ``opParams`` - operating parameter values at worst case
-		* ``statParams`` - statistica parameter values at worst case
+		* ``op`` - operating parameter values at worst case
+		* ``stat`` - statistica parameter values at worst case
+		* ``dist`` - distance of solution from origin 
+		  (statistical parameters)
 		* ``evals`` - number of evaluations
+		* ``status`` - ``OK`` or ``EVAL FAIL``
 		"""
 		self.heads=heads
 		self.analyses=analyses
 		self.measures=measures
 		self.statParamDesc=statParamDesc
 		self.opParamDesc=opParamDesc
-		self.wcNameList=wcNameList
 		self.debug=debug
 		self.beta=beta
 		self.opCorners=opCorners
 		self.linearWc=linearWc
+		self.evaluatorOptions=evaluatorOptions
+		self.ppeOptions=ppeOptions
 		self.screening=screening
 		self.sensOptions=sensOptions
 		self.screenOptions=screenOptions
+		self.optimizerOptions=optimizerOptions
 		
 		# Process fixed parameters
 		self.fixedParams={}
@@ -192,10 +248,40 @@ class WorstCase(object):
 				else:
 					self.fixedParams.update(entry)
 	
-	def __call__(self):
+	def __call__(self, wcNameList=None):
+		"""
+		Computes the worst case performances. 
+		
+		*wcNameList* specifies the names of the performance measures  
+		for which the worst case is to be computed. If it is not 
+		specified the worst cases of all performance measures are 
+		computed. 
+		"""
 		# Go through all measures
-		pass
-	
+		self.results=[]
+		if wcNameList is None:
+			names=self.measures.keys()
+		else:
+			names=wcNameList
+		for wcName in names:
+			if 'upper'in self.measures[wcName]:
+				if self.debug:
+					DbgMsgOut("WC", "Computing worst case of "+wcName+" upper")
+				res=self.compute(wcName, False)
+				self.results.append(res)
+				if self.debug>1:
+					print self.formatResults()
+			
+			if 'lower'in self.measures[wcName]:
+				if self.debug:
+					DbgMsgOut("WC", "Computing worst case of "+wcName+" lower")
+				res=self.compute(wcName, True)
+				self.results.append(res)
+				if self.debug>1:
+					print self.formatResults()
+			
+		return self.results
+		
 	def compute(self, wcName, lower=True):
 		# Construct measures structure
 		tmpMeasures={
@@ -212,28 +298,43 @@ class WorstCase(object):
 				tmpMeasures[depName]={}
 				tmpMeasures[depName].update(self.measures[depName])
 		
+		if self.debug:
+			DbgMsgOut("WC", "  Constructing evaluator")
+			
 		# Construct evaluator
-		ev=Evaluator(self.heads, self.analyses, self.measures, debug=self.debug)
+		ev=Evaluator(self.heads, self.analyses, tmpMeasures, **self.evaluatorOptions)
 		
-		
-		# Evaluate nominal performance - to be removed
-		# nomPerf=ev(parameters=[self.statParamDesc, self.opParamDesc, self.fixedParams])[wcName]
-		# print "nom", nomPerf
-		
+		# Reset evaluation counter
 		nevals=0
 		
-		# Initial point for operating parameters
+		# Parameter names
 		opNames=self.opParamDesc.keys()
+		opNames.sort()
+		nOp=len(opNames)
+		statNames=self.statParamDesc.keys()
+		statNames.sort()
+		nStat=len(statNames)
+		
+		# Ranges
+		opLo=np.array(listParamDesc(self.opParamDesc, opNames, "lo"))
+		opHi=np.array(listParamDesc(self.opParamDesc, opNames, "hi"))
+		statLo=np.array(listParamDesc(self.statParamDesc, statNames, "lo"))
+		statHi=np.array(listParamDesc(self.statParamDesc, statNames, "hi"))
+		
+		# Initial point for operating parameters
 		opList=listParamDesc(self.opParamDesc, opNames)
 		fixedParams={}
 		# Copy fixed parameters
 		fixedParams.update(self.fixedParams)
 		# Set statistical parameters to 0
 		fixedParams.update(
-			paramDict(np.zeros(len(self.statParamDesc)), self.statParamDesc.keys())
+			paramDict(np.zeros(len(self.statParamDesc)), statNames)
 		)
 		if self.opCorners:
 			# Exhaustive corner search
+			if self.debug:
+				DbgMsgOut("WC", "  Evaluating op corners and nominal point")
+			
 			pset=np.zeros((2**len(opNames)+1,len(opNames)))
 			for ii in range(2**len(opNames)):
 				# Convert integer to binary representation
@@ -245,19 +346,23 @@ class WorstCase(object):
 						# Lo value
 						pset[ii][jj]=opList["lo"][jj]
 		else:
+			if self.debug:
+				DbgMsgOut("WC", "  Evaluating nominal point")
+			
 			# Nominal only
 			pset=np.zeros((1,len(opNames)))
 		
 		# Add nominal
 		pset[-1][:]=np.array(opList["init"])
-		# print pset
 			
 		# Prepare function
-		fun=Function(opNames, ev, wcName, 1.0, maximize=not lower, fixedParams=fixedParams)
+		fun=Function(opNames, ev, wcName, 0, maximize=not lower, fixedParams=fixedParams)
 		
 		# Prepare point evaluator
-		opt=optimizerClass("ParallelPointEvaluator")(fun, [GenPointSet(pset)])
-		collector=evalCollector(ev)
+		opt=optimizerClass("ParallelPointEvaluator")(fun, [GenPointSet(pset)], **self.ppeOptions)
+		collector=evalCollector(ev, wcName)
+		if self.debug>1:
+			opt.installPlugin(optReporter(0, ev, wcName, lower))
 		opt.installPlugin(collector)
 		opt.reset(opList["init"])
 		opt.run()
@@ -265,152 +370,266 @@ class WorstCase(object):
 		nevals+=opt.niter
 		
 		# Extract nominal 
-		nomPerf=collector.history[-1][wcName]
+		nomPerf=collector.history[-1]
 		
 		# Extract worst op parameters
-		worstOp=opt.x
-		
-		#print "nom", nomPerf
-		#print "worst op", worstOp
-		
+		worstOp=paramDict(opt.x, opNames)
+		worstOpx=opt.x
 		
 		# Screening
-		statNames=self.statParamDesc.keys()
 		statList=listParamDesc(self.statParamDesc, statNames)
 		nStat=len(self.statParamDesc)
 		
 		# Sensitivity computation
 		if self.screening or self.linearWc:
+			if self.debug:
+				DbgMsgOut("WC", "  Computing sensitivity")
+			
+			absPerturb=np.hstack((
+				np.ones(len(statNames))*self.beta*0.1, # 10% of beta
+				(opHi-opLo)*0.1 # 10% of op hi-lo
+			))
 			sensDefaults={
 				"diffType": 1, 
-				"relPerturb": 0.01
+				# "relPerturb": 0.01
+				'absPerturb': absPerturb
 			}
 			sensDefaults.update(self.sensOptions)
+			sensNames=statNames+opNames
 			sens=Sensitivity(
-				ev, self.statParamDesc, statNames, fixedParams=[self.opParamDesc, self.fixedParams], debug=self.debug, 
+				ev, [self.statParamDesc, self.opParamDesc], sensNames, fixedParams=[self.fixedParams],  
 				**sensDefaults
 			)
-			propDiff,delta=sens(np.zeros(nStat))
+			propDiff,delta=sens(np.hstack((np.zeros(nStat), worstOpx)))
 			propDiff=propDiff[wcName]
 			nevals+=sens.neval
+			norm=np.abs(self.beta*((propDiff/delta)[:nStat]**2).sum()**0.5)
+		else:
+			norm=1.0
 		
 		# Screen
 		if self.screening:
-			# Build list of names
-			screenDefaults={}
+			if self.debug:
+				DbgMsgOut("WC", "  Screening")
+			
+			screenDefaults={
+				'contribThreshold': 0.01
+			}
 			screenDefaults.update(self.screenOptions)
 			ilist=sens.screen(**screenDefaults)
-			inStatNdx=ilist[wcName]["in"]
-			outStatNdx=ilist[wcName]["out"]	
+			inNdx=ilist[wcName]["in"]
+			outNdx=ilist[wcName]["out"]	
+			
+			inNdxStat=list(set(inNdx).intersection(range(nStat)))
+			inNdxStat.sort()
+			inNdxOp=list(np.array(list(set(inNdx).intersection(range(nStat,nStat+nOp))))-nStat)
+			inNdxOp.sort()
+			
+			outNdxStat=list(set(outNdx).intersection(range(nStat)))
+			outNdxStat.sort()
+			outNdxOp=list(np.array(list(set(outNdx).intersection(range(nStat,nStat+nOp))))-nStat)
+			outNdxOp.sort()
+			
+			if self.debug:
+				for ii in inNdx:
+					DbgMsgOut("WC", "    "+sensNames[ii])
 		else:
-			inStatNdx=np.arange(len(statNames))
-			outStatNdx=np.array([])
-		
+			inNdxStat=np.arange(len(statNames))
+			outNdxStat=np.array([])
+			inNdxOp=np.arange(len(opNames))
+			outNdxOp=np.array([])
+			
+			
 		# Compute linear worst case for statistical parameters, use it as initial point
 		if self.linearWc:
-			sens=(propDiff/delta)[inStatNdx]
+			sens=(propDiff/delta)
 			# Multiply linear worst case by 0.9999 to make sure it is feasible
-			iniStat=self.beta*sens/(sens**2).sum()**0.5
+			iniStat=self.beta*sens[:nStat]/(sens[:nStat]**2).sum()**0.5
 			if lower:
-				iniStat=-iniStat	
+				iniStat=-iniStat
 		else:
-			iniStat=np.zeros(len(inStatNdx))
-			
+			iniStat=np.zeros(nStat)
+		
+		# Compute direction corresponding to screened out statistical parameters
+		if len(outNdxStat)>0:
+			outStatNames=[]
+			outStatDir=sens[outNdxStat]/(sens[outNdxStat]**2).sum()**0.5
+			for ii in outNdxStat:
+				outStatNames.append(statNames[ii])
+			betaProj=(iniStat[outNdxStat]**2).sum()**0.5
+		else:
+			outStatNames=None
+			outStatDir=None
+			betaProj=0.0
+		
+		if self.debug:
+			DbgMsgOut("WC", "  Optimization")
+		
 		# Prepare fixed parameters
-		fixedParameter={}
+		fixedParams={}
 		# Copy fixed parameters
 		fixedParams.update(self.fixedParams)
-		# Set removed statistical parameters
+		# Screened out op parameters initial point equal to worst values
 		fixedParams.update(
-			paramDict(np.zeros(nStat), statNames, outStatNdx)
+			paramDict(worstOpx, opNames, outNdxOp)
 		)
 		
-		# Prepare optimization parameters
-		paramNames=[]
+		# Prepare optimization parameter names
 		screenedStatNames=[]
-		nScrStat=len(inStatNdx)
-		for ii in inStatNdx:
-			paramNames.append(statNames[ii])
+		screenedOpNames=[]
+		nScrStat=len(inNdxStat)
+		for ii in inNdxStat:
 			screenedStatNames.append(statNames[ii])
-		paramNames=paramNames+opNames
-		paramLo=listParamDesc(self.statParamDesc, statNames, "lo", inStatNdx)
-		paramLo=np.array(paramLo+listParamDesc(self.opParamDesc, opNames, "lo"))
-		paramHi=listParamDesc(self.statParamDesc, statNames, "hi", inStatNdx)
-		paramHi=np.array(paramHi+listParamDesc(self.opParamDesc, opNames, "hi"))
+		for ii in inNdxOp:
+			screenedOpNames.append(opNames[ii])
+		if outStatNames is not None:
+			paramNames=["dummy"]+screenedStatNames+screenedOpNames
+		else:
+			paramNames=screenedStatNames+screenedOpNames
+		
+		# Prepare bounds
+		paramLo=np.array(
+			listParamDesc(self.statParamDesc, statNames, "lo", inNdxStat)
+			+listParamDesc(self.opParamDesc, opNames, "lo", inNdxOp)
+		)
+		paramHi=np.array(
+			listParamDesc(self.statParamDesc, statNames, "hi", inNdxStat)
+			+listParamDesc(self.opParamDesc, opNames, "hi", inNdxOp)
+		)
+		
+		shrinkFactor=1.0-1e-7
+		# Join worst statistical and worst op parameters as initial point
 		paramIni=np.hstack((
-			iniStat,
-			np.array(listParamDesc(self.opParamDesc, opNames, "init"))
+			iniStat[inNdxStat]*shrinkFactor, paramList(worstOp, opNames, inNdxOp)
 		))
+		
+		if outStatNames is not None:
+			paramLo=np.hstack((paramLo[0], paramLo))
+			paramHi=np.hstack((paramHi[0], paramHi))
+			paramIni=np.hstack((betaProj*shrinkFactor, paramIni))
+		
 		# Param scaling for op parameters
 		scale=(paramHi-paramLo)/4
 		# Update scaling for statistical parameters
-		scale[:nScrStat]=self.beta/2
+		scale[:(nScrStat+1)]=self.beta/2
 		
-		# print paramNames
-		# print paramLo
-		# print paramHi
-		# print paramIni
-		
-		# Function
-		norm=np.abs(nomPerf)
-		if norm==0.0:
-			norm=1.0
-		fun=Function(paramNames, ev, wcName, norm, maximize=not lower, fixedParams=fixedParams)
+		# FunctionparamDict(worstOpx, opNames, outNdxOp)
+		fun=Function(paramNames, ev, wcName, nScrStat+1, outStatDir, outStatNames, goal=nomPerf, norm=norm, maximize=not lower, fixedParams=fixedParams)
 		
 		# Constraint
-		con=StatConstr(nScrStat, self.beta)
+		if outStatDir is not None:
+			con=StatConstr(nScrStat+1, self.beta)
+		else:
+			con=StatConstr(nScrStat, self.beta)
 		
+		sd=0.01
 		# Prepare optimizer
+		optimizerDefaults={
+			'stepBase': 4.0, 'meshBase': 32.0, 'initialMeshDensity': 16.0, 
+			'maxStep': 1.0, 'stopStep': 0.01, 
+			'protoset': 0, # minimal=0, maximal=1
+			'rounding': 0, 'modelOrdering': True, 
+			'roundOnFinestMeshEntry': True, 
+			'model': True, 
+			'HinitialDiag': 0.0, 
+			'boundSnap': True, 'boundSlide': True, 
+			'rhoNeg': 1.0, 'modelSearchStepLimit': 1, 'modelSearchShrinkFactor': 2.0, 
+			'linearUpdate': False, 'simplicalUpdate': False, 'powellUpdate': True, 
+			'secondOrderCorrection': True, 
+			'qpFeasibilityRestoration': False, 
+			'maxiter': None, 'hmax': 1.0, 
+			# 'debug': 1, 
+			# 'sufficientDescent': sd
+		}
+		optimizerDefaults.update(self.optimizerOptions)
+		
 		opt=optimizerClass("QPMADS")(
 			fun, paramLo, paramHi, 
-			constraints=con, clo=np.array([-np.inf]), chi=np.array([0.0]), 
-			stepBase=4, meshBase=16, maxStep=1.0, stopStep=0.02, scaling=scale, model=True, 
-			roundOnFinestMeshEntry=True, # Not default
-			HinitialDiag=0.0, # Not default
-			boundSnap=True, 
-			boundSlide=True, # Not default
-			rhoNeg=1.0, 
-			modelSearchStepLimit=1, # 8, 
-			modelSearchShrinkFactor=2.0, 
-			protoset=0, # minimal=0, maximal=1
-			rounding=0, modelOrdering=True, 
-			debug=self.debug, maxiter=None, hmax=1.0, 
-			# linearUpdate=True, simplicalUpdate=True, powellUpdate=False
-			linearUpdate=False, simplicalUpdate=False, powellUpdate=True, 
-			secondOrderCorrection=True
+			constraints=con, clo=np.array([-np.inf]), chi=np.array([0.0]), scaling=scale, 
+			**optimizerDefaults
 		)
 		collector.reset()
-		# Install reporter plugin
-		opt.installPlugin(Reporter())
+		# Install plugins
+		if self.debug>1:
+			opt.installPlugin(optReporter(nScrStat, ev, wcName, lower))
 		opt.installPlugin(collector)
 		opt.reset(paramIni)
 		opt.run()
 		
-		# Extract statisticsl parameters
-		solStat=paramDict(np.zeros(nStat), statNames)
-		solStat.update(
-			paramDict(opt.x[:nScrStat], screenedStatNames)
-		)
-		
+		# Extract parameters
+		if outStatDir is not None:
+			solStat=paramDict(opt.x[1:nScrStat+1], screenedStatNames)
+			solStat.update(paramDict(outStatDir*opt.x[0], outStatNames))
+			solOp=paramDict(opt.x[nScrStat+1:], screenedOpNames)
+		else:
+			solStat=paramDict(opt.x[:nScrStat], screenedStatNames)
+			solOp=paramDict(opt.x[nScrStat:], screenedOpNames)
+			
 		# Extract operating parameters
-		solOp=paramDict(opt.x[nScrStat:], opNames)
+		solOp.update(paramDict(worstOpx, opNames, outNdxOp))
+		
+		#pprint(solStat)
+		#pprint(solOp)
 		
 		# Extract worst case 
 		it=opt.bestIter
-		worstPerf=collector.history[it-1][wcName]
-		linPerf=collector.history[0][wcName]
+		worstPerf=collector.history[it-1]
+		linPerf=collector.history[0]
 		nevals+=opt.niter
 		
-		# TODO: names in dict, debug mode, loop through measures, printout
 		result={
+			'name': wcName, 
+			'beta': self.beta, 
+			'scr_stat': screenedStatNames, 
 			'nominal': nomPerf, 
-			'linear_wc': linPerf, 
-			'worst': worstPerf, 
+			'wc': worstPerf, 
 			'evals': nevals, 
 			'stat': solStat, 
-			'op': solOp
-			
+			'op': solOp, 
+			'dist': (np.array(paramList(solStat, statNames))**2).sum()**0.5, 
+			'status': "OK"
 		}
+		if self.linearWc:
+			result['linwc']=linPerf
+		if lower:
+			result['type']="lower"
+		else:
+			result['type']="upper"
+		
+		# print ev([solStat, solOp])
 		
 		return result
+	
+	
+	def formatResults(self, nMeasureName=10, nResult=12, nPrec=3, nEvalPrec=4):
+		"""
+		Formats the results as a string. If lower and/or upper bound 
+		is given also prints whether the bounds are violated. 
+		
+		*nMeasureName* specifies the formatting width for the 
+		performance measure name. 
+		
+		*nResult* and *nPrec* specify the formatting width and the 
+		number of significant digits for the performance measure 
+		values. 
+		
+		*nEvalPrec* is the number of spaces reserved for the 
+		evaluations count. 
+		"""
+		txt=""
+		for res in self.results:
+			txt+="%*s" % (nMeasureName, res['name'])
+			if res['type']=="upper":
+				txt+=" < "
+			else:
+				txt+=" > "
+			txt+="%*.*e nom=%*.*e" % (nResult, nPrec, res['wc'], nResult, nPrec, res['nominal'])
+			if self.linearWc:
+				txt+=" lin=%*.*e" % (nResult, nPrec, res['linwc'])
+			txt+=" beta=%*.*e neval=%*d" % (nResult, nPrec, res['dist'], nEvalPrec, res['evals'])
+			txt+=" "+res['status']+"\n"
+		
+		return txt
+	
+
 	

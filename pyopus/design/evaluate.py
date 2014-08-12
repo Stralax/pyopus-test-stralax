@@ -149,7 +149,7 @@ class Evaluator(object):
 				hiStr="%*s" % (nResult, "")
 			
 			if val is None:
-				str+="%*s: %*s" % (nMeasureName, measureName, nResult, "FAILED")
+				str+="%*s: %*s" % (nMeasureName, measureName, nResult, "FAILED\n")
 			else:
 				lo=False
 				hi=False
