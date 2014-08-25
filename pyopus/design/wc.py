@@ -8,6 +8,7 @@ Computes the worst case performance of a circuit. Statistical parameters are
 assumed to be independent with zero mean and standard deviation equal to 1. 
 """ 
 
+from qpmads import QPMADS
 from ..optimizer import optimizerClass
 from ..optimizer.ppe import GenPointSet
 from ..optimizer.base import Plugin, Reporter
@@ -39,6 +40,26 @@ class StatConstr(object):
 	def __call__(self, x):
 		return np.array([(x[:self.n]**2).sum()+self.beta0**2-self.beta**2])
 
+class StatConstrJac(object):
+	def __init__(self, n, beta, beta0=0.0):
+		"""
+		Jacobian of statistical parameter constraint. 
+		
+		First *n* parameters are statistical parameters. 
+		
+		*beta0* is the projected distance of statistical parameters 
+		that are not being optimized. 
+		"""
+		self.n=n 
+		self.beta=beta
+		self.beta0=beta0
+	
+	def __call__(self, x):
+		J=2*x
+		J[self.n:]=0
+		J=J.reshape((1,x.size))
+		return J
+	
 class Function(object):
 	def __init__(self, paramNames, evaluator, name, goal=0.0, norm=1.0, failedValue=1e6, maximize=False, fixedParams=None):
 		"""
@@ -144,7 +165,7 @@ class WorstCase(object):
 	def __init__(
 		self, heads, analyses, measures, 
 		statParamDesc, opParamDesc, fixedParams=None, debug=0, 
-		beta=3.0, opCorners=True, linearWc=True, screening=True, 
+		beta=3.0, opCorners=True, linearWc=True, screening=True, screenedLinearWc=False, 
 		evaluatorOptions={}, ppeOptions={}, sensOptions={}, screenOptions={}, optimizerOptions={}
 	):
 		"""
@@ -180,11 +201,17 @@ class WorstCase(object):
 		If *screening* is set to ``True`` the parameters are screened 
 		before the actual worst case computation takes place. 
 		
+		If *screenedLinearWc* is ``True`` the screened out statistical 
+		parameters are set to linear worst case values. 
+		
 		*sensOptions* specifies the option overrides for the 
 		sensitivity analysis. 
 		
 		*screenOptions* specifies the option overrides for the 
 		screening. 
+		
+		*optimizerOptions* specifies the option overrides for the 
+		optimizer. 
 		
 		The results are returned as a list of dictionaries with the
 		following members:
@@ -215,6 +242,7 @@ class WorstCase(object):
 		self.evaluatorOptions=evaluatorOptions
 		self.ppeOptions=ppeOptions
 		self.screening=screening
+		self.screenedLinearWc=screenedLinearWc
 		self.sensOptions=sensOptions
 		self.screenOptions=screenOptions
 		self.optimizerOptions=optimizerOptions
@@ -395,6 +423,8 @@ class WorstCase(object):
 			propDiff=propDiff[wcName]
 			nevals+=sens.neval
 			norm=np.abs(self.beta*((propDiff/delta)[:nStat]**2).sum()**0.5)
+			if norm==0.0:
+				norm=1.0
 		else:
 			norm=1.0
 		
@@ -434,15 +464,14 @@ class WorstCase(object):
 		# Compute linear worst case for statistical parameters, use it as initial point
 		if self.linearWc:
 			sens=(propDiff/delta)
-			# Multiply linear worst case by 0.9999 to make sure it is feasible
-			iniStat=self.beta*sens[:nStat]/(sens[:nStat]**2).sum()**0.5
+			ssens=sens[:nStat]
+			if not self.screenedLinearWc:
+				ssens[outNdxStat]=0.0
+			iniStat=self.beta*ssens/(ssens**2).sum()**0.5
 			if lower:
 				iniStat=-iniStat
 		else:
 			iniStat=np.zeros(nStat)
-		
-		# Compute projected distance of screened out statistical parameters
-		betaProj=(iniStat[outNdxStat]**2).sum()**0.5
 		
 		if self.debug:
 			DbgMsgOut("WC", "  Optimization")
@@ -455,6 +484,8 @@ class WorstCase(object):
 		fixedParams.update(
 			paramDict(iniStat, statNames, outNdxStat)
 		)
+		# Compute projected distance of screened out statistical parameters
+		betaProj=(iniStat[outNdxStat]**2).sum()**0.5
 		# Screened out op parameters initial point equal to worst values
 		fixedParams.update(
 			paramDict(worstOpx, opNames, outNdxOp)
@@ -481,6 +512,7 @@ class WorstCase(object):
 		)
 		
 		# Join worst statistical and worst op parameters as initial point
+		# Multiply by 1-1e-7 to make sure initial point is feasible
 		paramIni=np.hstack((
 			iniStat[inNdxStat]*(1.0-1e-7), paramList(worstOp, opNames, inNdxOp)
 		))
@@ -495,6 +527,9 @@ class WorstCase(object):
 		
 		# Constraint
 		con=StatConstr(nScrStat, self.beta, betaProj)
+		
+		# Prepare constraint Jacobian
+		cJ=StatConstrJac(nScrStat, self.beta, betaProj)
 		
 		sd=0.01
 		# Prepare optimizer
@@ -516,9 +551,10 @@ class WorstCase(object):
 		}
 		optimizerDefaults.update(self.optimizerOptions)
 		
-		opt=optimizerClass("QPMADS")(
+		#opt=optimizerClass("QPMADS")(
+		opt=QPMADS(
 			fun, paramLo, paramHi, 
-			constraints=con, clo=np.array([-np.inf]), chi=np.array([0.0]), scaling=scale, 
+			constraints=con, clo=np.array([-np.inf]), chi=np.array([0.0]), cJ=cJ, scaling=scale, 
 			**optimizerDefaults
 		)
 		collector.reset()
@@ -563,14 +599,13 @@ class WorstCase(object):
 			result['type']="upper"
 		
 		# TODO: verify final point by evaluation
-		
+		# print ev([solStat, solOp])
 		return result
 	
 	
-	def formatResults(self, nMeasureName=10, nResult=12, nPrec=3, nEvalPrec=4):
+	def formatResults(self, nMeasureName=10, nResult=14, nPrec=5, nEvalPrec=4):
 		"""
-		Formats the results as a string. If lower and/or upper bound 
-		is given also prints whether the bounds are violated. 
+		Formats the results as a string. 
 		
 		*nMeasureName* specifies the formatting width for the 
 		performance measure name. 
@@ -1092,7 +1127,7 @@ class WorstCase(object):
 		opt.reset(paramIni)
 		opt.run()
 		
-		# Extract statisticsl parameters
+		# Extract statistical parameters
 		solStat=paramDict(np.zeros(nStat), statNames)
 		solStat.update(
 			paramDict(opt.x[:nScrStat], screenedStatNames)
@@ -1101,7 +1136,7 @@ class WorstCase(object):
 		# Extract operating parameters
 		solOp={}
 		solOp.update(paramDict(worstOpx, opNames, outNdxOp))
-		solOp=paramDict(opt.x[nScrStat:], screenedOpNames)
+		solOp.update(paramDict(opt.x[nScrStat:], screenedOpNames))
 		
 		# Extract worst case 
 		it=opt.bestIter
