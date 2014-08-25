@@ -31,6 +31,7 @@ from cvxopt import matrix, solvers
 #from mpi4py import MPI
 #import ipopt
 #import choldate
+from pprint import pprint
 
 solvers.options['show_progress']=False
 
@@ -308,14 +309,13 @@ class QPMADS(ConstrainedOptimizer):
 				self.H=np.eye(self.ndim)*self.HinitialDiag
 			else:
 				self.H=np.diag(np.array(self.HinitialDiag))
-			self.L=self.H**0.5
 			
-			if self.simplicalUpdate:
-				# Q, R, V, dfc for simplical Hessian update
-				self.Q=None
-				self.R=None
-				self.V=None
-				self.dfc=None
+		if self.simplicalUpdate:
+			# Q, R, V, dfc for simplical Hessian update
+			self.Q=None
+			self.R=None
+			self.V=None
+			self.dfc=None
 		
 		# Point set 
 		self.pointSet={}
@@ -471,100 +471,6 @@ class QPMADS(ConstrainedOptimizer):
 				else:
 					return xgood, agood, slide
 				
-	def restoreFeasibilityx(self, x0, d, H=None, g=None, G=None, h=None, boundCheck=True, rounding=True):
-		"""
-		Restore feasibility by shrinking *d* until *x0* + *d* * *self.scaling* 
-		  satisfies bounds
-		  reduces the model (if *H* and *g* are given)
-		  satisfies linearized constraints (if *G* and *h* are given)
-		
-		Note that the model applies to the normalized step. 
-		
-		Applies rounding to *d* if *rounding* is set to ``True``. 
-		
-		Returns final scaled point, the used shrink factor *a*, and a flag 
-		indicating sliding was used. 
-		"""
-		
-		# Shrink until model is reduced and constraints are satisfied
-		
-		# If bounds are still violated shrink further
-		
-		# Prepare
-		agood=0.0
-		abad=None
-		xgood=x0
-		xbad=None
-		while True:
-			# New value for a
-			if abad is not None:
-				a=(agood+abad)/2
-			else:
-				a=1.0
-				
-			# Step
-			if rounding:
-				dr=self.gridRestrain(a*d)
-			else:
-				dr=a*d
-				
-			x=x0+dr*self.scaling
-		
-			# Assume the point is OK
-			OK=True
-			
-			# Verify bounds
-			slide=False
-			if boundCheck and ((x-self.xlo<0).any() or (x-self.xhi>0).any()): 
-				if self.boundSlide:
-					x=np.where(x<self.xlo, self.xlo, x)
-					x=np.where(x>self.xhi, self.xhi, x)
-					dr=(x-x0)/self.scaling
-					slide=True
-				else:
-					OK=False
-			
-			# Verify model reduction
-			if H is not None:
-				m=0.5*np.dot(dr.reshape((1,self.ndim)), np.dot(H, dr.reshape((self.ndim,1))))+(g*dr).sum()
-				if m>=0:
-					OK=False
-					#print "Model not reduced"
-					#1/0 
-			
-			# Verify linearized constraints 
-			if G is not None:
-				cv=np.dot(G, d.reshape((G.shape[1],1)))>h.reshape((G.shape[0],1))
-				if cv.any():
-					OK=False
-					#print "Constraints violated in model"
-					#1/0 
-
-			if abad is None:
-				# This is the first try (a=1.0)
-				if OK:
-					# All requirements OK, we're done
-					return x, a, slide
-				else:
-					# Store bad point, start bisection
-					abad=a
-					xbad=x
-			elif OK:
-				# Bisect, replace good point
-				agood=a
-				xgood=x
-			else:
-				# Bisect, replace bad point
-				abad=a
-				xbad=x
-				
-			# Are we done
-			if (np.abs((agood-abad)*d)<self.mesh/2).all(): 
-				if slide:
-					return xgood, agood, slide
-				else:
-					return xgood, agood, slide
-			
 	def boxMuller(self, v):
 		"""
 		Box-Muller transformation of a vector / matrix columns. 
@@ -686,65 +592,6 @@ class QPMADS(ConstrainedOptimizer):
 		psort=pproc[:,ii]
 		
 		return psort	
-	
-	def modelOrderStepsx(self, p, H, g, G=None, h=None, reverse=False):
-		"""
-		Order steps *p* according to quadratic model given by *H* and *g*. 
-		If *G* and *h* are given linearized constraints of the form Gx<=h 
-		are considered as the primary criterion for ordering. 
-		If *reverse* is ``True`` considers p and -p first. After that the 
-		resulting points are ordered. 
-		
-		Note that steps are normalized steps. The model applies to normalized 
-		steps. Actual steps are obtained by scaling *p* with *self.scaling*. 
-		"""
-		
-		# Model reduction (model=t2+t1, members are values corresponding to steps)
-		t2=(p*np.dot(H, p)).sum(axis=0).reshape((p.shape[1]))
-		t1=np.dot(p.T, g.reshape((self.ndim, 1))).reshape((p.shape[1]))
-		
-		# Constraint violation
-		if G is not None:
-			cvp=np.dot(G, p)-h[:,None]
-			#print cvp
-			cvp=(np.where(cvp>0, cvp, 0)**2).sum(axis=0)
-			if reverse:
-				cvn=np.dot(G, -p)-h[:,None]
-				#print cvn
-				cvn=(np.where(cvn>0, cvn, 0)**2).sum(axis=0)
-		
-		# Select candiates and model delta values
-		# First criterion is constraint violation (choose smaller)
-		# Second criterion is model delta (choose smaller)
-		tp=t2+t1
-		if reverse:
-			tn=t2-t1
-			if G is not None:
-				psel=(cvp<cvn)|((cvp==cvn)&(tp<=tn))
-				pproc=np.where(psel, p, -p)
-				mdelta=np.where(psel, tp, tn)
-				cv=np.where(psel, cvp, cvn)
-			else:
-				psel=(tp<=tn)
-				pproc=np.where(psel, p, -p)
-				mdelta=np.where(psel, tp, tn)
-		else:
-			pproc=p
-			mdelta=tp
-			if G is not None:
-				cv=cvp
-		
-		if G is not None:
-			ii=np.lexsort((mdelta, cv))
-		else:
-			# Order from smallest to largest mdelta
-			ii=np.argsort(mdelta)
-		
-		psort=pproc[:,ii]
-		
-		return psort
-		
-	
 		
 	def generatePollSteps(self, reduction=False):
 		"""
@@ -889,27 +736,6 @@ class QPMADS(ConstrainedOptimizer):
 				# QRMADS
 				p=basis
 				
-			# Incline poll directions toward nearest axis
-			#for ii in range(p.shape[1]):
-				#d=p[:,ii]
-				#dn=(d*d).sum()**0.5
-				
-				#axi=np.abs(d).argmax()
-				#ei=np.zeros(self.ndim)
-				#ei[axi]=np.sign(d[axi])
-				
-				#do=d.copy()
-				#do[axi]=0
-				#do=do/(do*do).sum()**0.5
-				
-				#ang=np.arccos(np.abs(d[axi])/dn)
-				## print ei, d, ang, 
-				#ang=(ang/(np.pi/2))**self.ndim/5*np.pi/2
-				## print ang
-				
-				#d2=ei*np.cos(ang)+do*np.sin(ang)
-				#p[:,ii]=d2
-				
 			# Project to hypercube [-1,1]^n
 			if self.rounding==1:
 				linf=np.abs(p).max(axis=0)
@@ -1031,10 +857,8 @@ class QPMADS(ConstrainedOptimizer):
 				gamma=np.ceil(gamma+1)
 			
 			# Correct mesh size
-			if gamma>self.initialMeshDensity:
-				self.mesh/=gamma
-			else:
-				self.mesh/=self.initialMeshDensity
+			self.mesh/=gamma
+			self.mesh/=self.initialMeshDensity
 			
 			# Step size
 			self.step=1.0*self.stepBase**(self.meshExp) # /(self.ndim))
@@ -1094,7 +918,8 @@ class QPMADS(ConstrainedOptimizer):
 		dn2=(d**2).sum()
 		alpha=(d2-dTHd)/dn2**2
 		
-		return (d2-dTHd)*np.dot(d.reshape(d.size,1), d.reshape(1,d.size))/dn2**2
+		# return (d2-dTHd)*np.dot(d.reshape(d.size,1), d.reshape(1,d.size))/dn2**2
+		return alpha*np.dot(d.reshape(d.size,1), d.reshape(1,d.size))
 	
 	# H update error
 	def error_deltaH(self, d2, d2_error, H, d, d_error):
@@ -1149,30 +974,7 @@ class QPMADS(ConstrainedOptimizer):
 		
 		dH=alpha*np.dot(d.reshape(d.size,1), d.reshape(1,d.size))
 		
-		#v=(d*np.abs(alpha)**0.5).reshape(self.ndim)
-		#L1=self.L.copy()
-		
-		#try:
-			#v0=v.copy()
-			#if alpha>0:
-				#choldate.cholupdate(L1, v0)
-				## print np.abs(np.dot(L1.T,L1)-(np.dot(self.L.T,self.L)+np.outer(v,v))).max()
-			#elif alpha<0:
-				#choldate.choldowndate(L1, v0)
-			#else:
-				#L1=np.zeros((self.ndim, self.ndim))
-			#if not np.isfinite(L1).all():
-				#dH=np.zeros((self.ndim, self.ndim))
-			#else:
-				#dH=np.dot(L1.T,L1)-self.H
-				#self.L=L1
-		#except:
-			#dH=np.zeros((self.ndim, self.ndim))
-			
-		
-		
 		if self.Habstol is None or self.Hreltol is None:
-			# self.H+=dH
 			self.H+=dH
 			return True
 		else:
@@ -1191,8 +993,8 @@ class QPMADS(ConstrainedOptimizer):
 		if np.isfinite(fp) and np.isfinite(fn) and np.isfinite(f0):
 			d2, d2_error=self.approxd2(f0, fp, fn, ap=ap, an=an)
 			d_error = self.d_error(x0, d, ap, an)
-			
-			self.updateHcore_linear(d, d_error, d2, d2_error)
+			if np.isfinite(d2):
+				self.updateHcore_linear(d, d_error, d2, d2_error)
 			
 	def simplicalBasis(self, x0, f0, c0, xn1):
 		# Computes a new simplical basis centered at current best point
@@ -1543,7 +1345,7 @@ class QPMADS(ConstrainedOptimizer):
 						del self.pointSet[age]
 					
 			# Purge excessive points, age criterion
-			if 0 and len(self.pointSet)>self.maxPoints:
+			if len(self.pointSet)>self.maxPoints:
 				# Remove oldest points, order with oldest last so we pop them first
 				ages=self.pointSet.keys()
 				ages.sort()
@@ -1587,14 +1389,17 @@ class QPMADS(ConstrainedOptimizer):
 			# Solve linear least squares
 			try:
 				G, residues, rank, s=np.linalg.lstsq(V,FC)
+				# print rank, residues, self.ndim
+				if rank<self.ndim:
+					# V does not have full rank, ignore the result
+					# print G
+					if self.debug:
+						DbgMsgOut("MADSOPT", ("Insufficient rank in regression."))
+					return None, None
 			except:
-				DbgMsgOut("MADSOPT", ("Regression failed."))
+				if self.debug:
+					DbgMsgOut("MADSOPT", ("Regression failed."))
 				return None, None
-			#if rank<self.ndim:
-			#	# If V does not have full rank, ignore the result
-			#	print G
-			#	DbgMsgOut("MADSOPT", ("Insufficient rank in regression."))
-			#	return None, None
 				
 			# Extract gradient and Jacobian of constraints
 			g=G[:,0]
@@ -1644,10 +1449,6 @@ class QPMADS(ConstrainedOptimizer):
 			xhi=np.where(xhi>self.rhoNeg*self.step, self.rhoNeg*self.step, xhi)
 			xlo=np.where(xlo<-self.rhoNeg*self.step, -self.rhoNeg*self.step, xlo)
 			
-		#if tau<0:
-		#	xhi=np.where(xhi>self.trr, self.trr, xhi)
-		#	xlo=np.where(xlo<-self.trr, -self.trr, xlo)
-		
 		# Prepare CVXOPT constraints, cvxopt default is <=
 		G=np.vstack((
 			np.eye(self.ndim), 
@@ -2113,9 +1914,6 @@ class QPMADS(ConstrainedOptimizer):
 		self.xbestold=self.x.copy()
 		self.fbestold=self.f
 		
-		self.trr=1.0
-			
-		lastInfeasible=True
 		# Main loop
 		while not self.stop:
 			# Get feasible and infeasible incumbent
@@ -2130,8 +1928,6 @@ class QPMADS(ConstrainedOptimizer):
 			# No success
 			iterationSuccess=False
 			ittypeCum=0 # iteration type
-			acceptedCum=False
-			dominatesCum=False
 			
 			# Step was not cut
 			stepCut=False
@@ -2154,17 +1950,17 @@ class QPMADS(ConstrainedOptimizer):
 			
 			# QP search if speculative search failed
 			# QP search requires a minimal number of points in the pointSet
-			if self.debug:
-				DbgMsgOut("MADSOPT", "Trying QP step, point set size=%d" % (len(self.pointSet))) 
 			haveModel=False
 			if (
 				self.model and self.modelSearch and 
 				len(self.pointSet)>=self.minPoints
 			):
-				# Construct a model
+				if self.debug:
+					DbgMsgOut("MADSOPT", "Trying QP step, point set size=%d" % (len(self.pointSet))) 
+			
+				# Construct a model (compute gradients for linear and simplical update)
 				if not self.powellUpdate:
 				 	self.modg, self.modJ=self.gradientRegression(x, f, c, self.H)
-				
 				
 				# If we have a model, use it for QP
 				self.nqp+=1
@@ -2185,7 +1981,6 @@ class QPMADS(ConstrainedOptimizer):
 						while True:
 							if self.debug:
 								DbgMsgOut("MADSOPT", "Trying QP step length %.1e" % ((d**2).sum()**0.5))
-							
 							# Second order correction
 							if self.secondOrderCorrection:
 								xt,a,slide = self.restoreFeasibility(x, d, None, None, None, None, True, False)
@@ -2208,13 +2003,6 @@ class QPMADS(ConstrainedOptimizer):
 							
 							# Snap to boundary
 							if self.boundSnap:
-								# Second order correction
-								#xt=x+d
-								#l=(xt[:-3]**2).sum()**0.5
-								#if l>3.0:
-								#	xt[:-3]=3*xt[:-3]/(xt[:-3]**2).sum()**0.5
-								#d=xt-x
-								
 								if self.qpFeasibilityRestoration:
 									xt,a,slide = self.restoreFeasibility(x, d, self.H, self.modg, self.modJ, c, True, mustRound)
 								else:
@@ -2239,31 +2027,6 @@ class QPMADS(ConstrainedOptimizer):
 								ft,ct=self.funcon(xt)
 								ht=self.aggregateConstraintViolation(ct)
 								
-								# Compute model reduction
-								#dx=xt-x
-								#mr=-(
-									#0.5*np.dot(dx.reshape((1,self.ndim)), np.dot(self.H, dx.reshape((self.ndim,1))))+
-									#(self.modg.reshape(self.ndim)*dx.reshape(self.ndim)).sum()
-								#)
-								#fr=f-ft 
-								#trq=fr/mr
-								#if trq>0.75:
-									#self.trr*=2
-									##if self.trr>128:
-									##	self.trr=128.0
-								#elif trq>=0.25:
-									#pass
-								#else:
-									#self.trr/=4.0
-									##if self.trr<1.0/64:
-									##	self.trr=1.0/64
-								#if self.trr<2*self.step:
-								#	self.rho=2*self.step
-								#else:
-								#	self.rho=self.trr
-								# print mr, fr, trq, self.trr
-								# print trq, self.step, self.rho, self.trr
-				
 								# Add to list if function has finite value
 								if self.model and np.isfinite(ft):
 									self.appendPoint(xt, ft, ct)
@@ -2273,18 +2036,13 @@ class QPMADS(ConstrainedOptimizer):
 				
 								# New better point if QP succeeded, constraints are not violated, and f is lower
 								(dominates, dominated, accepted)=self.filt.accept(ft, ht, (xt, ct))
-								acceptedCum=acceptedCum or accepted
-								dominatesCum=dominatesCum or dominates
 								
 								# Verify acceptance
 								# ittype=self.acceptanceCheck(finc, fincI, hincI, ft, ht)
 								if dominates:
 									ittype=2
-								#elif dominated:
 								else:
 									ittype=0
-								#else:
-								#	ittype=1
 								
 								if ittype>ittypeCum:
 									ittypeCum=ittype
@@ -2325,20 +2083,23 @@ class QPMADS(ConstrainedOptimizer):
 						DbgMsgOut("MADSOPT", "No gradient, QP step skipped")
 			else:
 				if self.debug and self.model and self.modelSearch:
-						DbgMsgOut("MADSOPT", "Cannot compute model (insufficient points), QP step skipped")
-						# print self.model, self.modelSearch
+					DbgMsgOut("MADSOPT", "Cannot compute model (insufficient points), QP step skipped")
 						
 			
 			# Poll if search failed
 			if not iterationSuccess:
-				# Construct a model
-				if self.powellUpdate:
-					self.updateOrigin_powell(x, f, c)
-					self.modg, self.modJ=self.gradient_powell()
-					self.H=self.pH[0]
+				# Construct a model (again, because a failed QP step may have added a point)
+				if self.model:
+					if self.powellUpdate:
+						self.updateOrigin_powell(x, f, c)
+						self.modg, self.modJ=self.gradient_powell()
+						self.H=self.pH[0]
+					else:
+						self.modg, self.modJ=self.gradientRegression(x, f, c, self.H)
 				else:
-				 	self.modg, self.modJ=self.gradientRegression(x, f, c, self.H)
-				 
+					self.modg=None
+					self.modh=None
+					
 				if self.modg is not None and self.modJ is not None:
 					# At this point we have a model
 					haveModel=True
@@ -2405,11 +2166,6 @@ class QPMADS(ConstrainedOptimizer):
 							steps[:,0::2]=steps1
 							steps[:,1::2]=-steps1
 							
-							# negative direction (sum of first n)
-							#steps=np.zeros((self.ndim, self.ndim+1))
-							#steps[:,0:self.ndim]=steps1
-							#steps[:,self.ndim]=-steps1.sum(axis=1)
-				
 				# Initialize function and constraint value storage
 				cutfactor=np.zeros(steps.shape[1])
 				slidevec=np.zeros(steps.shape[1])
@@ -2498,13 +2254,6 @@ class QPMADS(ConstrainedOptimizer):
 					
 					# Check for improvement
 					(dominates, dominated, accepted)=self.filt.accept(ft, ht, (xt, ct))
-					acceptedCum=acceptedCum or accepted
-					dominatesCum=dominatesCum or dominates
-					
-					#if dominates:
-					#	pointFound=2
-					#elif not dominated and pointFound<1:
-					#	pointFound=1
 					
 					ittype=self.acceptanceCheck(finc, fincI, hincI, ft, ht)
 					if ittype>ittypeCum:
@@ -2598,9 +2347,9 @@ class QPMADS(ConstrainedOptimizer):
 					
 					# Hessian update
 					if self.model:
-						# Append to point set, if ft is finite
-						#if np.isfinite(ft):
-						#	self.appendPoint(xt, ft, ct)
+						# Append to point set, if ft is finite (may cause problems with Powell update)
+						if np.isfinite(ft):
+							self.appendPoint(xt, ft, ct)
 						
 						if self.powellUpdate:
 							self.updateH_powell(x, f, c)
@@ -2638,10 +2387,6 @@ class QPMADS(ConstrainedOptimizer):
 					
 					# Improvement
 					(dominates, dominated, accepted)=self.filt.accept(ft, ht, (xt, ct))
-					#if dominates:
-					#	pointFound=2
-					#elif not dominated and pointFound<1:
-					#	pointFound=1
 						
 					ht=self.aggregateConstraintViolation(ct)
 					ittype=self.acceptanceCheck(None, fspecinc, hspecinc, ft, ht)
@@ -2662,7 +2407,7 @@ class QPMADS(ConstrainedOptimizer):
 						break
 					
 					# If the step was cut, stop speculative search
-					if a<1.0:
+					if a<1.0 or slide:
 						break
 
 					# Count speculative steps
@@ -2672,7 +2417,6 @@ class QPMADS(ConstrainedOptimizer):
 			# Update last direction of success - TODO: take into account filter
 			#if f<self.fbestold: 
 			#if ittypeCum==2:
-			#if ittypeCum>=1 and acceptedCum:
 			if iterationSuccess:
 				self.pGood=(x-self.xbestold)/self.scaling
 				self.xbestold=x.copy()
@@ -2681,8 +2425,6 @@ class QPMADS(ConstrainedOptimizer):
 			# Update step size
 			mustRound=True
 			# print "ittypeCum", ittypeCum
-			# if ittypeCum>=1 and acceptedCum:
-			# if dominatesCum:
 			if ittypeCum==2:
 				if not stepCut:
 					self.meshExp+=1
