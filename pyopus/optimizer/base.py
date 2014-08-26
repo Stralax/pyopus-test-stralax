@@ -796,10 +796,13 @@ class ConstrainedOptimizer(BoxConstrainedOptimizer):
 			DbgMsgOut("COPT", "Resetting.")
 			
 		# Default constraint bounds - don't known number of constraints, error 
-		if self.constraints is not None and self.clo is None and self.chi is None:
+		if (
+			(self.constraints is not None or self.fc is not None) and 
+			self.clo is None and self.chi is None
+		):
 			raise Exception, DbgMsg("COPT", "Cannot deduce the number of constraints")
 		
-		if self.constraints is not None:
+		if (self.constraints is not None or self.fc is not None):
 			if self.clo is None:
 				self.clo=zeros(self.chi.shape[0])
 				self.clo.fill(-Inf)

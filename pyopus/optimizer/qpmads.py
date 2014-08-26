@@ -122,6 +122,7 @@ class QPMADS(ConstrainedOptimizer):
 					Habstol=None, Hreltol=None, 
 					HinitialDiag=0.0, 
 					model=True, linearUpdate=True, simplicalUpdate=False, powellUpdate=False, 
+					linearUpdateExtend=True, 
 					rho=2.0, modelOrdering=True, 
 					modelSearch=True, beta=0.001, rhoNeg=np.Inf, 
 					modelSearchStepLimit=1, modelSearchShrinkFactor=2.0, 
@@ -191,6 +192,7 @@ class QPMADS(ConstrainedOptimizer):
 		self.linearUpdate=linearUpdate
 		self.simplicalUpdate=simplicalUpdate
 		self.powellUpdate=powellUpdate
+		self.linearUpdateExtend=linearUpdateExtend
 		self.rho=rho
 		self.modelOrdering=modelOrdering
 		self.modelSearch=modelSearch
@@ -440,6 +442,12 @@ class QPMADS(ConstrainedOptimizer):
 			
 			# Verify linearized constraints 
 			if J is not None:
+				ddd=d.reshape((self.ndim,1))
+				try:
+					ddd=c.reshape(self.nc)
+				except:
+					print c
+					print self.nc
 				lc=np.dot(J, d.reshape((self.ndim,1))).reshape(self.nc)+c.reshape(self.nc)
 				if (lc>self.chi).any() or (lc<self.clo).any():
 					OK=False
@@ -1915,6 +1923,8 @@ class QPMADS(ConstrainedOptimizer):
 		self.fbestold=self.f
 		
 		# Main loop
+		outCnt=0	# Counter for poll steps that were extended beacuse some poll steps were outside bounds
+		outPolls=0	# Number of poll sets for which poll step extension took place
 		while not self.stop:
 			# Get feasible and infeasible incumbent
 			fF, hF, dataF = self.filt.bestFeasible()
@@ -1948,7 +1958,6 @@ class QPMADS(ConstrainedOptimizer):
 			# Reset speculative search flag
 			trySpeculative=False
 			
-			# QP search if speculative search failed
 			# QP search requires a minimal number of points in the pointSet
 			haveModel=False
 			if (
@@ -2165,7 +2174,46 @@ class QPMADS(ConstrainedOptimizer):
 							steps=np.zeros((self.ndim, self.ndim*2))
 							steps[:,0::2]=steps1
 							steps[:,1::2]=-steps1
-							
+				
+				# Verify poll steps outside bounds, prepare extension points of inward pointing directions
+				extensionDir=None
+				if (
+					self.model and 
+					self.linearUpdate and
+					self.linearUpdateExtend and 
+					not (self.generator==2 and self.protoset==0)
+				): 
+					# 2n poll steps, extension points for linear update enabled
+					flag=False
+					extCount=0
+					extensionDir=np.zeros(2*self.ndim)
+					for ii in range(self.ndim):
+						ii1=2*ii
+						ii2=ii1+1
+						p1=steps[:,ii1]
+						p2=steps[:,ii2]
+						xt1=x+p1*self.scaling
+						xt2=x+p2*self.scaling
+						out1=False
+						out2=False
+						if (xt1<self.xlo).any() or (xt1>self.xhi).any():
+							out1=True
+						if (xt2<self.xlo).any() or (xt2>self.xhi).any():
+							out2=True
+						# Extend the opposite direction if it is not pointing outside
+						if out1 and not out2:
+							extensionDir[ii2]=1
+							extCount+=1
+							flag=True
+						if not out1 and out2:
+							extensionDir[ii1]=1
+							extCount+=1
+							flag=True
+					if flag:
+						outCnt+=extCount
+						outPolls+=1
+				
+				
 				# Initialize function and constraint value storage
 				cutfactor=np.zeros(steps.shape[1])
 				slidevec=np.zeros(steps.shape[1])
@@ -2211,6 +2259,30 @@ class QPMADS(ConstrainedOptimizer):
 					cutfactor[ii]=a
 					if slide:
 						slidevec[ii]=1
+						
+					# Extension point for linear update
+					xe=None
+					if (
+						self.model and 
+						self.linearUpdate and
+						extensionDir is not None and
+						extensionDir[ii] and 
+						np.isfinite(fevaluated[ii]) and
+						cutfactor[ii]==1.0 and
+						slidevec[ii]==0
+					):
+						xe=x+2*steps[:,ii]*self.scaling
+						fe,ce=self.funcon(xe)
+						he=self.aggregateConstraintViolation(ce)
+						# No bound snapping this time
+						if np.isfinite(fe):
+							# Apply linear update
+							self.updateH_linear(x0=x/self.scaling, d=steps[:,ii], 
+								f0=f, fp=fevaluated[ii], fn=fe, 
+								ap=1.0, an=2.0
+							)
+							self.appendPoint(xe, fe, ce)
+						
 					
 					# Hessian update
 					if self.model:
@@ -2251,6 +2323,13 @@ class QPMADS(ConstrainedOptimizer):
 						):
 							self.updateH_simplical(x, f, c, xt, ft, ct)
 							# self.updateH_simplical()
+					
+					# Replace xt with xe if xe dominates xt
+					if xe is not None and self.filt.dominates(fe, he, ft, ht):
+						xt=xe
+						ft=fe 
+						ct=ce 
+						ht=he
 					
 					# Check for improvement
 					(dominates, dominated, accepted)=self.filt.accept(ft, ht, (xt, ct))
@@ -2491,3 +2570,6 @@ class QPMADS(ConstrainedOptimizer):
 			DbgMsgOut("MADSOPT", "Search finished.")
 		
 		# print "qp", self.nqpok, "/", self.nqp, 
+		
+		if outPolls>0:
+			print ":: out steps:", outCnt, "out polls:", outPolls, "::", 
