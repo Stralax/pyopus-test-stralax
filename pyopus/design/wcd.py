@@ -20,6 +20,9 @@ from ..evaluator.performance import PerformanceEvaluator
 from ..evaluator.auxfunc import listParamDesc, paramDict, paramList
 import numpy as np
 
+import matplotlib.pyplot as plt
+
+
 # TODO: handle negative WCD
 
 __all__ = [ 'WorstCaseDistance' ] 
@@ -83,6 +86,25 @@ class Function(object):
 		
 	def __call__(self, x):
 		return np.array((x[:self.n]**2).sum())
+	
+class Function_gH(object):
+	def __init__(self, n):
+		"""
+		Returns the gradient and the Hessian of the distance from 
+		the origin. 
+		
+		First *n* parameters are statistical parameters. 
+		"""
+		self.n=n 
+	
+	def __call__(self, x):
+		g=2*x
+		g[self.n:]=0.0	# Derivatives wrt operating parameters are 0
+		Hdiag=x.copy()
+		Hdiag[:self.n]=2.0
+		Hdiag[self.n:]=0.0 # Derivatives wrt operating parameters are 0
+		
+		return g, np.diag(Hdiag)
 
 class Constraint(object):
 	def __init__(self, paramNames, evaluator, name, target, norm=1.0, lower=False, fixedParams=None):
@@ -159,11 +181,12 @@ class optReporter(Reporter):
 		print "worst=", self.worst
 
 class wcdReporter(Reporter):
-	def __init__(self, nsph, evaluator, wcName, lower):
+	def __init__(self, nsph, evaluator, wcName, goal, lower):
 		Reporter.__init__(self)
 		self.nsph=nsph
 		self.evaluator=evaluator
 		self.wcName=wcName
+		self.goal=goal
 		self.wcd=None
 		self.wcdperf=None
 		self.hworst=None
@@ -176,15 +199,18 @@ class wcdReporter(Reporter):
 	def __call__(self, x, ft, opt, annot):
 		dist=(x[:self.nsph]**2).sum()**0.5
 		perf=self.evaluator.results[self.wcName]
+		if type(ft) is tuple:
+			h=opt.aggregateConstraintViolation(ft[1])
+		else:
+			h=None
 		if opt.niter==opt.bestIter:
 			self.wcd=dist
-			if type(ft) is tuple:
-				self.hworst=opt.aggregateConstraintViolation(ft[1])
+			self.hworst=h
 			self.wcdperf=perf	
 		print "iter=", opt.niter, 
 		print "dist=", dist, 
-		print "perf=", perf, 
-		print "wcdperf=", self.wcdperf, 
+		print "h=", h, 
+		print "h_worst=", self.hworst, 
 		print "wcd=", self.wcd, 
 		if 'step' in opt.__dict__:
 			print opt.step
@@ -398,10 +424,10 @@ class WorstCaseDistance(object):
 				for jj in range(len(opNames)):
 					if ii&(2**jj):
 						# Hi value
-						pset[ii][jj]=opList["hi"][jj]
+						pset[ii+1][jj]=opList["hi"][jj]
 					else:
 						# Lo value
-						pset[ii][jj]=opList["lo"][jj]
+						pset[ii+1][jj]=opList["lo"][jj]
 		else:
 			if self.debug:
 				DbgMsgOut("WCD", "  Evaluating nominal point")
@@ -409,8 +435,8 @@ class WorstCaseDistance(object):
 			# Nominal only
 			pset=np.zeros((1,len(opNames)))
 		
-		# Add nominal
-		pset[-1][:]=np.array(opList["init"])
+		# Add nominal (as first point)
+		pset[0][:]=np.array(opList["init"])
 			
 		# Prepare function
 		fun=PerfFunction(opNames, ev, wcName, 1.0, maximize=not lower, fixedParams=fixedParams)
@@ -491,6 +517,7 @@ class WorstCaseDistance(object):
 			outNdxOp.sort()
 			
 			if self.debug:
+				DbgMsgOut("WCD", "  Keeping %d parameters" % len(inNdx))
 				for ii in inNdx:
 					DbgMsgOut("WCD", "    "+sensNames[ii])
 		else:
@@ -512,7 +539,7 @@ class WorstCaseDistance(object):
 				dl=-6.0
 			iniStat=dl*ssens/snorm
 		else:
-			iniStat=np.zeros(nStat)
+			iniStat=np.zeros(len(inNdxStat))
 				
 		if self.debug:
 			DbgMsgOut("WCD", "  Optimization")
@@ -562,6 +589,9 @@ class WorstCaseDistance(object):
 		# Function (distance)
 		fun=Function(nScrStat)
 		
+		# Prepare gradient and Hessian
+		gH=Function_gH(nScrStat)
+		
 		# Constraint
 		con=Constraint(paramNames, ev, wcName, target, norm=norm, lower=lower, fixedParams=fixedParams)
 		
@@ -579,6 +609,7 @@ class WorstCaseDistance(object):
 			'boundSnap': True, 'boundSlide': True, 
 			'rhoNeg': 1.0, 'modelSearchStepLimit': 1, 'modelSearchShrinkFactor': 2.0, 
 			'linearUpdate': False, 'simplicalUpdate': False, 'powellUpdate': True, 
+			'forceRegression': True, 
 			'secondOrderCorrection': True, 
 			'maxiter': None, 'hmax': 100.0, 
 			# 'sufficientDescent': sd
@@ -587,14 +618,14 @@ class WorstCaseDistance(object):
 		
 		# opt=optimizerClass("QPMADS")(
 		opt=QPMADS(
-			fun, paramLo, paramHi, 
-			constraints=con, clo=np.array([0]), chi=np.array([np.Inf]), scaling=scale, 
+			fun, paramLo, paramHi, fgH=gH, 
+			constraints=con, clo=np.array([0]), chi=np.array([np.Inf]), scaling=scale, debug=0, 
 			**optimizerDefaults
 		)
 		collector.reset()
 		# Install plugins
 		if self.debug>1:
-			opt.installPlugin(wcdReporter(nScrStat, ev, wcName, lower))
+			opt.installPlugin(wcdReporter(nScrStat, ev, wcName, target, lower))
 		opt.installPlugin(collector)
 		opt.reset(paramIni)
 		opt.run()
@@ -635,6 +666,10 @@ class WorstCaseDistance(object):
 			result['type']="lower"
 		else:
 			result['type']="upper"
+		
+		#f,h=opt.filt.orderedPoints()
+		#plt.plot(np.array(h), np.array(f)**0.5, 'ro')
+		#plt.show()
 		
 		return result
 	

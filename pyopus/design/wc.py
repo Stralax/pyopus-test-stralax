@@ -360,10 +360,10 @@ class WorstCase(object):
 				for jj in range(len(opNames)):
 					if ii&(2**jj):
 						# Hi value
-						pset[ii][jj]=opList["hi"][jj]
+						pset[ii+1][jj]=opList["hi"][jj]
 					else:
 						# Lo value
-						pset[ii][jj]=opList["lo"][jj]
+						pset[ii+1][jj]=opList["lo"][jj]
 		else:
 			if self.debug:
 				DbgMsgOut("WC", "  Evaluating nominal point")
@@ -372,7 +372,7 @@ class WorstCase(object):
 			pset=np.zeros((1,len(opNames)))
 		
 		# Add nominal
-		pset[-1][:]=np.array(opList["init"])
+		pset[0][:]=np.array(opList["init"])
 			
 		# Prepare function
 		fun=Function(opNames, ev, wcName, 1.0, maximize=not lower, fixedParams=fixedParams)
@@ -452,6 +452,7 @@ class WorstCase(object):
 			outNdxOp.sort()
 			
 			if self.debug:
+				DbgMsgOut("WCD", "  Keeping %d parameters" % len(inNdx))
 				for ii in inNdx:
 					DbgMsgOut("WC", "    "+sensNames[ii])
 		else:
@@ -544,8 +545,9 @@ class WorstCase(object):
 			'boundSnap': True, 'boundSlide': True, 
 			'rhoNeg': 1.0, 'modelSearchStepLimit': 1, 'modelSearchShrinkFactor': 2.0, 
 			'linearUpdate': False, 'simplicalUpdate': False, 'powellUpdate': True, 
-			'secondOrderCorrection': True, 
-			'qpFeasibilityRestoration': False, 
+			'forceRegression': True, 
+			'secondOrderCorrection': True, # 'debug': 2, 
+			# 'qpFeasibilityRestoration': False, 
 			'maxiter': None, 'hmax': 1.0, 
 			# 'sufficientDescent': sd
 		}

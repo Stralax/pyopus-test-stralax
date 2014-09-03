@@ -107,8 +107,9 @@ class QPMADS(ConstrainedOptimizer):
 	more information. 
 	"""
 	def __init__(self, function, xlo=None, xhi=None, 
-					constraints=None, clo=None, chi=None, fc=None, 
-					debug=0, fstop=None, maxiter=None, 
+			constraints=None, clo=None, chi=None, fc=None, 
+			fgH=None, cJ=None, 
+			debug=0, fstop=None, maxiter=None, 
 					scaling=1.0, meshBase=4.0, initialMeshDensity=1.0, 
 					stepBase=2.0, maxStep=np.Inf, stopStep=1e-12, 
 					generator=2, qraugment=0, unifmat=0, protoset=1, 
@@ -135,6 +136,10 @@ class QPMADS(ConstrainedOptimizer):
 			self, function, xlo, xhi, constraints, clo, chi, fc=fc, 
 			debug=debug, fstop=fstop, maxiter=maxiter, nanBarrier=True
 		)
+		
+		# Function gradient and Hessian, constraint Jacobian
+		self.fgH=fgH
+		self.cJ=cJ
 		
 		self.extremeBarrierBox=True
 		self.generator=generator  # 0 = OrthoMADS, 1 = QRMADS, 2 = UniMADS 
@@ -325,10 +330,13 @@ class QPMADS(ConstrainedOptimizer):
 		# Maximal point set size
 		self.maxPoints=2*self.ndim+1
 		# self.maxPoints=self.ndim+2
+		# self.maxPoints=self.ndim+1
 		# self.maxPoints=4*self.ndim+1
+		# self.maxPoints=3*self.ndim+1
 		
 		# Minimal number of points for regression
 		self.minPoints=self.ndim+1
+		# self.minPoints=2*self.ndim
 		
 		# Call constructor of parent class to set nc
 		ConstrainedOptimizer.reset(self, x0)
@@ -442,13 +450,7 @@ class QPMADS(ConstrainedOptimizer):
 			
 			# Verify linearized constraints 
 			if J is not None:
-				ddd=d.reshape((self.ndim,1))
-				try:
-					ddd=c.reshape(self.nc)
-				except:
-					print c
-					print self.nc
-				lc=np.dot(J, d.reshape((self.ndim,1))).reshape(self.nc)+c.reshape(self.nc)
+				lc=np.dot(J, dr.reshape((self.ndim,1))).reshape(self.nc)+c.reshape(self.nc)
 				if (lc>self.chi).any() or (lc<self.clo).any():
 					OK=False
 					#print "Constraints violated in model"
@@ -505,13 +507,14 @@ class QPMADS(ConstrainedOptimizer):
 	
 	def orderSteps(self, p, refDir, reverse=False):
 		"""
-		Orders the steps in ascending angle order with respect to refDir. 
+		Orders the steps in ascending angle order with respect to 
+		refDir. 
 		
-		If *reverse* is `True`, steps are reversed when angle is greater than 
-		pi/2. 
+		If *reverse* is `True`, steps are reversed when angle is 
+		greater than pi/2. 
 		
-		Note that *steps* are normalized steps. Actual steps are obtained by
-		multiplying them by *self.scaling*. 
+		Note that *steps* are normalized steps. Actual steps are 
+		obtained by multiplying them with *self.scaling*. 
 		"""
 		
 		# Normalization factors
@@ -520,13 +523,16 @@ class QPMADS(ConstrainedOptimizer):
 		
 		# Cosine
 		c=np.dot(p.T, refDir.reshape((self.ndim,1))).reshape((p.shape[1]))/rn/pn
+		# Bound to [-1,1]
 		c=np.where(c>1,1,c)
 		c=np.where(c<-1,-1,c)
 		
 		# Select candidates
 		pproc=p.copy()
 		
+		# Handle reversing
 		if reverse:
+			# If cosine is negative, reverse direction
 			revndx=np.where(c<0)[0]
 			c[revndx]=-c[revndx]
 			pproc[:,revndx]=-pproc[:,revndx]
@@ -539,7 +545,7 @@ class QPMADS(ConstrainedOptimizer):
 		
 		return psort
 		
-	def modelOrderSteps(self, p, H, g, J=None, c=None, reverse=False):
+	def modelOrderSteps(self, x0, p, H, g, J=None, c=None, reverse=False):
 		"""
 		Order steps *p* according to quadratic model given by *H* and *g*. 
 		
@@ -547,50 +553,92 @@ class QPMADS(ConstrainedOptimizer):
 		clo<=Jx+c<=chi
 		are considered as the primary criterion for ordering. 
 		
-		If *reverse* is ``True`` considers p and -p first. After that the 
-		resulting points are ordered. 
+		If *reverse* is ``True`` considers pairs of the forms (p, -p) first. 
+		After that the resulting points are ordered. 
 		
 		Note that steps are normalized steps. The model applies to normalized 
 		steps. Actual steps are obtained by scaling *p* with *self.scaling*. 
 		"""
 		
-		# Model reduction (model=t2+t1, members are values corresponding to steps)
-		t2=(p*np.dot(H, p)).sum(axis=0).reshape((p.shape[1]))
+		# Model reduction (por p the model is t2+t1, members are values corresponding to steps)
+		# WARNING: A really nasty bug removed - added 0.5*
+		t2=0.5*(p*np.dot(H, p)).sum(axis=0).reshape((p.shape[1]))
 		t1=np.dot(p.T, g.reshape((self.ndim, 1))).reshape((p.shape[1]))
 		
 		# Constraint violation
 		if J is not None and self.nc>0:
 			# Violation in direction of positive steps
 			# Rows = constraints, columns = steps
+			
+			# Normalize violations by L1 norm of the corresponding row of J
+			cvnorm=(np.abs(J).sum(axis=1)).reshape((self.nc,1))
+			cvnorm=np.where(cvnorm==0.0, 1.0, cvnorm)
+			# Violations of hi constraint (>0 implies violation)
 			cvhi=np.dot(J, p)+c.reshape((self.nc,1))-self.chi.reshape((self.nc,1))
+			#print
+			#print J
+			#print cvnorm
+			#print cvnorm
+			cvhi=cvhi/cvnorm
+			#print cvhi
+			# Violations of lo constraint (>0 implies violation)
 			cvlo=-(np.dot(J, p)+c.reshape((self.nc,1))-self.clo.reshape((self.nc,1)))
+			cvlo=cvlo/cvnorm
+			# Cumulative violations of both constraints
 			cvp=(np.where(cvhi>0, cvhi, 0)**2).sum(axis=0)+(np.where(cvlo>0, cvlo, 0)**2).sum(axis=0)
+			# Bounds
+			bvhi=p+((x0-self.xhi)/self.scaling)[:,None]
+			bvlo=-(p+((x0-self.xlo)/self.scaling)[:,None])
+			# Add to cumulative violation
+			cvp+=(np.where(bvhi>0, bvhi, 0)**2).sum(axis=0)+(np.where(bvlo>0, bvlo, 0)**2).sum(axis=0)
 			if reverse:
+				# Now do the same for reverse directions
 				cvhi=-np.dot(J, p)+c.reshape((self.nc,1))-self.chi.reshape((self.nc,1))
+				cvhi=cvhi/cvnorm
 				cvlo=-(-np.dot(J, p)+c.reshape((self.nc,1))-self.clo.reshape((self.nc,1)))
+				cvlo=cvlo/cvnorm
 				cvn=(np.where(cvhi>0, cvhi, 0)**2).sum(axis=0)+(np.where(cvlo>0, cvlo, 0)**2).sum(axis=0)
-				
+				bvhi=-p+((x0-self.xhi)/self.scaling)[:,None]
+				bvlo=-(-p+((x0-self.xlo)/self.scaling)[:,None])
+				cvn+=(np.where(bvhi>0, bvhi, 0)**2).sum(axis=0)+(np.where(bvlo>0, bvlo, 0)**2).sum(axis=0)
+		else:
+			return p
+		
 		# Select candiates and model delta values
-		# First criterion is constraint violation (choose smaller)
-		# Second criterion is model delta (choose smaller)
+		
+		# Model delta
 		tp=t2+t1
 		if reverse:
+			# Include reverse directions
+			# Model delta for reverse direction
 			tn=t2-t1
 			if J is not None and self.nc>0:
+				# Selector based on model delta and constraint violation
+				# First criterion is constraint violation (choose smaller)
+				# Second criterion is model delta (choose smaller)
 				psel=(cvp<cvn)|((cvp==cvn)&(tp<=tn))
+				# Choose between p and -p according to 
 				pproc=np.where(psel, p, -p)
+				# Pick corresponding model deltas and constraint violations
 				mdelta=np.where(psel, tp, tn)
 				cv=np.where(psel, cvp, cvn)
 			else:
+				# Selector based on model delta
 				psel=(tp<=tn)
+				# Choose between p and -p
 				pproc=np.where(psel, p, -p)
+				# Pick corresponding model deltas
 				mdelta=np.where(psel, tp, tn)
 		else:
+			# Handle the case without reverse directions
 			pproc=p
 			mdelta=tp
 			if J is not None:
 				cv=cvp
-		
+				
+		# Order selected directions according to 
+		# 1) constraint violation
+		# 2) model delta
 		if J is not None and self.nc>0:
 			ii=np.lexsort((mdelta, cv))
 		else:
@@ -870,11 +918,7 @@ class QPMADS(ConstrainedOptimizer):
 			
 			# Step size
 			self.step=1.0*self.stepBase**(self.meshExp) # /(self.ndim))
-			
-			# Correct step size
-			# self.step*=gamma
-		
-		
+	
 	# Function error	
 	def f_error(self, f):
 		relerror=np.abs(f*self.freltol)
@@ -926,7 +970,6 @@ class QPMADS(ConstrainedOptimizer):
 		dn2=(d**2).sum()
 		alpha=(d2-dTHd)/dn2**2
 		
-		# return (d2-dTHd)*np.dot(d.reshape(d.size,1), d.reshape(1,d.size))/dn2**2
 		return alpha*np.dot(d.reshape(d.size,1), d.reshape(1,d.size))
 	
 	# H update error
@@ -1287,39 +1330,39 @@ class QPMADS(ConstrainedOptimizer):
 			self.pf0=f0
 			self.pc0=c0
 		
-	def gradient_powell(self):
-		# Jacobian of constraints
-		J=np.zeros((self.nc,self.ndim))
-		for kk in range(self.nc):
-			J[kk,:]=self.pg[kk+1]
+	def collect_powell(self, x0):
+		"""
+		Used together with the Powell update. 
 		
-		return self.pg[0], J
-	
-	def gradient(self, steps, factors, fvals, f0):
+		Copies the gradient, the Hessian, and the Jabobian from the 
+		internal structures of the update procedure. 
+		
+		If explicit gradient and Hessian are given, they are used 
+		instead of the gradient and Hessian obtained by the update. 
+		
+		If explicit Jacobian is given it is used instead of the 
+		Jacobian obtained by the update. 
+		
+		Returns the gradient, Hessian, and the Jacobian. 
 		"""
-		Gradient evaluation. Assumes columns of *steps* are directions. 
-		Odd directions must be negatives of even directions. 
-		Actual steps from the poll center are obtained by multiplying *steps* 
-		with corresponding *factors*. *f0* is the function value at the poll 
-		center. 
-		"""
-		# Gradient evaluation
-		if not (np.isfinite(fvals).all and (factors!=0).all()):
-			return None
-			
-		if not (self.generator==2 and self.protoset==0):
-			fdif=(
-				-factors[1::2]*(fvals[::2]-f0)/factors[::2]
-				+factors[::2]*(fvals[1::2]-f0)/factors[1::2]
-			)/(-factors[1::2]-factors[::2])
-			
-			V=steps[:,::2]
-			if np.isfinite(fdif).all():
-				return np.linalg.solve(V.T, fdif)
-			else:
-				return None
+		# Jacobian of the constraints
+		if self.cJ is not None:
+			J=self.cJ(x0)*self.scaling[None,:]
 		else:
-			raise Exception, DbgMsg("MADSOPT", "Gradient evaluation supported only for 2n steps.")
+			J=np.zeros((self.nc,self.ndim))
+			for kk in range(self.nc):
+				J[kk,:]=self.pg[kk+1]
+		
+		# Gradient and Hessian of the function
+		if self.fgH is not None:
+			g,H=self.fgH(x0)
+			g=g*self.scaling
+			H=H*self.scaling[None,:]*self.scaling[:,None]
+		else:
+			g=self.pg[0]
+			H=self.pH[0]
+		
+		return g, H, J
 	
 	def lookupPoint(self, x0):
 		for age, point in self.pointSet.iteritems():
@@ -1341,16 +1384,29 @@ class QPMADS(ConstrainedOptimizer):
 		
 			rho=self.rho
 			# Purge excessive points, distance criterion
+			lowBound=self.stopStep**0.5
+			lowBound=1e-7
+			if self.step<lowBound:
+				purgeLow=lowBound
+				purgeHigh=lowBound*self.rho
+			else:
+				purgeLow=0.0
+				purgeHigh=self.step*self.rho
 			if len(self.pointSet)>self.maxPoints:
 				# Remove all points with distance from current best point greater than rho*step 
 				# Start with oldest points
 				ages=self.pointSet.keys()
 				ages.sort()
+				todelete=[]
 				for age in ages:
 					entry=self.pointSet[age]
 					x,f,c=entry
-					if np.abs((x-self.x)/self.scaling).max()>rho*self.step:
-						del self.pointSet[age]
+					dist=np.abs((x-self.x)/self.scaling).max()
+					if dist<purgeLow or dist>purgeHigh:
+						todelete.append(age)
+				
+				for age in todelete:
+					del self.pointSet[age]
 					
 			# Purge excessive points, age criterion
 			if len(self.pointSet)>self.maxPoints:
@@ -1358,6 +1414,7 @@ class QPMADS(ConstrainedOptimizer):
 				ages=self.pointSet.keys()
 				ages.sort()
 				ages.reverse()
+				todelete=[]
 				while len(self.pointSet)>self.maxPoints and len(ages)>0:
 					age=ages.pop()
 					# Do not delete best point
@@ -1373,27 +1430,49 @@ class QPMADS(ConstrainedOptimizer):
 			FC=np.zeros((npts,nc+1))
 			ii=0
 			for age in self.pointSet.keys():
-				# Skip best point
+				# Skip best point by age
 				if age==self.bestIter:
 					continue
+				
 				x,f,c=self.pointSet[age]
+				
+				dist=np.abs((x-xb)/self.scaling).max()
+				
+				# Skip best point by distance
+				if dist<=self.step*1e-7:
+					continue
+				
+				# Skip points outside rho
+				if dist>self.rho*self.step:
+					continue
 				
 				# Direction from xbest
 				d=(x-xb)/self.scaling
 				V[ii,:]=d[:]
 				
 				# Function difference from fbest, subtract second order term
+				# WARNING - a really nasty bug removed
+				# this is wrong: (d.reshape((self.ndim,1))*np.dot(self.H, d.reshape((self.ndim,1)))).sum()
 				FC[ii,0]=f-fb-(
-					0.5*(d*np.dot(H, d.reshape((self.ndim,1)))).sum()
+					0.5*np.dot(d.reshape((1,self.ndim)), np.dot(H, d.reshape((self.ndim,1))))
 				)
+				#print
+				#print (d.reshape((self.ndim,1))*np.dot(self.H, d.reshape((self.ndim,1)))).sum()
+				#print np.dot(d.reshape((1,self.ndim)), np.dot(H, d.reshape((self.ndim,1))))
+				#print
 				
 				# Constraint difference from cbest
 				FC[ii,1:]=(c-cb)[:]
 				
 				ii+=1
 			
+			# Truncate V and FC
+			V=V[:ii,:]
+			FC=FC[:ii,:]
+			
 			if self.debug:
 				DbgMsgOut("MADSOPT", ("Computing gradients with %d points.") % (ii))
+			
 			# Solve linear least squares
 			try:
 				G, residues, rank, s=np.linalg.lstsq(V,FC)
@@ -1412,6 +1491,18 @@ class QPMADS(ConstrainedOptimizer):
 			# Extract gradient and Jacobian of constraints
 			g=G[:,0]
 			J=G[:,1:].T
+			
+			# Hilbert
+			#HH=scipy.linalg.hilbert(self.ndim)
+			#hdif=((self.H-HH)**2).sum()**0.5
+			#print "hdif", hdif
+			#print "xn", (xb**2).sum()**0.5
+			#g1=np.dot(HH, xb).reshape((self.ndim,1)).reshape((self.ndim))
+			#g2=g+np.dot(self.H, xb.reshape((self.ndim,1))).reshape((self.ndim))
+			#print g1
+			#print g2
+			#print npts, ii, self.step, "gdif", ((g2-g1)**2).sum()**0.5, "hdif", hdif, residues # /(g1**2).sum()**0.5
+			# print V
 			
 			return g.copy(), J.copy()
 		else:
@@ -1506,7 +1597,7 @@ class QPMADS(ConstrainedOptimizer):
 				G1=J[self.ndxge,:]
 				h1=(self.clo[self.ndxge]-c[self.ndxge])
 				if self.ndxge.size>0:
-					G1norm=np.abs(G1).sum(axis=1)
+					G1norm=(np.abs(G1)).sum(axis=1)
 					G1norm=np.where(G1norm==0.0, 1.0, G1norm)
 					G1=G1/G1norm[:,None]
 					h1=h1/G1norm
@@ -1519,7 +1610,7 @@ class QPMADS(ConstrainedOptimizer):
 				G2=J[self.ndxle,:]
 				h2=(self.chi[self.ndxle]-c[self.ndxle])
 				if self.ndxle.size>0:
-					G2norm=np.abs(G2).sum(axis=1)
+					G2norm=(np.abs(G2)).sum(axis=1)
 					G2norm=np.where(G2norm==0.0, 1.0, G2norm)
 					G2=G2/G2norm[:,None]
 					h2=h2/G2norm
@@ -1538,7 +1629,8 @@ class QPMADS(ConstrainedOptimizer):
 					# At least one equality constraint
 					# Normalize rows
 					A1=J[self.ndxeq,:]
-					A1norm=np.abs(A1).sum(axis=1)
+					A1norm=(np.abs(A1)).sum(axis=1)
+					A1norm=np.where(A1norm==0.0, 1.0, A1norm)
 					A=matrix(J[self.ndxeq,:]/A1norm[:,None])
 					b=matrix((self.clo[self.ndxeq]-c[self.ndxeq])/A1norm)
 				
@@ -1949,8 +2041,7 @@ class QPMADS(ConstrainedOptimizer):
 			
 			if self.powellUpdate:
 				self.updateOrigin_powell(x, f, c)
-				self.modg, self.modJ=self.gradient_powell()
-				self.H=self.pH[0]
+				self.modg, self.H, self.modJ=self.collect_powell(x)
 				
 			# Remember position so we can calculate speculative search direction
 			xold=x.copy()
@@ -1959,6 +2050,8 @@ class QPMADS(ConstrainedOptimizer):
 			trySpeculative=False
 			
 			# QP search requires a minimal number of points in the pointSet
+			if self.debug:
+				DbgMsgOut("MADSOPT", "Trying QP step, point set size=%d" % (len(self.pointSet))) 
 			haveModel=False
 			if (
 				self.model and self.modelSearch and 
@@ -1990,6 +2083,7 @@ class QPMADS(ConstrainedOptimizer):
 						while True:
 							if self.debug:
 								DbgMsgOut("MADSOPT", "Trying QP step length %.1e" % ((d**2).sum()**0.5))
+							
 							# Second order correction
 							if self.secondOrderCorrection:
 								xt,a,slide = self.restoreFeasibility(x, d, None, None, None, None, True, False)
@@ -2101,8 +2195,7 @@ class QPMADS(ConstrainedOptimizer):
 				if self.model:
 					if self.powellUpdate:
 						self.updateOrigin_powell(x, f, c)
-						self.modg, self.modJ=self.gradient_powell()
-						self.H=self.pH[0]
+						self.modg, self.H, self.modJ=self.collect_powell(x)
 					else:
 						self.modg, self.modJ=self.gradientRegression(x, f, c, self.H)
 				else:
@@ -2144,7 +2237,35 @@ class QPMADS(ConstrainedOptimizer):
 							self.bsobol.set_state(self.bsobolAlt.get_state())
 				else:
 					steps=self.generatePollSteps()
+				
+				# Make a copy of steps
+				steps=steps.copy()
+				
+				# Check bound violations
+				for ii in range(self.ndim):
+					# Check positive direction
+					x1=x+steps[:,(2*ii)]*self.scaling
+					vp_hi=x1>self.xhi
+					vp_lo=x1<self.xlo
+					vp=vp_hi.any() or vp_lo.any()
 					
+					# Check negative direction
+					x1=x+steps[:,(2*ii+1)]*self.scaling
+					vn_hi=x1>self.xhi
+					vn_lo=x1<self.xlo
+					vn=vn_hi.any() or vn_lo.any()
+					
+					# If p and n violate, reverse components of p
+					if vp and vn:
+						p=steps[:,(2*ii)]
+						p=np.where((vp_hi|vp_lo), -p, p)
+						steps[:,(2*ii)]=p
+						steps[:,(2*ii+1)]=-p
+						
+						#p=steps[:,(2*ii+1)]
+						#p=np.where(vn_hi|vn_lo, -p, p)
+						#steps[:,(2*ii+1)]=p
+						
 				# Order poll steps
 				if self.align: 
 					if self.generator==2 and self.protoset==0:
@@ -2153,23 +2274,24 @@ class QPMADS(ConstrainedOptimizer):
 						if self.model and self.modelOrdering and haveModel:
 							# Model ordering, do not allow reversing of individual directions
 							# because it affects the distribution of directions
-							steps=self.modelOrderSteps(steps, self.H, self.modg, self.modJ, c, reverse=False)
-							# steps=self.modelOrderSteps(steps, self.H, self.modg, self.modJ, c, reverse=True)
+							steps=self.modelOrderSteps(x, steps, self.H, self.modg, self.modJ, c, reverse=False)
 						elif self.pGood is not None:
 							# Last successfull direction based ordering, do not allow reversing of individual directions
 							# because it affects the distribution of directions
-							steps=self.orderSteps(steps, self.pGood, reverse=False)
-							# steps=self.orderSteps(steps, self.pGood, reverse=True)
+							#steps=self.orderSteps(steps, self.pGood, reverse=False)
+							pass
 					else:
 						# 2n must be first decomposed into a linear basis by taking, 
 						# every other step, ordered, and then reassembled
 						steps1=None
 						if self.model and self.modelOrdering and haveModel:
 							# Model ordering
-							steps1=self.modelOrderSteps(steps[:,::2], self.H, self.modg, self.modJ, c, reverse=True)
+							steps1=self.modelOrderSteps(x, steps[:,::2], self.H, self.modg, self.modJ, c, reverse=True)
 						elif self.pGood is not None: 
 							# Last successfull direction based ordering
-							steps1=self.orderSteps(steps[:,::2], self.pGood, reverse=True)
+							# steps1=self.orderSteps(steps[:,::2], self.pGood, reverse=True)
+							steps1=steps[:,::2]
+							
 						if steps1 is not None:
 							steps=np.zeros((self.ndim, self.ndim*2))
 							steps[:,0::2]=steps1
@@ -2212,7 +2334,6 @@ class QPMADS(ConstrainedOptimizer):
 					if flag:
 						outCnt+=extCount
 						outPolls+=1
-				
 				
 				# Initialize function and constraint value storage
 				cutfactor=np.zeros(steps.shape[1])
@@ -2544,11 +2665,11 @@ class QPMADS(ConstrainedOptimizer):
 					DbgMsgOut("MADSOPT", "Mesh unchanged, mesh=%.1e step=%.1e" % (self.mesh, self.step))
 				
 			# Update hmax
-			if ittypeCum==1:
-				# Improving iteration
-				fh, hh, data = self.filt.mostInfeasible()
-				if hh is not None:
-					self.filt.updateHmax(hh)
+			#if ittypeCum==1:
+				## Improving iteration
+				#fh, hh, data = self.filt.mostInfeasible()
+				#if hh is not None:
+					#self.filt.updateHmax(hh)
 			
 			# Print progress of Hessian approximation
 			#print "%.1e" % ((self.hfunc(x)-self.H)**2/self.ndim**2).sum()**0.5, self.step, self.ndim, self.niter
