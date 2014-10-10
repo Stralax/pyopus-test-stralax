@@ -18,6 +18,7 @@ an optional call to :meth:`check` and a call to :meth:`run`.
 """
 
 from ..misc.debug import DbgMsgOut, DbgMsg
+from cache import Cache
 
 import numpy as np
 from numpy import sqrt, isinf, Inf, where, zeros, array
@@ -28,7 +29,7 @@ import sys
 
 __all__ = [ 'RandomDelay', 'Plugin', 'Reporter', 'Stopper', 
 			'Optimizer', 'BoxConstrainedOptimizer', 'ConstrainedOptimizer',
-			'Filter', 'MemberWrapper' ]
+			'MemberWrapper' ]
 
 class RandomDelay(object):
 	"""
@@ -38,7 +39,7 @@ class RandomDelay(object):
 	object given by *obj* with the given args. A random delay with uniform 
 	distribution specified by the *delayInterval* list is generated and 
 	applied before the return value from *obj* is returned. The two members of 
-	*delayInterval* list specify the lower and the upper bound on the delay. 
+	*delayInterval* list specify the lower and the upper bound on the delay. f
 	
 	Example::
 	
@@ -264,6 +265,8 @@ class Optimizer(object):
 	*nanBarrier* specifies if NaN function values should be treated as 
 	infinite thus resulting in an extreme barrier. 
 	
+	*cache* turns on local point caching. 
+	
 	The following members are available in every object of the 
 	:class:`Optimizer` class
 	
@@ -288,7 +291,7 @@ class Optimizer(object):
 	
 	Values of *x* and related members are arrays. 
 	"""
-	def __init__(self, function, debug=0, fstop=None, maxiter=None, nanBarrier=False):
+	def __init__(self, function, debug=0, fstop=None, maxiter=None, nanBarrier=False, cache=False):
 		# Function subject to optimization, must be picklable for parallel optimization methods. 
 		self.function=function
 		
@@ -304,6 +307,12 @@ class Optimizer(object):
 		
 		# NaN barrier
 		self.nanBarrier=nanBarrier
+		
+		# Cache
+		if cache:
+			self.cache=Cache()
+		else:
+			self.cache=None
 		
 		# Iteration counter
 		self.niter=0
@@ -518,8 +527,8 @@ class BoxConstrainedOptimizer(Optimizer):
 	See the :class:`Optimizer` class for more information. 
 	"""
 	def __init__(self, function, xlo=None, xhi=None, debug=0, fstop=None, maxiter=None,
-		nanBarrier=False, extremeBarrierBox=False):
-		Optimizer.__init__(self, function, debug, fstop, maxiter, nanBarrier)
+		nanBarrier=False, extremeBarrierBox=False, cache=False):
+		Optimizer.__init__(self, function, debug, fstop, maxiter, nanBarrier, cache)
 		
 		# Constraints
 		self.xlo=xlo
@@ -743,8 +752,8 @@ class ConstrainedOptimizer(BoxConstrainedOptimizer):
 	"""
 	def __init__(self, function, xlo=None, xhi=None, constraints=None, 
 		clo=None, chi=None, fc=None, debug=0, fstop=None, maxiter=None, nanBarrier=False, 
-		extremeBarrierBox=False):
-		BoxConstrainedOptimizer.__init__(self, function, xlo, xhi, debug, fstop, maxiter, nanBarrier, extremeBarrierBox)
+		extremeBarrierBox=False, cache=False):
+		BoxConstrainedOptimizer.__init__(self, function, xlo, xhi, debug, fstop, maxiter, nanBarrier, extremeBarrierBox, cache)
 		# Constraints
 		self.constraints=constraints
 		
@@ -865,25 +874,33 @@ class ConstrainedOptimizer(BoxConstrainedOptimizer):
 			if violatedHi:
 				raise Exception, DbgMsg("BCOPT", "Point violates upper bound.")
 		
-		# Do we have fc
-		if self.fc is not None: 
-			# Yes
-			# Evaluate f and c
-			(f,c)=self.fc(x)
-		else:
-			# No
-			# Evaluate constraints 
-			if self.constraints is not None:
-				c=self.constraints(x)
-			else:
-				c=np.array([])
-		
-			# Evaluate function (always)
-			f=self.function(x)
+		# Check cache
+		data=None
+		if self.cache is not None:
+			data=self.cache.lookup(x)
 			
-			# Nan barrier
-			if self.nanBarrier and np.isnan(f):
-				f=np.Inf
+		if data is not None:
+			f,c,it=data
+		else:
+			# Do we have fc
+			if self.fc is not None: 
+				# Yes
+				# Evaluate f and c
+				(f,c)=self.fc(x)
+			else:
+				# No
+				# Evaluate constraints 
+				if self.constraints is not None:
+					c=self.constraints(x)
+				else:
+					c=np.array([])
+			
+				# Evaluate function (always)
+				f=self.function(x)
+				
+				# Nan barrier
+				if self.nanBarrier and np.isnan(f):
+					f=np.Inf
 		
 		# Register result
 		if count:
@@ -965,6 +982,10 @@ class ConstrainedOptimizer(BoxConstrainedOptimizer):
 		"""
 		# Increase evaluation counter
 		self.niter+=1
+		
+		# Store in cache
+		if self.cache and self.cache.lookup(x) is None:
+			self.cache.insert(x, (f,c, self.niter))
 	
 		# Update best-yet
 		updated=self.updateBest(x, f, c)
@@ -1009,486 +1030,3 @@ class ConstrainedOptimizer(BoxConstrainedOptimizer):
 				DbgMsgOut("OPT", "Maximal number of iterations exceeded. Stopping.")
 
 
-class Filter:
-	def __init__(self, hmax=0.0, debug=0):
-		"""
-		All points are stored in a dictionaey with keys of 
-		the form (f,h). 
-		
-		The value stored alongside (f,h) can be anything. 
-		
-		A point (f,h) dominates (f0,h0) if 
-		
-		* h<h0 and f<=f0 or 
-		* h<=h0 and f<f0 
-		
-		(f,h) is dominated by the filter if h>hmax.
-		
-		No point in the filter dominates any other point in the filter. 
-		
-		hmax=0 results in extreme barrier behavior. 
-		"""
-		self.debug=debug
-		self.reset(hmax)
-		
-	def reset(self, hmax=None):
-		"""
-		Resets the filter. 
-		
-		Points are stored in a dictionary with h as key. 
-		Dictionary values are tuples of the form (f, misc). 
-		There can be only one point for every h0 value. 
-		"""
-		self.points={}
-		if hmax is not None:
-			self.hmax=hmax
-			
-	def updateHmax(self, hmax):
-		"""
-		Updates hmax and purges points with h>hmax. 
-		"""
-		self.hmax=hmax
-		toDelete=[]
-		for h0,value in self.points.iteritems():
-			if h0>self.hmax:
-				toDelete.append(h0)
-		
-		for h0 in toDelete:
-			del self.points[h0]
-	
-	def orderedHlist(self):
-		"""
-		Returns h values in increasing order. 
-		"""
-		hlist=self.points.keys()
-		hlist.sort()
-		return hlist
-	
-	def orderedPoints(self):
-		"""
-		Returns the f and h values ordered by increasing h. 
-		"""
-		hlist=self.points.keys()
-		hlist.sort()
-		flist=[]
-		for h in hlist:
-			f,dummy=self.points[h]
-			flist.append(f)
-		
-		return flist, hlist
-	
-	def bestFeasible(self):
-		"""
-		Returns (f,h,misc) of the feasible point. 
-		
-		Returns (None, None, None) if no such point exists. 
-		"""
-		hlist=self.orderedHlist()
-		if len(hlist)==0 or hlist[0]>0.0:
-			return (None, None, None)
-		else:
-			(f0, misc0)=self.points[hlist[0]]
-			return(f0, hlist[0], misc0)
-	
-	def leastInfeasible(self):
-		"""
-		Returns (f,h,misc) of the infeasible point with lowest h. 
-		
-		Returns (None, None, None) if no such point exists. 
-		"""
-		hlist=self.orderedHlist()
-		if len(hlist)==0:
-			# Empty filter
-			return (None, None, None)
-		elif hlist[0]>0.0:
-			# Filter with only infeasible points
-			(f0, misc0)=self.points[hlist[0]]
-			return(f0, hlist[0], misc0)
-		elif len(hlist)==1:
-			# Only feasible point
-			return (None, None, None)
-		else:
-			# Feasible point and infesible points
-			(f0, misc0)=self.points[hlist[1]]
-			return(f0, hlist[1], misc0)
-		
-	def mostInfeasible(self):
-		"""
-		Returns (f,h,misc) of the infeasible point with highest h. 
-		
-		Returns (None, None, None) if no such point exists. 
-		"""
-		hlist=self.orderedHlist()
-		if len(hlist)==0:
-			# Empty filter
-			return (None, None, None)
-		elif hlist[-1]==0.0:
-			# Filter with only feasible point
-			return (None, None, None)
-		else:
-			(f0, misc0)=self.points[hlist[-1]]
-			return(f0, hlist[-1], misc0)
-		
-	def position(self, f, h):
-		"""
-		Returns the position of h in the ordered list of h values. 
-		
-		0 ... feasible point
-		1 ... best infeasible point
-		2 ... second infeasible point 
-		...
-		
-		Returns ``None`` if the point is not in the filter. 
-		"""
-		hlist=self.orderedHlist()
-		try:
-			ii=hlist.index(h)
-		except:
-			# Empty filter or not found
-			return None
-		
-		(f0, misc0)=self.points[h]
-		if f!=f0:
-			# Function value does not match
-			return None
-		
-		if hlist[0]==0.0:
-			# Have feasible point
-			return ii
-		else:
-			# No feasible point in filter
-			return ii+1
-		
-	def accept(self, f, h, misc):
-		"""
-		Checks a point against the filter. 
-		
-		If h>hmax the point does not dominate nor is dominated. 
-		Such a point is rejected. 
-		
-		If filter is empty, a point is accepted. Such a point is 
-		considered to dominate filter. 
-		
-		If point dominates any filter point it is accepted. 
-		Dominated filter points are deleted. 
-		
-		If a point is dominated by any filter point it is rejected. 
-		If a point does not dominate nor is dominated it is accepted. 
-		
-		Returns boolean tuple (dominates, dominated, accepted). 
-		"""
-		
-		if h>self.hmax:
-			if self.debug>0:
-				DbgMsgOut("FILT", "h>hmax, point rejected")
-			# does not dominate, not dominated, rejected
-			return (False, False, False)
-		
-		if len(self.points)==0:
-			if self.debug>0:
-				DbgMsgOut("FILT", "empty filter, point accepted")
-			self.points[float(h)]=(f,misc)
-			# dominates, not dominated, accepted
-			return (True, False, True)
-		
-		# Go through all filter points, check if they are dominated by (f,h) 
-		# Make a list of dominated points
-		dominated=[]
-		for h0, value in self.points.iteritems():
-			(f0, misc0)=value
-			if self.dominates(f, h, f0, h0):
-				dominated.append(h0)
-		
-		# Purge dominated points
-		for h0 in dominated:
-			del self.points[h0]
-		
-		# If at least one filter point was dominated, accept point
-		if len(dominated)>0:
-			self.points[float(h)]=(f,misc)
-			if self.debug>0:
-				DbgMsgOut("FILT", "dominates %d points, point accepted" % len(dominated))
-			# dominates, not dominated, accepted
-			return (True, False, True)
-		
-		# Check if (f,h) is dominated by any filter point
-		for h0, value in self.points.iteritems():
-			(f0, misc0)=value
-			if self.dominates(f0, h0, f, h):
-				if self.debug>0:
-					DbgMsgOut("FILT", "dominated by filter, point rejected")
-				# does not dominate, dominated, rejected
-				return (False, True, False)
-		
-		# Got to this point so (f,h) is not dominated. Accept it. 
-		self.points[float(h)]=(f,misc)
-		if self.debug>0:
-			DbgMsgOut("FILT", "does not dominate nor dominated by filter, point accepted")
-		# does not dominate, not dominated, accepted
-		return (False, False, True)
-	
-	@staticmethod
-	def dominates(f, h, f0, h0):
-		"""
-		Returns if (f,h) dominates (f0,h0). 
-		"""
-		if (h<h0 and f<=f0) or (h<=h0 and f<f0):
-			return True
-		else:
-			return False
-		
-		
-			
-# To be removed - obsolete code
-class Filter1:
-	def __init__(self, hmax=0.0, debug=0):
-		"""
-		There is only one feasible point. 
-		
-		Infeasible points are stored in a dictionaey with keys of 
-		the form (f,h). 
-		
-		The value stored alongside (f,h) can be anything. 
-		
-		A point (f,h) dominates (f0,h0) if 
-		
-		* h<h0 and f<=f0 or 
-		* h<=h0 and f<f0 
-		
-		(f,h) is dominated by the filter if h>hmax.
-		
-		No point in the filter domnates any other point in the filter. 
-		
-		hmax=0 results in extreme barrier behavior. 
-		
-		"""
-		self.debug=debug
-		self.reset(hmax)
-		
-	def reset(self, hmax=None):
-		"""
-		Resets the filter. 
-		"""
-		self.filterF=None
-		self.filterI={}
-		if hmax is not None:
-			self.hmax=hmax
-	
-	def accept(self, f, h, misc):
-		"""
-		Return s a pair (dominates, dominated, accepted) indicating if 
-		the point dominates any point in the filter, if the point is 
-		dominated by any point in the filter, and if the point was 
-		accepted to the filter. 
-		
-		Filter points dominated by (f,h) are removed and (f,h) is 
-		added to the filter. 
-		
-		If (f,h) is not dominated by any point in the filter and 
-		h<=hmax, (f,h) is added to the filter. 
-		"""
-		if self.debug>0:
-			DbgMsgOut("FILT", "hmax=%s" % (str(self.hmax)))
-			if self.filterF is None:
-				DbgMsgOut("FILT", "Feasible: None")
-			else:
-				DbgMsgOut("FILT", "Feasible:   f=%s" % (str(self.filterF[0])))
-			DbgMsgOut("FILT", "Infeasible:"+str(self.filterI.keys()))
-		
-		# Assume point dominates no filter point
-		dominates=False
-		
-		# Assume point is not accepted
-		accepted=False
-		
-		# Assume point is not dominated
-		dominated=False
-		
-		# Feasible
-		if h==0.0:
-			if self.filterF is None:
-				# (f,h) is the first feasible point
-				self.filterF=(f,misc)
-				accepted=True
-				dominates=True
-				dominated=False
-				if self.debug>0:
-					DbgMsgOut("FILT", "First feasible point accepted.")
-			elif f<self.filterF[0]:
-				# (f,h) dominates best feasible, replace best feasible
-				self.filterF=(f,misc)
-				accepted=True
-				dominates=True
-				dominated=False
-				if self.debug>0:
-					DbgMsgOut("FILT", "Feasible point dominates best feasible point, accepted.")
-			else:
-				dominates=False
-				dominated=True
-				if self.debug>0:
-					DbgMsgOut("FILT", "Feasible point dominated by best feasible point.")
-		
-		# Check if the point dominates any infeasible point
-		if self.purgeDominatedI(f, h)>0:
-			# (f,h) dominates at least one infesiable point, accept
-			dominates=True
-			if self.debug>0:
-				DbgMsgOut("FILT", "Point dominates at least one infeasible filter point")
-		
-			# If not accepted yet, accept
-			if not accepted:
-				accepted=True
-				self.filterI[(float(f),float(h))]=misc
-				if self.debug>0:
-					DbgMsgOut("FILT", "Point accepted.")
-		else:
-			if self.debug>0:
-				DbgMsgOut("FILT", "Point dominates no infeasible filter point.")
-		
-		# Infeasible and not accepted because it dominates no point in filter
-		if h>0.0 and not accepted:
-			# Is it dominated by best feasible
-			if self.filterF is not None and Filter.dominates(self.filterF[0], 0.0, f, h):
-				dominated=True
-				if self.debug>0:
-					DbgMsgOut("FILT", "Point dominated by the best feasible point.")
-		
-			# Is it dominated by any infeasible point
-			for key,value in self.filterI.iteritems():
-				# Point dominated by filter point
-				f0,h0=key 
-				if Filter.dominates(f0, h0, f, h):
-					if self.debug>0:
-						DbgMsgOut("FILT", "Point dominated by infeasible filter point.")
-					dominated=True
-					break
-				elif f0==f and h0==h:
-					if self.debug>0:
-						DbgMsgOut("FILT", "Point equal to filter point.")
-					dominated=True
-					break
-					
-			# Not dominated and h<hmax, accept it
-			if not dominated and h<=self.hmax:
-				accepted=True
-				self.filterI[(float(f),float(h))]=misc
-				if self.debug>0:
-					DbgMsgOut("FILT", "Infeasible point not dominated and h<=hmax, accepted")
-			else:
-				if self.debug>0:
-					DbgMsgOut("FILT", "Infeasible point dominated or h>hmax, rejected")
-		
-		# Update best infeasible point
-		
-		# print dominates, dominated, accepted
-		
-		# Return value (dominates, dominated)
-		return (dominates, dominated, accepted)
-	
-	def updateHmax(self, hmax):
-		"""
-		Updates hmax and purges points (f,h) with h>hmax. 
-		"""
-		self.hmax=hmax
-		toDelete=[]
-		for key,value in self.filterI.iteritems():
-			f,h = key
-			if h>self.hmax:
-				toDelete.append(key)
-		
-		for key in toDelete:
-			del self.filterI[key]
-				
-	def purgeDominatedI(self, f, h):
-		toRemove=[]
-		for key,value in self.filterI.iteritems():
-			f0,h0=key 
-			# Point dominates filter point
-			if Filter.dominates(f,h,f0,h0):
-				# Remove from filter
-				toRemove.append(key)
-		for key in toRemove:
-			del self.filterI[key]
-		if len(toRemove)>0:
-			if self.debug>0:
-				DbgMsgOut("FILT", "%d filter points dominated, removed from filter" % (len(toRemove)))
-		
-		return len(toRemove)
-	
-	def bestInfeasible(self):
-		"""
-		Returns (f,h,misc) for the infeasible point with lowest f. 
-		"""
-		flowest=None
-		hlowest=None
-		bestEntry=None
-		for key,misc in self.filterI.iteritems():
-			f=key[0]
-			h=key[1]
-			if flowest is None or f<flowest:
-				flowest=f
-				hlowest=h
-				bestEntry=misc
-		
-		return flowest, hlowest, bestEntry
-	
-	def mostInfeasible(self):
-		"""
-		Returns (f,h,misc) for the infeasible point with highest h. 
-		"""
-		hhighest=None
-		fhighest=None
-		bestEntry=None
-		for key,misc in self.filterI.iteritems():
-			f=key[0]
-			h=key[1]
-			if hhighest is None or h>hhighest:
-				fhighest=f
-				hhighest=h
-				bestEntry=misc
-		
-		return fhighest, hhighest, bestEntry
-	
-	def leastInfeasible(self):
-		"""
-		Returns (f,h,misc) for the infeasible point with lowest h. 
-		"""
-		hlowest=None
-		fval=None
-		entry=None
-		for key,misc in self.filterI.iteritems():
-			f=key[0]
-			h=key[1]
-			if hlowest is None or h<hlowest:
-				fval=f
-				hlowest=h
-				entry=misc
-		
-		return fval, hlowest, entry
-		
-	
-	def bestFeasible(self):
-		"""
-		Returns (f,h,misc) for the best feasible point 
-		(the one with lowest f). 
-		"""
-		if self.filterF is not None:
-			return self.filterF[0], 0.0, self.filterF[1]
-		else:
-			return None, None, None
-	
-	def improving(self, f, h):
-		"""
-		Returns ``True`` if the step improves 
-		"""
-		pass
-	
-	@staticmethod
-	def dominates(f, h, f0, h0):
-		"""
-		Returns if (f,h) dominates (f0,h0). 
-		"""
-		if (h<h0 and f<=f0) or (h<=h0 and f<f0):
-			return True
-		else:
-			return False
