@@ -156,7 +156,7 @@ def dictParamDesc(inputList, nameList, indices=None):
 	for ii in ndx:
 		name=nameList[ii]
 		output[name]={}
-		for prop,propList in vectParamDesc.iteritems():
+		for prop,propList in inputList.iteritems():
 			val=propList[ii]
 			if val is not None:
 				output[name][prop]=val 

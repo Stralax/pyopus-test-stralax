@@ -2214,7 +2214,7 @@ class QPMADS(ConstrainedOptimizer):
 					steps=self.generatePollSteps()
 					
 				# Order poll steps
-				if self.align: 
+				if self.align:
 					if self.generator==2 and self.protoset==0:
 						# UniMADS n+1
 						# n+1 steps can be odered as is
