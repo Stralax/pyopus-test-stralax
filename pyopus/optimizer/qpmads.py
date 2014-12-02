@@ -191,6 +191,7 @@ class QPMADS(ConstrainedOptimizer):
 					modelSearch=True, beta=0.001, rhoNeg=np.Inf, 
 					modelSearchStepLimit=1, modelSearchShrinkFactor=2.0, 
 					secondOrderCorrection=False, qpFeasibilityRestoration=False, 
+					stepCutAffectsUpdate=True, speculativeStepAffectsUpdate=False, 
 					speculativeModelSearch=False, 
 					hmax=0.0, 
 					sufficientDescent=None, reducedDirections=None
@@ -218,7 +219,7 @@ class QPMADS(ConstrainedOptimizer):
 								  # 3 = (n+1) Sobol(n)
 								  # 4 = (n+1) random(n)
 								  # 5 = 1 Sobol(n(n+1))
-		self.protoset=protoset    # UniMADS: 0 = minimal (n+1), 1=maximal (2n)
+		self.protoset=protoset    # UniMADS: 0 = n+1 regular simplex, 1=2n orthogonal with negatives, 2=n+1 orthogonal with normalized negative sum
 		self.rounding=rounding    # QRMADS and UniMADS: 0 = simple, 1 = with hypercube projection
 		self.sequenceReset=sequenceReset # True = reset main generator after finest-yet mesh reached
 		self.speculativePollSearch=speculativePollSearch
@@ -274,6 +275,8 @@ class QPMADS(ConstrainedOptimizer):
 		self.modelSearchShrinkFactor=modelSearchShrinkFactor
 		self.secondOrderCorrection=secondOrderCorrection
 		self.qpFeasibilityRestoration=qpFeasibilityRestoration
+		self.stepCutAffectsUpdate=stepCutAffectsUpdate
+		self.speculativeStepAffectsUpdate=speculativeStepAffectsUpdate
 		self.roundOnFinestMeshEntry=roundOnFinestMeshEntry
 		
 		# Filtering (hmax>0 turns on filtering) - infeasible strating points are allowed in this mode
@@ -309,7 +312,8 @@ class QPMADS(ConstrainedOptimizer):
 			self.scaling=np.ones(self.ndim)*self.scaling
 		
 		# Create proto set
-		if self.generator==2:
+		if self.generator==1 or self.generator==2:
+			# QRMADS or UniMADS
 			if self.protoset==0:
 				# n+1
 				A=-1.0*np.ones((self.ndim,self.ndim))/self.ndim
@@ -317,9 +321,14 @@ class QPMADS(ConstrainedOptimizer):
 				A[ii,ii]=1.0
 				V=np.linalg.cholesky(A)
 				self.Vproto=np.hstack((V.T, -V.T.sum(axis=1).reshape((self.ndim,1))))
-			else:
+			elif self.protoset==1:
 				# 2n, return only first n
 				self.Vproto=np.eye(self.ndim)
+			else:
+				# n orthogonal + normalized negative sum
+				self.Vproto=np.zeros(self.ndim, self.ndim+1)
+				self.Vproto[:,:-1]=np.eye(self.ndim)
+				self.Vproto[:,-1]=-np.ones(self.ndim)/self.ndim**0.5
 			
 		# Create Halton sequence generators
 		if self.generator>=1:
@@ -476,7 +485,7 @@ class QPMADS(ConstrainedOptimizer):
 		else:
 			return np.round(x/self.mesh)*self.mesh
 	
-	def restoreFeasibility(self, x0, d, H=None, g=None, J=None, c=None, boundCheck=True, rounding=True):
+	def restoreFeasibility(self, x0, d, H=None, g=None, J=None, c=None, boundCheck=True, boundSlide=False, rounding=True):
 		"""
 		Restore feasibility by shrinking *d* until *x0* + *d* * *self.scaling* 
 		  satisfies bounds
@@ -521,7 +530,7 @@ class QPMADS(ConstrainedOptimizer):
 			# Verify bounds
 			slide=False
 			if boundCheck and ((x-self.xlo<0).any() or (x-self.xhi>0).any()): 
-				if self.boundSlide:
+				if boundSlide:
 					x=np.where(x<self.xlo, self.xlo, x)
 					x=np.where(x>self.xhi, self.xhi, x)
 					dr=(x-x0)/self.scaling
@@ -874,40 +883,39 @@ class QPMADS(ConstrainedOptimizer):
 				
 				break
 			
-			if self.generator==2:
-				# UniMADS
-				# Handle proto set (generate poll directions)
-				p=np.dot(basis, self.Vproto)
-			else:
-				# QRMADS
-				p=basis
-				
-			# Project to hypercube [-1,1]^n
+			# Rotate protoset
+			p=np.dot(basis, self.Vproto)
+			
+			# Hypercube projection
 			if self.rounding==1:
+				# Project to hypercube [-1,1]^n
 				linf=np.abs(p).max(axis=0)
-				p=np.dot(
+				pproj=np.dot(
 					p, np.diag(linf**(-1))
 				)
+			else:
+				# No projection
+				pproj=p.copy()
 			
 			# Scale
-			p=p*self.step
+			pscaled=pproj*self.step
 			
 			# Grid restrain (round)
+			pround=pscaled.copy()
 			for ii in range(p.shape[1]):
-				tmp=self.gridRestrain(p[:,ii])
-				p[:,ii]=tmp
+				tmp=self.gridRestrain(pscaled[:,ii])
+				pround[:,ii]=tmp
 			
 			# Build poll steps
-			if self.generator==2 and self.protoset==0:
-				# UniMADS n+1
-				# No need to add new directions, protoset has n+1
-				p1=p
-			else:
+			if self.protoset==1:
 				# UniMADS 2n, QRMADS 2n
 				# Interleave p and -p
 				p1=np.zeros((self.ndim, self.ndim*2))
-				p1[:,0::2]=p
-				p1[:,1::2]=-p
+				p1[:,0::2]=pround
+				p1[:,1::2]=-pround
+			else:
+				# UniMADS n+1, QRMADS n+1
+				p1=pround
 			
 			# Keep only two opposite directions when reducedDirections are used
 			if self.reducedDirections is not None:
@@ -965,52 +973,85 @@ class QPMADS(ConstrainedOptimizer):
 		return p1
 		
 	def newMeshStep(self):
-		if self.generator==2 and self.protoset==0:
-			# n+1 poll steps
-			if self.rounding==0:
-				# Simple
-				gamma=0.5*self.ndim**(1.5)
-			else:
-				# Hypercube
-				gamma=0.5*self.ndim*(self.ndim-1.0)**0.5
-		else:
-			# 2n poll steps
-			if self.rounding==0:
-				# Simple
-				gamma=0.5*self.ndim
-			else:
-				# Hypercube
-				gamma=0.5*(self.ndim**2-self.ndim)**0.5
-			
+		# For spherical rounding
+		#   gamma_regular_simplex = 0.5*n**1.5
+		#   gamma_2n = 0.5*n
+		#
+		# Ratios
+		#   gamma_hypercube/gama_spherical = (1-1/n)**0.5
+		#   gamma_n_with_neg_sum/gamma_regular_simplex = (1+2*(1-1/n)/n**0.5)**0.5
+		
 		if self.generator==0:
 			# OrthoMADS
 			self.mesh=1.0*self.meshBase**self.meshExp
 			if self.mesh>1.0:
 				self.mesh=1.0
 			self.step=1.0*self.stepBase**self.meshExp
-		else: 
-			# QRMADS, UniMADS
-			# Mesh size
-			self.mesh=1.0*self.meshBase**(self.meshExp) # /(self.ndim))
-			if self.mesh>1.0:
-				self.mesh=1.0
-			
-			if self.rounding==0:
-				# Increase gamma to gamma+1
-				gamma=gamma+1
+			return
+		else:
+			# Handle protoset
+			if self.protoset==0:
+				# Regular simplex
+				gamma=0.5*self.ndim**1.5
+			elif self.protoset==1:
+				# Orthogonal basis and its negative
+				gamma=0.5*self.ndim
 			else:
-				# Hypercube rounding, round gamma+1 up
-				gamma=np.ceil(gamma+1)
-				gamma=np.ceil(gamma+1)
+				# Orthogonal basis + negative sum 
+				gamma=0.5*self.ndim**(1.5)*(1+2.0*(1-1.0/self.ndim)/self.ndim**0.5)**0.5
 			
-			# Correct mesh size
-			self.mesh/=gamma
-			self.mesh/=self.initialMeshDensity
+			# Handle rounding with hypercube projection
+			if self.rounding==1 and self.ndim>1:
+				gamma*=(1-1.0/self.ndim)**0.5
 			
-			# Step size
-			self.step=1.0*self.stepBase**(self.meshExp)
-			# self.step*=gamma
-	
+			
+		# QRMADS, UniMADS
+		#if self.protoset==0:
+			## n+1 poll steps
+			#if self.generator==2:
+				## UniMADS
+				#if self.rounding==0:
+					## Simple
+					#gamma=0.5*self.ndim**(1.5)
+				#else:
+					## Hypercube
+					#gamma=0.5*self.ndim*(self.ndim-1.0)**0.5
+			#else:
+				## QRMADS
+				#if self.rounding==0:
+					## Simple
+					#gamma=0.5*self.ndim**(1.5)*(1+2.0*(1-1.0/self.ndim)/self.ndim**0.5)**0.5
+				#else:
+					## Hypercube
+					#gamma=0.5*self.ndim**(1.5)*(1+2.0*(1-1.0/self.ndim)/self.ndim**0.5)**0.5*(1-1.0/self.ndim)**0.5
+		#else:
+			## 2n poll steps
+			#if self.rounding==0:
+				## Simple
+				#gamma=0.5*self.ndim
+			#else:
+				## Hypercube
+				#gamma=0.5*(self.ndim**2-self.ndim)**0.5
+			
+		# Mesh size
+		self.mesh=1.0*self.meshBase**(self.meshExp) 
+		if self.mesh>1.0:
+			self.mesh=1.0
+		
+		if self.rounding==0:
+			# Increase gamma to gamma+1 - TODO: fix paper
+			gamma=gamma+1
+		else:
+			# Hypercube rounding, round gamma+1 up because it needs to be an integer
+			gamma=np.ceil(gamma+1)
+			
+		# Correct mesh size
+		self.mesh/=gamma
+		self.mesh/=self.initialMeshDensity
+		
+		# Step size
+		self.step=1.0*self.stepBase**(self.meshExp)
+		
 	# Function error	
 	def f_error(self, f):
 		relerror=np.abs(f*self.freltol)
@@ -2078,7 +2119,6 @@ class QPMADS(ConstrainedOptimizer):
 					# self.modg, self.modJ=self.gradientRegression(x, f, c, self.H)
 					if self.powellUpdate:
 						self.H=self.pH[0]
-	
 					gr, Jr=self.gradientRegression(x, f, c, self.H)
 				else:
 					# Use Powell update gradients
@@ -2116,7 +2156,8 @@ class QPMADS(ConstrainedOptimizer):
 							
 							# Second order correction
 							if self.secondOrderCorrection:
-								xt,a,slide = self.restoreFeasibility(x, d, None, None, None, None, True, False)
+								# Bound check, no slide
+								xt,a,slide = self.restoreFeasibility(x, d, None, None, None, None, True, False, False)
 								dround=(xt-x)/self.scaling # unscaled
 								fx,cx=self.funcon(x+dround*self.scaling)
 								# print "before", self.aggregateConstraintViolation(cx)
@@ -2147,9 +2188,13 @@ class QPMADS(ConstrainedOptimizer):
 							# Snap to boundary
 							if self.boundSnap:
 								if self.qpFeasibilityRestoration:
-									xt,a,slide = self.restoreFeasibility(x, duse, self.H, self.modg, self.modJ, c, True, mustRound)
+									# xt,a,slide = self.restoreFeasibility(x, duse, self.H, self.modg, self.modJ, c, True, self.boundSlide, mustRound)
+									# no slide
+									xt,a,slide = self.restoreFeasibility(x, duse, self.H, self.modg, self.modJ, c, True, False, mustRound)
 								else:
-									xt,a,slide = self.restoreFeasibility(x, duse, None, None, None, None, True, mustRound)
+									# xt,a,slide = self.restoreFeasibility(x, duse, None, None, None, None, True, self.boundSlide, mustRound)
+									# no slide
+									xt,a,slide = self.restoreFeasibility(x, duse, None, None, None, None, True, False, mustRound)
 								
 							else:
 								if mustRound:
@@ -2222,8 +2267,10 @@ class QPMADS(ConstrainedOptimizer):
 								#	if reduction>0.75 and fr>0 and ittype==2:
 								#		print fr/np.abs(f), f, "step", self.step
 								
-								if ittype>ittypeCum:
-									ittypeCum=ittype
+								#if ittype>ittypeCum:
+								#	ittypeCum=ittype
+								ittypeCum=ittype
+								
 								if ittype==2 or ittype==1:
 									# Dominating or improving
 									# print (duse**2).sum()**0.5, f, f-ft, stepCount
@@ -2284,7 +2331,6 @@ class QPMADS(ConstrainedOptimizer):
 						# self.modg, self.modJ=self.gradientRegression(x, f, c, self.H)
 						if self.powellUpdate:
 							self.H=self.pH[0]
-	
 						gr, Jr=self.gradientRegression(x, f, c, self.H)
 					else:
 						# Use Powell update gradients
@@ -2344,7 +2390,7 @@ class QPMADS(ConstrainedOptimizer):
 				# Check bound violations, mirror poll steps
 				if self.boundStepMirroring:
 					mirrored=0
-					if (self.generator==2 and self.protoset==0):
+					if (self.protoset==0):
 						# General case
 						ndir=steps.shape[1]
 						for ii in range(ndir):
@@ -2381,7 +2427,7 @@ class QPMADS(ConstrainedOptimizer):
 								mirrored+=1
 						
 				# Order poll steps
-				if self.generator==2 and self.protoset==0:
+				if self.protoset==0:
 					# UniMADS n+1
 					# n+1 steps can be odered as is
 					if self.model and self.modelOrdering and haveModel:
@@ -2433,17 +2479,9 @@ class QPMADS(ConstrainedOptimizer):
 					# Extension points for linear update enabled
 					flag=False
 					extCount=0
-					if (self.generator==2 and self.protoset==0):
-						# General case
-						ndir=steps.shape[1]
-						extensionDir=np.zeros(2*ndir)
-						for ii in range(ndir):
-							p=steps[:,ii]
-							xt1=x+p*self.scaling
-							if (xt1<self.xlo).any() or (xt1>self.xhi).any():
-								extensionDir[ii]=1
-								extCount+=1
-								flag=True
+					if self.protoset==0:
+						# General case - do nothing
+						pass
 					else:
 						# 2n poll steps, +p, -p pairs
 						extensionDir=np.zeros(2*self.ndim)
@@ -2488,7 +2526,7 @@ class QPMADS(ConstrainedOptimizer):
 						self.H=self.pH[0]
 						
 					if self.boundSnap:
-						xt,a,slide = self.restoreFeasibility(x, steps[:,ii], None, None, None, None, True, mustRound)
+						xt,a,slide = self.restoreFeasibility(x, steps[:,ii], None, None, None, None, True, self.boundSlide, mustRound)
 					else:
 						# Steps are already rounded
 						xt=x+steps[:,ii]*self.scaling
@@ -2575,7 +2613,7 @@ class QPMADS(ConstrainedOptimizer):
 						#   - no sliding in last two steps
 						if (
 							self.linearUpdate and
-							not (self.generator==2 and self.protoset==0) and 
+							not self.protoset==0 and 
 							(ii%2==1) and 
 							np.isfinite(fevaluated[ii-1]) and np.isfinite(fevaluated[ii]) and
 							cutfactor[ii-1]==1.0 and cutfactor[ii]==1.0 and
@@ -2607,6 +2645,7 @@ class QPMADS(ConstrainedOptimizer):
 					
 					# Check for improvement
 					oldPosition=self.filt.position(f, self.aggregateConstraintViolation(c))
+					print "poll", oldPosition
 					(dominates, dominated, accepted)=self.filt.accept(ft, ht, (xt, ct))
 					position=self.filt.position(ft, ht)
 					
@@ -2615,13 +2654,17 @@ class QPMADS(ConstrainedOptimizer):
 						ittype=2
 					#elif dominates and position==oldPosition:
 					#	ittype=1
-					elif accepted and position<=oldPosition:
+					elif accepted and position<oldPosition:
+						ittype=2
+					elif accepted and position==oldPosition:
 						ittype=1
 					else:
 						ittype=0
 					
-					if ittype>ittypeCum:
-						ittypeCum=ittype
+					#if ittype>ittypeCum:
+					#	ittypeCum=ittype
+					ittypeCum=ittype
+					
 					if ittype==2 or ittype==1: # Dominating or improving
 					# if ittype==2: # Dominating
 						x=xt
@@ -2688,7 +2731,7 @@ class QPMADS(ConstrainedOptimizer):
 					
 					# Snap to boundary
 					if self.boundSnap:
-						xt,a,slide = self.restoreFeasibility(x0, delta/self.scaling, None, None, None, None, True, mustRound)
+						xt,a,slide = self.restoreFeasibility(x0, delta/self.scaling, None, None, None, None, True, self.boundSlide, mustRound)
 					else:
 						# Step is already rounded (i.e. it was a QP search or poll step)
 						xt=x0+delta
@@ -2750,23 +2793,7 @@ class QPMADS(ConstrainedOptimizer):
 							# self.updateH_simplical()
 					
 					# Improvement
-					oldPosition=self.filt.position(f, self.aggregateConstraintViolation(c))
-					if oldPosition is None or oldPosition<1: # TODO - unify with poll
-						oldPosition=1
-					(dominates, dominated, accepted)=self.filt.accept(ft, ht, (xt, ct))
-					position=self.filt.position(ft, ht)
-					
-					# if dominates and (position<oldPosition or position==0):
-					if dominates and (position<=oldPosition):
-						ittype=2
-					#elif dominates and position==oldPosition:
-					#	ittype=1
-					elif accepted and position<=oldPosition:
-						ittype=1
-					else:
-						ittype=0
-					
-					if ittype==2:
+					if Filter.dominates(ft, ht, f, h):
 						# Dominating the origin of speculative search
 						x=xt
 						f=ft
@@ -2777,8 +2804,14 @@ class QPMADS(ConstrainedOptimizer):
 						if self.debug:
 							DbgMsgOut("MADSOPT", "Speculative step accepted")
 					else:
-						if self.debug:
-							DbgMsgOut("MADSOPT", "Speculative step rejected")
+						# Reduce ittypeCum to 1 if speculative step fails
+						if self.speculativeStepAffectsUpdate:
+							ittypeCum=1
+							if self.debug:
+								DbgMsgOut("MADSOPT", "Speculative step rejected, mesh will not be changed")
+						else:
+							if self.debug:
+								DbgMsgOut("MADSOPT", "Speculative step rejected")
 						# Stop on failure
 						break
 					
@@ -2795,14 +2828,15 @@ class QPMADS(ConstrainedOptimizer):
 				self.pGood=(x-self.xbestold)/self.scaling
 				self.xbestold=x.copy()
 				self.fbestold=f
-			#else:
-			#	self.pGood=None
 						
 			# Update step size
 			mustRound=True
 			# print "ittypeCum", ittypeCum
 			if ittypeCum==2:
-				if not stepCut:
+				if self.stepCutAffectsUpdate and stepCut:
+					if self.debug:
+						DbgMsgOut("MADSOPT", "Mesh unchanged (last step was cut), mesh=%.1e step=%.1e" % (self.mesh, self.step))
+				else:
 					self.meshExp+=1
 					self.newMeshStep()
 					
@@ -2811,15 +2845,12 @@ class QPMADS(ConstrainedOptimizer):
 						self.meshExp-=1
 						self.newMeshStep()
 						if self.debug:
-							DbgMsgOut("MADSOPT", "Mesh unchanged (maximal step), mesh=%.1e step=%.1e" % (self.mesh, self.step))
+							DbgMsgOut("MADSOPT", "Mesh unchanged (maximal step reached), mesh=%.1e step=%.1e" % (self.mesh, self.step))
 					else:
 						if self.debug:
 							DbgMsgOut("MADSOPT", "Mesh coarsened, mesh=%.1e step=%.1e" % (self.mesh, self.step))
-				else:
-					if self.debug:
-						DbgMsgOut("MADSOPT", "Mesh unchanged (last step was cut), mesh=%.1e step=%.1e" % (self.mesh, self.step))
+					
 			elif ittypeCum==0:
-			# elif ittypeCum!=2:
 				# Adjust mesh and step size
 				self.meshExp-=1
 				self.newMeshStep()

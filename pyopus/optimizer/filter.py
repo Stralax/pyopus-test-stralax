@@ -234,7 +234,7 @@ class Filter(object):
 	@staticmethod
 	def dominates(f, h, f0, h0):
 		"""
-		Returns if (f,h) dominates (f0,h0). 
+		Returns ``True`` if (f,h) dominates (f0,h0). 
 		"""
 		if (h<h0 and f<=f0) or (h<=h0 and f<f0):
 			return True

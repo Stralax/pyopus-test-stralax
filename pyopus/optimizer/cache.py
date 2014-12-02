@@ -63,11 +63,6 @@ class Cache(object):
 		"""
 		return self.hits
 	
-	def roundPoint(self, x, tol=1e-1):
-		atol=x*tol
-		xr=np.round(x/atol)*atol
-		return np.where(np.isfinite(xr), xr, x)
-	
 	def lookup(self, point):
 		"""
 		Looks up a *point* and returns the associated object. 
