@@ -567,7 +567,7 @@ class WorstCaseDistance(JobDispatcher):
 				DbgMsgOut("WCD", "  Computing sesitivity")
 			
 			absPerturb=np.hstack((
-				(statHi-statLo)*0.1, # 10% of hi-lo
+				(statHi-statLo)*0.1, # 10% of stat hi-lo
 				(opHi-opLo)*0.1 # 10% of op hi-lo
 			))
 			sensDefaults={
@@ -636,7 +636,7 @@ class WorstCaseDistance(JobDispatcher):
 			outNdxOp=np.array([])
 		
 		# Compute linear worst case distance point, use it as initial point
-		if self.linearWc:
+		if self.linearWc and len(inNdxStat)>0:
 			sens=(propDiff/delta)
 			ssens=sens[inNdxStat]
 			snorm=(ssens**2).sum()**0.5

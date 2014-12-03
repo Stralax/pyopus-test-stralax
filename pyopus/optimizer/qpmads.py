@@ -2645,7 +2645,6 @@ class QPMADS(ConstrainedOptimizer):
 					
 					# Check for improvement
 					oldPosition=self.filt.position(f, self.aggregateConstraintViolation(c))
-					print "poll", oldPosition
 					(dominates, dominated, accepted)=self.filt.accept(ft, ht, (xt, ct))
 					position=self.filt.position(ft, ht)
 					
@@ -2792,7 +2791,10 @@ class QPMADS(ConstrainedOptimizer):
 							self.updateH_simplical(x, f, c, xt, ft, ct)
 							# self.updateH_simplical()
 					
-					# Improvement
+					# Add to filter, ignore point acceptance
+					(dominates, dominated, accepted)=self.filt.accept(ft, ht, (xt, ct))
+					
+					# Improvement check
 					if Filter.dominates(ft, ht, f, h):
 						# Dominating the origin of speculative search
 						x=xt

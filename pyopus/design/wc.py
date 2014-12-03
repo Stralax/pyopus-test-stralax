@@ -191,8 +191,9 @@ class WorstCase(JobDispatcher):
 		dictionaries describing parameters. The set of fixed parameters 
 		is obtained by merging the information from these dictionaries. 
 		
-		*beta* is the maximad distance from the origin in the space 
-		of statistical parameters. 
+		*beta* is the maximal distance from the origin in the space 
+		of statistical parameters. If it is a vector or a list the worst 
+		cases corresponding to all values are computed. 
 		
 		*initialWorstOp* - compute initial worst operating parameters
 		
@@ -287,14 +288,29 @@ class WorstCase(JobDispatcher):
 	
 	def reset(self):
 		self.jobs=[]
+		
+		isList=False
+		try:
+			nbeta=len(self.beta)
+			isList=True
+		except:
+			nbeta=1
+		
 		ii=0
-		for wcName in self.names:
-			if 'upper'in self.measures[wcName]:
-				self.jobs.append((ii, wcName, False))
-				ii+=1
-			if 'lower'in self.measures[wcName]:
-				self.jobs.append((ii, wcName, True))
-				ii+=1
+		for jj in range(nbeta):
+			if not isList:
+				jj=None
+			for wcName in self.names:
+				# A job is (wcIndex, betaIndex, name, isLower)
+				if 'upper'in self.measures[wcName]:
+					self.jobs.append((ii, jj, wcName, False))
+					ii+=1
+				if 'lower'in self.measures[wcName]:
+					self.jobs.append((ii, jj, wcName, True))
+					ii+=1
+			if not isList:
+				break
+		
 		self.jobs.reverse()
 		self.results=[None]*len(self.jobs)
 	
@@ -305,11 +321,16 @@ class WorstCase(JobDispatcher):
 			return None
 			
 	def processJob(self, descriptor):
-		index, name, lower = descriptor
-		return self.compute(name, lower)
+		index, betaIndex, name, lower = descriptor
+		if betaIndex is None:
+			beta=self.beta
+		else:
+			beta=self.beta[betaIndex]
+			
+		return self.compute(beta, name, lower)
 	
 	def processResult(self, descriptor, result):
-		index, name, lower = descriptor
+		index, betaIndex, name, lower = descriptor
 		self.results[index]=result
 		if self.debug>1:
 			DbgMsgOut("WC", self.formatResults())
@@ -321,13 +342,13 @@ class WorstCase(JobDispatcher):
 		self.run()
 		return self.results
 	
-	def compute(self, wcName, lower=True):
+	def compute(self, beta, wcName, lower=True):
 		if self.debug:
 			if lower:
 				str="lower"
 			else:
 				str="upper"
-			DbgMsgOut("WC", "Running %s, %s" % (wcName, str))
+			DbgMsgOut("WC", "Running %s, %s at beta=%e" % (wcName, str, beta))
 		
 		# Construct measures structure
 		tmpMeasures={
@@ -449,7 +470,7 @@ class WorstCase(JobDispatcher):
 				'stepBase': 2, 'meshBase': 4, 'initialMeshDensity': 32, 
 				'maxStep': 1, 'stopStep': 0.1, 
 				'protoset': 0, # minimal=0, maximal=1
-				'unifmat': 0, # 5=nxn Sobol
+				'unifmat': 5, # 5=nxn Sobol
 				'generator': 2, # UniMADS
 				'rounding': 0, 'modelOrdering': True, 
 				'roundOnFinestMeshEntry': True, 
@@ -514,7 +535,8 @@ class WorstCase(JobDispatcher):
 				DbgMsgOut("WC", "  Computing sensitivity")
 			
 			absPerturb=np.hstack((
-				np.ones(len(statNames))*self.beta*0.1, # 10% of beta
+				(statHi-statLo)*0.1, # 10% of stat hi-lo
+				# np.ones(len(statNames))*beta*0.1, # 10% of beta
 				(opHi-opLo)*0.1 # 10% of op hi-lo
 			))
 			sensDefaults={
@@ -542,7 +564,7 @@ class WorstCase(JobDispatcher):
 			propDiff,delta=sens(np.hstack((np.zeros(nStat), atOpx)))
 			propDiff=propDiff[wcName]
 			nevals+=sens.neval
-			norm=np.abs(self.beta*((propDiff/delta)[:nStat]**2).sum()**0.5)
+			norm=np.abs(beta*((propDiff/delta)[:nStat]**2).sum()**0.5)
 			if norm==0.0:
 				norm=1.0
 		else:
@@ -583,12 +605,12 @@ class WorstCase(JobDispatcher):
 			
 			
 		# Compute linear worst case for statistical parameters, use it as initial point
-		if self.linearWc:
+		if self.linearWc and len(inNdxStat)>0: 
 			sens=(propDiff/delta)
 			ssens=sens[:nStat]
 			if not self.screenedLinearWc:
 				ssens[outNdxStat]=0.0
-			iniStat=self.beta*ssens/(ssens**2).sum()**0.5
+			iniStat=beta*ssens/(ssens**2).sum()**0.5
 			if lower:
 				iniStat=-iniStat
 		else:
@@ -641,25 +663,25 @@ class WorstCase(JobDispatcher):
 		# Param scaling for op parameters
 		scale=(paramHi-paramLo)/4
 		# Update scaling for statistical parameters
-		scale[:nScrStat]=self.beta/2
+		scale[:nScrStat]=beta/2
 		
 		fun=Function(paramNames, ev, wcName, goal=nomPerf, norm=norm, maximize=not lower, fixedParams=fixedParams)
 		
 		# Constraint
-		con=StatConstr(nScrStat, self.beta, betaProj)
+		con=StatConstr(nScrStat, beta, betaProj)
 		
 		# Prepare constraint Jacobian
-		cJ=StatConstrJac(nScrStat, self.beta, betaProj)
+		cJ=StatConstrJac(nScrStat, beta, betaProj)
 		
 		sd=0.01
 		# Prepare optimizer
 		optimizerDefaults={
 			#'stepBase': 8.0, 'meshBase': 32.0, 'initialMeshDensity': 32.0, 
 			#'maxStep': 1.0, 'stopStep': 0.01, 
-			'stepBase': 2.0, 'meshBase': 4.0, 'initialMeshDensity':32.0,
+			'stepBase': 2.0, 'meshBase': 4.0, 'initialMeshDensity': 32.0,
 			'maxStep': 1.0, 'stopStep': 0.1,
 			'protoset': 0, # minimal=0, maximal=1
-			'unifmat': 0, # 5 = nxn Sobol
+			'unifmat': 5, # 5 = nxn Sobol
 			'generator': 2, # UniMADS
 			'rounding': 0, 'modelOrdering': True, 'lastDirectionOrdering': True, 
 			'roundOnFinestMeshEntry': True, 
@@ -711,7 +733,7 @@ class WorstCase(JobDispatcher):
 		
 		result={
 			'name': wcName, 
-			'beta': self.beta, 
+			'beta': beta, 
 			'scr_stat': screenedStatNames,
 			'scr_op': screenedOpNames, 
 			'nominal': nomPerf, 
