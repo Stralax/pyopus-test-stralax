@@ -220,7 +220,7 @@ class JobDispatcher(EventDrivenMS):
 			self.jobsInEvaluation+=1
 			
 			if self.debug:
-				DbgMsgOut("JD", "Job sent to "+str(message.taskID))
+				DbgMsgOut("JD", "Job sent to "+str(message.taskID)+", "+str(self.jobsInEvaluation)+"jobs running")
 					
 			# Dispatch job
 			return [(message.taskID, MsgEvaluateJob(job))]
@@ -253,11 +253,11 @@ class JobDispatcher(EventDrivenMS):
 		job=taskStorage['job']
 		result=message.result
 		
-		if self.debug:
-			DbgMsgOut("JD", "Received results from "+str(source))
-			
 		# Decrease the number of chunks in evaluation
 		self.jobsInEvaluation-=1
+		
+		if self.debug:
+			DbgMsgOut("JD", "Received results from "+str(source)+", "+str(self.jobsInEvaluation)+"jobs running")
 		
 		# Get indices, clear local storage
 		del taskStorage['job']
