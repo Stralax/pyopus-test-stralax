@@ -403,6 +403,12 @@ class QPMADS(ConstrainedOptimizer):
 			self.V=None
 			self.dfc=None
 		
+		# No model
+		self.xgo=None
+		self.modH=None
+		self.modg=None
+		self.modJ=None
+		
 		# Point set 
 		self.pointSet={}
 		
@@ -1701,7 +1707,7 @@ class QPMADS(ConstrainedOptimizer):
 			J=J.copy()
 		else:
 			J=None
-		
+			
 		# verify point distance
 		#print "--"
 		#for age in ndxlist:
@@ -2132,6 +2138,11 @@ class QPMADS(ConstrainedOptimizer):
 				# Store
 				self.modg=g
 				self.modJ=J
+				
+				# Store gradient origin and Hessian
+				if self.modg is not None and self.modJ is not None:
+					self.xgo=x.copy()
+					self.modH=self.H.copy()
 								
 				# If we have a model, use it for QP
 				self.nqp+=1
@@ -2247,7 +2258,8 @@ class QPMADS(ConstrainedOptimizer):
 								if dominates:
 									ittype=2
 								elif accepted: # and position<=oldPosition:
-									itytype=1
+									# itytype=1
+									itytype=2
 								else:
 									ittype=0
 								
@@ -2344,6 +2356,12 @@ class QPMADS(ConstrainedOptimizer):
 					# Store
 					self.modg=g
 					self.modJ=J
+					
+					# Store gradient origin and Hessian
+					if self.modg is not None and self.modJ is not None:
+						self.xgo=x.copy()
+						self.modH=self.H.copy()
+					
 				else:
 					self.modg=None
 					self.modh=None
@@ -2645,18 +2663,21 @@ class QPMADS(ConstrainedOptimizer):
 					
 					# Check for improvement
 					oldPosition=self.filt.position(f, self.aggregateConstraintViolation(c))
+					#if oldPosition==0:
+					#	oldPosition=1
 					(dominates, dominated, accepted)=self.filt.accept(ft, ht, (xt, ct))
 					position=self.filt.position(ft, ht)
 					
 					# if dominates and (position<oldPosition or position==0):
-					if dominates and (position<=oldPosition):
+					if (dominates or accepted) and (position<=oldPosition):
+					# if (dominates or accepted) and (position<=oldPosition or oldPosition==0): 
 						ittype=2
-					#elif dominates and position==oldPosition:
+					#elif accepted and position<=oldPosition:
+					#	ittype=2
+					#elif accepted and position==oldPosition:
 					#	ittype=1
-					elif accepted and position<oldPosition:
-						ittype=2
-					elif accepted and position==oldPosition:
-						ittype=1
+					#elif accepted and position<=oldPosition:
+					#	ittype=1
 					else:
 						ittype=0
 					
@@ -2664,8 +2685,7 @@ class QPMADS(ConstrainedOptimizer):
 					#	ittypeCum=ittype
 					ittypeCum=ittype
 					
-					if ittype==2 or ittype==1: # Dominating or improving
-					# if ittype==2: # Dominating
+					if ittype==2 or ittype==1: 
 						x=xt
 						f=ft
 						c=ct
@@ -2673,7 +2693,7 @@ class QPMADS(ConstrainedOptimizer):
 						iterationSuccess=True
 						stepCut = stepCut or (a<1.0) or slide
 						# Try speculative step if the poll step dominates
-						if ittype==2:
+						if 1 or ittype==2:
 							# Dominating
 							if self.speculativePollSearch:
 								trySpeculative=True
@@ -2792,11 +2812,18 @@ class QPMADS(ConstrainedOptimizer):
 							# self.updateH_simplical()
 					
 					# Add to filter, ignore point acceptance
+					oldPosition=self.filt.position(f, self.aggregateConstraintViolation(c))
+					#if oldPosition==0:
+					#	oldPosition=1
 					(dominates, dominated, accepted)=self.filt.accept(ft, ht, (xt, ct))
+					position=self.filt.position(ft, ht)
 					
 					# Improvement check
-					if Filter.dominates(ft, ht, f, h):
-						# Dominating the origin of speculative search
+					# if Filter.dominates(ft, ht, f, h): # Dominating the origin of speculative search
+					# if not Filter.dominates(f, h, ft, ht): # Not dominated by the origin
+					# if (dominates or accepted) and position<=oldPosition:
+					if (dominates or accepted) and (position<=oldPosition):
+					# if (dominates or accepted) and (position<=oldPosition or oldPosition==0): 
 						x=xt
 						f=ft
 						c=ct

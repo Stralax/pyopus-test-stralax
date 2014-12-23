@@ -161,12 +161,75 @@ class evalCollector(Plugin):
 	
 	def reset(self):
 		self.history=[]
+		
+class wcStopper(Plugin):
+	"""
+	Stops the algorithm when the angle between -x and the gradient of f 
+	becomes smaller than a threshold given by relative tolerance 
+	*angleTol* and the constraint function is close enough to *beta* 
+	within relative tolerance *ctol*. 
+	
+	*n* is the number of statistical parameters
+	
+	*beta0* is the projected distance of statistical parameters 
+	that are not being optimized. 
+	
+	*beta* is the constraint distance. 
+	"""
+	def __init__(self, constrTol, angleTol, maxStep, name, n, beta, beta0=0.0, debug=0):
+		Plugin.__init__(self)
+		self.constrTol=constrTol
+		self.angleTol=angleTol
+		self.maxStep=maxStep
+		self.debug=debug
+		self.name=name
+		self.n=n
+		self.beta=beta
+		self.beta0=beta0
+		
+	def reset(self):
+		self.it=None
+		
+	def __call__(self, x, ft, opt, annotation=None):
+		angle=None
+		stop=False
+		try:
+			if (
+				self.constrTol is not None and self.angleTol is not None and 
+				opt.xgo is not None and opt.modg is not None and opt.modH is not None and self.n>0
+			):
+				cdelta=np.abs(np.array([(x[:self.n]**2).sum()+self.beta0**2])**0.5-self.beta)
+				cabstol=self.beta*self.constrTol
+				g=(opt.modg.reshape(x.size)+np.dot(opt.modH, (x-opt.xgo).reshape((x.size,1))).reshape(x.size))[:self.n]
+				xv=-x[:self.n]
+				angle=np.arccos((g*xv).sum()/(g**2).sum()**0.5/(xv**2).sum()**0.5)*180/np.pi
+				if angle<self.angleTol and cdelta<cabstol and opt.step<=self.maxStep:
+					stop=True
+					self.it=opt.niter
+					self.x=x
+				
+				if self.debug:
+					DbgMsgOut("STOP", "h=%.8e angle=%f %s" % (cdelta, angle, self.name))
+					if stop:
+						DbgMsgOut("STOP", "Stopping %s at %d" % (self.name, opt.niter))
+				
+		except:
+			raise
+		
+		
+		opt.stop=opt.stop or stop
+		
+		# Return annotation
+		return None
+		
+		
 
 class WorstCase(JobDispatcher):
 	def __init__(
 		self, heads, analyses, measures, 
 		statParamDesc, opParamDesc, fixedParams=None, debug=0, 
 		beta=3.0, initialWorstOp=True, linearWc=True, screening=True, screenedLinearWc=False, 
+		wcStepTol=0.01, stepTol=0.0001, constrTol=0.01, angleTol=10, 
 		evaluatorOptions={}, ppeOptions={}, sensOptions={}, screenOptions={}, 
 		opOptimizerOptions={}, optimizerOptions={}, 
 		vm=None, maxSlaves=None, minSlaves=0
@@ -225,6 +288,14 @@ class WorstCase(JobDispatcher):
 		*optimizerOptions* specifies the option overrides for the 
 		optimizer. 
 		
+		*stepTol* is the step tolerance for stopping the algorithm. 
+		
+		*constrTol* is the constraint violation tolerance for stopping 
+		the algorithm. 
+		
+		*angleTol* is the gradient angle tolerance in degrees for 
+		stopping the algorithm. 
+		
 		
 		The results are returned as a list of dictionaries with the
 		following members:
@@ -265,6 +336,10 @@ class WorstCase(JobDispatcher):
 		self.screenOptions=screenOptions
 		self.opOptimizerOptions=opOptimizerOptions
 		self.optimizerOptions=optimizerOptions
+		self.wcStepTol=wcStepTol
+		self.stepTol=stepTol
+		self.constrTol=constrTol
+		self.angleTol=angleTol
 		
 		# Process fixed parameters
 		self.fixedParams={}
@@ -343,6 +418,10 @@ class WorstCase(JobDispatcher):
 		return self.results
 	
 	def compute(self, beta, wcName, lower=True):
+		stepScaling=16
+		perturbationScaling=5 # 8 # 5
+		screenThreshold=0.01 # 0.0005
+		maximalStopperStep=0.1
 		if self.debug:
 			if lower:
 				str="lower"
@@ -467,8 +546,8 @@ class WorstCase(JobDispatcher):
 				# 'stepBase': 2, 'meshBase': 16, 'initialMeshDensity': 8.0,
 				## 'stepBase': 2, 'meshBase': 4, 'initialMeshDensity': 32, 
 				## 'maxStep': 1, 'stopStep': 0.1,
-				'stepBase': 2, 'meshBase': 4, 'initialMeshDensity': 32, 
-				'maxStep': 1, 'stopStep': 0.1, 
+				'stepBase': 4, 'meshBase': 16, 'initialMeshDensity': 16384, 
+				'maxStep': 1, 'stopStep': self.wcStepTol, 
 				'protoset': 0, # minimal=0, maximal=1
 				'unifmat': 5, # 5=nxn Sobol
 				'generator': 2, # UniMADS
@@ -480,7 +559,7 @@ class WorstCase(JobDispatcher):
 				'boundSnap': True, 'boundSlide': True, 
 				'qpFeasibilityRestoration': False, 
 				'stepCutAffectsUpdate': True, 'speculativeStepAffectsUpdate': True, 
-				'rho':4, 'rhoNeg': 1.0, 'modelSearchStepLimit': 1, 'modelSearchShrinkFactor': 2.0, 
+				'rho':16, 'rhoNeg': 1.0, 'modelSearchStepLimit': 1, 'modelSearchShrinkFactor': 2.0, 
 				'linearUpdate': True, 'simplicalUpdate': True, 'powellUpdate': False, 
 				'boundStepMirroring': False, 
 				'linearUpdateExtend': False, 
@@ -494,7 +573,7 @@ class WorstCase(JobDispatcher):
 			# opt=QPMADS(
 			opt=optimizerClass("QPMADS")(
 				fun, opLo, opHi, 
-				scaling=(opHi-opLo)/4, debug=0, 
+				scaling=(opHi-opLo)/stepScaling, debug=0,  # 4
 				**optimizerDefaults
 			)
 			collector=evalCollector(ev, wcName)
@@ -535,9 +614,9 @@ class WorstCase(JobDispatcher):
 				DbgMsgOut("WC", "  Computing sensitivity")
 			
 			absPerturb=np.hstack((
-				(statHi-statLo)*0.1, # 10% of stat hi-lo
-				# np.ones(len(statNames))*beta*0.1, # 10% of beta
-				(opHi-opLo)*0.1 # 10% of op hi-lo
+				(statHi-statLo)/perturbationScaling, # 20% of stat hi-lo
+				# np.ones(len(statNames))*beta*0.1, # 20% of beta
+				(opHi-opLo)/perturbationScaling # 10% of op hi-lo
 			))
 			sensDefaults={
 				"diffType": 1, 
@@ -576,7 +655,7 @@ class WorstCase(JobDispatcher):
 				DbgMsgOut("WC", "  Screening")
 			
 			screenDefaults={
-				'contribThreshold': 0.01
+				'contribThreshold': screenThreshold # 0.01
 			}
 			screenDefaults.update(self.screenOptions)
 			ilist=sens.screen(**screenDefaults)
@@ -661,9 +740,9 @@ class WorstCase(JobDispatcher):
 		))
 		
 		# Param scaling for op parameters
-		scale=(paramHi-paramLo)/4
+		scale=(paramHi-paramLo)/stepScaling # 4
 		# Update scaling for statistical parameters
-		scale[:nScrStat]=beta/2
+		# scale[:nScrStat]=beta/2
 		
 		fun=Function(paramNames, ev, wcName, goal=nomPerf, norm=norm, maximize=not lower, fixedParams=fixedParams)
 		
@@ -678,8 +757,8 @@ class WorstCase(JobDispatcher):
 		optimizerDefaults={
 			#'stepBase': 8.0, 'meshBase': 32.0, 'initialMeshDensity': 32.0, 
 			#'maxStep': 1.0, 'stopStep': 0.01, 
-			'stepBase': 2.0, 'meshBase': 4.0, 'initialMeshDensity': 32.0,
-			'maxStep': 1.0, 'stopStep': 0.1,
+			'stepBase': 4.0, 'meshBase': 16.0, 'initialMeshDensity': 16384.0,
+			'maxStep': 1.0, 'stopStep': self.stepTol,
 			'protoset': 0, # minimal=0, maximal=1
 			'unifmat': 5, # 5 = nxn Sobol
 			'generator': 2, # UniMADS
@@ -691,7 +770,7 @@ class WorstCase(JobDispatcher):
 			'boundSnap': True, 'boundSlide': True, 
 			'qpFeasibilityRestoration': False, 
 			'stepCutAffectsUpdate': True, 'speculativeStepAffectsUpdate': True, 
-			'rho':4, 'rhoNeg': 1.0, 'modelSearchStepLimit': 1, 'modelSearchShrinkFactor': 2.0, 
+			'rho':16, 'rhoNeg': 1.0, 'modelSearchStepLimit': 1, 'modelSearchShrinkFactor': 2.0, 
 			'linearUpdate': True, 'simplicalUpdate': True, 'powellUpdate': False, 
 			'boundStepMirroring': False, 
 			'linearUpdateExtend': False, 
@@ -710,23 +789,39 @@ class WorstCase(JobDispatcher):
 			**optimizerDefaults
 		)
 		collector.reset()
+		
 		# Install plugins
 		if self.debug>1:
 			opt.installPlugin(optReporter(nScrStat, ev, wcName, lower, betaProj))
 		opt.installPlugin(collector)
+		# stopper=wcStopper(self.constrTol, self.angleTol, nScrStat, beta, betaProj)
+		stopper=wcStopper(
+			constrTol=self.constrTol, angleTol=self.angleTol, maxStep=maximalStopperStep, 
+			name=wcName, n=nScrStat, beta=beta, beta0=betaProj, debug=self.debug
+		)
+		
+		opt.installPlugin(stopper)
+		
 		opt.reset(paramIni)
 		opt.run()
 		
+		# Use stopper's iteration
+		if stopper is not None and stopper.it is not None:
+			it=stopper.it
+			x=stopper.x
+		else:
+			it=opt.bestIter
+			x=opt.x
+			
 		# Extract statistical parameters
-		solStat=paramDict(opt.x[:nScrStat], screenedStatNames)
+		solStat=paramDict(x[:nScrStat], screenedStatNames)
 		solStat.update(paramDict(iniStat, statNames, outNdxStat))
 		
 		# Extract operating parameters
-		solOp=paramDict(opt.x[nScrStat:], screenedOpNames)
+		solOp=paramDict(x[nScrStat:], screenedOpNames)
 		solOp.update(paramDict(atOpx, opNames, outNdxOp))
 		
 		# Extract worst case 
-		it=opt.bestIter
 		worstPerf=collector.history[it-1]
 		linPerf=collector.history[0]
 		nevals+=opt.niter

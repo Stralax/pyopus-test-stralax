@@ -62,7 +62,7 @@ class Sensitivity(object):
 		"""
 		self.diffType=diffType	# 0=central difference, 1=forward difference, 2=backward difference
 		self.relPerturb=relPerturb	# Relative to lo-hi range of a parameter
-		self.absPerturb=absPerturb	# Absolute perturvbation, overrides relPerturb
+		self.absPerturb=absPerturb	# Absolute perturbation, overrides relPerturb
 		
 		self.evaluator=evaluator
 		self.paramNames=paramNames
@@ -308,7 +308,20 @@ class Sensitivity(object):
 					# Crossing found
 					outIndex=ii[:thri[0]]
 					inIndex=ii[thri[0]:]
-			
+				
+				# Mismatch pairs
+				#for jj in range(len(inIndex)-1):
+					#i1=inIndex[jj]
+					#i2=inIndex[jj+1]
+					#s1=evSens[i1]
+					#s2=evSens[i2]
+					#maxs=np.max((np.abs(s1),np.abs(s2)))
+					#if (
+						#((s1<0 and s2>0) or (s1>0 and s2<0)) and
+						#(maxs>0 and np.abs(np.abs(s1)-np.abs(s2))/maxs<0.2)
+					#):
+						#print "Pair:", jj, self.paramNames[i1], jj+1, self.paramNames[i2]
+						
 				if self.debug:
 					DbgMsgOut("SENS", "Screening report for %s" % (measureName))
 					DbgMsgOut("SENS", "Unscreened parameter with lowest influence: "+str(self.paramNames[ii[thri[0]]]))
