@@ -68,8 +68,6 @@ __all__ = [ 'formatParameters', 'parameterSetup',
 	'MNbase', 'MNabove', 'MNbelow', 'CSlinear2', 'CCbase', 'CCexcluded', 'CCworst', 'CCmean', 
 	'CostEvaluator', 'CostAnnotator', 'CostCollector', 'ReportCostCorners' ] 
 
-import pdb
-
 def formatParameters(param, inputOrder=None, nParamName=15, nNumber=15, nSig=6):
 	"""
 	Returns string representation of a parameter dictionary *param* where the 

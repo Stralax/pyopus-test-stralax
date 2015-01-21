@@ -6,8 +6,6 @@ from numpy import array, ndarray
 __all__ = [ 'reduceDictionary', 'reduceMeasures',
 	   'dictParamDesc', 'listParamDesc', 'paramList', 'paramDict', ]
 
-import pdb
-
 # Returns reduced dictionary with references to original dictionary entries
 def reduceDictionary(keys, d):
 	dnew={}

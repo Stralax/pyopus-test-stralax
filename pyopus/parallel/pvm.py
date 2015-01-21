@@ -29,8 +29,6 @@ import sys, os, shutil, socket, platform
 from time import time
 from ..misc.env import environ
 
-import pdb
-
 __all__ = [ 'PVMHostID', 'PVMTaskID', 'PVM' ] 
 
 

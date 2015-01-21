@@ -47,8 +47,6 @@ from spiceopus import SpiceOpus
 
 __all__ = [ 'SpiceOpusInteractive' ] 
 
-import pdb
-		
 class SpiceOpusInteractive(SpiceOpus):
 	def __init__(self, binary=None, args=[], restartPeriod=None, debug=0):
 		SpiceOpus.__init__(self, binary, args, debug)

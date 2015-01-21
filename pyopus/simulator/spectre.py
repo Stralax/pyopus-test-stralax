@@ -43,8 +43,6 @@ from ..misc.debug import DbgMsgOut, DbgMsg
 __all__ = [ 'ipath', 'save_all', 'save_voltage', 'save_current', 'save_property', 
 			'an_op', 'an_dc', 'an_ac', 'an_tran', 'an_noise', 'SpiceOpus' ] 
 
-import pdb
-
 #
 # Hierarchical path handling 
 #

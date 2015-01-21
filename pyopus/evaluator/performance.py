@@ -157,8 +157,6 @@ import sys
 
 __all__ = [ 'PerformanceEvaluator', 'PerformanceAnnotator', 'PerformanceCollector' ] 
 
-import pdb
-
 class PerformanceEvaluator:
 	"""
 	Performance evaluator class. Obejcts of this class are callable. The 

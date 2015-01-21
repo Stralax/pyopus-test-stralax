@@ -26,8 +26,6 @@ import sys, os, shutil
 from time import time
 from ..misc.env import environ
 
-import pdb
-
 __all__ = [ 'MPIHostID', 'MPITaskID', 'MPI' ] 
 
 
