@@ -248,7 +248,7 @@ if __name__=='__main__':
 	]
 
 	# Performance and cost evaluators
-	pe=PerformanceEvaluator(heads, analyses, corners, measures, debug=0)
+	pe=PerformanceEvaluator(heads, analyses, measures, corners, debug=0)
 
 	# Input parameter order in vector x is defined by inOrder. 
 	ce=CostEvaluator(pe, inOrder, costDefinition, debug=0)

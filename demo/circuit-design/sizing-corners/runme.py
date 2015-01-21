@@ -782,7 +782,7 @@ def main(vm, simulator, method, nworkers, visualizeRun):
 		sys.exit(1)
 
 	# Performance and cost evaluators, optimizatuion parameters
-	pe=PerformanceEvaluator(head, analyses, corners, measures, debug=0)
+	pe=PerformanceEvaluator(head, analyses, measures, corners, debug=0)
 	ce=CostEvaluator(pe, inputOrder, costDefinition, debug=0)
 	(xini, xlo, xhi, xstep)=parameterSetup(inputOrder, costInput)
 	

@@ -161,7 +161,7 @@ if __name__=='__main__':
 	# Order in which input parameters are printed.
 	inOrder=[ 'mirr_w', 'mirr_l' ]
 
-	pe=PerformanceEvaluator(heads, analyses, corners, measures, debug=2)
+	pe=PerformanceEvaluator(heads, analyses, measures, corners, debug=2)
 
 	results=pe(inParams)
 

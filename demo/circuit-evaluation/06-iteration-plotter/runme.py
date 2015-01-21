@@ -430,7 +430,7 @@ if __name__=='__main__':
 		}
 
 	# Performance and cost evaluators
-	pe=PerformanceEvaluator(heads, analyses, corners, measures, debug=2)
+	pe=PerformanceEvaluator(heads, analyses, measures, corners, debug=2)
 
 	# Plotter
 	plotter=WxMplPlotter(visualisation, pe)

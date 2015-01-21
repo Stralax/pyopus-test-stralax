@@ -77,16 +77,6 @@ named ``param``. It is a dictionary containing all system parameters used in
 the analysis. 
 
 
-The **corners** data structure is a dictionary with corner name for key. The 
-values are also dictionaries describing individual corners using the following 
-dictionary keys: 
-
-* ``modules`` - the list of system description module names that apply only to 
-  this corner
-* ``params`` - a dictionary with the system parameters that apply only to 
-  this corner
-
-
 The **measures** data structure is a dictionary with performance measure name 
 for key. The values are also dictionaries describing individual performance 
 measures using the following dictionary keys
@@ -99,9 +89,10 @@ measures using the following dictionary keys
   normalization objects (defined in the :mod:`pyopus.evaluator.cost` module) 
   can be converted to corner names by looking up the corresponding members of 
   this list. 
+  If list is omitted all corners in the **corners** structure apply. 
 * ``expression`` - a string specifying a Python expression that evaluates to 
   the performance measure's value
-* ``script`` - a string specyfying a Python script that stores the performance 
+* ``script`` - a string specifying a Python script that stores the performance 
   measure's value in a variable named ``__result``
 * ``vector`` - a boolean flag which specifies that a performance measure's 
   value may be a vector. If it is ``False`` and the obtained performance 
@@ -140,6 +131,20 @@ Beside these members every simulator object provides additional members for
 accessing simulation results. See individual simulator classes in the 
 :mod:`pyopus.simulator` module and the :meth:`getGenerators` method of 
 simulator obejcts for details. 
+
+
+The **corners** data structure is a dictionary with corner name for key. The 
+values are also dictionaries describing individual corners using the following 
+dictionary keys: 
+
+* ``modules`` - the list of system description module names that apply only to 
+  this corner
+* ``params`` - a dictionary with the system parameters that apply only to 
+  this corner
+  
+This data structure can be omitted by setting it to ``None``. In that case 
+a corner named 'default' with no modules and n parameters is created. In that 
+case the ``corners`` member of a measure definition can be omitted. 
 """
 
 from ..optimizer.base import Plugin
@@ -169,8 +174,13 @@ class PerformanceEvaluator:
 	return value is also stored in the *results* member of the 
 	:class:`PermormanceEvaluator` object. 
 	
-	*heads*, *analyses*, *corners*, and *measures* specify the heads, the 
-	analyses, the corners, and the performance measures. 
+	*heads*, *analyses*, *measures*, and *corners* specify the heads, the 
+	analyses, the corners, and the performance measures. If *corners* are 
+	not specified, a default corner named ``default`` is created. 
+	
+	*activeMeasures* is a list of measure names that are evaluated by the 
+	evaluator. If it is not specified all measures are active. Active measures 
+	can be changed by calling the :meth:`reconfigure` method. 
 	
 	If *debug* is set to a nonzero value debug messages are generated at the 
 	standard output. Two debug levels are available (1 and 2). A higher *debug* 
@@ -221,15 +231,32 @@ class PerformanceEvaluator:
 	the corresponding corner. 
 	"""
 	# Constructor
-	def __init__(self, heads, analyses, corners, measures, debug=0):
+	def __init__(self, heads, analyses, measures, corners=None, activeMeasures=None, debug=0):
 		# Debug mode flag
 		self.debug=debug
 		
 		# Store problem
 		self.heads=heads
-		self.analyses=analyses;
-		self.corners=corners;
+		self.analyses=analyses
 		self.measures=measures
+		if activeMeasures is not None:
+			self.activeMeasures=activeMeasures
+		else:
+			self.activeMeasures=self.measures.keys()
+		
+		# If corners is None
+		if corners is not None:
+			self.corners=corners
+			self.noCornersDefined=False
+		else:
+			# Construct default corner with no modules and no params
+			self.corners={
+				'default': {
+					'modules': [], 
+					'params': {}
+				}
+			}
+			self.noCornersDefined=True
 		
 		# Results of the performance evaluation
 		self.results=None
@@ -291,8 +318,12 @@ class PerformanceEvaluator:
 			if anName is not None and anName not in self.analyses:
 				raise Exception, DbgMsg("PE", "Analysis '%s' used by measure '%s' is not defined." % (anName, measureName))
 			
-			# Get corner name list.  
-			cornerNames=measure['corners']
+			# Get corner name list. If a measure has no corners, use all defined corners. 
+			if 'corners' in measure:
+				cornerNames=measure['corners']
+			else:
+				cornerNames=self.corners.keys()
+				
 			# Make corner names unique
 			cornerNames=list(set(cornerNames))
 			# Add corners to an2corners. 
@@ -666,7 +697,7 @@ class PerformanceEvaluator:
 		self.dependentMeasureLocals['result']=self.results.copy()
 		# Are there any? 
 		if None in self.an2corners:
-			# Go through all corners of anlysis None
+			# Go through all corners of analysis None
 			for cornerName in self.an2corners[None]:
 				# Get corner. 
 				corner=self.corners[cornerName]
@@ -770,7 +801,11 @@ class PerformanceEvaluator:
 			measure=self.measures[measureName]
 			# Format measurement values
 			first=True
-			for cornerName in measure['corners']: 
+			if 'corners' in measure:
+				cornerNames=measure['corners']
+			else:
+				cornerNames=self.corners.keys()
+			for cornerName in cornerNames: 
 				# First header
 				if first:
 					header="%*s | " % (nMeasureName, measureName)

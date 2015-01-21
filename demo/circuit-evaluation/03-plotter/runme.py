@@ -342,7 +342,7 @@ if __name__=='__main__':
 		}
 	}
 
-	pe=PerformanceEvaluator(heads, analyses, corners, measures, debug=0)
+	pe=PerformanceEvaluator(heads, analyses, measures, corners, debug=0)
 
 	plotter=WxMplPlotter(visualisation, pe, debug=1)
 
