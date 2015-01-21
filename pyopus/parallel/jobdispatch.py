@@ -83,6 +83,13 @@ class JobDispatcher(EventDrivenMS):
 		"""
 		pass
 	
+	def postProcess(self):
+		"""
+		Postprocesses the results after all jobs are finished. 
+		Should be reimplemented by a derived class. 
+		"""
+		pass
+	
 	# Internal functions
 	
 	# Initialize response table
@@ -282,4 +289,7 @@ class JobDispatcher(EventDrivenMS):
 		
 		# Start master event loop
 		EventDrivenMS.masterEventLoop(self)
+		
+		# Postprocess
+		self.postProcess()
 		
