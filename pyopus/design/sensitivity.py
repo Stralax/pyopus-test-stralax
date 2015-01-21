@@ -18,7 +18,7 @@ __all__ = [ 'Sensitivity' ]
 
 class Sensitivity(object):
 	def __init__(self, evaluator, paramDesc, paramNames, fixedParams=None, debug=0, 
-		diffType=0, relPerturb=0.1, absPerturb=None
+		diffType=0, relPerturb=0.1, absPerturb=None, incrementalMeasure=None, incrementalMinimize=True
 	):
 		"""
 		See :class:`Evaluator` for details on *evaluator*. 
@@ -67,6 +67,9 @@ class Sensitivity(object):
 		self.evaluator=evaluator
 		self.paramNames=paramNames
 		self.debug=debug
+		
+		self.incrementalMeasure=incrementalMeasure
+		self.incrementalMinimize=incrementalMinimize
 		
 		# Build the list of parameters by merging dictionaries
 		if type(paramDesc) is list or type(paramDesc) is tuple:
@@ -125,6 +128,9 @@ class Sensitivity(object):
 		vhi=np.array(pVal["hi"])
 		vlo=np.array(pVal["lo"])
 		
+		# Incremental origin mode
+		incremental=(self.incrementalMeasure is not None) and (self.diffType is not 0)
+		
 		if self.absPerturb is None:
 			# Relative
 			delta=(np.array(pVal["hi"])-np.array(pVal["lo"]))*np.array(self.relPerturb)
@@ -179,6 +185,10 @@ class Sensitivity(object):
 			nomPerf=self.evaluator([paramDict(vnom, self.paramNames),self.fixedParams])
 			self.neval+=1
 		
+		# Set origin and origin performance
+		originPerf=nomPerf
+		originVec=vnom.copy()
+		
 		# Prepare results structure (measure, corner -> vector)
 		# NaN means failed sensitivity
 		results={}
@@ -195,7 +205,7 @@ class Sensitivity(object):
 			if useDiffType[ii]==0 or useDiffType[ii]==1:
 				if self.debug:
 					DbgMsgOut("SENS", "  positive perturbation")
-				par=vnom.copy()
+				par=originVec.copy()
 				par[ii]=vplus[ii]
 				plusPerf=self.evaluator([paramDict(par, self.paramNames),self.fixedParams])
 				self.neval+=1
@@ -204,12 +214,13 @@ class Sensitivity(object):
 			if useDiffType[ii]==0 or useDiffType[ii]==2:
 				if self.debug:
 					DbgMsgOut("SENS", "  negative perturbation")
-				par=vnom.copy()
+				par=originVec.copy()
 				par[ii]=vminus[ii]
 				minusPerf=self.evaluator([paramDict(par, self.paramNames),self.fixedParams])
 				self.neval+=1
 			
 			# Go through all measures and corners
+			newOriginPerf=None
 			for measureName, measure in self.evaluator.measures.iteritems():
 				if self.debug:
 					DbgMsgOut("SENS", "  computing sensitivity of "+measureName)
@@ -218,25 +229,60 @@ class Sensitivity(object):
 					plusPerf[measureName] is not None and
 					minusPerf[measureName] is not None 
 				):
+					# Central
 					results[measureName][ii]=(plusPerf[measureName]-minusPerf[measureName])/2
 				elif (
 					useDiffType[ii]==1 and
 					plusPerf[measureName] is not None and
-					nomPerf[measureName] is not None 
-				):	
-					results[measureName][ii]=(plusPerf[measureName]-nomPerf[measureName])
+					originPerf[measureName] is not None 
+				):
+					# Forward
+					results[measureName][ii]=(plusPerf[measureName]-originPerf[measureName])
+					# Do we need to move origin
+					if (
+						incremental and measureName==self.incrementalMeasure and 
+						(
+							(self.incrementalMinimize and plusPerf[measureName]<originPerf[measureName]) or
+							(not self.incrementalMinimize and plusPerf[measureName]>originPerf[measureName])
+						)
+					):
+						# Replace origin
+						newOriginPerf=plusPerf
+						newOriginVec=originVec.copy()
+						newOriginVec[ii]=vplus[ii]
+						if self.debug:
+							DbgMsgOut("SENS", "  positive replaced origin")
 				elif (
 					useDiffType[ii]==2 and
 					minusPerf[measureName] is not None and
-					nomPerf[measureName] is not None 
-				):	
-					results[measureName][ii]=(nomPerf[measureName]-minusPerf[measureName])
+					originPerf[measureName] is not None 
+				):
+					# Backward
+					results[measureName][ii]=(originPerf[measureName]-minusPerf[measureName])
+					# Do we need to move origin
+					if (
+						incremental and measureName==self.incrementalMeasure and 
+						(
+							(self.incrementalMinimize and minusPerf[measureName]<originPerf[measureName]) or
+							(not self.incrementalMinimize and minusPerf[measureName]>originPerf[measureName])
+						)
+					):
+						# Replace origin
+						newOriginPerf=minusPerf
+						newOriginVec=originVec.copy()
+						newOriginVec[ii]=vminus[ii]
+						if self.debug:
+							DbgMsgOut("SENS", "  negative replaced origin")
 				
 				if self.debug: 
 					if np.isnan(results[measureName][ii]):
 						DbgMsgOut("SENS", "    FAILED")
 					else:
 						DbgMsgOut("SENS", "    OK")
+			
+			if newOriginPerf is not None:
+				originPerf=newOriginPerf
+				originVec=newOriginVec
 		
 		# Return deltas and perturbations
 		self.results=results
