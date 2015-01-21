@@ -166,12 +166,14 @@ class PerformanceEvaluator:
 	"""
 	Performance evaluator class. Obejcts of this class are callable. The 
 	calling convention is ``object(paramDictionary)`` where *paramDictionary* 
-	is a dictionary of input parameter values. The return value is a dictionary 
-	of dictionaries where the first key represents the performance measure name 
-	and the second key represents the corner name. The dictionary holds the 
-	values of performance measure values across corners. If some value is 
-	``None`` the performance measure evaluation failed for that corner. The 
-	return value is also stored in the *results* member of the 
+	is a dictionary of input parameter values. It is also possible to call the 
+	object as ``object(paramDictionaryList)`` where *paramDictionaryList* is
+	a list of dictionaries containing parameter values. The return value is a 
+	dictionary of dictionaries where the first key represents the performance 
+	measure name and the second key represents the corner name. The dictionary 
+	holds the values of performance measure values across corners. If some 
+	value is ``None`` the performance measure evaluation failed for that 
+	corner. The return value is also stored in the *results* member of the 
 	:class:`PermormanceEvaluator` object. 
 	
 	*heads*, *analyses*, *measures*, and *corners* specify the heads, the 
@@ -180,7 +182,7 @@ class PerformanceEvaluator:
 	
 	*activeMeasures* is a list of measure names that are evaluated by the 
 	evaluator. If it is not specified all measures are active. Active measures 
-	can be changed by calling the :meth:`reconfigure` method. 
+	can be changed by calling the :meth:`setActiveMeasures` method. 
 	
 	If *debug* is set to a nonzero value debug messages are generated at the 
 	standard output. Two debug levels are available (1 and 2). A higher *debug* 
@@ -239,15 +241,10 @@ class PerformanceEvaluator:
 		self.heads=heads
 		self.analyses=analyses
 		self.measures=measures
-		if activeMeasures is not None:
-			self.activeMeasures=activeMeasures
-		else:
-			self.activeMeasures=self.measures.keys()
 		
 		# If corners is None
 		if corners is not None:
 			self.corners=corners
-			self.noCornersDefined=False
 		else:
 			# Construct default corner with no modules and no params
 			self.corners={
@@ -256,30 +253,48 @@ class PerformanceEvaluator:
 					'params': {}
 				}
 			}
-			self.noCornersDefined=True
+		
+		# Set active measures
+		self.setActiveMeasures(activeMeasures)
 		
 		# Results of the performance evaluation
 		self.results=None
 		
-		# Compile
-		if self.debug:
-			DbgMsgOut("PE", "Compiling.")
-			
-		self._compile()
-		
-		if self.debug:
-			DbgMsgOut("PE", "  Simulator objects (%d): " % len(self.jobListForHead))
-			for (headName, jobList) in self.jobListForHead.iteritems(): 
-				DbgMsgOut("PE", "    %s: %d analyses" % (headName, len(jobList)))
-				if self.debug>1:
-					for job in jobList:
-						DbgMsgOut("PE", "      %s" % job['name'])
-	
 	def _compile(self):
 		"""
 		Prepares internal structures for faster processing. 
 		This function should never be called by the user. 
 		"""
+		# Sanity check
+		for measureName in self.activeMeasures:
+			if measureName not in self.measures:
+				raise Exception, DbgMsg("PE", "Measure '%s' is not defined." % measureName)
+		
+		# Construct list of computed measures
+		computedMeasures=set(self.activeMeasures)
+		# Repeat this until no more measures are added
+		while True:
+			# Go through all measures and add all dependancies
+			candidates=[]
+			for measureName in computedMeasures:
+				if 'depends' in self.measures[measureName]:
+					deps=self.measures[measureName]['depends']
+					for dep in deps:
+						# Sanity check
+						if dep not in self.measures:
+							raise Exception, DbgMsg("PE", "Dependancy %s of '%s' is not defined." % (dep, measureName))
+						# Add to set 
+						candidates.append(dep)
+			# Form union
+			oldLen=len(computedMeasures)
+			computedMeasures=computedMeasures.union(candidates)
+			if len(computedMeasures)==oldLen:
+				break
+			
+		# Store
+		self.computedMeasures=computedMeasures
+		
+		# Defaults in heads structure
 		for (name, head) in self.heads.iteritems():
 			if 'simulator' not in head or len(head['simulator'])<1:
 				raise Exception, DbgMsg("PE", "No simulator specified for head '%s'." % name)
@@ -312,7 +327,9 @@ class PerformanceEvaluator:
 		# Build a dictionary with (corner,analysis) as key containing corresponding measure name lists. 
 		an2corners={}
 		key2measures={}
-		for (measureName, measure) in self.measures.iteritems():
+		# for (measureName, measure) in self.measures.iteritems():
+		for measureName in self.computedMeasures:
+			measure=self.measures[measureName]
 			anName=measure['analysis']
 			# Sanity check
 			if anName is not None and anName not in self.analyses:
@@ -476,7 +493,48 @@ class PerformanceEvaluator:
 		self.__dict__.update(state)
 		
 		self._compile()
+	
+	# Reconfigure measures
+	def setActiveMeasures(self, activeMeasures=None):
+		"""
+		Sets the list of measures that are going to be evaluated. 
+		Specifying ``None`` as *activeMeasures* activates all 
+		measures. 
+		"""
+		# Evaluate all measures by default
+		if activeMeasures is not None:
+			self.activeMeasures=activeMeasures
+		else:
+			self.activeMeasures=self.measures.keys()
 		
+		# Compile
+		if self.debug:
+			DbgMsgOut("PE", "Compiling.")
+			
+		self._compile()
+		
+		if self.debug:
+			DbgMsgOut("PE", "  Simulator objects (%d): " % len(self.jobListForHead))
+			for (headName, jobList) in self.jobListForHead.iteritems(): 
+				DbgMsgOut("PE", "    %s: %d analyses" % (headName, len(jobList)))
+				if self.debug>1:
+					for job in jobList:
+						DbgMsgOut("PE", "      %s" % job['name'])
+		
+	# Get active measures
+	def getActiveMeasures(self):
+		"""
+		Returns the names of the active measures. 
+		"""
+		return self.activeMeasures
+	
+	def getComputedMeasures(self):
+		"""
+		Returns the names of all measures that are computed 
+		by the evaluator. 
+		"""
+		return self.computedMeasures
+	
 	# Return simulators dictionary. 
 	def simulators(self):
 		"""
@@ -565,10 +623,21 @@ class PerformanceEvaluator:
 		
 		return measureValue
 		
-	def __call__(self, inputParams={}):
+	def __call__(self, parameters={}):
 		if self.debug: 
 			DbgMsgOut("PE", "Evaluation started.") 
-			
+		
+		# Collect parameters when they are given as a list of dictionaries
+		if type(parameters) is tuple or type(parameters) is list:
+			srcList=parameters
+		else:
+			srcList=[parameters]
+		
+		inputParams={}
+		for subList in srcList:
+			# Update parameter dictionary
+			inputParams.update(subList)
+		
 		# Go through all simulators
 		for (headName, simulator) in self.simulatorForHead.iteritems():
 			if self.debug: 
@@ -789,7 +858,9 @@ class PerformanceEvaluator:
 		if outputOrder is None:
 			# Default is sorted by name
 			nameList=[]
-			for (measureName, measure) in self.measures.iteritems():
+			# for (measureName, measure) in self.measures.iteritems():
+			for measureName in self.computedMeasures:
+				measure=self.measures[measureName]
 				nameList.append(measureName)
 			nameList.sort()
 		else:
@@ -798,6 +869,8 @@ class PerformanceEvaluator:
 		# Format output
 		outStr=""
 		for measureName in nameList: 
+			if measureName not in self.measures:
+				raise Exception, DbgMsg("PE", "Measure '%s' is not defined." % measureName)
 			measure=self.measures[measureName]
 			# Format measurement values
 			first=True

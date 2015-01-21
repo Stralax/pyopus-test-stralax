@@ -189,19 +189,18 @@ class Sensitivity(object):
 		originPerf=nomPerf
 		originVec=vnom.copy()
 		
-		# Prepare results structure (measure, corner -> vector)
-		# NaN means failed sensitivity
+		# Prepare results structure entries for measures
 		results={}
-		for measureName, measure in self.evaluator.measures.iteritems():
-			results[measureName]=np.zeros(len(self.paramNames))
-			results[measureName].fill(np.NaN)
+		for measureName in self.evaluator.getActiveMeasures():
+			results[measureName]={}
 		
 		# Go through all parameters
 		for ii in range(len(self.paramNames)):
 			if self.debug:
 				DbgMsgOut("SENS", "Perturbing parameter "+str(ii)+" ("+str(self.paramNames[ii])+")")
-				
+			
 			# Plus perturbation
+			plusPerf=None
 			if useDiffType[ii]==0 or useDiffType[ii]==1:
 				if self.debug:
 					DbgMsgOut("SENS", "  positive perturbation")
@@ -211,6 +210,7 @@ class Sensitivity(object):
 				self.neval+=1
 				
 			# Minus perturbation
+			minusPerf=None
 			if useDiffType[ii]==0 or useDiffType[ii]==2:
 				if self.debug:
 					DbgMsgOut("SENS", "  negative perturbation")
@@ -219,66 +219,82 @@ class Sensitivity(object):
 				minusPerf=self.evaluator([paramDict(par, self.paramNames),self.fixedParams])
 				self.neval+=1
 			
-			# Go through all measures and corners
+			# Go through all measures
 			newOriginPerf=None
-			for measureName, measure in self.evaluator.measures.iteritems():
-				if self.debug:
-					DbgMsgOut("SENS", "  computing sensitivity of "+measureName)
-				if (
-					useDiffType[ii]==0 and
-					plusPerf[measureName] is not None and
-					minusPerf[measureName] is not None 
-				):
-					# Central
-					results[measureName][ii]=(plusPerf[measureName]-minusPerf[measureName])/2
-				elif (
-					useDiffType[ii]==1 and
-					plusPerf[measureName] is not None and
-					originPerf[measureName] is not None 
-				):
-					# Forward
-					results[measureName][ii]=(plusPerf[measureName]-originPerf[measureName])
-					# Do we need to move origin
-					if (
-						incremental and measureName==self.incrementalMeasure and 
-						(
-							(self.incrementalMinimize and plusPerf[measureName]<originPerf[measureName]) or
-							(not self.incrementalMinimize and plusPerf[measureName]>originPerf[measureName])
-						)
-					):
-						# Replace origin
-						newOriginPerf=plusPerf
-						newOriginVec=originVec.copy()
-						newOriginVec[ii]=vplus[ii]
-						if self.debug:
-							DbgMsgOut("SENS", "  positive replaced origin")
-				elif (
-					useDiffType[ii]==2 and
-					minusPerf[measureName] is not None and
-					originPerf[measureName] is not None 
-				):
-					# Backward
-					results[measureName][ii]=(originPerf[measureName]-minusPerf[measureName])
-					# Do we need to move origin
-					if (
-						incremental and measureName==self.incrementalMeasure and 
-						(
-							(self.incrementalMinimize and minusPerf[measureName]<originPerf[measureName]) or
-							(not self.incrementalMinimize and minusPerf[measureName]>originPerf[measureName])
-						)
-					):
-						# Replace origin
-						newOriginPerf=minusPerf
-						newOriginVec=originVec.copy()
-						newOriginVec[ii]=vminus[ii]
-						if self.debug:
-							DbgMsgOut("SENS", "  negative replaced origin")
+			for measureName in self.evaluator.getActiveMeasures():
+				measure=self.evaluator.measures[measureName]
 				
-				if self.debug: 
-					if np.isnan(results[measureName][ii]):
-						DbgMsgOut("SENS", "    FAILED")
-					else:
-						DbgMsgOut("SENS", "    OK")
+				# Get corner names
+				if plusPerf is not None:
+					cornerNames=plusPerf[measureName].keys()
+				else:
+					cornerNames=minusPerf[measureName].keys()
+				
+				# Go through all corners
+				for cornerName in cornerNames:
+					# Prepare results entry, NaN means failed sensitivity
+					if cornerName not in results[measureName]:
+						results[measureName][cornerName]=np.zeros(len(self.paramNames))
+						results[measureName][cornerName].fill(np.NaN)
+			
+					if self.debug:
+						DbgMsgOut("SENS", "  computing sensitivity of '%s' in corner '%s'." % (measureName, cornerName))
+						
+					if (
+						useDiffType[ii]==0 and
+						plusPerf[measureName] is not None and
+						minusPerf[measureName] is not None 
+					):
+						# Central
+						results[measureName][cornerName][ii]=(plusPerf[measureName][cornerName]-minusPerf[measureName][cornerName])/2
+					elif (
+						useDiffType[ii]==1 and
+						plusPerf[measureName] is not None and
+						originPerf[measureName] is not None 
+					):
+						# Forward
+						results[measureName][cornerName][ii]=(plusPerf[measureName][cornerName]-originPerf[measureName][cornerName])
+						# Do we need to move origin
+						if (
+							incremental and measureName==self.incrementalMeasure and 
+							(
+								(self.incrementalMinimize and plusPerf[measureName][cornerName]<originPerf[measureName][cornerName]) or
+								(not self.incrementalMinimize and plusPerf[measureName][cornerName]>originPerf[measureName][cornerName])
+							)
+						):
+							# Replace origin
+							newOriginPerf=plusPerf
+							newOriginVec=originVec.copy()
+							newOriginVec[ii]=vplus[ii]
+							if self.debug:
+								DbgMsgOut("SENS", "  positive replaced origin")
+					elif (
+						useDiffType[ii]==2 and
+						minusPerf[measureName] is not None and
+						originPerf[measureName] is not None 
+					):
+						# Backward
+						results[measureName][cornerName][ii]=(originPerf[measureName][cornerName]-minusPerf[measureName][cornerName])
+						# Do we need to move origin
+						if (
+							incremental and measureName==self.incrementalMeasure and 
+							(
+								(self.incrementalMinimize and minusPerf[measureName][cornerName]<originPerf[measureName][cornerName]) or
+								(not self.incrementalMinimize and minusPerf[measureName][cornerName]>originPerf[measureName][cornerName])
+							)
+						):
+							# Replace origin
+							newOriginPerf=minusPerf
+							newOriginVec=originVec.copy()
+							newOriginVec[ii]=vminus[ii]
+							if self.debug:
+								DbgMsgOut("SENS", "  negative replaced origin")
+					
+					if self.debug: 
+						if np.isnan(results[measureName][cornerName][ii]):
+							DbgMsgOut("SENS", "    FAILED")
+						else:
+							DbgMsgOut("SENS", "    OK")
 			
 			if newOriginPerf is not None:
 				originPerf=newOriginPerf
@@ -315,76 +331,85 @@ class Sensitivity(object):
 		"""
 		# Go through all measures / corners
 		indices={}
-		for measureName,measure in self.evaluator.measures.iteritems():
+		for measureName in self.evaluator.getActiveMeasures():
+			measure=self.evaluator.measures[measureName]
+			
+			# Prepare indices structure entry
 			indices[measureName]={}
-			# Collect sensitivity data
-			evSens=self.results[measureName]
-			if useSens:
-				evSens=evSens/self.delta
-			# Use absolute values
-			pSens=np.abs(evSens)
-			# Are all sensitivities finite?
-			if not np.isfinite(pSens).all():
-				# No, no parameter is marked as insignificant
-				outIndex=np.array([])
-				inIndex=range(len(self.paramNames))
-				if self.debug:
-					DbgMsgOut("SENS", "All parameters are significant.")
-			else:
-				# Yes
-				# Order sensitivities from smallest to largest
-				ii=np.argsort(pSens)
-				pSensOrd=pSens[ii]
-				# Square
-				if squared:
-					pSensOrd=pSensOrd**2
-				# Compute normalized cumulative sum (relative)
-				pSensCS=pSensOrd.cumsum()
-				pSensCS/=pSensCS[-1]
-				# Compute relative contributions
-				pSensRel=pSensOrd/pSensOrd.sum()
-				# Find threshold 
-				thri=np.where((pSensCS>cumulativeThreshold)|(pSensRel>contribThreshold))[0]
-				# Extract indices
-				if len(thri)<=0:
-					# Crossing not found
-					outIndex=np.array([])
-					inIndex=ii
-				else:
-					# Crossing found
-					outIndex=ii[:thri[0]]
-					inIndex=ii[thri[0]:]
+			
+			# Go through all corners
+			for cornerName in self.results[measureName].keys():
+				# Prepare indices structure entry
+				indices[measureName][cornerName]=None
 				
-				# Mismatch pairs
-				#for jj in range(len(inIndex)-1):
-					#i1=inIndex[jj]
-					#i2=inIndex[jj+1]
-					#s1=evSens[i1]
-					#s2=evSens[i2]
-					#maxs=np.max((np.abs(s1),np.abs(s2)))
-					#if (
-						#((s1<0 and s2>0) or (s1>0 and s2<0)) and
-						#(maxs>0 and np.abs(np.abs(s1)-np.abs(s2))/maxs<0.2)
-					#):
-						#print "Pair:", jj, self.paramNames[i1], jj+1, self.paramNames[i2]
-						
-				if self.debug:
-					DbgMsgOut("SENS", "Screening report for %s" % (measureName))
-					DbgMsgOut("SENS", "Unscreened parameter with lowest influence: "+str(self.paramNames[ii[thri[0]]]))
-					DbgMsgOut("SENS", "%30s %12s %12s %12s" % ("name", "sens", "rel", "cum"))
-					for jj in range(len(self.paramNames)):
-						DbgMsgOut("SENS", "%30s %12.2e %12.2e %12.2e" % (
-								self.paramNames[ii[jj]],
-								evSens[ii[jj]],
-								pSensRel[jj],
-								pSensCS[jj]
+				# Collect sensitivity data
+				evSens=self.results[measureName][cornerName]
+				if useSens:
+					evSens=evSens/self.delta
+				# Use absolute values
+				pSens=np.abs(evSens)
+				# Are all sensitivities finite?
+				if not np.isfinite(pSens).all():
+					# No, no parameter is marked as insignificant
+					outIndex=np.array([])
+					inIndex=range(len(self.paramNames))
+					if self.debug:
+						DbgMsgOut("SENS", "All parameters are significant.")
+				else:
+					# Yes
+					# Order sensitivities from smallest to largest
+					ii=np.argsort(pSens)
+					pSensOrd=pSens[ii]
+					# Square
+					if squared:
+						pSensOrd=pSensOrd**2
+					# Compute normalized cumulative sum (relative)
+					pSensCS=pSensOrd.cumsum()
+					pSensCS/=pSensCS[-1]
+					# Compute relative contributions
+					pSensRel=pSensOrd/pSensOrd.sum()
+					# Find threshold 
+					thri=np.where((pSensCS>cumulativeThreshold)|(pSensRel>contribThreshold))[0]
+					# Extract indices
+					if len(thri)<=0:
+						# Crossing not found
+						outIndex=np.array([])
+						inIndex=ii
+					else:
+						# Crossing found
+						outIndex=ii[:thri[0]]
+						inIndex=ii[thri[0]:]
+					
+					# Mismatch pairs
+					#for jj in range(len(inIndex)-1):
+						#i1=inIndex[jj]
+						#i2=inIndex[jj+1]
+						#s1=evSens[i1]
+						#s2=evSens[i2]
+						#maxs=np.max((np.abs(s1),np.abs(s2)))
+						#if (
+							#((s1<0 and s2>0) or (s1>0 and s2<0)) and
+							#(maxs>0 and np.abs(np.abs(s1)-np.abs(s2))/maxs<0.2)
+						#):
+							#print "Pair:", jj, self.paramNames[i1], jj+1, self.paramNames[i2]
+							
+					if self.debug:
+						DbgMsgOut("SENS", "Screening report for '%s' in corner '%s'" % (measureName, cornerName))
+						DbgMsgOut("SENS", "Unscreened parameter with lowest influence: "+str(self.paramNames[ii[thri[0]]]))
+						DbgMsgOut("SENS", "%30s %12s %12s %12s" % ("name", "sens", "rel", "cum"))
+						for jj in range(len(self.paramNames)):
+							DbgMsgOut("SENS", "%30s %12.2e %12.2e %12.2e" % (
+									self.paramNames[ii[jj]],
+									evSens[ii[jj]],
+									pSensRel[jj],
+									pSensCS[jj]
+								)
 							)
-						)
-						
-				indices[measureName]={
-					'out': outIndex, 
-					'in': inIndex
-				}
+							
+					indices[measureName][cornerName]={
+						'out': outIndex, 
+						'in': inIndex
+					}
 		
 		return indices
 	
