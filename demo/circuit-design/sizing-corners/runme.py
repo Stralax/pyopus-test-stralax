@@ -353,7 +353,7 @@ def main(vm, simulator, method, nworkers, visualizeRun):
 		'inoffs': {
 			'analysis': None, 
 			'corners': [ 'mm1' ], 
-			'depends': [ 'out_op', ('gain', [ 'nom' ]) ], 
+			'depends': [ 'out_op', 'gain' ], 
 			'expression': "(result['out_op'][thisCorner]-result['out_op']['nom'])/m.dB2gain(result['gain']['nom'])"
 		}, 
 		'area': {

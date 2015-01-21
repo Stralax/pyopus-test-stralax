@@ -26,8 +26,8 @@ class MonteCarlo(JobDispatcher):
 		vm=None, maxSlaves=None, minSlaves=0
 	):
 		"""
-		See :class:`Evaluator` for details on *heads*, *analyses*, and 
-		*measures*. 
+		See :class:`PerformanceEvaluator` for details on *heads*, 
+		*analyses*, and *measures*. 
 		
 		Statistical parameters and operating parameters are given by 
 		dictionaries *statParamDesc* and *opParamDesc*. These 
@@ -72,6 +72,7 @@ class MonteCarlo(JobDispatcher):
 		* ``failed`` - number of failed samples
 		* ``yield`` - yield
 		"""
+		# TODO: store wc point in op parameter space, store wc evas
 		JobDispatcher.__init__(self, vm=vm, maxSlaves=maxSlaves, minSlaves=minSlaves, debug=0)
 		
 		self.heads=heads

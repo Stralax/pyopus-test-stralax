@@ -242,7 +242,6 @@ class PerformanceEvaluator:
 		self.analyses=analyses
 		self.measures=measures
 		
-		# If corners is None
 		if corners is not None:
 			self.corners=corners
 		else:

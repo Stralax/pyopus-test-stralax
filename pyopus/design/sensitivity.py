@@ -21,7 +21,7 @@ class Sensitivity(object):
 		diffType=0, relPerturb=0.1, absPerturb=None, incrementalMeasure=None, incrementalMinimize=True
 	):
 		"""
-		See :class:`Evaluator` for details on *evaluator*. 
+		See :class:`PerformanceEvaluator` for details on *evaluator*. 
 		
 		The parameters are given by a dictionary *paramDesc* where 
 		parameter name is the key. One entry in this dictionary 

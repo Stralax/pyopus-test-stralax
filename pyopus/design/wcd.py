@@ -9,15 +9,10 @@ parameters are assumed to be independent with zero mean and standard
 deviation equal to 1. 
 """ 
 
-# from qpmads import QPMADS
 from wc import WorstCase
-from ..optimizer.qpmads import QPMADS
 from ..optimizer import optimizerClass
-from ..optimizer.ppe import GenPointSet
 from ..optimizer.base import Plugin, Reporter
 from ..misc.debug import DbgMsgOut, DbgMsg
-from evaluate import Evaluator
-from sensitivity import Sensitivity
 from ..evaluator.performance import PerformanceEvaluator
 from ..evaluator.auxfunc import listParamDesc, paramDict, paramList, dictParamDesc
 from ..parallel.jobdispatch import JobDispatcher
@@ -35,8 +30,8 @@ class PerfFunction(object):
 		*paramNames* is the list of parameter names corresponding to 
 		vector components. 
 		
-		*evaluator* is the :class:`Evaluator` object that evaluates 
-		the circuit's performance. 
+		*evaluator* is the :class:`PeformanceEvaluator` object that 
+		evaluates the circuit's performance. 
 		
 		*name* is the name of the performance measure. 
 		
@@ -65,15 +60,15 @@ class PerfFunction(object):
 		if self.fixedParams is not None:
 			params.update(self.fixedParams)
 		params.update(paramDict(x, self.paramNames))
-		ev=self.evaluator(parameters=params)
-		# print ev[self.name]
-		if ev[self.name] is None:
+		ev=self.evaluator(params)
+		val=ev[self.name]['default']
+		if val is None:
 			return self.failedValue
 		else:
 			if self.maximize:
-				return -(ev[self.name]-self.goal)/self.norm
+				return -(val-self.goal)/self.norm
 			else:
-				return (ev[self.name]-self.goal)/self.norm
+				return (val-self.goal)/self.norm
 			
 class Function(object):
 	def __init__(self, n, beta0=0.0):
@@ -144,8 +139,8 @@ class Constraint(object):
 		if self.fixedParams is not None:
 			params.update(self.fixedParams)
 		params.update(paramDict(x, self.paramNames))
-		ev=self.evaluator(parameters=params)
-		perf=ev[self.name]
+		ev=self.evaluator(params)
+		perf=ev[self.name]['default']
 		
 		# print ev[self.name]
 		if ev[self.name] is None:
@@ -170,7 +165,7 @@ class optReporter(Reporter):
 		self.hworst=None
 		
 	def __call__(self, x, ft, opt, annot):
-		perf=self.evaluator.results[self.wcName]
+		perf=self.evaluator.results[self.wcName]['default']
 		if opt.niter==opt.bestIter:
 			self.worst=perf
 			if type(ft) is tuple:
@@ -204,7 +199,7 @@ class wcdReporter(Reporter):
 		
 	def __call__(self, x, ft, opt, annot):
 		dist=self.wcdSign*(x[:self.nsph]**2+self.beta0**2).sum()**0.5
-		perf=self.evaluator.results[self.wcName]
+		perf=self.evaluator.results[self.wcName]['default']
 		if type(ft) is tuple:
 			h=opt.aggregateConstraintViolation(ft[1])
 		else:
@@ -232,7 +227,7 @@ class evalCollector(Plugin):
 		self.history=[]
 	       
 	def __call__(self, x, ft, opt, annotation=None):
-		self.history.append(self.evaluator.results[self.wcName])
+		self.history.append(self.evaluator.results[self.wcName]['default'])
 	
 	def reset(self):
 		self.history=[]
@@ -301,8 +296,8 @@ class WorstCaseDistance(WorstCase):
 		vm=None, maxSlaves=None, minSlaves=0
 	):
 		"""
-		See :class:`Evaluator` for details on *heads*, *analyses*, and 
-		*measures*. 
+		See :class:`PerformanceEvaluator` for details on *heads*, 
+		*analyses*, and *measures*. 
 		
 		Statistical parameters and operating parameters are given by 
 		dictionaries *statParamDesc* and *opParamDesc*. These 
@@ -596,7 +591,7 @@ class WorstCaseDistance(WorstCase):
 			DbgMsgOut("WCD", "Running %s, %s" % (wcName, str))
 		
 		# Construct evaluator
-		ev=self.constructEvaluator(wcName, lower)
+		ev=PerformanceEvaluator(self.heads, self.analyses, self.measures, activeMeasures=[wcName])
 		
 		# Intial statistical parameters
 		atStatx=np.zeros(self.nStat)

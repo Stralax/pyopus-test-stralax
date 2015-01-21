@@ -9,12 +9,10 @@ assumed to be independent with zero mean and standard deviation equal to 1.
 """ 
 
 # from qpmads import QPMADS
-from ..optimizer.qpmads import QPMADS
 from ..optimizer import optimizerClass
 from ..optimizer.ppe import GenPointSet
 from ..optimizer.base import Plugin, Reporter
 from ..misc.debug import DbgMsgOut, DbgMsg
-from evaluate import Evaluator
 from sensitivity import Sensitivity
 from ..evaluator.performance import PerformanceEvaluator
 from ..evaluator.auxfunc import listParamDesc, paramDict, paramList, dictParamDesc
@@ -76,8 +74,8 @@ class Function(object):
 		*paramNames* is the list of parameter names corresponding to 
 		vector components. 
 		
-		*evaluator* is the :class:`Evaluator` object that evaluates 
-		the circuit's performance. 
+		*evaluator* is the :class:`PerformanceEvaluator` object that 
+		evaluates the circuit's performance. 
 		
 		*name* is the name of the performance measure. 
 		
@@ -106,15 +104,16 @@ class Function(object):
 		if self.fixedParams is not None:
 			params.update(self.fixedParams)
 		params.update(paramDict(x, self.paramNames))
-		ev=self.evaluator(parameters=params)
-		# print ev[self.name]
-		if ev[self.name] is None:
+		ev=self.evaluator(params)
+		val=ev[self.name]['default']
+		if val is None:
 			return self.failedValue
 		else:
+			
 			if self.maximize:
-				return -(ev[self.name]-self.goal)/self.norm
+				return -(val-self.goal)/self.norm
 			else:
-				return (ev[self.name]-self.goal)/self.norm
+				return (val-self.goal)/self.norm
 
 class optReporter(Reporter):
 	def __init__(self, nsph, evaluator, wcName, lower, beta0=0.0):
@@ -135,7 +134,7 @@ class optReporter(Reporter):
 		# print x
 		if self.nsph>0:
 			dist=((x[:self.nsph]**2).sum()+self.beta0**2)**0.5
-		perf=self.evaluator.results[self.wcName]
+		perf=self.evaluator.results[self.wcName]['default']
 		if opt.niter==opt.bestIter:
 			self.worst=perf
 			if type(ft) is tuple:
@@ -164,7 +163,7 @@ class evalCollector(Plugin):
 		self.history=[]
 	       
 	def __call__(self, x, ft, opt, annotation=None):
-		self.history.append(self.evaluator.results[self.wcName])
+		self.history.append(self.evaluator.results[self.wcName]['default'])
 	
 	def reset(self):
 		self.history=[]
@@ -269,8 +268,8 @@ class WorstCase(JobDispatcher):
 		vm=None, maxSlaves=None, minSlaves=0
 	):
 		"""
-		See :class:`Evaluator` for details on *heads*, *analyses*, and 
-		*measures*. 
+		See :class:`PerformanceEvaluator` for details on *heads*, 
+		*analyses*, and *measures*. 
 		
 		Statistical parameters and operating parameters are given by 
 		dictionaries *statParamDesc* and *opParamDesc*. These 
@@ -494,31 +493,6 @@ class WorstCase(JobDispatcher):
 		self.run()
 		return self.results
 	
-	# Evaluator
-	def constructEvaluator(self, wcName, lower=True):
-		# Construct measures structure
-		tmpMeasures={
-			wcName: {}
-		}
-		tmpMeasures[wcName].update(self.measures[wcName])
-		if lower:
-			goal=tmpMeasures[wcName]['lower']
-		else:
-			goal=tmpMeasures[wcName]['upper']
-		# Pull in dependent measures
-		if 'depends' in tmpMeasures[wcName]:
-			for depName in tmpMeasures[wcName]['depends']:
-				tmpMeasures[depName]={}
-				tmpMeasures[depName].update(self.measures[depName])
-		
-		if self.debug:
-			DbgMsgOut("WC", "  Constructing evaluator, %s" % wcName)
-			
-		# Construct evaluator
-		ev=Evaluator(self.heads, self.analyses, tmpMeasures, **self.evaluatorOptions)
-		
-		return ev
-	
 	# Worst case across op parameters
 	def opWorstCase(self, ev, wcName, startStep=1.0, atStatx=None, lower=True):
 		# Initial point for operating parameters
@@ -647,7 +621,6 @@ class WorstCase(JobDispatcher):
 			# 'sufficientDescent': sd
 		}
 		optimizerDefaults.update(self.opOptimizerOptions)
-		# opt=QPMADS(
 		opt=optimizerClass("QPMADS")(
 			fun, self.opLo, self.opHi, 
 			scaling=(self.opHi-self.opLo)/self.stepScaling, debug=0,  # 4
@@ -725,7 +698,7 @@ class WorstCase(JobDispatcher):
 			)
 			propDiff,delta=sens(atStatx)
 			
-		propDiff=propDiff[wcName]
+		propDiff=propDiff[wcName]['default']
 		nevals=sens.neval
 		
 		if self.debug:
@@ -736,8 +709,8 @@ class WorstCase(JobDispatcher):
 		}
 		screenDefaults.update(self.screenOptions)
 		ilist=sens.screen(**screenDefaults)
-		inNdx=ilist[wcName]["in"]
-		outNdx=ilist[wcName]["out"]	
+		inNdx=ilist[wcName]['default']["in"]
+		outNdx=ilist[wcName]['default']["out"]	
 		
 		inNdxStat=list(set(inNdx).intersection(range(self.nStat)))
 		inNdxStat.sort()
@@ -830,7 +803,6 @@ class WorstCase(JobDispatcher):
 		}
 		optimizerDefaults.update(self.optimizerOptions)
 		
-		# opt=QPMADS(
 		opt=optimizerClass("QPMADS")(
 			fun, paramLo, paramHi, 
 			constraints=con, clo=np.array([-np.inf]), chi=np.array([0.0]), cJ=cJ, scaling=scale, 
@@ -908,7 +880,7 @@ class WorstCase(JobDispatcher):
 			DbgMsgOut("WC", "Running %s, %s at beta=%e" % (wcName, result['type'], beta))
 		
 		# Construct evaluator
-		ev=self.constructEvaluator(wcName, lower)
+		ev=PerformanceEvaluator(self.heads, self.analyses, self.measures, activeMeasures=[wcName])
 		
 		# Intial statistical parameters
 		atStatx=np.zeros(self.nStat)
@@ -1074,7 +1046,7 @@ class WorstCase(JobDispatcher):
 				result['status']="FAILED"
 				break
 			
-			print wcName, atPass, ":", nevals, " ..", np.array(nevals).sum()
+			# print wcName, atPass, ":", nevals, " ..", np.array(nevals).sum()
 			
 		result['passes']=atPass
 		result['evals']=np.array(nevals).sum()
@@ -1113,4 +1085,3 @@ class WorstCase(JobDispatcher):
 			txt+=" "+res['status']+"\n"
 		
 		return txt
-	
