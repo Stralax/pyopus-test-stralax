@@ -11,7 +11,7 @@ variance one.
 
 from wc import WorstCase
 from ..parallel.jobdispatch import JobDispatcher
-from ..evaluator.auxfunc import paramDict
+from ..evaluator.auxfunc import paramDict, paramList
 from ..misc.debug import DbgMsgOut, DbgMsg
 import numpy as np
 
@@ -22,7 +22,8 @@ class MonteCarlo(JobDispatcher):
 	def __init__(
 		self, heads, analyses, measures, 
 		statParamDesc, opParamDesc, fixedParams=None, debug=0, 
-		nSamples=1000, storeStatSamples=True, wcOptions={}, 
+		nSamples=1000, storeStatSamples=False, storeOpParams=False, 
+		storeWcEvals=False, wcOptions={}, 
 		vm=None, maxSlaves=None, minSlaves=0
 	):
 		"""
@@ -47,9 +48,15 @@ class MonteCarlo(JobDispatcher):
 		
 		*nSamples* is the number of Monte Carlo samples. 
 		
-		*storeStatSamples* stores the vector of statistical 
-		parameters if the *statSamples* member. Parameters are ordered 
+		*storeStatSamples* turns on storing of the vector of statistical 
+		parameters in the *statSamples* member. Parameters are ordered 
 		according to the *statNames* list. 
+		
+		*storeOpParams* turns on storing of the worst operational 
+		parameters in the results structure. 
+		
+		*storeWcEvals* turns on storing the number of performance 
+		measure evaluations in the results structure. 
 		
 		*wcOptions* are passed to the worst case analysis. 
 		
@@ -68,11 +75,16 @@ class MonteCarlo(JobDispatcher):
 		following members:
 		
 		* ``samples`` - a vector of peformance measure values
+		* ``op`` - 2-dimensional array with worst operational 
+		  parameter values. First index is the sample index. Second 
+		  index is the parameter index. The parameters are ordered 
+		  according to the *opNames* member of the object. 
+		* ``evals`` - array with the number of performance measure 
+		  evaluations corresponding to individual samples.  
 		* ``feasible`` - number of feasible values
 		* ``failed`` - number of failed samples
 		* ``yield`` - yield
 		"""
-		# TODO: store wc point in op parameter space, store wc evas
 		JobDispatcher.__init__(self, vm=vm, maxSlaves=maxSlaves, minSlaves=minSlaves, debug=0)
 		
 		self.heads=heads
@@ -83,6 +95,8 @@ class MonteCarlo(JobDispatcher):
 		self.debug=debug
 		self.nSamples=nSamples
 		self.storeStatSamples=storeStatSamples
+		self.storeOpParams=storeOpParams
+		self.storeWcEvals=storeWcEvals
 		self.wcOptions=wcOptions
 		
 		# Process fixed parameters
@@ -155,12 +169,24 @@ class MonteCarlo(JobDispatcher):
 		for res in wcResult:
 			key=(res['name'], res['type'])
 			
-			# Construct vector if needed
+			# Construct performance measure vector if needed
 			if key not in self.results:
 				self.results[key]={
 					'samples': np.zeros(self.nSamples)
 				}
 			
+			# Store op parameter values
+			if self.storeOpParams and self.nOp>0:
+				if 'op' not in self.results[key]:
+					self.results[key]['op']=np.zeros((self.nSamples, self.nOp))
+				self.results[key]['op'][index][:]=np.array(paramList(res['op'], self.opNames))[:]
+			
+			# Store wc evaluations
+			if self.storeWcEvals: 
+				if 'evals' not in self.results[key]:
+					self.results[key]['evals']=np.zeros(self.nSamples)
+				self.results[key]['evals'][index]=res['evals']
+				
 			# Get WC
 			self.results[key]['samples'][index]=res['wc'] if res['wc'] is not None else np.NaN
 	
