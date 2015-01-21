@@ -173,7 +173,7 @@ class QPMADS(ConstrainedOptimizer):
 			fgH=None, cJ=None, 
 			debug=0, fstop=None, maxiter=None, 
 					scaling=1.0, meshBase=4.0, initialMeshDensity=1.0, 
-					stepBase=2.0, maxStep=np.Inf, stopStep=1e-12, 
+					stepBase=2.0, startStep=1.0, maxStep=np.Inf, stopStep=1e-12, 
 					generator=2, qraugment=0, unifmat=0, protoset=1, 
 					rounding=1, sequenceReset=False, 
 					boundSnap=False, boundSlide=False, 
@@ -236,6 +236,9 @@ class QPMADS(ConstrainedOptimizer):
 		self.meshBase=meshBase
 		self.initialMeshDensity=initialMeshDensity
 		self.stepBase=stepBase
+		
+		# Initial steo
+		self.startStep=startStep
 		
 		# Maximal step
 		self.maxStep=maxStep
@@ -374,8 +377,13 @@ class QPMADS(ConstrainedOptimizer):
 			DbgMsgOut("MADSOPT", "Resetting MADS.")
 		
 		# Current mesh size exponent
-		self.meshExp=0
-		self.newMeshStep()
+		self.meshExp=int(np.round(np.log(self.startStep)/np.log(self.stepBase)))
+		while True:
+			self.newMeshStep()
+			if self.step>self.maxStep:
+				self.meshExp-=1
+			else:
+				break
 		
 		# Smallest mesh size exponent
 		self.minMeshExp=0
@@ -405,6 +413,9 @@ class QPMADS(ConstrainedOptimizer):
 		
 		# No model
 		self.xgo=None
+		self.fo=None
+		self.co=None
+		self.ito=None
 		self.modH=None
 		self.modg=None
 		self.modJ=None
@@ -1296,6 +1307,7 @@ class QPMADS(ConstrainedOptimizer):
 			if (
 				(
 					np.abs(alpha_sorted[-1]-1.0)<1e-4 and
+					alpha_sorted.size>=2 and 
 					np.abs(alpha_sorted[-2])<1e-4
 				) or np.abs(alpha_sorted[-1])<1e-4
 			):
@@ -1745,8 +1757,9 @@ class QPMADS(ConstrainedOptimizer):
 		else:
 			tau=-minHdiag+self.beta
 		while True:
-			try:
-				L=np.linalg.cholesky(H+tau*np.eye(self.ndim))
+			try:	
+				Hmod=H+tau*np.eye(self.ndim)
+				L=np.linalg.cholesky(Hmod)
 				if self.debug:
 					DbgMsgOut("MADSOPT", ("Cholesky OK, tau=%e.") % (tau))
 				break
@@ -1759,11 +1772,29 @@ class QPMADS(ConstrainedOptimizer):
 				if self.debug:
 					DbgMsgOut("MADSOPT", ("Trying Cholesky with tau=%e.") % (tau))
 				
-		return L, tau
+		return L, Hmod, tau
+	
+	def hessianModificationEig(self, H, g, betaMin=1e-9):
+		# Estimate beta
+		# beta^-1 * ||g|| = rho_neg
+		gnorm=(g**2).sum()**0.5
+		beta=self.beta*gnorm/self.rhoNeg
+		if beta<betaMin:
+			beta=betaMin
+		e,V = np.linalg.eig(H)
+		mine=e.min()
+		if mine<beta:
+			tau=np.abs(mine)
+		else:
+			tau=0.0
+		e=np.where(e<beta, beta, e)
+		Hmod=np.dot(np.dot(V, np.diag(e)), V.T)
+		return Hmod, tau, mine
 	
 	def doModelSearchCVXOPT(self, x, f, c, g, H, J, tr=None, minTr=1e-5):
 		# Hessian modification with Cholesky factorization
-		L, tau = self.hessianModification(H)
+		L, Hmod, tau = self.hessianModification(H)
+		# Hmod, tau, mine = self.hessianModificationEig(H, g)
 		
 		# Handle lower and upper bounds
 		xlo=(self.xlo-x)/self.scaling
@@ -1772,12 +1803,13 @@ class QPMADS(ConstrainedOptimizer):
 		# Clip it to rho * step (comment out to disable trust region)
 		# Turn on trust region for indefinite H
 		if (tau>0 and tr is not None and np.isfinite(tr)):
+			# print "NEG"
 			trr=tr*self.step
 			if trr<minTr:
 				trr=minTr
 			xlo=np.where(xlo<-trr, -trr, xlo)
 			xhi=np.where(xhi>trr, trr, xhi)
-			# print "NEG", tau, 
+			# print "NEG", tau 
 		#else:
 		#	trr=self.rho*self.step
 		#	xhi=np.where(xhi>trr, trr, xhi)
@@ -1799,10 +1831,8 @@ class QPMADS(ConstrainedOptimizer):
 		d=None
 		mr=None
 		if self.nc==0:
-			if g is not None and L is not None:
+			if g is not None and Hmod is not None:
 				# Unconstrained problem
-				# Solve L LT d = -g to obtain Newton step
-				# d1=-np.linalg.solve(L.T, np.linalg.solve(L, g))
 				
 				# Solve min 0.5 x.T H x + g.T x
 				try:
@@ -1817,8 +1847,9 @@ class QPMADS(ConstrainedOptimizer):
 						# print "LP"
 					else:
 						sol=solvers.qp(
-							# Function: 1/2 x.T L LT x + g.T x 
-							matrix(np.dot(L, L.T)), 
+							# Function: 1/2 x.T Hmod x + g.T x 
+							# matrix(np.dot(L, L.T)),
+							matrix(Hmod), 
 							matrix(g), 
 							# Inequality: G x <= h
 							matrix(G), matrix(h), 
@@ -1833,8 +1864,8 @@ class QPMADS(ConstrainedOptimizer):
 					pass
 		else:
 			# QP problem
-			if g is not None and J is not None:
-				# Problem is convex (Q = L L.T is positive definite) 
+			if g is not None and J is not None and Hmod is not None:
+				# Problem is convex (Hmod is positive definite) 
 				
 				# Add inequality constraints
 				# Normalize rows for >= constraints
@@ -1889,8 +1920,9 @@ class QPMADS(ConstrainedOptimizer):
 						# print "LP"
 					else:
 						sol=solvers.qp(
-							# Function: 1/2 x.T Q x + p.T x 
-							matrix(np.dot(L, L.T)), 
+							# Function: 1/2 x.T Hmod x + p.T x 
+							# matrix(np.dot(L, L.T)),
+							matrix(Hmod), 
 							matrix(g), 
 							# Inequality: G x <= h
 							matrix(G), matrix(h), 
@@ -2060,6 +2092,7 @@ class QPMADS(ConstrainedOptimizer):
 		x=self.x.copy()
 		f=self.f
 		c=self.c.copy()
+		it=self.niter
 		
 		if self.model:
 			self.appendPoint(x, f, c)
@@ -2104,8 +2137,6 @@ class QPMADS(ConstrainedOptimizer):
 			trySpeculative=False
 			
 			# QP search requires a minimal number of points in the pointSet
-			if self.debug:
-				DbgMsgOut("MADSOPT", "Trying QP step, point set size=%d" % (len(self.pointSet))) 
 			haveModel=False
 			if (
 				self.model and self.modelSearch and 
@@ -2142,7 +2173,10 @@ class QPMADS(ConstrainedOptimizer):
 				# Store gradient origin and Hessian
 				if self.modg is not None and self.modJ is not None:
 					self.xgo=x.copy()
+					self.fo=f
+					self.co=c.copy()
 					self.modH=self.H.copy()
+					self.ito=it
 								
 				# If we have a model, use it for QP
 				self.nqp+=1
@@ -2214,7 +2248,7 @@ class QPMADS(ConstrainedOptimizer):
 									xt = x+duse*self.scaling
 								a = 1.0
 								slide=False
-							
+								
 							# If xt after rounding is too close to x QP search fails
 							# if (np.abs((xt-x)/self.scaling)<=self.mesh/2).all(): 
 							# if withinTol(xt, x, self.step*self.scaling*1e-14, 1e-14): 
@@ -2226,6 +2260,7 @@ class QPMADS(ConstrainedOptimizer):
 								# Evaluate
 								ft,ct=self.funcon(xt)
 								ht=self.aggregateConstraintViolation(ct)
+								itt=self.niter
 								
 								# Add to list
 								if self.model and self.appendPoint(xt, ft, ct):
@@ -2289,6 +2324,7 @@ class QPMADS(ConstrainedOptimizer):
 									x=xt
 									f=ft
 									c=ct
+									it=itt
 									iterationSuccess=True
 									stepCut = stepCut or (a<1.0) or slide
 									self.nqpok+=1
@@ -2360,7 +2396,10 @@ class QPMADS(ConstrainedOptimizer):
 					# Store gradient origin and Hessian
 					if self.modg is not None and self.modJ is not None:
 						self.xgo=x.copy()
+						self.fo=f
+						self.co=c.copy()
 						self.modH=self.H.copy()
+						self.ito=it
 					
 				else:
 					self.modg=None
@@ -2562,11 +2601,13 @@ class QPMADS(ConstrainedOptimizer):
 						# Yes, skip evaluation
 						ft=f
 						ct=c
+						itt=it
 						a=0.0
 						slide=False
 					else:
 						# No, evaluate
 						ft,ct=self.funcon(xt)
+						itt=self.niter
 					
 					ht=self.aggregateConstraintViolation(ct)
 					
@@ -2597,6 +2638,7 @@ class QPMADS(ConstrainedOptimizer):
 					):
 						xe=x+2.0*steps[:,ii]*self.scaling
 						fe,ce=self.funcon(xe)
+						ite=self.niter
 						he=self.aggregateConstraintViolation(ce)
 						# No bound snapping this time
 						if np.isfinite(fe):
@@ -2689,6 +2731,7 @@ class QPMADS(ConstrainedOptimizer):
 						x=xt
 						f=ft
 						c=ct
+						it=itt
 						pollSuccess=True
 						iterationSuccess=True
 						stepCut = stepCut or (a<1.0) or slide
@@ -2765,6 +2808,7 @@ class QPMADS(ConstrainedOptimizer):
 					
 					# Evaluate
 					ft,ct=self.funcon(xt)
+					itt=self.niter
 					ht=self.aggregateConstraintViolation(ct)
 					
 					# Check if ft is finite
@@ -2827,6 +2871,7 @@ class QPMADS(ConstrainedOptimizer):
 						x=xt
 						f=ft
 						c=ct
+						it=itt
 						scale*=2
 						iterationSuccess=True
 						stepCut = stepCut or (a<1.0) or slide
