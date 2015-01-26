@@ -518,7 +518,8 @@ class Spectre(Simulator):
 			'v': save_voltage,
 			'i': save_current, 
 			'p': save_property, 
-			'ipath': ipath
+			'ipath': ipath, 
+			'var': {}
 		}
 		
 		# Local namespace for analysis evaluation
@@ -529,7 +530,8 @@ class Spectre(Simulator):
 			'tran': an_tran, 
 			'noise': an_noise, 
 			'ipath': ipath, 
-			'param': {}
+			'param': {}, 
+			'var': {}
 		}
 		
 		# Default binary based on SPECTRE_BINARY and platform
@@ -556,17 +558,24 @@ class Spectre(Simulator):
 		self.__dict__.update(state)
 		
 		self._compile()
-		
-	def _createSaves(self, saveDirectives):
+	
+	
+	def _createSaves(self, saveDirectives, variables):
 		"""
 		Creates a list of save directives by evaluating the members of the 
-		*saveDirectives* list. 
+		*saveDirectives* list. *variables* is a dictionary of extra 
+		variables that are available during directive evaluation. 
 		"""
+		# Prepare evaluation environment
+		evalEnv={}
+		evalEnv.update(self.saveLocals)
+		evalEnv['var']=variables
+		
 		compiledList=[]
 		
 		for saveDirective in saveDirectives:
 			# A directive must be a string that evaluates to a list of strings
-			saveList=eval(saveDirective, globals(), self.saveLocals)
+			saveList=eval(saveDirective, globals(), evalEnv)
 
 			if type(saveList) is not list: 
 				raise Exception, DbgMsg("SPSI", "Save directives must evaluate to a list of strings.")
@@ -707,7 +716,7 @@ class Spectre(Simulator):
 		allSaves=[]
 		for j in jobGroup:
 			job=self.jobList[j]
-			allSaves.extend(self._createSaves(job['saves']))
+			allSaves.extend(self._createSaves(job['saves'], job['variables']))
 			# Keep unique saves
 			allSaves=list(set(allSaves))
 		
@@ -744,6 +753,11 @@ class Spectre(Simulator):
 			# Get job name
 			if self.debug>0:
 				DbgMsgOut("SPSI", "  job '"+job['name']+"'")
+			
+			# Prepare evaluation environment for analysis command
+			evalEnv={}
+			evalEnv.update(self.analysisLocals)
+			evalEnv['var']=job['variables']
 			
 			# Prepare analysis params - used for evauating analysis expression. 
 			# Case: input parameters get overriden by job parameters - default
@@ -790,7 +804,7 @@ class Spectre(Simulator):
 			self.analysisLocals['param'].update(analysisParams)
 			
 			# Write analysis
-			anStr=eval(job['command'], globals(), self.analysisLocals)
+			anStr=eval(job['command'], globals(), evalEnv)
 			f.write('job'+str(j)+' '+anStr+'\n')
 			
 		f.close()
@@ -1003,7 +1017,7 @@ class Spectre(Simulator):
 		for jobIndex in range(jobCount):
 			job=self.jobList[jobIndex]
 			if 'saves' in job:
-				job["processedSaves"]=self._createSaves(job['saves'])
+				job["processedSaves"]=self._createSaves(job['saves'], job['variables'])
 				# Make unique, sort
 				
 			else:

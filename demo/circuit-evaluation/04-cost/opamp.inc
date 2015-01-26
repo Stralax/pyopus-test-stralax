@@ -1,18 +1,18 @@
 * Simple opamp, 0.18u, 1.8V, SpiceOpus
 
-* Any include or lib that is set from cirsimlib (specified in problem definition) 
+* Any include or lib that is set from pyopus (specified in problem definition) 
 * must not be specified here. 
 
-* Include and lib files - set from cirsimlib
+* Include and lib files - set from pyopus
 * .lib 'cmos180n.lib' tt
 
 * Include files - fixed
 .include 'mosmm.inc'
 
-* Any parameter that is set from circimlib (specified in problem definition) 
+* Any parameter that is set from pyopus (specified in problem definition) 
 * must not be specified here. 
 
-* Operating conditions - set from cirsimlib
+* Operating conditions - set from pyopus
 * .param lev1=0
 * .param lev2=0.5
 * .param tstart=1e-9
@@ -24,7 +24,7 @@
 * .param rfb=1e6
 * .param rin=1e6
 
-* Design parameters - set from cirsimlib
+* Design parameters - set from pyopus
 * .param mirr_w=7.455884130590e-005
 * .param mirr_l=5.627763640504e-007
 * .param out_w=4.800592541419e-005

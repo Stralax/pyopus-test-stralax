@@ -34,7 +34,12 @@ if __name__=='__main__':
 			}
 		}
 	}
-
+			
+	variables={
+		'saveInst': [ 'xmn2', 'xmn3', 'xmn1' ], 
+		'saveProp': [ 'vgs', 'vth', 'vds', 'vdsat' ]
+	}
+	
 	analyses = {
 		'op': {
 			'head': 'opus', 
@@ -51,7 +56,7 @@ if __name__=='__main__':
 			'saves': [ 
 				"i(['vdd'])", 
 				"v(['inp', 'inn', 'out'])", 
-				"p(ipath(['xmn2', 'xmn3', 'xmn1'], 'x1', 'm0'), ['vgs', 'vth', 'vds', 'vdsat'])"
+				"p(ipath(var['saveInst'], 'x1', 'm0'), var['saveProp'])"
 			],  
 			'command': "op()"
 		}, 
@@ -80,7 +85,7 @@ if __name__=='__main__':
 			},			
 			'saves': [ 
 				"v(['inp', 'inn', 'out'])", 
-				"p(ipath(['xmn2', 'xmn3', 'xmn1'], 'x1', 'm0'), ['vgs', 'vth', 'vds', 'vdsat'])"
+				"p(ipath(var['saveInst'], 'x1', 'm0'), var['saveProp'])"
 			], 
 			'command': "dc(0, param['vdd'], 'lin', 20, 'vcom', 'dc')"
 		}
@@ -139,14 +144,14 @@ if __name__=='__main__':
 		'vgs_drv': {
 			'analysis': 'op', 
 			'corners': [ 'nominal', 'worst_power', 'worst_speed', 'worst_one', 'worst_zero' ], 
-			'expression': "array(map(m.Poverdrive(p, 'vgs', p, 'vth'), ipath(['xmn2', 'xmn3', 'xmn1'], 'x1', 'm0')))", 
+			'expression': "array(map(m.Poverdrive(p, 'vgs', p, 'vth'), ipath(var['saveInst'], 'x1', 'm0')))", 
 			'vector': True
 		}, 
 		# Vds overdrive (Vds-Vdsat) for mn2, mn3, and mn1. 
 		'vds_drv': {
 			'analysis': 'op', 
 			'corners': [ 'nominal', 'worst_power', 'worst_speed', 'worst_one', 'worst_zero' ], 
-			'expression': "array(map(m.Poverdrive(p, 'vds', p, 'vdsat'), ipath(['xmn2', 'xmn3', 'xmn1'], 'x1', 'm0')))", 
+			'expression': "array(map(m.Poverdrive(p, 'vds', p, 'vdsat'), ipath(var['saveInst'], 'x1', 'm0')))", 
 			'vector': True
 		}, 
 		'swing': {
@@ -342,7 +347,7 @@ if __name__=='__main__':
 		}
 	}
 
-	pe=PerformanceEvaluator(heads, analyses, measures, corners, debug=0)
+	pe=PerformanceEvaluator(heads, analyses, measures, corners, variables=variables, debug=0)
 
 	plotter=WxMplPlotter(visualisation, pe, debug=1)
 

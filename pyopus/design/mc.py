@@ -4,7 +4,7 @@
 
 **Monte Carlo analysis (PyOPUS subsystem name: MC)**
 
-Estimates yield taking into account operational and statistical parameters. 
+Estimates yield taking into account operating and statistical parameters. 
 Statistical parameters are assumed to be independent with zero mean and 
 variance one. 
 """ 
@@ -52,7 +52,7 @@ class MonteCarlo(JobDispatcher):
 		parameters in the *statSamples* member. Parameters are ordered 
 		according to the *statNames* list. 
 		
-		*storeOpParams* turns on storing of the worst operational 
+		*storeOpParams* turns on storing of the worst operating 
 		parameters in the results structure. 
 		
 		*storeWcEvals* turns on storing the number of performance 
@@ -66,7 +66,7 @@ class MonteCarlo(JobDispatcher):
 		* tuple of the form (name,type), where name is the measure name
 		  and type is ``lower`` or ``upper``
 		* string specifying the measure name. In this case the type 
-		  of computed worst case across the operational parameters is 
+		  of computed worst case across the operating parameters is 
 		  given by the presence of the ``lower`` and the ``upper`` 
 		  entries in the measure's description. 
 		
@@ -75,7 +75,7 @@ class MonteCarlo(JobDispatcher):
 		following members:
 		
 		* ``samples`` - a vector of peformance measure values
-		* ``op`` - 2-dimensional array with worst operational 
+		* ``op`` - 2-dimensional array with worst operating 
 		  parameter values. First index is the sample index. Second 
 		  index is the parameter index. The parameters are ordered 
 		  according to the *opNames* member of the object. 

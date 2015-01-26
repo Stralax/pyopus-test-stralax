@@ -22,54 +22,6 @@ import matplotlib.pyplot as plt
 
 __all__ = [ 'WorstCaseDistance' ] 
 
-class PerfFunction(object):
-	def __init__(self, paramNames, evaluator, name, goal=0.0, norm=1.0, failedValue=1e6, maximize=False, fixedParams=None):
-		"""
-		Wrapper for computing the function subject to optimization. 
-		
-		*paramNames* is the list of parameter names corresponding to 
-		vector components. 
-		
-		*evaluator* is the :class:`PeformanceEvaluator` object that 
-		evaluates the circuit's performance. 
-		
-		*name* is the name of the performance measure. 
-		
-		The peformance is normalized by *norm*. 
-		
-		*failedValue* is the value of the function when evaluation 
-		fails. 
-		
-		If *maximize* is set to ``True`` the negative of the function 
-		is computed (used for maximization). 
-		
-		The fixed parameter values are listed in the *fixedParams* 
-		dictionary. 
-		"""
-		self.paramNames=paramNames
-		self.evaluator=evaluator
-		self.name=name
-		self.goal=goal
-		self.norm=norm
-		self.failedValue=failedValue
-		self.maximize=maximize
-		self.fixedParams=fixedParams
-		
-	def __call__(self, x):
-		params={}
-		if self.fixedParams is not None:
-			params.update(self.fixedParams)
-		params.update(paramDict(x, self.paramNames))
-		ev=self.evaluator(params)
-		val=ev[self.name]['default']
-		if val is None:
-			return self.failedValue
-		else:
-			if self.maximize:
-				return -(val-self.goal)/self.norm
-			else:
-				return (val-self.goal)/self.norm
-			
 class Function(object):
 	def __init__(self, n, beta0=0.0):
 		"""
@@ -103,7 +55,7 @@ class Function_gH(object):
 		return g, np.diag(Hdiag)
 
 class Constraint(object):
-	def __init__(self, paramNames, evaluator, name, target, norm=1.0, lower=False, fixedParams=None):
+	def __init__(self, paramNames, evaluator, name, target, norm=1.0, lower=False):
 		"""
 		Wrapper for computing the constraint of the WCD problem. 
 		
@@ -122,9 +74,6 @@ class Constraint(object):
 		
 		If *maximize* is set to ``True`` the negative of the function 
 		is computed (used for maximization). 
-		
-		The fixed parameter values are listed in the *fixedParams* 
-		dictionary. 
 		"""
 		self.paramNames=paramNames
 		self.evaluator=evaluator
@@ -132,14 +81,9 @@ class Constraint(object):
 		self.target=target
 		self.norm=norm
 		self.lower=lower
-		self.fixedParams=fixedParams
 		
 	def __call__(self, x):
-		params={}
-		if self.fixedParams is not None:
-			params.update(self.fixedParams)
-		params.update(paramDict(x, self.paramNames))
-		ev=self.evaluator(params)
+		ev=self.evaluator(paramDict(x, self.paramNames))
 		perf=ev[self.name]['default']
 		
 		# print ev[self.name]
@@ -487,7 +431,8 @@ class WorstCaseDistance(WorstCase):
 		gH=Function_gH(nScrStat)
 		
 		# Constraint
-		con=Constraint(paramNames, ev, wcName, target, norm=norm, lower=lower, fixedParams=fixedParams)
+		ev.setParameters(fixedParams)
+		con=Constraint(paramNames, ev, wcName, target, norm=norm, lower=lower)
 		
 		# Prepare optimizer
 		optimizerDefaults={
@@ -770,7 +715,7 @@ class WorstCaseDistance(WorstCase):
 				result['status']="FAILED"
 				break
 			
-			print wcName, atPass, ":", nevals, " ..", np.array(nevals).sum()
+			# print wcName, atPass, ":", nevals, " ..", np.array(nevals).sum()
 			
 		result['name']=wcName
 		result['target']=target
@@ -780,7 +725,7 @@ class WorstCaseDistance(WorstCase):
 		else:
 			result['type']="upper"
 		result['evals']=np.array(nevals).sum()
-		print nevals
+		# print nevals
 		
 		# TODO: verify final point by evaluation
 		# print ev([solStat, solOp])

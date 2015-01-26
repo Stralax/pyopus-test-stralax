@@ -1,5 +1,4 @@
 """
-
 .. inheritance-diagram:: pyopus.evaluator.performance
     :parts: 1
 	
@@ -33,7 +32,8 @@ to be simulated with the following keys:
   simulator. This is a dictionary with option name for key. 
 * ``params`` - system parameters valid for all analyses performed in this 
   simulator. This is a dictionary with parameter name for key. 
-
+* ``variables`` - Python variables available during the evaluation of all 
+  save directives, analysis commands, and measurements for this simulator. 
 The definition of system description modules in the ``moddefs`` dictionary 
 member are themselves dictionaries with system description module name for key. 
 Values are dictionaries using the following keys for describing a system 
@@ -60,6 +60,8 @@ dictionary keys:
   dictionary with option name for key. 
 * ``params`` - system parameters that apply only to this analysis. This is a 
   dictionary with parameter name for key. 
+* ``variables`` - Python variables available during the evaluation of all 
+  save directives, analysis commands, and measurements for this analysis. 
 * ``saves`` - a list of strings which evaluate to save directives specifying 
   what simulated quantities should be included in simulator's output. See 
   individual simulator classes in the :mod:`pyopus.simulator` module for the 
@@ -74,7 +76,9 @@ simulator classes in the :mod:`pyopus.simulator` module for details.
 
 The environment in which the ``command`` string is evaluated has a member 
 named ``param``. It is a dictionary containing all system parameters used in 
-the analysis. 
+the analysis. It also has a member names ``var`` which is a dictionary 
+containing all variables used in the analysis. The ``var`` dictionary is also 
+available during save directive evaluation. 
 
 
 The **measures** data structure is a dictionary with performance measure name 
@@ -117,7 +121,14 @@ following members:
 * ``np`` - a reference to the NumPy module
 * ``param`` - a dictionary with the values of system parameters that apply to 
   the particular analysis and corner used for obtaining the simulated response 
-  form which the performance measure is being extracted
+  from which the performance measure is being extracted. The parameters specified 
+  at evaluator construction, as well as parameters passed at evaluator call are 
+  also available. 
+* ``var`` - a dictionbary with the values of Python variables that apply to 
+  the particular analysis and corner used for obtaining the simulated response 
+  from which the performance measure is being extracted. The vbariables specified 
+  at evaluator construction, as well as variables passed at evaluator call are 
+  also available. 
 * ``result`` - a dictionary of dictionaries available to dependent performance 
   measures only. The first key is the performance measure name and the second 
   key is the corner name. The values represent performance measure values. 
@@ -141,6 +152,8 @@ dictionary keys:
   this corner
 * ``params`` - a dictionary with the system parameters that apply only to 
   this corner
+* ``variables`` - Python variables available during the evaluation of all 
+  save directives, analysis commands, and measurements for this corner. 
   
 This data structure can be omitted by setting it to ``None``. In that case 
 a corner named 'default' with no modules and n parameters is created. In that 
@@ -164,17 +177,17 @@ __all__ = [ 'PerformanceEvaluator', 'PerformanceAnnotator', 'PerformanceCollecto
 
 class PerformanceEvaluator:
 	"""
-	Performance evaluator class. Obejcts of this class are callable. The 
-	calling convention is ``object(paramDictionary)`` where *paramDictionary* 
-	is a dictionary of input parameter values. It is also possible to call the 
-	object as ``object(paramDictionaryList)`` where *paramDictionaryList* is
-	a list of dictionaries containing parameter values. The return value is a 
-	dictionary of dictionaries where the first key represents the performance 
-	measure name and the second key represents the corner name. The dictionary 
-	holds the values of performance measure values across corners. If some 
-	value is ``None`` the performance measure evaluation failed for that 
-	corner. The return value is also stored in the *results* member of the 
-	:class:`PermormanceEvaluator` object. 
+	Performance evaluator class. Objects of this class are callable. The 
+	calling convention is ``object(paramDictionary)`` 
+	where *paramDictionary* is a dictionary of input parameter values.
+	The argument can also be a list of dictionaries containing parameter 
+	values. The argument can be omitted (empty dictionary is passed). 
+	The return value is a dictionary of dictionaries where the first key 
+	represents the performance measure name and the second key represents 
+	the corner name. The dictionary holds the values of performance measure 
+	values across corners. If some value is ``None`` the performance 
+	measure evaluation failed for that corner. The return value is also stored 
+	in the *results* member of the :class:`PermormanceEvaluator` object. 
 	
 	*heads*, *analyses*, *measures*, and *corners* specify the heads, the 
 	analyses, the corners, and the performance measures. If *corners* are 
@@ -183,6 +196,16 @@ class PerformanceEvaluator:
 	*activeMeasures* is a list of measure names that are evaluated by the 
 	evaluator. If it is not specified all measures are active. Active measures 
 	can be changed by calling the :meth:`setActiveMeasures` method. 
+	
+	*params* is a dictionary of parameters that have the same value 
+	every time the object is called. They should not be passed in the 
+	*paramDictionary* argument. 
+	This can also be a list of dictionaries (dictionaries are joined). 
+	
+	*variables* is a dictionary holding variables that have the same value 
+	in every corner and every analysis. These variables are also available 
+	during every performance measure evaluation in the ``var`` dictionary. 
+	This can also be a list of dictionaries (dictionaries are joined). 
 	
 	If *debug* is set to a nonzero value debug messages are generated at the 
 	standard output. Two debug levels are available (1 and 2). A higher *debug* 
@@ -208,6 +231,7 @@ class PerformanceEvaluator:
 
 	* the input parameters dictionary specified when an object of the 
 	  :class:`PerformanceEvaluator` class is called 
+	* the ``params`` dictionary specified at evaluator construction. 
 	* the ``params`` dictionary of the *heads* data structure entry 
 	  corresponding to the analysis
 	* the ``params`` dictionary of the *corners* data structure entry 
@@ -219,9 +243,15 @@ class PerformanceEvaluator:
 	input parameter dictionary have the lowest priority and the entries in the 
 	``params`` dictionary of the *analyses* have the highest priority. 
 	
-	A similar priority is applied to simulator options specified in the 
-	``options`` dictionaries (the values from *heads* have the lowest priority 
-	and the values from *analyses* have the highest priority). 
+	A similar priority order is applied to simulator options and Python 
+	variables specified in the ``options`` dictionaries (the values from 
+	*heads* have the lowest priority and the values from *analyses* have the 
+	highest priority). The only difference is that here we have no options 
+	separately specified at evaluator construction because simulator options 
+	are always associated with a particular simulator (i.e. head). 
+	
+	Variables specified at evaluator construction have the lowest priority, 
+	followed by the values from *heads*, *corners*, and *analyses* dictionaries. 
 	
 	Independent performance measures (the ones with ``analysis`` not equal to 
 	``None``) are evaluated before dependent performance measures (the ones 
@@ -233,7 +263,7 @@ class PerformanceEvaluator:
 	the corresponding corner. 
 	"""
 	# Constructor
-	def __init__(self, heads, analyses, measures, corners=None, activeMeasures=None, debug=0):
+	def __init__(self, heads, analyses, measures, corners=None, params={}, variables={}, activeMeasures=None, debug=0):
 		# Debug mode flag
 		self.debug=debug
 		
@@ -253,7 +283,15 @@ class PerformanceEvaluator:
 				}
 			}
 		
-		# Set active measures
+		# Set fixed parameters
+		self.setParameters(params)
+		
+		# Set fixed variables
+		self.skipCompile=True
+		self.setVariables(variables)
+		self.skipCompile=False
+		
+		# Set active measures and compile
 		self.setActiveMeasures(activeMeasures)
 		
 		# Results of the performance evaluation
@@ -305,6 +343,8 @@ class PerformanceEvaluator:
 				head['options']={}
 			if 'params' not in head:
 				head['params']={}
+			if 'variables' not in head:
+				head['variables']={}
 		
 		# Build a dictionary with head name as key containing lists of analyses that use a particular head
 		head2an={}
@@ -420,6 +460,17 @@ class PerformanceEvaluator:
 							# print "analysis", analysis['params']
 						job['params']=params
 						
+						# Merge fixed variables with variables from head, corner, and analysis
+						variables={}
+						variables.update(self.fixedVariables)
+						if 'variables' in head:
+							variables.update(head['variables'])
+						if 'variables' in corner:
+							variables.update(corner['variables'])
+						if 'variables' in analysis:
+							variables.update(analysis['variables'])
+						job['variables']=variables
+						
 						# Merge options from head, corner, and analysis. 
 						options={}
 						if 'options' in head:
@@ -463,16 +514,26 @@ class PerformanceEvaluator:
 			self.measureLocals[headName]={}
 			self.measureLocals[headName].update(simulator.getGenerators())
 			self.measureLocals[headName]['param']={}
+			self.measureLocals[headName]['var']={}
 			
 			self.simulatorForHead[headName]=simulator
 			
 		# Local variable dictionary for dependent measurement evaluation. 
 		self.dependentMeasureLocals={
 			'param': {}, 
+			'var': {}, 
 			'result': None, 
 			'thisCorner': None
 		}
-	
+		
+		if self.debug:
+			DbgMsgOut("PE", "  Simulator objects (%d): " % len(self.jobListForHead))
+			for (headName, jobList) in self.jobListForHead.iteritems(): 
+				DbgMsgOut("PE", "    %s: %d analyses" % (headName, len(jobList)))
+				if self.debug>1:
+					for job in jobList:
+						DbgMsgOut("PE", "      %s" % job['name'])
+		
 	# For pickling
 	def __getstate__(self):
 		state=self.__dict__.copy()
@@ -493,6 +554,37 @@ class PerformanceEvaluator:
 		
 		self._compile()
 	
+	# Reconfigure fixed parameters
+	def setParameters(self, params):
+		"""
+		Sets the parameters dictionary. 
+		Can handle a list of dictionaries. 
+		"""
+		if type(params) is list:
+			inputList=params
+		else:
+			inputList=[params]
+		self.fixedParameters={}
+		for inputDict in inputList:
+			self.fixedParameters.update(inputDict)
+	
+	# Set the variables dictionary. 
+	def setVariables(self, variables):
+		"""
+		Sets the variables dictionary. 
+		Can handle a list of dictionaries. 
+		"""
+		if type(variables) is list:
+			inputList=variables
+		else:
+			inputList=[variables]
+		self.fixedVariables={}
+		for inputDict in inputList:
+			self.fixedVariables.update(inputDict)
+		# Need to recompile because the jobs have changed
+		if not self.skipCompile:
+			self._compile()
+	
 	# Reconfigure measures
 	def setActiveMeasures(self, activeMeasures=None):
 		"""
@@ -512,14 +604,6 @@ class PerformanceEvaluator:
 			
 		self._compile()
 		
-		if self.debug:
-			DbgMsgOut("PE", "  Simulator objects (%d): " % len(self.jobListForHead))
-			for (headName, jobList) in self.jobListForHead.iteritems(): 
-				DbgMsgOut("PE", "    %s: %d analyses" % (headName, len(jobList)))
-				if self.debug>1:
-					for job in jobList:
-						DbgMsgOut("PE", "      %s" % job['name'])
-		
 	# Get active measures
 	def getActiveMeasures(self):
 		"""
@@ -533,6 +617,18 @@ class PerformanceEvaluator:
 		by the evaluator. 
 		"""
 		return self.computedMeasures
+	
+	def getParameters(self):
+		"""
+		Returns the parameters dictionary. 
+		"""
+		return self.fixedParameters
+	
+	def getVariables(self):
+		"""
+		Returns the variables dictionary. 
+		"""
+		return self.fixedVariables
 	
 	# Return simulators dictionary. 
 	def simulators(self):
@@ -632,10 +728,21 @@ class PerformanceEvaluator:
 		else:
 			srcList=[parameters]
 		
-		inputParams={}
+		inputParams1={}
 		for subList in srcList:
 			# Update parameter dictionary
-			inputParams.update(subList)
+			inputParams1.update(subList)
+		
+		# Merge with fixed parameters
+		inputParams={}
+		inputParams.update(self.fixedParameters)
+		inputParams.update(inputParams1)
+		
+		# Check for conflicts
+		if len(inputParams)<len(inputParams1)+len(self.fixedParameters):
+			# Find conflicts
+			conflict=set(inputParams1.keys()).intersection(self.fixedParameters)
+			raise Exception, DbgMsg("PE", "Input parameters "+str(list(conflict))+" conflict with parameters specified at construction.")
 		
 		# Go through all simulators
 		for (headName, simulator) in self.simulatorForHead.iteritems():
@@ -678,12 +785,16 @@ class PerformanceEvaluator:
 					# Prepare dictionary of local variables for measurement evaluation
 					localsMaster=self.measureLocals[headName]
 					localsMaster['param'].clear()
+					localsMaster['var'].clear()
 					
 					# Case: input parameters get overriden by job parameters - default
 					# Update with input params
 					localsMaster['param'].update(inputParams)
 					# Update with job params
 					localsMaster['param'].update(job['params'])
+					
+					# Update with job variables
+					localsMaster['var'].update(job['variables'])
 					
 					# Case: job parameters get overriden by input parameters - unimplemented
 					
@@ -790,13 +901,18 @@ class PerformanceEvaluator:
 					# Prepare dictionary of local variables for measurement evaluation
 					localsMaster=self.dependentMeasureLocals 
 					localsMaster['param'].clear()
+					localsMaster['var'].clear()
 					
 					# Case: input parameters get overriden by job parameters - default
 					# Update with input params
 					localsMaster['param'].update(inputParams)
 					# Update with corner params (job params not available since this 
 					# measure is not associated with any analysis). 
-					localsMaster['param'].update(corner['params'])
+					if 'params' in corner:
+						localsMaster['param'].update(corner['params'])
+					# Update with corner variables 
+					if 'variables' in corner:
+						localsMaster['var'].update(corner['variables'])
 					
 					# Case: job parameters get overriden by input parameters - unimplemented
 

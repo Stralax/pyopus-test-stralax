@@ -17,10 +17,12 @@ import numpy as np
 __all__ = [ 'Sensitivity' ] 
 
 class Sensitivity(object):
-	def __init__(self, evaluator, paramDesc, paramNames, fixedParams=None, debug=0, 
+	def __init__(self, evaluator, paramDesc, paramNames, debug=0, 
 		diffType=0, relPerturb=0.1, absPerturb=None, incrementalMeasure=None, incrementalMinimize=True
 	):
 		"""
+		Callable object that computes sensitivities. 
+		
 		See :class:`PerformanceEvaluator` for details on *evaluator*. 
 		
 		The parameters are given by a dictionary *paramDesc* where 
@@ -34,15 +36,9 @@ class Sensitivity(object):
 		*paramNames* specifies the order of parameters in the 
 		sensitivity vector. 
 		
-		*fixedParams* specifies the parameters that are not subject to 
-		sensitivity computation. They can be given either as a 
-		dictionary of key-value pairs or key-dictionary pairs. In 
-		the latter case the ``init`` member of the dictionary is used
-		as the parameter's value. 
-		
-		*paramDesc* and *fixedParams* can be a list in which case 
-		the complete set of parameters is the union of parameters 
-		specified by list memebers.  
+		*paramDesc* can be a list in which case the complete set of 
+		parameters is the union of parameters specified by list 
+		memebers. 
 		
 		*diffType* is the finite difference type 
 		(0=central, 1=forward, 2=backward)
@@ -59,7 +55,28 @@ class Sensitivity(object):
 		parameters in the order given by *paramNames*. 
 		
 		The number of evaluations is stored in the neval member. 
+		
+		Calling convention: obj(x0) where *x0* is a vector. The 
+		components represent parameters in the order specified by
+		*paramNames*. The sensitivities are computed at *x0*. 
+		
+		Returns a tuple with performance deltas as the first entry 
+		and the parameter deltas as the second entry. 
+		
+		The performance deltas arfe returned in a double dictionary 
+		where the first index is the performance measure name and the 
+		second index is the corner name. 
+		
+		Performance deltas vectors where the components correspond 
+		to parameters in the order given by *paramNames*. 
+		If the computation of a performance delta fails (i.e. any of 
+		the points fail to produce a valid result) the corresponding 
+		component of the vector is ``NaN``. 
+		
+		Dividing performance deltas by parameter perturbations 
+		results in the sesitivities. 
 		"""
+		
 		self.diffType=diffType	# 0=central difference, 1=forward difference, 2=backward difference
 		self.relPerturb=relPerturb	# Relative to lo-hi range of a parameter
 		self.absPerturb=absPerturb	# Absolute perturbation, overrides relPerturb
@@ -79,46 +96,7 @@ class Sensitivity(object):
 		else:
 			self.paramDescDict=paramDesc
 		
-		# Construct the list of fixed parameters
-		self.fixedParams={}
-		if fixedParams is not None:
-			if type(fixedParams) is list or type(fixedParams) is tuple:
-				lst=fixedParams
-			else:
-				lst=[fixedParams]
-			for entry in lst:
-				nameList=entry.keys()
-				if len(nameList)>0 and type(entry[nameList[0]]) is dict:
-					# Extract init
-					self.fixedParams.update(
-						paramDict(
-							listParamDesc(entry, nameList, 'init'), 
-							nameList
-						)
-					)
-				else:
-					self.fixedParams.update(entry)
-		
 	def __call__(self, x0):
-		"""
-		Compute sensitivities at x0. Stores the performance deltas 
-		in a double dictionary where the first index is the performance 
-		measure name and the second index is the corner name. 
-		
-		Performance deltas are stored as vectors where the order of 
-		parameters corresponding to vector members is given by 
-		paramNames. If a performance delta is equal to None, the 
-		sensitivity analysis failed for that particular measure, 
-		corner, and parameter. 
-		
-		The parameter perturbations are stored as a vector (deltas). 
-		Parameter ordering is given by paramNames. 
-		
-		Dividing performance deltas by parameter perturbations 
-		results in the sesitivities. 
-		
-		Returns the performance deltas and the parameter perturbations. 
-		"""
 		# Construct a performance evaluator
 		self.neval=0
 		
@@ -182,7 +160,7 @@ class Sensitivity(object):
 			# Need nominal values
 			if self.debug:
 				DbgMsgOut("SENS", "Evaluating nominal performance")
-			nomPerf=self.evaluator([paramDict(vnom, self.paramNames),self.fixedParams])
+			nomPerf=self.evaluator(paramDict(vnom, self.paramNames))
 			self.neval+=1
 		
 		# Set origin and origin performance
@@ -206,7 +184,7 @@ class Sensitivity(object):
 					DbgMsgOut("SENS", "  positive perturbation")
 				par=originVec.copy()
 				par[ii]=vplus[ii]
-				plusPerf=self.evaluator([paramDict(par, self.paramNames),self.fixedParams])
+				plusPerf=self.evaluator(paramDict(par, self.paramNames))
 				self.neval+=1
 				
 			# Minus perturbation
@@ -216,7 +194,7 @@ class Sensitivity(object):
 					DbgMsgOut("SENS", "  negative perturbation")
 				par=originVec.copy()
 				par[ii]=vminus[ii]
-				minusPerf=self.evaluator([paramDict(par, self.paramNames),self.fixedParams])
+				minusPerf=self.evaluator(paramDict(par, self.paramNames))
 				self.neval+=1
 			
 			# Go through all measures

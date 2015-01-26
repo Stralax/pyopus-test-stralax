@@ -30,6 +30,8 @@ A job is a dictionary with the following members:
   Keys are parameter names while values are parameter values 
 * ``options`` - a dictionary with the simulator options used for this job. 
   Keys are option names while values are option values
+* ``variables`` - a dictionary containing the Python variables that are 
+  available during the evaluation of ``saves`` and ``command``. 
 * ``saves`` - a list of strings giving Python expressions that evaluate to 
   lists of save directives specifying what simulated quantities should be 
   stored in simulator output
@@ -171,8 +173,9 @@ class Simulator(object):
 	def setJobList(self, jobList, optimize=True):
 		"""
 		Sets *jobList* to be the job list for batch simulation. If the 
-		``options``, ``params``, or ``saves`` member is missing in any of the 
-		jobs, an empty dictionary/list is added to that job. 
+		``options``, ``params``, ``saves``, or ``variables`` member is 
+		missing in any of the jobs, an empty dictionary/list is added to 
+		that job. 
 		
 		The job list is marked as fresh meaning that a new set of simulator 
 		input files needs to be created. Files are created the first time a 
@@ -191,6 +194,8 @@ class Simulator(object):
 				job['params']={}
 			if 'saves' not in job: 
 				job['saves']=[]
+			if 'variables' not in job:
+				job['variables']={}
 		# Store it, mark it as fresh
 		self.jobList=jobList
 		self.jobListFresh=True

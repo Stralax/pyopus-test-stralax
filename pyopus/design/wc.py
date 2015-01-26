@@ -67,7 +67,7 @@ class StatConstrJac(object):
 		return J
 	
 class Function(object):
-	def __init__(self, paramNames, evaluator, name, goal=0.0, norm=1.0, failedValue=1e6, maximize=False, fixedParams=None):
+	def __init__(self, paramNames, evaluator, name, goal=0.0, norm=1.0, failedValue=1e6, maximize=False):
 		"""
 		Wrapper for computing the function subject to optimization. 
 		
@@ -86,9 +86,6 @@ class Function(object):
 		
 		If *maximize* is set to ``True`` the negative of the function 
 		is computed (used for maximization). 
-		
-		The fixed parameter values are listed in the *fixedParams* 
-		dictionary. 
 		"""
 		self.paramNames=paramNames
 		self.evaluator=evaluator
@@ -97,14 +94,9 @@ class Function(object):
 		self.norm=norm
 		self.failedValue=failedValue
 		self.maximize=maximize
-		self.fixedParams=fixedParams
 		
 	def __call__(self, x):
-		params={}
-		if self.fixedParams is not None:
-			params.update(self.fixedParams)
-		params.update(paramDict(x, self.paramNames))
-		ev=self.evaluator(params)
+		ev=self.evaluator(paramDict(x, self.paramNames))
 		val=ev[self.name]['default']
 		if val is None:
 			return self.failedValue
@@ -513,7 +505,8 @@ class WorstCase(JobDispatcher):
 			)
 		
 		# Prepare function
-		fun=Function(self.opNames, ev, wcName, 1.0, maximize=not lower, fixedParams=fixedParams)
+		ev.setParameters(fixedParams)
+		fun=Function(self.opNames, ev, wcName, 1.0, maximize=not lower)
 					
 		# No op starting point, do corners first
 		
@@ -590,7 +583,8 @@ class WorstCase(JobDispatcher):
 			DbgMsgOut("WC", "  Confirming worst op parameters, %s" % wcName)
 			
 		# Prepare function
-		fun=Function(self.opNames, ev, wcName, norm, maximize=not lower, fixedParams=fixedParams)
+		ev.setParameters(fixedParams)
+		fun=Function(self.opNames, ev, wcName, norm, maximize=not lower)
 					
 		optimizerDefaults={
 			# 'stepBase': 2, 'meshBase': 16, 'initialMeshDensity': 8.0,
@@ -641,6 +635,8 @@ class WorstCase(JobDispatcher):
 	
 	# Sensitivity computation
 	def sensitivityAndScreening(self, ev, atStatx, atOpx, wcName, lower, incremental=False, skipOp=False):
+		ev.setParameters({})
+		
 		sensNames=self.statNames
 		if not skipOp:
 			sensNames=sensNames+self.opNames
@@ -684,15 +680,17 @@ class WorstCase(JobDispatcher):
 			incrementalMinimize=True
 		
 		if not skipOp:
+			ev.setParameters(self.fixedParams)
 			sens=Sensitivity(
-				ev, [statParamDesc, opParamDesc], sensNames, fixedParams=[self.fixedParams],  
+				ev, [statParamDesc, opParamDesc], sensNames, 
 				incrementalMeasure=incrementalMeasure, incrementalMinimize=incrementalMinimize, 
 				**sensDefaults
 			)
 			propDiff,delta=sens(np.hstack((atStatx, atOpx)))
 		else:
+			ev.setParameters([self.fixedParams, paramDict(atOpx, self.opNames)])
 			sens=Sensitivity(
-				ev, [statParamDesc], sensNames, fixedParams=[self.fixedParams, self.opParamDesc], 
+				ev, [statParamDesc], sensNames, 
 				incrementalMeasure=incrementalMeasure, incrementalMinimize=incrementalMinimize, 
 				**sensDefaults
 			)
@@ -766,7 +764,8 @@ class WorstCase(JobDispatcher):
 		scale=(paramHi-paramLo)/self.stepScaling
 		
 		# Function
-		fun=Function(paramNames, ev, wcName, goal=nomPerf, norm=norm, maximize=not lower, fixedParams=fixedParams)
+		ev.setParameters(fixedParams)
+		fun=Function(paramNames, ev, wcName, goal=nomPerf, norm=norm, maximize=not lower)
 		
 		# Constraint
 		con=StatConstr(nScrStat, beta, beta0)
