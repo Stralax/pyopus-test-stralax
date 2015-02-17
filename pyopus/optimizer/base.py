@@ -21,15 +21,15 @@ from ..misc.debug import DbgMsgOut, DbgMsg
 from cache import Cache
 
 import numpy as np
-from numpy import sqrt, isinf, Inf, where, zeros, array
+from numpy import sqrt, isinf, Inf, where, zeros, array, concatenate
 from numpy import random
 from time import sleep
 
 import sys
 
-__all__ = [ 'RandomDelay', 'Plugin', 'Reporter', 'Stopper', 
-			'Optimizer', 'BoxConstrainedOptimizer', 'ConstrainedOptimizer',
-			'MemberWrapper' ]
+__all__ = [ 'RandomDelay', 'Plugin', 'Reporter', 'Stopper', 'CostCollector', 
+		'Optimizer', 'BoxConstrainedOptimizer', 'ConstrainedOptimizer',
+		'MemberWrapper' ]
 
 class RandomDelay(object):
 	"""
@@ -93,7 +93,7 @@ class Plugin(object):
 	
 	A plugin is a callable object with the following calling convention
 	
-	``plugin_object(x, ft, opt, annotation)``
+	``plugin_object(x, ft, opt)``
 	
 	where *x* is an array representing a point in the search space and *ft* is 
 	the corresponding cost function value. If *ft* is a tuple the first member 
@@ -104,26 +104,7 @@ class Plugin(object):
 	the optimization algorithm where the plugin is installed. 
 	
 	The plugin's job is to produce output or update some internal structures 
-	with the data collected from *x*, *ft*, and *opt*. For transferring 
-	auxiliary data not included in *x* or *ft* from remote workers the 
-	annotations mechanism can be used. 
-	
-	A plugin collects this auxiliary data from local structures returns it when 
-	it is called with *annotation* set to ``None``. One can say that the 
-	annotation is produced. 
-	
-	If the *annotation* argument that is not ``None`` is passed to the plugin 
-	at call time, the plugin must use this data for updating the local 
-	structures. One can say that the annotation is consumed. 
-	
-	Usually the annotation is produced on remote workers when the cost function 
-	is evaluated. It is the job of the optimization algorithm to send the value 
-	of *ft* along with the corresponding annotations from worker (where the 
-	evaluation took place) to the master where the annotation is consumed (by
-	a call to the :meth:`newResult` method of the optimization algorithm). 
-	This way the master can access all the auxiliary data which is normally 
-	produced only on the machine where the evaluation of the cost function 
-	takes place. 
+	with the data collected from *x*, *ft*, and *opt*. 
 	
 	If *quiet* is ``True`` the plugin supresses its output. This is useful on 
 	remote workers where the output of a plugin is often uneccessary. 
@@ -150,8 +131,8 @@ class Plugin(object):
 		"""
 		self.quiet=quiet
 	
-	def __call__(self, x, ft, opt, annotation=None): 
-		return None
+	def __call__(self, x, ft, opt): 
+		pass
 
 class Reporter(Plugin):		
 	"""
@@ -171,11 +152,6 @@ class Reporter(Plugin):
 	the :attr:`bestIter` attributes of *opt*. The latter becomes equal to the 
 	former whenever a new better point is found. See the :meth:`updateBest` 
 	method of the optimization algorithm for more details. 
-	
-	This basic reporter class produces and consumes no annotations. Advanced 
-	reporters which report the details of the cost function must implement the 
-	annotations mechanism in order for them to work correctly in parallel 
-	computing environments. 
 	
 	If *ft* is a tuple, the first member is the function value, the second
 	member are the values of the constraint functions, while the third 
@@ -198,9 +174,7 @@ class Reporter(Plugin):
 		self.onImprovement=onImprovement
 		self.onIterStep=onIterStep
 		
-	def __call__(self, x, ft, opt, annotation=None):
-		# This reporter uses no annotations
-		
+	def __call__(self, x, ft, opt):
 		# We have improvement at first iteration or whenever optimizer says there is improvement
 		if opt.f is None or opt.niter==opt.bestIter:
 			improved=True
@@ -218,33 +192,186 @@ class Reporter(Plugin):
 					# No nonlinear constraints, just f
 					print("iter="+str(opt.niter)+" f="+str(ft)+" fbest="+str(opt.f))
 
-		# Return annotation
-		return None
-
 class Stopper(Plugin):
 	"""
 	Stopper plugins are used for stopping the optimization algorithm when a 
-	particular condition is satisfied. These plugins produce an annotation. 
-	The annotation is usually a flag. If this flag is ``True`` the optimization 
-	algorithm should be stopped. Annotations enable the stopper to stop the 
-	optimization algorithm if the stopping condition is satisfied on some 
-	remote worker. 
+	particular condition is satisfied. 
 	
-	The actuall stopping (consumption of the annotation) is achieved by 
-	setting the :attr:`stop` member of the *opt* object to ``True``. 
-	
-	This base class merely propagates the stopping condition in the *opt* 
-	object at the worker to the *opt* object of the master. 
+	The actuall stopping is achieved by setting the :attr:`stop` member of 
+	the *opt* object to ``True``. 
 	"""
 	
-	def __call__(self, x, ft, opt, annotation=None):
-		if annotation is not None: 
-			# Use annotation for setting the stop condition
-			opt.stop=opt.stop or annotation
-		
-		# Return annotation
-		return opt.stop
+	def __call__(self, x, ft, opt):
+		pass
 
+class Annotator(object):
+	"""
+	Annotators produce annotations of the functionm value. 
+	These annotations can be used for restoring the state of 
+	local objects from received results. 
+	
+	Usually the annotation is produced on remote workers when the cost function 
+	is evaluated. It is the job of the optimization algorithm to send the value 
+	of *ft* along with the corresponding annotations from worker (where the 
+	evaluation took place) to the master where the annotation is consumed (by
+	a call to the :meth:`newResult` method of the optimization algorithm). 
+	This way the master can access all the auxiliary data which is normally 
+	produced only on the machine where the evaluation of the cost function 
+	takes place. 
+	"""
+	def produce(self):
+		"""
+		Produce an annotation.
+		"""
+		return None
+	
+	def consume(self, annotation):
+		"""
+		Consume an annotation. 
+		"""
+		return
+
+class AnnotatorGroup(object):
+	"""
+	This object is a container holding annotators. 
+	"""
+	def __init__(self):
+		self.annotators=[]
+	
+	def add(self, annotator, index=-1):
+		"""
+		Adds an annotator at position *index*. If no *index* 
+		is given the annotator is appended at the end. The index 
+		of the annotator is returned. 
+		"""
+		if index<0:
+			self.annotators.append(annotator)
+			return len(self.annotators)-1
+		else:
+			self.annotators[index]=annotator
+			return index
+		
+	def produce(self):
+		"""
+		Produces a list of annotations corresponding to annotators. 
+		"""
+		annot=[]
+		for a in self.annotators:
+			annot.append(a.produce())
+		return annot
+	
+	def consume(self, annotations):
+		"""
+		Consumes a list of annotations. 
+		"""
+		for ii in range(len(self.annotators)):
+			  self.annotators[ii].consume(annotations[ii])
+
+def UCEvaluator(x, f, annGrp, nanBarrier):
+	"""
+	Evaluator for unconstrained optimization. 
+	
+	Returns the function value and the annotations. 
+	
+	The arguments are generated by the optimizer. 
+	See the :meth:`getEvaluator` method. 
+	
+	The evaluator and its arguments are the minimum of things 
+	needed for remote evaluation. 
+	"""
+	fval=f(x)
+	if nanBarrier and np.isnan(fval):
+		fval=np.Inf
+	
+	return np.array(fval), annGrp.produce()
+
+def BCEvaluator(x, xlo, xhi, f, annGrp, extremeBarrierBox, nanBarrier):
+	"""
+	Evaluator for box-constrained optimization. 
+	
+	Returns the function value and the annotations. 
+	
+	The arguments are generated by the optimizer. 
+	See the :meth:`getEvaluator` method. 
+	
+	The evaluator and its arguments are the minimum of things 
+	needed for remote evaluation. 
+	"""
+	# Check box constraint violations
+	violatedLo=(x<xlo).any()
+	violatedHi=(x>xhi).any()
+		
+	# Enforce box constraints if extreme barrier approach is used
+	if extremeBarrierBox:
+		if violatedLo or violatedHi:
+			return Inf
+	else:
+		if violatedLo:
+			raise Exception, DbgMsg("BCOPT", "Point violates lower bound.")
+		
+		if violatedHi:
+			raise Exception, DbgMsg("BCOPT", "Point violates upper bound.")
+		
+	fval=f(x)
+		
+	if nanBarrier and np.isnan(fval):
+		fval=np.Inf
+			
+	return np.array(fval), annGrp.produce()
+
+def CEvaluator(x, xlo, xhi, f, fc, c, annGrp, extremeBarrierBox, nanBarrier):
+	"""
+	Evaluator for constrained optimization. 
+	
+	Returns the function value, the constraints values, and the annotations. 
+	
+	The arguments are generated by the optimizer. 
+	See the :meth:`getEvaluator` method. 
+	
+	The evaluator and its arguments are the minimum of things 
+	needed for remote evaluation. 
+	"""
+	# Check box constraint violations
+	violatedLo=(x<xlo).any()
+	violatedHi=(x>xhi).any()
+		
+	# No function value
+	# Enforce box constraints with extreme barrier approach 
+	if extremeBarrierBox:
+		if violatedLo or violatedHi:
+			fval=Inf
+			cval=np.array([])
+			return fval, cval
+	else:
+		if violatedLo:
+			raise Exception, DbgMsg("COPT", "Point violates lower bound.")
+		
+		if violatedHi:
+			raise Exception, DbgMsg("COPT", "Point violates upper bound.")
+		
+		
+	# Do we have fc
+	if fc is not None: 
+		# Yes
+		# Evaluate f and c
+		(fval,cval)=fc(x)
+	else:
+		# No
+		# Evaluate constraints 
+		if c is not None:
+			cval=c(x)
+		else:
+			cval=np.array([])
+			
+		# Evaluate function (always)
+		fval=f(x)
+				
+		# Nan barrier
+		if nanBarrier and np.isnan(fval):
+			fval=np.Inf
+	
+	return np.array(fval), np.array(cval), annGrp.produce()
+	
 class Optimizer(object):
 	"""
 	Base class for unconstrained optimization algorithms. 
@@ -279,10 +406,10 @@ class Optimizer(object):
 	* :attr:`bestIter` - the iteration in which the best-yet value of the cost 
 	  function was found. 
 	* :attr:`bestAnnotations` - a list of annotations produced by the installed 
-	  plugins for the best-yet value of the cost function.
+	  annotators for the best-yet value of the cost function.
 	* :attr:`stop` - boolean flag indicating that the algorithm should stop. 
 	* :attr:`annotations` - a list of annotations produced by the installed 
-	  plugins for the last evaluated cost function value
+	  annotators for the last evaluated cost function value
 	* :attr:`plugins` - a list of installed plugin objects
 	
 	Plugin objects are called at every cost function evaluation or whenever a 
@@ -326,6 +453,9 @@ class Optimizer(object):
 		# Plugins
 		self.plugins=[]
 		
+		# Annotator group
+		self.annGrp=AnnotatorGroup()
+		
 		# Stop flag
 		self.stop=False
 		
@@ -343,22 +473,39 @@ class Optimizer(object):
 		if self.maxiter is not None and self.maxiter<1:
 			raise Exception, DbgMsg("OPT", "Maximum number of iterations must be at least 1.")
 
-	def installPlugin(self, plugin, index=-1):
+	def installPlugin(self, plugin):
 		"""
-		Installs a plugin object at *index*-th position in the plugins list. 
-		The old plugin at that position is discarded. 
+		Installs a plugin object or an annotator in the plugins list 
+		and/or annotators list
 		
-		If *index* is negative, the plugin is installed at the end of the 
-		plugins list. 
+		Returns two indices. Teh first is the idnex of the installed 
+		annotator while the second is the index of the instaleld 
+		plugin. 
 		
-		Returns the index of the installed plugin in the plugins list. 
+		If teh object is not an annotator, the first index is 
+		``None``. Similarly, if the object is not a plugin the second 
+		index is ``None``. 
 		"""
-		if index<0:
+		i1=None
+		if issubclass(type(plugin), Annotator):
+			i1=self.annGrp.add(plugin)
+		i2=None
+		if issubclass(type(plugin), Plugin):
 			self.plugins.append(plugin)
-			return len(self.plugins)-1
-		else:
-			self.plugins[index]=plugin
-			return index
+			i2=len(self.plugins)-1
+		
+		return (i1, i2)
+		
+	def getEvaluator(self, x):
+		"""
+		Returns the evaluator function and its positional arguments 
+		that evaluate the problem at *x*. 
+		
+		The first positional argument is the point to be evaluated. 
+		
+		The evaluator returns a tuple of the form (f,annotations).
+		"""
+		return UCEvaluator, [x, self.function, self.annGrp, self.nanBarrier]
 	
 	def fun(self, x, count=True):
 		"""
@@ -374,16 +521,14 @@ class Optimizer(object):
 		Returns the value of the cost function at *x*. 
 		"""
 		# Evaluate
-		f=self.function(x)
-		
-		if self.nanBarrier and np.isnan(f):
-			f=np.Inf
+		evf, args = self.getEvaluator(x)
+		f,annot=evf(*args)
 		
 		# Do the things that need to be done with a new result
 		# No annotation is provided telling the newResult() method that the 
 		# function evaluation actually happened in this process. 
 		if count:
-			self.newResult(x, f)
+			self.newResult(x, f, annot)
 			
 		return np.array(f)
 	
@@ -409,19 +554,12 @@ class Optimizer(object):
 		the point being registered and updates the :attr:`f`, :attr:`x`, and 
 		:attr:`bestIter` members. 
 		
-		If the *annotations* argument is not given, produces annotations by 
-		calling the plugin objects from the :attr:`plugins` member. The 
-		plugins produce annotations that get stored in the :attr:`annotations` 
-		member. If *f* improves on the best-yet value, the obtained annotations 
-		are also stored in the :attr:`bestAnnotations` member. 
-		
 		If the *annotations* argument is given, it must be a list with as many 
-		members as there are plugin objects installed in the optimizer. The 
+		members as there are annotator objects installed in the optimizer. The 
 		annotations list is stored in the :attr:`annotations` member. If *f* 
 		improves the best-yet value annotations are also stored in the 
-		:attr:`bestAnnotations` member.  Plugins are invoked with *annotations* 
-		as their last agrument thus applying the annotations to the objects in 
-		the local Python interpreter. 
+		:attr:`bestAnnotations` member. The *annotations* are consumed by calling 
+		the :meth:`consume` method of the annotators. 
 		
 		Finally it is checked if the best-yet value of cost function is below 
 		:attr:`fstop` or the number of iterations exceeded :attr:`maxiter`. If 
@@ -435,14 +573,11 @@ class Optimizer(object):
 		updated=self.updateBest(x, f)
 		
 		# If no annotation are given, function evaluation happened in this process
-		if annotations is None:
-			# Produce a list of None annotations for plugins
-			self.annotations=[]
-			for plugin in self.plugins:
-				self.annotations.append(None)
-		else:
+		if annotations is not None:
 			# Put annotations in annotations list
 			self.annotations=annotations
+			# Consume annotations
+			self.annGrp.consume(annotations)
 		
 		# Update best-yet annotations
 		if updated:
@@ -454,9 +589,7 @@ class Optimizer(object):
 			plugin=self.plugins[index]
 			if plugin is not None:
 				stopBefore=self.stop
-				
-				self.annotations[index]=plugin(x, f, self, self.annotations[index])
-				
+				plugin(x, f, self)
 				if self.debug and self.stop and not stopBefore: 
 					DbgMsgOut("OPT", "Run stopped by plugin object.")
 		
@@ -510,8 +643,19 @@ class Optimizer(object):
 		"""
 		# Does nothing, reimplement this in a derived class. 
 		pass
- 
 
+def normalizer(x, origin, scale):
+	"""
+	Normalizer for bound constrained optimization.	
+	"""
+	return (x-origin)/scale
+
+def denormalizer(y, origin, scale):
+	"""
+	Denormalizer for bound constrained optimization. 
+	"""
+	return y*scale+origin
+	
 class BoxConstrainedOptimizer(Optimizer):
 	"""
 	Box-constrained optimizer class 
@@ -675,8 +819,8 @@ class BoxConstrainedOptimizer(Optimizer):
 		If both bounds are finite, the result is within the :math:`[0,1]` 
 		interval. 
 		"""
-		return (x-self.normOrigin)/self.normScale
-	
+		return normalizer(x, self.normOrigin, self.normScale)
+		
 	def denormalize(self, y):
 		"""
 		Returns a denormalized point *x* corresponding to *y*. 
@@ -684,8 +828,19 @@ class BoxConstrainedOptimizer(Optimizer):
 		
 		.. math:: x^i = y^i n_s^i + n_o^i
 		"""
-		return y*self.normScale+self.normOrigin
+		return denormalizer(y, self.normOrigin, self.normScale)
 		
+	def getEvaluator(self, x):
+		"""
+		Returns the evaluator function and its positional arguments 
+		that evaluate the problem at *x*. 
+		
+		The first positional argument is the point to be evaluated. 
+		
+		The evaluator returns a tuple of the form (f,annotations).
+		"""
+		return BCEvaluator, [x, self.xlo, self.xhi, self.function, self.annGrp, self.extremeBarrierBox, self.nanBarrier]
+
 	def fun(self, x, count=True):
 		"""
 		First checks if *x* is within bounds. If bounds are violated an 
@@ -702,26 +857,14 @@ class BoxConstrainedOptimizer(Optimizer):
 		
 		Returns the value of the cost function at *x*. 
 		"""
+		evf, args = self.getEvaluator(x)
+		f,annot=evf(*args)
 		
-		# Check box constraint violations
-		violatedLo=(x<self.xlo).any()
-		violatedHi=(x>self.xhi).any()
-		
-		# Enforce box constraints if extreme barrier approach is used
-		if self.extremeBarrierBox:
-			if violatedLo or violatedHi:
-				return Inf
-		else:
-			if violatedLo:
-				raise Exception, DbgMsg("BCOPT", "Point violates lower bound.")
-			
-			if violatedHi:
-				raise Exception, DbgMsg("BCOPT", "Point violates upper bound.")
-		
-		f=Optimizer.fun(self, x, count)
-		
-		if self.nanBarrier and np.isnan(f):
-			f=np.Inf
+		# Do the things that need to be done with a new result
+		# No annotation is provided telling the newResult() method that the 
+		# function evaluation actually happened in this process. 
+		if count:
+			self.newResult(x, f)
 			
 		return np.array(f)
 	
@@ -837,7 +980,18 @@ class ConstrainedOptimizer(BoxConstrainedOptimizer):
 		The use of this function is not allowed in constrained optimization.
 		"""
 		raise DbgMsg("COPT", "fun() is not allowed. Use funcon().")
+	
+	def getEvaluator(self, x):
+		"""
+		Returns the evaluator function and its positional arguments 
+		that evaluate the problem at *x*. 
 		
+		The first positional argument is the point to be evaluated. 
+		
+		The evaluator returns a tuple of the form (f,c,annotations).
+		"""
+		return CEvaluator, [x, self.xlo, self.xhi, self.function, self.fc, self.constraints, self.annGrp, self.extremeBarrierBox, self.nanBarrier]
+	
 	def funcon(self, x, count=True):
 		"""
 		Evaluates the cost function and the nonlinear constraints at *x*. 
@@ -855,52 +1009,14 @@ class ConstrainedOptimizer(BoxConstrainedOptimizer):
 		barrier (i.e. ``Inf`` when box constraints are violated or the function 
 		value is ``Nan``) and a vector of constraint function values. 
 		"""
-		
-		# Check box constraint violations
-		violatedLo=(x<self.xlo).any()
-		violatedHi=(x>self.xhi).any()
-		
-		# No function value
-		# Enforce box constraints with extreme barrier approach 
-		if self.extremeBarrierBox:
-			if violatedLo or violatedHi:
-				f=Inf
-				c=np.array([])
-				return f, c
-		else:
-			if violatedLo:
-				raise Exception, DbgMsg("BCOPT", "Point violates lower bound.")
-			
-			if violatedHi:
-				raise Exception, DbgMsg("BCOPT", "Point violates upper bound.")
-		
-		# Check cache
-		data=None
 		if self.cache is not None:
 			data=self.cache.lookup(x)
 			
 		if data is not None:
 			f,c,it=data
 		else:
-			# Do we have fc
-			if self.fc is not None: 
-				# Yes
-				# Evaluate f and c
-				(f,c)=self.fc(x)
-			else:
-				# No
-				# Evaluate constraints 
-				if self.constraints is not None:
-					c=self.constraints(x)
-				else:
-					c=np.array([])
-			
-				# Evaluate function (always)
-				f=self.function(x)
-				
-				# Nan barrier
-				if self.nanBarrier and np.isnan(f):
-					f=np.Inf
+			evf, args = self.getEvaluator(x)
+			f,c,annot=evf(*args)
 		
 		# Register result
 		if count:
@@ -991,14 +1107,11 @@ class ConstrainedOptimizer(BoxConstrainedOptimizer):
 		updated=self.updateBest(x, f, c)
 		
 		# If no annotation are given, function evaluation happened in this process
-		if annotations is None:
-			# Produce a list of None annotations for plugins
-			self.annotations=[]
-			for plugin in self.plugins:
-				self.annotations.append(None)
-		else:
+		if annotations is not None:
 			# Put annotations in annotations list
 			self.annotations=annotations
+			# Consume annotations
+			self.annGrp.consume(annotations)
 		
 		# Update best-yet annotations
 		if updated:
@@ -1010,7 +1123,7 @@ class ConstrainedOptimizer(BoxConstrainedOptimizer):
 			plugin=self.plugins[index]
 			if plugin is not None:
 				stopBefore=self.stop
-				self.annotations[index]=plugin(x, (f,c,self.constraintViolation(c)), self, self.annotations[index])
+				plugin(x, (f,c,self.constraintViolation(c)), self)
 				
 				if self.debug and self.stop and not stopBefore: 
 					DbgMsgOut("OPT", "Run stopped by plugin object.")
@@ -1030,3 +1143,107 @@ class ConstrainedOptimizer(BoxConstrainedOptimizer):
 				DbgMsgOut("OPT", "Maximal number of iterations exceeded. Stopping.")
 
 
+# Cost function and input parameter collector
+class CostCollector(Plugin):
+	"""
+	A subclass of the :class:`~pyopus.optimizer.base.Plugin` iterative 
+	algorithm plugin class. This is a callable object invoked at every 
+	iteration of the algorithm. It collects the input parameter vector 
+	(n components) and the aggregate function value. 
+	
+	Let niter denote the number of stored iterations. The input parameter 
+	values are stored in the :attr:`xval` member which is an array of shape 
+	(niter, n) while the aggregate function values are stored in the 
+	:attr:`fval` member (array with shape (niter)). If the algorithm 
+	supplies constraint violations they are stored in the :attr:`hval` 
+	member. Otherwise this member is set to ``None``. 
+	
+	Some iterative algorithms do not evaluate iterations sequentially. Such 
+	algorithms denote the iteration number with the :attr:`index` member. If 
+	the :attr:`index` member is not present in the iterative algorithm object 
+	the internal iteration counter of the :class:`CostCollector` is used. 
+	
+	The first index in the *xval*, *fval*, and *hval* arrays is the iteration 
+	index. If iterations are not performed sequentially these two arrays may 
+	contain gaps where no valid input parameter or aggregate function value is 
+	found. The gaps are denoted by the *valid* array (of shape (niter)) where 
+	zeros denote a gap. 
+	
+	*xval*, *fval*, *hval*, and *valid* arrays are resized in chunks of size 
+	*chunkSize*. 
+	"""
+	def __init__(self, chunkSize=100): 
+		Plugin.__init__(self)
+		
+		self.xval=None
+		self.fval=None
+		self.hval=None
+		self.n = chunkSize
+		self.memLen = chunkSize
+		
+	def __call__(self, x, ft, opt):
+		if self.xval is None:
+			#allocate space in memory
+			self.xval = zeros([self.n,len(x)])
+			self.fval = zeros([self.n])
+			if type(ft) is tuple:
+				self.hval = zeros([self.n])
+			self.valid = zeros([self.n])
+			self.localindex = 0 
+		
+		if 'index' in opt.__dict__:
+			index = opt.index 
+		else:
+			index = self.localindex
+			self.localindex += 1
+							
+		#check if the index is inside the already allocated space -> if not allocate new space in memory
+		while index >= self.memLen: 
+			self.xval = concatenate((self.xval, zeros([self.n,len(x)])), axis=0)
+			self.fval = concatenate((self.fval, zeros([self.n])), axis=0)
+			if type(ft) is tuple:
+				self.hval = concatenate((self.hval, zeros([self.n])), axis=0)
+			self.valid = concatenate((self.valid, zeros([self.n])), axis=0)
+			self.memLen += self.n
+				
+		#write data
+		self.xval[index] = x
+		
+		if type(ft) is tuple:
+			self.fval[index] = ft[0]
+			self.hval[index] = (ft[1]**2).sum()
+		else:
+			self.fval[index] = ft
+			
+		self.valid[index] += 1 
+					
+		return None
+
+	def finalize(self): 
+		"""
+		Removes the space beyond the recorded iteration with highest iteration 
+		number. This space was reserved for the last chunk, but the highest 
+		recorded iteration may not be the one recorded at the end of the chunk. 
+		
+		Must be called after the iterative algorithm is stopped. 
+		"""
+		
+		nonZeroIndex = self.valid.nonzero()
+		lastIndex=nonZeroIndex[0].max()+1
+		self.xval = self.xval[0:lastIndex][:]
+		self.fval = self.fval[0:lastIndex]
+		if self.hval is not None:
+			self.hval = self.hval[0:lastIndex]
+		self.valid = self.valid[0:lastIndex]
+
+	def reset(self):
+		"""
+		Clears the :attr:`xval`, :attr:`fval`, :attr:`hval`, and :attr:`valid` 
+		members.
+		"""
+		
+		self.xval = None
+		self.fval = None
+		self.hval = None
+		self.valid = None
+		self.memLen = self.n
