@@ -63,12 +63,14 @@ The simulator can be shut down and restarted whenever the user decides.
 """
 
 # Abstract siumulator interface
-from .. import locationID
+from ..misc.identify import locationID
 from ..misc.debug import DbgMsgOut
 from os import remove
 from dircache import listdir
 
 __all__ = [ 'Simulator' ]
+
+# TODO: stop changing input structures by adding missing defaults
  
 class Simulator(object):
 	"""
@@ -119,7 +121,7 @@ class Simulator(object):
 		self.activeResult=None
 		
 		# Build a unique ID for this simulator
-		self.simulatorID=locationID+"_"+str(Simulator.instanceNumber)
+		self.simulatorID=locationID()+"_"+str(Simulator.instanceNumber)
 		
 		# Increase simulator instance number
 		Simulator.instanceNumber+=1

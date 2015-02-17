@@ -606,13 +606,6 @@ class SpiceOpus(Simulator):
 		# Representative job
 		repJob=self.jobList[jobGroup[0]]
 
-		# Include definitions
-		for definition in repJob['definitions']:
-			if 'section' in definition:
-				f.write('.lib \''+definition['file']+'\' '+definition['section']+'\n')
-			else:
-				f.write('.include \''+definition['file']+'\'\n')
-		
 		# Write representative options (as .option directives)
 		if 'options' in repJob:
 			for (option, value) in repJob['options'].iteritems():
@@ -636,7 +629,14 @@ class SpiceOpus(Simulator):
 				f.write('.param '+param+'='+str(value)+'\n')
 			else:
 				f.write('.option temp='+str(value)+'\n')
-
+				
+		# Include definitions
+		for definition in repJob['definitions']:
+			if 'section' in definition:
+				f.write('.lib \''+definition['file']+'\' '+definition['section']+'\n')
+			else:
+				f.write('.include \''+definition['file']+'\'\n')
+		
 		# Control block
 		f.write('\n');
 		f.write('.control\n')
