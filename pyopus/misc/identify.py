@@ -25,10 +25,17 @@ revision=int(revision_str.split(' ')[1])
 # (myName, myAliases, myIPs)=gethostbyname_ex(gethostname())
 myName=gethostname()
 
-# Fingerprint: hostname_pid
-locationID=("%s_%x" % (myName, getpid()))
-"""
-Unique identifier for every Python process on every host.
+# Task id
+pid=getpid()
 
-The identifier has the form ``hostname_processIdentifier``. 
-"""
+# Microthread id - set by parallel.cooperative module
+tid=0
+
+# Fingerprint: hostname_pid_microthread
+def locationID():
+	"""
+	Generates a unique identifier for every microthread. 
+	
+	The identifier has the form ``hostname_processID_microthread_ID``. 
+	"""
+	return "%s_%x_%x" % (myName, pid, tid)
