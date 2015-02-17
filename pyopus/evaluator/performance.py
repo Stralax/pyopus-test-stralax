@@ -102,6 +102,8 @@ measures using the following dictionary keys
   value may be a vector. If it is ``False`` and the obtained performance 
   measure value is not a scalar (or scalar-like) the evaluation is considered 
   as failed. Defaults to ``False``. 
+* ``depends`` - an optional name list of measures required for evaluation of 
+  this performance measure. Specified for dependent performance measures. 
 
 If both ``expression`` and ``script`` are given the ``script`` is ignored. 
 
@@ -160,12 +162,15 @@ a corner named 'default' with no modules and n parameters is created. In that
 case the ``corners`` member of a measure definition can be omitted. 
 """
 
-from ..optimizer.base import Plugin
+from ..optimizer.base import Plugin, Annotator
 from numpy import array, ndarray, iscomplex, dtype
 from sys import exc_info
 from traceback import format_exception, format_exception_only
 from ..simulator import simulatorClass
 from ..misc.debug import DbgMsgOut, DbgMsg
+from ..parallel.cooperative import cOS
+
+from cPickle import dumps
 
 # Measurements and NumPy
 import measure as m
@@ -173,7 +178,25 @@ import numpy as np
 
 import sys
 
-__all__ = [ 'PerformanceEvaluator', 'PerformanceAnnotator', 'PerformanceCollector' ] 
+__all__ = [ 'PerformanceEvaluator', 'updateAnalysisCount' ] 
+
+def updateAnalysisCount(count, delta, times=1):
+	"""
+	Updates the analysis counts in dictionary *count* by adding the 
+	values from dictionary *delta*. If *count* is not given the 
+	current count of every analysis is assumed to be zero. 
+	
+	Returns the updated dictionary *count*. 
+	"""
+	if count is None:
+		count={}
+	
+	for name,value in delta.iteritems():
+		if name not in count:
+			count[name]=0
+		count[name]+=value*times
+	
+	return count	
 
 class PerformanceEvaluator:
 	"""
@@ -261,9 +284,20 @@ class PerformanceEvaluator:
 	performance measure name as the first key and corner name as the second 
 	key. ``None`` indicates that the performance measure evaluation failed in 
 	the corresponding corner. 
+	
+	Objects of this type store the number of analyses performed in the 
+	*analysisCount* member. The couter is reset at every call to the 
+	evaluator object. 
+	
+	A call to an object of this class returns a tuple holding the results 
+	and the *analysisCount* dictionary. 
 	"""
 	# Constructor
-	def __init__(self, heads, analyses, measures, corners=None, params={}, variables={}, activeMeasures=None, debug=0):
+	def __init__(
+		self, heads, analyses, measures, corners=None, params={}, variables={}, activeMeasures=None, 
+		debug=0, 
+		spawnerLevel=1
+	):
 		# Debug mode flag
 		self.debug=debug
 		
@@ -271,6 +305,8 @@ class PerformanceEvaluator:
 		self.heads=heads
 		self.analyses=analyses
 		self.measures=measures
+		
+		self.spawnerLevel=spawnerLevel
 		
 		if corners is not None:
 			self.corners=corners
@@ -297,6 +333,8 @@ class PerformanceEvaluator:
 		# Results of the performance evaluation
 		self.results=None
 		
+		self.resetCounters()
+	
 	def _compile(self):
 		"""
 		Prepares internal structures for faster processing. 
@@ -335,17 +373,9 @@ class PerformanceEvaluator:
 		for (name, head) in self.heads.iteritems():
 			if 'simulator' not in head or len(head['simulator'])<1:
 				raise Exception, DbgMsg("PE", "No simulator specified for head '%s'." % name)
-			if 'settings' not in head:
-				head['settings']={}
 			if 'moddefs' not in head or len(head['moddefs'])<1:
 				raise Exception, DbgMsg("PE", "No definitions specified for head '%s'." % name)
-			if 'options' not in head:
-				head['options']={}
-			if 'params' not in head:
-				head['params']={}
-			if 'variables' not in head:
-				head['variables']={}
-		
+			
 		# Build a dictionary with head name as key containing lists of analyses that use a particular head
 		head2an={}
 		for (name, an) in self.analyses.iteritems():
@@ -507,12 +537,11 @@ class PerformanceEvaluator:
 				raise Exception, DbgMsg("PE", "Simulator '"+head['simulator']+"' not found.")
 			
 			# Create simulator
-			simulator=SimulatorClass(**(head['settings']))
+			simulator=SimulatorClass(**(head['settings'] if 'settings' in head else {}))
 			simulator.setJobList(jobListForHead[headName]) 
 			
 			# Local variable dictionaries for measurement evaluation, one per simulator. 
 			self.measureLocals[headName]={}
-			self.measureLocals[headName].update(simulator.getGenerators())
 			self.measureLocals[headName]['param']={}
 			self.measureLocals[headName]['var']={}
 			
@@ -568,6 +597,15 @@ class PerformanceEvaluator:
 		for inputDict in inputList:
 			self.fixedParameters.update(inputDict)
 	
+	# Reset analysis counters
+	def resetCounters(self):
+		"""
+		Resets analysis counters to 0. 
+		"""
+		self.analysisCount={}
+		for name in self.analyses.keys():
+			self.analysisCount[name]=0
+		
 	# Set the variables dictionary. 
 	def setVariables(self, variables):
 		"""
@@ -648,7 +686,8 @@ class PerformanceEvaluator:
 			simulator.cleanup()
 			simulator.stopSimulator()
 	
-	def _postprocessMeasure(self, measureValue, isVector):
+	@classmethod
+	def _postprocessMeasure(cls, measureValue, isVector, debug):
 		"""
 		Postprocesses *measureValue* obtained by evaluating the ``script`` or
 		the ``expression`` string describing the measurement. 
@@ -671,7 +710,7 @@ class PerformanceEvaluator:
 					print "PE : keyboard interrupt"
 					raise
 				except:
-					if self.debug:
+					if debug:
 						print "PE:         Result can't be converted to an array."
 					measureValue=None
 			
@@ -681,7 +720,7 @@ class PerformanceEvaluator:
 				# Check if it is complex
 				if iscomplex(measureValue).any():
 					# Bad. Complex value not allowed.
-					if self.debug:
+					if debug:
 						print "PE:         Measurement produced a complex array."
 					measureValue=None
 				elif measureValue.dtype is not dtype('float64'):
@@ -693,14 +732,14 @@ class PerformanceEvaluator:
 						print "PE : keyboard interrupt"
 						raise
 					except:
-						if self.debug:
+						if debug:
 							print "PE:         Failed to convert result into a real array."
 						measureValue=None
 				
 				# Check if it is empty
 				if measureValue.size==0:
 					# It is empty, this is bad
-					if self.debug:
+					if debug:
 						print "PE:         Measurement produced an empty array."
 					measureValue=None
 				
@@ -712,15 +751,183 @@ class PerformanceEvaluator:
 						measureValue=measureValue.ravel()[0]
 					else:
 						# But we have a vector, bad
-						if self.debug:
+						if debug:
 							print "PE:         Scalar measurement produced a vector."
 						measureValue=None
 		
 		return measureValue
+	
+	def generateJobs(self, inputParams):
+		# Go through all simulators
+		for (headName, simulator) in self.simulatorForHead.iteritems():
+			if self.debug: 
+				DbgMsgOut("PE", "  Simulator/head %s" % headName)
+			
+			# Get head.
+			head=self.heads[headName]
+			
+			# Get job list. 
+			jobList=self.jobListForHead[headName]
+			
+			# Get key list. 
+			keyList=self.keyListForHead[headName]
+			
+			# Set input parameters. 
+			simulator.setInputParameters(inputParams)
+			
+			# Count job groups. 
+			ngroups=simulator.jobGroupCount()
+			
+			# Locals master dictionary
+			localsMaster=self.measureLocals[headName]
+			
+			# Go through all job groups, prepare job
+			for i in range(ngroups):
+				yield (
+					headName, simulator, jobList, keyList, localsMaster, i, 
+					inputParams, self.key2measures, self.measures, self.debug
+				)
+	
+	@classmethod
+	def processJob(cls, job):
+		# Unpack
+		headName, simulator, jobList, keyList, localsMaster, i, inputParams, key2measures, measures, debug = job
+		
+		# Insert simulator's result access functions
+		localsDict={}
+		localsDict.update(localsMaster)
+		localsDict.update(simulator.getGenerators())
+		
+		# Delete old loaded results (free memory). 
+		simulator.resetResults()
+		
+		# Run jobs in job group and collect results. 
+		(jobIndices, status)=simulator.runJobGroup(i)
+		
+		results={}
+		analysisCount={}
+		
+		# Go through all job indices in i-th job group. 
+		for j in jobIndices: 
+			# Get (corner, analysis) key for j-th job. 
+			key=keyList[j]
+			(cornerName, anName)=key
+			job=jobList[j]
+			
+			# Prepare dictionary of local variables for measurement evaluation
+			localsDict['param'].clear()
+			localsDict['var'].clear()
+			
+			# Case: input parameters get overriden by job parameters - default
+			# Update with input params
+			localsDict['param'].update(inputParams)
+			# Update with job params
+			localsDict['param'].update(job['params'])
+			
+			# Update with job variables
+			localsDict['var'].update(job['variables'])
+			
+			# Case: job parameters get overriden by input parameters - unimplemented
+			
+			# Load result (one job at a time to save memory). 
+			simulator.collectResults([j], status)
+			
+			# Do we have a result? 
+			if simulator.activateResult(j) is None: 
+				# No. 
+				# Assume all measurements that depend on this analysis have failed
+				if debug: 
+					DbgMsgOut("PE", "    Corner: %s, analysis %s ... FAILED" % (cornerName, anName))
+					
+				# Set corresponding measurements to None
+				for measureName in key2measures[key]:
+					# Store result
+					if measureName not in results:
+						results[measureName]={}
+					results[measureName][cornerName]=None
+					
+					if debug: 
+						DbgMsgOut("PE", "      %s : FAILED" % measureName)
+				
+				# Continue with next analysis
+				continue
+			else:
+				# Yes, we have a result. 
+				if debug: 
+					DbgMsgOut("PE", "    Corner: %s, analysis: %s ... OK" % (cornerName, anName))
+				
+				# Update analysis counter
+				if key[1] not in analysisCount:
+					analysisCount[key[1]]=1
+				else:
+					analysisCount[key[1]]+=1
+				
+				# Go through all measurements for this key. 
+				for measureName in key2measures[key]:
+					# Get measure. 
+					measure=measures[measureName]
+					
+					# Are we expecting a vector?
+					if 'vector' in measure:
+						isVector=bool(measure['vector'])
+					else:
+						isVector=False
+			
+					# TODO: maybe compile it and run it in a function so it has its own namespace
+					# Evaluate measure, catch exception that occurs during evaluation. 
+					try: 
+						if 'expression' in measure:
+							measureValue=eval(measure['expression'], globals(), localsDict)	
+						elif 'script' in measure:
+							tmpLocals={}
+							tmpLocals.update(localsDict)
+							exec measure['script'] in globals(), tmpLocals
+							measureValue=tmpLocals['__result']
+						else:
+							raise Exception, DbgMsg("PE", "No expression or script.")
+						if debug: 
+							DbgMsgOut("PE", "      %s OK" % measureName)
+					except KeyboardInterrupt:
+						DbgMsgOut("PE", "Keyboard interrupt.")
+						raise
+					except:
+						measureValue=None
+						if debug:
+							DbgMsgOut("PE", "      %s FAILED" % measureName)
+							ei=exc_info()
+							if self.debug>1:
+								for line in format_exception(ei[0], ei[1], ei[2]):
+									DbgMsgOut("PE", "        "+line) 
+							else:
+								for line in format_exception_only(ei[0], ei[1]):
+									DbgMsgOut("PE", "        "+line)
+					
+					# Store result
+					if measureName not in results:
+						results[measureName]={}
+					results[measureName][cornerName]=cls._postprocessMeasure(measureValue, isVector, debug)
+		
+		return results, analysisCount
+	
+	def collectResults(self, analysisCount, results):
+		while True:
+			index, job, (res1, anCount) = (yield)
+			updateAnalysisCount(analysisCount, anCount)
+			for measName, cornerResults in res1.iteritems():
+				if measName not in results:
+					results[measName]={}
+				for cornerName, value in cornerResults.iteritems():
+					results[measName][cornerName]=value
 		
 	def __call__(self, parameters={}):
 		if self.debug: 
 			DbgMsgOut("PE", "Evaluation started.") 
+		
+		# Reset counters
+		self.resetCounters()
+		
+		# Clear results.
+		self.results={}
 		
 		# Collect parameters when they are given as a list of dictionaries
 		if type(parameters) is tuple or type(parameters) is list:
@@ -744,132 +951,22 @@ class PerformanceEvaluator:
 			conflict=set(inputParams1.keys()).intersection(self.fixedParameters)
 			raise Exception, DbgMsg("PE", "Input parameters "+str(list(conflict))+" conflict with parameters specified at construction.")
 		
-		# Go through all simulators
-		for (headName, simulator) in self.simulatorForHead.iteritems():
-			if self.debug: 
-				DbgMsgOut("PE", "  Simulator/head %s" % headName)
-			
-			# Clear results.
-			self.results={}
-			
-			# Get head.
-			head=self.heads[headName]
-			
-			# Get job list. 
-			jobList=self.jobListForHead[headName]
-			
-			# Get key list. 
-			keyList=self.keyListForHead[headName]
-			
-			# Set input parameters. 
-			simulator.setInputParameters(inputParams)
-			
-			# Count job groups. 
-			ngroups=simulator.jobGroupCount()
-			
-			# Go through all job groups, write file, run it and collect results
-			for i in range(ngroups):
-				# Delete old loaded results (free memory). 
-				simulator.resetResults()
-				
-				# Run jobs in job group and collect results. 
-				(jobIndices, status)=simulator.runJobGroup(i)
-				
-				# Go through all job indices in i-th job group. 
-				for j in jobIndices: 
-					# Get (corner, analysis) key for j-th job. 
-					key=keyList[j]
-					(cornerName, anName)=key
-					job=jobList[j]
-					
-					# Prepare dictionary of local variables for measurement evaluation
-					localsMaster=self.measureLocals[headName]
-					localsMaster['param'].clear()
-					localsMaster['var'].clear()
-					
-					# Case: input parameters get overriden by job parameters - default
-					# Update with input params
-					localsMaster['param'].update(inputParams)
-					# Update with job params
-					localsMaster['param'].update(job['params'])
-					
-					# Update with job variables
-					localsMaster['var'].update(job['variables'])
-					
-					# Case: job parameters get overriden by input parameters - unimplemented
-					
-					# Load result (one job at a time to save memory). 
-					simulator.collectResults([j], status)
-					
-					# Do we have a result? 
-					if simulator.activateResult(j) is None: 
-						# No. 
-						# Assume all measurements that depend on this analysis have failed
-						if self.debug: 
-							DbgMsgOut("PE", "    Corner: %s, analysis %s ... FAILED" % (cornerName, anName))
-							
-						# Set corresponding measurements to None
-						for measureName in self.key2measures[key]:
-							# Store result
-							if measureName not in self.results:
-								self.results[measureName]={}
-							self.results[measureName][cornerName]=None
-							
-							if self.debug: 
-								DbgMsgOut("PE", "      %s : FAILED" % measureName)
-						
-						# Continue with next analysis
-						continue
-					else:
-						# Yes, we have a result. 
-						if self.debug: 
-							DbgMsgOut("PE", "    Corner: %s, analysis: %s ... OK" % (cornerName, anName))
-						
-						# Go through all measurements for this key. 
-						for measureName in self.key2measures[key]:
-							# Get measure. 
-							measure=self.measures[measureName]
-							
-							# Are we expecting a vector?
-							if 'vector' in measure:
-								isVector=bool(measure['vector'])
-							else:
-								isVector=False
-					
-							# TODO: maybe compile it and run it in a function so it has its own namespace
-							# Evaluate measure, catch exception that occurs during evaluation. 
-							try: 
-								if 'expression' in measure:
-									measureValue=eval(measure['expression'], globals(), localsMaster)	
-								elif 'script' in measure:
-									tmpLocals={}
-									tmpLocals.update(localsMaster)
-									exec measure['script'] in globals(), tmpLocals
-									measureValue=tmpLocals['__result']
-								else:
-									raise Exception, DbgMsg("PE", "No expression or script.")
-								if self.debug: 
-									DbgMsgOut("PE", "      %s OK" % measureName)
-							except KeyboardInterrupt:
-								DbgMsgOut("PE", "Keyboard interrupt.")
-								raise
-							except:
-								measureValue=None
-								if self.debug:
-									DbgMsgOut("PE", "      %s FAILED" % measureName)
-									ei=exc_info()
-									if self.debug>1:
-										for line in format_exception(ei[0], ei[1], ei[2]):
-											DbgMsgOut("PE", "        "+line) 
-									else:
-										for line in format_exception_only(ei[0], ei[1]):
-											DbgMsgOut("PE", "        "+line)
-							
-							# Store result
-							if measureName not in self.results:
-								self.results[measureName]={}
-							self.results[measureName][cornerName]=self._postprocessMeasure(measureValue, isVector)
-
+		# Reset temporary results storage
+		results={}
+		analysisCount={}
+		
+		# Dispatch tasks
+		cOS.dispatch(
+			self.generateJobs(inputParams), 
+			self.processJob, 
+			self.collectResults(analysisCount, results), 
+			remote=self.spawnerLevel<=1
+		)
+		
+		# Store results
+		self.results=results
+		self.analysisCount=analysisCount
+		
 		# Handle measures that depend on other measures (analysis is None). 
 		# Prepare a copy of results structure containing results for all measures
 		# that are associated with an analysis. 
@@ -948,9 +1045,9 @@ class PerformanceEvaluator:
 					# Store result
 					if measureName not in self.results:
 						self.results[measureName]={}
-					self.results[measureName][cornerName]=self._postprocessMeasure(measureValue, isVector)
+					self.results[measureName][cornerName]=self._postprocessMeasure(measureValue, isVector, self.debug)
 				
-		return self.results
+		return self.results, self.analysisCount
 		
 	def formatResults(self, outputOrder=None, nMeasureName=10, nCornerName=6, nResult=12, nPrec=3):
 		"""
@@ -1040,16 +1137,14 @@ class PerformanceEvaluator:
 		
 	
 # Default annotator for performance evaluator
-class PerformanceAnnotator(Plugin):
+class PerformanceAnnotator(Annotator):
 	"""
-	A subclass of the :class:`~pyopus.optimizer.base.Plugin` iterative 
+	A subclass of the :class:`~pyopus.optimizer.base.Annotator` iterative 
 	algorithm plugin class. This is a callable object whose job is to
 	
 	* produce an annotation (details of the evaluated performance) stored in the 
-	  *performanceEvaluator* object (when invoked with ``None`` for 
-	  *annotation*)
+	  *performanceEvaluator* object 
 	* update the *performanceEvaluator* object with the given annotation 
-	  (when invoked with an *annotation* that is not ``None``)
 	
 	Annotation is a copy of the :attr:`results` member of 
 	*performanceEvaluator*. 
@@ -1061,14 +1156,16 @@ class PerformanceAnnotator(Plugin):
 	def __init__(self, performanceEvaluator):
 		self.pe=performanceEvaluator
 	
-	def __call__(self, x, ft, opt, annotation=None):
-		if annotation is None:
-			return pe.results.copy()
-		else:
-			pe.results=annotation
+	def produce(self):
+		return pe.results.copy(), pe.analysisCount.copy()
+	
+	def consume(self, annotation):
+		pe.results=annotation[0]
+		pe.analysisCount=annotation[1]
+
 					
 # Performance record collector
-class PerformanceCollector(Plugin):
+class PerformanceCollector(Plugin, PerformanceAnnotator):
 	"""
 	A subclass of the :class:`~pyopus.optimizer.base.Plugin` iterative 
 	algorithm plugin class. This is a callable object invoked at every 
@@ -1076,6 +1173,10 @@ class PerformanceCollector(Plugin):
 	performance measures from the :attr:`results` member of the 
 	*performanceEvaluator* object (member of the :class:`PerformanceEvaluator` 
 	class). 
+	
+	This class is also an annotator that collects the results at remote 
+	evaluation and copies them to the host where the remote evaluation was 
+	requested. 
 	
 	Let niter denote the number of stored iterations. The *results* structures 
 	are stored in a list where the index of an entry represents the iteration 
@@ -1094,6 +1195,7 @@ class PerformanceCollector(Plugin):
 	
 	def __init__(self, performanceEvaluator):
 		Plugin.__init__(self)
+		PerformanceAnnotator.__init__(self, performanceEvaluator)
 		
 		# Performance evaluator object
 		self.performanceEvaluator=performanceEvaluator
@@ -1104,7 +1206,7 @@ class PerformanceCollector(Plugin):
 		# Local index - used when opt does not impose iteration ordering with an index member
 		self.localIndex=0
 				
-	def __call__(self, x, ft, opt, annotation=None):
+	def __call__(self, x, ft, opt):
 		if 'index' in opt.__dict__:
 			# Iteration ordering imposed by opt
 			index = opt.index 
@@ -1120,8 +1222,6 @@ class PerformanceCollector(Plugin):
 				
 		# write data
 		self.performance[index]=self.performanceEvaluator.results
-					
-		return index
 		
 	def reset(self):
 		"""
