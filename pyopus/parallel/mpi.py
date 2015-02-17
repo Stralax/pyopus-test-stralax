@@ -339,8 +339,9 @@ class MPI(VirtualMachine):
 			slot=slotlist.pop()
 			
 			# Spawn
+			descriptor=self.func2desc(function)
 			comm.send(
-				(self, function, args, kwargs, sendBack, taskNumber), 
+				(self, descriptor, args, kwargs, sendBack, taskNumber), 
 				dest=slot, 
 				tag=MPIMSGTAG_SPAWN
 			)
@@ -753,8 +754,11 @@ if mpi.COMM_WORLD.Get_rank()>0:
 		if tag==MPIMSGTAG_EXIT:
 			break
 		if tag==MPIMSGTAG_SPAWN:
-			(mpi_vm, function, args, kwargs, sendBack, taskNumber)=msg
-		
+			(mpi_vm, functionDesc, args, kwargs, sendBack, taskNumber)=msg
+			
+			# Prepare function
+			function=VirtualMachine.desc2func(functionDesc)
+			
 			# Prepare environment
 			taskStorage=mpi_vm.prepareEnvironment()
 			

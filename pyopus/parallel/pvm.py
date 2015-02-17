@@ -420,7 +420,7 @@ class PVM(VirtualMachine):
 						
 					# Send args
 					if not sendPVMMessage(tid, PVMMSGTAG_SPAWN_FUNCTION, 
-							(function, args, kwargs, sendBack)
+							(self.func2desc(function), args, kwargs, sendBack)
 						):
 						# Send spawn function failed
 						# print "send spawn function failed"
@@ -899,8 +899,11 @@ def runFunctionWithArgs():
 		spawn_info=pypvm.upk()
 		
 		# spawn_info is a tuple (function, args, kwargs, send_back)
-		(function, args, kwargs, sendBack)=spawn_info
-				
+		(functionDesc, args, kwargs, sendBack)=spawn_info
+		
+		# Prepare function
+		function=VirtualMachine.desc2func(functionDesc)
+		
 		# Assume spawn failed
 		succes=False
 		response=None

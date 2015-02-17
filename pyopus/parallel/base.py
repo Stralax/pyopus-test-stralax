@@ -94,6 +94,7 @@ server) on host2. The following is an example of path translation.
 	=============	=============
 """
 
+from inspect import ismethod, isclass
 from ..misc.debug import DbgMsg, DbgMsgOut
 from ..misc.env import environ
 
@@ -366,6 +367,37 @@ class VirtualMachine(object):
 		string. Works only if called by a spawner task.  
 		"""
 		return ""
+	
+	@classmethod
+	def dummy(cls):
+		pass
+	
+	# This function prepares a function descriptor for spawning so that member functions can also be spawned
+	@classmethod
+	def func2desc(cls, func):
+		if ismethod(func):
+			# Handles instance methods and classmethods 
+			# Get self, pack it together with method name
+			return (func.im_self, func.__name__)
+		else:
+			# Plain function, just return the function
+			return func
+	
+	# This function reconstructs a function from a function descriptor
+	@classmethod
+	def desc2func(cls, desc):
+		if type(desc) is tuple:
+			# Instance methods and classmethods
+			s,n=desc
+			if isclass(s):
+				# Class, look in __dict__
+				return getattr(s, n)
+			else:
+				# Instance, use __getattribute__
+				return s.__getattribute__(n)
+		else:
+			# Plain function
+			return desc
 	
 	# This must be overriden by every derived class. 
 	def spawnFunction(self, function, args=(), kwargs={}, count=-1, targetList=None, sendBack=True):
