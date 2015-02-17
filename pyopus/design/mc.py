@@ -10,25 +10,27 @@ variance one.
 """ 
 
 from wc import WorstCase
-from ..parallel.jobdispatch import JobDispatcher
+from ..evaluator.performance import updateAnalysisCount
 from ..evaluator.auxfunc import paramDict, paramList
 from ..misc.debug import DbgMsgOut, DbgMsg
+from ..parallel.cooperative import cOS
 import numpy as np
 
 __all__ = [ 'MonteCarlo' ] 
 
 	
-class MonteCarlo(JobDispatcher):
+class MonteCarlo(object):
 	def __init__(
 		self, heads, analyses, measures, 
-		statParamDesc, opParamDesc, fixedParams=None, debug=0, 
+		statParamDesc, opParamDesc, fixedParams={}, variables={}, debug=0, 
 		nSamples=1000, storeStatSamples=False, storeOpParams=False, 
 		storeWcEvals=False, wcOptions={}, 
-		vm=None, maxSlaves=None, minSlaves=0
+		vm=None, maxSlaves=None, minSlaves=0, 
+		spawnerLevel=1
 	):
 		"""
 		See :class:`PerformanceEvaluator` for details on *heads*, 
-		*analyses*, and *measures*. 
+		*analyses*, *measures*, and *variables*. 
 		
 		Statistical parameters and operating parameters are given by 
 		dictionaries *statParamDesc* and *opParamDesc*. These 
@@ -60,19 +62,23 @@ class MonteCarlo(JobDispatcher):
 		
 		*wcOptions* are passed to the worst case analysis. 
 		
-		This is a callable object with at most oen argument. If given 
+		
+		This is a callable object with at most one argument. If given 
 		the argument is a list of entries. Every entry is 
 		
-		* tuple of the form (name,type), where name is the measure name
+		* a tuple of the form (name,type), where name is the measure name
 		  and type is ``lower`` or ``upper``
-		* string specifying the measure name. In this case the type 
-		  of computed worst case across the operating parameters is 
+		* a string specifying the measure name. In this case the type 
+		  of computed Monte-Carlo across the operating parameters is 
 		  given by the presence of the ``lower`` and the ``upper`` 
-		  entries in the measure's description. 
+		  entries in the measure's description. A separate yield is 
+		  computer for ``lower`` and ``upper1``. 
 		
-		The results are returned as a dictionary. The key is a pair of 
-		the form (name,type). A member is a dictionary with the 
-		following members:
+		If no argument is specified, all yields corresponding to 
+		lower/upper bounds of all *measures* are computed. 
+		
+		The key in a results dictionary is a pair of the form (name,type). 
+		A member is a dictionary with the following members:
 		
 		* ``samples`` - a vector of peformance measure values
 		* ``op`` - 2-dimensional array with worst operating 
@@ -84,12 +90,32 @@ class MonteCarlo(JobDispatcher):
 		* ``feasible`` - number of feasible values
 		* ``failed`` - number of failed samples
 		* ``yield`` - yield
-		"""
-		JobDispatcher.__init__(self, vm=vm, maxSlaves=maxSlaves, minSlaves=minSlaves, debug=0)
 		
+		A call to an object of this class returns a tuple holding 
+		the *results* structure and the *analysisCount* dictionary. 
+		
+		The *totalCheck* member holds an array of booleans. Every entry 
+		corresponds to one evaluated sample. ``True`` means that a
+		sample satisfies all design requirements. 
+		
+		The *totalYield* holds the total yield obtained by the analysis. 
+		
+		The *statSamples* member is a 2-dimensional array holding the 
+		stored statistical parameter samples. The first index is the 
+		sample index while the second index is the statistical parameter 
+		index. The ordering of statistical parameters is given by the 
+		*statNames* member. 
+		
+		The results are stored in the *results* member. 
+		
+		Objects of this type store the number of analyses performed 
+		during the last call to the object in the *analysisCount* 
+		member. 
+		"""
 		self.heads=heads
 		self.analyses=analyses
 		self.measures=measures
+		self.variables=variables
 		self.statParamDesc=statParamDesc
 		self.opParamDesc=opParamDesc
 		self.debug=debug
@@ -98,6 +124,8 @@ class MonteCarlo(JobDispatcher):
 		self.storeOpParams=storeOpParams
 		self.storeWcEvals=storeWcEvals
 		self.wcOptions=wcOptions
+		
+		self.spawnerLevel=spawnerLevel
 		
 		# Process fixed parameters
 		self.fixedParams={}
@@ -129,122 +157,124 @@ class MonteCarlo(JobDispatcher):
 		
 		# Random generator
 		self.gen=None
-		
-	def reset(self):
-		self.gen=np.random.RandomState(0)
-		self.sampleCount=0
-		if self.storeStatSamples:
-			self.statSamples=np.zeros((self.nSamples, self.nStat))
-		self.results={}
-		
-	# Job management for parallel computation
-	def nextJob(self):
-		if self.sampleCount>=self.nSamples:
-			return None
-		
-		# Generate a random vector
-		xs=self.gen.normal(size=self.nStat)
-		if self.storeStatSamples:
-			self.statSamples[self.sampleCount,:]=xs[:]
-		
-		self.sampleCount+=1
-		
-		return (self.sampleCount-1, xs)
-		
-	def processJob(self, descriptor):
-		index, atStatx = descriptor
-		
-		if self.debug:
-			DbgMsgOut("MC", "Evaluating sample #%d" % (index+1))
-			
+	
+	def jobGenerator(self):
+		gen=np.random.RandomState(0)
+		for ii in range(self.nSamples):
+			xs=gen.normal(size=self.nStat)
+			yield (xs)
+	
+	def jobProcessor(self, job):
+		atStatx = job
 		return self.compute(atStatx)
-	
-	def processResult(self, descriptor, wcResult):
-		index, atStatx = descriptor
 		
-		if self.debug:
-			DbgMsgOut("MC", "Sample #%d evaluated" % (index+1))
-		
-		# Go through worst case results
-		for res in wcResult:
-			key=(res['name'], res['type'])
-			
-			# Construct performance measure vector if needed
-			if key not in self.results:
-				self.results[key]={
-					'samples': np.zeros(self.nSamples)
-				}
-			
-			# Store op parameter values
-			if self.storeOpParams and self.nOp>0:
-				if 'op' not in self.results[key]:
-					self.results[key]['op']=np.zeros((self.nSamples, self.nOp))
-				self.results[key]['op'][index][:]=np.array(paramList(res['op'], self.opNames))[:]
-			
-			# Store wc evaluations
-			if self.storeWcEvals: 
-				if 'evals' not in self.results[key]:
-					self.results[key]['evals']=np.zeros(self.nSamples)
-				self.results[key]['evals'][index]=res['evals']
+	def jobCollector(self, results, analysisCount, statSamples, cumulativeCheck):
+		try:
+			while True:
+				index, job, retval = (yield)
+				atStatx = job
+				wcResult, anCount = retval
+				if self.storeStatSamples:
+					statSamples[index,:]=atStatx[:]
+				updateAnalysisCount(analysisCount, anCount)
+				for res in wcResult:
+					key=(res['name'], res['type'])
+					
+					# Construct performance measure vector if needed
+					if key not in results:
+						results[key]={
+							'samples': np.zeros(self.nSamples)
+						}
+					
+					# Store op parameter values
+					if self.storeOpParams and self.nOp>0:
+						if 'op' not in results[key]:
+							results[key]['op']=np.zeros((self.nSamples, self.nOp))
+						results[key]['op'][index][:]=np.array(paramList(res['op'], self.opNames))[:]
+					
+					# Store wc evaluations
+					if self.storeWcEvals: 
+						if 'evals' not in results[key]:
+							results[key]['evals']=np.zeros(self.nSamples)
+						results[key]['evals'][index]=res['evals']
+						
+					# Get WC
+					results[key]['samples'][index]=res['wc'] if res['wc'] is not None else np.NaN
+		except GeneratorExit:
+			# Postprocessing
+			for key,resDict in results.iteritems():
+				mcName, mcType = key
+				vec=resDict["samples"]
 				
-			# Get WC
-			self.results[key]['samples'][index]=res['wc'] if res['wc'] is not None else np.NaN
-	
-	# Postprocess the results
-	def postProcess(self):
-		# Cumulative check
-		cumulativeCheck=None
-		
-		# Go through all collected results
-		for key,resDict in self.results.iteritems():
-			mcName, mcType = key
-			vec=resDict["samples"]
-			
-			# Test condition
-			if mcType in self.measures[mcName]:
-				if self.debug:
-					DbgMsgOut("MC", "Postprocessing %s" % str(key))
-				
-				if mcType=="lower":
-					check=(vec>=self.measures[mcName][mcType])
+				# Test condition
+				if mcType in self.measures[mcName]:
+					if self.debug:
+						DbgMsgOut("MC", "Postprocessing %s" % str(key))
+					
+					if mcType=="lower":
+						check=(vec>=self.measures[mcName][mcType])
+					else:
+						check=(vec<=self.measures[mcName][mcType])
 				else:
-					check=(vec<=self.measures[mcName][mcType])
-			else:
-				# No condition specified, skip
-				if self.debug:
-					DbgMsgOut("MC", "Skipped postprocessing of %s" % str(key))
-				continue
-			
-			# Treat NaN as failed
-			nanCheck=np.isnan(check)
-			check=((~nanCheck) & check)
-			
-			# Count
-			nSuccess=check.sum()
-			self.results[key]['feasible']=nSuccess
-			self.results[key]['failed']=nanCheck.sum()
-			
-			# Yield
-			self.results[key]['yield']=nSuccess*1.0/self.nSamples
-			
-			# Update cumulative check
-			if cumulativeCheck is None:
-				cumulativeCheck=check
-			else:
-				cumulativeCheck=cumulativeCheck & check
+					# No condition specified, skip
+					if self.debug:
+						DbgMsgOut("MC", "Skipped postprocessing of %s" % str(key))
+					continue
+				
+				# Treat NaN as failed
+				nanCheck=np.isnan(check)
+				check=((~nanCheck) & check)
+				
+				# Count
+				nSuccess=check.sum()
+				results[key]['feasible']=nSuccess
+				results[key]['failed']=nanCheck.sum()
+				
+				# Yield
+				results[key]['yield']=nSuccess*1.0/self.nSamples
+				
+				# Update cumulative check
+				cumulativeCheck&=check
 		
-		# Total yield
-		self.totalCheck=cumulativeCheck
-		self.totalYield=cumulativeCheck.sum()*1.0/self.nSamples
-		
-		return self.totalYield
-	
 	def __call__(self, mcSpecs=None):
 		self.mcSpecs=mcSpecs
 		if self.mcSpecs is None:
 			self.mcSpecs=self.measures.keys()
-		self.run()
-		return self.results
+		
+		# Prepare storage for statistical parameter samples
+		if self.storeStatSamples:
+			statSamples=np.zeros((self.nSamples, self.nStat))
+		else:
+			statSamples=None
+		
+		# Prepare storage for cumulative check
+		cumulativeCheck=np.ones(self.nSamples, dtype='bool')
+			
+		self.results={}
+		self.analysisCount={}
+		results={}
+		analysisCount={}
+		
+		cOS.dispatch(
+			self.jobGenerator(), 
+			self.jobProcessor, 
+			self.jobCollector(results, analysisCount, statSamples, cumulativeCheck), 
+			remote=self.spawnerLevel<=1
+		)
+		
+		# Total yield
+		self.totalCheck=cumulativeCheck
+		self.totalYield=cumulativeCheck.sum()*1.0/self.nSamples
+		self.statSamples=statSamples
+		self.results=results
+		self.analysisCount=analysisCount
+		
+		if self.debug>1:
+			DbgMsgOut("MC", "Analysis count: %s" % str(self.analysisCount))
+			DbgMsgOut("MC", "Results:")
+			DbgMsgOut("MC", self.formatResults())
+		
+		return self.results, self.analysisCount
 	
 	# Evaluate a single point
 	def compute(self, atStatx):
@@ -261,10 +291,13 @@ class MonteCarlo(JobDispatcher):
 		# Worst case analysis across op parameters
 		wc=WorstCase(
 			self.heads, self.analyses, self.measures, 
-			statParamDesc={}, opParamDesc=self.opParamDesc, fixedParams=fixedParams, 
+			statParamDesc={}, opParamDesc=self.opParamDesc, 
+			fixedParams=fixedParams, variables=self.variables, 
 			**wcOptions
 		)
-		return wc(self.mcSpecs)
+		wc(self.mcSpecs)
+		
+		return wc.results, wc.analysisCount
 	
 	def formatResults(self, nMeasureName=10, nResult=14, nPrec=5, nSamplePrec=4):
 		"""

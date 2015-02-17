@@ -9,8 +9,9 @@ measures to input parameters.
 """ 
 
 from ..misc.debug import DbgMsgOut, DbgMsg
-from ..evaluator.performance import PerformanceEvaluator
+from ..evaluator.performance import PerformanceEvaluator, updateAnalysisCount
 from ..evaluator.auxfunc import listParamDesc, paramDict
+from ..parallel.cooperative import cOS
 import numpy as np
 
 
@@ -18,7 +19,8 @@ __all__ = [ 'Sensitivity' ]
 
 class Sensitivity(object):
 	def __init__(self, evaluator, paramDesc, paramNames, debug=0, 
-		diffType=0, relPerturb=0.1, absPerturb=None, incrementalMeasure=None, incrementalMinimize=True
+		diffType=0, relPerturb=0.1, absPerturb=None, 
+		spawnerLevel=1
 	):
 		"""
 		Callable object that computes sensitivities. 
@@ -60,10 +62,11 @@ class Sensitivity(object):
 		components represent parameters in the order specified by
 		*paramNames*. The sensitivities are computed at *x0*. 
 		
-		Returns a tuple with performance deltas as the first entry 
-		and the parameter deltas as the second entry. 
+		Returns a tuple with performance deltas as the first entry, 
+		the parameter deltas as the second entry, and the 
+		*analysisCount* dictionary as the third entry. 
 		
-		The performance deltas arfe returned in a double dictionary 
+		The performance deltas are returned in a double dictionary 
 		where the first index is the performance measure name and the 
 		second index is the corner name. 
 		
@@ -75,6 +78,13 @@ class Sensitivity(object):
 		
 		Dividing performance deltas by parameter perturbations 
 		results in the sesitivities. 
+		
+		The performance deltas are stored in the *results* member. 
+		The parameter deltas are stored in the *delta* member. 
+		
+		Objects of this type store the number of analyses performed 
+		during the last call to the object in the *analysisCount* 
+		member. 
 		"""
 		
 		self.diffType=diffType	# 0=central difference, 1=forward difference, 2=backward difference
@@ -85,8 +95,7 @@ class Sensitivity(object):
 		self.paramNames=paramNames
 		self.debug=debug
 		
-		self.incrementalMeasure=incrementalMeasure
-		self.incrementalMinimize=incrementalMinimize
+		self.spawnerLevel=spawnerLevel
 		
 		# Build the list of parameters by merging dictionaries
 		if type(paramDesc) is list or type(paramDesc) is tuple:
@@ -95,19 +104,119 @@ class Sensitivity(object):
 				self.paramDescDict.update(entry)
 		else:
 			self.paramDescDict=paramDesc
+	
+	def jobGenerator(self, originVec, useDiffType, vplus, vminus):
+		for ii in range(len(self.paramNames)):
+			yield (ii, originVec, useDiffType[ii], vplus[ii], vminus[ii])
+			
+	def jobProcessor(self, job):
+		ii, originVec, useDiffType, plus, minus = job
+		
+		analysisCount={}
+		neval=0
+		
+		if self.debug:
+			DbgMsgOut("SENS", "Perturbing parameter "+str(ii)+" ("+str(self.paramNames[ii])+")")
+		
+		# Plus perturbation
+		plusPerf=None
+		if useDiffType==0 or useDiffType==1:
+			if self.debug:
+				DbgMsgOut("SENS", "  positive perturbation")
+			par=originVec.copy()
+			par[ii]=plus
+			plusPerf, anCount = self.evaluator(paramDict(par, self.paramNames))
+			neval+=1
+			updateAnalysisCount(analysisCount, anCount)
+			
+		# Minus perturbation
+		minusPerf=None
+		if useDiffType==0 or useDiffType==2:
+			if self.debug:
+				DbgMsgOut("SENS", "  negative perturbation")
+			par=originVec.copy()
+			par[ii]=minus
+			minusPerf, anCount = self.evaluator(paramDict(par, self.paramNames))
+			neval+=1
+			updateAnalysisCount(analysisCount, anCount)
+			
+		return plusPerf, minusPerf, analysisCount, neval
+	
+	def jobCollector(self, results, analysisCount, originPerf):
+		while True:
+			index, job, retval = (yield)
+			
+			jj, originVec, useDiffType, plus, minus = job
+			plusPerf, minusPerf, anCount, neval = retval
+			
+			updateAnalysisCount(analysisCount, anCount)
+			self.neval+=neval
+			
+			# Compute sensitivity
+			# Go through all measures
+			for measureName in self.evaluator.getActiveMeasures():
+				measure=self.evaluator.measures[measureName]
+				
+				# Get corner names
+				if plusPerf is not None:
+					cornerNames=plusPerf[measureName].keys()
+				else:
+					cornerNames=minusPerf[measureName].keys()
+				
+				# Go through all corners
+				for cornerName in cornerNames:
+					# Prepare results entry, NaN means failed sensitivity
+					if cornerName not in results[measureName]:
+						results[measureName][cornerName]=np.zeros(len(self.paramNames))
+						results[measureName][cornerName].fill(np.NaN)
+			
+					if self.debug:
+						DbgMsgOut("SENS", "  sensitivity of '%s' in corner '%s' to '%s'." % (measureName, cornerName, self.paramNames[jj]))
+						
+					if (
+						useDiffType==0 and
+						plusPerf[measureName] is not None and
+						minusPerf[measureName] is not None 
+					):
+						# Central
+						results[measureName][cornerName][jj]=(plusPerf[measureName][cornerName]-minusPerf[measureName][cornerName])/2
+					elif (
+						useDiffType==1 and
+						plusPerf[measureName] is not None and
+						originPerf[measureName] is not None 
+					):
+						# Forward
+						results[measureName][cornerName][jj]=(plusPerf[measureName][cornerName]-originPerf[measureName][cornerName])
+						# Do we need to move origin
+					elif (
+						useDiffType==2 and
+						minusPerf[measureName] is not None and
+						originPerf[measureName] is not None 
+					):
+						# Backward
+						results[measureName][cornerName][jj]=(originPerf[measureName][cornerName]-minusPerf[measureName][cornerName])
+						# Do we need to move origin
+						
+					if self.debug: 
+						if np.isnan(results[measureName][cornerName][jj]):
+							DbgMsgOut("SENS", "    FAILED")
+						else:
+							DbgMsgOut("SENS", "    OK")
 		
 	def __call__(self, x0):
-		# Construct a performance evaluator
+		# Reset analysis count
+		analysisCount={}
 		self.neval=0
+		
+		# Clear results
+		self.results={}
+		self.delta=[]
 		
 		# List of parameter names, extract lo, hi, and nominal vector
 		pVal=listParamDesc(self.paramDescDict, self.paramNames)
 		vnom=np.array(x0)
 		vhi=np.array(pVal["hi"])
 		vlo=np.array(pVal["lo"])
-		
-		# Incremental origin mode
-		incremental=(self.incrementalMeasure is not None) and (self.diffType is not 0)
 		
 		if self.absPerturb is None:
 			# Relative
@@ -160,9 +269,15 @@ class Sensitivity(object):
 			# Need nominal values
 			if self.debug:
 				DbgMsgOut("SENS", "Evaluating nominal performance")
-			nomPerf=self.evaluator(paramDict(vnom, self.paramNames))
+			nomPerf, anCount = cOS.dispatchSingle(
+				self.evaluator, args=[paramDict(vnom, self.paramNames)], 
+				remote=self.spawnerLevel<=1
+			)
 			self.neval+=1
-		
+			updateAnalysisCount(analysisCount, anCount)
+		else:
+			nomPerf=None
+			
 		# Set origin and origin performance
 		originPerf=nomPerf
 		originVec=vnom.copy()
@@ -172,117 +287,23 @@ class Sensitivity(object):
 		for measureName in self.evaluator.getActiveMeasures():
 			results[measureName]={}
 		
-		# Go through all parameters
-		for ii in range(len(self.paramNames)):
-			if self.debug:
-				DbgMsgOut("SENS", "Perturbing parameter "+str(ii)+" ("+str(self.paramNames[ii])+")")
-			
-			# Plus perturbation
-			plusPerf=None
-			if useDiffType[ii]==0 or useDiffType[ii]==1:
-				if self.debug:
-					DbgMsgOut("SENS", "  positive perturbation")
-				par=originVec.copy()
-				par[ii]=vplus[ii]
-				plusPerf=self.evaluator(paramDict(par, self.paramNames))
-				self.neval+=1
-				
-			# Minus perturbation
-			minusPerf=None
-			if useDiffType[ii]==0 or useDiffType[ii]==2:
-				if self.debug:
-					DbgMsgOut("SENS", "  negative perturbation")
-				par=originVec.copy()
-				par[ii]=vminus[ii]
-				minusPerf=self.evaluator(paramDict(par, self.paramNames))
-				self.neval+=1
-			
-			# Go through all measures
-			newOriginPerf=None
-			for measureName in self.evaluator.getActiveMeasures():
-				measure=self.evaluator.measures[measureName]
-				
-				# Get corner names
-				if plusPerf is not None:
-					cornerNames=plusPerf[measureName].keys()
-				else:
-					cornerNames=minusPerf[measureName].keys()
-				
-				# Go through all corners
-				for cornerName in cornerNames:
-					# Prepare results entry, NaN means failed sensitivity
-					if cornerName not in results[measureName]:
-						results[measureName][cornerName]=np.zeros(len(self.paramNames))
-						results[measureName][cornerName].fill(np.NaN)
-			
-					if self.debug:
-						DbgMsgOut("SENS", "  computing sensitivity of '%s' in corner '%s'." % (measureName, cornerName))
-						
-					if (
-						useDiffType[ii]==0 and
-						plusPerf[measureName] is not None and
-						minusPerf[measureName] is not None 
-					):
-						# Central
-						results[measureName][cornerName][ii]=(plusPerf[measureName][cornerName]-minusPerf[measureName][cornerName])/2
-					elif (
-						useDiffType[ii]==1 and
-						plusPerf[measureName] is not None and
-						originPerf[measureName] is not None 
-					):
-						# Forward
-						results[measureName][cornerName][ii]=(plusPerf[measureName][cornerName]-originPerf[measureName][cornerName])
-						# Do we need to move origin
-						if (
-							incremental and measureName==self.incrementalMeasure and 
-							(
-								(self.incrementalMinimize and plusPerf[measureName][cornerName]<originPerf[measureName][cornerName]) or
-								(not self.incrementalMinimize and plusPerf[measureName][cornerName]>originPerf[measureName][cornerName])
-							)
-						):
-							# Replace origin
-							newOriginPerf=plusPerf
-							newOriginVec=originVec.copy()
-							newOriginVec[ii]=vplus[ii]
-							if self.debug:
-								DbgMsgOut("SENS", "  positive replaced origin")
-					elif (
-						useDiffType[ii]==2 and
-						minusPerf[measureName] is not None and
-						originPerf[measureName] is not None 
-					):
-						# Backward
-						results[measureName][cornerName][ii]=(originPerf[measureName][cornerName]-minusPerf[measureName][cornerName])
-						# Do we need to move origin
-						if (
-							incremental and measureName==self.incrementalMeasure and 
-							(
-								(self.incrementalMinimize and minusPerf[measureName][cornerName]<originPerf[measureName][cornerName]) or
-								(not self.incrementalMinimize and minusPerf[measureName][cornerName]>originPerf[measureName][cornerName])
-							)
-						):
-							# Replace origin
-							newOriginPerf=minusPerf
-							newOriginVec=originVec.copy()
-							newOriginVec[ii]=vminus[ii]
-							if self.debug:
-								DbgMsgOut("SENS", "  negative replaced origin")
-					
-					if self.debug: 
-						if np.isnan(results[measureName][cornerName][ii]):
-							DbgMsgOut("SENS", "    FAILED")
-						else:
-							DbgMsgOut("SENS", "    OK")
-			
-			if newOriginPerf is not None:
-				originPerf=newOriginPerf
-				originVec=newOriginVec
+		cOS.dispatch(
+			self.jobGenerator(originVec, useDiffType, vplus, vminus), 
+			self.jobProcessor, 
+			self.jobCollector(results, analysisCount, originPerf), 
+			remote=self.spawnerLevel<=1
+		)
 		
 		# Return deltas and perturbations
 		self.results=results
 		self.delta=delta
 		
-		return results, delta
+		self.analysisCount=analysisCount
+		
+		if self.debug>1: 
+			DbgMsgOut("SENS", "Analysis count: %s" % str(self.analysisCount))
+		
+		return results, delta, self.analysisCount
 	
 	def screen(self, contribThreshold=0.01, cumulativeThreshold=0.25, useSens=False, squared=True):
 		"""

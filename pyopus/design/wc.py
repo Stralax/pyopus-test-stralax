@@ -8,20 +8,24 @@ Computes the worst case performance of a circuit. Statistical parameters are
 assumed to be independent with zero mean and standard deviation equal to 1. 
 """ 
 
-# from qpmads import QPMADS
 from ..optimizer import optimizerClass
-from ..optimizer.ppe import GenPointSet
 from ..optimizer.base import Plugin, Reporter
 from ..misc.debug import DbgMsgOut, DbgMsg
 from sensitivity import Sensitivity
-from ..evaluator.performance import PerformanceEvaluator
+from ..evaluator.performance import PerformanceEvaluator, updateAnalysisCount
+from ..evaluator.aggregate import *
 from ..evaluator.auxfunc import listParamDesc, paramDict, paramList, dictParamDesc
-from ..parallel.jobdispatch import JobDispatcher
+from ..parallel.cooperative import cOS
 import numpy as np
 
 from pprint import pprint
 
 __all__ = [ 'WorstCase' ] 
+
+# TODO - possible status
+#   OK - on boundary
+#   OK_INSIDE - within search region, local minimum
+#   FAILED - no convergence, too many passes - bad estimate
 
 def fmtF(f, nResult=14, nPrec=5):
 	if f is None:
@@ -66,47 +70,6 @@ class StatConstrJac(object):
 		J=J.reshape((1,x.size))
 		return J
 	
-class Function(object):
-	def __init__(self, paramNames, evaluator, name, goal=0.0, norm=1.0, failedValue=1e6, maximize=False):
-		"""
-		Wrapper for computing the function subject to optimization. 
-		
-		*paramNames* is the list of parameter names corresponding to 
-		vector components. 
-		
-		*evaluator* is the :class:`PerformanceEvaluator` object that 
-		evaluates the circuit's performance. 
-		
-		*name* is the name of the performance measure. 
-		
-		The peformance is normalized by *norm*. 
-		
-		*failedValue* is the value of the function when evaluation 
-		fails. 
-		
-		If *maximize* is set to ``True`` the negative of the function 
-		is computed (used for maximization). 
-		"""
-		self.paramNames=paramNames
-		self.evaluator=evaluator
-		self.name=name
-		self.goal=goal
-		self.norm=norm
-		self.failedValue=failedValue
-		self.maximize=maximize
-		
-	def __call__(self, x):
-		ev=self.evaluator(paramDict(x, self.paramNames))
-		val=ev[self.name]['default']
-		if val is None:
-			return self.failedValue
-		else:
-			
-			if self.maximize:
-				return -(val-self.goal)/self.norm
-			else:
-				return (val-self.goal)/self.norm
-
 class optReporter(Reporter):
 	def __init__(self, nsph, evaluator, wcName, lower, beta0=0.0):
 		Reporter.__init__(self)
@@ -119,10 +82,11 @@ class optReporter(Reporter):
 		self.beta0=beta0
 		
 	def reset(self):
+		Reporter.reset(self)
 		self.worst=None
 		self.hworst=None
 		
-	def __call__(self, x, ft, opt, annot):
+	def __call__(self, x, ft, opt):
 		# print x
 		if self.nsph>0:
 			dist=((x[:self.nsph]**2).sum()+self.beta0**2)**0.5
@@ -154,7 +118,7 @@ class evalCollector(Plugin):
 		self.wcName=wcName
 		self.history=[]
 	       
-	def __call__(self, x, ft, opt, annotation=None):
+	def __call__(self, x, ft, opt):
 		self.history.append(self.evaluator.results[self.wcName]['default'])
 	
 	def reset(self):
@@ -198,12 +162,17 @@ class wcStopper(Plugin):
 			g=(opt.modg.reshape(x.size)+np.dot(opt.modH, (x-opt.xgo).reshape((x.size,1))).reshape(x.size))[:self.n]
 			# Use best point
 			xv=-x[:self.n]
-			angle=np.arccos((g*xv).sum()/(g**2).sum()**0.5/(xv**2).sum()**0.5)*180/np.pi
+			l1=(g**2).sum()**0.5
+			l2=(xv**2).sum()**0.5
+			if l1==0.0 or l2==0.0:
+				angle=0.0
+			else:
+				angle=np.arccos((g*xv).sum()/l1/l2)*180/np.pi
 			return cdelta, angle 
 		else:
 			return None, None
 		
-	def __call__(self, x, ft, opt, annotation=None):
+	def __call__(self, x, ft, opt):
 		# Tolerance
 		cabstol=self.beta*self.constrTol
 		
@@ -248,20 +217,20 @@ class wcStopper(Plugin):
 		opt.stop=opt.stop or stop
 		return None
 	
-class WorstCase(JobDispatcher):
+class WorstCase(object):
 	def __init__(
 		self, heads, analyses, measures, 
-		statParamDesc, opParamDesc, fixedParams=None, debug=0, 
+		statParamDesc, opParamDesc, fixedParams={}, variables={}, debug=0, 
 		beta=3.0, linearWc=True, alternating=True, 
 		maxPass=20, wcStepTol=0.01, stepTol=0.01, constrTol=0.01, angleTol=15, 
 		stepScaling=4, perturbationScaling=64, screenThreshold=0.01, maximalStopperStep=0.5, 
-		evaluatorOptions={}, ppeOptions={}, sensOptions={}, screenOptions={}, 
+		evaluatorOptions={}, sensOptions={}, screenOptions={}, 
 		opOptimizerOptions={}, optimizerOptions={}, 
-		vm=None, maxSlaves=None, minSlaves=0
+		spawnerLevel=1
 	):
 		"""
 		See :class:`PerformanceEvaluator` for details on *heads*, 
-		*analyses*, and *measures*. 
+		*analyses*, *measures*, and *variables*. 
 		
 		Statistical parameters and operating parameters are given by 
 		dictionaries *statParamDesc* and *opParamDesc*. These 
@@ -312,9 +281,6 @@ class WorstCase(JobDispatcher):
 		*evaluatorOptions* specifies the option overrides for the 
 		circuit evaluator. 
 		
-		*ppeOptions* specifies the option overrides for the point 
-		evaluator. 
-		
 		*sensOptions* specifies the option overrides for the 
 		sensitivity analysis. 
 		
@@ -327,15 +293,21 @@ class WorstCase(JobDispatcher):
 		*optimizerOptions* specifies the option overrides for the 
 		optimizer. 
 		
-		This is a callable object with at most oen argument. If given 
-		the argument is a list of entries. Every entry is 
 		
-		* tuple of the form (name,type), where name is the measure name
+		This is a callable object with at most one argument specifying 
+		which worst cases to compute. If given the argument must be a 
+		list of entries. Every entry is 
+		
+		* a tuple of the form (name,type), where name is the measure name
 		  and type is ``lower`` or ``upper``
-		* string specifying the measure name. In this case the type 
+		* a string specifying the measure name. In this case the type 
 		  of comuted worst case is given by the presence of the 
 		  ``lower`` and the ``upper`` entries in the measure's 
 		  description. 
+		  
+		If no argument is specified, all worst cases corresponding to 
+		lower/upper bounds of all *measures* are computed. 
+		
 		
 		The results are returned as a list of dictionaries with the
 		following members:
@@ -355,9 +327,15 @@ class WorstCase(JobDispatcher):
 		* ``stat`` - statistica parameter values at worst case
 		* ``dist`` - distance of solution from origin 
 		  (statistical parameters)
+		  
+		The return value of a call to an object of this class is a 
+		tuple holding the results structure (also stored in the 
+		*results* member) and the *analysisCount* dictionary. 
+		  
+		Objects of this type store the number of analyses performed 
+		during the last call to the object in the *analysisCount* 
+		member. 
 		"""
-		JobDispatcher.__init__(self, vm=vm, maxSlaves=maxSlaves, minSlaves=minSlaves, debug=0)
-		
 		self.heads=heads
 		self.analyses=analyses
 		self.measures=measures
@@ -368,7 +346,6 @@ class WorstCase(JobDispatcher):
 		self.linearWc=linearWc
 		self.alternating=alternating
 		self.evaluatorOptions=evaluatorOptions
-		self.ppeOptions=ppeOptions
 		self.sensOptions=sensOptions
 		self.screenOptions=screenOptions
 		self.opOptimizerOptions=opOptimizerOptions
@@ -382,10 +359,13 @@ class WorstCase(JobDispatcher):
 		self.perturbationScaling=perturbationScaling # 64 # 5 # 8 # 5
 		self.screenThreshold=screenThreshold # 0.01 # 0.01 # 0.0005
 		self.maximalStopperStep=maximalStopperStep # 0.5 # 0.1 # 0.1
+		self.variables=variables
+		
+		self.spawnerLevel=spawnerLevel
 		
 		# Process fixed parameters
 		self.fixedParams={}
-		if fixedParams is not None:
+		if fixedParams is not None and len(fixedParams)>0:
 			if type(fixedParams) is list or type(fixedParams) is tuple:
 				lst=fixedParams
 			else:
@@ -419,9 +399,11 @@ class WorstCase(JobDispatcher):
 		
 		# Nominal values
 		self.opNom=np.array(listParamDesc(self.opParamDesc, self.opNames, "init"))
-		
-	def reset(self):
-		self.jobs=[]
+	
+	def jobGenerator(self, wcSpecs=None):
+		# Prepare jobs
+		if wcSpecs is None:
+			wcSpecs=self.measures.keys()
 		
 		isList=False
 		try:
@@ -429,64 +411,79 @@ class WorstCase(JobDispatcher):
 			isList=True
 		except:
 			nbeta=1
-		
 		ii=0
 		for jj in range(nbeta):
 			if not isList:
 				jj=None
-			for wcSpec in self.wcSpecs:
+			for wcSpec in wcSpecs:
 				# wcSpec is a tuple
 				if type(wcSpec) is tuple:
 					wcName, wcType = wcSpec
-					self.jobs.append((ii, jj, wcName, wcType))
+					yield (ii, jj, wcName, wcType)
 					ii+=1
 				else:
 					# Not a tuple, do those wc specs that are given in measures
 					wcName=wcSpec
 					# A job is (wcIndex, betaIndex, name, isLower)
 					if 'upper'in self.measures[wcName]:
-						self.jobs.append((ii, jj, wcName, "upper"))
+						yield (ii, jj, wcName, "upper")
 						ii+=1
 					if 'lower'in self.measures[wcName]:
-						self.jobs.append((ii, jj, wcName, "lower"))
+						yield (ii, jj, wcName, "lower")
 						ii+=1
 			if not isList:
 				break
-		
-		self.jobs.reverse()
-		self.results=[None]*len(self.jobs)
 	
-	# Job management for parallel compotation
-	def nextJob(self):
-		if len(self.jobs)>0:
-			return self.jobs.pop()
-		else:
-			return None
-			
-	def processJob(self, descriptor):
-		index, betaIndex, wcName, wcType = descriptor
+	def jobProcessor(self, job):
+		index, betaIndex, wcName, wcType = job
 		if betaIndex is None:
 			beta=self.beta
 		else:
 			beta=self.beta[betaIndex]
-			
 		return self.compute(beta, wcName, wcType=="lower")
-	
-	def processResult(self, descriptor, result):
-		index, betaIndex, wcName, wcType = descriptor
-		self.results[index]=result
-		if self.debug>1:
-			DbgMsgOut("WC", self.formatResults())
-	
+		
+	def jobCollector(self, results, analysisCount):
+		# Collect results
+		while True:
+			index, job, retval = (yield)
+			summary, anCount = retval
+			updateAnalysisCount(analysisCount, anCount)
+			if len(results)<=index:
+				results.extend([None]*(index+1-len(results)))
+			results[index]=summary
+			if self.debug>1:
+				DbgMsgOut("WC", self.formatResults(results))
+			
 	def __call__(self, wcSpecs=None):
-		self.wcSpecs=wcSpecs
-		if self.wcSpecs is None:
-			self.wcSpecs=self.measures.keys()
-		self.run()
-		return self.results
+		# Clean up results
+		self.results=[]
+		self.analysisCount={}
+		
+		# Initialize
+		results=[]
+		analysisCount={}
+		
+		cOS.dispatch(
+			self.jobGenerator(wcSpecs), self.jobProcessor, self.jobCollector(results, analysisCount), 
+			remote=self.spawnerLevel<=1
+		)
+		
+		# Store results
+		self.results=results
+		self.analysisCount=analysisCount
+		
+		if self.debug>1:
+			DbgMsgOut("WC", "Analysis count: %s" % str(analysisCount))
+			DbgMsgOut("WC", "Results:")
+			DbgMsgOut("WC", self.formatResults())
+		
+		return self.results, self.analysisCount
 	
 	# Worst case across op parameters
 	def opWorstCase(self, ev, wcName, startStep=1.0, atStatx=None, lower=True):
+		# Reset analysis counter
+		analysisCount={}
+		
 		# Initial point for operating parameters
 		fixedParams={}
 		
@@ -506,8 +503,16 @@ class WorstCase(JobDispatcher):
 		
 		# Prepare function
 		ev.setParameters(fixedParams)
-		fun=Function(self.opNames, ev, wcName, 1.0, maximize=not lower)
-					
+		
+		fun=Aggregator(
+			ev, [{
+				'measure': wcName, 
+				'norm': Nabove(0.0, 1.0, 1e6) if lower else Nbelow(0.0, 1.0, 1e6), 
+				'shape': Slinear2(-1.0,-1.0), 
+				'reduce': Rworst()
+			}], self.opNames
+		)
+			
 		# No op starting point, do corners first
 		
 		# Evaluate extremes
@@ -526,20 +531,19 @@ class WorstCase(JobDispatcher):
 		# Add nominal
 		pset[0][:]=self.opNom
 			
-		# Prepare point evaluator
-		opt=optimizerClass("ParallelPointEvaluator")(
-			fun, [GenPointSet(pset)], **self.ppeOptions
-		)
-		collector=evalCollector(ev, wcName)
-		if self.debug>1:
-			opt.installPlugin(optReporter(0, ev, wcName, lower))
-		opt.installPlugin(collector)
-		opt.reset(self.opNom)
-		opt.run()
-		nevals=opt.niter
+		# Evaluate 
+		history=np.zeros(pset.shape[0])
+		for ii in range(pset.shape[0]):
+			res, anCount = ev(paramDict(pset[ii][:], self.opNames))
+			updateAnalysisCount(analysisCount, anCount)
+			history[ii]=res[wcName]['default']
+			if self.debug>1:
+				DbgMsgOut("WC", "%d: %s=%e" % (ii+1, wcName, history[ii]))
+		
+		nevals=pset.shape[0]
 		
 		# Extract nominal 
-		nomPerf=collector.history[0]
+		nomPerf=history[0]
 		result={'nominal': nomPerf}
 		
 		# Are there any op parameters
@@ -552,7 +556,10 @@ class WorstCase(JobDispatcher):
 			return result, np.array([]), nevals
 		
 		# Extract norm
-		norm=np.array(collector.history).max()-np.array(collector.history).min()
+		nmax=np.array(history).max()
+		nmin=np.array(history).min()
+		norm=nmax-nmin
+		
 		if norm==0.0:
 			norm=1.0
 		# print "norm", norm
@@ -563,8 +570,8 @@ class WorstCase(JobDispatcher):
 			
 		worstOpx=self.opNom.copy()
 		for ii in range(self.nOp):
-			pos=collector.history[1+2*ii]
-			neg=collector.history[2+2*ii]
+			pos=history[1+2*ii]
+			neg=history[2+2*ii]
 			if lower:
 				if pos<nomPerf and pos<neg:
 					worstOpx[ii]=self.opHi[ii]
@@ -584,8 +591,15 @@ class WorstCase(JobDispatcher):
 			
 		# Prepare function
 		ev.setParameters(fixedParams)
-		fun=Function(self.opNames, ev, wcName, norm, maximize=not lower)
-					
+		fun=Aggregator(
+			ev, [{
+				'measure': wcName, 
+				'norm': Nabove(nomPerf, norm, 1e6) if lower else Nbelow(nomPerf, norm, 1e6), 
+				'shape': Slinear2(-1.0,-1.0), 
+				'reduce': Rworst()
+			}], self.opNames
+		)
+		
 		optimizerDefaults={
 			# 'stepBase': 2, 'meshBase': 16, 'initialMeshDensity': 8.0,
 			## 'stepBase': 2, 'meshBase': 4, 'initialMeshDensity': 32, 
@@ -627,14 +641,15 @@ class WorstCase(JobDispatcher):
 		opt.reset(worstOpx)
 		opt.run()
 		nevals+=opt.niter
+		updateAnalysisCount(analysisCount, ev.analysisCount, opt.niter)
 		
 		# Extract performance at worst op parameters
 		result['nominal_wcop']=collector.history[opt.bestIter-1]
 		
-		return result, opt.x, nevals
+		return result, opt.x, analysisCount, nevals
 	
 	# Sensitivity computation
-	def sensitivityAndScreening(self, ev, atStatx, atOpx, wcName, lower, incremental=False, skipOp=False):
+	def sensitivityAndScreening(self, ev, atStatx, atOpx, wcName, lower, skipOp=False):
 		ev.setParameters({})
 		
 		sensNames=self.statNames
@@ -671,33 +686,23 @@ class WorstCase(JobDispatcher):
 			}, 
 			self.statNames
 		)
-			
-		if incremental:
-			incrementalMeasure=wcName
-			incrementalMinimize=lower
-		else:
-			incrementalMeasure=None
-			incrementalMinimize=True
 		
 		if not skipOp:
 			ev.setParameters(self.fixedParams)
 			sens=Sensitivity(
 				ev, [statParamDesc, opParamDesc], sensNames, 
-				incrementalMeasure=incrementalMeasure, incrementalMinimize=incrementalMinimize, 
 				**sensDefaults
 			)
-			propDiff,delta=sens(np.hstack((atStatx, atOpx)))
+			propDiff,delta,anCount=sens(np.hstack((atStatx, atOpx)))
 		else:
 			ev.setParameters([self.fixedParams, paramDict(atOpx, self.opNames)])
 			sens=Sensitivity(
 				ev, [statParamDesc], sensNames, 
-				incrementalMeasure=incrementalMeasure, incrementalMinimize=incrementalMinimize, 
 				**sensDefaults
 			)
-			propDiff,delta=sens(atStatx)
+			propDiff,delta,anCount=sens(atStatx)
 			
 		propDiff=propDiff[wcName]['default']
-		nevals=sens.neval
 		
 		if self.debug:
 			DbgMsgOut("WC", "  Screening, %s" % wcName)
@@ -725,7 +730,7 @@ class WorstCase(JobDispatcher):
 			for ii in inNdx:
 				DbgMsgOut("WC", "    "+sensNames[ii])
 		
-		return propDiff, delta, nevals, inNdxStat, inNdxOp
+		return propDiff, delta, sens.analysisCount, sens.neval, inNdxStat, inNdxOp
 	
 	def wcOptimization(self, atStatx, atOpx, lastStep, inNdxStat, inNdxOp, outNdxStat, outNdxOp, ev, beta, beta0, nomPerf, norm, wcName, lower=True):
 		# Prepare fixed parameters
@@ -765,7 +770,14 @@ class WorstCase(JobDispatcher):
 		
 		# Function
 		ev.setParameters(fixedParams)
-		fun=Function(paramNames, ev, wcName, goal=nomPerf, norm=norm, maximize=not lower)
+		fun=Aggregator(
+			ev, [{
+				'measure': wcName, 
+				'norm': Nabove(nomPerf, norm, 1e6) if lower else Nbelow(nomPerf, norm, 1e6), 
+				'shape': Slinear2(-1.0,-1.0), 
+				'reduce': Rworst()
+			}], paramNames
+		)
 		
 		# Constraint
 		con=StatConstr(nScrStat, beta, beta0)
@@ -844,7 +856,9 @@ class WorstCase(JobDispatcher):
 		# Extract worst case 
 		worstPerf=collector.history[it-1]
 		linPerf=collector.history[0]
+		analysisCount={}
 		nevals=opt.niter
+		updateAnalysisCount(analysisCount, ev.analysisCount, opt.niter)
 		
 		result={
 			'wc': worstPerf, 
@@ -855,9 +869,12 @@ class WorstCase(JobDispatcher):
 		if self.linearWc:
 			result['linwc']=linPerf
 		
-		return result, atStatx, atOpx, opt.step, nevals
+		return result, atStatx, atOpx, opt.step, analysisCount, nevals
 	
 	def compute(self, beta, wcName, lower=True):
+		# Reset analysis counter
+		analysisCount={}
+		
 		# Blank result structure
 		result={
 			'name': wcName, 
@@ -879,7 +896,7 @@ class WorstCase(JobDispatcher):
 			DbgMsgOut("WC", "Running %s, %s at beta=%e" % (wcName, result['type'], beta))
 		
 		# Construct evaluator
-		ev=PerformanceEvaluator(self.heads, self.analyses, self.measures, activeMeasures=[wcName])
+		ev=PerformanceEvaluator(self.heads, self.analyses, self.measures, variables=self.variables, activeMeasures=[wcName])
 		
 		# Intial statistical parameters
 		atStatx=np.zeros(self.nStat)
@@ -888,7 +905,10 @@ class WorstCase(JobDispatcher):
 		nevals=[]
 		
 		# Worst op parameters
-		result1, atOpx, nev = self.opWorstCase(ev, wcName, lower=lower)
+		result1, atOpx, anCount, nev = cOS.dispatchSingle(
+			self.opWorstCase, args=[ev, wcName], kwargs={'lower': lower}, remote=self.spawnerLevel<=2
+		)
+		updateAnalysisCount(analysisCount, anCount)
 		nevals.append(nev)
 		result.update(result1)
 		
@@ -909,7 +929,13 @@ class WorstCase(JobDispatcher):
 				# print "before", atWorstCase, atOpx
 			
 				# Start with small step
-				result1, newAtOpx, nev = self.opWorstCase(ev, wcName, startStep=1.0/4**2, atStatx=atStatx, lower=lower)
+				result1, newAtOpx, anCount, nev = cOS.dispatchSingle(
+					self.opWorstCase, 
+					args=[ev, wcName], 
+					kwargs={'startStep': 1.0/4**2, 'atStatx': atStatx, 'lower': lower}, 
+					remote=self.spawnerLevel<=2
+				)
+				updateAnalysisCount(analysisCount, anCount)
 				nevals.append(nev)
 				# print "after", atWorstCase, atOpx
 				
@@ -938,20 +964,21 @@ class WorstCase(JobDispatcher):
 				if self.debug:
 					DbgMsgOut("WC", "  No stat parameters.")
 			
+				atPass+=1
 				result['status']="OK"
-				result['passes']=1
-				result['evals']=np.array(nevals).sum()
 				result['stat']=np.array([])
 				result['op']=paramDict(atOpx, self.opNames)
 				result['wc']=result['nominal_wcop']
-				return result
+				break
 				
 			# Sensitivity and screening
 			if self.debug:
 				DbgMsgOut("WC", "  Computing sensitivity, %s, pass %d" % (wcName, atPass+1))
 			
-			incremental=False # (atPass==0)
-			propDiff, delta, nev, inStat, inOp = self.sensitivityAndScreening(ev, atStatx, atOpx, wcName, lower, incremental=incremental, skipOp=self.alternating)
+			# Skip op sensitivity when alternating
+			# No need to spawn this one, it spawns its own subtasks
+			propDiff, delta, anCount, nev, inStat, inOp = self.sensitivityAndScreening(ev, atStatx, atOpx, wcName, lower, skipOp=self.alternating)
+			updateAnalysisCount(analysisCount, anCount)
 			nevals.append(nev)
 			screenChanged=not (set(inStat).issubset(set(inNdxStat)) and set(inOp).issubset(set(inNdxOp)))
 			
@@ -1000,8 +1027,8 @@ class WorstCase(JobDispatcher):
 				norm=1.0
 			
 			# Compute linear worst case for statistical parameters, use it as initial point in first pass
-			# if atPass==0 and self.linearWc and len(inNdxStat)>0:
-			if self.linearWc and len(inNdxStat)>0: 
+			if atPass==0 and self.linearWc and len(inNdxStat)>0:
+			# if self.linearWc and len(inNdxStat)>0: 
 				# Sensitivities to statistical parameters
 				sens=(propDiff/delta)
 				ssens=sens[:self.nStat]
@@ -1012,7 +1039,11 @@ class WorstCase(JobDispatcher):
 				# Compute linear worst case of statistical parameters
 				# Multiply by 1-1e-7 to make sure initial point is feasible
 				# atStatxLin=(1.0-1e-7)*((beta**2-beta0**2)**0.5)*ssens/(ssens**2).sum()**0.5
-				atStatxLin=(1.0-1e-7)*beta*ssens/(ssens**2).sum()**0.5
+				ssensNorm=(ssens**2).sum()**0.5
+				if ssensNorm!=0.0:
+					atStatxLin=(1.0-1e-7)*beta*ssens/(ssens**2).sum()**0.5 
+				else:
+					atStatxLin=np.zeros(self.nStat)
 				if lower:
 					atStatxLin=-atStatxLin
 				# atStatx[inNdxStat]=atStatxLin[inNdxStat]
@@ -1025,7 +1056,12 @@ class WorstCase(JobDispatcher):
 			if self.debug:
 				DbgMsgOut("WC", "  Optimization, %s, pass %d" % (wcName, atPass+1))
 			
-			result1, atStatx, atOpx, lastStep, nev = self.wcOptimization(atStatx, atOpx, lastStep*4, inNdxStat, inNdxOp, outNdxStat, outNdxOp, ev, beta, beta0, result['nominal'], norm, wcName, lower)
+			result1, atStatx, atOpx, lastStep, anCount, nev = cOS.dispatchSingle(
+				self.wcOptimization, 
+				args=[atStatx, atOpx, lastStep*4, inNdxStat, inNdxOp, outNdxStat, outNdxOp, ev, beta, beta0, result['nominal'], norm, wcName, lower], 
+				remote=self.spawnerLevel<=2
+			)
+			updateAnalysisCount(analysisCount, anCount)
 			nevals.append(nev)
 			
 			# Get new worst case
@@ -1051,13 +1087,14 @@ class WorstCase(JobDispatcher):
 		result['evals']=np.array(nevals).sum()
 		# print nevals
 		
-		# TODO: verify final point by evaluation
-		# print ev([solStat, solOp])
-		return result
+		return result, analysisCount
 	
-	def formatResults(self, nMeasureName=10, nResult=14, nPrec=5, nEvalPrec=4):
+	def formatResults(self, results=None, nMeasureName=10, nResult=14, nPrec=5, nEvalPrec=4):
 		"""
 		Formats the results as a string. 
+		
+		*results* is the results structure. If not given the 
+		``results`` member is used. 
 		
 		*nMeasureName* specifies the formatting width for the 
 		performance measure name. 
@@ -1069,18 +1106,37 @@ class WorstCase(JobDispatcher):
 		*nEvalPrec* is the number of spaces reserved for the 
 		evaluations count. 
 		"""
+		if results is None:
+			results=self.results
 		txt=""
-		for res in self.results:
+		first=True
+		for res in results:
 			if res is None:
 				continue
+			if not first:
+				txt+="\n"
+			else:
+				first=False
+			measure=self.measures[res['name']]
 			txt+="%*s" % (nMeasureName, res['name'])
 			txt+=" < " if res['type']=='upper' else " > "
 			txt+=fmtF(res["wc"], nResult, nPrec)
+			if res['type'] in measure:
+				if (
+					(res['type']=='lower' and res['wc']>=measure['lower']) or
+					(res['type']=='upper' and res['wc']<=measure['upper']) 
+				):
+					txt+="   "
+				else:
+					txt+=" o "
+				txt+="goal=%s" % fmtF(measure[res['type']])
+			else:
+				txt+=" ? goal=%s"  % fmtF(None)
 			txt+=" nom="+fmtF(res["nominal"], nResult, nPrec)
 			txt+=" lin="+fmtF(res["linwc"], nResult, nPrec)
 			txt+=" beta="+fmtF(res["dist"], nResult, nPrec)
 			txt+=" neval=%*d" % (nEvalPrec, res['evals'])
 			txt+=" %d" % res['passes']
-			txt+=" "+res['status']+"\n"
+			txt+=" "+res['status']
 		
 		return txt
