@@ -1,7 +1,8 @@
 # Test cost evaluator
 
 from pyopus.evaluator.performance import PerformanceEvaluator
-from pyopus.evaluator.cost import CostEvaluator, parameterSetup
+from pyopus.evaluator.aggregate import *
+from pyopus.evaluator.auxfunc import paramList
 
 if __name__=='__main__':
 	heads = {
@@ -157,111 +158,67 @@ if __name__=='__main__':
 		'swing', 
 	]
 
-	costInput = { 
-		'mirr_w': {
-			'init': 7.456e-005, 
-			'lo':	1e-6, 
-			'hi':	95e-6, 
-			'step':	0.01e-6
-		},
-		'mirr_l': {
-			'init': 5.6e-007, 
-			'lo':	0.18e-6, 
-			'hi':	4e-6, 
-			'step':	0.01e-6
-		},
-		'out_w': {
-			'init': 4.801e-005, 
-			'lo':	1e-6, 
-			'hi':	95e-6, 
-			'step':	0.01e-6
-		},
-		'out_l': {
-			'init': 3.8e-007, 
-			'lo':	0.18e-6, 
-			'hi':	4e-6, 
-			'step':	0.01e-6
-		},
-		'load_w': {
-			'init': 3.486e-005, 
-			'lo':	1e-6, 
-			'hi':	95e-6, 
-			'step':	0.01e-6
-		},
-		'load_l': {
-			'init': 2.57e-006, 
-			'lo':	0.18e-6, 
-			'hi':	4e-6, 
-			'step':	0.01e-6
-		},
-		'dif_w': {
-			'init': 7.73e-006, 
-			'lo':	1e-6, 
-			'hi':	95e-6, 
-			'step':	0.01e-6
-		},
-		'dif_l': {
-			'init': 1.08e-006, 
-			'lo':	0.18e-6, 
-			'hi':	4e-6, 
-			'step':	0.01e-6
-		},
+	params = { 
+		'mirr_w': 7.456e-005, 
+		'mirr_l': 5.6e-007, 
+		'out_w':  4.801e-005, 
+		'out_l':  3.8e-007, 
+		'load_w': 3.486e-005, 
+		'load_l': 2.57e-006, 
+		'dif_w':  7.73e-006, 
+		'dif_l':  1.08e-006, 
 	}
 
 	# Order in which input parameters are printed.
-	inOrder=[ 
-		'mirr_w', 'mirr_l', 
-		'out_w', 'out_l', 
-		'load_w', 'load_l', 
-		'dif_w', 'dif_l'
-	]
+	inOrder=params.keys()
+	inOrder.sort()
 
-	costDefinition = [
+	definition = [
 		{
-			'measure': 'isup', 							# Measurement name
-			'goal': 'MNbelow(1e-3, 0.1e-3, 10000.0)',	# Default norm is 1/10 of goal or 1 if goal is 0
-														# Default failure penalization is 10000.0
-			'shape': 'CSlinear2(1.0,0.0)',				# This is the default shape (linear2 with w=1 and tw=0)
-			'reduce': 'CCexcluded()'
+			'measure': 'isup', 			# Measurement name
+			'norm': Nbelow(1e-3, 0.1e-3, 10000.0),	# Default norm is 1/10 of goal or 1 if goal is 0
+								# Default failure penalization is 10000.0
+			'shape': Slinear2(1.0,0.0),		# This is the default shape (linear2 with w=1 and tw=0)
+			'reduce': Rexcluded()
 		},
 		{
 			'measure': 'out_op',
-			'goal': 'MNbelow(10, 0.1e-3)',	
-			'shape': 'CSlinear2(1.0,0.0)', 
-			'reduce': 'CCexcluded()'
+			'norm': Nbelow(10, 0.1e-3),	
+			'shape': Slinear2(1.0,0.0), 
+			'reduce': Rexcluded()
 		},
 		{
 			'measure': 'vgs_drv', 
-			'goal': 'MNabove(1e-3)', 					
-			'reduce': 'CCworst()'	  					# This is the default corner reduction
+			'norm': Nabove(1e-3), 			
+			'reduce': Rworst()	  		# This is the default corner reduction
 		},
 		{
 			'measure': 'vds_drv', 
-			'goal': 'MNabove(1e-3)'
+			'norm': Nabove(1e-3)
 		},
 		{
 			'measure': 'swing', 
-			'goal': 'MNabove(1.6)', 
-			'shape': 'CSlinear2(1.0,0.001)', 
+			'norm': Nabove(1.6), 
+			'shape': Slinear2(1.0,0.001), 
 		},
 		{
 			'measure': 'mirr_area', 
-			'goal': 'MNbelow(800e-12, 100e-12)', 
-			'shape': 'CSlinear2(1.0,0.001)'
+			'norm': Nbelow(800e-12, 100e-12), 
+			'shape': Slinear2(1.0,0.001)
 		}
 	]
 
-	# Performance and cost evaluators
+	# Performance evaluator
 	pe=PerformanceEvaluator(heads, analyses, measures, corners, variables=variables, debug=0)
 
-	# Input parameter order in vector x is defined by inOrder. 
-	ce=CostEvaluator(pe, inOrder, costDefinition, debug=1)
+	# Aggregate function
+	ce=Aggregator(pe, definition, inOrder, debug=1)
 
-	# Initial, low, high, and step value of input parameters. 
-	(xinit, xlow, xhigh, xstep)=parameterSetup(inOrder, costInput)
-
-	# Evaluate cost at x=xinit. 
-	cf=ce(xinit)
+	# Vectorize parameters
+	x=paramList(params, inOrder)
+	
+	# Evaluate aggregate function at x 
+	cf=ce(x)
 
 	print("")
 	print("cost=%e" % cf)
