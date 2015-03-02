@@ -23,7 +23,6 @@ from ..evaluator.auxfunc import listParamDesc, paramDict, paramList, dictParamDe
 from ..parallel.jobdispatch import JobDispatcher
 import numpy as np
 import itertools
-from pprint import pprint
 from copy import deepcopy
 
 __all__ = [ 'YieldTargeting' ] 
@@ -34,7 +33,9 @@ class YieldTargeting(object):
 		self, paramSpec, statParamSpec, opParamSpec, 
 		heads, analyses, measures, corners=None, 
 		fixedParams={}, variables={}, beta=3.0, wcSpecs=None, 
-		norms=None, initial=None, initialNominalDesign=True, 
+		norms=None, failurePenalty=1e6, tradeoffs=0.0, 
+		initial=None, initialNominalDesign=True, 
+		forwardSolution=True, 
 		cbdOptions={}, wcOptions={}, cornerTol=0.01, angleTol=10, 
 		debug=0, spawnerLevel=1
 	):
@@ -83,6 +84,14 @@ class YieldTargeting(object):
 		performance measures. See the :class:`CornerBasedDesign` class 
 		for more information. 
 		
+		*failurePenalty* is the penalty assigned to a failed performance 
+		measure. See the :class:`CornerBasedDesign` class for more 
+		information. 
+		
+		*tradeoffs* can be a number or a dictionary. It defines the 
+		values of the tradeoff weights for the :class:`Aggregator`. 
+		See the :class:`CornerBasedDesign` class for more information. 
+		
 		*initial* is a dictionary of initial design parameter values. 
 		If not aspecified the mean of the lower and the upper bound are 
 		used. 
@@ -92,6 +101,9 @@ class YieldTargeting(object):
 		class and the resulting design parameter values are used as 
 		the initial point for yield targeting. *initial* is used as 
 		the strating point for the nominal design. 
+		
+		If *forwardSolution* is ``True`` the solution of previous 
+		pass is used as the initial point for the next pass. 
 		
 		*cbdOptions* is a dictionary of options passed to the 
 		:class:`CornerBasedDesign` object at its creation. These options 
@@ -117,15 +129,15 @@ class YieldTargeting(object):
 		is a tuple comprising a dictionary with the final values of the 
 		design parameters, the :class:`Aggregator` object used for 
 		evaluating the final result across all relevant corners, the 
-		result returned by the last :class:`WorstCase` analysis, and 
-		the total number of all analyses performed. 		
+		:class:`WorstCase` object used for computing teh final worst 
+		case performance, and the total number of all analyses performed. 		
 		
 		Objects of this type store the number of analyses performed 
 		during the last call to the object in the *analysisCount* 
-		member. The :class:`Aggregator` object and the result of the 
-		last :class:`WorstCase` analysis are stored in the 
-		*aggregator* and the *wcresult* member. The resulting set of 
-		design parameters is stored in the *atParam* member. 
+		member. The last :class:`Aggregator` object and the last 
+		:class:`WorstCase` object are stored in the *aggregator* and 
+		the *wc* member. The resulting set of design parameters is 
+		stored in the *atParam* member. 
 		"""
 		self.heads=heads
 		self.analyses=analyses
@@ -137,11 +149,15 @@ class YieldTargeting(object):
 		self.opParamSpec=opParamSpec
 		self.initial=initial
 		self.initialNominalDesign=initialNominalDesign
+		self.forwardSolution=forwardSolution
 		self.debug=debug
 		self.cbdOptions=cbdOptions
 		self.wcOptions=wcOptions
 		
 		self.norms=norms
+		self.failurePenalty=failurePenalty
+		self.tradeoffs=tradeoffs
+		
 		self.initial=initial
 		self.beta=beta
 		if wcSpecs is not None:
@@ -265,9 +281,10 @@ class YieldTargeting(object):
 				DbgMsgOut("YT", "Initial nominal design")
 			
 			# Construct corners
-			corners={}
 			if self.corners is not None:
-				corners.update(self.corners)
+				corners=deepcopy(self.corners)
+			else:
+				corners={}
 			corners.update(nom_corner)
 			
 			# Construct measures - add nominal corner to all measures subject to wc
@@ -286,6 +303,8 @@ class YieldTargeting(object):
 			# Corner-based design 
 			cbdOptions={
 				'norms': self.norms, 
+				'failurePenalty': self.failurePenalty, 
+				'tradeoffs': self.tradeoffs, 
 				'initial': self.initial
 			}
 			cbdOptions.update(self.cbdOptions)
@@ -293,22 +312,24 @@ class YieldTargeting(object):
 				self.paramSpec, self.heads, self.analyses, measures, corners, 
 				self.fixedParams, self.variables, **cbdOptions
 			)
-			designParams, aggregator, anCount = cbd()
+			initialDesignParams, aggregator, anCount = cbd()
 			updateAnalysisCount(analysisCount, anCount)
 			if self.debug:
 				DbgMsgOut("YT", aggregator.formatResults())
 				DbgMsgOut("YT", "Analysis count: %s" % str(anCount))
 				DbgMsgOut("YT", "Result:")
-				DbgMsgOut("YT", formatParameters(designParams))
+				DbgMsgOut("YT", formatParameters(initialDesignParams))
 			
 		else:
 			# No initial nominal design
 			if self.initial is None:
 				# Use the default mean of lo and hi
-				designParams=paramDict((self.paramLo+self.paramHi)/2, self.paramNames)
+				initialDesignParams=paramDict((self.paramLo+self.paramHi)/2, self.paramNames)
 			else:
 				# Use specified initial design parameters
-				designParams=self.initial
+				initialDesignParams=self.initial
+		
+		designParams=initialDesignParams
 		
 		cornerLists={} # (name,type) for key, list of corners for value
 		atPass=0
@@ -316,7 +337,7 @@ class YieldTargeting(object):
 			# Compute worst case
 			if self.debug:
 				DbgMsgOut("YT", "Computing worst case, pass %d" % (atPass+1))
-				
+			
 			wc=WorstCase(
 				self.heads, self.analyses, self.measures, 
 				self.statParamSpec, self.opParamSpec, variables=self.variables, 
@@ -335,6 +356,7 @@ class YieldTargeting(object):
 				DbgMsgOut("YT", "Updating corner sets")
 					
 			cornersChanged=False
+			newCorner=False
 			for res in wcresults:
 				wcName=res['name']
 				wcType=res['type']
@@ -356,17 +378,32 @@ class YieldTargeting(object):
 				corner.update(res['op'])
 				corner.update(res['stat'])
 				
-				newList=[]
-				newCorner=True
+				# Replace first similar corner or add new corner
+				replacedCorner=False
+				newCornerList=[]
 				for originalCorner in cornerLists[key]:
-					if self.cornersClose(corner, originalCorner):
-						newCorner=False
-						break
+					if self.cornersClose(corner, originalCorner) and not replacedCorner:
+						newCornerList.append(corner)
+						replacedCorner=True
+					else:
+						newCornerList.append(originalCorner)
 				
 				# Add new corner
-				if newCorner: 
-					cornerLists[key].append(corner)
-					cornersChanged=True
+				if not replacedCorner: 
+					newCornerList.append(corner)
+					newCorner=True
+				
+				# Store new corner list
+				cornerLists[key]=newCornerList
+				
+				if self.debug:
+					if replacedCorner:
+						DbgMsgOut("YT", "  Replaced corner for %s, %s; corner count = %d" % (wcName, wcType, len(cornerLists[key])))
+					else:
+						DbgMsgOut("YT", "  Added corner for %s, %s; corner count = %d" % (wcName, wcType, len(cornerLists[key])))
+				
+				# At this point the new corner either replaced an old one or was added
+				cornersChanged=True
 				
 			# Stop if corners did not change
 			if not cornersChanged:
@@ -374,15 +411,19 @@ class YieldTargeting(object):
 					DbgMsgOut("YT", "Corners unchanged, stopping")
 				break
 			
+			# Stop if no new corners found (only similar corners)
+			if not newCorner:
+				if self.debug:
+					DbgMsgOut("YT", "No significantly different new corner found, stopping.")
+				break
+			
 			# Construct corners and measures for cbd
-			corners={}
 			if self.corners is not None:
-				corners.update(self.corners)
-				
+				corners=deepcopy(self.corners)
+			else:
+				corners={}
 			measures=deepcopy(self.measures)
 			
-			if self.debug:
-				DbgMsgOut("YT", "Corner counts")
 			for key, cornerList in cornerLists.iteritems():
 				wcName, wcType = key
 				ii=0
@@ -393,18 +434,33 @@ class YieldTargeting(object):
 					if 'corners' not in measures[wcName]:
 						measures[wcName]['corners']=[]
 					measures[wcName]['corners'].append(cornerName)
+					# Append corner to dependencies
+					if 'depends' in measures[wcName]:
+						for dependentMeasure in measures[wcName]['depends']:
+							if 'corners' not in measures[dependentMeasure]: 
+								measures[dependentMeasure]['corners']=[]
+							cornerSet=set(measures[dependentMeasure]['corners'])
+							cornerSet.add(cornerName)
+							measures[dependentMeasure]['corners']=list(cornerSet)
+							
 					ii+=1
-				if self.debug:
-					DbgMsgOut("YT", "  %s, %s: %d" % (wcName, wcType, len(cornerList)))
-			
+				
 			# Corner-based design
 			if self.debug:
 				DbgMsgOut("YT", "Sizing across corners, pass %d" % (atPass+1))
 			
 			cbdOptions={
 				'norms': self.norms, 
-				'initial': designParams
+				'failurePenalty': self.failurePenalty, 
+				'tradeoffs': self.tradeoffs, 
 			}
+			
+			# Copy the solution from last pass or use the initial solution
+			if self.forwardSolution:
+				cbdOptions['initial']=designParams
+			else:
+				cbdOptions['initial']=initialDesignParams
+				
 			cbdOptions.update(self.cbdOptions)
 			cbd=CornerBasedDesign(
 				self.paramSpec, self.heads, self.analyses, measures, corners, 
@@ -422,7 +478,7 @@ class YieldTargeting(object):
 			
 		# Convert parameters to dictionary
 		self.atParam=designParams
-		self.wcresult=wcresults
+		self.wc=wc
 		self.analysisCount=analysisCount
 		self.aggregator=aggregator
 		self.passes=atPass-1
@@ -430,5 +486,5 @@ class YieldTargeting(object):
 		if self.debug:
 			DbgMsgOut("YT", "Total analysis count: %s" % str(self.analysisCount))
 		
-		return (self.atParam, self.aggregator, self.wcresult, self.analysisCount)
+		return (self.atParam, self.aggregator, self.wc, self.analysisCount)
 

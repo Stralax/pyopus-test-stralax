@@ -759,7 +759,7 @@ if mpi.COMM_WORLD.Get_rank()>0:
 			# Prepare function
 			function=VirtualMachine.desc2func(functionDesc)
 			
-			# Prepare environment
+			# Prepare working environment
 			taskStorage=mpi_vm.prepareEnvironment()
 			
 			# Set task number
@@ -775,7 +775,10 @@ if mpi.COMM_WORLD.Get_rank()>0:
 			except KeyboardInterrupt:
 				DbgMsgOut("MPI", "Keyboard interrupt.")
 				raise
-				
+			
+			# Clear working environment
+			mpi_vm.cleanupEnvironment(taskStorage)
+			
 			# Default response
 			if sendBack is not True:
 				response=None

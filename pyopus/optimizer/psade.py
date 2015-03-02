@@ -22,7 +22,7 @@ from ..misc.debug import DbgMsgOut, DbgMsg
 from base import BoxConstrainedOptimizer, normalizer, denormalizer
 from ..parallel.cooperative import cOS
 
-from numpy import array, concatenate, arange, zeros, random, isfinite, log, exp, tan, pi
+from numpy import array, concatenate, arange, zeros, random, isfinite, log, exp, tan, pi, concatenate, reshape
 from numpy.random import permutation, rand
 from time import sleep, time
 
@@ -130,21 +130,21 @@ class ParallelSADE(BoxConstrainedOptimizer):
 		self.minSlaves=minSlaves
 		self.maxSlaves=maxSlaves
 	
-	def initialPopulation(self):
+	def initialPopulation(self, Np):
 		"""
-		Constructs and returns the initial population. 
+		Constructs and returns the initial population with *Np* members. 
 		"""
 		# Random permutations of Np subintervals for every variable
 		# One column is one variable (it has Np rows)
-		perm=zeros([self.Np, self.ndim])
+		perm=zeros([Np, self.ndim])
 		for i in range(self.ndim):
-			perm[:,i]=(permutation(self.Np))
+			perm[:,i]=(permutation(Np))
 		
 		# Random relative interval coordinates (0,1)
-		randNum=rand(self.Np, self.ndim)
+		randNum=rand(Np, self.ndim)
 		
 		# Build Np points from random subintervals
-		return self.denormalize((perm+randNum)/self.Np)
+		return self.denormalize((perm+randNum)/Np)
 		
 	def initialTempRange(self):
 		"""
@@ -744,22 +744,26 @@ class ParallelSADE(BoxConstrainedOptimizer):
 		"""
 		Puts the optimizer in its initial state. 
 		
-		If the initial point *x* is a 1-dimensional array or list, it is 
-		ignored. It must, however, match the dimension of the bounds. 
-		
 		If it is a 2-dimensional array or list the first index is the initial 
 		population member index while the second index is the component index. 
 		The initial population must lie within bounds *xlo* and *xhi* and have 
 		*populationSize* members. 
 		
-		If *x* is ``None`` the initial population is generated automatically. 
+		If the initial point *x0* is a 1-dimensional array or list, Np-1 
+		population members are generated. Point *x0* is the Np-th member. 
 		See the :meth:`initialPopulation` method. 
+		
+		If *x0* is ``None`` the Np members of the initial population are 
+		generated automatically. 
 		"""
 		if x0 is None:
+			# No initial point
+			noInitialPoint=True
 			x0=zeros(len(self.xlo))
 			self.bound(x0)
 		else:
-			# Make it an array
+			# Initial point/population given
+			noInitialPoint=False
 			x0=array(x0)
 			
 		if len(x0.shape)==2:
@@ -783,10 +787,19 @@ class ParallelSADE(BoxConstrainedOptimizer):
 			# Build indices
 			self.indices=permutation(self.Np)
 		elif len(x0.shape)==1:
+			# No initial point or initial vector x0 given
 			BoxConstrainedOptimizer.reset(self, x0)
 			
 			# Initialize population
-			self.population=self.normalize(self.initialPopulation())
+			ngen=self.Np if noInitialPoint else self.Np-1
+			self.population=self.normalize(self.initialPopulation(ngen))
+			
+			# Add initial point to population
+			if not noInitialPoint:
+				self.population=concatenate([
+					self.population, 
+					self.normalize(reshape(x0,(1,self.ndim)))
+				])
 			
 			# Build functiom values vector
 			self.fpopulation=zeros(self.Np)

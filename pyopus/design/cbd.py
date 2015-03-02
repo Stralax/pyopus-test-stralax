@@ -15,7 +15,6 @@ from ..misc.debug import DbgMsgOut, DbgMsg
 from ..evaluator.performance import PerformanceEvaluator, updateAnalysisCount
 from ..evaluator.aggregate import *
 from ..evaluator.auxfunc import listParamDesc, paramDict, paramList, dictParamDesc
-from ..parallel.jobdispatch import JobDispatcher
 import numpy as np
 import itertools
 from copy import deepcopy
@@ -77,8 +76,8 @@ class CornerBasedDesign(object):
 		self, paramSpec, heads, analyses, measures, corners=None, 
 		fixedParams={}, variables={}, 
 		norms=None, failurePenalty=1e6, tradeoffs=0.0, 
-		initial=None, method='local', 
-		stepTol=0.01, stepScaling=4.0, 
+		initial=None, method='local', forwardSolution=True, 
+		stepTol=0.001, stepScaling=4.0, 
 		evaluatorOptions={}, aggregatorOptions={}, optimizerOptions={}, debug=0, 
 	):
 		"""
@@ -109,7 +108,7 @@ class CornerBasedDesign(object):
 		:class:`Aggregator` object.  
 		
 		*tradeoffs* can be a number or a dictionary. It defines the 
-		value of the tradeoff weights for the :class:`Aggregator`. 
+		values of the tradeoff weights for the :class:`Aggregator`. 
 		By default all tradeoff weights are 0.0. A number specifies 
 		the same tradeoff weight for all performance measures in the 
 		:class:`Aggregator`. To specify tradeoff weights for individual 
@@ -122,6 +121,9 @@ class CornerBasedDesign(object):
 		
 		*method* is ``local`` or ``global`` and specifies the type 
 		of optimization algorithm to use. 
+		
+		If *forwardSolution* is ``True`` the solution of previous 
+		pass is used as the initial point for the next pass. 
 		
 		*stepTol* is the step size at which the optimizer is stopped. 
 		Used for the local optimizer. 
@@ -161,6 +163,7 @@ class CornerBasedDesign(object):
 		self.paramSpec=paramSpec
 		self.initial=initial
 		self.method=method
+		self.forwardSolution=forwardSolution
 		self.debug=debug
 		self.evaluatorOptions=evaluatorOptions
 		self.aggregatorOptions=aggregatorOptions
@@ -213,7 +216,10 @@ class CornerBasedDesign(object):
 		
 		# Aggregator
 		aggDef=[]
-		for measureName, measure in self.measures.iteritems():
+		measureNames=self.measures.keys()
+		measureNames.sort()
+		for measureName in measureNames:
+			measure=self.measures[measureName]
 			if 'lower' in measure:
 				if self.norms is not None and measureName in self.norms:
 					# Use given norm
@@ -237,7 +243,7 @@ class CornerBasedDesign(object):
 			if 'upper' in measure:
 				if self.norms is not None and measureName in self.norms:
 					# Use given norm
-					norm-self.norms[measureName]
+					norm=self.norms[measureName]
 				else:
 					# Use bound as norm, if zero use 1.0
 					norm=measure['upper'] if measure['upper']!=0.0 else 1.0
@@ -318,7 +324,7 @@ class CornerBasedDesign(object):
 				# Add a corner to all dependencies
 				if 'depends' in measure and measure['analysis'] is None:
 					for depName in measure['depends']:
-						dep=measure[depName]
+						dep=measures[depName]
 						if 'corners' not in dep:
 							dep['corners']=[]
 						if worstCorner not in dep['corners']:
@@ -400,7 +406,10 @@ class CornerBasedDesign(object):
 				opt.installPlugin(agg.getStopWhenAllSatisfied())
 			
 			# Set initial point
-			opt.reset(atParam)
+			if self.forwardSolution:
+				opt.reset(atParam)
+			else:
+				opt.reset(self.paramInit)
 			
 			# Run
 			opt.run()

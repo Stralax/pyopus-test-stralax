@@ -695,8 +695,22 @@ class VirtualMachine(object):
 			os.chdir(tmpDir)
 			
 		return taskStorage
+	
+	def cleanupEnvironment(self, taskStorage):
+		"""
+		Removes the working environment prepared for a remote task. 
 		
+		*taskStorage* is the path to the local storage directory. 
+		This directory is removed. 
+		"""
+		if self.debug: 
+			DbgMsgOut("VM", "Removing '"+taskStorage+"'.")
+			
+		# Go to ParallelLocalStorage so we are not in our own way. 
+		os.chdir(ParallelLocalStorage)
 		
+		# Remove task storage folder
+		shutil.rmtree(taskStorage, True)
 #
 # Helper functions
 #

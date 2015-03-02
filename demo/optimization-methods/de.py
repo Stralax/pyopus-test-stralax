@@ -4,7 +4,7 @@
 from pyopus.optimizer.de import DifferentialEvolution
 from pyopus.problems import glbc
 from pyopus.optimizer.base import Reporter
-from pyopus.evaluator.cost import CostCollector
+from pyopus.optimizer.base import CostCollector
 import pyopus.wxmplplot as pyopl
 from numpy import array, zeros, arange
 

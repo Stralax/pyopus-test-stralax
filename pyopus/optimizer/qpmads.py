@@ -1326,8 +1326,11 @@ class QPMADS(ConstrainedOptimizer):
 			num=(a-(A*self.H).sum())
 			den=(A**2).sum()
 			beta=num/den
-			dH=beta*A
-			self.H+=beta*A
+			if np.isfinite(beta):
+				dH=beta*A
+				self.H+=beta*A
+			else:
+				failed=True
 		
 		return failed
 			

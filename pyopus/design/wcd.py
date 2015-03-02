@@ -176,7 +176,12 @@ class wcdStopper(Plugin):
 			cdelta=np.abs(ct)
 			g=(opt.modJ.reshape(x.size))[:self.n]
 			xv=x[:self.n]
-			angle=np.arccos(self.wcdSign*(g*xv).sum()/(g**2).sum()**0.5/(xv**2).sum()**0.5)*180/np.pi
+			l1=(g**2).sum()**0.5
+			l2=(xv**2).sum()**0.5
+			if l1==0.0 or l2==0.0:
+				angle=0.0
+			else:
+				angle=np.arccos(self.wcdSign*(g*xv).sum()/l1/l2)*180/np.pi
 			return cdelta, angle 
 		else:
 			return None, None
@@ -190,7 +195,7 @@ class wcdStopper(Plugin):
 			stop=True
 			self.it=opt.ito
 			self.x=opt.xgo
-		if self.debug and cdelta is not None:
+		if self.debug>1 and cdelta is not None:
 			DbgMsgOut("STOP origin", "h=%.8e angle=%f %s" % (cdelta, angle, self.name))
 			if stop:
 				DbgMsgOut("STOP", "Stopping %s at %d" % (self.name, opt.niter))
@@ -387,7 +392,7 @@ class WorstCaseDistance(WorstCase):
 		if self.debug>1:
 			DbgMsgOut("WCD", "Analysis count: %s" % str(self.analysisCount))
 			DbgMsgOut("WCD", "Results:")
-			DbgMsgOut("WCD", self.formatResults())
+			DbgMsgOut("WCD", self.formatResults(details=True))
 			
 		return self.results, self.analysisCount
 	
@@ -568,12 +573,13 @@ class WorstCaseDistance(WorstCase):
 		nevals=[]
 		
 		# Worst op parameters
-		result, atOpx, anCount, nev = cOS.dispatchSingle(
-			self.opWorstCase, 
-			args=[ev, wcName], 
-			kwargs={'lower': lower}, 
-			remote=self.spawnerLevel<=2
-		)
+		#result, atOpx, anCount, nev = cOS.dispatchSingle(
+		#	self.opWorstCase, 
+		#	args=[ev, wcName], 
+		#	kwargs={'lower': lower}, 
+		#	remote=self.spawnerLevel<=2
+		#)
+		result, atOpx, anCount, nev = self.opWorstCase(ev, wcName, lower=lower)
 		updateAnalysisCount(analysisCount, anCount)
 		nevals.append(nev)
 		
@@ -605,11 +611,14 @@ class WorstCaseDistance(WorstCase):
 			# Confirm op parameters
 			if alternating and atPass>0:
 				# Start with small step
-				result1, newAtOpx, anCount, nev = cOS.dispatchSingle(
-					self.opWorstCase, 
-					args=[ev, wcName], 
-					kwargs={'startStep': 1.0/4**2, 'atStatx': atStatx, 'lower': lower}, 
-					remote=self.spawnerLevel<=2
+				#result1, newAtOpx, anCount, nev = cOS.dispatchSingle(
+				#	self.opWorstCase, 
+				#	args=[ev, wcName], 
+				#	kwargs={'startStep': 1.0/4**2, 'atStatx': atStatx, 'lower': lower}, 
+				#	remote=self.spawnerLevel<=2
+				#)
+				result1, newAtOpx, anCount, nev = self.opWorstCase(
+					ev, wcName, startStep=1.0/4**2, atStatx=atStatx, lower=lower
 				)
 				
 				updateAnalysisCount(analysisCount, anCount)
@@ -665,7 +674,7 @@ class WorstCaseDistance(WorstCase):
 			# newNdxOp=set(inOp)
 			
 			# Report
-			if self.debug:
+			if self.debug>1:
 				DbgMsgOut("WCD", "  Parameter set (%d)" % (len(newNdxStat)+len(newNdxOp)))
 				for ii in newNdxStat:
 					flag=" "
@@ -734,10 +743,13 @@ class WorstCaseDistance(WorstCase):
 			if self.debug:
 				DbgMsgOut("WCD", "  Optimization, %s, pass %d" % (wcName, atPass+1))
 			
-			result1, atStatx, atOpx, lastStep, anCount, nev = cOS.dispatchSingle(
-				self.wcdOptimization, 
-				args=[atStatx, atOpx, lastStep*4, inNdxStat, inNdxOp, outNdxStat, outNdxOp, ev, beta0, wcdSign, target, norm, wcName, lower], 
-				remote=self.spawnerLevel<=2
+			#result1, atStatx, atOpx, lastStep, anCount, nev = cOS.dispatchSingle(
+			#	self.wcdOptimization, 
+			#	args=[atStatx, atOpx, lastStep*4, inNdxStat, inNdxOp, outNdxStat, outNdxOp, ev, beta0, wcdSign, target, norm, wcName, lower], 
+			#	remote=self.spawnerLevel<=2
+			#)
+			result1, atStatx, atOpx, lastStep, anCount, nev = self.wcdOptimization(
+				atStatx, atOpx, lastStep*4, inNdxStat, inNdxOp, outNdxStat, outNdxOp, ev, beta0, wcdSign, target, norm, wcName, lower
 			)
 			updateAnalysisCount(analysisCount, anCount)
 			nevals.append(nev)
@@ -772,9 +784,9 @@ class WorstCaseDistance(WorstCase):
 		result['evals']=np.array(nevals).sum()
 		# print nevals
 		
-		return result, ev.analysisCount
+		return result, analysisCount
 		
-	def formatResults(self, results=None, nMeasureName=10, nResult=14, nPrec=5, nEvalPrec=4):
+	def formatResults(self, results=None, nMeasureName=10, nResult=14, nPrec=5, nEvalPrec=4, details=False):
 		"""
 		Formats the results as a string. 
 		
@@ -801,10 +813,11 @@ class WorstCaseDistance(WorstCase):
 			else:
 				txt+=" > "
 			txt+="%*.*e" % (nResult, nPrec, res['target'])
-			txt+=" nom=%*.*e" % (nResult, nPrec, res['nominal'])
-			txt+=" wcop=%*.*e" % (nResult, nPrec, res['nominal_wcop'])
-			if self.linearWc:
-				txt+=" lin_wcd=%*.*e" % (nResult, nPrec, res['lindist'])
+			if details:
+				txt+=" nom=%*.*e" % (nResult, nPrec, res['nominal'])
+				txt+=" wcop=%*.*e" % (nResult, nPrec, res['nominal_wcop'])
+				if self.linearWc:
+					txt+=" lin_wcd=%*.*e" % (nResult, nPrec, res['lindist'])
 			txt+=" wc=%*.*e wcd=%*.*e neval=%*d" % (nResult, nPrec, res['wc'], nResult, nPrec, res['dist'], nEvalPrec, res['evals'])
 			txt+=" %d" % res['passes']
 			txt+=" "+res['status']+"\n"

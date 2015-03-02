@@ -18,8 +18,6 @@ from ..evaluator.auxfunc import listParamDesc, paramDict, paramList, dictParamDe
 from ..parallel.cooperative import cOS
 import numpy as np
 
-from pprint import pprint
-
 __all__ = [ 'WorstCase' ] 
 
 # TODO - possible status
@@ -95,12 +93,12 @@ class optReporter(Reporter):
 			self.worst=perf
 			if type(ft) is tuple:
 				self.hworst=opt.aggregateConstraintViolation(ft[1])
-		str="iter=%d perf=%e " % (opt.niter, perf)
+		str="iter=%d perf=%s " % (opt.niter, fmtF(perf))
 		if self.nsph>0:
 			str+="dist=%e " % (dist) 
 		if self.hworst is not None:
 			str+="hworst=%e " % (self.hworst)
-		str+="worst=%e " % (self.worst)
+		str+="worst=%s " % (fmtF(self.worst))
 		if 'step' in opt.__dict__:
 			str+="%e " % (opt.step) 
 		str+=self.wcName
@@ -209,7 +207,7 @@ class wcStopper(Plugin):
 			stop=True
 			self.it=opt.ito
 			self.x=opt.xgo
-		if self.debug and cdelta is not None:
+		if self.debug>1 and cdelta is not None:
 			DbgMsgOut("STOP origin", "h=%.8e angle=%f %s" % (cdelta, angle, self.name))
 			if stop:
 				DbgMsgOut("STOP", "Stopping %s at %d" % (self.name, opt.niter))
@@ -452,7 +450,7 @@ class WorstCase(object):
 				results.extend([None]*(index+1-len(results)))
 			results[index]=summary
 			if self.debug>1:
-				DbgMsgOut("WC", self.formatResults(results))
+				DbgMsgOut("WC", self.formatResults(results, details=True))
 			
 	def __call__(self, wcSpecs=None):
 		# Clean up results
@@ -475,7 +473,7 @@ class WorstCase(object):
 		if self.debug>1:
 			DbgMsgOut("WC", "Analysis count: %s" % str(analysisCount))
 			DbgMsgOut("WC", "Results:")
-			DbgMsgOut("WC", self.formatResults())
+			DbgMsgOut("WC", self.formatResults(details=True))
 		
 		return self.results, self.analysisCount
 	
@@ -725,8 +723,8 @@ class WorstCase(object):
 		outNdxOp=list(np.array(list(set(outNdx).intersection(range(self.nStat,self.nStat+self.nOp))))-self.nStat)
 		outNdxOp.sort()
 		
-		if self.debug:
-			DbgMsgOut("WCD", "  Keeping %d parameters" % len(inNdx))
+		if self.debug>1:
+			DbgMsgOut("WC", "  Keeping %d parameters" % len(inNdx))
 			for ii in inNdx:
 				DbgMsgOut("WC", "    "+sensNames[ii])
 		
@@ -905,9 +903,10 @@ class WorstCase(object):
 		nevals=[]
 		
 		# Worst op parameters
-		result1, atOpx, anCount, nev = cOS.dispatchSingle(
-			self.opWorstCase, args=[ev, wcName], kwargs={'lower': lower}, remote=self.spawnerLevel<=2
-		)
+		#result1, atOpx, anCount, nev = cOS.dispatchSingle(
+		#	self.opWorstCase, args=[ev, wcName], kwargs={'lower': lower}, remote=self.spawnerLevel<=2
+		#)
+		result1, atOpx, anCount, nev = self.opWorstCase(ev, wcName, lower=lower)
 		updateAnalysisCount(analysisCount, anCount)
 		nevals.append(nev)
 		result.update(result1)
@@ -929,11 +928,14 @@ class WorstCase(object):
 				# print "before", atWorstCase, atOpx
 			
 				# Start with small step
-				result1, newAtOpx, anCount, nev = cOS.dispatchSingle(
-					self.opWorstCase, 
-					args=[ev, wcName], 
-					kwargs={'startStep': 1.0/4**2, 'atStatx': atStatx, 'lower': lower}, 
-					remote=self.spawnerLevel<=2
+				#result1, newAtOpx, anCount, nev = cOS.dispatchSingle(
+				#	self.opWorstCase, 
+				#	args=[ev, wcName], 
+				#	kwargs={'startStep': 1.0/4**2, 'atStatx': atStatx, 'lower': lower}, 
+				#	remote=self.spawnerLevel<=2
+				#)
+				result1, newAtOpx, anCount, nev = self.opWorstCase(
+					ev, wcName, startStep=1.0/4**2, atStatx=atStatx, lower=lower
 				)
 				updateAnalysisCount(analysisCount, anCount)
 				nevals.append(nev)
@@ -982,6 +984,20 @@ class WorstCase(object):
 			nevals.append(nev)
 			screenChanged=not (set(inStat).issubset(set(inNdxStat)) and set(inOp).issubset(set(inNdxOp)))
 			
+			# No parameters left after screening in first pass, stop
+			if len(inStat)+len(inOp)==0 and atPass==0:
+				# No stat parameters, stop
+				if self.debug:
+					DbgMsgOut("WC", "  No parameters left after initial screening, stopping.")
+			
+				atPass+=1
+				result['status']="OK"
+				result['stat']=paramDict(np.zeros(self.nStat), self.statNames)
+				result['op']=paramDict(atOpx, self.opNames)
+				result['wc']=result['nominal_wcop']
+				result['dist']=0.0
+				break
+			
 			# Is the set of screened parameters unchanged
 			if not screenChanged and not opChanged:
 				if self.debug:
@@ -994,7 +1010,7 @@ class WorstCase(object):
 			newNdxOp=set(inNdxOp).union(inOp)
 			
 			# Report
-			if self.debug:
+			if self.debug>1:
 				DbgMsgOut("WC", "  Parameter set (%d)" % (len(newNdxStat)+len(newNdxOp)))
 				for ii in newNdxStat:
 					flag=" "
@@ -1056,10 +1072,13 @@ class WorstCase(object):
 			if self.debug:
 				DbgMsgOut("WC", "  Optimization, %s, pass %d" % (wcName, atPass+1))
 			
-			result1, atStatx, atOpx, lastStep, anCount, nev = cOS.dispatchSingle(
-				self.wcOptimization, 
-				args=[atStatx, atOpx, lastStep*4, inNdxStat, inNdxOp, outNdxStat, outNdxOp, ev, beta, beta0, result['nominal'], norm, wcName, lower], 
-				remote=self.spawnerLevel<=2
+			#result1, atStatx, atOpx, lastStep, anCount, nev = cOS.dispatchSingle(
+			#	self.wcOptimization, 
+			#	args=[atStatx, atOpx, lastStep*4, inNdxStat, inNdxOp, outNdxStat, outNdxOp, ev, beta, beta0, result['nominal'], norm, wcName, lower], 
+			#	remote=self.spawnerLevel<=2
+			#)
+			result1, atStatx, atOpx, lastStep, anCount, nev = self.wcOptimization(
+				atStatx, atOpx, lastStep*4, inNdxStat, inNdxOp, outNdxStat, outNdxOp, ev, beta, beta0, result['nominal'], norm, wcName, lower
 			)
 			updateAnalysisCount(analysisCount, anCount)
 			nevals.append(nev)
@@ -1089,7 +1108,7 @@ class WorstCase(object):
 		
 		return result, analysisCount
 	
-	def formatResults(self, results=None, nMeasureName=10, nResult=14, nPrec=5, nEvalPrec=4):
+	def formatResults(self, results=None, nMeasureName=10, nResult=14, nPrec=5, nEvalPrec=4, details=False):
 		"""
 		Formats the results as a string. 
 		
@@ -1132,9 +1151,10 @@ class WorstCase(object):
 				txt+="goal=%s" % fmtF(measure[res['type']])
 			else:
 				txt+=" ? goal=%s"  % fmtF(None)
-			txt+=" nom="+fmtF(res["nominal"], nResult, nPrec)
-			txt+=" lin="+fmtF(res["linwc"], nResult, nPrec)
-			txt+=" beta="+fmtF(res["dist"], nResult, nPrec)
+			if details:
+				txt+=" nom="+fmtF(res["nominal"], nResult, nPrec)
+				txt+=" lin="+fmtF(res["linwc"], nResult, nPrec)
+			txt+=" d="+fmtF(res["dist"], nResult, nPrec)
 			txt+=" neval=%*d" % (nEvalPrec, res['evals'])
 			txt+=" %d" % res['passes']
 			txt+=" "+res['status']

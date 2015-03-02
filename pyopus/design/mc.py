@@ -25,7 +25,6 @@ class MonteCarlo(object):
 		statParamDesc, opParamDesc, fixedParams={}, variables={}, debug=0, 
 		nSamples=1000, storeStatSamples=False, storeOpParams=False, 
 		storeWcEvals=False, wcOptions={}, 
-		vm=None, maxSlaves=None, minSlaves=0, 
 		spawnerLevel=1
 	):
 		"""
@@ -161,6 +160,8 @@ class MonteCarlo(object):
 	def jobGenerator(self):
 		gen=np.random.RandomState(0)
 		for ii in range(self.nSamples):
+			if self.debug:
+				DbgMsgOut("MC", "Generating sample #%d" % ii)
 			xs=gen.normal(size=self.nStat)
 			yield (xs)
 	
@@ -174,6 +175,8 @@ class MonteCarlo(object):
 				index, job, retval = (yield)
 				atStatx = job
 				wcResult, anCount = retval
+				if self.debug:
+					DbgMsgOut("MC", "Sample #%d evaluated" % index)
 				if self.storeStatSamples:
 					statSamples[index,:]=atStatx[:]
 				updateAnalysisCount(analysisCount, anCount)

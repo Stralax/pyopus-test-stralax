@@ -175,23 +175,23 @@ class Sensitivity(object):
 						
 					if (
 						useDiffType==0 and
-						plusPerf[measureName] is not None and
-						minusPerf[measureName] is not None 
+						plusPerf[measureName][cornerName] is not None and
+						minusPerf[measureName][cornerName] is not None 
 					):
 						# Central
 						results[measureName][cornerName][jj]=(plusPerf[measureName][cornerName]-minusPerf[measureName][cornerName])/2
 					elif (
 						useDiffType==1 and
-						plusPerf[measureName] is not None and
-						originPerf[measureName] is not None 
+						plusPerf[measureName][cornerName] is not None and
+						originPerf[measureName][cornerName] is not None 
 					):
 						# Forward
 						results[measureName][cornerName][jj]=(plusPerf[measureName][cornerName]-originPerf[measureName][cornerName])
 						# Do we need to move origin
 					elif (
 						useDiffType==2 and
-						minusPerf[measureName] is not None and
-						originPerf[measureName] is not None 
+						minusPerf[measureName][cornerName] is not None and
+						originPerf[measureName][cornerName] is not None 
 					):
 						# Backward
 						results[measureName][cornerName][jj]=(originPerf[measureName][cornerName]-minusPerf[measureName][cornerName])
@@ -353,45 +353,39 @@ class Sensitivity(object):
 					outIndex=np.array([])
 					inIndex=range(len(self.paramNames))
 					if self.debug:
-						DbgMsgOut("SENS", "All parameters are significant.")
+						DbgMsgOut("SENS", "Infinite or NaN sensitivity, all parameters are significant.")
 				else:
 					# Yes
 					# Order sensitivities from smallest to largest
 					ii=np.argsort(pSens)
 					pSensOrd=pSens[ii]
-					# Square
-					if squared:
-						pSensOrd=pSensOrd**2
-					# Compute normalized cumulative sum (relative)
-					pSensCS=pSensOrd.cumsum()
-					pSensCS/=pSensCS[-1]
-					# Compute relative contributions
-					pSensRel=pSensOrd/pSensOrd.sum()
-					# Find threshold 
-					thri=np.where((pSensCS>cumulativeThreshold)|(pSensRel>contribThreshold))[0]
-					# Extract indices
-					if len(thri)<=0:
-						# Crossing not found
+					if pSensOrd.max()<=0.0:
+						# Zero sensitivity, no relevant parameters
+						if self.debug:
+							DbgMsgOut("SENS", "Zero sensitivity, all parameters are significant.")
+						inIndex=np.array(range(pSensOrd.size))
 						outIndex=np.array([])
-						inIndex=ii
 					else:
-						# Crossing found
-						outIndex=ii[:thri[0]]
-						inIndex=ii[thri[0]:]
+						# Square
+						if squared:
+							pSensOrd=pSensOrd**2
+						# Compute normalized cumulative sum (relative)
+						pSensCS=pSensOrd.cumsum()
+						pSensCS/=pSensCS[-1]
+						# Compute relative contributions
+						pSensRel=pSensOrd/pSensOrd.sum()
+						# Find threshold 
+						thri=np.where((pSensCS>cumulativeThreshold)|(pSensRel>contribThreshold))[0]
+						# Extract indices
+						if len(thri)<=0:
+							# Crossing not found
+							outIndex=np.array([])
+							inIndex=ii
+						else:
+							# Crossing found
+							outIndex=ii[:thri[0]]
+							inIndex=ii[thri[0]:]
 					
-					# Mismatch pairs
-					#for jj in range(len(inIndex)-1):
-						#i1=inIndex[jj]
-						#i2=inIndex[jj+1]
-						#s1=evSens[i1]
-						#s2=evSens[i2]
-						#maxs=np.max((np.abs(s1),np.abs(s2)))
-						#if (
-							#((s1<0 and s2>0) or (s1>0 and s2<0)) and
-							#(maxs>0 and np.abs(np.abs(s1)-np.abs(s2))/maxs<0.2)
-						#):
-							#print "Pair:", jj, self.paramNames[i1], jj+1, self.paramNames[i2]
-							
 					if self.debug:
 						DbgMsgOut("SENS", "Screening report for '%s' in corner '%s'" % (measureName, cornerName))
 						DbgMsgOut("SENS", "Unscreened parameter with lowest influence: "+str(self.paramNames[ii[thri[0]]]))
@@ -405,10 +399,10 @@ class Sensitivity(object):
 								)
 							)
 							
-					indices[measureName][cornerName]={
-						'out': outIndex, 
-						'in': inIndex
-					}
+				indices[measureName][cornerName]={
+					'out': outIndex, 
+					'in': inIndex
+				}
 		
 		return indices
 	

@@ -353,11 +353,18 @@ class PerformanceEvaluator:
 			candidates=[]
 			for measureName in computedMeasures:
 				if 'depends' in self.measures[measureName]:
+					# Check corner uniqueness
+					if (
+						'corners' in self.measures[measureName] and
+						len(self.measures[measureName]['corners'])!=len(set(self.measures[measureName]['corners']))
+					):
+						raise Exception, DbgMsg("PE", "Measure '%s' has duplicate corners." % (measureName))
+					
 					deps=self.measures[measureName]['depends']
 					for dep in deps:
 						# Sanity check
 						if dep not in self.measures:
-							raise Exception, DbgMsg("PE", "Dependancy %s of '%s' is not defined." % (dep, measureName))
+							raise Exception, DbgMsg("PE", "Dependency '%s' of '%s' is not defined." % (dep, measureName))
 						# Add to set 
 						candidates.append(dep)
 			# Form union
@@ -895,7 +902,7 @@ class PerformanceEvaluator:
 						if debug:
 							DbgMsgOut("PE", "      %s FAILED" % measureName)
 							ei=exc_info()
-							if self.debug>1:
+							if debug>1:
 								for line in format_exception(ei[0], ei[1], ei[2]):
 									DbgMsgOut("PE", "        "+line) 
 							else:
@@ -1046,7 +1053,7 @@ class PerformanceEvaluator:
 					if measureName not in self.results:
 						self.results[measureName]={}
 					self.results[measureName][cornerName]=self._postprocessMeasure(measureValue, isVector, self.debug)
-				
+		
 		return self.results, self.analysisCount
 		
 	def formatResults(self, outputOrder=None, nMeasureName=10, nCornerName=6, nResult=12, nPrec=3):

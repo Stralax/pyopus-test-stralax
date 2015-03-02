@@ -609,8 +609,9 @@ class OpusOS(object):
 				tid=OpusOS.Spawn(processor, args=[job], remote=remote, block=True)
 				jobs[tid]=ii,job
 				ii+=1
-			# Join a job
-			jr=OpusOS.Join(block=job is None)
+			# Join a job, block if no more jobs to spawn or there are less than 2 slots
+			block=(job is None) or (OpusOS.slots()<2)
+			jr=OpusOS.Join(block=block)
 			for tid, retval in jr.iteritems():
 				jj,jjob=jobs[tid]
 				del jobs[tid]
