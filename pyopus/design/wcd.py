@@ -23,13 +23,6 @@ import matplotlib.pyplot as plt
 
 __all__ = [ 'WorstCaseDistance' ] 
 
-# TODO - possible status
-#   OK on boundary
-#   OK_INSIDE - within search region, local minimum
-#   FAILED_OUTSIDE - outside search region, 
-#     underestimated positive WCD (infeasible region too far, use wcd=+10, remain at current point) or 
-#     overestimated negative WCD (feasible region too far, use wcd=-10, remain at current point)
-#   FAILED - no convergence, too many passes (bad estimate, remain at current point)
 
 class Function(object):
 	def __init__(self, n, beta0=0.0):
@@ -312,7 +305,23 @@ class WorstCaseDistance(WorstCase):
 		* ``stat`` - statistical parameter values at worst case 
 		  distance point
 		* ``evals`` - number of evaluations
-		* ``status`` - ``OK`` or ``EVAL FAIL``
+		* ``status`` - ``OK``, ``FAILED``, ``OUTSIDE+``, ``OUTSIDE-``, 
+		  ``SENS+``, or ``SENS-``
+		
+		Status FAILED means that the algorithm failed to converge in 
+		*maxPass* passes. 
+		
+		Status OUTSIDE+ means that the algorithm faield to find a 
+		point satisfying the WCD search constraint for positive 
+		WCD. This means that the WCD is a large positive value. 
+		
+		Status OUTSIDE- means that the algorithm faield to find a 
+		point satisfying the WCD search constraint for negative 
+		WCD. This means that the WCD is a large negative value. 
+		
+		SENS+ and SENS- are similar to OUTSIDE+ and OUTSIDE-, except 
+		that they occur when zero sensitivity to statistical parameters 
+		is detected. 
 		
 		The return value of a call to an object of this class is a 
 		tuple holding the results structure (also stored in the 
@@ -452,6 +461,8 @@ class WorstCaseDistance(WorstCase):
 				'reduce': Rworst()
 			}], paramNames
 		)
+		
+		# TODO
 		# Wrap in an array (this is not picklable, needs to be replaced when a parallel algorithm is used)
 		con=lambda x: np.array([agg(x)])
 		
@@ -604,6 +615,7 @@ class WorstCaseDistance(WorstCase):
 		inNdxStat=[]
 		inNdxOp=[]
 		lastStep=0.25
+		zeroSens=False
 		while True:
 			# Assume op parameters did not change
 			opChanged=False
@@ -706,12 +718,23 @@ class WorstCaseDistance(WorstCase):
 			if norm==0.0:
 				norm=1.0
 			
+			# Compute sensitivity to statistical parameters
+			sens=(propDiff/delta)
+			ssens=sens[:self.nStat]
+			
+			# Verify zero sensitivity
+			nrm=(ssens**2).sum()**0.5
+			if (
+				nrm==0.0 or 
+				np.abs(target-atWorstCase)/nrm>=((self.statHi-self.statLo)**2).sum()**0.5/2
+			):
+				zeroSens=True
+			else:
+				zeroSens=False
+				
 			# Compute linear worst case distance point
 			if atPass==0 and self.linearWc and len(inNdxStat)>0:
 			# if self.linearWc and len(inNdxStat)>0: 
-				# Sensitivities to statistical parameters
-				sens=(propDiff/delta)
-				ssens=sens[:self.nStat]
 				# Consider only screened parameters
 				ssens[outNdxStat]=0.0
 				# Compute sensitivity norm
@@ -727,6 +750,7 @@ class WorstCaseDistance(WorstCase):
 					# Compute step
 					atStatdxLin=dl*ssens/snorm
 				else:
+					# Zero sensitivity
 					atStatdxLin=np.zeros(self.nStat)
 					
 				atStatxLin=atStatx+atStatdxLin
@@ -782,8 +806,23 @@ class WorstCaseDistance(WorstCase):
 		else:
 			result['type']="upper"
 		result['evals']=np.array(nevals).sum()
-		# print nevals
 		
+		# Verify if result is outside search region
+		if result['status']=='OK':
+			# Check if it is in the search region
+			constraint=(result['wc']-result['target'])/norm
+			if result['type']=='lower':
+				constraint=-constraint
+			if wcdSign<0:
+				constraint=-constraint
+			# Values above -constrTol are OK
+			if constraint<-self.constrTol:
+				result['status']='OUTSIDE'+('+' if wcdSign>0 else '-')
+		
+		# Verify zero sensitivity
+		if zeroSens:
+			result['status']='SENS'+('+' if wcdSign>0 else '-')
+			
 		return result, analysisCount
 		
 	def formatResults(self, results=None, nMeasureName=10, nResult=14, nPrec=5, nEvalPrec=4, details=False):

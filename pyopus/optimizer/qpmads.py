@@ -870,7 +870,7 @@ class QPMADS(ConstrainedOptimizer):
 					nm=nm[:self.ndim,:]
 					
 					# QR decompose the last n columns to obtain a random orthogonal matrix
-					Q,R=np.linalg.qr(nm[:,1:])
+					Q,R=np.linalg.qr(nm[:,1:]) 
 					nm[:,1:]=Q
 				
 				# Scale columns to unit length
@@ -883,7 +883,7 @@ class QPMADS(ConstrainedOptimizer):
 				# QR decompose
 				Q,R=np.linalg.qr(nm)
 				
-				# Scale columns of Q
+				# Scale columns of Q with 1 or -1
 				if self.generator==2:
 					# UniMADS
 					d=np.diag(R)

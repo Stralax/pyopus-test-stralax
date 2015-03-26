@@ -172,6 +172,8 @@ from ..parallel.cooperative import cOS
 
 from cPickle import dumps
 
+from pprint import pprint
+
 # Measurements and NumPy
 import measure as m
 import numpy as np
@@ -892,8 +894,10 @@ class PerformanceEvaluator:
 							measureValue=tmpLocals['__result']
 						else:
 							raise Exception, DbgMsg("PE", "No expression or script.")
-						if debug: 
-							DbgMsgOut("PE", "      %s OK" % measureName)
+						if debug>1:
+							DbgMsgOut("PE", "      %s : %s" % (measureName, str(measureValue)))
+						elif debug>0: 
+							DbgMsgOut("PE", "      %s OK" % (measureName))
 					except KeyboardInterrupt:
 						DbgMsgOut("PE", "Keyboard interrupt.")
 						raise
@@ -1032,8 +1036,10 @@ class PerformanceEvaluator:
 							measureValue=tmpLocals['__result']
 						else:
 							raise Exception, DbgMsg("PE", "No expression or script.")
-						if self.debug: 
-							DbgMsgOut("PE", "      %s OK" % measureName)
+						if self.debug>1:
+							DbgMsgOut("PE", "      %s : %s" % (measureName, str(measureValue)))
+						elif self.debug>0: 
+							DbgMsgOut("PE", "      %s OK" % (measureName))
 					except KeyboardInterrupt:
 						DbgMsgOut("PE", "Keyboard interrupt.")
 						raise

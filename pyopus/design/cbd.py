@@ -223,10 +223,10 @@ class CornerBasedDesign(object):
 			if 'lower' in measure:
 				if self.norms is not None and measureName in self.norms:
 					# Use given norm
-					norm-self.norms[measureName]
+					norm=self.norms[measureName]
 				else:
 					# Use bound as norm, if zero use 1.0
-					norm=measure['lower'] if measure['lower']!=0.0 else 1.0
+					norm=np.abs(measure['lower']) if measure['lower']!=0.0 else 1.0
 				if type(self.tradeoffs) is dict:
 					# Dictionary of tradeoffs
 					tradeoff=self.tradeoffs[measureName] if measureName in self.tradeoffs else 0.0
@@ -246,7 +246,7 @@ class CornerBasedDesign(object):
 					norm=self.norms[measureName]
 				else:
 					# Use bound as norm, if zero use 1.0
-					norm=measure['upper'] if measure['upper']!=0.0 else 1.0
+					norm=np.abs(measure['upper']) if measure['upper']!=0.0 else 1.0
 				if type(self.tradeoffs) is dict:
 					# Dictionary of tradeoffs
 					tradeoff=self.tradeoffs[measureName] if measureName in self.tradeoffs else 0.0

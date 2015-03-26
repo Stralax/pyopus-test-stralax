@@ -334,14 +334,14 @@ def CEvaluator(x, xlo, xhi, f, fc, c, annGrp, extremeBarrierBox, nanBarrier):
 	# Check box constraint violations
 	violatedLo=(x<xlo).any()
 	violatedHi=(x>xhi).any()
-		
+	
 	# No function value
 	# Enforce box constraints with extreme barrier approach 
 	if extremeBarrierBox:
 		if violatedLo or violatedHi:
 			fval=Inf
 			cval=np.array([])
-			return fval, cval
+			return fval, cval, None
 	else:
 		if violatedLo:
 			raise Exception, DbgMsg("COPT", "Point violates lower bound.")
@@ -1014,13 +1014,14 @@ class ConstrainedOptimizer(BoxConstrainedOptimizer):
 			
 		if data is not None:
 			f,c,it=data
+			annot=None
 		else:
 			evf, args = self.getEvaluator(x)
 			f,c,annot=evf(*args)
 		
 		# Register result
 		if count:
-			self.newResult(x, f, c)
+			self.newResult(x, f, c, annot)
 
 		return np.array(f), np.array(c)
 	

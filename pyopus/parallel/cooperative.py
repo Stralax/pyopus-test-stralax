@@ -289,7 +289,27 @@ class Scheduler(object):
 		self.waitingOnSlot=[]
 		# Set VM
 		self.setVM(vm)
-		
+	
+	def countTasks(self):
+		"""
+		Returns number of running tasks including scheduler and main 
+		task. 
+		"""
+		return len(self.tasks)
+	
+	def countRemoteTasks(self):
+		"""
+		Returns number of running remote tasks. 
+		"""
+		return len(self.remoteTasks)
+	
+	def countLocalTasks(self):
+		"""
+		Returns number of running local tasks including scheduler and 
+		main task. 
+		"""
+		return len(self.tasks)-len(self.remoteTasks)
+	
 	def setVM(self, vm):
 		"""
 		Sets the VM abstraction object. 
@@ -609,8 +629,11 @@ class OpusOS(object):
 				tid=OpusOS.Spawn(processor, args=[job], remote=remote, block=True)
 				jobs[tid]=ii,job
 				ii+=1
-			# Join a job, block if no more jobs to spawn or there are less than 2 slots
-			block=(job is None) or (OpusOS.slots()<2)
+			# Join a job, block if one of the following holds
+			# - no more jobs to spawn
+			# - there are less than 2 slots in the VM
+			# - there are no free slots in the VM
+			block=(job is None) or (OpusOS.slots()<2) or (OpusOS.freeSlots()<=0)
 			jr=OpusOS.Join(block=block)
 			for tid, retval in jr.iteritems():
 				jj,jjob=jobs[tid]
@@ -645,3 +668,4 @@ class OpusOS(object):
 # OS object
 
 cOS=OpusOS()
+

@@ -54,8 +54,10 @@ except:
 	def DbgMsg(x, y):
 		return x+": "+y
 import numpy as np
+from copy import deepcopy
+from pprint import pprint
 
-__all__ = [ 'CPI', 'MemberWrapper' ]
+__all__ = [ 'CPI', 'MemberWrapper', 'rotateProblem' ]
 
 			
 class CPI(object):
@@ -120,8 +122,8 @@ class CPI(object):
 		return itf
 		
 	def cpi(self):
-		raise Exception, DbgMsg("CPI", "Common problem interface is not su[pported by this problem.")
-
+		raise Exception, DbgMsg("CPI", "Common problem interface is not supported by this problem.")
+	
 class MemberWrapper(object):
 	"""
 	Wraps a member function in a callable object. 
@@ -153,4 +155,158 @@ class MemberWrapper(object):
 	def __setstate__(self, state):
 		self.__dict__.update(state)
 		self.compile()
+
+class RotateF(object):
+	"""
+	Rotated function and gradient evaluator. 
+	"""
+	def __init__(self, f, Q, xlo=None, xhi=None):
+		self.f=f
+		self.Q=Q
+		self.xlo=xlo
+		self.xhi=xhi
+	
+	def __call__(self, x):
+		xr=np.dot(self.Q, x.reshape((self.Q.shape[1],1))).reshape(self.Q.shape[1])
 		
+		# Extreme barrier
+		if (
+			(self.xlo is not None and (xr<self.xlo).any()) or
+			(self.xhi is not None and (xr>self.xhi).any())
+		):
+			return np.Inf
+		
+		return self.f(xr)
+
+class RotateC(object):
+	"""
+	Rotated constraints evaluator. 
+	"""
+	def __init__(self, c, Q, cndx):
+		self.c=c
+		self.Q=Q
+		self.cndx=cndx
+		
+	def __call__(self, x):
+		xr=np.dot(self.Q, x.reshape((self.Q.shape[1],1))).reshape(self.Q.shape[1])
+		
+		if self.c is None:
+			return xr[self.cndx]
+		else:
+			return np.concatenate((
+				self.c(xr), 
+				xr[self.cndx]
+			), axis=0)
+
+class RotateFC(object):
+	"""
+	Rotated function and constraints evaluator. 
+	"""
+	def __init__(self, fc, Q, cndx, xlo=None, xhi=None):
+		self.fc=fc
+		self.Q=Q
+		self.cndx=cndx
+		self.extremeBarrierBounds=extremeBarrierBounds
+		self.xlo=xlo
+		self.xhi=xhi
+	
+	def __call__(self, x):
+		xr=np.dot(self.Q, x.reshape((self.Q.shape[1],1))).reshape(self.Q.shape[1])
+		
+		# Extreme barrier
+		if (
+			(self.xlo is not None and (xr<self.xlo).any()) or
+			(self.xhi is not None and (xr>self.xhi).any())
+		):
+			return np.Inf, []
+		
+		f,c=self.fc(xr)
+		return f,np.concatenate((
+			c, 
+			xr[self.cndx]
+		), axis=0)
+
+class RotateCG(object):
+	"""
+	Rotated constraints Jacobian evaluator. 
+	"""
+	def __init__(self, fc, Q, cndx):
+		self.cg=cg
+		self.Q=Q
+		self.cndx=cndx
+	
+	def __call__(self, x):
+		xr=np.dot(self.Q, x.reshape((self.Q.shape[1],1))).reshape(self.Q.shape[1])
+		J=self.cg(xr)
+		return np.concatenate((
+			J, 
+			Q[self.cndx,:]
+		), axis=0)
+
+def rotateProblem(itf, Q, extremeBarrierBounds=False):
+	"""
+	Rotate a problem described by *itf* using orthogonal matrix *Q*. 
+	
+	Feeds all functions with Qx instead of x. 
+	
+	Converts bounds to constraints. 
+	
+	Treats rotated bounds with extreme barrier approach if
+	*extremeBarrierBounds* is ``True``. 
+	"""
+	rotItf=deepcopy(itf)
+	
+	# Count finite bounds
+	cndx=np.where(np.isfinite(itf["xlo"])|np.isfinite(itf["xhi"]))[0]
+	
+	# Convert bounds to constraints
+	m=itf["m"]
+	rotItf["m"]=m+cndx.size
+	rotItf["xlo"].fill(-np.Inf)
+	rotItf["xhi"].fill(np.Inf)
+	
+	clo=np.zeros(rotItf["m"])
+	chi=np.zeros(rotItf["m"])
+	clo[:m]=itf["clo"]
+	chi[:m]=itf["chi"]
+	clo[m:]=itf["xlo"][cndx]
+	chi[m:]=itf["xhi"][cndx]
+	
+	rotItf["clo"]=clo
+	rotItf["chi"]=chi
+	
+	# Update xmin
+	if itf["xmin"] is not None:
+		rotItf["xmin"]=np.dot(Q.T, itf["xmin"].reshape((Q.shape[0],1))).reshape(Q.shape[0])
+		
+	# Update x0
+	if itf["x0"] is not None:
+		rotItf["x0"]=np.dot(Q.T, itf["x0"].reshape((Q.shape[0],1))).reshape(Q.shape[0])
+	
+	# Note that the info structure is not rotated and applies to unrotated problem
+	
+	# Replace functions with rotated versions
+	# Take into account additional constraints
+	if itf["f"] is not None:
+		if extremeBarrierBounds and cndx.size>0:
+			rotItf["f"]=RotateF(itf["f"], Q, itf["xlo"], itf["xhi"])
+		else:
+			rotItf["f"]=RotateF(itf["f"], Q)
+	if itf["g"] is not None:
+		rotItf["g"]=RotateF(itf["g"], Q)
+	if itf["c"] is not None:
+		rotItf["c"]=RotateC(itf["c"], Q, cndx)
+	if itf["fc"] is not None:
+		if extremeBarrierBounds and cndx.size>0:
+			rotItf["fc"]=RotateFC(itf["fc"], Q, cndx, itf["xlo"], itf["xhi"])
+		else:
+			rotItf["fc"]=RotateFC(itf["fc"], Q, cndx)
+	if itf["cg"] is not None:
+		rotItf["cg"]=RotateCG(itf["cg"], Q, cndx)
+	
+	# Add constraint function if original problem was unconstrained
+	if m==0 and cndx.size>0 and itf["c"] is None and itf["fc"] is None:
+		rotItf["c"]=RotateC(None, Q, cndx)
+	
+	return rotItf
+			

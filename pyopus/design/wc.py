@@ -20,10 +20,6 @@ import numpy as np
 
 __all__ = [ 'WorstCase' ] 
 
-# TODO - possible status
-#   OK - on boundary
-#   OK_INSIDE - within search region, local minimum
-#   FAILED - no convergence, too many passes - bad estimate
 
 def fmtF(f, nResult=14, nPrec=5):
 	if f is None:
@@ -85,7 +81,6 @@ class optReporter(Reporter):
 		self.hworst=None
 		
 	def __call__(self, x, ft, opt):
-		# print x
 		if self.nsph>0:
 			dist=((x[:self.nsph]**2).sum()+self.beta0**2)**0.5
 		perf=self.evaluator.results[self.wcName]['default']
@@ -315,7 +310,7 @@ class WorstCase(object):
 		* ``type`` - ``lower`` or ``upper``
 		* ``passes`` - number of algorithm passes
 		* ``evals`` - number of evaluations
-		* ``status`` - ``OK`` or ``EVAL FAIL``
+		* ``status`` - ``OK`` or ``FAILED``
 		* ``nominal`` - nominal performance
 		* ``nominal_wcop`` - performance at nominal statistical 
 		  parameters and initial worst case op parameters
@@ -325,7 +320,10 @@ class WorstCase(object):
 		* ``stat`` - statistica parameter values at worst case
 		* ``dist`` - distance of solution from origin 
 		  (statistical parameters)
-		  
+		
+		Status FAILED means that the algorithm failed to converge in 
+		*maxPass* passes. 
+		 
 		The return value of a call to an object of this class is a 
 		tuple holding the results structure (also stored in the 
 		*results* member) and the *analysisCount* dictionary. 
@@ -515,7 +513,7 @@ class WorstCase(object):
 		
 		# Evaluate extremes
 		if self.debug:
-			DbgMsgOut("WC", "  Evaluating extreme op variations and nominal point, %s" % wcName)
+			DbgMsgOut("WC", "  Evaluating extreme op variations and nominal point, %s, %s" % (wcName, ('lower' if lower else 'upper')))
 		
 		pset=np.zeros((2*self.nOp+1,self.nOp))
 		for ii in range(self.nOp):

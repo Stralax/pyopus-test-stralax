@@ -1,10 +1,7 @@
-* Simple opamp, 0.18u, 1.8V, SpiceOpus
+* Miller OTA, 0.18u, 1.8V, SpiceOpus
 
 * Any include or lib that is set from pyopus (specified in problem definition) 
 * must not be specified here. 
-
-* Include and lib files - set from pyopus
-* .lib 'cmos180n.lib' tt
 
 * Include files - fixed
 .include 'mosmm.inc'

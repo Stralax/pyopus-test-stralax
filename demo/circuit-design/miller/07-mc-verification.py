@@ -14,18 +14,18 @@ from pyopus.parallel.cooperative import cOS
 if __name__=='__main__':
 	# Result of yield targeting
 	atDesign={
-		'c_out':   1.234793e-12, 
-		'dif_l':   3.215698e-06, 
-		'dif_w':   8.437179e-05,
-		'load_l':  2.653573e-06,
-		'load_w':  4.275303e-05,
-		'mirr_l':  3.849711e-06,
-		'mirr_w':  1.484083e-06,
-		'mirr_wd': 4.443818e-05,
-		'mirr_wo': 1.981116e-05,
-		'out_l':   3.731948e-07,
-		'out_w':   2.467781e-05,
-		'r_out':   7.727704e+03,
+		'c_out':   9.475572e-13,
+		'dif_l':   3.180297e-06,
+		'dif_w':   7.661010e-05,
+		'load_l':  3.949840e-06,
+		'load_w':  3.670958e-05,
+		'mirr_l':  2.791962e-06,
+		'mirr_w':  2.755525e-06,
+		'mirr_wd': 7.383272e-05,
+		'mirr_wo': 5.151453e-05,
+		'out_l':   3.915965e-07,
+		'out_w':   1.709257e-05,
+		'r_out':   9.949862e+03,
 	}
 	
 	# Add 'wcd' module to all analyses (we have no corners)
@@ -51,7 +51,8 @@ if __name__=='__main__':
 		statParams, opParams, atDesign, 
 		variables=variables, debug=2, 
 		wcOptions={ 'debug': 0 }, 
-		nSamples=2
+		nSamples=10000, 
+		spawnerLevel=2
 	)
 	results, anCount = mc(wcList)
 	print mc.formatResults() 

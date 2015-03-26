@@ -1,8 +1,5 @@
 # Test performance evaluator
 
-from pyopus.evaluator.auxfunc import listParamDesc, paramDict
-from pyopus.design.cbd import CornerBasedDesign, generateCorners
-
 __all__ = [ 'heads', 'analyses', 'measures', 'variables', 'statParams', 'opParams', 'designParams' ]
 
 
@@ -364,4 +361,3 @@ opParams={
 		'init': 25
 	}
 }
-	
