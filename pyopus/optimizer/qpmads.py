@@ -2117,6 +2117,7 @@ class QPMADS(ConstrainedOptimizer):
 		outCnt=0	# Counter for poll steps that were extended beacuse some poll steps were outside bounds
 		outPolls=0	# Number of poll sets for which poll step extension took place
 		while not self.stop:
+			itx1=self.niter
 			# No success
 			iterationSuccess=False
 			ittypeCum=0 # iteration type
@@ -2148,7 +2149,7 @@ class QPMADS(ConstrainedOptimizer):
 				if self.debug:
 					DbgMsgOut("MADSOPT", "Trying QP step, point set size=%d" % (len(self.pointSet))) 
 				
-				# Evaluiate explicit parts of the model
+				# Evaluate explicit parts of the model
 				g, H, J = self.explicit_gHJ(x)
 				# Use explicit Hessian, if available
 				if H is not None:
@@ -2947,7 +2948,9 @@ class QPMADS(ConstrainedOptimizer):
 			else:
 				if self.debug:
 					DbgMsgOut("MADSOPT", "Mesh unchanged, mesh=%.1e step=%.1e" % (self.mesh, self.step))
-				
+			
+			# print self.niter-itx1, self.ndim
+			
 			# Update hmax
 			#if ittypeCum==1:
 				## Improving iteration

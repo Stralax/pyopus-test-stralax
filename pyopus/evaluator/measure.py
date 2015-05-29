@@ -22,6 +22,7 @@ to the scale points.
 
 from numpy import array, floor, ceil, where, hstack, unique, abs, arctan, pi, NaN, log10
 from scipy import angle, unwrap
+# import matplotlib.pyplot as plt
 
 __all__ = [ 'Deg2Rad', 'Rad2Deg', 'dB2gain', 'gain2dB', 'XatI', 'IatXval', 'filterI', 'XatIrange', 
 			'dYdI', 'dYdX', 'integYdX', 'DCgain', 'DCswingAtGain', 'ACcircle', 'ACtf', 'ACmag', 
@@ -1187,7 +1188,7 @@ def TsettlingTime(sig, scl,
 	
 	if delta<0:
 		raise Exception, "This is weird. Negative settling time."
-		
+	
 	return delta
 
 	

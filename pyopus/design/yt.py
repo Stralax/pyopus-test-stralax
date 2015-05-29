@@ -34,9 +34,13 @@ class YieldTargeting(object):
 		heads, analyses, measures, corners=None, 
 		fixedParams={}, variables={}, beta=3.0, wcSpecs=None, 
 		norms=None, failurePenalty=1e6, tradeoffs=0.0, 
+		stopWhenAllSatisfied=None, 
 		initial=None, initialNominalDesign=True, 
 		forwardSolution=True, 
-		cbdOptions={}, wcOptions={}, cornerTol=0.01, angleTol=10, 
+		initialCbdOptions=None, 
+		firstPassCbdOptions=None, 
+		cbdOptions={}, 
+		wcOptions={}, cornerTol=0.01, angleTol=10, 
 		debug=0, spawnerLevel=1
 	):
 		"""
@@ -92,6 +96,12 @@ class YieldTargeting(object):
 		values of the tradeoff weights for the :class:`Aggregator`. 
 		See the :class:`CornerBasedDesign` class for more information. 
 		
+		*stopWhenAllSatisfied* specifies if the optimizer should stop 
+		as soon as all design requirements are satisfied. If it is set 
+		to ``None`` and *tradeoffs* is zero, the optimizer stops when 
+		all design requirements are satisfied. By default it is set to 
+		``None``. 
+		
 		*initial* is a dictionary of initial design parameter values. 
 		If not aspecified the mean of the lower and the upper bound are 
 		used. 
@@ -102,8 +112,16 @@ class YieldTargeting(object):
 		the initial point for yield targeting. *initial* is used as 
 		the strating point for the nominal design. 
 		
-		If *forwardSolution* is ``True`` the solution of previous 
-		pass is used as the initial point for the next pass. 
+		*initialCbdOptions* is a dictionary of options passed to the 
+		:class:`CornerBasedDesign` object at its creation in initial 
+		nominal design. These options define the behavior of the sizing 
+		across corners. If not given *cbdOptions* are used. 
+		
+		*firstPassCbdOptions* is a dictionary of options passed to the 
+		:class:`CornerBasedDesign` object at its creation in the first 
+		pass. These options define the behavior of the sizing across 
+		corners in the first pass. If not specified *cbdOptions* are 
+		used. 
 		
 		*cbdOptions* is a dictionary of options passed to the 
 		:class:`CornerBasedDesign` object at its creation. These options 
@@ -151,12 +169,15 @@ class YieldTargeting(object):
 		self.initialNominalDesign=initialNominalDesign
 		self.forwardSolution=forwardSolution
 		self.debug=debug
+		self.initialCbdOptions=initialCbdOptions
+		self.firstPassCbdOptions=firstPassCbdOptions
 		self.cbdOptions=cbdOptions
 		self.wcOptions=wcOptions
 		
 		self.norms=norms
 		self.failurePenalty=failurePenalty
 		self.tradeoffs=tradeoffs
+		self.stopWhenAllSatisfied=stopWhenAllSatisfied
 		
 		self.initial=initial
 		self.beta=beta
@@ -305,9 +326,15 @@ class YieldTargeting(object):
 				'norms': self.norms, 
 				'failurePenalty': self.failurePenalty, 
 				'tradeoffs': self.tradeoffs, 
+				'stopWhenAllSatisfied': self.stopWhenAllSatisfied, 
 				'initial': self.initial
 			}
-			cbdOptions.update(self.cbdOptions)
+			
+			if self.initialCbdOptions is not None:
+				cbdOptions.update(self.initialCbdOptions)
+			else:
+				cbdOptions.update(self.cbdOptions)
+			
 			cbd=CornerBasedDesign(
 				self.paramSpec, self.heads, self.analyses, measures, corners, 
 				self.fixedParams, self.variables, **cbdOptions
@@ -332,11 +359,11 @@ class YieldTargeting(object):
 		designParams=initialDesignParams
 		
 		cornerLists={} # (name,type) for key, list of corners for value
-		atPass=0
+		atPass=1
 		while True:
 			# Compute worst case
 			if self.debug:
-				DbgMsgOut("YT", "Computing worst case, pass %d" % (atPass+1))
+				DbgMsgOut("YT", "Computing worst case, pass %d" % (atPass))
 			
 			wc=WorstCase(
 				self.heads, self.analyses, self.measures, 
@@ -404,7 +431,10 @@ class YieldTargeting(object):
 				
 				# At this point the new corner either replaced an old one or was added
 				cornersChanged=True
-				
+			
+			# newCorner implies cornersChanged
+			# not cornersChanged implies not newCorner
+			
 			# Stop if corners did not change
 			if not cornersChanged:
 				if self.debug:
@@ -447,12 +477,13 @@ class YieldTargeting(object):
 				
 			# Corner-based design
 			if self.debug:
-				DbgMsgOut("YT", "Sizing across corners, pass %d" % (atPass+1))
+				DbgMsgOut("YT", "Sizing across corners, pass %d" % (atPass))
 			
 			cbdOptions={
 				'norms': self.norms, 
 				'failurePenalty': self.failurePenalty, 
 				'tradeoffs': self.tradeoffs, 
+				'stopWhenAllSatisfied': self.stopWhenAllSatisfied, 
 			}
 			
 			# Copy the solution from last pass or use the initial solution
@@ -460,8 +491,12 @@ class YieldTargeting(object):
 				cbdOptions['initial']=designParams
 			else:
 				cbdOptions['initial']=initialDesignParams
+			
+			if self.firstPassCbdOptions is not None and atPass==1:
+				cbdOptions.update(self.firstPassCbdOptions)
+			else:
+				cbdOptions.update(self.cbdOptions)
 				
-			cbdOptions.update(self.cbdOptions)
 			cbd=CornerBasedDesign(
 				self.paramSpec, self.heads, self.analyses, measures, corners, 
 				self.fixedParams, self.variables, **cbdOptions
@@ -485,6 +520,7 @@ class YieldTargeting(object):
 		
 		if self.debug:
 			DbgMsgOut("YT", "Total analysis count: %s" % str(self.analysisCount))
+			DbgMsgOut("YT", "Passes: %d" % self.passes)
 		
 		return (self.atParam, self.aggregator, self.wc, self.analysisCount)
 

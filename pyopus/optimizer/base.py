@@ -265,7 +265,7 @@ class AnnotatorGroup(object):
 		Consumes a list of annotations. 
 		"""
 		for ii in range(len(self.annotators)):
-			  self.annotators[ii].consume(annotations[ii])
+			self.annotators[ii].consume(annotations[ii])
 
 def UCEvaluator(x, f, annGrp, nanBarrier):
 	"""
@@ -316,7 +316,7 @@ def BCEvaluator(x, xlo, xhi, f, annGrp, extremeBarrierBox, nanBarrier):
 		
 	if nanBarrier and np.isnan(fval):
 		fval=np.Inf
-			
+	
 	return np.array(fval), annGrp.produce()
 
 def CEvaluator(x, xlo, xhi, f, fc, c, annGrp, extremeBarrierBox, nanBarrier):
@@ -1009,6 +1009,7 @@ class ConstrainedOptimizer(BoxConstrainedOptimizer):
 		barrier (i.e. ``Inf`` when box constraints are violated or the function 
 		value is ``Nan``) and a vector of constraint function values. 
 		"""
+		data=None
 		if self.cache is not None:
 			data=self.cache.lookup(x)
 			
@@ -1179,6 +1180,7 @@ class CostCollector(Plugin):
 		self.xval=None
 		self.fval=None
 		self.hval=None
+		self.valid=None
 		self.n = chunkSize
 		self.memLen = chunkSize
 		
@@ -1228,6 +1230,8 @@ class CostCollector(Plugin):
 		
 		Must be called after the iterative algorithm is stopped. 
 		"""
+		if self.valid is None:
+			return
 		
 		nonZeroIndex = self.valid.nonzero()
 		lastIndex=nonZeroIndex[0].max()+1

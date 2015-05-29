@@ -892,7 +892,7 @@ class WorstCase(object):
 			DbgMsgOut("WC", "Running %s, %s at beta=%e" % (wcName, result['type'], beta))
 		
 		# Construct evaluator
-		ev=PerformanceEvaluator(self.heads, self.analyses, self.measures, variables=self.variables, activeMeasures=[wcName])
+		ev=PerformanceEvaluator(self.heads, self.analyses, self.measures, variables=self.variables, activeMeasures=[wcName], debug=0)
 		
 		# Intial statistical parameters
 		atStatx=np.zeros(self.nStat)

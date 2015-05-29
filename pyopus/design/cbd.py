@@ -69,6 +69,7 @@ class optReporter(Reporter):
 	def __call__(self, x, ft, opt):
 		if opt.niter==opt.bestIter and not self.quiet:
 			DbgMsgOut("CBD", "iter %d, f=%e" % (opt.niter, opt.f))
+			DbgMsgOut("CBD", formatParameters(paramDict(x, self.aggregator.inputOrder)))
 			DbgMsgOut("CBD", self.aggregator.formatResults())
 		
 class CornerBasedDesign(object):
@@ -76,6 +77,7 @@ class CornerBasedDesign(object):
 		self, paramSpec, heads, analyses, measures, corners=None, 
 		fixedParams={}, variables={}, 
 		norms=None, failurePenalty=1e6, tradeoffs=0.0, 
+		stopWhenAllSatisfied=None, 
 		initial=None, method='local', forwardSolution=True, 
 		stepTol=0.001, stepScaling=4.0, 
 		evaluatorOptions={}, aggregatorOptions={}, optimizerOptions={}, debug=0, 
@@ -114,6 +116,12 @@ class CornerBasedDesign(object):
 		:class:`Aggregator`. To specify tradeoff weights for individual 
 		performance measures, use a dictionay. If a performance measure 
 		is not specified in the dictionary 0.0 is used. 
+		
+		*stopWhenAllSatisfied* specifies if the optimizer should stop 
+		as soon as all design requirements are satisfied. If it is set 
+		to ``None`` and *tradeoffs* is zero, the optimizer stops when 
+		all design requirements are satisfied. By default it is set to 
+		``None``. 
 		
 		*initial* is the dictionary specifying the initial point for 
 		the optimizer. If not given, the initial point is equal to 
@@ -160,6 +168,7 @@ class CornerBasedDesign(object):
 		self.norms=norms
 		self.failurePenalty=failurePenalty
 		self.tradeoffs=tradeoffs
+		self.stopWhenAllSatisfied=stopWhenAllSatisfied
 		self.paramSpec=paramSpec
 		self.initial=initial
 		self.method=method
@@ -394,6 +403,9 @@ class CornerBasedDesign(object):
 					**optimizerDefaults
 				)
 			
+			# Install aggregator annotator (for parallel optimization algorithms)
+			opt.installPlugin(agg.getAnnotator())
+			
 			# Install reporter 
 			if self.debug:
 				opt.installPlugin(optReporter(agg))
@@ -402,7 +414,10 @@ class CornerBasedDesign(object):
 			opt.installPlugin(AnCountAnnotator(pe))
 			
 			# Stop as soon as 0 is found if no tradeoffs are required
-			if self.tradeoffs==0.0:
+			if (
+				(self.stopWhenAllSatisfied is None and self.tradeoffs==0.0) or 
+				self.stopWhenAllSatisfied is True
+			):
 				opt.installPlugin(agg.getStopWhenAllSatisfied())
 			
 			# Set initial point
