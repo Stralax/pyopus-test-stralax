@@ -41,7 +41,7 @@ from ..misc.env import environ
 from ..misc.debug import DbgMsgOut, DbgMsg
 
 __all__ = [ 'ipath', 'save_all', 'save_voltage', 'save_current', 'save_property', 
-			'an_op', 'an_dc', 'an_ac', 'an_tran', 'an_noise', 'SpiceOpus' ] 
+			'an_op', 'an_dc', 'an_ac', 'an_tran', 'an_noise', 'Spectre' ] 
 
 #
 # Hierarchical path handling 
@@ -366,7 +366,7 @@ def an_tran(step=None, stop=None, start=0.0, maxStep=None, uic=False, **kwargs):
 	
 	If *step* and *stop* (optionally *start*, *maxStep*, and *uic*)
 	are given a common PyOPUS transient analysis is performed. To force 
-	a spectre style analysis with only *stop* (and *start), specify at 
+	a spectre style analysis with only *stop* (and *start*), specify at 
 	least one SPECTRE-only transient analysis parameter default value 
 	(e.g. skipdc=no). 
 	
@@ -458,7 +458,7 @@ class Spectre(Simulator):
 	
 	*binary* is the path to the SPECTRE simulator binary. If it is not given 
 	the ``SPECTRE_BINARY`` environmental variable is used as the path to the 
-	binary. If ``SPECTRE_BINARY'' is not set the binary is assumed to be 
+	binary. If ``SPECTRE_BINARY`` is not set the binary is assumed to be 
 	named 'spectre' and located in the system PATH. 
 	
 	*args* apecifies a list of additional arguments passed to the simulator 
