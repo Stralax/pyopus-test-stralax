@@ -9,28 +9,28 @@ information that is needed to describe an optimization problem.
 
 The dictionary contains the following members:
 	
-	* setup - Setup function. If not ``None`` this function must be called 
-	          just before the problem is evaluated for the first time. 
-	* name  - problem name
-	* n     - number of variables
-	* m     - number of nonlinear constraints
-	* x0    - the initial point
-	* f     - returns the cost function value
-	* g     - returns the cost function gradient
-	* c     - returns the vector of nonlinear constraints
-	* cg    - returns the Jacobian of the constraint functions, 
-	          one row corresponds to one constraint, columns represent variables
-	* fc    - returns the cost function value and the constraint function values 
-	* xlo   - a vector of lower bounds on variables
-	* xhi   - a vector of upper bounds on variables
-	* clo   - a vector of lower bounds on nonlinear constraints
-	* chi   - a vector of upper bounds on nonlinear constraints
-	* fmin  - best known minimum function value
-	* xmin  - best known minimum 
-	* info  - additional problem information dictionary (suite dependent)
+	* ``setup`` -- Setup function. If not ``None`` this function must be called 
+	  just before the problem is evaluated for the first time. 
+	* ``name``  -- problem name
+	* ``n``     -- number of variables
+	* ``m``     -- number of nonlinear constraints
+	* ``x0``    -- the initial point
+	* ``f``     -- returns the cost function value
+	* ``g``     -- returns the cost function gradient
+	* ``c``     -- returns the vector of nonlinear constraints
+	* ``cg``    -- returns the Jacobian of the constraint functions, 
+	  one row corresponds to one constraint, columns represent variables
+	* ``fc``    -- returns the cost function value and the constraint function values 
+	* ``xlo``   -- a vector of lower bounds on variables
+	* ``xhi``   -- a vector of upper bounds on variables
+	* ``clo``   -- a vector of lower bounds on nonlinear constraints
+	* ``chi``   -- a vector of upper bounds on nonlinear constraints
+	* ``fmin``  -- best known minimum function value
+	* ``xmin``  -- best known minimum 
+	* ``info``  -- additional problem information dictionary (suite dependent)
 	
 Lower and upper bounds are always defined. If some bound is not defined, it is 
-set to +Inf or -Inf. If some memeber is not available it is set to None. 
+set to ``+Inf`` or ``-Inf``. If some memeber is not available it is set to ``None``. 
 
 If the ``setup`` member is not ``None`` the problem belongs to a suite where 
 multiple problems share internal variables. For such problems the setup 

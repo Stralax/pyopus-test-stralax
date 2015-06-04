@@ -1,8 +1,9 @@
+# -*- coding: UTF-8 -*-
 """
 .. inheritance-diagram:: pyopus.problems.madsprob
     :parts: 1
 	
-** Optimization test functions from papers on MADS. 
+**Optimization test functions from papers on MADS. 
 (PyOPUS subsystem name: MADSPROB)**
 
 All test functions in this module are maps from :math:`R^n` to :math:`R`. 
@@ -26,24 +27,33 @@ HS114 and MAD6 depend on the :mod:`_lvns` module.
 
 References:
 
-Audet C., Dennis J.E. Jr., Mesh Adaptive Direct Search Algorithms for 
-Constrained Optimization. SIAM Journal on Optimization, vol. 17, pp. 188-217, 
-2006. 
+.. [mads]  Audet C., Dennis J.E. Jr., Mesh Adaptive Direct Search Algorithms 
+           for Constrained Optimization. SIAM Journal on Optimization, 
+           vol. 17, pp. 188-217, 2006. 
 
-Audet C., Dennis Jr J.E., Le Digabel S., Parallel Space Decomposition of the 
-Mesh Adaptive Direct Search Algorithm. SIAM Journal on Optimization, vol. 19, 
-pp. 1150-1170, 2008. 
+.. [madspsd] Audet C., Dennis Jr J.E., Le Digabel S., Parallel Space 
+           Decomposition of the Mesh Adaptive Direct Search Algorithm. 
+           SIAM Journal on Optimization, vol. 19, pp. 1150-1170, 2008. 
 
-Abramson M.A., Audet C., Dennis J.E. Jr., Le Digabel S.,
-ORTHO-MADS: A Deterministic MADS Instance with Orthogonal Directions.
-SIAM Journal on Optimization, vol. 20, pp.948-966, 2009.
+.. [madsort] Abramson M.A., Audet C., Dennis J.E. Jr., Le Digabel S.,
+           ORTHO-MADS: A Deterministic MADS Instance with Orthogonal 
+           Directions. SIAM Journal on Optimization, vol. 20, pp. 948-966, 
+           2009.
 
-Audet C., Dennis J.E. Jr., A Progressive Barrier for Derivative-Free Nonlinear 
-Programming. SIAM Journal on Optimization, vol. 20, pp. 445-472, 2009. 
+.. [madspb] Audet C., Dennis J.E. Jr., A Progressive Barrier for 
+           Derivative-Free Nonlinear Programming. SIAM Journal on 
+           Optimization, vol. 20, pp. 445-472, 2009. 
 
-Conn A.R., Le Digabel S., Use of Quadratic Models with Mesh Adaptive Direct 
-Search for Constrained Black Box Optimization. Optimization Methods and 
-Software, vol. 28, pp. 139-158, 2013. 
+.. [madsqm] Conn A.R., Le Digabel S., Use of Quadratic Models with Mesh 
+           Adaptive Direct Search for Constrained Black Box Optimization. 
+           Optimization Methods and Software, vol. 28, pp. 139-158, 2013. 
+
+.. [madsvns] Audet C., Bechard V., Le Digabel S., Nonsmooth Optimization Through 
+	   Mesh Adaptive Direct Search and Variable Neighbourhood Search. Journal 
+	   of Global Optimization, vol 41, pp. 299-318, 2008. 
+		
+.. [ufo]   Lukšan L, et. al., UFO 2011 interactive system for univeral functional 
+	   optimization. TR 1151 ICS, AS CR, 2011. 
 """
 
 from cpi import CPI, MemberWrapper
@@ -65,7 +75,8 @@ __all__ = [
 	'B500', 
 	'DIFF2', 
 	'UFO7_26', 
-	'UFO7_29', 
+	'UFO7_29',
+	'MADSPROB'
 ]
 
 class MADSPROB(CPI):
@@ -200,11 +211,7 @@ class SNAKE(MADSPROB):
 	"""
 	SNAKE test function (n=2, nc=2). 
 	
-	Published as the first problem in section 4.1 of 
-	
-	Audet C., Dennis jr. J.E., A progressive barrier for derivative-free 
-	nonlinear programming, SIAM Journal on Optimization, 20 (2009), 
-	pp. 445-472. 
+	Published as the first problem in section 4.1 of [madspb]_. 
 	
 	See the :class:`MADSPROB` class for more details. 
 	"""
@@ -245,18 +252,9 @@ class DISK(MADSPROB):
 	DISK test function (n=arbitrary, nc=1). 
 	Also referred to a the Hypersphere problem. 
 	
-	Published as the first problem in section 4.2 of 
+	Published as the first problem in section 4.2 of [madspb]_
+	or as the first problem in section 5.3 of [mads]_.
 	
-	Audet C., Dennis jr. J.E., A progressive barrier for derivative-free 
-	nonlinear programming, SIAM Journal on Optimization, 20 (2009), 
-	pp. 445-472. 
-	
-	or as the first problem in section 5.3 of 
-	
-	Audet C., Dennis J.E. Jr., Mesh Adaptive Direct Search Algorithms for 
-	Constrained Optimization. SIAM Journal on Optimization, vol. 17, 
-	pp. 188-217, 2006. 
-
 	See the :class:`MADSPROB` class for more details. 
 	"""
 	name="DISK"
@@ -286,11 +284,7 @@ class CRESCENT(MADSPROB):
 	"""
 	CRESCENT test function (n=arbitrary, nc=2). 
 	
-	Published as the first problem in section 4.3 of 
-	
-	Audet C., Dennis jr. J.E., A progressive barrier for derivative-free 
-	nonlinear programming, SIAM Journal on Optimization, 20 (2009), 
-	pp. 445-472. 
+	Published as the first problem in section 4.3 of [madspb]_.
 	
 	See the :class:`MADSPROB` class for more details. 
 	"""
@@ -332,11 +326,7 @@ class G2(MADSPROB):
 	"""
 	G2 test function (n=arbitrary, nc=1). 
 	
-	Published as problem A in section 5.2 of 
-	
-	Audet C., Dennis jr. J.E., Le Digabel S., Parallel space decomposition of 
-	the mesh adaptive direct search algorithm, SIAM Journal on Optimization, 
-	19 (2008), pp. 1150-1170. 
+	Published as problem A in section 5.2 of [madspsd]_.
 	
 	See the :class:`MADSPROB` class for more details. 
 	"""
@@ -403,11 +393,7 @@ class B250(MADSPROB):
 	"""
 	B250 test function (n=60, nc=1). 
 	
-	Mentioned as problem B in section 5.2 of 
-	
-	Audet C., Dennis jr. J.E., Le Digabel S., Parallel space decomposition of 
-	the mesh adaptive direct search algorithm, SIAM Journal on Optimization, 
-	19 (2008), pp. 1150-1170. 
+	Mentioned as problem B in section 5.2 of [madspsd]_.
 	
 	Rewritten from C++ source obtained from the NOMAD test problems collection. 
 	
@@ -536,11 +522,7 @@ class B500(B250):
 	"""
 	B500 test function (n=60, nc=1). 
 	
-	Mentioned as problem B in section 5.2 of 
-	
-	Audet C., Dennis jr. J.E., Le Digabel S., Parallel space decomposition of 
-	the mesh adaptive direct search algorithm, SIAM Journal on Optimization, 
-	19 (2008), pp. 1150-1170. 
+	Mentioned as problem B in section 5.2 of [madspsd]_.
 	
 	Rewritten from C++ source obtained from the NOMAD test problems collection. 
 	
@@ -589,12 +571,8 @@ class DIFF2(MADSPROB):
 	"""
 	DIFF2 test function (n=2, nc=0). 
 	
-	Published as the problem (4.1) in 
+	Published as the problem (4.1) in [madsqm]_.
 	
-	Conn A.R., Le Digabel S., Use of Quadratic Models with Mesh Adaptive Direct 
-	Search for Constrained Black Box Optimization. Optimization Methods and 
-	Software, vol. 28, pp. 139-158, 2013. 
-
 	See the :class:`MADSPROB` class for more details. 
 	"""
 	name="DIFF2"
@@ -628,10 +606,7 @@ class UFO7_26(MADSPROB):
 	"""
 	Problem from UFO manual (n, nc=int(3*(n-2)/2)). 
 	
-	Published as the first problem in section 7.26 of 
-	
-	Luksan L, et. al., UFO 2011 interactive system for univeral functional 
-	optimization. TR 1151 ICS, AS CR, 2011. 
+	Published as the first problem in section 7.26 of [ufo]_.
 	
 	See the :class:`MADSPROB` class for more details. 
 	"""
@@ -689,10 +664,7 @@ class UFO7_29(MADSPROB):
 	"""
 	Problem from UFO manual (n, nc=n-2). 
 	
-	Published as the first problem in section 7.29 of 
-	
-	Luksan L, et. al., UFO 2011 interactive system for univeral functional 
-	optimization. TR 1151 ICS, AS CR, 2011. 
+	Published as the first problem in section 7.29 of [ufo]_.
 	
 	See the :class:`MADSPROB` class for more details. 
 	"""
@@ -776,9 +748,7 @@ try:
 		Warning - possible memory leaks and crashes the c++ code is not 
 		cleaned up. 
 		
-		Audet C., Bechard V., Le Digabel S., Nonsmooth Optimization Through 
-		Mesh Adaptive Direct Search and Variable Neighbourhood Search. Journal 
-		of Global Optimization, vol 41, pp. 299-318, 2008. 
+		Published in [madsvns]_.
 		"""
 		def __init__(self, eps=1e-12, maxiter=100):
 			self.name="MDO"
@@ -833,9 +803,7 @@ try:
 		Warning - possible memory leaks and crashes the c++ code is not 
 		cleaned up. 
 		
-		Audet C., Bechard V., Le Digabel S., Nonsmooth Optimization Through 
-		Mesh Adaptive Direct Search and Variable Neighbourhood Search. Journal 
-		of Global Optimization, vol 41, pp. 299-318, 2008. 
+		Published in [madsvns]_.
 		"""
 		def __init__(self):
 			self.name="STYRENE"
@@ -902,9 +870,7 @@ try:
 		involving x4 and x6. This modification eliminates x6 and x7 resulting 
 		in a problem with 5 variables and no equality constraint. 
 		
-		Abramson M.A., Audet C., Dennis J.E. Jr., Le Digabel S.,
-		ORTHO-MADS: A Deterministic MADS Instance with Orthogonal Directions.
-		SIAM Journal on Optimization, vol. 20, pp.948-966, 2009.
+		Published in [madsort]_.
 		"""
 		
 		def setup(self):
@@ -996,9 +962,7 @@ try:
 		links x1, x4, and x5. This modification eliminates x5 resulting 
 		in a problem with 9 variables and no equality constraint. 
 		
-		Abramson M.A., Audet C., Dennis J.E. Jr., Le Digabel S.,
-		ORTHO-MADS: A Deterministic MADS Instance with Orthogonal Directions.
-		SIAM Journal on Optimization, vol. 20, pp.948-966, 2009.
+		Published in [madsort]_.
 		"""
 		
 		def setup(self):

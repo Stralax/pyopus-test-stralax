@@ -2,7 +2,7 @@
 .. inheritance-diagram:: pyopus.problems.cuter
     :parts: 1
 
-**Wrapper for the problems (PyOPUS subsystem name: CUTER)**
+**Wrapper for CUTEr problems (PyOPUS subsystem name: CUTER)**
 
 This is a CPI interface to CUTEr. You nedd to have CUTEr installed. 
 See the :mod:`cutermgr` module for more information. 
@@ -33,15 +33,15 @@ class CUTEr(CPI):
 	"""
 	A wrapper class for accessing CUTEr problems.
 	
-	*cuterName*    - CUTEr problem name (described by cuterName.sif)
-	*cachedName*   - compiled problem name, defaults to cuterName
-	*sifParams*    - SIF parameters (e.g. for specifying problem size)
-	*sifOptions*   - addittional SIF decoder command line options
-	*efirst*       - put equality constraints first (boolean)
-	*lfirst*       - put linear constraints first (boolean)
-	*nvfirst*      - put nonlinear variables first (boolean)
-	*forceRebuild* - force rebuilding even if the problem is already in cache
-	*quiet*        - supress output messages from compilers
+	* *cuterName*    - CUTEr problem name (described by cuterName.sif)
+	* *cachedName*   - compiled problem name, defaults to cuterName
+	* *sifParams*    - SIF parameters (e.g. for specifying problem size)
+	* *sifOptions*   - addittional SIF decoder command line options
+	* *efirst*       - put equality constraints first (boolean)
+	* *lfirst*       - put linear constraints first (boolean)
+	* *nvfirst*      - put nonlinear variables first (boolean)
+	* *forceRebuild* - force rebuilding even if the problem is already in cache
+	* *quiet*        - supress output messages from compilers
 	
 	*cachedName* must not contain dots because it is a part of a Python module 
 	name. 
@@ -83,8 +83,8 @@ class CUTEr(CPI):
 		The info member of the returned dictionary is itself a dictionary with 
 		the following members:
 		
-			* sifParams  - SIF parameters
-			* sifOptions - additional SIF decoder command line options
+		* ``sifParams``  - SIF parameters
+		* ``sifOptions`` - additional SIF decoder command line options
 		
 		An additional member is available named ``module``. It is a reference
 		to the imported CUTEr problem module. 

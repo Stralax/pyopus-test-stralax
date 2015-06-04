@@ -1,8 +1,9 @@
+# -*- coding: UTF-8 -*-
 """
 .. inheritance-diagram:: pyopus.problems.lvu
     :parts: 1
 	
-** Unconstrained test functions by Luksan and Vlcek 
+**Unconstrained test functions by Lukšan and Vlček 
 (PyOPUS subsystem name: LVU)**
 
 This module is independent of PyOPUS, meaning that it can be taken as is 
@@ -11,7 +12,11 @@ and the :mod:`_lvu` modules.
 
 The code in the binary module shares variables. Therefore the function should 
 be created and then used immediately. Creating another function may change 
-the previously created one. Sucks :(
+the previously created one. This sucks, but what can you do? I know! Rewrite 
+the FORTRAN code :)
+
+.. [lvu] Lukšan L., Vlček J.: Test Problems for Unconstrained Optimization, 
+	 Technical report V-897, ICS AS CR, Prague, 2003. 
 """
 import _lvu, os
 import numpy as np
@@ -27,25 +32,20 @@ __all__ = [ 'LVU' ]
 		
 class LVU(CPI):
 	"""
-	Unconstrained problems from the Luksan-Vlcek test suite.  
+	Unconstrained problems from the Lukšan-Vlček test suite.  
 	
-	*name*   - problem name
-	*number* - problem number (0-91)
+	* *name*   - problem name
+	* *number* - problem number (0-91)
 	
 	Attributes:
-	:attr:`name`    - problem name
-	:attr:`n`       - number of variables
-	:attr:`initial` - initial values of variables
+	
+	* :attr:`name`    - problem name
+	* :attr:`n`       - number of variables
+	* :attr:`initial` - initial values of variables
 	
 	All test functions in this class are maps from :math:`R^n` to :math:`R`. 
-	
-	The functions were published as a test suite in 
-
-	Luksan L., Vlcek J.: Test Problems for Unconstrained Optimization, 
-	Technical report V-897, ICS AS CR, Prague, 2003. 
 	"""
 	
-	"List of all function names"
 	names=[
 		'ChainedRosenbrock', 
 		'ChainedWood', 
@@ -140,6 +140,7 @@ class LVU(CPI):
 		'Problem91', 
 		'Problem92', 
 	]
+	"List of all function names"
 	
 	functionNumber=dict(zip(names, range(len(names))))
 	

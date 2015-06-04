@@ -14,9 +14,9 @@ All functions in this module do one of the following things:
 * raise an exception to indicate a more severe failure
 
 All signals x(t) are defined in tabular form which means that a signal is 
-fully defined with two columns of values (1-dimensional arrays) of the same 
-size. One column is the **scale** which represents the values of the scale (t) 
-while the other column represents the values of the signal (x) corresponding 
+fully defined with two 1-dimensional arrays of values of the same 
+size. One array is the **scale** which represents the values of the scale (t) 
+while the other column represents the values of the **signal** (x) corresponding 
 to the scale points. 
 """
 

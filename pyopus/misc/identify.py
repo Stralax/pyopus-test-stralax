@@ -24,18 +24,20 @@ revision=int(revision_str.split(' ')[1])
 # Get host ID (IP and hostname), works only for IPv4
 # (myName, myAliases, myIPs)=gethostbyname_ex(gethostname())
 myName=gethostname()
+"Hostname where this instance of PyOPUS is running."
 
 # Task id
 pid=getpid()
+"Task ID of the process under which this instance of PyOPUS is running."
 
-# Microthread id - set by parallel.cooperative module
 tid=0
+"Microthread ID. Set by module :mod:`pyopus.parallel.cooperative`"
 
 # Fingerprint: hostname_pid_microthread
 def locationID():
 	"""
 	Generates a unique identifier for every microthread. 
 	
-	The identifier has the form ``hostname_processID_microthread_ID``. 
+	The identifier has the form ``hostname_processID_microthreadID``. 
 	"""
 	return "%s_%x_%x" % (myName, pid, tid)

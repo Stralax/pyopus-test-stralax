@@ -2,10 +2,10 @@
 .. inheritance-diagram:: pyopus.problems.mwbm
     :parts: 1
 	
-** Derivative-free optimization test functions by More and Wild. 
+**Derivative-free optimization test functions by More and Wild. 
 (PyOPUS subsystem name: MWBM)**
 
-All 22 basic test functions in this module are maps from :math:`R^n` to 
+All 22 basic test functions [mw]_ in this module are maps from :math:`R^n` to 
 :math:`R`. All functions are unconstrained. Every function comes from the 
 CUTEr test set and is specified by a tuple (mgh_name, n, m, s), where n is the 
 dimension, m is the number of component functions, and s specified the initial 
@@ -27,8 +27,8 @@ the _mwbm modules.
 Beside test functions this module also includes support for data profile 
 generation from function value history. 
 
-More, J.J., Wild S.M., Benchmarking Derivative-Free Optimization Algorithms. 
-SIAM Journal on Optimization, vol. 20, pp.172-191, 2009.
+.. [mw] More, J.J., Wild S.M., Benchmarking Derivative-Free Optimization 
+        Algorithms. SIAM Journal on Optimization, vol. 20, pp.172-191, 2009. 
 """
 
 from cpi import CPI, MemberWrapper
@@ -93,6 +93,7 @@ class MWBM(CPI):
 		"Mancino", #20
 		"Heart8" #21
 	]
+	"List of problem names"
 	
 	# problem, n, m, s
 	descriptors=[
@@ -150,6 +151,7 @@ class MWBM(CPI):
 			[22,	8,		8,		0], 
 			[22,	8,		8,		1],    
 	]
+	"Problem descriptors (problem number, n, m, s)"
 	
 	# These values are not reliable, available only for the smooth problems
 	fminTab=[
@@ -264,8 +266,8 @@ class MWBM(CPI):
 		The info member of the returned dictionary is itself a dictionary with 
 		the following members:
 		
-			* m - m parameter of the MWBM problem
-			* s - s parameter of the MWBM problem
+			* ``m`` - m parameter of the MWBM problem
+			* ``s`` - s parameter of the MWBM problem
 		
 		See the :class:`CPI` class for more information. 
 		"""
@@ -290,19 +292,19 @@ def dataProfile(hist, evalNorm, tau=0.1, fmin=None, iProblem=None, iLimit=None, 
 	Processes the function value history for multiple solvers and problems. 
 	Returns the data profiles of solvers. 
 	
-	hist     -- history for all solvers (list). Every entry is a list
-	            holding the function value histories (NumPy arrays) for 
-		        the problems. 
-	evalNorm -- a vector of norms used for normalizing the number of 
-	            evaluations, one per problem. 
-	tau      -- convergence criterion, tolerance = tau*(f0-flowest)
-	fmin     -- a vector of function minima. If not given the best values found 
-	            across all solvers are used. 
-	iProblem -- limits the analysis to problems with indices given by iProblem
-	iLimit   -- considers only function evaluations up to iLimit
-	inLimit  -- considers only function evaluations up to iLimit*evalNorm
+	* *hist* -- history for all solvers (list). Every entry is a list
+	  holding the function value histories (NumPy arrays) for 
+	  the problems. 
+	* *evalNorm* -- a vector of norms used for normalizing the number of 
+	  evaluations, one per problem. 
+	* *tau* -- convergence criterion, tolerance = tau*(f0-flowest)
+	* *fmin* -- a vector of function minima. If not given the best values found 
+	  across all solvers are used. 
+	* *iProblem* -- limits the analysis to problems with indices given by iProblem
+	* *iLimit* -- considers only function evaluations up to iLimit
+	* *inLimit* -- considers only function evaluations up to iLimit*evalNorm
 	
-	If both iLimit and inLimit are specified iLimit is used. 
+	If both *iLimit* and *inLimit* are specified *iLimit* is used. 
 				
 	Return value is a list of data profiles. Every data profile is a tuple 
 	cosisting of the normalized function evaluation vector, the corresponding 
@@ -396,25 +398,4 @@ def dataProfile(hist, evalNorm, tau=0.1, fmin=None, iProblem=None, iLimit=None, 
 		dataProfiles.append((np.array(evts), nsolved, probis))
 	
 	return dataProfiles
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
-	
 	

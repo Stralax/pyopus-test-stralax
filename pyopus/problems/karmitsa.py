@@ -1,13 +1,18 @@
+# -*- coding: UTF-8 -*-
 """
 .. inheritance-diagram:: pyopus.problems.karmitsa
     :parts: 1
 	
-** Large scale nonsmooth test functions by Napsu Karmitsa
+**Large scale nonsmooth test functions (Karmitsa set)
 (PyOPUS subsystem name: KARMITSA)**
 
 This module is independent of PyOPUS, meaning that it can be taken as is 
 and used as a module in some other package. It depends only on the :mod:`cpi` 
 and the :mod:`_karmitsa` modules. 
+
+.. [karmitsa] Karmitsa N.: Test Problems for Large-Scale Nonsmooth 
+              Minimization, Technical report B.4/2007,
+              University of Jyvaskyla, Jyvaskyla, 2007. 
 """
 import _karmitsa, os
 import numpy as np
@@ -24,26 +29,22 @@ __all__ = [ 'LSNSU', 'LSNSB', 'LSNSI' ]
 class LSNSU(CPI):
 	"""
 	Unconstrained problems from the Karmitsa test suite.  Problems 10 and 11
-	were added by A. Buermen. 
+	were added by Á. Bűrmen. 
 	
-	*name*   - problem name
-	*number* - problem number (0-11)
-	*n*      - problem dimension
+	* *name*   - problem name
+	* *number* - problem number (0-11)
+	* *n*      - problem dimension
 	
 	Attributes:
-	:attr:`name`    - problem name
-	:attr:`n`       - number of variables
-	:attr:`initial` - initial values of variables
-	:attr:`fmin`    - best known minimum
+	
+	* :attr:`name`    - problem name
+	* :attr:`n`       - number of variables
+	* :attr:`initial` - initial values of variables
+	* :attr:`fmin`    - best known minimum
 	
 	This module is independent of PyOPUS, meaning that it can be taken as is 
 	and used as a module in some other package. It depends only on the cpi and 
 	the _karmitsa modules. 
-
-	The functions were published as a test suite in 
-
-	Karmitsa N.: Test Problems for Large-Scale Nonsmooth Minimization, 
-	Technical report B.4/2007, University of Jyvaskyla, Jyvaskyla, 2007. 
 	"""
 	
 	fminTab=[
@@ -60,8 +61,6 @@ class LSNSU(CPI):
 		0.0, 
 		np.NaN
 	]
-	
-	"List of all function names"
 	names=[
 		"GeneralizedMAXQ", 
 		"GeneralizedMXHILB", 
@@ -76,6 +75,7 @@ class LSNSU(CPI):
 		"GeneralizedL1HILB", 
 		"GeneralizedWatson"
 	]
+	"List of all function names"
 	
 	functionNumber=dict(zip(names, range(len(names))))
 	
@@ -164,28 +164,23 @@ class LSNSB(CPI):
 	"""
 	Bound constrained problems from the Karmitsa test suite.  
 	
-	*name*     - problem name
-	*number*   - problem number (0-9)
-	*n*        - problem dimension
-	*feasible* - 0=initial point unchanged, 1=feasible, 2=strictly feasible
-	             default=1
+	* *name*     - problem name
+	* *number*   - problem number (0-9)
+	* *n*        - problem dimension
+	* *feasible* - 0=initial point unchanged, 1=feasible, 2=strictly feasible, default=1
 	
 	Attributes:
-	:attr:`name`    - problem name
-	:attr:`n`       - number of variables
-	:attr:`xl`      - lower bounds on variables
-	:attr:`xh`      - upper bounds on variables
-	:attr:`initial` - initial values of variables
-	:attr:`fmin`    - best known minimum
+	
+	* :attr:`name`    - problem name
+	* :attr:`n`       - number of variables
+	* :attr:`xl`      - lower bounds on variables
+	* :attr:`xh`      - upper bounds on variables
+	* :attr:`initial` - initial values of variables
+	* :attr:`fmin`    - best known minimum
 	
 	This module is independent of PyOPUS, meaning that it can be taken as is 
 	and used as a module in some other package. It depends only on the cpi and 
 	the _karmitsa modules. 
-
-	The functions were published as a test suite in 
-
-	Karmitsa N.: Test Problems for Large-Scale Nonsmooth Minimization, 
-	Technical report B.4/2007, University of Jyvaskyla, Jyvaskyla, 2007. 
 	"""
 	
 	fminTab=[
@@ -201,7 +196,6 @@ class LSNSB(CPI):
 		0.0
 	]
 	
-	"List of all function names"
 	names=[
 		"GeneralizedMAXQ", 
 		"GeneralizedMXHILB", 
@@ -214,6 +208,7 @@ class LSNSB(CPI):
 		"ChainedCrescentI", 
 		"ChainedCrescentII", 
 	]
+	"List of all function names"
 	
 	functionNumber=dict(zip(names, range(len(names))))
 	
@@ -318,33 +313,28 @@ class LSNSI(CPI):
 	"""
 	Inequality constrained problems from the Karmitsa test suite.  
 	
-	*name*     - function name
-	*number*   - function number (0-9)
-	*cname*    - constraint name
-	*cnumber*  - constraint number (0-7)
-	*n*        - problem dimension
+	* *name*     - function name
+	* *number*   - function number (0-9)
+	* *cname*    - constraint name
+	* *cnumber*  - constraint number (0-7)
+	* *n*        - problem dimension
 	
 	Attributes:
-	:attr:`name`    - problem name
-	:attr:`fname`   - function name
-	:attr:`cname`   - constraint name
-	:attr:`n`       - number of variables
-	:attr:`m`       - number of constraints
-	:attr:`cl`      - lower bounds on constraint functions
-	:attr:`ch`      - upper bounds on constraint functions
-	:attr:`initial` - initial values of variables
+	
+	* :attr:`name`    - problem name
+	* :attr:`fname`   - function name
+	* :attr:`cname`   - constraint name
+	* :attr:`n`       - number of variables
+	* :attr:`m`       - number of constraints
+	* :attr:`cl`      - lower bounds on constraint functions
+	* :attr:`ch`      - upper bounds on constraint functions
+	* :attr:`initial` - initial values of variables
 	
 	This module is independent of PyOPUS, meaning that it can be taken as is 
 	and used as a module in some other package. It depends only on the cpi and 
 	the _karmitsa modules. 
-
-	The functions were published as a test suite in 
-
-	Karmitsa N.: Test Problems for Large-Scale Nonsmooth Minimization, 
-	Technical report B.4/2007, University of Jyvaskyla, Jyvaskyla, 2007. 
 	"""
 	
-	"List of all function names"
 	names=[
 		"GeneralizedMAXQ", 
 		"GeneralizedMXHILB", 
@@ -357,8 +347,8 @@ class LSNSI(CPI):
 		"ChainedCrescentI", 
 		"ChainedCrescentII", 
 	]
+	"List of all function names"
 	
-	"List of all constraint names"
 	cnames=[
 		"TridiagonalI", 
 		"TridiagonalII", 
@@ -369,6 +359,7 @@ class LSNSI(CPI):
 		"P20I", 
 		"P20II", 
 	]
+	"List of all constraint names"
 	
 	functionNumber=dict(zip(names, range(len(names))))
 	constraintNumber=dict(zip(cnames, range(len(cnames))))

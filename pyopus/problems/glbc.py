@@ -1,4 +1,4 @@
-# -*- coding: cp1250 -*-
+# -*- coding: UTF-8 -*-
 
 """
 .. inheritance-diagram:: pyopus.problems.glbc
@@ -7,14 +7,14 @@
 **Global optimization bound constrained test problems 
 (PyOPUS subsystem name: GLBC)** 
 
-Implemented by ¡rp·d B˚rmen and Jernej Olenöek. 
+Implemented by √Årp√°d B≈±rmen and Jernej Olen≈°ek. 
 
 All test functions in this module are maps from :math:`R` to :math:`R^n`. 
 
 Gradient is not implemented and is in some cases even impossible to implement 
 (e.g. Quartic noisy function). 
 
-The functions can be wrapped into :class:`~pyopus.optimizer.mgh.RandomDelay` 
+The functions can be wrapped into :class:`~pyopus.optimizer.base.RandomDelay` 
 objects to introduce a random delay in function evaluation. 
 
 The Yao et. al. set and the Hedar set have some functions in common. 
@@ -27,19 +27,20 @@ Yang's version of problems is obtained by setting *yang* to ``True``.
 Equality constrained function is omitted (nonlinear equality constraint). 
 Both stochastic functions are also omitted. 
 
-The functions were taken from  
-
-Yao X., Liu Y., Lin G.: Evolutionary programming made faster. 
-IEEE Transactions on Evolutionary Computation, vol. 3, pp. 82-102, 1999. 
-
-Hedar A.: Global optimization test problems. 
-http://www-optima.amp.i.kyoto-u.ac.jp/member/student/hedar/Hedar_files/TestGO.htm
-
-Yang X.-S.: Test Problems in Optimization.
-arXiv preprint at http://arxiv.org/abs/1008.0549, 2010. 
+The functions were taken from [yao]_, [hedar]_, and [yang]_. 
 
 This module is independent of PyOPUS, meaning that it can be taken as is 
 and used as a module in some other package. It depends only on the cpi module. 
+
+.. [yao] Yao X., Liu Y., Lin G.: Evolutionary programming made faster. 
+         IEEE Transactions on Evolutionary Computation, vol. 3, pp. 82-102, 
+         1999. 
+
+.. [hedar] Hedar A.: Global optimization test problems. 
+         http://www-optima.amp.i.kyoto-u.ac.jp/member/student/hedar/Hedar_files/TestGO.htm
+
+.. [yang] Yang X.-S.: Test Problems in Optimization.
+         arXiv preprint at http://arxiv.org/abs/1008.0549, 2010. 
 """
 
 import numpy as np

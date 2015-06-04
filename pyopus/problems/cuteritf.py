@@ -1,5 +1,5 @@
 """
-** C source code of the CUTEr interface **
+**C source code of the CUTEr interface**
 
 This module is independent of PyOPUS. It can be taken as is and used as 
 a module in some other package. 
@@ -2103,3 +2103,4 @@ __declspec(dllexport) void init_pycuteritf(void)  {
 }
 #endif
 """
+"CUTEr problem binary iterface source code."

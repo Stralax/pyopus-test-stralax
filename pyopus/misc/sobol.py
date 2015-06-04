@@ -1,13 +1,16 @@
 """
+.. inheritance-diagram:: pyopus.misc.sobol
+    :parts: 1
+
 **Sobol sequence generator** 
 
 Details can be found in
 
-S. Joe and F. Y. Kuo, Remark on Algorithm 659: Implementing Sobol's 
-quasirandom sequence generator, ACM Trans. Math. Softw. 29, 49-57 (2003). 
+[joekuo1] S. Joe and F. Y. Kuo, Remark on Algorithm 659: Implementing Sobol's 
+          quasirandom sequence generator, ACM Trans. Math. Softw. 29, 49-57 (2003). 
 
-S. Joe and F. Y. Kuo, Constructing Sobol sequences with better two-dimensional 
-projections, SIAM J. Sci. Comput. 30, 2635-2654 (2008). 
+[joekuo2] S. Joe and F. Y. Kuo, Constructing Sobol sequences with better two-dimensional 
+          projections, SIAM J. Sci. Comput. 30, 2635-2654 (2008). 
 
 The code is a modification (efficiency reasons) of the code published at 
 http://web.maths.unsw.edu.au/~fkuo/sobol/
@@ -19,12 +22,12 @@ import copy
 
 __all__ = [ 'Sobol' ] 
 
-class Sobol:
+class Sobol(object):
+	"""
+	Constructs a Sobol sequence generator with dimension *dim*. 
+	The sequence members are in graycode order. 
+	"""
 	def __init__(self, dim):
-		"""
-		Constructs a Sobol sequence generator with dimension *dim*. 
-		The sequence members are in graycode order. 
-		"""
 		self.dim=dim
 		
 		self.V=_sobol.precompute(self.dim, 32)

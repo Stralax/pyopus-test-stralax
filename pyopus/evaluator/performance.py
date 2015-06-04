@@ -23,24 +23,26 @@ are also dictionaries describing a simulator and the description of the system
 to be simulated with the following keys:
 
 * ``simulator`` - the name of the simulator to use 
-  (see :data:`pyopus.simulator.simulators` member for the list of available 
-  simulators)
+  (see the :func:`pyopus.simulator.simulatorClass` function`for details on 
+  how this name is resolved to a simulator class)
 * ``settings`` - a dictionary specifying the keyword arguments passed to the 
   simulator object's constructor 
 * ``moddefs`` - definition of system description modules 
-* ``options`` - simulator options valid for all analyses performed in this 
+* ``options`` - simulator options valid for all analyses performed by this 
   simulator. This is a dictionary with option name for key. 
 * ``params`` - system parameters valid for all analyses performed in this 
   simulator. This is a dictionary with parameter name for key. 
 * ``variables`` - Python variables available during the evaluation of all 
-  save directives, analysis commands, and measurements for this simulator. 
+  save directives, analysis commands, and measurements associated with this 
+  simulator. 
+  
 The definition of system description modules in the ``moddefs`` dictionary 
 member are themselves dictionaries with system description module name for key. 
 Values are dictionaries using the following keys for describing a system 
 description module 
 
 * ``file`` - file name in which the system description module is described
-* ``sections`` - file section name where the system description module 
+* ``section`` - file section name where the system description module 
   description can be bound
 
 Specifying only the ``file`` member translates into an ``.include`` simulator 
@@ -52,16 +54,17 @@ The **analyses** data structure is a dictionary with analysis name for key.
 The values are also dictionaries describing an analysis using the following 
 dictionary keys:
 
-* ``head`` - the name of the head (simulator+) that will be used for this 
-  analysis
-* ``modules`` - the list of system description module names that apply only to 
-  this analysis 
-* ``options`` - simulator options that apply only to this analyses. This is a 
+* ``head`` - the name of the head describing the simulator that will be used 
+  for this analysis
+* ``modules`` - the list of system description module names that form the 
+  system description for this analysis 
+* ``options`` - simulator options that apply only to this analysis. This is a 
   dictionary with option name for key. 
 * ``params`` - system parameters that apply only to this analysis. This is a 
   dictionary with parameter name for key. 
 * ``variables`` - Python variables available during the evaluation of all 
-  save directives, analysis commands, and measurements for this analysis. 
+  save directives, analysis commands, and measurements associated with this 
+  analysis. 
 * ``saves`` - a list of strings which evaluate to save directives specifying 
   what simulated quantities should be included in simulator's output. See 
   individual simulator classes in the :mod:`pyopus.simulator` module for the 
@@ -75,10 +78,10 @@ the ``command`` member are evaluated is simulator-dependent. See individual
 simulator classes in the :mod:`pyopus.simulator` module for details. 
 
 The environment in which the ``command`` string is evaluated has a member 
-named ``param``. It is a dictionary containing all system parameters used in 
-the analysis. It also has a member names ``var`` which is a dictionary 
-containing all variables used in the analysis. The ``var`` dictionary is also 
-available during save directive evaluation. 
+named ``param``. It is a dictionary containing all system parameters defined  
+for the analysis. It also has a member names ``var`` which is a dictionary 
+containing all variables used associated with the analysis. The ``var`` 
+dictionary is also available during save directive evaluation. 
 
 
 The **measures** data structure is a dictionary with performance measure name 
@@ -86,14 +89,17 @@ for key. The values are also dictionaries describing individual performance
 measures using the following dictionary keys
 
 * ``analysis`` - the name of the analysis that produces the results from which 
-  the performance measure's value is extracted
+  the performance measure's value is extracted. Set it to ``None`` for 
+  dependent measures (measures whose value is computed from the values of other 
+  measures). 
 * ``corners`` - the list of corner names across which the performance measure 
   is evaluated. Corner indices obtained from the 
   :meth:`~pyopus.evaluator.cost.MNbase.worstCornerIndex` method of 
   normalization objects (defined in the :mod:`pyopus.evaluator.cost` module) 
   can be converted to corner names by looking up the corresponding members of 
   this list. 
-  If list is omitted all corners in the **corners** structure apply. 
+  If this list is omitted the measure is evaluated in all corners defined in 
+  the **corners** structure. 
 * ``expression`` - a string specifying a Python expression that evaluates to 
   the performance measure's value
 * ``script`` - a string specifying a Python script that stores the performance 
@@ -105,7 +111,7 @@ measures using the following dictionary keys
 * ``depends`` - an optional name list of measures required for evaluation of 
   this performance measure. Specified for dependent performance measures. 
 
-If both ``expression`` and ``script`` are given the ``script`` is ignored. 
+If both ``expression`` and ``script`` are given ``script`` is ignored. 
 
 If the ``analysis`` member is ``None`` the performance measure is a dependent 
 performance measure and is evaluated after all other (independent) performance 
@@ -123,14 +129,10 @@ following members:
 * ``np`` - a reference to the NumPy module
 * ``param`` - a dictionary with the values of system parameters that apply to 
   the particular analysis and corner used for obtaining the simulated response 
-  from which the performance measure is being extracted. The parameters specified 
-  at evaluator construction, as well as parameters passed at evaluator call are 
-  also available. 
-* ``var`` - a dictionbary with the values of Python variables that apply to 
+  from which the performance measure is being extracted. 
+* ``var`` - a dictionary with the values of Python variables that apply to 
   the particular analysis and corner used for obtaining the simulated response 
-  from which the performance measure is being extracted. The vbariables specified 
-  at evaluator construction, as well as variables passed at evaluator call are 
-  also available. 
+  from which the performance measure is being extracted. 
 * ``result`` - a dictionary of dictionaries available to dependent performance 
   measures only. The first key is the performance measure name and the second 
   key is the corner name. The values represent performance measure values. 
@@ -150,16 +152,16 @@ The **corners** data structure is a dictionary with corner name for key. The
 values are also dictionaries describing individual corners using the following 
 dictionary keys: 
 
-* ``modules`` - the list of system description module names that apply only to 
-  this corner
+* ``modules`` - the list of system description module names that form the system 
+  description in this corner
 * ``params`` - a dictionary with the system parameters that apply only to 
   this corner
 * ``variables`` - Python variables available during the evaluation of all 
   save directives, analysis commands, and measurements for this corner. 
   
-This data structure can be omitted by setting it to ``None``. In that case 
-a corner named 'default' with no modules and n parameters is created. In that 
-case the ``corners`` member of a measure definition can be omitted. 
+This data structure can be omitted by passing ``None`` to the :class:`PerformanceEvaluator`
+class. In that case a corner named 'default' with no modules and no parameters 
+is created. 
 """
 
 from ..optimizer.base import Plugin, Annotator
@@ -180,7 +182,7 @@ import numpy as np
 
 import sys
 
-__all__ = [ 'PerformanceEvaluator', 'updateAnalysisCount' ] 
+__all__ = [ 'PerformanceEvaluator', 'updateAnalysisCount', 'PerformanceAnnotator', 'PerformanceCollector' ] 
 
 def updateAnalysisCount(count, delta, times=1):
 	"""
@@ -207,12 +209,6 @@ class PerformanceEvaluator:
 	where *paramDictionary* is a dictionary of input parameter values.
 	The argument can also be a list of dictionaries containing parameter 
 	values. The argument can be omitted (empty dictionary is passed). 
-	The return value is a dictionary of dictionaries where the first key 
-	represents the performance measure name and the second key represents 
-	the corner name. The dictionary holds the values of performance measure 
-	values across corners. If some value is ``None`` the performance 
-	measure evaluation failed for that corner. The return value is also stored 
-	in the *results* member of the :class:`PermormanceEvaluator` object. 
 	
 	*heads*, *analyses*, *measures*, and *corners* specify the heads, the 
 	analyses, the corners, and the performance measures. If *corners* are 
@@ -224,8 +220,8 @@ class PerformanceEvaluator:
 	
 	*params* is a dictionary of parameters that have the same value 
 	every time the object is called. They should not be passed in the 
-	*paramDictionary* argument. 
-	This can also be a list of dictionaries (dictionaries are joined). 
+	*paramDictionary* argument. This argument can also be a list of 
+	dictionaries (dictionaries are joined to obtain one dictionary). 
 	
 	*variables* is a dictionary holding variables that have the same value 
 	in every corner and every analysis. These variables are also available 
@@ -292,7 +288,20 @@ class PerformanceEvaluator:
 	evaluator object. 
 	
 	A call to an object of this class returns a tuple holding the results 
-	and the *analysisCount* dictionary. 
+	and the *analysisCount* dictionary. The results dictionary is a 
+	dictionary of dictionaries where the first key represents the 
+	performance measure name and the second key represents the corner name. 
+	The dictionary holds the values of performance measure 
+	values across corners. If some value is ``None`` the performance 
+	measure evaluation failed for that corner. The return value is also stored 
+	in the *results* member of the :class:`PermormanceEvaluator` object. 
+	
+	If *spawnerLevel* is not greater than 1, evaluations are distributed across 
+	available computing nodes (that is unless task distribution takes place at 
+	a higher level). Every computing node evaluates one job group. See 
+	the :mod:`~pyopus.parallel.cooperative` module for details on parallel 
+	processing. More information on job groups can be found in the 
+	:mod:`~pyopus.simulator` module. 
 	"""
 	# Constructor
 	def __init__(

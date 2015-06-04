@@ -43,7 +43,7 @@ class RandomDelay(object):
 	
 	Example::
 	
-	  from pyopus.optimizer.mgh import RandomDelay
+	  from pyopus.optimizer.base import RandomDelay
 	  
 	  def f(x):
 		return 2*x

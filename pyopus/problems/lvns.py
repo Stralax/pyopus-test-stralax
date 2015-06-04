@@ -1,8 +1,9 @@
+# -*- coding: UTF-8 -*-
 """
 .. inheritance-diagram:: pyopus.problems.lvns
     :parts: 1
 	
-** Nonsmooth test functions by Luksan and Vlcek 
+**Nonsmooth test functions by Lukšan and Vlček 
 (PyOPUS subsystem name: LVNS)**
 
 This module is independent of PyOPUS, meaning that it can be taken as is 
@@ -11,7 +12,12 @@ and the :mod:`_lvns` modules.
 
 The code in the binary module shares variables. Therefore the function should 
 be created and then used immediately. Creating another function may change 
-the previously created one. Sucks :(
+the previously created one. This sucks, but what can you do? I know! Rewrite the 
+FORTRAN code :)
+
+.. [lvns] Lukšan L., Vlček J.: Test Problems for Nonsmooth Unconstrained and 
+          Linearly Constrained Optimization, Technical report V-798, 
+          ICS AS CR, Prague, 2000. 
 """
 import _lvns, os
 import numpy as np
@@ -27,17 +33,18 @@ __all__ = [ 'UMM', 'UNS', 'LCMM' ]
 		
 class UMM(CPI):
 	"""
-	Unconstrained minimax problems from the Luksan-Vlcek test suite.  
+	Unconstrained minimax problems from the Lukšan-Vlček test suite.  
 	
-	*name*   - problem name
-	*number* - problem number (0-24)
+	* *name*   - problem name
+	* *number* - problem number (0-24)
 	
 	Attributes:
-	:attr:`name`    - problem name
-	:attr:`n`       - number of variables
-	:attr:`m`       - number of partial functions
-	:attr:`initial` - initial values of variables
-	:attr:`fmin`    - best known minimum
+	
+	* :attr:`name`    - problem name
+	* :attr:`n`       - number of variables
+	* :attr:`m`       - number of partial functions
+	* :attr:`initial` - initial values of variables
+	* :attr:`fmin`    - best known minimum
 	
 	All test functions in this class are maps from :math:`R^n` to :math:`R`. 
 	Every function is comprised of *m* partial functions 
@@ -56,11 +63,6 @@ class UMM(CPI):
 
 	.. math::
 	  f(x) = \\max_{i=1}^m \\left| f_i(x) \\right|
-
-	The functions were published as a test suite in 
-
-	Luksan L., Vlcek J.: Test Problems for Nonsmooth Unconstrained and Linearly 
-	Constrained Optimization, Technical report V-798, ICS AS CR, Prague, 2000. 
 	"""
 	
 	fminTab=[
@@ -91,7 +93,6 @@ class UMM(CPI):
 		0.48027401e-1,
 	]
 	
-	"List of all function names"
 	names=[
 		"CB2", 
 		"WF", 
@@ -119,6 +120,7 @@ class UMM(CPI):
 		"Watson", 
 		"Osborne2", 
 	]
+	"List of all function names"
 	
 	functionNumber=dict(zip(names, range(len(names))))
 	
@@ -205,25 +207,21 @@ class UMM(CPI):
 
 class UNS(CPI):
 	"""
-	Unconstrained nonsmooth problems from the Luksan-Vlcek test suite.  
+	Unconstrained nonsmooth problems from the Lukšan-Vlček test suite.  
 	
-	*name*   - problem name
-	*number* - problem number (0-24)
+	* *name*   - problem name
+	* *number* - problem number (0-24)
 	
 	Attributes:
-	:attr:`name`    - problem name
-	:attr:`n`       - number of variables
-	:attr:`initial` - initial values of variables
-	:attr:`fmin`    - best known minimum
+	
+	* :attr:`name`    - problem name
+	* :attr:`n`       - number of variables
+	* :attr:`initial` - initial values of variables
+	* :attr:`fmin`    - best known minimum
 	
 	All test functions in this module are maps from :math:`R^n` to :math:`R`. 
 	Gradients are valid only where the functions are smooth (continuously 
 	differentiable). 
-
-	The functions were published as a test suite in 
-
-	Luksan L., Vlcek J.: Test Problems for Nonsmooth Unconstrained and Linearly 
-	Constrained Optimization, Technical report V-798, ICS AS CR, Prague, 2000. 
 	"""
 	
 	fminTab=[
@@ -254,7 +252,6 @@ class UNS(CPI):
 		32.348679
 	]
 	
-	"List of all function names"
 	names=[
 		"Rosenbrock", 
 		"Crescent", 
@@ -282,6 +279,7 @@ class UNS(CPI):
 		"L1HILB", 
 		"ShellDual", 
 	]
+	"List of all function names"
 	
 	functionNumber=dict(zip(names, range(len(names))))
 	
@@ -369,23 +367,24 @@ class UNS(CPI):
 
 class LCMM(CPI):
 	"""
-	Linearly constrained minimax problems from the Luksan-Vlcek test suite.  
+	Linearly constrained minimax problems from the Lukšan-Vlček test suite.  
 	
-	*name*   - problem name
-	*number* - problem number (0-14)
+	* *name*   - problem name
+	* *number* - problem number (0-14)
 	
 	Attributes:
-	:attr:`name`    - problem name
-	:attr:`n`       - number of variables
-	:attr:`m`       - number of partial functions
-	:attr:`nc`      - number of linear constraints
-	:attr:`xl`      - lower bounds on variables
-	:attr:`xh`      - upper bounds on variables
-	:attr:`cl`      - lower bounds on constraint functions
-	:attr:`ch`      - upper bounds on constraint functions
-	:attr:`Jc`      - Jacobian of constraints, one row per constraint
-	:attr:`initial` - initial values of variables
-	:attr:`fmin`    - best known minimum
+	
+	* :attr:`name`    - problem name
+	* :attr:`n`       - number of variables
+	* :attr:`m`       - number of partial functions
+	* :attr:`nc`      - number of linear constraints
+	* :attr:`xl`      - lower bounds on variables
+	* :attr:`xh`      - upper bounds on variables
+	* :attr:`cl`      - lower bounds on constraint functions
+	* :attr:`ch`      - upper bounds on constraint functions
+	* :attr:`Jc`      - Jacobian of constraints, one row per constraint
+	* :attr:`initial` - initial values of variables
+	* :attr:`fmin`    - best known minimum
 	
 	All test functions in this module are maps from :math:`R^n` to :math:`R`. 
 	Every function is comprised of *m* partial functions 
@@ -414,11 +413,6 @@ class LCMM(CPI):
 
 	.. math::
 	  xl \\leq x \\leq xh
-	
-	The functions were published as a test suite in 
-
-	Luksan L., Vlcek J.: Test Problems for Nonsmooth Unconstrained and Linearly 
-	Constrained Optimization, Technical report V-798, ICS AS CR, Prague, 2000. 
 	"""
 	
 	fminTab=[
@@ -439,7 +433,6 @@ class LCMM(CPI):
 		174.78699
 	]
 	
-	"List of all function names"
 	names=[
 		"MAD1", 
 		"MAD2", 
@@ -457,6 +450,7 @@ class LCMM(CPI):
 		"Dembo5", 
 		"Dembo7"
 	]
+	"List of all function names"
 	
 	functionNumber=dict(zip(names, range(len(names))))
 	

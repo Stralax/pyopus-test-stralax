@@ -5,7 +5,7 @@
 **More-Garbow-Hillstrom test functions with first derivatives 
 (PyOPUS subsystem name: MGH)**
 
-Translated from Matlab implementation (with bugs omitted). 
+Translated from MATLAB implementation (with bugs omitted). 
 
 All test functions in this module are maps from :math:`R` to :math:`R^n`. 
 Every function is comprised of *m* auxiliary functions 
@@ -34,22 +34,22 @@ suite but is included here because it is a well known counterexample for the
 Nelder-Mead simplex algorithm. Another exception is the Gao-Han almost 
 quadratic function. 
 
-The functions were first published as a test suite in 
-
-More J.J, Garbow B. S., Hillstrom K. E.: Testing Unconstrained Optimization 
-Software. ACM Transactions on Mathematical Software, vol. 7, pp. 17-41, 1981. 
-
-Later bounds were added to most test functions in 
-
-Gay D. M., A trust-region approach to linearly constrained optimization. 
-Numerical Analysis (Griffiths, D.F., ed.), Lecture Notes in Mathematics 1066, 
-pp. 72-105, Springer, Berlin, 1984. 
+The functions were first published as a test suite in [mgh]_.  
+Later bounds were added to most test functions in [gay]_. 
 
 If a function's documentation does not say anything about bounds, the bounds 
 are defined for all allowed values of *n*. 
 
 This module is independent of PyOPUS, meaning that it can be taken as is 
 and used as a module in some other package. It depends only on the cpi module. 
+
+.. [mgh] More J.J, Garbow B. S., Hillstrom K. E.: Testing Unconstrained 
+         Optimization Software. ACM Transactions on Mathematical Software, 
+         vol. 7, pp. 17-41, 1981. 
+
+.. [gay] Gay D. M., A trust-region approach to linearly constrained 
+         optimization. Numerical Analysis (Griffiths, D.F., ed.), Lecture 
+         Notes in Mathematics 1066, pp. 72-105, Springer, Berlin, 1984. 
 """
 
 # TODO: speedup powell singular, kowalik, brown almost, gaussian, brown and dennis, penalty II, biggs, rosex, ext pow sing, watson
@@ -188,7 +188,7 @@ class MGH(CPI):
 		The info member of the returned dictionary is itself a dictionary with 
 		the following members:
 		
-			* m - m parameter of the MGH problem
+		  * ``m`` - m parameter of the MGH problem
 		
 		See the :class:`CPI` class for more information. 
 		"""
@@ -1997,7 +1997,7 @@ MGHsuite=[
 	DiscreteBoundaryValue, 			# No bounds
 	DiscreteIntegralEquation, 		# No bounds
 	BroydenTridiagonal, 			# No bounds
-	BroydenBanded, 					# No bounds
+	BroydenBanded, 				# No bounds
 	LinearFullRank, 
 	LinearRank1, 	
 	LinearRank1ZeroColumnsAndRows, 
