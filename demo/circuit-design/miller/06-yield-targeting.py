@@ -24,6 +24,21 @@ if __name__=='__main__':
 	wcList.remove('gain_vdd')
 	wcList.remove('gain_vss')
 	
+	atDesign={
+		'c_out':    7.746512e-12,
+		'dif_l':    4.000000e-06, 
+		'dif_w':    7.491801e-05,
+		'load_l':   1.450714e-06,
+		'load_w':   4.938214e-05,
+		'mirr_l':   1.253648e-06,
+		'mirr_w':   1.053559e-05,
+		'mirr_wd':  4.173992e-05,
+		'mirr_wo':  5.150254e-05,
+		'out_l':    3.238426e-06,
+		'out_w':    4.855623e-05,
+		'r_out':    4.532843e+04,
+	}
+
 	# Prepare parallel environment
 	cOS.setVM(MPI(mirrorMap={'*':'.'}))
 	
@@ -31,9 +46,23 @@ if __name__=='__main__':
 	yt=YieldTargeting(
 		designParams, statParams, opParams, 
 		heads, analyses, measures, variables=variables, 
-		beta=3.0, wcSpecs=wcList, initialNominalDesign=True, 
-		cbdOptions={ 'debug': 1, 'method': 'global' }, wcOptions={ 'debug': 0 }, 
-		debug=2, spawnerLevel=2
+		beta=3.0, wcSpecs=wcList, 
+		# Comment out to use default initial point (lo+hi)/2
+		# initial=atDesign, 
+		initialNominalDesign=True, 
+		# Norms for measures with zero goal
+		norms={ 'area': 100e-12, 'vgs_drv': 1e-3, 'vds_drv':1e-3 }, 
+		tradeoffs=1e-6, # Tradeoff optimization weight, can be overridden in *CbdOptions
+		stopWhenAllSatisfied=True, 
+		# Initial nominal optimization
+		initialCbdOptions={ 
+			'debug': 1, 'method': 'local', 'stepTol': 1e-5, 
+		}, 
+		# Main optimization
+		cbdOptions={ 
+			'debug': 1, 'method': 'local', 'stepTol': 1e-5, 
+		}, wcOptions={ 'debug': 0 }, 
+		debug=2, spawnerLevel=1
 	)
 	atDesign, agg, wc, anCount = yt()
 	print(formatParameters(atDesign))

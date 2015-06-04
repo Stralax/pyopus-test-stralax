@@ -30,12 +30,12 @@ heads = {
 			'ibias': 5e-6, 
 			'lev1': -0.5,
 			'lev2': 0.5,
-			'tstart': 1e-9, 
+			'tstart': 2000e-9, 
 			'tr': 1e-9, 
 			'tf': 1e-9, 
-			'pw': 1000e-9, 
+			'pw': 2000e-9, 
 			'rload': 100e6, 
-			'cload': 2e-12
+			'cload': 2e-12, 
 		}
 	}
 }
@@ -47,7 +47,7 @@ variables={
 		'xn13', 'xn12', 
 		'xp16', 'xp18', 'xp15', 'xp17', 
 		'xn11', 'xn10', 'xn14', 'xn8'
-	]
+	], 
 }
 
 analyses = {
@@ -80,7 +80,7 @@ analyses = {
 			'rfb': 1e6
 		},	
 		'saves': [ ], 
-		'command': "dc(-2.0, 2.0, 'lin', 100, 'vin', 'dc')"
+		'command': "dc(-2.0, 2.0, 'lin', 400, 'vin', 'dc')"
 	}, 
 	'ac': {
 		'head' : 'opus', 
@@ -93,7 +93,7 @@ analyses = {
 			'rfb': 1e6
 		},
 		'saves': [ "all()" ], 
-		'command': "ac(1, 1e9, 'dec', 10)"
+		'command': "ac(1, 1e9, 'dec', 100)"
 	}, 
 	'accom': {
 		'head' : 'opus', 
@@ -110,7 +110,7 @@ analyses = {
 			'acvss': 0.0
 		},
 		'saves': [ "all()" ], 
-		'command': "ac(1, 1e9, 'dec', 10)"
+		'command': "ac(1, 1e9, 'dec', 100)"
 	}, 
 	'acvdd': {
 		'head' : 'opus', 
@@ -127,7 +127,7 @@ analyses = {
 			'acvss': 0.0
 		},
 		'saves': [ "all()" ], 
-		'command': "ac(1, 1e9, 'dec', 10)"
+		'command': "ac(1, 1e9, 'dec', 100)"
 	}, 	
 	'acvss': {
 		'head' : 'opus', 
@@ -144,7 +144,7 @@ analyses = {
 			'acvss': 1.0
 		},
 		'saves': [ "all()" ], 
-		'command': "ac(1, 1e9, 'dec', 10)"
+		'command': "ac(1, 1e9, 'dec', 100)"
 	}, 	
 	'tran': {
 		'head' : 'opus', 
@@ -157,8 +157,23 @@ analyses = {
 			'rfb': 1e6
 		},
 		'saves': [ "all()" ], 
-		'command': "tran(param['tr']*10, param['pw']*4)"
-	}
+		'command': "tran(param['tr']*1, param['tstart']+param['pw']*2)"
+	},
+	'translew': {
+		'head' : 'opus', 
+		'modules': [ 'def', 'tb' ], 
+		'options': {
+			'reltol': 1e-4
+		},
+		'params': {
+			'rin': 1e6,
+			'rfb': 1e6, 
+			'lev1': -0.8, 
+			'lev2': 0.8
+		},
+		'saves': [ "all()" ], 
+		'command': "tran(param['tr']*1, param['tstart']+param['pw']*2)"
+	}, 
 }
 
 # Define performance measures, dependencies, and design requirements (lower and upper bounds)
@@ -185,36 +200,36 @@ measures = {
 		'analysis': 'op', 
 		'expression': "array(map(m.Poverdrive(p, 'vgs', p, 'vth'), ipath(var['mosList'], 'x1', 'm0')))", 
 		'vector': True, 
-		'lower': 1e-3, 
+		'lower': 0.0, 
 	}, 
 	# Vds overdrive (Vds-Vdsat)
 	'vds_drv': {
 		'analysis': 'op', 
 		'expression': "array(map(m.Poverdrive(p, 'vds', p, 'vdsat'), ipath(var['mosList'], 'x1', 'm0')))", 
 		'vector': True, 
-		'lower': 1e-3, 
+		'lower': 0.0, 
 	}, 
 	'swing': {
 		'analysis': 'dc', 
 		'expression': "m.DCswingAtGain(v('out'), v('inp', 'inn'), 0.5, 'out')", 
-		'lower': 0.35, 
+		'lower': 0.3, 
 	},
 	'gain': {
 		'analysis': 'ac', 
-		'expression': "m.ACgain(m.ACtf(v('out'), v('inp', 'inn')))", 
-		'lower': 60.0, 
+		'expression': "m.ACmag(m.ACtf(v('out'), v('inp', 'inn')))[0]", 
+		'lower': 70.0, 
 	},
 	'gain_com': {
 		'analysis': 'accom', 
-		'expression': "m.ACgain(m.ACtf(v('out'), 1.0))", 
+		'expression': "m.ACmag(m.ACtf(v('out'), 1.0))[0]", 
 	},
 	'gain_vdd': {
 		'analysis': 'acvdd', 
-		'expression': "m.ACgain(m.ACtf(v('out'), 1.0))", 
+		'expression': "m.ACmag(m.ACtf(v('out'), 1.0))[0]", 
 	},
 	'gain_vss': {
 		'analysis': 'acvss', 
-		'expression': "m.ACgain(m.ACtf(v('out'), 1.0))", 
+		'expression': "m.ACmag(m.ACtf(v('out'), 1.0))[0]", 
 	},
 	'ugbw': {
 		'analysis': 'ac', 
@@ -228,50 +243,50 @@ measures = {
 	}, 
 	'ovrshdn': {
 		'analysis': 'tran', 
-		'expression': "m.Tundershoot(v('out'), scale(), t1=0.0, t2=(param['pw']+param['tstart']))", 
-		'upper': 0.01, 
+		'expression': "m.Tundershoot(v('out'), scale(), t1=param['tstart'], t2=(param['pw']+param['tstart']+param['tr']))",
+		'upper': 0.10, 
 	},
 	'ovrshup': {
 		'analysis': 'tran', 
-		'expression': "m.Tovershoot(v('out'), scale(), t1=(param['pw']+param['tstart']))", 
-		'upper': 0.01, 
+		'expression': "m.Tovershoot(v('out'), scale(), t1=(param['pw']+param['tstart']+param['tr']))",
+		'upper': 0.10, 
 	},
 	'tsetdn': {
 		'analysis': 'tran', 
-		'expression': "m.TsettlingTime(v('out'), scale(), t1=0.0, t2=(param['pw']+param['tstart']))", 
-		'upper': 600e-9,
+		'expression': "m.TsettlingTime(v('out'), scale(), t1=param['tstart'], t2=(param['pw']+param['tstart']+param['tr']))",
+		'upper': 2500e-9,
 	}, 
 	'tsetup': {
 		'analysis': 'tran', 
-		'expression': "m.TsettlingTime(v('out'), scale(), t1=(param['pw']+param['tstart'])+param['tr'])", 
-		'upper': 600e-9,
+		'expression': "m.TsettlingTime(v('out'), scale(), t1=(param['pw']+param['tstart'])+param['tr'])",
+		'upper': 2500e-9,
 	}, 
 	'slewdn': {
-		'analysis': 'tran', 
-		'expression': "m.TslewRate('falling', v('out'), scale(), t1=0.0, t2=(param['pw']+param['tstart']))", 
+		'analysis': 'tran',
+		'expression': "m.TslewRate('falling', v('out'), scale(), t1=param['tstart'], t2=(param['pw']+param['tstart']+param['tr']))",
 		'lower': 2e6,
 	}, 
 	'slewup': {
 		'analysis': 'tran', 
-		'expression': "m.TslewRate('rising', v('out'), scale(), t1=(param['pw']+param['tstart']))", 
+		'expression': "m.TslewRate('rising', v('out'), scale(), t1=(param['pw']+param['tstart']+param['tr']))",
 		'lower': 2e6,
 	}, 
 	'cmrr': {
 		'analysis': None, 
 		'expression': "result['gain'][thisCorner]-result['gain_com'][thisCorner]", 
-		'lower': 90.0, 
+		'lower': 100.0, # 90
 		'depends': [ 'gain', 'gain_com' ]
 	}, 
 	'psrr_vdd': {
 		'analysis': None, 
 		'expression': "result['gain'][thisCorner]-result['gain_vdd'][thisCorner]", 
-		'lower': 50.0, 
+		'lower': 70.0, 
 		'depends': [ 'gain', 'gain_vdd' ]
 	}, 
 	'psrr_vss': {
 		'analysis': None, 
 		'expression': "result['gain'][thisCorner]-result['gain_vss'][thisCorner]", 
-		'lower': 50.0, 
+		'lower': 70.0, 
 		'depends': [ 'gain', 'gain_vss' ]
 	},
 	'area': {
@@ -282,7 +297,7 @@ measures = {
 			"+param['dif_w']*param['dif_l']*4"
 			"+param['nl_w']*param['nl_l']"
 		), 
-		'upper': 5000e-12
+		'upper': 2000e-12 # 5000e-12
 	}
 }
 
@@ -367,7 +382,7 @@ for name in [
 # Operating parameters definitions, lower bounds, upper bounds, and nominal values
 opParams={
 	'vdd': {
-		'lo': 1.6, 
+		'lo': 1.7, 
 		'hi': 2.0, 
 		'init': 1.8
 	}, 

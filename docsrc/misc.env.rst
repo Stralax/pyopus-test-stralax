@@ -2,10 +2,14 @@
 ==================================================
 
 .. automodule:: pyopus.misc.env
-	:members:
+	:exclude-member: environ
+
+.. py:data:: pyopus.misc.env.environ
+   
+   A dictionary with variable name for key holding the login shell’s environment.
+
+   Not automatically imported to the main PyOPUS module.
 
 .. toctree::
    :maxdepth: 2
-   
-   
    

@@ -14,17 +14,17 @@ from pyopus.parallel.cooperative import cOS
 if __name__=='__main__':
 	# Result of yield targeting
 	atDesign={
-		'dif_l': 6.799435e-07, 
-		'dif_w': 1.228740e-06, 
-		'nl_l':  2.114535e-06, 
-		'nl_w':  6.782007e-05, 
-		'nm_l':  3.898272e-06, 
-		'nm_w':  5.354572e-05, 
-		'pm_l':  7.223003e-07, 
-		'pm_w0': 9.193728e-05, 
-		'pm_w1': 5.082814e-05, 
-		'pm_w2': 9.224381e-05, 
-		'pm_w3': 4.736170e-05, 
+		'dif_l': 1.912360e-06, 
+		'dif_w': 1.000000e-06, 
+		'nl_l':  2.067578e-06, 
+		'nl_w':  5.848548e-05, 
+		'nm_l':  9.289540e-07, 
+		'nm_w':  1.019124e-05, 
+		'pm_l':  1.894533e-06, 
+		'pm_w0': 6.203722e-05, 
+		'pm_w1': 3.027651e-05, 
+		'pm_w2': 9.409808e-05, 
+		'pm_w3': 3.160649e-05, 
 	}
 	
 	# Add 'wcd' module to all analyses (we have no corners)

@@ -47,12 +47,22 @@ if __name__=='__main__':
 		designParams, statParams, opParams, 
 		heads, analyses, measures, variables=variables, 
 		beta=3.0, wcSpecs=wcList, 
-		initial=atDesign, 
-		initialNominalDesign=True,
-		norms={ 'area': 100e-12 }, 
-		# tradeoff=1e-6, 
-		cbdOptions={ 'debug': 1, 'method': 'global' }, wcOptions={ 'debug': 0 }, 
-		debug=2, spawnerLevel=2
+		# Comment out to use default initial point (lo+hi)/2
+		# initial=atDesign, 
+		initialNominalDesign=True, 
+		# Norms for measures with zero goal
+		norms={ 'area': 100e-12, 'vgs_drv': 1e-3, 'vds_drv':1e-3 }, 
+		tradeoffs=1e-6, # Tradeoff optimization weight, can be overridden in *CbdOptions
+		stopWhenAllSatisfied=True, 
+		# Initial nominal optimization
+		initialCbdOptions={ 
+			'debug': 1, 'method': 'local', 'stepTol': 1e-5, 
+		}, 
+		# Main optimization
+		cbdOptions={ 
+			'debug': 1, 'method': 'local', 'stepTol': 1e-5, 
+		}, wcOptions={ 'debug': 0 }, 
+		debug=2, spawnerLevel=1
 	)
 	atDesign, agg, wc, anCount = yt()
 	print(formatParameters(atDesign))
@@ -75,3 +85,7 @@ if __name__=='__main__':
           #pm_w1:    5.082814e-05
           #pm_w2:    9.224381e-05
           #pm_w3:    4.736170e-05
+	
+	# level 2: 21m8.621s
+	# level 1: 20m55.195s 
+	

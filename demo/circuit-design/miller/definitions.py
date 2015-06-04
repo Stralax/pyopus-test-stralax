@@ -1,4 +1,5 @@
 # Test performance evaluator
+#import matplotlib.pyplot as plt
 
 __all__ = [ 'heads', 'analyses', 'measures', 'variables', 'statParams', 'opParams', 'designParams' ]
 
@@ -24,21 +25,22 @@ heads = {
 			'method': 'trap'
 		}, 
 		'params': {
-			'ibias': 1e-6, 
+			'ibias': 100e-6, 
 			'lev1': -0.5,
 			'lev2': 0.5,
-			'tstart': 1e-9, 
+			'tstart': 10000e-9, 
 			'tr': 1e-9, 
 			'tf': 1e-9, 
-			'pw': 500e-9, 
-			'rload': 200e3, 
-			'cload': 0.5e-12
+			'pw': 10000e-9, 
+			'rload': 100e6, 
+			'cload': 1e-12
 		}
 	}
 }
 
 variables={
-	'mosList': [ 'xmn2', 'xmn3', 'xmn1', 'xmn1b', 'xmn4', 'xmp1', 'xmp2', 'xmp3' ]
+	'mosList': [ 'xmn2', 'xmn3', 'xmn1', 'xmn1b', 'xmn4', 'xmp1', 'xmp2', 'xmp3' ], 
+	#'plt': plt 
 }
 
 analyses = {
@@ -84,7 +86,7 @@ analyses = {
 			'rfb': 1e6
 		},
 		'saves': [ "all()" ], 
-		'command': "ac(1, 1e9, 'dec', 10)"
+		'command': "ac(1, 1e12, 'dec', 10)"
 	}, 
 	'accom': {
 		'head' : 'opus', 
@@ -144,11 +146,26 @@ analyses = {
 			'reltol': 1e-4
 		},
 		'params': {
-			'rin': 0.1e6,
+			'rin': 1e6,
 			'rfb': 1e6
 		},
 		'saves': [ "all()" ], 
-		'command': "tran(param['tr']*10, param['pw']*4)"
+		'command': "tran(param['tr']*1, param['tstart']+param['pw']*2)"
+	}, 
+	'translew': {
+		'head' : 'opus', 
+		'modules': [ 'def', 'tb' ], 
+		'options': {
+			'reltol': 1e-4
+		},
+		'params': {
+			'rin': 1e6,
+			'rfb': 1e6, 
+			'lev1': -0.8, 
+			'lev2': 0.8
+		},
+		'saves': [ "all()" ], 
+		'command': "tran(param['tr']*1, param['tstart']+param['pw']*2)"
 	}
 }
 
@@ -157,7 +174,7 @@ measures = {
 	'isup': {
 		'analysis': 'op', 
 		'script': "__result=-i('vdd')", 
-		'upper': 200e-6, 
+		'upper': 1000e-6, 
 	}, 
 	'out_op': {
 		'analysis': 'op', 
@@ -168,76 +185,87 @@ measures = {
 		'analysis': 'op', 
 		'expression': "array(map(m.Poverdrive(p, 'vgs', p, 'vth'), ipath(var['mosList'], 'x1', 'm0')))", 
 		'vector': True, 
-		'lower': 1e-3, 
+		'lower': 0.0, 
 	}, 
 	# Vds overdrive (Vds-Vdsat)
 	'vds_drv': {
 		'analysis': 'op', 
 		'expression': "array(map(m.Poverdrive(p, 'vds', p, 'vdsat'), ipath(var['mosList'], 'x1', 'm0')))", 
 		'vector': True, 
-		'lower': 1e-3, 
+		'lower': 0.0, 
 	}, 
 	'swing': {
 		'analysis': 'dc', 
 		'expression': "m.DCswingAtGain(v('out'), v('inp', 'inn'), 0.5, 'out')", 
-		'lower': 1.1, 
+		'lower': 1.0, 
 	},
 	'gain': {
 		'analysis': 'ac', 
-		'expression': "m.ACgain(m.ACtf(v('out'), v('inp', 'inn')))", 
-		'lower': 80.0, 
+		# 'expression': "m.ACgain(m.ACtf(v('out'), v('inp', 'inn')))", 
+		'lower': 60.0, 
+		'script': """
+#var['plt'].semilogx(scale(), m.ACphase(m.ACtf(v('out'), v('inp', 'inn'))))
+#var['plt'].show()
+__result=m.ACmag(m.ACtf(v('out'), v('inp', 'inn')))[0]
+"""
 	},
 	'gain_com': {
 		'analysis': 'accom', 
-		'expression': "m.ACgain(m.ACtf(v('out'), 1.0))", 
+		'expression': "m.ACmag(m.ACtf(v('out'), 1.0))[0]", 
 	},
 	'gain_vdd': {
 		'analysis': 'acvdd', 
-		'expression': "m.ACgain(m.ACtf(v('out'), 1.0))", 
+		'expression': "m.ACmag(m.ACtf(v('out'), 1.0))[0]", 
 	},
 	'gain_vss': {
 		'analysis': 'acvss', 
-		'expression': "m.ACgain(m.ACtf(v('out'), 1.0))", 
+		'expression': "m.ACmag(m.ACtf(v('out'), 1.0))[0]", 
 	},
 	'ugbw': {
 		'analysis': 'ac', 
 		'expression': "m.ACugbw(m.ACtf(v('out'), v('inp', 'inn')), scale())", 
-		'lower': 20e6, 
+		'lower': 10e6, 
 	}, 
 	'pm': {
 		'analysis': 'ac', 
 		'expression': "m.ACphaseMargin(m.ACtf(v('out'), v('inp', 'inn')))", 
-		'lower': 70.0, 
+		'lower': 50.0, 
 	}, 
-	'undershoot': {
+	'overshdn': {
 		'analysis': 'tran', 
-		'expression': "m.Tundershoot(v('out'), scale(), t1=0.0, t2=(param['pw']+param['tstart']))", 
-		'upper': 0.01, 
+		'expression': "m.Tundershoot(v('out'), scale(), t1=param['tstart'], t2=(param['pw']+param['tstart']+param['tr']))", 
+		'upper': 0.10, 
 	},
-	'overshoot': {
+	'overshup': {
 		'analysis': 'tran', 
-		'expression': "m.Tovershoot(v('out'), scale(), t1=(param['pw']+param['tstart']))", 
-		'upper': 0.01, 
+		#'expression': "m.Tovershoot(v('out'), scale(), t1=(param['pw']+param['tstart']+param['tr']))", 
+		'upper': 0.10, 
+		'script': """
+__result=m.Tovershoot(v('out'), scale(), t1=(param['pw']+param['tstart']+param['tr']))
+#var['plt'].plot(scale(), v('out'))
+#var['plt'].show()
+"""
+		
 	},
 	'tsetdn': {
 		'analysis': 'tran', 
-		'expression': "m.TsettlingTime(v('out'), scale(), t1=0.0, t2=(param['pw']+param['tstart']))", 
-		'upper': 400e-9,
+		'expression': "m.TsettlingTime(v('out'), scale(), t1=param['tstart'], t2=(param['pw']+param['tstart']+param['tr']))", 
+		'upper': 1000e-9,
 	}, 
 	'tsetup': {
 		'analysis': 'tran', 
 		'expression': "m.TsettlingTime(v('out'), scale(), t1=(param['pw']+param['tstart'])+param['tr'])", 
-		'upper': 400e-9,
+		'upper': 1000e-9,
 	}, 
 	'slewdn': {
-		'analysis': 'tran', 
-		'expression': "m.TslewRate('falling', v('out'), scale(), t1=0.0, t2=(param['pw']+param['tstart']))", 
-		'lower': 6e6,
+		'analysis': 'translew', 
+		'expression': "m.TslewRate('falling', v('out'), scale(), t1=param['tstart'], t2=(param['pw']+param['tstart']+param['tr']))", 
+		'lower': 2e6,
 	}, 
 	'slewup': {
-		'analysis': 'tran', 
-		'expression': "m.TslewRate('rising', v('out'), scale(), t1=(param['pw']+param['tstart']))", 
-		'lower': 6e6,
+		'analysis': 'translew', 
+		'expression': "m.TslewRate('rising', v('out'), scale(), t1=(param['pw']+param['tstart']+param['tr']))", 
+		'lower': 2e6,
 	}, 
 	'cmrr': {
 		'analysis': None, 
@@ -260,14 +288,15 @@ measures = {
 	'area': {
 		'analysis': None, 
 		'expression': (
-			"param['mirr_w']*param['mirr_l']*(2+2+16)"
-			"+param['out_w']*param['out_l']*(16)"
-			"+param['load_w']*param['load_l']*(2+2)"
+			"(param['mirr_w']+param['mirr_wo'])*param['mirr_l']"
+			"+param['mirr_wd']*param['mirr_ld']"
+			"+param['out_w']*param['out_l']*(2)"
+			"+param['load_w']*param['load_l']*(1+1)"
 			"+param['dif_w']*param['dif_l']*(1+1)"
 			"+param['r_out']/1e3*12e-12"
 			"+param['c_out']/1e-12*100e-12"
 		), 
-		'upper': 4500e-12
+		'upper': 9000e-12
 	}
 }
 
@@ -278,6 +307,11 @@ designParams={
 		'hi':	95e-6, 
 		'init': 7.46e-005,
 	}, 
+	#'mirr_wr': {
+	#	'lo':	1e-6, 
+	#	'hi':	95e-6, 
+	#	'init': 7.46e-005,
+	#}, 
 	'mirr_wd': {
 		'lo':	1e-6, 
 		'hi':	95e-6, 
@@ -289,6 +323,11 @@ designParams={
 		'init': 7.46e-005,
 	}, 
 	'mirr_l': {
+		'lo':	0.18e-6, 
+		'hi':	4e-6, 
+		'init': 5.63e-007,
+	}, 
+	'mirr_ld': {
 		'lo':	0.18e-6, 
 		'hi':	4e-6, 
 		'init': 5.63e-007,
@@ -325,12 +364,12 @@ designParams={
 	},
 	'c_out': {
 		'lo':	1e-15, 
-		'hi':	10e-12, 
+		'hi':	50e-12, 
 		'init': 8.211596855053e-012,
 	},
 	'r_out': {
 		'lo':	1, 
-		'hi':	10e3, 
+		'hi':	200e3, 
 		'init': 1.968986740568e+001,
 	}
 }
@@ -351,7 +390,7 @@ for name in [
 # Operating parameters definitions, lower bounds, upper bounds, and nominal values
 opParams={
 	'vdd': {
-		'lo': 1.6, 
+		'lo': 1.7, 
 		'hi': 2.0, 
 		'init': 1.8
 	}, 

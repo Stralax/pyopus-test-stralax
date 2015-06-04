@@ -10,3 +10,4 @@ vcom (inp 0) dc={vdd/2}
 vin (in inp) dc=0 acmag=1 pulse=({lev1} {lev2} {tstart} {tr} {tf} {pw})
 rload (out 0) r={rload}
 cload (out 0) c={cload}
+
