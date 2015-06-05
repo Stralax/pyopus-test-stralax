@@ -1,26 +1,54 @@
+"""
+.. inheritance-diagram:: pyopus.parallel.cooperative
+    :parts: 1
+	
+**Cooperative multitasking OS with task outsourcing (PyOPUS subsystem name: COS)**
+
+This module is based on the :mod:`greenlet` module. Concurrent tasks can be created 
+in a UNIX-like fashion (with the :meth:`Spawn` method). The return value of a task 
+or multiple tasks is collected with the :meth:`Join` method. Joins can be blocking 
+or nonblocking. 
+
+The cooperative multitasking OS takes care of outsourcing the tasks to computing 
+nodes if it is permitted to do this and there are computing nodes available. 
+Outsourcing uses the virtual machine specified by calling the :meth:`setVM` method. 
+If no virtual machine is specified outsourcing is not possible. 
+
+COS makes it possible to implement multilevel parallelism and asynchronous 
+algorithms in a simple manner. Parallel algorithms can be run on a single CPU 
+by taking advantage of the :mod:`greenlet` module for providing the microthread 
+functionality. Every local task is a microthread that runs concurrently with 
+other microthreads. The microthreads are cooperatively scheduled by COS. 
+Of course such a run is slower than a real parallel run involving multiple 
+tasks across multiple processors. 
+"""
+
 from greenlet import greenlet
 from pyopus.parallel.base import MsgTaskResult, MsgTaskExit
 from ..misc import identify
 
-__all__ = [ 'cOS' ]
+__all__ = [ 'cOS', 'Task', 'SysCall', 'Spawn', 'Yield', 'Join', 'Scheduler', 'OpusOS' ]
 
 # System calls 
 
 # Base class
 class SysCall(object):
+	"""
+	Base class for COS system calls.
+	"""
 	def handle(self, sched, task):
 		raise Exception("COS: This is an abstract class.")
 
 # Spawn a child task
 class Spawn(SysCall):
 	"""
-	Spawn a child task. 
+	System call for spawning a child task. 
 	
 	* *func* - function defining the task
 	* *args* - positional arguments to the task's function
 	* *kwargs* - keyword arguments to the task's function
 	* *remote* - ``True`` if a remote spawn is requested. Spawns a local 
-	  task if the scheduler has no VM object. 
+	  task if the scheduler has no VM object or *remote* is ``False``. 
 	* *block* - ``True`` if a remote spawn should block until a slot is 
 	  free. Has no effect for local spawns. Nonblocing remote spawn 
 	  returns -1 on failure. 
@@ -65,7 +93,9 @@ class Spawn(SysCall):
 # Yield control to the scheduler
 class Yield(SysCall):
 	"""
-	Yield control to the scheduler. 
+	A system call for yielding the control to the scheduler. 
+	
+	The scheduler switches the context to the next scheduled microthread.
 	"""
 	def handle(self, sched, task):
 		sched.schedule(task)
@@ -73,14 +103,16 @@ class Yield(SysCall):
 # Join a child task
 class Join(SysCall):
 	"""
-	Join a child task. Return its tid and return value. 
+	A system call for joining a child task. 
+	Return the task's tid and its return value. 
 	
 	* *tidlist* - list of task IDs that we are waiting on. 
 	  Empty list waits on all child tasks. 
 	* *block* - ``True`` if the call should block until a task can 
 	  be joined
 	  
-	Returns a dictionary with tid for key holding the return value. 
+	Returns a dictionary with tid for key holding the return value 
+	of the task that was joined. 
 	
 	Returns an empty dictionary if there are no children. 
 	
@@ -153,7 +185,7 @@ class Join(SysCall):
 
 class Task(object):
 	"""
-	Task wrapper. 
+	Task wrapper object. Wraps one microthread or one remote task. 
 	
 	Arguments: 
 	
@@ -166,7 +198,7 @@ class Task(object):
 	* *kwargs* - keyword arguments to the greenlet passed at startup
 	
 	If *args* and *kwargs* are ``None`` the greenlet is assumed to be 
-	running. 
+	already running. 
 	
 	Members: 
 	
@@ -236,7 +268,7 @@ class Task(object):
 		
 	def switchToLocal(self):
 		"""
-		Switch control to a local task. 
+		Switch control to the local task (microthread) represented by this object. 
 		"""
 		# Is the task running
 		if self.greenlet is None:
@@ -259,7 +291,8 @@ class Task(object):
 	
 	def localThrow(self, exception, value):
 		"""
-		Throws an *exception* with value *value* in a local task.
+		Throws an *exception* with value *value* in the local task represented 
+		by this object. 
 		"""
 		if self.greenlet is None:
 			raise Exception("COS: Cannot switch to a remote task.")
@@ -273,6 +306,9 @@ class Scheduler(object):
 	Cooperative multitasking scheduler based on greenlets. 
 	
 	*vm* - virtual machine abstraction for spawning remote tasks. 
+	
+	The main loop of the scheduler is entered by calling 
+	the scheduler object. 
 	"""
 	# Initially main task is active
 	
@@ -292,30 +328,30 @@ class Scheduler(object):
 	
 	def countTasks(self):
 		"""
-		Returns number of running tasks including scheduler and main 
-		task. 
+		Returns the number of running tasks including the scheduler 
+		and the main task. 
 		"""
 		return len(self.tasks)
 	
 	def countRemoteTasks(self):
 		"""
-		Returns number of running remote tasks. 
+		Returns the number of running remote tasks. 
 		"""
 		return len(self.remoteTasks)
 	
 	def countLocalTasks(self):
 		"""
-		Returns number of running local tasks including scheduler and 
-		main task. 
+		Returns the number of running local tasks including the scheduler 
+		and the main task. 
 		"""
 		return len(self.tasks)-len(self.remoteTasks)
 	
 	def setVM(self, vm):
 		"""
-		Sets the VM abstraction object. 
+		Sets the VM abstraction object used for spawning remote tasks. 
 		
 		Allowed only when no remote tasks are running. 
-		Setting a VM object on a slave has no effect. 
+		Setting a VM object on remote task has no effect. 
 		"""
 		if len(self.remoteTasks)>0:
 			raise Exception("COS: Remote tasks running. Cannot replace VM.")
@@ -369,7 +405,7 @@ class Scheduler(object):
 	
 	def schedule(self, task):
 		"""
-		Schedules the *task*. 
+		Schedules a local *task* for execution.  
 		"""
 		if task.greenlet is None:
 			raise Exception("Trying to schedule remote task tid=%d." % task.tid)
@@ -377,7 +413,7 @@ class Scheduler(object):
 		
 	def enqueueSpawn(self, spawnSyscall, spawnerTask):
 		"""
-		Equeue a spawn system call waiting on a free slot.  
+		Equeues a spawn system call waiting on a free slot.  
 		"""
 		self.waitingOnSlot.append((spawnSyscall, spawnerTask))
 	
@@ -488,7 +524,10 @@ class Scheduler(object):
 
 class OpusOS(object):
 	"""
-	Cooperative multitasking class. 
+	Cooperative multitasking OS class. 
+	
+	The user should import the only instance of this class represented 
+	by the :data:`cOS` variable. 
 	
 	*vm* - virtual machine abstraction for spawning remote tasks. 
 	
@@ -504,6 +543,9 @@ class OpusOS(object):
 		Sets the virtual machine object. 
 		
 		Allowed only when there are no remote tasks running. 
+		
+		This is not a system call and does not 
+		yield execution the the scheduler. 
 		"""
 		OpusOS.scheduler.setVM(vm)
 		
@@ -541,7 +583,7 @@ class OpusOS(object):
 		Returns the number of free slots in a vm. 
 		If there is no vm, returns -1. 
 		
-		This function is not a system call and does not 
+		This is not a system call and does not 
 		yield execution the the scheduler. 
 		"""
 		if OpusOS.scheduler.vm is not None:
@@ -554,7 +596,7 @@ class OpusOS(object):
 		Returns the number of slots in a vm. 
 		If there is no vm, returns -1. 
 		
-		This function is not a system call and does not 
+		This is not a system call and does not 
 		yield execution the the scheduler. 
 		"""
 		if OpusOS.scheduler.vm is not None:
@@ -565,6 +607,9 @@ class OpusOS(object):
 	def getTid():
 		"""
 		Returns the task id of the running microthread. 
+		
+		This is not a system call and does not 
+		yield execution the the scheduler. 
 		"""
 		return OpusOS.scheduler.activeTask
 		
@@ -600,6 +645,10 @@ class OpusOS(object):
 	@staticmethod
 	def dispatch(generator, processor, collector, remote=True):
 		"""
+		Dispatches multiple jobs and collects the results. 
+		If *remote* is ``True`` the jobs are dispatched 
+		asynchronously across the available computing nodes. 
+		
 		*generator* is a generator that produces jobs. 
 		A job may not be ``None``. 
 		
@@ -608,8 +657,10 @@ class OpusOS(object):
 		
 		*collector* is an unprimed coroutine. Its arguments are the 
 		objects where the results are going to be collected. 
+		
 		The *collector* is sent tuples of the form 
 		(index, job, result). 
+		
 		By catching the ``GeneratorExit`` exception a postprocessing 
 		step can be performed on the collected results. 
 		
@@ -650,7 +701,11 @@ class OpusOS(object):
 		"""
 		Dispatches a single task defined by *function*, *args*, and 
 		*kwargs*. If *remote* is ``True`` the task is dispatched to 
-		a remote processor.
+		a remote computing node. 
+		
+		This function is used for moving a task to a remote processor 
+		and waits for the results. It is not very useful in the sense 
+		that it does not introduce any parallelism. 
 		
 		Returns the return value of the function. 
 		"""
@@ -668,4 +723,4 @@ class OpusOS(object):
 # OS object
 
 cOS=OpusOS()
-
+"Cooperative multitasking OS instance for accessing its functionality."

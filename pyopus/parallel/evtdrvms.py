@@ -4,6 +4,12 @@
 	
 **Master-slave event-driven algorithm model (PyOPUS subsystem name: EDMS)**
 
+This is a master-slave algorithm model that first spawns slaves across computing 
+nodes and then communicates with them via messages. An algorithm is described 
+with messages and responses of actors (master and slaves) to the received messages. 
+This module is obsolete and will be removed. It does not support multilevel 
+parallelism. Use the :mod:`pyopus.parallel.cooperative` module instead. 
+
 In **master-slave** algorithms one task is the **master task** while all other 
 tasks are **slave tasks**. The master is usually the task that sends jobs to 
 slaves and collects the results sent back by slave tasks. 

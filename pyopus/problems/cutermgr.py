@@ -1194,9 +1194,9 @@ def updateClassifications(verbose=False):
 	* ``Y`` .. yes
 	* ``N`` .. no
 	
-	*N* (integer or ``V``) - number of variables, ``V``=can be set by user
+	*N* (integer or ``V``) - number of variables, ``V`` = can be set by user
 	
-	*M* (integer or ``V``) - number of constraints, ``V``=can be set by user
+	*M* (integer or ``V``) - number of constraints, ``V`` = can be set by user
 	"""
 	global classification
 	

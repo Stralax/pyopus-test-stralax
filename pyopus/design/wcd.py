@@ -4,9 +4,9 @@
 
 **Worst case distance analysis (PyOPUS subsystem name: WCD)**
 
-Computes the worst case distances circuit's performances. Statistical 
-parameters are assumed to be independent with zero mean and standard 
-deviation equal to 1. 
+Computes the worst case distances of the circuit's performances. 
+Statistical parameters are assumed to be independent with 
+zero mean and standard deviation equal to 1. 
 """ 
 
 from wc import WorstCase
@@ -197,6 +197,87 @@ class wcdStopper(Plugin):
 		return None
 
 class WorstCaseDistance(WorstCase):
+	"""
+	See the :class:`~pyopus.evaluator.performance.PerformanceEvaluator` 
+	class for details on *heads*, *analyses*, *measures*, and *variables*. 
+	
+	See the :class:`~pyopus.design.wc.WorstCase` class for the explanation
+	of *statParamDesc*, *opParamDesc*, *fixedParams*, *maxPass*, 
+	*wcStepTol*, *stepTol*, *constrTol*, *angleTol*, *stepScaling*, 
+	*perturbationScaling*, *screenThreshold*, *maximalStopperStep*, 
+	*evaluatorOptions*, *sensOptions*, *screenOptions*, 
+	*opOptimizarOptions*, *optimizerOptions*, and *spawnerLevel* 
+	options. 
+	
+	Setting *debug* to a value greater than 0 turns on debug messages. 
+	The verbosity is proportional to the specified number. 
+	
+	If *linearWc* is set to ``True`` the initial point in the space  
+	of the statistical parameters is computed using linear worst case 
+	distance analysis. 
+	
+	This is a callable object with an optional argument specifying 
+	which worst case distances to compute. If given, the argument 
+	must be a list of entries. Every entry is 
+	
+	* a tuple of the form (name,type), where name is the measure name
+	  and type is ``lower`` or ``upper``
+	* a string specifying the measure name. In this case the type 
+	  of comuted worst case distance is given by the presence of the 
+	  ``lower`` and the ``upper`` entries in the measure's 
+	  description. 
+	  
+	If no argument is specified, all worst case distances 
+	corresponding to lower/upper bounds of all *measures* are 
+	computed. 
+	
+	The results are stored in the :attr:`results` member. They are 
+	represented as a list of dictionaries with the following members:
+	
+	* ``name`` - name of the performance measure
+	* ``type`` - ``lower`` or ``upper``
+	* ``nominal`` - nominal performance
+	* ``nominal_wcop`` - performance at nominal statistical 
+	  parameters and initial worst case operating parameters
+	* ``linwc`` - performance at the linearized worst case 
+	  distance point
+	* ``wc`` - performance at the worst case distance point
+	* ``scr_stat`` - list of statistical parameters (screened)
+	* ``scr_op`` - list of op parameters (screened)
+	* ``lindist`` - linearized worst case distance
+	* ``dist`` - worst case distance
+	* ``op`` - operating parameter values at the worst case 
+	  distance point
+	* ``stat`` - statistical parameter values at the worst case 
+	  distance point
+	* ``evals`` - number of evaluations
+	* ``status`` - ``OK``, ``FAILED``, ``OUTSIDE+``, ``OUTSIDE-``, 
+	  ``SENS+``, or ``SENS-``
+	
+	Status FAILED means that the algorithm failed to converge in 
+	*maxPass* passes. 
+	
+	Status OUTSIDE+ means that the algorithm faield to find a 
+	point satisfying the WCD search constraint for positive 
+	WCD. This means that the WCD is a large positive value. 
+	
+	Status OUTSIDE- means that the algorithm faield to find a 
+	point satisfying the WCD search constraint for negative 
+	WCD. This means that the WCD is a large negative value. 
+	
+	SENS+ and SENS- are similar to OUTSIDE+ and OUTSIDE-, except 
+	that they occur when zero sensitivity to statistical parameters 
+	is detected. 
+	
+	Objects of this type store the number of analyses performed 
+	during the last call to the object in a dictionary stored in 
+	the :attr:`analysisCount` member. 
+	
+	The return value of a call to an object of this class is a 
+	tuple holding the results structure and the analysis count 
+	dictionary. 
+	"""
+		
 	def __init__(
 		self, heads, analyses, measures, 
 		statParamDesc, opParamDesc, fixedParams={}, variables={}, debug=0, 
@@ -207,130 +288,6 @@ class WorstCaseDistance(WorstCase):
 		opOptimizerOptions={}, optimizerOptions={}, 
 		spawnerLevel=1
 	):
-		"""
-		See :class:`PerformanceEvaluator` for details on *heads*, 
-		*analyses*, *measures*, and *variables*. 
-		
-		Statistical parameters and operating parameters are given by 
-		dictionaries *statParamDesc* and *opParamDesc*. These 
-		dictionaries have parameter name for key and parameter 
-		property dictionary with *lo* and *hi* specifying the lower 
-		and the upper bound. The nominal value is given by the 
-		``init`` member. 
-		
-		Fixed parameters are given by *fixedParams* - a dictionary 
-		with parameter name for key and parameter value for value. 
-		Alternatively the value can be a dictionary in which case the 
-		``init`` member specifies the parameter value. 
-		
-		If *fixedParams* is a list the members of this list must be 
-		dictionaries describing parameters. The set of fixed parameters 
-		is obtained by merging the information from these dictionaries. 
-		
-		If *linearWc* is set to ``True`` the initial point for 
-		statistical parameters is chosen using linear worst case 
-		analysis. Otherwise the initial point is at the origin. 
-		
-		*maxPass* is the maximum number of main optimization runs. 
-		
-		*stepTol* is the step tolerance for stopping the algorithm. 
-		
-		*constrTol* is the constraint violation tolerance for stopping 
-		the algorithm. 
-		
-		*angleTol* is the gradient angle tolerance in degrees for 
-		stopping the algorithm. 
-		
-		*stepScaling* is the divider of the lo-hi range for computing 
-		the problem scaling. 
-		
-		*perturbationScaling* is the divider for the lo-hi range for 
-		computing the perturbation used in sensitivity computation. 
-		
-		*screenThreshold* is the threshold for parameter screening. 
-		
-		*maximalStopperStep* is the maximal step for which the main 
-		optimization stopper is invoked to check the alignment of 
-		gradients. 
-		
-		*evaluatorOptions* specifies the option overrides for the 
-		circuit evaluator. 
-		
-		*sensOptions* specifies the option overrides for the 
-		sensitivity analysis. 
-		
-		*screenOptions* specifies the option overrides for the 
-		screening. 
-		
-		*opOptimizerOptions* specifies the option overrides for the 
-		optimizer used for finding initial op parameters. 
-		
-		*optimizerOptions* specifies the option overrides for the 
-		optimizer. 
-		
-		
-		This is a callable object with at most one argument specifying 
-		which worst case distances to compute. If given the argument 
-		must be a list of entries. Every entry is 
-		
-		* a tuple of the form (name,type), where name is the measure name
-		  and type is ``lower`` or ``upper``
-		* a string specifying the measure name. In this case the type 
-		  of comuted worst case distance is given by the presence of the 
-		  ``lower`` and the ``upper`` entries in the measure's 
-		  description. 
-		  
-		If no argument is specified, all worst case distances 
-		corresponding to lower/upper bounds of all *measures* are 
-		computed. 
-		
-		
-		The results are returned as a list of dictionaries with the
-		following members:
-		
-		* ``name`` - name of the performance measure
-		* ``type`` - ``lower`` or ``upper``
-		* ``nominal`` - nominal performance
-		* ``nominal_wcop`` - performance at nominal statistical 
-		  parameters and initial worst case op parameters
-		* ``linwc`` - performance at linearized worst case 
-		  distance point
-		* ``wc`` - performance at worst case point
-		* ``scr_stat`` - list of statistical parameters (screened)
-		* ``scr_op`` - list of op parameters (screened)
-		* ``lindist`` - linearized worst case distance
-		* ``dist`` - worst case distance
-		* ``op`` - operating parameter values at the worst case 
-		  distance point
-		* ``stat`` - statistical parameter values at worst case 
-		  distance point
-		* ``evals`` - number of evaluations
-		* ``status`` - ``OK``, ``FAILED``, ``OUTSIDE+``, ``OUTSIDE-``, 
-		  ``SENS+``, or ``SENS-``
-		
-		Status FAILED means that the algorithm failed to converge in 
-		*maxPass* passes. 
-		
-		Status OUTSIDE+ means that the algorithm faield to find a 
-		point satisfying the WCD search constraint for positive 
-		WCD. This means that the WCD is a large positive value. 
-		
-		Status OUTSIDE- means that the algorithm faield to find a 
-		point satisfying the WCD search constraint for negative 
-		WCD. This means that the WCD is a large negative value. 
-		
-		SENS+ and SENS- are similar to OUTSIDE+ and OUTSIDE-, except 
-		that they occur when zero sensitivity to statistical parameters 
-		is detected. 
-		
-		The return value of a call to an object of this class is a 
-		tuple holding the results structure (also stored in the 
-		*results* member) and the *analysisCount* dictionary. 
-		
-		Objects of this type store the number of analyses performed 
-		during the last call to the object in the *analysisCount* 
-		member. 
-		"""
 		WorstCase.__init__(
 			self, heads=heads, analyses=analyses, measures=measures, 
 			statParamDesc=statParamDesc, opParamDesc=opParamDesc, 
@@ -838,6 +795,11 @@ class WorstCaseDistance(WorstCase):
 		
 		*nEvalPrec* is the number of spaces reserved for the 
 		evaluations count. 
+		
+		If *details* is ``True`` the nominal performance, the  
+		performance the worst case operating parameters and the nominal 
+		statistical parameters, and the linear worst case distance 
+		are also formatted. 
 		"""
 		if results is None:
 			results=self.results

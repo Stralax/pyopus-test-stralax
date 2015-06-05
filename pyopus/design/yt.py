@@ -6,9 +6,10 @@
 
 Finds the circuit's design parameters for which the worst-case performances 
 (within *beta* of the statistical parameters origin) satisfy the design 
-requirements. *beta* specifies the target yield. 
+requirements. *beta* specifies the target yield through the following 
+equation. 
 
-Y = 0.5 *beta* ( 1 + erf( *beta* / sqrt(2) ) )
+Y = 0.5 *beta* ( 1 + erf( *beta* / sqrt(2) ) ) 
 """ 
 
 from ..optimizer import optimizerClass
@@ -29,6 +30,119 @@ __all__ = [ 'YieldTargeting' ]
 
 		
 class YieldTargeting(object):
+	"""
+	*paramSpec* is the design parameter specification dictionary 
+	with ``lo`` and ``hi`` members specifying the lower and the 
+	upper bound.
+	
+	*statParamSpec* is the statistical parameter specification 
+	dictionary with ``lo`` and ``hi`` members specifying the lower 
+	and the upper bound. 
+	
+	*opParamSpec* is the operating parameter specification 
+	dictionary with ``lo`` and ``hi`` members specifying the lower 
+	and the upper bound. The nominal value is specified by the 
+	``init`` member. 
+	
+	See :class:`PerformanceEvaluator` for details on *heads*, 
+	*analyses*, *measures*, *corners*, and *variables*. 
+	
+	Fixed parameters are given by *fixedParams* - a dictionary 
+	with parameter name for key and parameter value for value. 
+	Alternatively the value can be a dictionary in which case the 
+	``init`` member specifies the parameter value. 
+	
+	If *fixedParams* is a list the members of this list must be 
+	dictionaries describing parameters. The set of fixed parameters 
+	is obtained by merging the information from these dictionaries. 
+	
+	*beta* is the spehere radius within which the worst case is 
+	sought. It defines the target yield. 
+	
+	*wcSpecs* is the list of worst cases to compute in the form 
+	of a list of (name, type) pairs where name is the performance 
+	measure name an type is either ``upper`` or ``lower``. If a 
+	specification is just a string it represents the performance 
+	measure name. In that case the type of the specification is 
+	obtained from the *measures* structure (the ``lower`` and the 
+	``upper`` member of a performance measure description dictionary). 
+	If *wcSpecs* is not specified the complete list of all 
+	performance measures is used and the presence of the ``lower`` 
+	and the ``upper`` member in the performance measure 
+	description dictionary specifies the type of the worst case 
+	that is considered in the process of yield targetting. 
+	
+	See :class:`~pyopus.design.cbd.CornerBasedDesign` for details on 
+	*norms*, *failurePenalty*, *tradeoffs*, and *stopWhenAllSatisfied*. 
+	
+	*initial* is a dictionary of initial design parameter values. 
+	If not aspecified the mean of the lower and the upper bound are 
+	used. 
+	
+	If *initialNominalDesign* is ``True`` an initial design in the 
+	nominal corner is performed using :class:`CornerBasedDesign` 
+	class and the resulting design parameter values are used as 
+	the initial point for yield targeting. *initial* is used as 
+	the strating point for the nominal design. 
+	
+	If *forwardSolution* is ``True`` the solution of previous 
+	pass is used as the initial point for the next pass. 
+	
+	*initialCbdOptions* is a dictionary of options passed to the 
+	:class:`~pyopus.design.cbd.CornerBasedDesign` object at its 
+	creation in initial nominal design. These options define the 
+	behavior of the sizing across corners. If not given *cbdOptions* 
+	are used. 
+	
+	*firstPassCbdOptions* is a dictionary of options passed to the 
+	:class:`~pyopus.design.cbd.CornerBasedDesign` object at its 
+	creation in the first pass. These options define the behavior 
+	of the sizing across corners in the first pass. If not specified 
+	*cbdOptions* are used. 
+	
+	*cbdOptions* is a dictionary of options passed to the 
+	:class:`~pyopus.design.cbd.CornerBasedDesign` object at its 
+	creation. These options define the behavior of the sizing across 
+	corners. 
+	
+	*wcOptions* is a dictionary of options passed to the 
+	:class:`~pyopus.design.wc.WorstCase` object. These options define 
+	the behavior of the worst case analysis. 
+	
+	*cornerTol* is the relative tolerance for determining if two 
+	corners are almost equal. The absolute tolerance for the norm of 
+	the vector of statistical parameters is obtained by multiplying 
+	this value with *beta*. The absolute tolerance for operating 
+	parameters is obtained by multiplying the low-high range with 
+	*cornerTol*. 
+	
+	*angleTol* is the angular tolerance in degrees for determining 
+	if two sets of statistical parameters are almost equal. 
+	
+	*debug* turns on debugging. 
+	
+	Setting *spawnerLevel* to a value not greater than 1 distributes 
+	the evaluations across available computing nodes. This argument 
+	is forwarded to the :class:`~pyopus.design.cbd.CornerBasedDesign` 
+	and the :class:`~pyopus.design.wc.WorstCase` objects. 
+	
+	This is a callable object with no arguments. The return value 
+	is a tuple comprising a dictionary with the final values of the 
+	design parameters, the :class:`~pyopus.evaluator.aggregate.Aggregator` 
+	object used for evaluating the final result across all relevant 
+	corners, the :class:`~pyopus.design.wc.WorstCase` object used for 
+	computingthe final worst case performance, and the total dictionary 
+	holding the number of all analyses performed. 		
+	
+	Objects of this type store the number of analyses performed 
+	during the last call to the object in the :attr:`analysisCount` 
+	member. The last :class:`~pyopus.evaluator.aggregate.Aggregator` 
+	object and the last :class:`~pyopus.design.wc.WorstCase` object 
+	are stored in the :attr:`aggregator` and the :attr:`wc` member. 
+	The resulting set of design parameters is stored in the 
+	:attr:`atParam` member. 
+	"""
+		
 	def __init__(
 		self, paramSpec, statParamSpec, opParamSpec, 
 		heads, analyses, measures, corners=None, 
@@ -43,120 +157,6 @@ class YieldTargeting(object):
 		wcOptions={}, cornerTol=0.01, angleTol=10, 
 		debug=0, spawnerLevel=1
 	):
-		"""
-		*paramSpec* is the design parameter specification dictionary 
-		with ``lo`` and ``hi`` members specifying the lower and the 
-		upper bound.
-		
-		*statParamSpec* is the statistical parameter specification 
-		dictionary with ``lo`` and ``hi`` members specifying the lower 
-		and the upper bound. 
-		
-		*opParamSpec* is the operating parameter specification 
-		dictionary with ``lo`` and ``hi`` members specifying the lower 
-		and the upper bound. The nominal value is specified by the 
-		``init`` member. 
-		
-		See :class:`PerformanceEvaluator` for details on *heads*, 
-		*analyses*, *measures*, *corners*, and *variables*. 
-		
-		Fixed parameters are given by *fixedParams* - a dictionary 
-		with parameter name for key and parameter value for value. 
-		Alternatively the value can be a dictionary in which case the 
-		``init`` member specifies the parameter value. 
-		
-		If *fixedParams* is a list the members of this list must be 
-		dictionaries describing parameters. The set of fixed parameters 
-		is obtained by merging the information from these dictionaries. 
-		
-		*beta* is the spehere radius within which the worst case is 
-		sought. It defines the target yield. 
-		
-		*wcSpecs* is the list of worst cases to compute in the form 
-		of a list of (name, type) pairs where name is the performance 
-		measure name an type is either ``upper`` or ``lower``. If a 
-		specification is just a string it represents the performance 
-		measure name. The type of the specification is obtained from 
-		the *measures* structure (the ``lower`` and the ``upper`` 
-		member of a performance measure description dictionary). 
-		If *wcSpecs* is not specified the complete list of all 
-		performance measures is used and the presence of the ``lower`` 
-		and the ``upper`` member in the performance measure 
-		description dictionary specifies the type of the worst case. 
-		
-		*norms* is a dictionary specifying the norms for the 
-		performance measures. See the :class:`CornerBasedDesign` class 
-		for more information. 
-		
-		*failurePenalty* is the penalty assigned to a failed performance 
-		measure. See the :class:`CornerBasedDesign` class for more 
-		information. 
-		
-		*tradeoffs* can be a number or a dictionary. It defines the 
-		values of the tradeoff weights for the :class:`Aggregator`. 
-		See the :class:`CornerBasedDesign` class for more information. 
-		
-		*stopWhenAllSatisfied* specifies if the optimizer should stop 
-		as soon as all design requirements are satisfied. If it is set 
-		to ``None`` and *tradeoffs* is zero, the optimizer stops when 
-		all design requirements are satisfied. By default it is set to 
-		``None``. 
-		
-		*initial* is a dictionary of initial design parameter values. 
-		If not aspecified the mean of the lower and the upper bound are 
-		used. 
-		
-		If *initialNominalDesign* is ``True`` an initial design in the 
-		nominal corner is performed using :class:`CornerBasedDesign` 
-		class and the resulting design parameter values are used as 
-		the initial point for yield targeting. *initial* is used as 
-		the strating point for the nominal design. 
-		
-		*initialCbdOptions* is a dictionary of options passed to the 
-		:class:`CornerBasedDesign` object at its creation in initial 
-		nominal design. These options define the behavior of the sizing 
-		across corners. If not given *cbdOptions* are used. 
-		
-		*firstPassCbdOptions* is a dictionary of options passed to the 
-		:class:`CornerBasedDesign` object at its creation in the first 
-		pass. These options define the behavior of the sizing across 
-		corners in the first pass. If not specified *cbdOptions* are 
-		used. 
-		
-		*cbdOptions* is a dictionary of options passed to the 
-		:class:`CornerBasedDesign` object at its creation. These options 
-		define the behavior of the sizing across corners. 
-		
-		*wcOptions* is a dictionary of options passed to the 
-		:class:`WorstCase` object. These options define the behavior of 
-		the worst case analysis. 
-		
-		*cornerTol* is the relative tolerance for determining if two 
-		corners are almost equal. The absolute tolerance for the norm of 
-		the vector of statistical parameters is obtained by multiplying 
-		this value with *beta*. The absolute tolerance for operating 
-		parameters is obtained by multiplying the low-high range with 
-		*cornerTol*. 
-		
-		*angleTol* is the angular tolerance in degrees for determining 
-		if two sets of statistical parameters are almost equal. 
-		
-		*debug* turns on debugging. 
-		
-		This is a callable object with no arguments. The return value 
-		is a tuple comprising a dictionary with the final values of the 
-		design parameters, the :class:`Aggregator` object used for 
-		evaluating the final result across all relevant corners, the 
-		:class:`WorstCase` object used for computing teh final worst 
-		case performance, and the total number of all analyses performed. 		
-		
-		Objects of this type store the number of analyses performed 
-		during the last call to the object in the *analysisCount* 
-		member. The last :class:`Aggregator` object and the last 
-		:class:`WorstCase` object are stored in the *aggregator* and 
-		the *wc* member. The resulting set of design parameters is 
-		stored in the *atParam* member. 
-		"""
 		self.heads=heads
 		self.analyses=analyses
 		self.measures=measures
@@ -337,7 +337,8 @@ class YieldTargeting(object):
 			
 			cbd=CornerBasedDesign(
 				self.paramSpec, self.heads, self.analyses, measures, corners, 
-				self.fixedParams, self.variables, **cbdOptions
+				self.fixedParams, self.variables, spawnerLevel=self.spawnerLevel, 
+				**cbdOptions
 			)
 			initialDesignParams, aggregator, anCount = cbd()
 			updateAnalysisCount(analysisCount, anCount)
@@ -370,6 +371,7 @@ class YieldTargeting(object):
 				self.statParamSpec, self.opParamSpec, variables=self.variables, 
 				fixedParams=designParams, 
 				beta=self.beta, 
+				spawnerLevel=self.spawnerLevel, 
 				**self.wcOptions
 			)
 			wcresults, anCount = wc(self.wcSpecs)
@@ -499,7 +501,8 @@ class YieldTargeting(object):
 				
 			cbd=CornerBasedDesign(
 				self.paramSpec, self.heads, self.analyses, measures, corners, 
-				self.fixedParams, self.variables, **cbdOptions
+				self.fixedParams, self.variables, 
+				spawnerLevel=self.spawnerLevel, **cbdOptions
 			)
 			designParams, aggregator, anCount = cbd()
 			updateAnalysisCount(analysisCount, anCount)

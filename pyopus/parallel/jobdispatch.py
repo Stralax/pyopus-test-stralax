@@ -5,7 +5,9 @@
 **Master-slave job dispatcher (PyOPUS subsystem name: JD)**
 
 A simple asynchronous parallel job dispatcher. If no *vm* object is supplied, 
-the jobs are evaluated locally. 
+the jobs are evaluated locally. This module is based on :mod:`pyopus.parallel.evtdrvms` 
+and is therefore obsolete. It will be removed in the next release. Use 
+:meth:`pyopus.parallel.cooperative.OpusOS.dispatch` method instead. 
 """
 from ..misc.debug import DbgMsgOut, DbgMsg
 from base import Msg

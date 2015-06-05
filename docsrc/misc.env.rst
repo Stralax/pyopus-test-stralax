@@ -2,7 +2,7 @@
 ==================================================
 
 .. automodule:: pyopus.misc.env
-	:exclude-member: environ
+	:exclude-members: environ
 
 .. py:data:: pyopus.misc.env.environ
    

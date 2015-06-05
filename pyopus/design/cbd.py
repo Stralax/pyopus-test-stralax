@@ -73,6 +73,101 @@ class optReporter(Reporter):
 			DbgMsgOut("CBD", self.aggregator.formatResults())
 		
 class CornerBasedDesign(object):
+	"""
+	*paramSpec* is the design parameter specification dictionary 
+	with ``lo`` and ``hi`` members specifying the lower and the 
+	upper bounds. 
+	
+	See :class:`~pyopus.evaluator.performance.PerformanceEvaluator` 
+	for details on *heads*, *analyses*, *measures*, *corners*, and 
+	*variables*. 
+	
+	Fixed parameters are given by *fixedParams* - a dictionary 
+	with parameter name for key and parameter value for value. 
+	Alternatively the value can be a dictionary in which case the 
+	``init`` member specifies the parameter value. 
+	
+	If *fixedParams* is a list the members of this list must be 
+	dictionaries describing parameters. The set of fixed parameters 
+	is obtained by merging the information from these dictionaries. 
+	
+	The performance constraints are specified as the ``lower`` and 
+	the ``upper`` member of the measurement description disctionary. 
+	
+	*norms* is a dictionary specifying the norms for the 
+	performance measures. Every norm is by default equal to the 
+	specification (lower, upper). If the specification is zero, 
+	the norm is 1.0. *norms* overrides this default. Norms are 
+	used in the construction of the :class:`~pyopus.evaluator.aggregate.Aggregator` 
+	object. 
+	
+	*failurePenalty* is the penalty assigned to a failed performance 
+	measure. It is used in the construction of the 
+	:class:`~pyopus.evaluator.aggregate.Aggregator` object used 
+	by the optimization algorithm. 
+	
+	*tradeoffs* can be a number or a dictionary. It defines the 
+	values of the tradeoff weights for the 
+	:class:`~pyopus.evaluator.aggregate.Aggregator` object used by 
+	the optimization algorithm. By default all tradeoff weights 
+	are 0.0. A number specifies the same tradeoff weight for all 
+	performance measures. To specify tradeoff weights for individual 
+	performance measures, use a dictionay. If a performance measure 
+	is not specified in the dictionary 0.0 is used. 
+	
+	Setting *stopWhenAllSatisfied* to ``True`` makes the optimizer 
+	stop as soon as all design requirements (i.e. performance 
+	constraints) are satisfied. Setting it to ``False`` makes the 
+	algorithm stop when its stopping condition is satisfied. 
+	When set to ``None`` the behavior depends on the value of 
+	the *tradeoffs* parameter. If it is set to 0, the optimizer 
+	stops when all design requirements are satisfied. Otherwise 
+	the behavior is the same as for ``False``. 
+	
+	*initial* is the dictionary specifying the initial point for 
+	the optimizer. If not given, the initial point is equal to 
+	the mean of the lower and the upper bound. 
+	
+	*method* can be ``local`` or ``global`` and specifies the type 
+	of optimization algorithm to use. Currently the local method 
+	is QPMADS and the global method is PSADE. 
+	
+	If *forwardSolution* is ``True`` the solution of previous 
+	pass is used as the initial point for the next pass. 
+	
+	*stepTol* is the step size at which the local optimizer is 
+	stopped. 
+	
+	The difference between the upper and the lower bound an a 
+	parameter is divided by *stepScaling* to produce the initial 
+	step length for the local optimizer. 
+	
+	*evaluatorOptions* specifies the option overrides for the 
+	:class:`~pyopus.evaluator.performance.PerformanceEvaluator` 
+	object. 
+	
+	*aggregatorOptions* specifies the option overrides for the 
+	:class:`~pyopus.evaluator.aggregate.Aggregator` object. 
+	
+	*optimizerOptions* specifies the option overrides for the 
+	optimizer. 
+	
+	Setting *spawnerLevel* to a value not greater than 1 distributes 
+	the full corner evaluation across available computing nodes. 
+	It is also passed to the optimization algorithm, if the algorithm 
+	supports this parameter. 
+	
+	This is a callable object with no arguments. The return value 
+	is a tuple comprising a dictionary with the final values of the 
+	design parameters, the :class:`~pyopus.evaluator.aggregate.Aggregator` 
+	object used for evaluating the final result across all corners, 
+	and the *analysisCount* dictionary. 
+	
+	Objects of this type store the number of analyses performed 
+	during the last call to the object in the *analysisCount* 
+	member. 
+	"""
+		
 	def __init__(
 		self, paramSpec, heads, analyses, measures, corners=None, 
 		fixedParams={}, variables={}, 
@@ -81,85 +176,8 @@ class CornerBasedDesign(object):
 		initial=None, method='local', forwardSolution=True, 
 		stepTol=0.001, stepScaling=4.0, 
 		evaluatorOptions={}, aggregatorOptions={}, optimizerOptions={}, debug=0, 
+		spawnerLevel=1
 	):
-		"""
-		*paramSpec* is the design parameter specification dictionary 
-		with ``lo`` and ``hi`` members specifying the lower and the 
-		upper bound. 
-		
-		See :class:`PerformanceEvaluator` for details on *heads*, 
-		*analyses*, *measures*, *corners*, and *variables*. 
-		
-		Fixed parameters are given by *fixedParams* - a dictionary 
-		with parameter name for key and parameter value for value. 
-		Alternatively the value can be a dictionary in which case the 
-		``init`` member specifies the parameter value. 
-		
-		If *fixedParams* is a list the members of this list must be 
-		dictionaries describing parameters. The set of fixed parameters 
-		is obtained by merging the information from these dictionaries. 
-		
-		*norms* is a dictionary specifying the norms for the 
-		performance measures. Every norm is by default equal to the 
-		specification (lower, upper). If the specification is zero, 
-		the norm is 1.0. *norms* overrides this default. Norms are 
-		used in the construction of the :class:`Aggregator` object. 
-		
-		*failurePenalty* is the penalty assigned to a failed performance 
-		measure. It is used in the construction of the 
-		:class:`Aggregator` object.  
-		
-		*tradeoffs* can be a number or a dictionary. It defines the 
-		values of the tradeoff weights for the :class:`Aggregator`. 
-		By default all tradeoff weights are 0.0. A number specifies 
-		the same tradeoff weight for all performance measures in the 
-		:class:`Aggregator`. To specify tradeoff weights for individual 
-		performance measures, use a dictionay. If a performance measure 
-		is not specified in the dictionary 0.0 is used. 
-		
-		*stopWhenAllSatisfied* specifies if the optimizer should stop 
-		as soon as all design requirements are satisfied. If it is set 
-		to ``None`` and *tradeoffs* is zero, the optimizer stops when 
-		all design requirements are satisfied. By default it is set to 
-		``None``. 
-		
-		*initial* is the dictionary specifying the initial point for 
-		the optimizer. If not given, the initial point is equal to 
-		the mean of the lower and the upper bound. 
-		
-		*method* is ``local`` or ``global`` and specifies the type 
-		of optimization algorithm to use. 
-		
-		If *forwardSolution* is ``True`` the solution of previous 
-		pass is used as the initial point for the next pass. 
-		
-		*stepTol* is the step size at which the optimizer is stopped. 
-		Used for the local optimizer. 
-		
-		The difference between the upper and the lower bound an a 
-		parameter is divided by *stepScaling* to produce the initial 
-		step length for the local optimizer. 
-		
-		*evaluatorOptions* specifies the option overrides for the 
-		:class:`PerformanceEvaluator` object. 
-		
-		*aggregatorOptions* specifies the option overrides for the 
-		:class:`Aggregator` object. 
-		
-		*optimizerOptions* specifies the option overrides for the 
-		optimizer. 
-		
-		
-		This is a callable object with no arguments. The return value 
-		is a tuple comprising a dictionary with the final values of the 
-		design parameters, the :class:`Aggregator` object used for 
-		evaluating the final result across all corners, and the 
-		*analysisCount* dictionary. 
-		
-		Objects of this type store the number of analyses performed 
-		during the last call to the object in the *analysisCount* 
-		member. 
-		"""
 		self.heads=heads
 		self.analyses=analyses
 		self.measures=measures
@@ -179,6 +197,7 @@ class CornerBasedDesign(object):
 		self.optimizerOptions=optimizerOptions
 		self.stepTol=stepTol
 		self.stepScaling=stepScaling
+		self.spawnerLevel=spawnerLevel
 		
 		# Process fixed parameters
 		self.fixedParams={}
@@ -220,6 +239,7 @@ class CornerBasedDesign(object):
 		fullPe=PerformanceEvaluator(
 			self.heads, self.analyses, self.measures, self.corners, 
 			self.fixedParams, self.variables, 
+			spawnerLevel=self.spawnerLevel, 
 			**self.evaluatorOptions
 		)
 		
@@ -400,6 +420,7 @@ class CornerBasedDesign(object):
 				optimizerDefaults.update(self.optimizerOptions)
 				opt=optimizerClass("ParallelSADE")(
 					agg, self.paramLo, self.paramHi, 
+					spawnerLevel=self.spawnerLevel, 
 					**optimizerDefaults
 				)
 			

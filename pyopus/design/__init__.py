@@ -1,9 +1,9 @@
 """
 **Design automation module**
 
-Provides functions and classes for sizing a design across corners, computing 
-sensitivity, worst case performance, worst case distance, and yield 
-targeting. 
+Provides functions and classes for computing sensitivity, 
+sizing a design across corners, worst case performance, 
+worst case distance, yield targeting, and Monte Carlo analysis.  
 """ 
 
 from scipy.special import erf, erfinv

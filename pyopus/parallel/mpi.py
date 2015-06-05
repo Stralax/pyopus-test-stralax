@@ -5,7 +5,7 @@
 **A virtual machine based on MPI and mpi4py (PyOPUS subsystem name: MPI)**
 
 Attempts to import :mod:`mpi4py`. If import fails the mpi4py wrapper for the 
-MPI library is not available on the platform and an arror is raised. 
+MPI library is not available on the computer and an arror is raised. 
 """
 
 # MPI launcher module
@@ -137,8 +137,9 @@ class MPI(VirtualMachine):
 	"""
 	A virtual machine class based on the mpi4py wrapper for MPI. 
 	
-	One task (rank 0) is the spawner and does all the spawning. 
-	Others (rank>0) are just workers. Workers run a spawn loop in which they 
+	One task (rank 0) is the spawner and does all the spawning. This is the main 
+	task that runs the main program. 
+	Other tasks (rank>0) are workers. Workers run a spawn loop in which they 
 	receive spawn requests from the spawner. A worker can run one spawned task 
 	at a time. If the task fails (caught exception), the spawner is notified, 
 	upon which the loop expects a new spawn requst. If a task finishes cleanly 

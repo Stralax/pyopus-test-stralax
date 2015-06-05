@@ -211,6 +211,131 @@ class wcStopper(Plugin):
 		return None
 	
 class WorstCase(object):
+	"""
+	See :class:`PerformanceEvaluator` for details on *heads*, 
+	*analyses*, *measures*, and *variables*. 
+	
+	Statistical parameters and operating parameters are given by 
+	dictionaries *statParamDesc* and *opParamDesc*. These 
+	dictionaries have parameter name for key and parameter 
+	property dictionary with *lo* and *hi* specifying the lower 
+	and the upper bound. The nominal value of the operating 
+	parameters is given by the ``init`` member. 
+	
+	Fixed parameters are given by *fixedParams* - a dictionary 
+	with parameter name for key and parameter value for value. 
+	Alternatively the value can be a dictionary in which case the 
+	``init`` member specifies the parameter value. 
+	
+	If *fixedParams* is a list the members of this list must be 
+	dictionaries describing parameters. The set of fixed parameters 
+	is obtained by merging the information from these dictionaries. 
+	
+	Setting *debug* to a value greater than 0 turns on debug messages. 
+	The verbosity is proportional to the specified number. 
+	
+	*beta* is the maximal distance from the origin in the space 
+	of statistical parameters. If it is a vector or a list the worst 
+	cases corresponding to all values are computed. 
+	
+	If *linearWc* is set to ``True`` the initial point for 
+	statistical parameters is chosen using linear worst case 
+	analysis. Otherwise the initial point is at the origin. 
+	
+	If *alternating* is setto ``True`` the worst case is computed by 
+	alternating optimizations in the operating and statistical 
+	parameter space. 
+	
+	*maxPass* is the maximum number of algorithm passes (main 
+	optimization runs). 
+	
+	*wcStepTol* specifies the step tolerance for the optimization 
+	in the space of operating parameters. 
+	
+	*stepTol* is the step tolerance for stopping the main 
+	optimization algorithm. 
+	
+	*constrTol* is the constraint violation tolerance for stopping 
+	the algorithm. 
+	
+	*angleTol* is the gradient angle tolerance in degrees for 
+	stopping the algorithm. 
+	
+	*stepScaling* is the divider of the lo-hi range for computing 
+	the problem scaling. 
+	
+	*perturbationScaling* is the divider for the lo-hi range for 
+	computing the perturbation used in sensitivity computation. 
+	
+	*screenThreshold* is the threshold for parameter screening. 
+	
+	*maximalStopperStep* is the maximal step for which the main 
+	optimization stopper is invoked to check the alignment of 
+	gradients. 
+	
+	*evaluatorOptions* specifies the option overrides for the 
+	circuit evaluator. 
+	
+	*sensOptions* specifies the option overrides for the 
+	sensitivity analysis. 
+	
+	*screenOptions* specifies the option overrides for the 
+	screening. 
+	
+	*opOptimizerOptions* specifies the option overrides for the 
+	optimizer used in the space of operating parameters. 
+	
+	*optimizerOptions* specifies the option overrides for the 
+	main optimizer. 
+	
+	
+	This is a callable object with an optional argument specifying 
+	which worst cases to compute. If given, the argument must be a 
+	list of entries. Every entry is 
+	
+	* a tuple of the form (``name``,``type``), where ``name`` is 
+	  the measure name and ``type`` is ``lower`` or ``upper``
+	* a string specifying the measure name. In this case the type 
+	  of comuted worst case is given by the presence of the 
+	  ``lower`` and the ``upper`` entries in the measure's 
+	  description. 
+	  
+	If no argument is specified, all worst cases corresponding to 
+	lower/upper bounds of all *measures* are computed. These bounds 
+	are specified as the ``lower`` and the ``upper`` member of the 
+	measurement description dictionary. 
+	
+	The results are stored in the :attr:`results` member. They are 
+	represented as a list of dictionaries with the following members:
+	
+	* ``name`` - name of the performance measure
+	* ``beta`` - targeted distance of statistical parameters
+	* ``type`` - ``lower`` or ``upper``
+	* ``passes`` - number of algorithm passes
+	* ``evals`` - number of evaluations
+	* ``status`` - ``OK`` or ``FAILED``
+	* ``nominal`` - nominal performance
+	* ``nominal_wcop`` - performance at nominal statistical 
+	  parameters and initial worst case operating parameters
+	* ``linwc`` - performance at the linearized worst case point
+	* ``wc`` - worst case performance (at the worst case point)
+	* ``op`` - operating parameter values at the worst case point
+	* ``stat`` - statistica parameter values at the worst case point 
+	* ``dist`` - distance of worst case point from the origin of
+	  the statistical parameters
+	
+	Status FAILED means that the algorithm failed to converge in 
+	*maxPass* passes. 
+	 
+	Objects of this type store the number of analyses performed 
+	during the last call to the object in a dictionary stored in 
+	the :attr:`analysisCount` member. 
+	
+	The return value of a call to an object of this class is a 
+	tuple holding the results structure and the *analysisCount* 
+	dictionary. 
+	
+	"""
 	def __init__(
 		self, heads, analyses, measures, 
 		statParamDesc, opParamDesc, fixedParams={}, variables={}, debug=0, 
@@ -221,117 +346,6 @@ class WorstCase(object):
 		opOptimizerOptions={}, optimizerOptions={}, 
 		spawnerLevel=1
 	):
-		"""
-		See :class:`PerformanceEvaluator` for details on *heads*, 
-		*analyses*, *measures*, and *variables*. 
-		
-		Statistical parameters and operating parameters are given by 
-		dictionaries *statParamDesc* and *opParamDesc*. These 
-		dictionaries have parameter name for key and parameter 
-		property dictionary with *lo* and *hi* specifying the lower 
-		and the upper bound. The nominal value is given by the 
-		``init`` member. 
-		
-		Fixed parameters are given by *fixedParams* - a dictionary 
-		with parameter name for key and parameter value for value. 
-		Alternatively the value can be a dictionary in which case the 
-		``init`` member specifies the parameter value. 
-		
-		If *fixedParams* is a list the members of this list must be 
-		dictionaries describing parameters. The set of fixed parameters 
-		is obtained by merging the information from these dictionaries. 
-		
-		*beta* is the maximal distance from the origin in the space 
-		of statistical parameters. If it is a vector or a list the worst 
-		cases corresponding to all values are computed. 
-		
-		If *linearWc* is set to ``True`` the initial point for 
-		statistical parameters is chosen using linear worst case 
-		analysis. Otherwise the initial point is at the origin. 
-		
-		*maxPass* is the maximum number of main optimization runs. 
-		
-		*stepTol* is the step tolerance for stopping the algorithm. 
-		
-		*constrTol* is the constraint violation tolerance for stopping 
-		the algorithm. 
-		
-		*angleTol* is the gradient angle tolerance in degrees for 
-		stopping the algorithm. 
-		
-		*stepScaling* is the divider of the lo-hi range for computing 
-		the problem scaling. 
-		
-		*perturbationScaling* is the divider for the lo-hi range for 
-		computing the perturbation used in sensitivity computation. 
-		
-		*screenThreshold* is the threshold for parameter screening. 
-		
-		*maximalStopperStep* is the maximal step for which the main 
-		optimization stopper is invoked to check the alignment of 
-		gradients. 
-		
-		*evaluatorOptions* specifies the option overrides for the 
-		circuit evaluator. 
-		
-		*sensOptions* specifies the option overrides for the 
-		sensitivity analysis. 
-		
-		*screenOptions* specifies the option overrides for the 
-		screening. 
-		
-		*opOptimizerOptions* specifies the option overrides for the 
-		optimizer used for finding initial op parameters. 
-		
-		*optimizerOptions* specifies the option overrides for the 
-		optimizer. 
-		
-		
-		This is a callable object with at most one argument specifying 
-		which worst cases to compute. If given the argument must be a 
-		list of entries. Every entry is 
-		
-		* a tuple of the form (name,type), where name is the measure name
-		  and type is ``lower`` or ``upper``
-		* a string specifying the measure name. In this case the type 
-		  of comuted worst case is given by the presence of the 
-		  ``lower`` and the ``upper`` entries in the measure's 
-		  description. 
-		  
-		If no argument is specified, all worst cases corresponding to 
-		lower/upper bounds of all *measures* are computed. 
-		
-		
-		The results are returned as a list of dictionaries with the
-		following members:
-		
-		* ``name`` - name of the performance measure
-		* ``beta`` - targeted distance of statistical parameters
-		* ``type`` - ``lower`` or ``upper``
-		* ``passes`` - number of algorithm passes
-		* ``evals`` - number of evaluations
-		* ``status`` - ``OK`` or ``FAILED``
-		* ``nominal`` - nominal performance
-		* ``nominal_wcop`` - performance at nominal statistical 
-		  parameters and initial worst case op parameters
-		* ``linwc`` - performance at linearized worst case
-		* ``wc`` - worst case performance
-		* ``op`` - operating parameter values at worst case
-		* ``stat`` - statistica parameter values at worst case
-		* ``dist`` - distance of solution from origin 
-		  (statistical parameters)
-		
-		Status FAILED means that the algorithm failed to converge in 
-		*maxPass* passes. 
-		 
-		The return value of a call to an object of this class is a 
-		tuple holding the results structure (also stored in the 
-		*results* member) and the *analysisCount* dictionary. 
-		  
-		Objects of this type store the number of analyses performed 
-		during the last call to the object in the *analysisCount* 
-		member. 
-		"""
 		self.heads=heads
 		self.analyses=analyses
 		self.measures=measures
@@ -527,7 +541,7 @@ class WorstCase(object):
 		# Add nominal
 		pset[0][:]=self.opNom
 			
-		# Evaluate 
+		# Evaluate (TODO: do this in parallel)
 		history=np.zeros(pset.shape[0])
 		for ii in range(pset.shape[0]):
 			res, anCount = ev(paramDict(pset[ii][:], self.opNames))
@@ -892,7 +906,10 @@ class WorstCase(object):
 			DbgMsgOut("WC", "Running %s, %s at beta=%e" % (wcName, result['type'], beta))
 		
 		# Construct evaluator
-		ev=PerformanceEvaluator(self.heads, self.analyses, self.measures, variables=self.variables, activeMeasures=[wcName], debug=0)
+		ev=PerformanceEvaluator(
+			self.heads, self.analyses, self.measures, variables=self.variables, 
+			activeMeasures=[wcName], debug=0, spawnerLevel=self.spawnerLevel-1
+		)
 		
 		# Intial statistical parameters
 		atStatx=np.zeros(self.nStat)
@@ -1111,7 +1128,7 @@ class WorstCase(object):
 		Formats the results as a string. 
 		
 		*results* is the results structure. If not given the 
-		``results`` member is used. 
+		:attr:`results` member is used. 
 		
 		*nMeasureName* specifies the formatting width for the 
 		performance measure name. 
@@ -1122,6 +1139,9 @@ class WorstCase(object):
 		
 		*nEvalPrec* is the number of spaces reserved for the 
 		evaluations count. 
+		
+		If *details* is ``True`` the nominal performance and the 
+		performace at the linear worst case are also formatted. 
 		"""
 		if results is None:
 			results=self.results
