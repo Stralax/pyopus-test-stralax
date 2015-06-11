@@ -2,13 +2,13 @@
 .. inheritance-diagram:: pyopus.optimizer.cache
     :parts: 1
 	
-** Point caching (PyOPUS subsystem name: CACHE) **
+**Point caching (PyOPUS subsystem name: CACHE)**
 """
 
 from hashlib import sha1
 import numpy as np
 
-__all__ = [ 'Cache' ]
+__all__ = [ 'Cache', 'HashableWrapper' ]
 
 class HashableWrapper(object):
 	"""

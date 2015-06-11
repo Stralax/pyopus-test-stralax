@@ -2,7 +2,7 @@
 .. inheritance-diagram:: pyopus.optimizer.filter
     :parts: 1
 
-**Filter support for constraiend optimization
+**Filter support for constrained optimization
 (PyOPUS subsystem name: FILT)**
 """
 

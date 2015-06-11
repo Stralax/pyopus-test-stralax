@@ -4,9 +4,6 @@
 This module provides unconstrained and bound constrained optimization 
 algorithms. 
 
-Suites of test functions for local and global optimization algorithms are also 
-available. 
-
 Nothing from the submodules of this module is imported into the main 
 :mod:`optimizer` module. The :mod:`optimizer` module provides only the 
 :func:`optimizerClass` function for on-demand loading of optimizer classes. 
@@ -26,10 +23,10 @@ optimizers={
 	'HookeJeeves': 'hj', 
 	'NelderMead': 'nm', 
 	'BoxComplex': 'boxcomplex', 
+	'GRNelderMead': 'grnm', 
 	'SANelderMead': 'sanm', 
 	'DifferentialEvolution': 'de', 
 	'ParallelSADE': 'psade', 
-	'ParallelPointEvaluator': 'ppe', 
 	'QPMADS': 'qpmads'
 }
 """

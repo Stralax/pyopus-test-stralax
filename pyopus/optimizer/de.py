@@ -7,20 +7,18 @@
 **Box constrained differential evolution global optimizer 
 (PyOPUS subsystem name: DEOPT)**
 
-Published first in 
+Published first in [de]_. 
 
-Storn R., Price K.: Differential evolution - a simple and efficient heuristic 
-for global optimization over continuous spaces. Journal of Global Optimization 
-vol. 11, pp. 341–359, 1997.
+Note: this algorithm uses the :mod:`~pyopus.paralell.evtdrvms` module which is 
+obsolete. Therefore it does not support multilevel parallelism. 
+We plan to upgrade it to using the :mod:`~pyopus.parallel.cooperative` module 
+in the future. 
+
+.. [de] Storn R., Price K.: Differential evolution - a simple and efficient heuristic 
+        for global optimization over continuous spaces. Journal of Global Optimization 
+        vol. 11, pp. 341--359, 1997.
+
 """
-
-#"""
-#The algorithm was published in 
-#
-#Olenšek J., Tuma T., Puhan J., Buermen A.: A new asynchronous parallel 
-#global optimization meth od based on simulated annealing and differential 
-#evolution. Applied Soft Computing Journal, vol. 11, pp. 1481-1489, 2011. 
-#"""
 
 from ..misc.debug import DbgMsgOut, DbgMsg
 from base import BoxConstrainedOptimizer

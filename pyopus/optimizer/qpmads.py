@@ -1,75 +1,40 @@
+# -*- coding: UTF-8 -*-
 """
 .. inheritance-diagram:: pyopus.optimizer.mads
     :parts: 1
 
-**Mesh Adaptive Direct Search (PyOPUS subsystem name: MADSOPT)**
+**Mesh Adaptive Direct Search with quadratic programming (PyOPUS subsystem name: MADSOPT)**
 
-Audet C., Dennis Jr. J.E., Mesh Adaptive Direct Search Algorithms for 
-Constrained Optimization. SIAM Journal on Optimization, vol. 17, pp. 188-217, 
-2006. 
+Mesh adaptive direct search based on [mads]_. The 2n version uses orthogonal 
+directions [madsort]_. Handles infeasible initial points with the progressive 
+barrier approach [madspb]_. 
 
-Abramson M.A., Audet C., Dennis Jr. J.E., Le Digabel S.,
-ORTHO-MADS: A Deterministic MADS Instance with Orthogonal Directions.
-SIAM Journal on Optimization, vol. 20, pp.948-966,2009.
+Supports uniform distribution of the search directions according to [pjo]_. 
 
-Audet C., Dennis Jr. J.E., A Progressive Barrier for Derivative-Free Nonlinear 
-Programming. SIAM Journal on Optimization, vol. 20, pp. 445-472, 2009. 
+Builds and solves quadratic models based on [qpmads]_. 
 
-unimadssn1 unimadssn1qp nomadn1 nomadn1qp 
+.. [mads] Audet C., Dennis Jr. J.E., Mesh Adaptive Direct Search Algorithms for 
+          Constrained Optimization. SIAM Journal on Optimization, vol. 17, 
+          pp. 188-217, 2006. 
 
-search algorithms, extension point enabled for n1
-CVXOPT
-  QRC 1 18 5 4, 7 22 8 10
-IPOPT 
-  QRC 1 15 6 6, 7 20 10 12
-SLSQP 
-  QRC 1 11 8 8, 7 16 14 13
+.. [madsort] Abramson M.A., Audet C., Dennis Jr. J.E., Le Digabel S.,
+          ORTHO-MADS: A Deterministic MADS Instance with Orthogonal Directions.
+          SIAM Journal on Optimization, vol. 20, pp.948-966,2009.
 
+.. [madspb] Audet C., Dennis Jr. J.E., A Progressive Barrier for Derivative-Free 
+          Nonlinear Programming. SIAM Journal on Optimization, vol. 20, 
+          pp. 445-472, 2009. 
 
-performance without models, no extension point for n1
-unimadss unimadssn1 nomad nomadn1
+.. [unimads] Bűrmen Á., Tuma T., Generating Poll Directions for Mesh Adaptive Direct 
+          Search with Realizations of a Uniformly Distributed Random Orthogonal 
+          Matrix, Pacific Journal of Optimization, acepted for publication, 2015. 
 
-long run winners - 1000
-  QRC 7 1 10 10    	nomad, nomadn1
-  QRNS 15 12 26 14  	nomad
-  QRS 10 29 11 13	unimadssn1
-  MADSMODEL 18 13 17 8	unimadss
-
-medium run - 400
-  QRC 7 1 10 10		nomad, nomadn1
-  QRNS 15 12 26 14	nomad
-  QRS 10 29 11 13	unimadssn1
-  MADSMODEL 18 13 17 8	unimadss
-  
-short run - 150
-  QRC 7 1 10 10		nomad, nomadn1
-  QRNS 15 12 26 14	nomad
-  QRS 10 29 11 13	unimadssn1
-  MADSMODEL 18 13 17 8	unimadss
-  
-
-performance without models, no extension point for n1, rotated
-unimadss unimadssn1 nomad nomadn1
-  
-long run winners - 1000
-  QRC 15 8 5 0 		unimadss
-  QRNS 24 16 16 6	unimadss
-  QRS 11 19 12 18	unimadssn1
-  MADSMODEL 19 12 19 11	unimadss, nomad
-  
-medium run - 400
-  QRC 15 8 5 0		unimadss
-  QRNS 24 16 16 6	unimadss
-  QRS 11 19 12 18	unimadssn1
-  MADSMODEL 10 12 19 11	nomad
-  
-short run - 150
-  QRC 15 8 5 0		unimadss
-  QRNS 24 16 16 6	unimadss
-  QRS 11 19 12 18	unimadssn1
-  MADSMODEL 10 12 19 11	nomad
+.. [qpmads] Bűrmen Á., Olenšek J., Tuma T., Mesh Adaptive Direct Search with Second 
+          Directional Derivative-Based Hessian Update, Computational Optimization 
+          and Applications, DOI: 10.1007/s10589-015-9753-5, 2015. 
 
 """
+
 # Some conclusions
 # - quadratic models affect how high the data profile reaches
 # - a larger set of regression points makes the algorithm approach the final value of data profile faster
@@ -85,10 +50,14 @@ import scipy.linalg
 from cvxopt import matrix, solvers
 from pprint import pprint
 
-from mpi4py import MPI
-import ipopt
+# Uncomment for ipopt
+# from mpi4py import MPI
+# import ipopt
 
-import scipy.optimize
+# Uncomment for slsqp
+# import scipy.optimize
+
+__all__=[ 'QPMADS' ]
 
 class IPOPTproblemWrapper(object):
 	def __init__(self, g, H, c0, J):
@@ -129,6 +98,73 @@ def withinTol(x1, x2, abstol, reltol):
 class QPMADS(ConstrainedOptimizer):
 	"""
 	Mesh Adaptive Direct Search
+	
+	See the :class:`~pyopus.optimizer.base.ConstrainedOptimizer` for the 
+	explanation of *function*, *xlo*, *xhi*, *constraints*, *clo*, *chi*, 
+	*fc*, *cache*, *debug*, *fstop*, and *maxiter*. 
+	
+	*fgH* specifies a function that evaluates the function gradient and 
+	Hessian. The function should return them as a tuple with gradient as 
+	the first component and the Hessian as the second component. 
+	
+	*cJ* specifies a function that computes the Jacobian of the nonlinear 
+	constraints. The function returns a numpy array with first index for 
+	the constraint and the second index for the optimization variable. 
+	
+	*scaling* is the scaling of teh problem. If it is scalar, it applies 
+	to all components of the independent variable. If it is a vector 
+	scaling can be specified independently for every component.
+	
+	*meshBase* is the base for constructing the mesh. Mesh densities are 
+	powers of thin number. 
+	
+	*initialMeshDensity* specifies the density of the initial mesh. 
+	The mesh size is obtained by dividing the power of the *meshBase* 
+	with this number. 
+	
+	*stepbase* is the base for constructing the step size. Steps size 
+	is computed as some constant times a power of this number. 
+	
+	*startStep* is the initial step size. The exponents of the initial 
+	mesh and step size is chosen in such manner that the initial step 
+	closely approximates this number. 
+	
+	*maxStep* is the upper limit for step size. 
+	
+	*stopStep* is the step size at which the algorithm stops. 
+	
+	*generator* is the direction generator method.
+	
+	* 0 -- OrthoMADS
+	* 1 -- QRMADS 
+	* 2 -- UniMADS (uniformly distributed directions)
+	
+	*unifmat* is the matrix construction method for QRMADS and UniMADS. 
+	This matrix is used as the input of the QR decomposition. 
+	nb is the smallest even number not greater than n. 
+	
+	* 0 -- n independent random samples from :math:`[0,1)^{nb}` 
+	* 1 -- n samples from nb-dimensional Sobol sequence, advance generator by one sample
+	* 2 -- 1 sample from nb-dimensional Sobol sequence and n random samples from :math:`[0,1)^{nb}` 
+	* 3 -- n+1 samples from nb-dimensional Sobol sequence, 
+	  advance generator by one sample
+	* 4 -- n+1 independent random samples from :math:`[0,1)^{nb}` 
+	* 5 -- one sample from nb(n+1)-dimensional Sobol sequence (take nb rows, n columns)
+	* 6 -- one sample from nb(n+1)-dimensional Sobol sequence (take nb rows, n+1 columns)
+	
+	*qraugment* is the matrix augmentation method for QRMADS. The first 
+	column is always transformed with the Box-Muller transformation. 
+	....
+	This argument specifies how the second and further columns of the matrix 
+	are transformed. 
+	
+	
+	* 0 -- uniformly distributed random numbers from [-1,1]
+	* 1 -- uniformly distributed random numbers from [0,1], 
+	* 2 -- normally distributed random numbers from N(0,1)
+	* 3 -- normally distributed random numbers from N(0,1), fixed first vector 
+	
+	
 	
 	*expand* is the factor by which the step size is increased after a 
 	successfull step. 
@@ -172,9 +208,9 @@ class QPMADS(ConstrainedOptimizer):
 			constraints=None, clo=None, chi=None, fc=None, cache=False, 
 			fgH=None, cJ=None, 
 			debug=0, fstop=None, maxiter=None, 
-					scaling=1.0, meshBase=4.0, initialMeshDensity=1.0, 
-					stepBase=2.0, startStep=1.0, maxStep=np.Inf, stopStep=1e-12, 
-					generator=2, qraugment=0, unifmat=0, protoset=1, 
+			scaling=1.0, meshBase=4.0, initialMeshDensity=1.0, 
+			stepBase=2.0, startStep=1.0, maxStep=np.Inf, stopStep=1e-12, 
+			generator=2, qraugment=0, unifmat=0, protoset=1, 
 					rounding=1, sequenceReset=False, 
 					boundSnap=False, boundSlide=False, 
 					roundOnFinestMeshEntry=False, 
@@ -2188,7 +2224,7 @@ class QPMADS(ConstrainedOptimizer):
 					# At this point we have a model
 					haveModel=True
 					
-					# Model search step
+					# Model search step, select solver by uncommenting
 					d,mr = self.doModelSearchCVXOPT(x, f, c, self.modg, self.H, self.modJ, tr=self.rhoNeg, minTr=0e-5)
 					# d = self.doModelSearchIPOPT(x, f, c, self.modg, self.H, self.modJ, tr=self.rho)
 					# d = self.doModelSearchSLSQP(x, f, c, self.modg, self.H, self.modJ, tr=self.rho)
