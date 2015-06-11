@@ -200,10 +200,11 @@ class QPMADS(ConstrainedOptimizer):
 	step as soon as a better point is found).
 	
 	*speculativePollSearch* enables the speculative step after a 
-	successfull poll step. 
+	successful poll step. 
 	
 	*speculativeSteps* specifies the number of speculative steps tried 
-	after a successful poll step. 
+	after a successful poll step. Every speculative step is twice longer 
+	than the last successful step. 
 	
 	*fabstol* and *freltol* specify the absolute and the relative error 
 	of the computed function value used for estimating the error of the 
@@ -264,13 +265,12 @@ class QPMADS(ConstrainedOptimizer):
 	*rhoNeg* is the trust region radius used when the Hessian is 
 	not positive definite. 
 	
-	Model search performs multiple steps that start with the 
-	step predicted by solving the quadratic model and shrink by 
-	powers of *modelSearchShrinkFactor* towards 0. 
+	Model search evaluates multiple trial points. It starts with the 
+	step predicted by the QP solver. If it fails the step is scaled 
+	with *modelSearchShrinkFactor* and retried. 
 	
-	*modelSearchStepLimit* specifies the number of steps in the 
-	model search before the algorithm gives up and proclaims model 
-	search as unsuccessful. 
+	*modelSearchStepLimit* specifies the number of trial points in 
+	the model search before it gives up and fails. 
 	
 	
 	. 
