@@ -108,10 +108,10 @@ class QPMADS(ConstrainedOptimizer):
 	the first component and the Hessian as the second component. 
 	
 	*cJ* specifies a function that computes the Jacobian of the nonlinear 
-	constraints. The function returns a numpy array with first index for 
+	constraints. The function returns a Numpy array with first index for 
 	the constraint and the second index for the optimization variable. 
 	
-	*scaling* is the scaling of teh problem. If it is scalar, it applies 
+	*scaling* is the scaling of the problem. If it is scalar, it applies 
 	to all components of the independent variable. If it is a vector 
 	scaling can be specified independently for every component.
 	
@@ -153,53 +153,127 @@ class QPMADS(ConstrainedOptimizer):
 	* 6 -- one sample from nb(n+1)-dimensional Sobol sequence (take nb rows, n+1 columns)
 	
 	*qraugment* is the matrix augmentation method for QRMADS. The first 
-	column is always transformed with the Box-Muller transformation. 
-	....
-	This argument specifies how the second and further columns of the matrix 
-	are transformed. 
+	column is always transformed with the Box-Muller transformation 
+	resulting in a vector that (when normalized) is uniformly distributed on 
+	the unit sphere. The remaining columns are transformed in the following 
+	manner:
+	
+	* 0 -- matrix elements transformed to uniform distribution over [-1,1]
+	* 1 -- matrix elements transformed to uniform distribution over [0,1]
+	* 2 -- matrix elements transformed to normal distribution :math:`N(0,1)`
+	* 3 -- same as 2, except that the first column is fixed 
+	  (the first element is 1, the remaining elements are 0)
+	
+	*qraugment* does not affect UniMADS. For UniMADS all matrix elements 
+	are transformed to normal distribution :math:`N(0,1)` before QR 
+	decomposition takes place. 
+	
+	*protoset* specifies the prototype set for UniMADS 
+	
+	* 0 -- regular simplex with n+1 points
+	* 1 -- n orthogonal vectors and their negatives
+	
+	*rounding* specifies the rounding mode for QRMADS and UniMADS. 
+	
+	* 0 -- round to sphere
+	* 1 -- round to hypercube
+	
+	Two generators are created for generating random/Halton/Sobol sequences. 
+	The main generator is used for most iterations, while the auxiliary 
+	generator is used for the iterations involving the finest-yet meshes. 
+	If *sequencereset* is ``True`` the main generator is reset to the state 
+	of the auxiliary generator whenever the finest-yet mesh is reached. 
+	
+	Setting *boundSlide* to ``True`` sets the components of a point that 
+	violate bound to the value of the respective bound. This makes the 
+	point feasible. 
+	
+	Setting *boundSnap* to ``True`` shortens the all steps that result in 
+	bound violation to such extent that the resulting point lies on the 
+	bound with largest violation. This makes the point feasible. 
+	
+	Setting *roundOnFinestMeshEntry* to ``True`` rounds the points examined 
+	on the finest-yet mesh to the nearest mesh point. Otherwise these 
+	points are not rounded. 
+	
+	*greedy* turns on greedy evaluation in the poll step (stops the poll 
+	step as soon as a better point is found).
+	
+	*speculativePollSearch* enables the speculative step after a 
+	successfull poll step. 
+	
+	*speculativeSteps* specifies the number of speculative steps tried 
+	after a successful poll step. 
+	
+	*fabstol* and *freltol* specify the absolute and the relative error 
+	of the computed function value used for estimating the error of the 
+	Hessian update. 
+	
+	*xabstol* and *xreltol* specify the absolute and the relative error 
+	of the point position used for estimating the error of the Hessian 
+	update. 
+	
+	*Habstol* and *Hreltol* specify the maximal absolute and relative 
+	error of the Hessian update for which the update is applied. Setting 
+	them to ``None`` applies the update regardless of the error. 
+	
+	*HinitialDiag* specifies the diagonal elements of the initial 
+	hessian approximation. If this is a scalar all diagonal elements 
+	of the initial approximation are identical. 
+	
+	Setting *model* to ``True`` turns on the construction of the 
+	quadratic model of the function and constraints. 
+	
+	Setting *linearUpdate* to ``True`` turns on Hessian updating based 
+	on three collinear points. This type of updating works well with 
+	*protoset* set to 1. 
+	
+	Setting *simplicalUpdate* to ``True`` turns on Hessian updating based 
+	on n+2 points. Works well for *protoset* set to 0. 
+	
+	*powellUpdate* turns on experimental Hessian updating based on 
+	minimum Frobenius norm updating developed by Powell. 
+	
+	*forceRegression* forces the computation of the gradients based 
+	on linear regression for the *powellUpdate*. For other updates 
+	the gradients are computed using linear regression. 
+	
+	*boundStepMirroring* turns on mirroring of points that violate 
+	bounds. 
+	
+	*linearUpdateExtend* evaluates an additional expansion point 
+	if a point violates the bound. useful with *protoset* set to 1. 
+	If direction d violates bounds and -d does not an additional point 
+	along direction -2d is evaluated. This results in 3 collinear points 
+	that make it possible to apply the *linearUpdate*. 
+	
+	*rho* specifies the distance within which points are collected for 
+	regression. 
+	
+	*lastDirectionOrdering* enables the ordering of poll steps based on 
+	the last successful direction. 
+	
+	*modelOrdering* enables the ordering of poll steps based on the 
+	quadratic model. 
+	
+	*modelSearch* turns on quadratic model-based search (uses CVXOPT). 
+	
+	*beta* is the parameter used in the algorithm for finding a 
+	positive definite Hessian. 
+	
+	*rhoNeg* is the trust region radius used when the Hessian is 
+	not positive definite. 
+	
+	Model search performs multiple steps that start with the 
+	step predicted by solving the quadratic model and shrink by 
+	powers of *modelSearchShrinkFactor* towards 0. 
+	
+	*modelSearchStepLimit* specifies the number of steps in the 
+	model search before the algorithm gives up and proclaims model 
+	search as unsuccessful. 
 	
 	
-	* 0 -- uniformly distributed random numbers from [-1,1]
-	* 1 -- uniformly distributed random numbers from [0,1], 
-	* 2 -- normally distributed random numbers from N(0,1)
-	* 3 -- normally distributed random numbers from N(0,1), fixed first vector 
-	
-	
-	
-	*expand* is the factor by which the step size is increased after a 
-	successfull step. 
-	
-	*contract* is the factor by which the step size is decreased after steps in 
-	all directions and their corresponding reverse directions fail. 
-	
-	*step0* is the initial step size.
-	
-	*minstep* is the step size used in the stopping condition. 
-	
-	If *greedy* is ``True``, simplex evaluation stops as soon as a better point 
-	is found. 
-	
-	I *randomUpdate* is ``True`` the Hessian update is applied in a random 
-	direction at every main loop iteration. 
-	
-	*factor* is the factorization type used on the approximate Hessian. 
-	Possible values: cholesky, eig
-	
-	If *lineSerach* is ``True`` a line search in the Newton direction is 
-	performed every time the step size is decreased. Requres *adapt* to be 
-	set to ``True`` in order to work. 
-	
-	If *adapt* is ``True``, simplex directions are replaced with conjugate 
-	directions obtained from the current Hessian approximation. 
-	
-	*beta* is the identity matrix scaling factor used in indefinite Hessian 
-	factorization. See Nocedal and Wright for details. 
-	
-	*minlen* and *maxlen* are bounds on conjugate direction length. 
-	
-	*reltol* and *xtol* are the relative and the absolute step length 
-	tolerances. If a step is smaller than these tolerances, the Hessian 
-	update is skipped. 
+	. 
 	
 	See the :class:`~pyopus.optimizer.base.Optimizer` class for 
 	more information. 
@@ -211,22 +285,22 @@ class QPMADS(ConstrainedOptimizer):
 			scaling=1.0, meshBase=4.0, initialMeshDensity=1.0, 
 			stepBase=2.0, startStep=1.0, maxStep=np.Inf, stopStep=1e-12, 
 			generator=2, qraugment=0, unifmat=0, protoset=1, 
-					rounding=1, sequenceReset=False, 
-					boundSnap=False, boundSlide=False, 
-					roundOnFinestMeshEntry=False, 
-					greedy=True, speculativePollSearch=True, speculativeSteps=1, 
-					fabstol=2**-1075, freltol=2**-53,
-					xabstol=2**-1075, xreltol=2**-53, 
-					# Habstol=2**-1075, Hreltol=1e-2, 
-					Habstol=None, Hreltol=None, 
-					HinitialDiag=0.0, 
-					model=True, linearUpdate=True, simplicalUpdate=False, powellUpdate=False, 
-					forceRegression=True, 
-					boundStepMirroring=True, linearUpdateExtend=True, 
-					rho=4.0, lastDirectionOrdering=False, modelOrdering=True, 
-					modelSearch=True, beta=0.001, rhoNeg=np.Inf, 
-					modelSearchStepLimit=1, modelSearchShrinkFactor=2.0, 
-					secondOrderCorrection=False, qpFeasibilityRestoration=False, 
+			rounding=1, sequenceReset=False, 
+			boundSnap=False, boundSlide=False, 
+			roundOnFinestMeshEntry=False, 
+			greedy=True, speculativePollSearch=True, speculativeSteps=1, 
+			fabstol=2**-1075, freltol=2**-53,
+			xabstol=2**-1075, xreltol=2**-53, 
+			# Habstol=2**-1075, Hreltol=1e-2, 
+			Habstol=None, Hreltol=None, 
+			HinitialDiag=0.0, 
+			model=True, linearUpdate=True, simplicalUpdate=False, powellUpdate=False, 
+			forceRegression=True, 
+			boundStepMirroring=True, linearUpdateExtend=True, 
+			rho=4.0, lastDirectionOrdering=False, modelOrdering=True, 
+			modelSearch=True, beta=0.001, rhoNeg=np.Inf, 
+			modelSearchStepLimit=1, modelSearchShrinkFactor=2.0, 
+					qpFeasibilityRestoration=False, 
 					stepCutAffectsUpdate=True, speculativeStepAffectsUpdate=False, 
 					speculativeModelSearch=False, 
 					hmax=0.0, 
@@ -312,7 +386,6 @@ class QPMADS(ConstrainedOptimizer):
 		self.speculativeModelSearch=speculativeModelSearch
 		self.modelSearchStepLimit=modelSearchStepLimit
 		self.modelSearchShrinkFactor=modelSearchShrinkFactor
-		self.secondOrderCorrection=secondOrderCorrection
 		self.qpFeasibilityRestoration=qpFeasibilityRestoration
 		self.stepCutAffectsUpdate=stepCutAffectsUpdate
 		self.speculativeStepAffectsUpdate=speculativeStepAffectsUpdate
@@ -2239,37 +2312,6 @@ class QPMADS(ConstrainedOptimizer):
 							# Default is to use the QP direction
 							duse=d 
 							
-							# Second order correction
-							if self.secondOrderCorrection:
-								# Bound check, no slide
-								xt,a,slide = self.restoreFeasibility(x, d, None, None, None, None, True, False, False)
-								dround=(xt-x)/self.scaling # unscaled
-								fx,cx=self.funcon(x+dround*self.scaling)
-								# print "before", self.aggregateConstraintViolation(cx)
-										
-								# Get active constraints
-								if self.nc>0:
-									ihi=np.where(cx>self.chi)[0]
-									ilo=np.where(cx<self.clo)[0]
-									if ilo.size+ihi.size>0:
-										# Second order correction formula assumes constraint of the form 
-										# c(x)>=0
-										# Lower bound is the natural form of the constraint
-										# Convert lower bound to
-										#   c(x)-clo>=0
-										# Convert upper bound to 
-										#   chi-c(x)>=0
-										A=np.vstack((-self.modJ[ihi,:], self.modJ[ilo,:]))
-										cv=np.hstack(((self.chi-cx)[ihi], (cx-self.clo)[ilo]))
-										try:
-											dprime=-np.dot(
-												A.T, 
-												np.linalg.solve(np.dot(A, A.T), cv.reshape((cv.size,1)))
-											).reshape(self.ndim)
-											duse=dround+dprime
-										except:
-											pass
-								
 							# Snap to boundary
 							if self.boundSnap:
 								if self.qpFeasibilityRestoration:
