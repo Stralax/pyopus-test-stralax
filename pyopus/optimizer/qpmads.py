@@ -33,6 +33,7 @@ Builds and solves quadratic models based on [qpmads]_.
           Directional Derivative-Based Hessian Update, Computational Optimization 
           and Applications, DOI: 10.1007/s10589-015-9753-5, 2015. 
 
+Not all member functions are documented because this module is under development. 
 """
 
 # Some conclusions
@@ -202,10 +203,6 @@ class QPMADS(ConstrainedOptimizer):
 	*speculativePollSearch* enables the speculative step after a 
 	successful poll step. 
 	
-	*speculativeSteps* specifies the number of speculative steps tried 
-	after a successful poll step. Every speculative step is twice longer 
-	than the last successful step. 
-	
 	*fabstol* and *freltol* specify the absolute and the relative error 
 	of the computed function value used for estimating the error of the 
 	Hessian update. 
@@ -258,12 +255,37 @@ class QPMADS(ConstrainedOptimizer):
 	quadratic model. 
 	
 	*modelSearch* turns on quadratic model-based search (uses CVXOPT). 
+	This search is also referred to as the QP search. 
 	
 	*beta* is the parameter used in the algorithm for finding a 
 	positive definite Hessian. 
 	
 	*rhoNeg* is the trust region radius used when the Hessian is 
 	not positive definite. 
+	
+	Setting *qpFeasibilityRestoration* to ``True`` shrinks the QP 
+	computed step so that it satisfies the model constraints. 
+	
+	*speculativeModelSearch* turns on the speculative step after 
+	a successful QP serach step. 
+	
+	Setting *hmax* to a nonzero value turns on filter-based point 
+	acceptance which makes it possible to swart from an infeasible 
+	point that violates the nonlinear constraints. 
+	
+	If *stepCutAffectsUpdate* is enabled a step cut caused by 
+	bound sliding or bound snapping prevents the mesh and the 
+	step size from increasing, even when the step is successful. 
+	
+	If *speculativeStepAffectsUpdate* is enabled a rejected 
+	speculative step prevents the mesh and the step size from 
+	increasing. 
+	
+	See the :class:`~pyopus.optimizer.base.Optimizer` class for 
+	more information. 
+	
+	
+	Parameters that will be removed in future versions:
 	
 	Model search evaluates multiple trial points. It starts with the 
 	step predicted by the QP solver. If it fails the step is scaled 
@@ -272,11 +294,9 @@ class QPMADS(ConstrainedOptimizer):
 	*modelSearchStepLimit* specifies the number of trial points in 
 	the model search before it gives up and fails. 
 	
-	
-	. 
-	
-	See the :class:`~pyopus.optimizer.base.Optimizer` class for 
-	more information. 
+	*speculativeSteps* specifies the number of speculative steps tried 
+	after a successful poll step. Every speculative step is twice longer 
+	than the last successful step. 
 	"""
 	def __init__(self, function, xlo=None, xhi=None, 
 			constraints=None, clo=None, chi=None, fc=None, cache=False, 
@@ -288,7 +308,7 @@ class QPMADS(ConstrainedOptimizer):
 			rounding=1, sequenceReset=False, 
 			boundSnap=False, boundSlide=False, 
 			roundOnFinestMeshEntry=False, 
-			greedy=True, speculativePollSearch=True, speculativeSteps=1, 
+			greedy=True, speculativePollSearch=True, 
 			fabstol=2**-1075, freltol=2**-53,
 			xabstol=2**-1075, xreltol=2**-53, 
 			# Habstol=2**-1075, Hreltol=1e-2, 
@@ -299,12 +319,13 @@ class QPMADS(ConstrainedOptimizer):
 			boundStepMirroring=True, linearUpdateExtend=True, 
 			rho=4.0, lastDirectionOrdering=False, modelOrdering=True, 
 			modelSearch=True, beta=0.001, rhoNeg=np.Inf, 
+			qpFeasibilityRestoration=False, 
+			speculativeModelSearch=False, 
+			stepCutAffectsUpdate=True, speculativeStepAffectsUpdate=False, 
+			hmax=0.0, 
+			# To be removed
+			speculativeSteps=1, 
 			modelSearchStepLimit=1, modelSearchShrinkFactor=2.0, 
-					qpFeasibilityRestoration=False, 
-					stepCutAffectsUpdate=True, speculativeStepAffectsUpdate=False, 
-					speculativeModelSearch=False, 
-					hmax=0.0, 
-					sufficientDescent=None, reducedDirections=None
 		):
 		ConstrainedOptimizer.__init__(
 			self, function, xlo, xhi, constraints, clo, chi, fc=fc, 
@@ -398,9 +419,6 @@ class QPMADS(ConstrainedOptimizer):
 		else:
 			self.filt=Filter(hmax)
 			
-		self.sufficientDescent=sufficientDescent
-		self.reducedDirections=reducedDirections
-		
 	def check(self):
 		"""
 		Checks the optimization algorithm's settings and raises an exception if 
@@ -601,11 +619,6 @@ class QPMADS(ConstrainedOptimizer):
 		The point is a normalized point (i.e. needs to be multiples by self.scaling
 		to get the actual step). 
 		"""
-		
-		# No rounding if sufficient descent is turned on
-		if self.sufficientDescent is not None:
-			return x
-		
 		if avoidOrigin:
 			return np.sign(x)*np.ceil(np.abs(x)/self.mesh)*self.mesh
 		else:
@@ -1042,10 +1055,6 @@ class QPMADS(ConstrainedOptimizer):
 			else:
 				# UniMADS n+1, QRMADS n+1
 				p1=pround
-			
-			# Keep only two opposite directions when reducedDirections are used
-			if self.reducedDirections is not None:
-				p1=p1[:,:(2*self.reducedDirections)]
 			
 		else:
 			# Original OrthoMADS generator, the basis is orthogonal

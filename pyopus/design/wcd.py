@@ -441,7 +441,7 @@ class WorstCaseDistance(WorstCase):
 			'boundSnap': True, 'boundSlide': True, 
 			'qpFeasibilityRestoration': False, 
 			'stepCutAffectsUpdate': True, 'speculativeStepAffectsUpdate': True, 
-			'rho':16, 'rhoNeg': 1.0, 'modelSearchStepLimit': 1, 'modelSearchShrinkFactor': 2.0, 
+			'rho':16, 'rhoNeg': 1.0, 
 			'linearUpdate': True, 'simplicalUpdate': True, 'powellUpdate': False, 
 			'boundStepMirroring': False, 
 			'linearUpdateExtend': False, 

@@ -8,11 +8,14 @@
    :maxdepth: 2
    
    optimizer.base.rst
+   optimizer.cache.rst
+   optimizer.filter.rst
    optimizer.coordinate.rst
    optimizer.hj.rst
    optimizer.nm.rst
-   optimizer.boxcomplex.rst
+   optimizer.grnm.rst
    optimizer.sanm.rst
-   optimizer.ppe.rst
+   optimizer.boxcomplex.rst
    optimizer.de.rst
    optimizer.psade.rst
+   optimizer.qpmads.rst
