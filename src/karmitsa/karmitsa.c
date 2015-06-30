@@ -6,6 +6,8 @@
    are disabled. Such a Release version can be debugged. 
  */
 
+#define NPY_NO_DEPRECATED_API NPY_1_7_API_VERSION
+
 #include "Python.h"
 #include "arrayobject.h"
 #include <math.h>
@@ -153,7 +155,7 @@ static PyObject *startxu_wrap(PyObject *self, PyObject *args) {
 	int i_problem, i_n; 
 	integer n, problem;
 	doublereal *xini;
-	PyObject *Mx0; 
+	PyArrayObject *Mx0; 
 	npy_intp dims[1];
 	
 #ifdef PYDEBUG
@@ -189,7 +191,7 @@ static PyObject *startxu_wrap(PyObject *self, PyObject *args) {
 	
 	/* Allocate vector for x0 */
 	dims[0]=n;
-	Mx0=PyArray_SimpleNew(1, dims, PyArray_DOUBLE);
+	Mx0=(PyArrayObject *)PyArray_SimpleNew(1, dims, NPY_DOUBLE);
 	xini=(npy_double *)PyArray_DATA(Mx0);
 	
 	/* Call */
@@ -211,7 +213,7 @@ static PyObject *startxu_wrap(PyObject *self, PyObject *args) {
 	}
 	
 	
-	return Mx0; 
+	return (PyObject *)Mx0; 
 }
 
 static char funcu_doc[]=
@@ -232,7 +234,7 @@ static PyObject *funcu_wrap(PyObject *self, PyObject *args) {
 	int i_problem, i_function, i_function_given=0, i; 
 	integer n, m, problem, function;
 	doublereal *f, *g, *x; 
-	PyObject *Mx, *Mf, *Mg; 
+	PyArrayObject *Mx, *Mf, *Mg; 
 	npy_intp dims[1];
 	
 #ifdef PYDEBUG
@@ -264,12 +266,12 @@ static PyObject *funcu_wrap(PyObject *self, PyObject *args) {
 	
 	/* Allocate vector for f */
 	dims[0]=1;
-	Mf=PyArray_SimpleNew(1, dims, PyArray_DOUBLE);
+	Mf=(PyArrayObject *)PyArray_SimpleNew(1, dims, NPY_DOUBLE);
 	f=(npy_double *)PyArray_DATA(Mf);
 	
 	/* Allocate vector for g */
 	dims[0]=n;
-	Mg=PyArray_SimpleNew(1, dims, PyArray_DOUBLE);
+	Mg=(PyArrayObject *)PyArray_SimpleNew(1, dims, NPY_DOUBLE);
 	g=(npy_double *)PyArray_DATA(Mg);
 	
 	/* Extract x */
@@ -319,7 +321,7 @@ static PyObject *startxb_wrap(PyObject *self, PyObject *args) {
 	int i_problem, i_n; 
 	integer n, problem;
 	doublereal *xini;
-	PyObject *Mx0; 
+	PyArrayObject *Mx0; 
 	npy_intp dims[1];
 	
 #ifdef PYDEBUG
@@ -355,7 +357,7 @@ static PyObject *startxb_wrap(PyObject *self, PyObject *args) {
 	
 	/* Allocate vector for x0 */
 	dims[0]=n;
-	Mx0=PyArray_SimpleNew(1, dims, PyArray_DOUBLE);
+	Mx0=(PyArrayObject *)PyArray_SimpleNew(1, dims, NPY_DOUBLE);
 	xini=(npy_double *)PyArray_DATA(Mx0);
 	
 	/* Call */
@@ -368,7 +370,7 @@ static PyObject *startxb_wrap(PyObject *self, PyObject *args) {
 		return NULL;
 	}
 	
-	return Mx0; 
+	return (PyObject *)Mx0; 
 }
 
 static char bounds_doc[]=
@@ -392,7 +394,7 @@ static PyObject *bounds_wrap(PyObject *self, PyObject *args) {
 	integer n, problem;
 	doublereal *xl, *xh;
 	integer *xini, *type; 
-	PyObject *Mxl, *Mxh, *Mtype; 
+	PyArrayObject *Mxl, *Mxh, *Mtype; 
 	npy_intp dims[1];
 	
 #ifdef PYDEBUG
@@ -428,11 +430,11 @@ static PyObject *bounds_wrap(PyObject *self, PyObject *args) {
 	
 	/* Allocate vector for xl, xh */
 	dims[0]=n;
-	Mxl=PyArray_SimpleNew(1, dims, PyArray_DOUBLE);
+	Mxl=(PyArrayObject *)PyArray_SimpleNew(1, dims, NPY_DOUBLE);
 	xl=(npy_double *)PyArray_DATA(Mxl);
 	
 	dims[0]=n;
-	Mxh=PyArray_SimpleNew(1, dims, PyArray_DOUBLE);
+	Mxh=(PyArrayObject *)PyArray_SimpleNew(1, dims, NPY_DOUBLE);
 	xh=(npy_double *)PyArray_DATA(Mxh);
 	
 	/* Allocate dummy integer array */
@@ -451,7 +453,7 @@ static PyObject *bounds_wrap(PyObject *self, PyObject *args) {
 	}
 	
 	/* Prepare integer array */
-	Mtype=PyArray_SimpleNew(1, dims, PyArray_INT);
+	Mtype=(PyArrayObject *)PyArray_SimpleNew(1, dims, NPY_INT);
 	for(i=0;i<n;i++) {
 		*((npy_int*)PyArray_GETPTR1(Mtype, i))=type[i];
 	}
@@ -481,7 +483,7 @@ static PyObject *funcb_wrap(PyObject *self, PyObject *args) {
 	int i_problem, i_function, i_function_given=0, i; 
 	integer n, m, problem, function;
 	doublereal *f, *g, *x; 
-	PyObject *Mx, *Mf, *Mg; 
+	PyArrayObject *Mx, *Mf, *Mg; 
 	npy_intp dims[1];
 	
 #ifdef PYDEBUG
@@ -513,12 +515,12 @@ static PyObject *funcb_wrap(PyObject *self, PyObject *args) {
 	
 	/* Allocate vector for f */
 	dims[0]=1;
-	Mf=PyArray_SimpleNew(1, dims, PyArray_DOUBLE);
+	Mf=(PyArrayObject *)PyArray_SimpleNew(1, dims, NPY_DOUBLE);
 	f=(npy_double *)PyArray_DATA(Mf);
 	
 	/* Allocate vector for g */
 	dims[0]=n;
-	Mg=PyArray_SimpleNew(1, dims, PyArray_DOUBLE);
+	Mg=(PyArrayObject *)PyArray_SimpleNew(1, dims, NPY_DOUBLE);
 	g=(npy_double *)PyArray_DATA(Mg);
 	
 	/* Extract x */
@@ -578,7 +580,7 @@ static PyObject *xinit3_wrap(PyObject *self, PyObject *args) {
 	int i_problem, i_cons, i_n, i_m; 
 	integer n, m, problem, cons;
 	doublereal *xini;
-	PyObject *Mx0, *Mm; 
+	PyArrayObject *Mx0, *Mm; 
 	npy_intp dims[1];
 	
 #ifdef PYDEBUG
@@ -621,7 +623,7 @@ static PyObject *xinit3_wrap(PyObject *self, PyObject *args) {
 	
 	/* Allocate vector for x0 */
 	dims[0]=n;
-	Mx0=PyArray_SimpleNew(1, dims, PyArray_DOUBLE);
+	Mx0=(PyArrayObject *)PyArray_SimpleNew(1, dims, NPY_DOUBLE);
 	xini=(npy_double *)PyArray_DATA(Mx0);
 	
 	/* Call */
@@ -656,7 +658,7 @@ static PyObject *funci_wrap(PyObject *self, PyObject *args) {
 	int i_problem, i_function, i_function_given=0, i; 
 	integer n, m, problem, function;
 	doublereal *f, *g, *x; 
-	PyObject *Mx, *Mf, *Mg; 
+	PyArrayObject *Mx, *Mf, *Mg; 
 	npy_intp dims[1];
 	
 #ifdef PYDEBUG
@@ -688,12 +690,12 @@ static PyObject *funci_wrap(PyObject *self, PyObject *args) {
 	
 	/* Allocate vector for f */
 	dims[0]=1;
-	Mf=PyArray_SimpleNew(1, dims, PyArray_DOUBLE);
+	Mf=(PyArrayObject *)PyArray_SimpleNew(1, dims, NPY_DOUBLE);
 	f=(npy_double *)PyArray_DATA(Mf);
 	
 	/* Allocate vector for g */
 	dims[0]=n;
-	Mg=PyArray_SimpleNew(1, dims, PyArray_DOUBLE);
+	Mg=(PyArrayObject *)PyArray_SimpleNew(1, dims, NPY_DOUBLE);
 	g=(npy_double *)PyArray_DATA(Mg);
 	
 	/* Extract x */
@@ -733,7 +735,7 @@ static PyObject *cineq_wrap(PyObject *self, PyObject *args) {
 	int i_problem, i_cons, i_m, i; 
 	integer n, m, problem, cons;
 	doublereal *c, *J, *x; 
-	PyObject *Mc, *MJ, *Mx; 
+	PyArrayObject *Mc, *MJ, *Mx; 
 	npy_intp dims[2];
 	
 #ifdef PYDEBUG
@@ -772,13 +774,13 @@ static PyObject *cineq_wrap(PyObject *self, PyObject *args) {
 	
 	/* Allocate vector for c */
 	dims[0]=m;
-	Mc=PyArray_SimpleNew(1, dims, PyArray_DOUBLE);
+	Mc=(PyArrayObject *)PyArray_SimpleNew(1, dims, NPY_DOUBLE);
 	c=(npy_double *)PyArray_DATA(Mc);
 	
 	/* Allocate vector for J */
 	dims[0]=m;
 	dims[1]=n;
-	MJ=PyArray_SimpleNew(2, dims, PyArray_DOUBLE);
+	MJ=(PyArrayObject *)PyArray_SimpleNew(2, dims, NPY_DOUBLE);
 	J=(npy_double *)PyArray_DATA(MJ);
 	
 	/* Extract x */
