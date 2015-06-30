@@ -6,6 +6,8 @@
    are disabled. Such a Release version can be debugged. 
  */
 
+#define NPY_NO_DEPRECATED_API NPY_1_7_API_VERSION
+
 #include "Python.h"
 #include "arrayobject.h"
 #include <math.h>
@@ -62,7 +64,8 @@ static PyObject *tiud28_wrap(PyObject *self, PyObject *args) {
 	int i_problem, i_n; 
 	integer n, problem, err;
 	doublereal fmin=0., *xini, xmax;
-	PyObject *dict, *Mx0, *tmpo; 
+	PyObject *dict, *tmpo; 
+	PyArrayObject *Mx0;
 	npy_intp dims[1];
 	
 #ifdef PYDEBUG
@@ -90,7 +93,7 @@ static PyObject *tiud28_wrap(PyObject *self, PyObject *args) {
 	
 	/* Allocate vector for x0 */
 	dims[0]=n;
-	Mx0=PyArray_SimpleNew(1, dims, PyArray_DOUBLE);
+	Mx0=(PyArrayObject *)PyArray_SimpleNew(1, dims, NPY_DOUBLE);
 	xini=(npy_double *)PyArray_DATA(Mx0);
 	
 	/* Call */
@@ -116,7 +119,7 @@ static PyObject *tiud28_wrap(PyObject *self, PyObject *args) {
 	PyDict_SetItemString(dict, "xmax", tmpo);
 	Py_XDECREF(tmpo);
 	
-	PyDict_SetItemString(dict, "x0", Mx0); 
+	PyDict_SetItemString(dict, "x0", (PyObject *)Mx0); 
 	Py_XDECREF(Mx0);
 	
 	/* Check reference count 
@@ -143,7 +146,7 @@ static PyObject *tffu28_wrap(PyObject *self, PyObject *args) {
 	int i_problem, i_function, i_function_given=0, i; 
 	integer n, m, problem, function;
 	doublereal *f, *x; 
-	PyObject *Mx, *Mf; 
+	PyArrayObject *Mx, *Mf; 
 	npy_intp dims[1];
 	
 #ifdef PYDEBUG
@@ -172,7 +175,7 @@ static PyObject *tffu28_wrap(PyObject *self, PyObject *args) {
 	
 	/* Allocate vector for f */
 	dims[0]=1;
-	Mf=PyArray_SimpleNew(1, dims, PyArray_DOUBLE);
+	Mf=(PyArrayObject *)PyArray_SimpleNew(1, dims, NPY_DOUBLE);
 	f=(npy_double *)PyArray_DATA(Mf);
 	
 	/* Extract n */
@@ -184,7 +187,7 @@ static PyObject *tffu28_wrap(PyObject *self, PyObject *args) {
 	/* Call */
 	tffu28_(&n, x, f, &problem); 
 	
-	return Mf; 
+	return (PyObject *)Mf; 
 }
 
 
