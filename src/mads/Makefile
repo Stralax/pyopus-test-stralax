@@ -2,7 +2,7 @@ CC=gcc
 CPP=g++
 INCLUDES=-I/usr/include/python2.7 \
 	-I/usr/lib/python2.7/dist-packages/numpy/core/include/numpy/ 
-CCOPTS=-fPIC -DLINUX -O3 $(INCLUDES)
+CCOPTS=-fPIC -DLINUX -O3 
 LINKER=g++
 LINKOPTS=-shared
 LINKLIBS=styrene/sty.a -lc -lm 

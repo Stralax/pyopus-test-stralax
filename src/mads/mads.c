@@ -6,6 +6,8 @@
    are disabled. Such a Release version can be debugged. 
  */
 
+#define NPY_NO_DEPRECATED_API NPY_1_7_API_VERSION
+
 #include "Python.h"
 #include "arrayobject.h"
 #include <math.h>
@@ -57,7 +59,7 @@ static char mdo_doc[]=
 static PyObject *mdo_wrap(PyObject *self, PyObject *args) {
 	int dummy, maxit; 
 	npy_double eps, *x, *f, *c;
-	PyObject *Mx, *Mf, *Mc; 
+	PyArrayObject *Mx, *Mf, *Mc; 
 	npy_intp dims[1];
 	
 	if (PyObject_Length(args)!=3) {
@@ -90,12 +92,12 @@ static PyObject *mdo_wrap(PyObject *self, PyObject *args) {
 		
 	/* Allocate vector for f */
 	dims[0]=1;
-	Mf=PyArray_SimpleNew(1, dims, PyArray_DOUBLE);
+	Mf=(PyArrayObject *)PyArray_SimpleNew(1, dims, NPY_DOUBLE);
 	f=(npy_double *)PyArray_DATA(Mf);
 	
 	/* Allocate vector for c */
 	dims[0]=10;
-	Mc=PyArray_SimpleNew(1, dims, PyArray_DOUBLE);
+	Mc=(PyArrayObject *)PyArray_SimpleNew(1, dims, NPY_DOUBLE);
 	c=(npy_double *)PyArray_DATA(Mc);
 	
 	/* Call */
@@ -123,7 +125,7 @@ static char sty_doc[]=
 static PyObject *sty_wrap(PyObject *self, PyObject *args) {
 	int dummy; 
 	npy_double *x, *f, *c;
-	PyObject *Mx, *Mf, *Mc; 
+	PyArrayObject *Mx, *Mf, *Mc; 
 	npy_intp dims[1];
 	
 	if (PyObject_Length(args)!=1) {
@@ -146,12 +148,12 @@ static PyObject *sty_wrap(PyObject *self, PyObject *args) {
 	
 	/* Allocate vector for f */
 	dims[0]=1;
-	Mf=PyArray_SimpleNew(1, dims, PyArray_DOUBLE);
+	Mf=(PyArrayObject *)PyArray_SimpleNew(1, dims, NPY_DOUBLE);
 	f=(npy_double *)PyArray_DATA(Mf);
 	
 	/* Allocate vector for c */
 	dims[0]=11;
-	Mc=PyArray_SimpleNew(1, dims, PyArray_DOUBLE);
+	Mc=(PyArrayObject *)PyArray_SimpleNew(1, dims, NPY_DOUBLE);
 	c=(npy_double *)PyArray_DATA(Mc);
 	
 	/* Call */
