@@ -35,6 +35,41 @@ class AnCountAnnotator(Annotator):
 		self.pe.analysisCount=annotation
 		
 def generateCorners(paramSpec={}, modelSpec={}):
+	"""
+	Generates corners reflecting all combinations of parameter ranges 
+	given by *paramSpec* and device models given by *modelSpec*. 
+	
+	*cornerSpec* is a dictionary with parameter name for key. Every 
+	entry holds a list of possible parameter values. 
+	
+	*modelSpec* is a dictionary with model name for key. Every entry 
+	holds a list of possible modules describing that device. 
+	
+	The corner name is constructed as c<number> with first corner 
+	named c0. 
+	
+	Example::
+	
+	  corners=generateCorners(
+	    paramSpec={
+	      'vdd': [1.6, 1.8, 2.0], 
+	      'temperature': [0.0, 25, 100.0]
+	    }, 
+	    modelSpec={
+	      'mos': ['tm', 'wp', 'ws', 'wo', 'wz'], 
+	      'bipolar': ['weak', 'strong']
+	    }
+	  )
+	  
+	  # Corners is a dictionary with c<number> as key and 
+	  # corner description as value. The above statement
+	  # results in 3*3*5*2=90 corners named c0-c89 representing 
+	  # the cartesian product of possible parameter values for 
+	  # vdd and temperature, and possible modules describing the 
+	  # model of mos and bipolar. 
+	  # These corners can be passed directly to a PerformanceEvaluator
+	  # object. 
+	"""
 	modelNames=modelSpec.keys()
 	paramNames=paramSpec.keys()
 	
@@ -404,7 +439,7 @@ class CornerBasedDesign(object):
 					'boundStepMirroring': False, 
 					'linearUpdateExtend': False, 
 					'forceRegression': True, 
-					'secondOrderCorrection': False, # 'debug': 2, 
+					# 'debug': 2, 
 					'maxiter': None, 'hmax': 100.0, 
 					'cache': True, 
 				}

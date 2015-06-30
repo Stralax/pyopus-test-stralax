@@ -633,7 +633,6 @@ class WorstCase(object):
 			'boundStepMirroring': False, 
 			'linearUpdateExtend': False, 
 			'forceRegression': True, 
-			'secondOrderCorrection': False, 
 			'maxiter': None, # 'hmax': 100.0, 
 			'cache': True, 
 			# 'sufficientDescent': sd
@@ -818,7 +817,7 @@ class WorstCase(object):
 			'boundStepMirroring': False, 
 			'linearUpdateExtend': False, 
 			'forceRegression': True, 
-			'secondOrderCorrection': False, # 'debug': 2, 
+			# 'debug': 2, 
 			'maxiter': None, 'hmax': 100.0, 
 			'cache': True, 
 		}

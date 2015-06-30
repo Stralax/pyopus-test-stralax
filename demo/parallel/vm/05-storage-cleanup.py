@@ -1,11 +1,7 @@
-import sys
+# Demonstrates mirrored storage cleanup
 
-if len(sys.argv)>1 and sys.argv[1]=='pvm':
-	print("Using PVM")
-	from pyopus.parallel.pvm import PVM as VM
-	VM.setCatchout(True)
-else:
-	from pyopus.parallel.mpi import MPI as VM
+import sys
+from pyopus.parallel.mpi import MPI as VM
 	
 import funclib
 import os

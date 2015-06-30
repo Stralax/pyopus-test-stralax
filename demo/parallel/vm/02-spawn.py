@@ -1,13 +1,8 @@
-import sys
+# Spawns a remote task, handles messages (collects results, detects exit)
 
-if len(sys.argv)>1 and sys.argv[1]=='pvm':
-	print("Using PVM")
-	from pyopus.parallel.pvm import PVM as VM
-	# Forward stdout to spawner
-	VM.setCatchout(True)
-else:
-	from pyopus.parallel.mpi import MPI as VM
-	# By default stdout is forwarded to the mpirun terminal
+import sys
+from pyopus.parallel.mpi import MPI as VM
+# By default stdout is forwarded to the mpirun terminal
 
 import funclib 
 from pyopus.parallel.base import MsgTaskExit, MsgTaskResult
@@ -17,7 +12,7 @@ if __name__=='__main__':
 	# Startup dir must be the same as the one where funclib is located 
 	# so we can import it (funclib is not in PYTHONPATH). 
 	# MPI guarantees this by default, while PVM does not. 
-	vm=VM(startupDir=os.getcwd(), debug=0)
+	vm=VM(startupDir=os.getcwd(), debug=2)
 	
 	# Get host list. 
 	hostIDs=vm.hosts()

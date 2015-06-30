@@ -661,11 +661,11 @@ class OpusOS(object):
 		The *collector* is sent tuples of the form 
 		(index, job, result). 
 		
-		By catching the ``GeneratorExit`` exception a postprocessing 
-		step can be performed on the collected results. 
+		By catching the ``GeneratorExit`` exception in the *collector* 
+		a postprocessing step can be performed on the collected results. 
 		
 		If *remote* is ``True`` the jobs are processed as remote 
-		tasks in parallel. 
+		tasks (in parallel). 
 		"""
 		# Prime the collector
 		collector.next()

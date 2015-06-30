@@ -23,7 +23,7 @@ if __name__=='__main__':
 	# Prepare one corner, module 'tm', nominal op parameters
 	corners=generateCorners(
 		paramSpec={
-			'vdd': [1.6, 1.8, 2.0], 
+			'vdd': [1.7, 1.8, 2.0], 
 			'temperature': [0.0, 25, 100.0]
 		}, 
 		modelSpec={
@@ -54,8 +54,8 @@ if __name__=='__main__':
 		fixedParams=[nominalStat], variables=variables, norms={ 'area': 100e-12 }, 
 		# tradeoff=1e-6, 
 		# stepTol=1e-4, 
-		# initial=loDesign, 
-		method='global', 
+		initial=loDesign, 
+		# method='global', 
 		evaluatorOptions={'debug': 0}, 
 		debug=1
 	)

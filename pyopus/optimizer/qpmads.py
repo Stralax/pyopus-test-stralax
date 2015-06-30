@@ -283,20 +283,6 @@ class QPMADS(ConstrainedOptimizer):
 	
 	See the :class:`~pyopus.optimizer.base.Optimizer` class for 
 	more information. 
-	
-	
-	Parameters that will be removed in future versions:
-	
-	Model search evaluates multiple trial points. It starts with the 
-	step predicted by the QP solver. If it fails the step is scaled 
-	with *modelSearchShrinkFactor* and retried. 
-	
-	*modelSearchStepLimit* specifies the number of trial points in 
-	the model search before it gives up and fails. 
-	
-	*speculativeSteps* specifies the number of speculative steps tried 
-	after a successful poll step. Every speculative step is twice longer 
-	than the last successful step. 
 	"""
 	def __init__(self, function, xlo=None, xhi=None, 
 			constraints=None, clo=None, chi=None, fc=None, cache=False, 
@@ -323,9 +309,6 @@ class QPMADS(ConstrainedOptimizer):
 			speculativeModelSearch=False, 
 			stepCutAffectsUpdate=True, speculativeStepAffectsUpdate=False, 
 			hmax=0.0, 
-			# To be removed
-			speculativeSteps=1, 
-			modelSearchStepLimit=1, modelSearchShrinkFactor=2.0, 
 		):
 		ConstrainedOptimizer.__init__(
 			self, function, xlo, xhi, constraints, clo, chi, fc=fc, 
@@ -354,7 +337,6 @@ class QPMADS(ConstrainedOptimizer):
 		self.rounding=rounding    # QRMADS and UniMADS: 0 = simple, 1 = with hypercube projection
 		self.sequenceReset=sequenceReset # True = reset main generator after finest-yet mesh reached
 		self.speculativePollSearch=speculativePollSearch
-		self.speculativeSteps=speculativeSteps    
 								  # 0 = no, 1 = one step (OrthoMADS), >1 = maximal # of steps
 		self.greedy=greedy        # default = True
 		
@@ -405,8 +387,6 @@ class QPMADS(ConstrainedOptimizer):
 		self.beta=beta
 		self.rhoNeg=rhoNeg
 		self.speculativeModelSearch=speculativeModelSearch
-		self.modelSearchStepLimit=modelSearchStepLimit
-		self.modelSearchShrinkFactor=modelSearchShrinkFactor
 		self.qpFeasibilityRestoration=qpFeasibilityRestoration
 		self.stepCutAffectsUpdate=stepCutAffectsUpdate
 		self.speculativeStepAffectsUpdate=speculativeStepAffectsUpdate
@@ -418,6 +398,32 @@ class QPMADS(ConstrainedOptimizer):
 			self.filt=Filter(hmax, debug=1)
 		else:
 			self.filt=Filter(hmax)
+		
+		# Removed parameters declaration
+		# speculativeSteps=1, 
+		# modelSearchStepLimit=1, modelSearchShrinkFactor=2.0, 
+		
+		# Values of removed parameters
+		"""
+		Parameters that will be removed in future versions:
+	
+		Model search evaluates multiple trial points. It starts with the 
+		step predicted by the QP solver. If it fails the step is scaled 
+		with *modelSearchShrinkFactor* and retried. 
+		
+		*modelSearchStepLimit* specifies the number of trial points in 
+		the model search before it gives up and fails. 
+		
+		*speculativeSteps* specifies the number of speculative steps tried 
+		after a successful poll step. Every speculative step is twice longer 
+		than the last successful step. 
+		"""
+		#self.modelSearchStepLimit=modelSearchStepLimit
+		#self.modelSearchShrinkFactor=modelSearchShrinkFactor
+		#self.speculativeSteps=speculativeSteps    
+		self.modelSearchStepLimit=1
+		self.modelSearchShrinkFactor=2.0
+		self.speculativeSteps=1
 			
 	def check(self):
 		"""

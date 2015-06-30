@@ -1,18 +1,17 @@
+# Print statistics
+
 import sys
 
-if len(sys.argv)>1 and sys.argv[1]=='pvm':
-	print("Using PVM")
-	from pyopus.parallel.pvm import PVM as VM
-	# 2 tasks per CPU
-	VM.oversubscribe(2)
-else:
-	from pyopus.parallel.mpi import MPI as VM
+# Starting a task with mpirun starts multiple identical processes. 
+# If MPI is imported then the main program is executed only at slot 0. 
+# If not, all slots execute the main program. 
+from pyopus.parallel.mpi import MPI as VM
 
 if __name__=='__main__':
-	vm=VM(debug=0)
+	vm=VM(debug=2)
 	
 	# Print info
-	print("---- This host")
+	print("---- Master")
 	print("Host ID   : "+str(vm.hostID()))
 	print("Task ID   : "+str(vm.taskID()))
 	print("Parent ID : "+str(vm.parentTaskID()))

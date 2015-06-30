@@ -1,10 +1,7 @@
-import sys
+# Asynchronous spawning of multiple tasks
 
-if len(sys.argv)>1 and sys.argv[1]=='pvm':
-	print("Using PVM")
-	from pyopus.parallel.pvm import PVM as VM
-else:
-	from pyopus.parallel.mpi import MPI as VM
+import sys
+from pyopus.parallel.mpi import MPI as VM
 	
 from pyopus.parallel.base import MsgTaskExit, MsgTaskResult
 

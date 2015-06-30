@@ -591,7 +591,7 @@ class VirtualMachine(object):
 		  working directory is the one specified as *startupDir* with an 
 		  appropriate path translation applied to it. If it is ``None`` the 
 		  working directory is determined by the undelying virtual machine 
-		  library (e.g. PVM). 
+		  library (e.g. MPI). 
 		
 		* If mirroring is configured with :meth:`setSpawn` (*mirrorList* is not 
 		  ``None``), a local storage directory is created by calling 
@@ -624,7 +624,7 @@ class VirtualMachine(object):
 		  If *startupDir* is ``None`` the working directory is set to the 
 		  local storage directory. 
 		  
-		Returns the path to the local storage dirextory. 
+		Returns the path to the local storage directory. 
 		"""
 		if self.mirrorList is None: 
 			# No mirroring. Change working directory and return. 
@@ -702,7 +702,12 @@ class VirtualMachine(object):
 		
 		*taskStorage* is the path to the local storage directory. 
 		This directory is removed. 
+		
+		If *taskStorage* is ``None`` nothing is removed. 
 		"""
+		if taskStorage is None:
+			return
+		
 		if self.debug: 
 			DbgMsgOut("VM", "Removing '"+taskStorage+"'.")
 			
@@ -710,6 +715,7 @@ class VirtualMachine(object):
 		os.chdir(ParallelLocalStorage)
 		
 		# Remove task storage folder
+		print taskStorage
 		shutil.rmtree(taskStorage, True)
 #
 # Helper functions
