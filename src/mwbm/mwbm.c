@@ -6,6 +6,8 @@
    are disabled. Such a Release version can be debugged. 
  */
 
+#define NPY_NO_DEPRECATED_API NPY_1_7_API_VERSION
+
 #include "Python.h"
 #include "arrayobject.h"
 #include <math.h>
@@ -51,7 +53,7 @@ static PyObject *dfoxs_wrap(PyObject *self, PyObject *args) {
 	double i_scale;
 	integer n, problem;
 	doublereal scale, *xini;
-	PyObject *Mx0; 
+	PyArrayObject *Mx0; 
 	npy_intp dims[1];
 	
 #ifdef PYDEBUG
@@ -88,13 +90,13 @@ static PyObject *dfoxs_wrap(PyObject *self, PyObject *args) {
 	
 	/* Allocate vector for x0 */
 	dims[0]=n;
-	Mx0=PyArray_SimpleNew(1, dims, PyArray_DOUBLE);
+	Mx0=(PyArrayObject *)PyArray_SimpleNew(1, dims, NPY_DOUBLE);
 	xini=(npy_double *)PyArray_DATA(Mx0);
 	
 	/* Call */
 	dfoxs_(&n, xini, &problem, &scale);
 	
-	return Mx0; 
+	return (PyObject *)Mx0; 
 }
 
 static char dfovec_doc[]=
@@ -115,7 +117,7 @@ static PyObject *dfovec_wrap(PyObject *self, PyObject *args) {
 	int i_problem, i_n, i_m; 
 	integer n, m, problem;
 	doublereal *f, *x; 
-	PyObject *Mx, *Mf; 
+	PyArrayObject *Mx, *Mf; 
 	npy_intp dims[1];
 	
 #ifdef PYDEBUG
@@ -161,7 +163,7 @@ static PyObject *dfovec_wrap(PyObject *self, PyObject *args) {
 	
 	/* Allocate vector for f */
 	dims[0]=i_m;
-	Mf=PyArray_SimpleNew(1, dims, PyArray_DOUBLE);
+	Mf=(PyArrayObject *)PyArray_SimpleNew(1, dims, NPY_DOUBLE);
 	f=(npy_double *)PyArray_DATA(Mf);
 	
 	/* Extract x */
@@ -170,7 +172,7 @@ static PyObject *dfovec_wrap(PyObject *self, PyObject *args) {
 	/* Call */
 	dfovec_(&m, &n, x, f, &problem);
 	
-	return Mf; 
+	return (PyObject *)Mf; 
 }
 
 

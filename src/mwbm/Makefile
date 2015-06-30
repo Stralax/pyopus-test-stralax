@@ -2,7 +2,7 @@ CC=gcc
 INCLUDES=-I/usr/include/python2.7 \
 	-I/usr/lib/python2.7/dist-packages/numpy/core/include/numpy/ \
 	-I../libf2c
-CCOPTS=-fPIC -DLINUX $(INCLUDES)
+CCOPTS=-fPIC -DLINUX 
 LINKER=gcc
 LINKOPTS=-shared
 LINKLIBS=../libf2c/libf2c.a -lm
