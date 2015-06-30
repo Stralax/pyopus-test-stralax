@@ -6,6 +6,8 @@
    are disabled. Such a Release version can be debugged. 
  */
 
+#define NPY_NO_DEPRECATED_API NPY_1_7_API_VERSION
+
 #include "Python.h"
 #include "arrayobject.h"
 #include "data.h"
@@ -44,7 +46,8 @@ static char precompute_doc[]=
 static PyObject *precompute(PyObject *self, PyObject *args) {
 	int i_dim, i_L; 
 	unsigned int s, a, i0, *m; 
-	PyObject *MV; 
+	// PyObject *MV; 
+	PyArrayObject *MV; 
 	npy_uint32 i, j, k, *Vtab, dim, L, *V; 
 	npy_intp dims[1];
 	
@@ -77,7 +80,8 @@ static PyObject *precompute(PyObject *self, PyObject *args) {
 	/* Construct NumPy array */
 	/* Allocate vector for V */
 	dims[0]=i_dim*i_L;
-	MV=PyArray_SimpleNew(1, dims, PyArray_UINT32);
+	// MV=PyArray_SimpleNew(1, dims, PyArray_UINT32);
+	MV=(PyArrayObject *)PyArray_SimpleNew(1, dims, NPY_UINT32);
 	V=(npy_uint32 *)PyArray_DATA(MV);
 	
 	/* First index .. dimension (0..dim-1), second index .. C (0..L-1) */
@@ -111,7 +115,7 @@ static PyObject *precompute(PyObject *self, PyObject *args) {
 		}
 	}
 	
-	return MV;
+	return (PyObject *)MV;
 }
 
 /* Compute new point, update index and state (X) */
@@ -134,7 +138,8 @@ static char generate_doc[]=
 
 static PyObject *generate(PyObject *self, PyObject *args) {
 	int i_dim, i_L, i_n, i_ret; 
-	PyObject *MV, *Mindex, *MX, *Mout; 
+	// PyObject *MV, *Mindex, *MX, *Mout;
+	PyArrayObject *MV, *Mindex, *MX, *Mout; 
 	npy_uint32 i, j, C, *V, *X, *index; 
 	npy_double *out; 
 	npy_intp dims[2];
@@ -189,7 +194,8 @@ static PyObject *generate(PyObject *self, PyObject *args) {
 		/* Allocate vector for V */
 		dims[0]=i_n;
 		dims[1]=i_dim;
-		Mout=PyArray_SimpleNew(2, dims, PyArray_DOUBLE);
+		// Mout=PyArray_SimpleNew(2, dims, PyArray_DOUBLE);
+		Mout=(PyArrayObject *)PyArray_SimpleNew(2, dims, NPY_DOUBLE);
 		out=(npy_double *)PyArray_DATA(Mout);
 	}
 	
@@ -225,7 +231,7 @@ static PyObject *generate(PyObject *self, PyObject *args) {
 	}
 	
 	if (i_ret) 
-		return Mout;
+		return (PyObject *)Mout;
 	else
 		Py_RETURN_NONE;
 }

@@ -1,10 +1,10 @@
 CC=gcc
 INCLUDES=-I/usr/include/python2.7 \
 	-I/usr/lib/python2.7/dist-packages/numpy/core/include/numpy/ 
-CCOPTS=-fPIC -DLINUX $(INCLUDES)
+CCOPTS=-fPIC -DLINUX
 LINKER=gcc
 LINKOPTS=-shared
-LINKLIBS=-lm
+LINKLIBS=-lm -lstdc++
 LIBNAME=_ghalton
 OBJECTS=Halton.o Halton_wrap.o
 INSTALLDIR=../../pyopus/misc
