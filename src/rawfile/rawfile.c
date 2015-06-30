@@ -6,6 +6,8 @@
    are disabled. Such a Release version can be debugged. 
  */
 
+#define NPY_NO_DEPRECATED_API NPY_1_7_API_VERSION
+
 #include "Python.h"
 #include "arrayobject.h"
 #include "rawfile.h"
@@ -70,7 +72,8 @@ __inline npy_intp validateKeyData(PyObject *key, PyObject *value, const char **k
 	
 	// Check if it is double or double complex
 	numarray=(PyArrayObject *)value; 
-	if (numarray->descr->type_num!=NPY_DOUBLE && numarray->descr->type_num!=NPY_CDOUBLE) 
+	// if (numarray->descr->type_num!=NPY_DOUBLE && numarray->descr->type_num!=NPY_CDOUBLE)
+	if (PyArray_TYPE(numarray)!=NPY_DOUBLE && PyArray_TYPE(numarray)!=NPY_CDOUBLE) 
 		// Skip it if it is not double or double complex
 		return 0;
 
@@ -204,15 +207,18 @@ static PyObject *raw_write(PyObject *self, PyObject *args) {
 			
 			// Set complex flag
 			numarray=(PyArrayObject *)value; 
-			if (numarray->descr->type_num==NPY_CDOUBLE)
+			// if (numarray->descr->type_num==NPY_CDOUBLE)
+			if (PyArray_TYPE(numarray)==NPY_CDOUBLE)
 				isComplex=1;
 
 			// Calculate length, store longest
 			len=PyArray_Size(value);
 			if (len>longest) {
 				longest=len;
-				longestDims=numarray->dimensions;
-				longestNdims=numarray->nd;
+				// longestDims=numarray->dimensions;
+				longestDims=PyArray_DIMS(numarray);
+				// longestNdims=numarray->nd;
+				longestNdims=PyArray_NDIM(numarray);
 				longestKey=key;			
 			}
 
@@ -330,29 +336,39 @@ static PyObject *raw_write(PyObject *self, PyObject *args) {
 			// Get array object and dump dimensions
 			numarray=(PyArrayObject *)value;
 			// Verify if dimension differ from longest vector's dimensions
-			for(j=0;j<numarray->nd && j<longestNdims;j++) {
-				if (numarray->dimensions[j]!=longestDims[j])
+			// for(j=0;j<numarray->nd && j<longestNdims;j++) {
+			for(j=0;j<PyArray_NDIM(numarray) && j<longestNdims;j++) {
+				// if (numarray->dimensions[j]!=longestDims[j])
+				if (PyArray_DIMS(numarray)[j]!=longestDims[j])
 					break;
 			}
-			if (j==numarray->nd && j==longestNdims) {
+			// if (j==numarray->nd && j==longestNdims) {
+			if (j==PyArray_NDIM(numarray) && j==longestNdims) {
 				// Nothing further to do, vector's dimensions match those of the longest vector
 			} else {
 				// Dump dimensions
 				fprintf(f, " dims=");
-				for(j=0;j<numarray->nd;j++) {
-					fprintf(f, "%d%s", numarray->dimensions[j], (j < numarray->nd - 1) ? "," : "");
+				// for(j=0;j<numarray->nd;j++) {
+				for(j=0;j<PyArray_NDIM(numarray);j++) {
+					// fprintf(f, "%d%s", numarray->dimensions[j], (j < numarray->nd - 1) ? "," : "");
+					fprintf(f, "%d%s", PyArray_DIMS(numarray)[j], (j < PyArray_NDIM(numarray) - 1) ? "," : "");
 				}
 			}
 
 			// Initialize FastArray entry
-			if (numarray->descr->type_num==NPY_CDOUBLE)
+			// if (numarray->descr->type_num==NPY_CDOUBLE)
+			if (PyArray_TYPE(numarray)==NPY_CDOUBLE)
 				faPtr[i].isComplex=1;
 			else
 				faPtr[i].isComplex=0;
-			faPtr[i].data=numarray->data;
-			faPtr[i].pos=numarray->data;
-			faPtr[i].stride=numarray->strides[numarray->nd-1];
-			faPtr[i].length=PyArray_Size(value);
+			// faPtr[i].data=numarray->data;
+			faPtr[i].data=PyArray_DATA(numarray);
+			// faPtr[i].pos=numarray->data;
+			faPtr[i].pos=PyArray_DATA(numarray);
+			// faPtr[i].stride=numarray->strides[numarray->nd-1];
+			faPtr[i].stride=PyArray_STRIDE(numarray, PyArray_NDIM(numarray)-1);
+			// faPtr[i].length=PyArray_Size(value);
+			faPtr[i].length=PyArray_SIZE(numarray);
 
 			// End line
 			putc('\n', f);
@@ -1194,18 +1210,22 @@ static PyObject *raw_read(PyObject *self, PyObject *args) {
 				if (hasOwnDims) {
 					if (isComplex) {
 						// tmpArray=PyArray_FromDims(nDim1, dim1, PyArray_CDOUBLE);
-						tmpArray=PyArray_SimpleNew(nDim1, dim1, PyArray_CDOUBLE);
+						// tmpArray=PyArray_SimpleNew(nDim1, dim1, PyArray_CDOUBLE);
+						tmpArray=PyArray_SimpleNew(nDim1, dim1, NPY_CDOUBLE);
 					} else {
 						// tmpArray=PyArray_FromDims(nDim1, dim1, PyArray_DOUBLE);
-						tmpArray=PyArray_SimpleNew(nDim1, dim1, PyArray_DOUBLE);
+						// tmpArray=PyArray_SimpleNew(nDim1, dim1, PyArray_DOUBLE);
+						tmpArray=PyArray_SimpleNew(nDim1, dim1, NPY_DOUBLE);
 					}
 				} else {
 					if (isComplex) {
 						// tmpArray=PyArray_FromDims(nDim, dim, PyArray_CDOUBLE);
-						tmpArray=PyArray_SimpleNew(nDim, dim, PyArray_CDOUBLE);
+						// tmpArray=PyArray_SimpleNew(nDim, dim, PyArray_CDOUBLE);
+						tmpArray=PyArray_SimpleNew(nDim, dim, NPY_CDOUBLE);
 					} else {
 						// tmpArray=PyArray_FromDims(nDim, dim, PyArray_DOUBLE);
-						tmpArray=PyArray_SimpleNew(nDim, dim, PyArray_DOUBLE);
+						// tmpArray=PyArray_SimpleNew(nDim, dim, PyArray_DOUBLE);
+						tmpArray=PyArray_SimpleNew(nDim, dim, NPY_DOUBLE);
 					}
 				}
 				if (!tmpArray) {
@@ -1251,10 +1271,14 @@ static PyObject *raw_read(PyObject *self, PyObject *args) {
 					faPtr[i].isComplex=1;
 				else
 					faPtr[i].isComplex=0;
-				faPtr[i].data=numarray->data;
-				faPtr[i].pos=numarray->data;
-				faPtr[i].stride=numarray->strides[numarray->nd-1];
-				faPtr[i].length=PyArray_Size(tmpArray);
+				// faPtr[i].data=numarray->data;
+				faPtr[i].data=PyArray_DATA(numarray);
+				// faPtr[i].pos=numarray->data;
+				faPtr[i].pos=PyArray_DATA(numarray);
+				// faPtr[i].stride=numarray->strides[numarray->nd-1];
+				faPtr[i].stride=PyArray_STRIDE(numarray, PyArray_NDIM(numarray)-1);
+				// faPtr[i].length=PyArray_Size(tmpArray);
+				faPtr[i].length=PyArray_SIZE(numarray);
 
 				// Restore original string at end of name
 				*p2=tmpc;
