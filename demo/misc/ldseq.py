@@ -1,8 +1,9 @@
-# Halton sequence for generating uniformly distributed points on a hypersphere
+# Low discrepancy Halton/Sobol sequence for generating uniformly distributed points on a hypersphere
 
 import numpy as np
 import pyopus.wxmplplot as pyopl
 import pyopus.misc.ghalton as ghalton
+import pyopus.misc.sobol as sobol
 
 if __name__=='__main__':
 	# Number of points
@@ -14,8 +15,9 @@ if __name__=='__main__':
 	# Round n to next greater or equal even number (nn)
 	nn=int(np.ceil(n/2)*2)
 	
-	# Halton sequence generator
+	# Halton/Sobol sequence generator
 	gen=ghalton.Halton(nn)
+	# gen=sobol.Sobol(nn)
 	
 	# Skip first nn entries
 	gen.get(nn)
