@@ -6,6 +6,8 @@
    are disabled. Such a Release version can be debugged. 
  */
 
+#define NPY_NO_DEPRECATED_API NPY_1_7_API_VERSION
+
 #include "Python.h"
 #include "arrayobject.h"
 #include <math.h>
@@ -60,7 +62,8 @@ static PyObject *tiud06_wrap(PyObject *self, PyObject *args) {
 	int i_problem; 
 	integer n, m, problem, objtype, err;
 	doublereal fmin=0., *xini, xmax;
-	PyObject *dict, *Mx0, *tmpo; 
+	PyObject *dict, *tmpo; 
+	PyArrayObject *Mx0; 
 	npy_intp dims[1];
 	
 #ifdef PYDEBUG
@@ -89,7 +92,7 @@ static PyObject *tiud06_wrap(PyObject *self, PyObject *args) {
 	
 	/* Allocate vector for x0 */
 	dims[0]=n;
-	Mx0=PyArray_SimpleNew(1, dims, PyArray_DOUBLE);
+	Mx0=(PyArrayObject *)PyArray_SimpleNew(1, dims, NPY_DOUBLE);
 	xini=(npy_double *)PyArray_DATA(Mx0);
 	
 	/* Call */
@@ -127,7 +130,7 @@ static PyObject *tiud06_wrap(PyObject *self, PyObject *args) {
 	PyDict_SetItemString(dict, "m", tmpo); 
 	Py_XDECREF(tmpo);
 	
-	PyDict_SetItemString(dict, "x0", Mx0); 
+	PyDict_SetItemString(dict, "x0", (PyObject *)Mx0); 
 	Py_XDECREF(Mx0);
 	
 	/* Check reference count 
@@ -156,7 +159,7 @@ static PyObject *tafu06_wrap(PyObject *self, PyObject *args) {
 	int i_problem, i_function, i_function_given=0, i; 
 	integer n, m, problem, function;
 	doublereal *f, *x; 
-	PyObject *Mx, *Mf; 
+	PyArrayObject *Mx, *Mf; 
 	npy_intp dims[1];
 	
 #ifdef PYDEBUG
@@ -205,7 +208,7 @@ static PyObject *tafu06_wrap(PyObject *self, PyObject *args) {
 		dims[0]=m;
 	else
 		dims[0]=1;
-	Mf=PyArray_SimpleNew(1, dims, PyArray_DOUBLE);
+	Mf=(PyArrayObject *)PyArray_SimpleNew(1, dims, NPY_DOUBLE);
 	f=(npy_double *)PyArray_DATA(Mf);
 	
 	/* Extract x */
@@ -221,7 +224,7 @@ static PyObject *tafu06_wrap(PyObject *self, PyObject *args) {
 		}
 	}
 	
-	return Mf; 
+	return (PyObject *)Mf; 
 }
 
 
@@ -253,7 +256,8 @@ static PyObject *tiud19_wrap(PyObject *self, PyObject *args) {
 	int i_problem; 
 	integer n, problem, err;
 	doublereal fmin=0., *xini, xmax;
-	PyObject *dict, *Mx0, *tmpo; 
+	PyObject *dict, *tmpo; 
+	PyArrayObject *Mx0; 
 	npy_intp dims[1];
 	
 #ifdef PYDEBUG
@@ -281,7 +285,7 @@ static PyObject *tiud19_wrap(PyObject *self, PyObject *args) {
 	
 	/* Allocate vector for x0 */
 	dims[0]=n;
-	Mx0=PyArray_SimpleNew(1, dims, PyArray_DOUBLE);
+	Mx0=(PyArrayObject *)PyArray_SimpleNew(1, dims, NPY_DOUBLE);
 	xini=(npy_double *)PyArray_DATA(Mx0);
 	
 	/* Call */
@@ -311,7 +315,7 @@ static PyObject *tiud19_wrap(PyObject *self, PyObject *args) {
 	PyDict_SetItemString(dict, "n", tmpo);
 	Py_XDECREF(tmpo);
 	
-	PyDict_SetItemString(dict, "x0", Mx0); 
+	PyDict_SetItemString(dict, "x0", (PyObject *)Mx0); 
 	Py_XDECREF(Mx0);
 	
 	return dict; 
@@ -334,7 +338,7 @@ static PyObject *tffu19_wrap(PyObject *self, PyObject *args) {
 	int i_problem; 
 	integer n, problem;
 	doublereal *f, *x; 
-	PyObject *Mx, *Mf; 
+	PyArrayObject *Mx, *Mf; 
 	npy_intp dims[1];
 	
 #ifdef PYDEBUG
@@ -368,7 +372,7 @@ static PyObject *tffu19_wrap(PyObject *self, PyObject *args) {
 	
 	/* Allocate vector for f */
 	dims[0]=1;
-	Mf=PyArray_SimpleNew(1, dims, PyArray_DOUBLE);
+	Mf=(PyArrayObject *)PyArray_SimpleNew(1, dims, NPY_DOUBLE);
 	f=(npy_double *)PyArray_DATA(Mf);
 	
 	/* Extract x */
@@ -377,7 +381,7 @@ static PyObject *tffu19_wrap(PyObject *self, PyObject *args) {
 	/* Call */
 	tffu19_(&n, x, f, &problem);
 	
-	return Mf; 
+	return (PyObject *)Mf; 
 }
 
 
@@ -428,7 +432,8 @@ static PyObject *eild22_wrap(PyObject *self, PyObject *args) {
 	int i_problem, i; 
 	integer n, m, m1, nc, nb, problem, objtype, err, *i_bt, *i_ct;
 	doublereal fmin=0., *xini, xmax, *xl, *xh, *cl, *ch, *J;
-	PyObject *dict, *Mx0, *Mxl, *Mxh, *Mcl, *Mch, *MJ, *Mbt, *Mct, *key, *value; 
+	PyObject *dict, *value; 
+	PyArrayObject *Mx0, *Mxl, *Mxh, *Mcl, *Mch, *MJ, *Mbt, *Mct, *key; 
 	Py_ssize_t pos;
 	npy_intp dims[2];
 	npy_int *bt, *ct; 
@@ -461,26 +466,26 @@ static PyObject *eild22_wrap(PyObject *self, PyObject *args) {
 	
 	/* Allocate vector for x0, xl, xh, bt */
 	dims[0]=n;
-	Mx0=PyArray_SimpleNew(1, dims, PyArray_DOUBLE);
+	Mx0=(PyArrayObject *)PyArray_SimpleNew(1, dims, NPY_DOUBLE);
 	xini=(npy_double *)PyArray_DATA(Mx0);
-	Mxl=PyArray_SimpleNew(1, dims, PyArray_DOUBLE);
+	Mxl=(PyArrayObject *)PyArray_SimpleNew(1, dims, NPY_DOUBLE);
 	xl=(npy_double *)PyArray_DATA(Mxl);
-	Mxh=PyArray_SimpleNew(1, dims, PyArray_DOUBLE);
+	Mxh=(PyArrayObject *)PyArray_SimpleNew(1, dims, NPY_DOUBLE);
 	xh=(npy_double *)PyArray_DATA(Mxh);
 	i_bt=(integer *)malloc(n*sizeof(integer));
 	
 	/* Allocate vector for cl, ch, ct */
 	dims[0]=nc;
-	Mcl=PyArray_SimpleNew(1, dims, PyArray_DOUBLE);
+	Mcl=(PyArrayObject *)PyArray_SimpleNew(1, dims, NPY_DOUBLE);
 	cl=(npy_double *)PyArray_DATA(Mcl);
-	Mch=PyArray_SimpleNew(1, dims, PyArray_DOUBLE);
+	Mch=(PyArrayObject *)PyArray_SimpleNew(1, dims, NPY_DOUBLE);
 	ch=(npy_double *)PyArray_DATA(Mch);
 	i_ct=(integer *)malloc(nc*sizeof(integer));
 	
 	/* Allocate vector for Jc */
 	dims[0]=nc;
 	dims[1]=n;
-	MJ=PyArray_New(&PyArray_Type, 2, dims, PyArray_DOUBLE, NULL, NULL, 0, /* NPY_F_CONTIGUOUS */ 0, NULL);
+	MJ=(PyArrayObject *)PyArray_New(&PyArray_Type, 2, dims, NPY_DOUBLE, NULL, NULL, 0, /* NPY_F_CONTIGUOUS */ 0, NULL);
 	J=(npy_double *)PyArray_DATA(MJ);
 	
 	/* Call */
@@ -503,10 +508,10 @@ static PyObject *eild22_wrap(PyObject *self, PyObject *args) {
 	
 	/* Prepare storage for bound and constraint types */
 	dims[0]=nb;
-	Mbt=PyArray_SimpleNew(1, dims, PyArray_INT);
+	Mbt=(PyArrayObject *)PyArray_SimpleNew(1, dims, NPY_INT);
 	bt=(int *)PyArray_DATA(Mbt);
 	dims[0]=nc;
-	Mct=PyArray_SimpleNew(1, dims, PyArray_INT);
+	Mct=(PyArrayObject *)PyArray_SimpleNew(1, dims, NPY_INT);
 	ct=(int *)PyArray_DATA(Mct);
 	
 	/* Copy i_bt */
@@ -537,18 +542,18 @@ static PyObject *eild22_wrap(PyObject *self, PyObject *args) {
 	PyDict_SetItemString(dict, "n", PyInt_FromLong((long)n));
 	PyDict_SetItemString(dict, "m", PyInt_FromLong((long)m));
 	PyDict_SetItemString(dict, "nc", PyInt_FromLong((long)nc));
-	PyDict_SetItemString(dict, "x0", Mx0); 
-	PyDict_SetItemString(dict, "bt", Mbt); 
-	PyDict_SetItemString(dict, "xl", Mxl); 
-	PyDict_SetItemString(dict, "xh", Mxh); 
-	PyDict_SetItemString(dict, "ct", Mct); 
-	PyDict_SetItemString(dict, "cl", Mcl); 
-	PyDict_SetItemString(dict, "ch", Mch); 
-	PyDict_SetItemString(dict, "Jc", MJ); 
+	PyDict_SetItemString(dict, "x0", (PyObject *)Mx0); 
+	PyDict_SetItemString(dict, "bt", (PyObject *)Mbt); 
+	PyDict_SetItemString(dict, "xl", (PyObject *)Mxl); 
+	PyDict_SetItemString(dict, "xh", (PyObject *)Mxh); 
+	PyDict_SetItemString(dict, "ct", (PyObject *)Mct); 
+	PyDict_SetItemString(dict, "cl", (PyObject *)Mcl); 
+	PyDict_SetItemString(dict, "ch", (PyObject *)Mch); 
+	PyDict_SetItemString(dict, "Jc", (PyObject *)MJ); 
 	
 	/* Decrease reference count for members */
 	pos=0;
-	while (PyDict_Next(dict, &pos, &key, &value)) {
+	while (PyDict_Next(dict, &pos, (PyObject **)&key, &value)) {
 		Py_XDECREF(value);
 	}
 	
@@ -574,7 +579,7 @@ static PyObject *tafu22_wrap(PyObject *self, PyObject *args) {
 	int i_problem, i_function, i_function_given=0, i; 
 	integer n, m, problem, function;
 	doublereal *f, *x; 
-	PyObject *Mx, *Mf; 
+	PyArrayObject *Mx, *Mf; 
 	npy_intp dims[1];
 	
 #ifdef PYDEBUG
@@ -623,7 +628,7 @@ static PyObject *tafu22_wrap(PyObject *self, PyObject *args) {
 		dims[0]=m;
 	else
 		dims[0]=1;
-	Mf=PyArray_SimpleNew(1, dims, PyArray_DOUBLE);
+	Mf=(PyArrayObject *)PyArray_SimpleNew(1, dims, NPY_DOUBLE);
 	f=(npy_double *)PyArray_DATA(Mf);
 	
 	/* Extract x */
@@ -639,7 +644,7 @@ static PyObject *tafu22_wrap(PyObject *self, PyObject *args) {
 		}
 	}
 	
-	return Mf; 
+	return (PyObject *)Mf; 
 }
 
 
