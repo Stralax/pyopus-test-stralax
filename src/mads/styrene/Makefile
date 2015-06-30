@@ -16,7 +16,7 @@ all: library
 library: $(LIBNAME).a
 
 %.o: %.cpp
-	$(CPP) $(CCOPTS) $(INCLUDES) -c $< -o $@
+	$(CXX) $(CCOPTS) $(INCLUDES) -c $< -o $@
 
 $(LIBNAME).a: $(OBJECTS)
 	$(AR) rs $(LIBNAME).a $(OBJECTS)

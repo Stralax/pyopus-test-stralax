@@ -1,7 +1,6 @@
 CC=gcc
 INCLUDES=-I/usr/include/python2.7 \
-	-I/usr/lib/pyshared/python2.7/numpy/core/include/numpy/ \
-	-I/usr/share/pyshared/numpy/core/include/numpy \
+	-I/usr/lib/python2.7/dist-packages/numpy/core/include/numpy/ \
 	-I../libf2c
 CCOPTS=-fPIC -DLINUX $(INCLUDES) -g
 LINKER=gcc
@@ -19,7 +18,7 @@ library: $(LIBNAME).so
 	$(CC) $(CCOPTS) $(INCLUDES) -c $< -o $@
 
 %.o: %.cpp
-	$(CPP) $(CCOPTS) $(INCLUDES) -c $< -o $@
+	$(CXX) $(CCOPTS) $(INCLUDES) -c $< -o $@
 
 $(LIBNAME).so: $(OBJECTS)
 	$(LINKER) $(LINKOPTS) -o $@ $(OBJECTS) $(LINKLIBS)
