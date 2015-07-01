@@ -36,6 +36,8 @@ itf_c_source=r"""
      cscfg		... obsolete
 	 cscifg		... obsolete
 */
+
+#define NPY_NO_DEPRECATED_API NPY_1_7_API_VERSION
  
 #include "Python.h"
 #include "cuter.h"
@@ -76,7 +78,7 @@ extern "C" {
    The same goes for logical typedef of CUTEr. This interface uses npy_logical 
    which is actually int, but type casts npy_logical* pointers to logical*.
 */
-static int npy_integer_type_num=PyArray_INT;
+static int npy_integer_type_num=NPY_INT;
 typedef int npy_integer; 
 typedef int npy_logical; 
 
@@ -193,7 +195,7 @@ PyObject *decRefTuple(PyObject *tuple) {
 
 /* Extract sparse gradient and Jacobian in form of NumPy arrays */
 void extract_sparse_gradient_jacobian(npy_integer nnzjplusno, npy_integer *sji, npy_integer *sjfi, npy_double *sjv, 
-		PyObject **Mgi, PyObject **Mgv, PyObject **MJi, PyObject **MJfi, PyObject **MJv) {
+		PyArrayObject **Mgi, PyArrayObject **Mgv, PyArrayObject **MJi, PyArrayObject **MJfi, PyArrayObject **MJv) {
 	npy_double *gv, *Jv;
 	npy_integer *gi, *Ji, *Jfi, nnzg, i, jg, jj; 
 	npy_intp dims[1]; 
@@ -208,14 +210,14 @@ void extract_sparse_gradient_jacobian(npy_integer nnzjplusno, npy_integer *sji, 
 	/* Alocate and fill objective/Lagrangian gradient data and Jacobian data, 
 	   convert indices from FORTRAN to C. */
 	dims[0]=nnzg; 
-	*Mgi=PyArray_SimpleNew(1, dims, npy_integer_type_num); 
-	*Mgv=PyArray_SimpleNew(1, dims, PyArray_DOUBLE); 
+	*Mgi=(PyArrayObject *)PyArray_SimpleNew(1, dims, npy_integer_type_num); 
+	*Mgv=(PyArrayObject *)PyArray_SimpleNew(1, dims, NPY_DOUBLE); 
 	gi=(npy_integer *)PyArray_DATA(*Mgi);
 	gv=(npy_double *)PyArray_DATA(*Mgv);
 	dims[0]=nnzjplusno-nnzg; 
-	*MJi=PyArray_SimpleNew(1, dims, npy_integer_type_num); 
-	*MJfi=PyArray_SimpleNew(1, dims, npy_integer_type_num); 
-	*MJv=PyArray_SimpleNew(1, dims, PyArray_DOUBLE); 
+	*MJi=(PyArrayObject *)PyArray_SimpleNew(1, dims, npy_integer_type_num); 
+	*MJfi=(PyArrayObject *)PyArray_SimpleNew(1, dims, npy_integer_type_num); 
+	*MJv=(PyArrayObject *)PyArray_SimpleNew(1, dims, NPY_DOUBLE); 
 	Ji=(npy_integer *)PyArray_DATA(*MJi);
 	Jfi=(npy_integer *)PyArray_DATA(*MJfi);
 	Jv=(npy_double *)PyArray_DATA(*MJv);
@@ -239,7 +241,7 @@ void extract_sparse_gradient_jacobian(npy_integer nnzjplusno, npy_integer *sji, 
    from sparse ijv format of Hessian's upper triangle + diagonal. 
    Add elements to lower triangle. */
 void extract_sparse_hessian(npy_integer nnzho, npy_integer *si, npy_integer *sj, npy_double *sv, 
-					PyObject **MHi, PyObject **MHj, PyObject **MHv) {
+					PyArrayObject **MHi, PyArrayObject **MHj, PyArrayObject **MHv) {
 	npy_integer *Hi, *Hj, nnzdiag, i, j;
 	npy_double *Hv; 
 	npy_intp dims[1];
@@ -255,9 +257,9 @@ void extract_sparse_hessian(npy_integer nnzho, npy_integer *si, npy_integer *sj,
 	/* Alocate and fill objective/Lagrangian gradient data and Jacobian data, 
 	   convert indices from FORTRAN to C, fill lower triangle. */
 	dims[0]=2*nnzho-nnzdiag; /* Do not duplicate diagonal elements */
-	*MHi=PyArray_SimpleNew(1, dims, npy_integer_type_num); 
-	*MHj=PyArray_SimpleNew(1, dims, npy_integer_type_num); 
-	*MHv=PyArray_SimpleNew(1, dims, PyArray_DOUBLE); 
+	*MHi=(PyArrayObject *)PyArray_SimpleNew(1, dims, npy_integer_type_num); 
+	*MHj=(PyArrayObject *)PyArray_SimpleNew(1, dims, npy_integer_type_num); 
+	*MHv=(PyArrayObject *)PyArray_SimpleNew(1, dims, NPY_DOUBLE); 
 	Hi=(npy_integer *)PyArray_DATA(*MHi);
 	Hj=(npy_integer *)PyArray_DATA(*MHj);
 	Hv=(npy_double *)PyArray_DATA(*MHv);
@@ -373,8 +375,8 @@ static PyObject *cuter__setup(PyObject *self, PyObject *args) {
 	npy_logical  efirst = FALSE_, lfirst = FALSE_, nvfrst = FALSE_;
 	int eFirst, lFirst, nvFirst;
 	PyObject *dict;
-	PyObject *Mx, *Mbl, *Mbu, *Mv=NULL, *Mcl=NULL, *Mcu=NULL, *Meq=NULL, *Mlinear=NULL;
-	PyObject *Mvt; 
+	PyArrayObject *Mx, *Mbl, *Mbu, *Mv=NULL, *Mcl=NULL, *Mcu=NULL, *Meq=NULL, *Mlinear=NULL;
+	PyArrayObject *Mvt; 
 	doublereal *x, *bl, *bu, *v=NULL, *cl=NULL, *cu=NULL;
 	npy_integer *vartypes; 
 	npy_logical *equatn=NULL, *linear=NULL;
@@ -412,17 +414,17 @@ static PyObject *cuter__setup(PyObject *self, PyObject *args) {
 #endif
 	/* Numpy arrays */
 	dims[0]=CUTEr_nvar;
-	Mx=PyArray_SimpleNew(1, dims, PyArray_DOUBLE);
-	Mbl=PyArray_SimpleNew(1, dims, PyArray_DOUBLE);
-	Mbu=PyArray_SimpleNew(1, dims, PyArray_DOUBLE);
-	Mvt=PyArray_SimpleNew(1, dims, PyArray_INT); 
+	Mx=(PyArrayObject *)PyArray_SimpleNew(1, dims, NPY_DOUBLE);
+	Mbl=(PyArrayObject *)PyArray_SimpleNew(1, dims, NPY_DOUBLE);
+	Mbu=(PyArrayObject *)PyArray_SimpleNew(1, dims, NPY_DOUBLE);
+	Mvt=(PyArrayObject *)PyArray_SimpleNew(1, dims, NPY_INT); 
 	if (CUTEr_ncon>0) {
 		dims[0]=CUTEr_ncon;
-		Mv=PyArray_SimpleNew(1, dims, PyArray_DOUBLE);
-		Mcl=PyArray_SimpleNew(1, dims, PyArray_DOUBLE);
-		Mcu=PyArray_SimpleNew(1, dims, PyArray_DOUBLE);
-		Meq=PyArray_SimpleNew(1, dims, PyArray_BOOL);
-		Mlinear=PyArray_SimpleNew(1, dims, PyArray_BOOL);
+		Mv=(PyArrayObject *)PyArray_SimpleNew(1, dims, NPY_DOUBLE);
+		Mcl=(PyArrayObject *)PyArray_SimpleNew(1, dims, NPY_DOUBLE);
+		Mcu=(PyArrayObject *)PyArray_SimpleNew(1, dims, NPY_DOUBLE);
+		Meq=(PyArrayObject *)PyArray_SimpleNew(1, dims, NPY_BOOL);
+		Mlinear=(PyArrayObject *)PyArray_SimpleNew(1, dims, NPY_BOOL);
 	}
 	
 	/* Get internal data buffers */
@@ -514,11 +516,11 @@ static PyObject *cuter__setup(PyObject *self, PyObject *args) {
 	PyDict_SetItemString(dict, "n", PyInt_FromLong((long)CUTEr_nvar)); 
 	PyDict_SetItemString(dict, "m", PyInt_FromLong((long)CUTEr_ncon)); 
 	PyDict_SetItemString(dict, "nnzh", PyInt_FromLong((long)CUTEr_nnzh)); 
-	PyDict_SetItemString(dict, "x", Mx); 
-	PyDict_SetItemString(dict, "bl", Mbl); 
-	PyDict_SetItemString(dict, "bu", Mbu); 
+	PyDict_SetItemString(dict, "x", (PyObject *)Mx); 
+	PyDict_SetItemString(dict, "bl", (PyObject *)Mbl); 
+	PyDict_SetItemString(dict, "bu", (PyObject *)Mbu); 
 	PyDict_SetItemString(dict, "name", PyString_FromString(CUTEr_probName)); 
-	PyDict_SetItemString(dict, "vartype", Mvt); 
+	PyDict_SetItemString(dict, "vartype", (PyObject *)Mvt); 
 	if (CUTEr_ncon > 0) {
 		PyDict_SetItemString(dict, "nnzj", PyInt_FromLong((long)CUTEr_nnzj)); 
 		PyDict_SetItemString(dict, "v", (PyObject*)Mv); 
@@ -676,7 +678,7 @@ static char cuter_objcons_doc[]=
 "CUTEr tools used: CFN\n";
 
 static PyObject *cuter_objcons(PyObject *self, PyObject *args) {
-	PyObject *arg1, *Mf, *Mc; 
+	PyArrayObject *arg1, *Mf, *Mc; 
 	doublereal *x, *f, *c; 
 	npy_intp dims[1]; 
 	
@@ -700,10 +702,10 @@ static PyObject *cuter_objcons(PyObject *self, PyObject *args) {
 #endif
 	x=(npy_double *)PyArray_DATA(arg1);
 	dims[0]=1;
-	Mf=PyArray_SimpleNew(1, dims, PyArray_DOUBLE);
+	Mf=(PyArrayObject *)PyArray_SimpleNew(1, dims, NPY_DOUBLE);
 	f=(npy_double *)PyArray_DATA(Mf);
 	dims[0]=CUTEr_ncon;
-	Mc=PyArray_SimpleNew(1, dims, PyArray_DOUBLE);
+	Mc=(PyArrayObject *)PyArray_SimpleNew(1, dims, NPY_DOUBLE);
 	c=(npy_double *)PyArray_DATA(Mc);
 	
 #ifdef PYDEBUG
@@ -732,8 +734,9 @@ static char cuter_obj_doc[]=
 "CUTEr tools used: UOFG, COFG\n";
 
 static PyObject *cuter_obj(PyObject *self, PyObject *args) {
-	PyObject *arg1, *arg2;
-	PyObject *Mf, *Mg=NULL; 
+	PyArrayObject *arg1; 
+	PyObject *arg2;
+	PyArrayObject *Mf, *Mg=NULL; 
 	doublereal *x, *f, *g=NULL; 
 	npy_intp dims[1];
 
@@ -757,11 +760,11 @@ static PyObject *cuter_obj(PyObject *self, PyObject *args) {
 #endif
 	x=(npy_double *)PyArray_DATA(arg1);
 	dims[0]=1;
-	Mf=PyArray_SimpleNew(1, dims, PyArray_DOUBLE);
+	Mf=(PyArrayObject *)PyArray_SimpleNew(1, dims, NPY_DOUBLE);
 	f=(npy_double *)PyArray_DATA(Mf);
 	if (PyObject_Length(args)>1) {
 		dims[0]=CUTEr_nvar;
-		Mg=PyArray_SimpleNew(1, dims, PyArray_DOUBLE);
+		Mg=(PyArrayObject *)PyArray_SimpleNew(1, dims, NPY_DOUBLE);
 		g=(npy_double *)PyArray_DATA(Mg);
 	}
 
@@ -810,7 +813,8 @@ static char cuter_cons_doc[]=
 "CUTEr tools used: CCFG, CCIFG\n";
 
 static PyObject *cuter_cons(PyObject *self, PyObject *args) {
-	PyObject *arg1, *arg2, *Mc, *MJ; 
+	PyArrayObject *arg1, *Mc, *MJ; 
+	PyObject *arg2;
 	doublereal *x, *c, *J; 
 	int derivs, index, wantSingle;
 	npy_integer icon; 
@@ -858,22 +862,22 @@ static PyObject *cuter_cons(PyObject *self, PyObject *args) {
 	x=(npy_double *)PyArray_DATA(arg1);
 	if (!wantSingle) {
 		dims[0]=CUTEr_ncon;
-		Mc=PyArray_SimpleNew(1, dims, PyArray_DOUBLE);
+		Mc=(PyArrayObject *)PyArray_SimpleNew(1, dims, NPY_DOUBLE);
 		c=(npy_double *)PyArray_DATA(Mc);
 		if (derivs) {
 			dims[0]=CUTEr_ncon;
 			dims[1]=CUTEr_nvar;
 			/* Create a FORTRAN style array (first index stride is 1) */
-			MJ=PyArray_New(&PyArray_Type, 2, dims, PyArray_DOUBLE, NULL, NULL, 0, NPY_F_CONTIGUOUS, NULL);
+			MJ=(PyArrayObject *)PyArray_New(&PyArray_Type, 2, dims, NPY_DOUBLE, NULL, NULL, 0, NPY_ARRAY_F_CONTIGUOUS, NULL);
 			J=(npy_double *)PyArray_DATA(MJ);
 		}
 	} else {
 		dims[0]=1;
-		Mc=PyArray_SimpleNew(1, dims, PyArray_DOUBLE);
+		Mc=(PyArrayObject *)PyArray_SimpleNew(1, dims, NPY_DOUBLE);
 		c=(npy_double *)PyArray_DATA(Mc);
 		if (derivs) {
 			dims[0]=CUTEr_nvar;
-			MJ=PyArray_SimpleNew(1, dims, PyArray_DOUBLE);
+			MJ=(PyArrayObject *)PyArray_SimpleNew(1, dims, NPY_DOUBLE);
 			J=(npy_double *)PyArray_DATA(MJ);
 		}
 	}
@@ -885,7 +889,7 @@ static PyObject *cuter_cons(PyObject *self, PyObject *args) {
 		if (!derivs) {
 			CCFG((integer *)&CUTEr_nvar, (integer *)&CUTEr_ncon, x, (integer *)&CUTEr_ncon, c,
 					&somethingFalse, (integer *)&zero, (integer *)&zero, NULL, &somethingFalse);
-			return Mc;
+			return (PyObject *)Mc;
 		} else {
 			CCFG((integer *)&CUTEr_nvar, (integer *)&CUTEr_ncon, x, (integer *)&CUTEr_ncon, c,
 					&somethingFalse, (integer *)&CUTEr_ncon, (integer *)&CUTEr_nvar, J,
@@ -895,7 +899,7 @@ static PyObject *cuter_cons(PyObject *self, PyObject *args) {
 	} else {
 		if (!derivs) {
 			CCIFG((integer *)&CUTEr_nvar, (integer *)&icon, x, c, NULL, &somethingFalse);
-			return Mc; 
+			return (PyObject *)Mc; 
 		} else {
 			CCIFG((integer *)&CUTEr_nvar, (integer *)&icon, x, c, J, &somethingTrue);
 			return decRefTuple(PyTuple_Pack(2, Mc, MJ)); 
@@ -923,7 +927,7 @@ static char cuter_lagjac_doc[]=
 "CUTEr tools used: CGR\n";
 
 static PyObject *cuter_lagjac(PyObject *self, PyObject *args) {
-	PyObject *arg1, *arg2, *Mg, *MJ; 
+	PyArrayObject *arg1, *arg2, *Mg, *MJ; 
 	doublereal *x, *v=NULL, *g, *J; 
 	int lagrangian; 
 	npy_intp dims[2];
@@ -962,12 +966,12 @@ static PyObject *cuter_lagjac(PyObject *self, PyObject *args) {
 	if (lagrangian) 
 		v=(npy_double *)PyArray_DATA(arg2);
 	dims[0]=CUTEr_nvar;
-	Mg=PyArray_SimpleNew(1, dims, PyArray_DOUBLE);
+	Mg=(PyArrayObject *)PyArray_SimpleNew(1, dims, NPY_DOUBLE);
 	g=(npy_double *)PyArray_DATA(Mg);
 	dims[0]=CUTEr_ncon;
 	dims[1]=CUTEr_nvar;
 	/* Create a FORTRAN style array (first index stride is 1) */
-	MJ=PyArray_New(&PyArray_Type, 2, dims, PyArray_DOUBLE, NULL, NULL, 0, NPY_F_CONTIGUOUS, NULL);
+	MJ=(PyArrayObject *)PyArray_New(&PyArray_Type, 2, dims, NPY_DOUBLE, NULL, NULL, 0, NPY_ARRAY_F_CONTIGUOUS, NULL);
 	J=(npy_double *)PyArray_DATA(MJ);
 
 #ifdef PYDEBUG
@@ -1006,7 +1010,8 @@ static char cuter_jprod_doc[]=
 "CUTEr tools used: CJPROD\n";
 
 static PyObject *cuter_jprod(PyObject *self, PyObject *args) {
-	PyObject *arg1, *arg2, *arg3, *Mr; 
+	PyArrayObject *arg2, *arg3, *Mr; 
+	PyObject *arg1;
 	doublereal *p, *x, *r; 
 	int transpose; 
 	npy_intp dims[1];
@@ -1066,7 +1071,7 @@ static PyObject *cuter_jprod(PyObject *self, PyObject *args) {
 	} else {
 		dims[0]=CUTEr_nvar;
 	}
-	Mr=PyArray_SimpleNew(1, dims, PyArray_DOUBLE);
+	Mr=(PyArrayObject *)PyArray_SimpleNew(1, dims, NPY_DOUBLE);
 	r=(npy_double *)PyArray_DATA(Mr);
 
 #ifdef PYDEBUG
@@ -1090,7 +1095,7 @@ static PyObject *cuter_jprod(PyObject *self, PyObject *args) {
 		}
 	}
 	
-	return Mr;
+	return (PyObject *)Mr;
 }
 
 
@@ -1117,7 +1122,7 @@ static char cuter_hess_doc[]=
 "CUTEr tools used: CDH, UDH\n";
 
 static PyObject *cuter_hess(PyObject *self, PyObject *args) {
-	PyObject *arg1, *arg2, *MH; 
+	PyArrayObject *arg1, *arg2, *MH; 
 	doublereal *x, *v=NULL, *H; 
 	npy_intp dims[2];
 	
@@ -1159,7 +1164,7 @@ static PyObject *cuter_hess(PyObject *self, PyObject *args) {
 	dims[0]=CUTEr_nvar;
 	dims[1]=CUTEr_nvar;
 	/* Create a FORTRAN style array (first index stride is 1) */
-	MH=PyArray_New(&PyArray_Type, 2, dims, PyArray_DOUBLE, NULL, NULL, 0, NPY_F_CONTIGUOUS, NULL);
+	MH=(PyArrayObject *)PyArray_New(&PyArray_Type, 2, dims, NPY_DOUBLE, NULL, NULL, 0, NPY_ARRAY_F_CONTIGUOUS, NULL);
 	H=(npy_double *)PyArray_DATA(MH);
 
 #ifdef PYDEBUG
@@ -1171,7 +1176,7 @@ static PyObject *cuter_hess(PyObject *self, PyObject *args) {
 		UDH((integer *)&CUTEr_nvar, x, (integer *)&CUTEr_nvar, H);
 	}
 	
-	return MH; 
+	return (PyObject *)MH; 
 }
 
 
@@ -1197,7 +1202,7 @@ static char cuter_ihess_doc[]=
 "CUTEr tools used: CIDH, UDH\n";
 
 static PyObject *cuter_ihess(PyObject *self, PyObject *args) {
-	PyObject *arg1, *MH; 
+	PyArrayObject *arg1, *MH; 
 	doublereal *x, *H; 
 	npy_intp dims[2];
 	int i; 
@@ -1235,7 +1240,7 @@ static PyObject *cuter_ihess(PyObject *self, PyObject *args) {
 	dims[0]=CUTEr_nvar;
 	dims[1]=CUTEr_nvar;
 	/* Create a FORTRAN style array (first index stride is 1) */
-	MH=PyArray_New(&PyArray_Type, 2, dims, PyArray_DOUBLE, NULL, NULL, 0, NPY_F_CONTIGUOUS, NULL);
+	MH=(PyArrayObject *)PyArray_New(&PyArray_Type, 2, dims, NPY_DOUBLE, NULL, NULL, 0, NPY_ARRAY_F_CONTIGUOUS, NULL);
 	H=(npy_double *)PyArray_DATA(MH);	
 	
 #ifdef PYDEBUG
@@ -1247,7 +1252,7 @@ static PyObject *cuter_ihess(PyObject *self, PyObject *args) {
 		UDH((integer *)&CUTEr_nvar, x, (integer *)&CUTEr_nvar, H);
 	}
 	
-	return MH;
+	return (PyObject *)MH;
 }
 
 
@@ -1275,7 +1280,7 @@ static char cuter_hprod_doc[]=
 "CUTEr tools used: CPROD, UPROD\n";
 
 static PyObject *cuter_hprod(PyObject *self, PyObject *args) {
-	PyObject *arg1, *arg2, *arg3, *Mr; 
+	PyArrayObject *arg1, *arg2, *arg3, *Mr; 
 	doublereal *p, *x=NULL, *v=NULL, *r; 
 	npy_intp dims[1];
 
@@ -1328,7 +1333,7 @@ static PyObject *cuter_hprod(PyObject *self, PyObject *args) {
 	if (arg3!=NULL)
 		v=(npy_double *)PyArray_DATA(arg3);
 	dims[0]=CUTEr_nvar;
-	Mr=PyArray_SimpleNew(1, dims, PyArray_DOUBLE); 
+	Mr=(PyArrayObject *)PyArray_SimpleNew(1, dims, NPY_DOUBLE); 
 	r=(npy_double *)PyArray_DATA(Mr);	
 
 #ifdef PYDEBUG
@@ -1346,7 +1351,7 @@ static PyObject *cuter_hprod(PyObject *self, PyObject *args) {
 			UPROD((integer *)&CUTEr_nvar, &somethingFalse, x, p, r);
 	}
 	
-	return Mr;
+	return (PyObject *)Mr;
 }
 
 
@@ -1381,7 +1386,8 @@ static char cuter_gradhess_doc[]=
 "CUTEr tools used: CGRDH, UGRDH\n";
 
 static PyObject *cuter_gradhess(PyObject *self, PyObject *args) {
-	PyObject *arg1, *arg2, *arg3, *Mg, *MH, *MJ; 
+	PyArrayObject *arg1, *arg2, *Mg, *MH, *MJ; 
+	PyObject *arg3; 
 	doublereal *x, *v=NULL, *g, *H, *J; 
 	npy_logical grlagf; 
 	npy_intp dims[2];
@@ -1392,7 +1398,8 @@ static PyObject *cuter_gradhess(PyObject *self, PyObject *args) {
 	if (!check_setup())
 		return NULL; 
 	
-	arg2=arg3=NULL; 
+	arg2=NULL;
+	arg3=NULL; 
 	if (!PyArg_ParseTuple(args, "O|OO", &arg1, &arg2, &arg3)) 
 		return NULL; 
 	
@@ -1434,17 +1441,17 @@ static PyObject *cuter_gradhess(PyObject *self, PyObject *args) {
 	if (arg2!=NULL)
 		v=(npy_double *)PyArray_DATA(arg2);
 	dims[0]=CUTEr_nvar;
-	Mg=PyArray_SimpleNew(1, dims, PyArray_DOUBLE); 
+	Mg=(PyArrayObject *)PyArray_SimpleNew(1, dims, NPY_DOUBLE); 
 	g=(npy_double *)PyArray_DATA(Mg);	
 	dims[0]=CUTEr_nvar;
 	dims[1]=CUTEr_nvar;
 	/* Create a FORTRAN style array (first index stride is 1) */
-	MH=PyArray_New(&PyArray_Type, 2, dims, PyArray_DOUBLE, NULL, NULL, 0, NPY_F_CONTIGUOUS, NULL);
+	MH=(PyArrayObject *)PyArray_New(&PyArray_Type, 2, dims, NPY_DOUBLE, NULL, NULL, 0, NPY_ARRAY_F_CONTIGUOUS, NULL);
 	H=(npy_double *)PyArray_DATA(MH);
 	dims[0]=CUTEr_ncon;
 	dims[1]=CUTEr_nvar;
 	/* Create a FORTRAN style array (first index stride is 1) */
-	MJ=PyArray_New(&PyArray_Type, 2, dims, PyArray_DOUBLE, NULL, NULL, 0, NPY_F_CONTIGUOUS, NULL);
+	MJ=(PyArrayObject *)PyArray_New(&PyArray_Type, 2, dims, NPY_DOUBLE, NULL, NULL, 0, NPY_ARRAY_F_CONTIGUOUS, NULL);
 	J=(npy_double *)PyArray_DATA(MJ);
 
 #ifdef PYDEBUG
@@ -1493,7 +1500,7 @@ static char cuter__scons_doc[]=
 "CUTEr tools used: CCFSG, CCIFSG\n";
 
 static PyObject *cuter__scons(PyObject *self, PyObject *args) {
-	PyObject *arg1, *Mc, *MJi, *MJfi, *MJv, *Mgi, *Mgv; 
+	PyArrayObject *arg1, *Mc, *MJi, *MJfi, *MJv, *Mgi, *Mgv; 
 	doublereal *c, *Jv, *gv, *x, *sv; 
 	npy_integer *Ji, *Jfi, *gi, *si;  
 	npy_integer index, nnzsgc; 
@@ -1529,14 +1536,14 @@ static PyObject *cuter__scons(PyObject *self, PyObject *args) {
 #endif
 		x=(npy_double *)PyArray_DATA(arg1);
 		dims[0]=CUTEr_nnzj;
-		MJi=PyArray_SimpleNew(1, dims, npy_integer_type_num); 
-		MJfi=PyArray_SimpleNew(1, dims, npy_integer_type_num); 
-		MJv=PyArray_SimpleNew(1, dims, PyArray_DOUBLE); 
+		MJi=(PyArrayObject *)PyArray_SimpleNew(1, dims, npy_integer_type_num); 
+		MJfi=(PyArrayObject *)PyArray_SimpleNew(1, dims, npy_integer_type_num); 
+		MJv=(PyArrayObject *)PyArray_SimpleNew(1, dims, NPY_DOUBLE); 
 		Ji=(npy_integer *)PyArray_DATA(MJi);	
 		Jfi=(npy_integer *)PyArray_DATA(MJfi);	
 		Jv=(npy_double *)PyArray_DATA(MJv);	
 		dims[0]=CUTEr_ncon; 
-		Mc=PyArray_SimpleNew(1, dims, PyArray_DOUBLE); 
+		Mc=(PyArrayObject *)PyArray_SimpleNew(1, dims, NPY_DOUBLE); 
 		c=(npy_double *)PyArray_DATA(Mc);	
 	
 #ifdef PYDEBUG
@@ -1560,7 +1567,7 @@ static PyObject *cuter__scons(PyObject *self, PyObject *args) {
 		si=(npy_integer *)malloc(CUTEr_nvar*sizeof(npy_integer));
 		sv=(npy_double *)malloc(CUTEr_nvar*sizeof(npy_double));
 		dims[0]=1;
-		Mc=PyArray_SimpleNew(1, dims, PyArray_DOUBLE); 
+		Mc=(PyArrayObject *)PyArray_SimpleNew(1, dims, NPY_DOUBLE); 
 		c=(npy_double *)PyArray_DATA(Mc);	
 
 #ifdef PYDEBUG
@@ -1570,8 +1577,8 @@ static PyObject *cuter__scons(PyObject *self, PyObject *args) {
 		
 		/* Allocate and copy results, convert indices from FORTRAN to C, free storage */
 		dims[0]=nnzsgc; 
-		Mgi=PyArray_SimpleNew(1, dims, npy_integer_type_num); 
-		Mgv=PyArray_SimpleNew(1, dims, PyArray_DOUBLE); 
+		Mgi=(PyArrayObject *)PyArray_SimpleNew(1, dims, npy_integer_type_num); 
+		Mgv=(PyArrayObject *)PyArray_SimpleNew(1, dims, NPY_DOUBLE); 
 		gi=(npy_integer *)PyArray_DATA(Mgi);
 		gv=(npy_double *)PyArray_DATA(Mgv);	
 		for (i=0;i<nnzsgc;i++) {
@@ -1615,7 +1622,7 @@ static char cuter__slagjac_doc[]=
 "CUTEr tools used: CSGR\n";
 
 static PyObject *cuter__slagjac(PyObject *self, PyObject *args) {
-	PyObject *arg1, *arg2, *Mgi, *Mgv, *MJi, *MJfi, *MJv; 
+	PyArrayObject *arg1, *arg2, *Mgi, *Mgv, *MJi, *MJfi, *MJv; 
 	doublereal *x, *v=NULL, *sv; 
 	npy_integer *si, *sfi;
 	npy_integer nnzjplusn, nnzjplusno; 
@@ -1671,7 +1678,7 @@ static PyObject *cuter__slagjac(PyObject *self, PyObject *args) {
 				v, x, (integer *)&nnzjplusno, (integer *)&nnzjplusn, sv, (integer *)si, (integer *)sfi);
 	}
 	
-	extract_sparse_gradient_jacobian(nnzjplusno, si, sfi, sv, &Mgi, &Mgv, &MJi, &MJfi, &MJv); 
+	extract_sparse_gradient_jacobian(nnzjplusno, si, sfi, sv, (PyArrayObject **)&Mgi, (PyArrayObject **)&Mgv, (PyArrayObject **)&MJi, (PyArrayObject **)&MJfi, (PyArrayObject **)&MJv); 
 	
 	/* Free temporary storage */
 	free(si);
@@ -1711,7 +1718,7 @@ static char cuter__sphess_doc[]=
 "CUTEr tools used: CSH, USH\n";
 
 static PyObject *cuter__sphess(PyObject *self, PyObject *args) {
-	PyObject *arg1, *arg2, *MHi, *MHj, *MHv; 
+	PyArrayObject *arg1, *arg2, *MHi, *MHj, *MHv; 
 	doublereal *x, *v=NULL, *sv; 
 	npy_integer *si, *sj, nnzho; 
 	
@@ -1765,7 +1772,7 @@ static PyObject *cuter__sphess(PyObject *self, PyObject *args) {
 			sv, (integer *)si, (integer *)sj);
 	}
 	
-	extract_sparse_hessian(nnzho, si, sj, sv, &MHi, &MHj, &MHv); 
+	extract_sparse_hessian(nnzho, si, sj, sv, (PyArrayObject **)&MHi, (PyArrayObject **)&MHj, (PyArrayObject **)&MHv); 
 	
 	/* Free temporary storage */
 	free(si);
@@ -1804,7 +1811,7 @@ static char cuter__isphess_doc[]=
 "CUTEr tools used: CISH, USH\n";
 
 static PyObject *cuter__isphess(PyObject *self, PyObject *args) {
-	PyObject *arg1, *MHi, *MHj, *MHv; 
+	PyArrayObject *arg1, *MHi, *MHj, *MHv; 
 	doublereal *x, *sv; 
 	npy_integer *si, *sj, nnzho, i; 
 	npy_integer icon; 
@@ -1851,7 +1858,7 @@ static PyObject *cuter__isphess(PyObject *self, PyObject *args) {
 		USH((integer *)&CUTEr_nvar, x, (integer *)&nnzho, (integer *)&CUTEr_nnzh, sv, (integer *)si, (integer *)sj);
 	}
 	
-	extract_sparse_hessian(nnzho, si, sj, sv, &MHi, &MHj, &MHv); 
+	extract_sparse_hessian(nnzho, si, sj, sv, (PyArrayObject **)&MHi, (PyArrayObject **)&MHj, (PyArrayObject **)&MHv); 
 	
 	/* Free temporary storage */
 	free(si);
@@ -1906,7 +1913,8 @@ static char cuter__gradsphess_doc[]=
 "CUTEr tools used: CSGRSH, UGRSH\n";
 
 static PyObject *cuter__gradsphess(PyObject *self, PyObject *args) {
-	PyObject *arg1, *arg2, *arg3, *Mg=NULL, *Mgi, *Mgv, *MJi, *MJfi, *MJv, *MHi, *MHj, *MHv; 
+	PyArrayObject *arg1, *arg2, *Mg=NULL, *Mgi, *Mgv, *MJi, *MJfi, *MJv, *MHi, *MHj, *MHv; 
+	PyObject *arg3;
 	doublereal *x, *v, *g, *sv, *sjv; 
 	npy_integer lagrangian;
 	npy_integer *si, *sj, *sji, *sjfi, nnzho, nnzjplusn, nnzjplusno; 
@@ -1977,7 +1985,7 @@ static PyObject *cuter__gradsphess(PyObject *self, PyObject *args) {
 					(integer *)&nnzho, (integer *)&CUTEr_nnzh, sv, (integer *)si, (integer *)sj);
 		}
 		
-		extract_sparse_gradient_jacobian(nnzjplusno, sji, sjfi, sjv, &Mgi, &Mgv, &MJi, &MJfi, &MJv); 
+		extract_sparse_gradient_jacobian(nnzjplusno, sji, sjfi, sjv, (PyArrayObject **)&Mgi, (PyArrayObject **)&Mgv, (PyArrayObject **)&MJi, (PyArrayObject **)&MJfi, (PyArrayObject **)&MJv); 
 		
 		/* Free temporary storage - Jacobian */
 		free(sji);
@@ -1985,7 +1993,7 @@ static PyObject *cuter__gradsphess(PyObject *self, PyObject *args) {
 		free(sjv);
 	} else {
 		dims[0]=CUTEr_nvar; 
-		Mg=PyArray_SimpleNew(1, dims, PyArray_DOUBLE); 
+		Mg=(PyArrayObject *)PyArray_SimpleNew(1, dims, NPY_DOUBLE); 
 		g=(npy_double *)PyArray_DATA(Mg);
 		
 #ifdef PYDEBUG
@@ -1994,7 +2002,7 @@ static PyObject *cuter__gradsphess(PyObject *self, PyObject *args) {
 		UGRSH((integer *)&CUTEr_nvar, x, g, (integer *)&nnzho, (integer *)&CUTEr_nnzh, sv, (integer *)si, (integer *)sj);
 	}
 	
-	extract_sparse_hessian(nnzho, si, sj, sv, &MHi, &MHj, &MHv); 
+	extract_sparse_hessian(nnzho, si, sj, sv, (PyArrayObject **)&MHi, (PyArrayObject **)&MHj, (PyArrayObject **)&MHv); 
 	
 	/* Free temporary storage - Hessian */
 	free(si);
