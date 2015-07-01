@@ -11,7 +11,7 @@
 // version of Python libraries and interpreter. We use Release version instead where
 // optimizations are disabled. Such a Release version can be debugged.
 
-#define NPY_NO_DEPRECATED_API NPY_1_7_API_VERSION
+#define NPY_NO_DEPRECATED_API NPY_1_8_API_VERSION
 
 #include "Python.h"
 #include "arrayobject.h"

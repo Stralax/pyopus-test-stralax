@@ -12,7 +12,12 @@ if system()=='Windows':
 else:
 	define_macros=[('LINUX', None)]
 	include_dirs=[os.path.join(get_python_inc(plat_specific=1), 'numpy')]
-	
+
+# Path to libf2c includes, need to be specified only for f2c compiled files, otherwise it messes up c++ compilation
+f2c_include_dir=[os.path.join("src", "libf2c")]
+
+# TODO: compile .f files to .c using f2c
+
 # Extensions
 ext_modules=[
 	Extension(
@@ -29,26 +34,75 @@ ext_modules=[
 	), 
 	Extension( 
 		'pyopus.misc._ghalton', 
-		["src/ghalton/Halton_wrap.cxx", "src/ghalton/Halton.cpp"], 
+		["src/ghalton/Halton_wrap.cpp", "src/ghalton/Halton.cpp"], 
 		include_dirs=include_dirs, 
 		define_macros=define_macros
+	),
+	Extension( 
+		'pyopus.misc._sobol', 
+		["src/sobol/sobol.c"], 
+		include_dirs=include_dirs, 
+		define_macros=define_macros, 
+		libraries = ['stdc++'],
+	),
+	Extension( 
+		'pyopus.problems._mads', 
+		["src/mads/mads.c", "src/mads/mdo.cpp",
+		 "src/mads/styrene/bb.cpp", 
+		 "src/mads/styrene/burner.cpp",
+		 "src/mads/styrene/cashflow.cpp",
+		 "src/mads/styrene/chemical.cpp",
+		 "src/mads/styrene/column.cpp",
+		 "src/mads/styrene/combrx.cpp",
+		 "src/mads/styrene/flash.cpp",
+		 "src/mads/styrene/heatx.cpp",
+		 "src/mads/styrene/mix.cpp",
+		 "src/mads/styrene/pfr.cpp",
+		 "src/mads/styrene/profitability.cpp", 
+		 "src/mads/styrene/pump.cpp", 
+		 "src/mads/styrene/reaction.cpp", 
+		 "src/mads/styrene/servor.cpp", 
+		 "src/mads/styrene/split.cpp", 
+		 "src/mads/styrene/stream.cpp", 
+		 "src/mads/styrene/thermolib.cpp"
+		], 
+		include_dirs=include_dirs, 
+		define_macros=define_macros, 
+		libraries = ['stdc++'],
+	), 
+	Extension( 
+		'pyopus.problems._mwbm', 
+		["src/mwbm/mwbm.c", "src/mwbm/dfovec.c", "src/mwbm/dfoxs.c"], 
+		include_dirs=include_dirs+f2c_include_dir, 
+		define_macros=define_macros, 
+		libraries = ['f2c'],
+                library_dirs = [os.path.join("src", "libf2c")],
+	), 
+	Extension( 
+		'pyopus.problems._lvu', 
+		["src/lvu/lvu.c", "src/lvu/test28.c"], 
+		include_dirs=include_dirs+f2c_include_dir, 
+		define_macros=define_macros, 
+		libraries = ['f2c'],
+                library_dirs = [os.path.join("src", "libf2c")],
+	), 
+	Extension( 
+		'pyopus.problems._lvns', 
+		["src/lvns/lvns.c", "src/lvns/lvlcmm.c", "src/lvns/lvumm.c", "src/lvns/lvuns.c"], 
+		include_dirs=include_dirs+f2c_include_dir, 
+		define_macros=define_macros, 
+		libraries = ['f2c'],
+                library_dirs = [os.path.join("src", "libf2c")],
+	),
+	Extension( 
+		'pyopus.problems._karmitsa', 
+		["src/karmitsa/karmitsa.c", "src/karmitsa/tnsboc.c", "src/karmitsa/tnsiec.c", "src/karmitsa/tnsunc.c"], 
+		include_dirs=include_dirs+f2c_include_dir, 
+		define_macros=define_macros, 
+		libraries = ['f2c'],
+                library_dirs = [os.path.join("src", "libf2c")],
 	), 
 ]
-
-# If not building under Windows, add the pypvm extension. 
-# Version 2.6.x does not have the 'optional' option for extension so we have to 
-# do this the old fashined way (if platform()!='WINDOWS'). 
-if system()!='Windows':
-	ext_modules.append(
-		Extension(
-			'pyopus.parallel._pypvm_core', 
-			['src/pypvm/pypvm_coremodule.c'], 
-			include_dirs=include_dirs, 
-			define_macros=define_macros, 
-			libraries=['pvm3', 'fpvm3', 'gpvm3', 'pvmtrc'], 
-			# optional=True # Not supported in 2.6.x
-		)
-	)
 
 # Settings
 setup(name='PyOPUS',
@@ -85,7 +139,7 @@ programs follows the UNIX philosophy. Running a function remotly can be
 achieved by the ``Spawn`` OS call. One or more remotely evaluated function 
 can be waited on by using the ``Join`` OS call. The OS is capable of running 
 a parallel program on a single computing node using cooperative multitasking
-or os a set of multiple computing nodes using a VirtualMachine object. 
+os or a set of multiple computing nodes using a VirtualMachine object. 
 Parallelism can be introduced on multiple levels of the program (i.e. function 
 evaluation, optimization, ...) simultaneously. 
 

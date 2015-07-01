@@ -6,14 +6,18 @@ parts of the code contributed by
 
 Janez Puhan (HSPICE file interface)
 Jernej Olensek (global optimization test problems)
-Gregor Cijan (cost collector and point generators)
+Gregor Cijan (cost collector)
 
 
 Credits 
 =======
 PyOpus uses code from the following packages
-- PyPVM by W. Michael Petullo and Gregory D. Baker
 - wxMpl by Ken McIvor
+- FORTRAN test problems implemented by
+  - Napsu Karmitsa
+  - Ladislav Lukšan and Jan Vlček
+  - Jorge More and Stefan Wild
+- MADS test problems MDO and STYRENE implemented by unknown authors
 
 See src/*.zip and src/*.tar.gz for details on respective licenses. 
 
@@ -27,13 +31,13 @@ Windows binary tested under Windows 7 (64-bit)
   - NumPy 1.3.0 (32-bit)
   - SciPy 0.7.1 (32-bit)
 
-Linux binary tested under Debian Squeeze (64-bit)
-  - Python 2.6.6
-  - wxPython 2.8.10.1 (gtk2-unicode)
-  - MatPlotLib 0.99.3
-  - NumPy 1.4.1
-  - SciPy 0.7.2
-  - PVM 3.4.5
+Linux binary tested under Debian Jessie (64-bit)
+  - Python 2.7.9
+  - wxPython 3.0.1.1 
+  - MatPlotLib 1.4.2
+  - NumPy 1.8.2
+  - SciPy 0.14
+  - OpenMPI 1.6.5 with MPI4py 1.3.1
 
 Building the Windows version tested with 
   - 32-bit Python only 
