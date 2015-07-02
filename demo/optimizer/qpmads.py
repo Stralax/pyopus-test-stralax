@@ -5,6 +5,7 @@ from pyopus.optimizer.qpmads import QPMADS
 from pyopus.problems.madsprob import STYRENE
 from pyopus.optimizer.base import Reporter, CostCollector
 import pyopus.wxmplplot as pyopl
+import numpy as np
 from numpy import array, zeros, arange
 from numpy.random import seed
 
@@ -32,10 +33,14 @@ if __name__=='__main__':
 	pyopl.close()
 	f1=pyopl.figure()
 	pyopl.lock(True)
+	
+	# If constraints are violated, no point is plotted
+	fval=np.where(cc.hval>0, np.nan, cc.fval)
+	
 	if pyopl.alive(f1):
 		ax=f1.add_subplot(1,1,1)
-		ax.semilogy(arange(len(cc.fval)), cc.fval)
-		ax.set_xlabel('generations')
+		ax.plot(arange(len(fval)), fval, '-o')
+		ax.set_xlabel('evaluations')
 		ax.set_ylabel('f')
 		ax.set_title('Progress of QPMADS')
 		ax.grid()

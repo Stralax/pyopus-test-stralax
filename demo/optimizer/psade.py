@@ -38,7 +38,7 @@ if __name__=='__main__':
 	if pyopl.alive(f1):
 		ax=f1.add_subplot(1,1,1)
 		ax.semilogy(arange(len(cc.fval)), cc.fval)
-		ax.set_xlabel('generations')
+		ax.set_xlabel('evaluations')
 		ax.set_ylabel('f')
 		ax.set_title('Progress of parallel SADE')
 		ax.grid()
