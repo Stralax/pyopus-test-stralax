@@ -1,6 +1,6 @@
 # -*- coding: UTF-8 -*-
 """
-.. inheritance-diagram:: pyopus.optimizer.mads
+.. inheritance-diagram:: pyopus.optimizer.qpmads
     :parts: 1
 
 **Mesh Adaptive Direct Search with quadratic programming (PyOPUS subsystem name: MADSOPT)**

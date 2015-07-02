@@ -16,7 +16,7 @@ The algorithm was published in
 
 .. [sanm] Bűrmen Á., Tuma T.: Unconstrained derivative-free optimization by 
           successive approximation. Journal of computational and applied mathematics, 
-vol. 223, pp. 62-74, 2009. 
+	  vol. 223, pp. 62-74, 2009. 
 """
 
 from ..misc.debug import DbgMsgOut, DbgMsg

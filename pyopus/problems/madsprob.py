@@ -67,6 +67,7 @@ except:
 		return x+": "+y
 
 __all__ = [ 
+	'MADSPROBsuite', 
 	'SNAKE', 
 	'DISK', 
 	'CRESCENT', 
@@ -172,6 +173,13 @@ class MADSPROB(CPI):
 		"""
 		self(x)
 		return self.ci*1.0
+	
+	def fc(self, x):
+		"""
+		Returns the value of teh function and constraints at *x*. 
+		"""
+		self(x)
+		return self.freductor(), self.ci*1.0
 		
 	def cjc(self, x):
 		"""
@@ -670,7 +678,7 @@ class UFO7_29(MADSPROB):
 	"""
 	name="UFO7_29"
 	
-	def __init__(self, n):
+	def __init__(self, n=10):
 		nc=n-2
 		MADSPROB.__init__(self, n=n,nc=nc)
 		

@@ -28,7 +28,7 @@ programs follows the UNIX philosophy. Running a function remotly can be
 achieved by the ``Spawn`` OS call. One or more remotely evaluated function 
 can be waited on by using the ``Join`` OS call. The OS is capable of running 
 a parallel program on a single computing node using cooperative multitasking
-or os a set of multiple computing nodes using a VirtualMachine object. 
+OS or on a set of multiple computing nodes using a VirtualMachine object. 
 Parallelism can be introduced on multiple levels of the program (i.e. function 
 evaluation, optimization, ...) simultaneously. 
 

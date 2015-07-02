@@ -9,7 +9,6 @@ requirements across all specified corners.
 """ 
 
 from ..optimizer import optimizerClass
-from ..optimizer.ppe import GenPointSet
 from ..optimizer.base import Reporter, Annotator
 from ..misc.debug import DbgMsgOut, DbgMsg
 from ..evaluator.performance import PerformanceEvaluator, updateAnalysisCount

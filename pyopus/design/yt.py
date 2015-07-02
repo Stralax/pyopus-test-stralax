@@ -13,7 +13,6 @@ Y = 0.5 *beta* ( 1 + erf( *beta* / sqrt(2) ) )
 """ 
 
 from ..optimizer import optimizerClass
-from ..optimizer.ppe import GenPointSet
 from ..optimizer.base import Reporter, Annotator
 from ..misc.debug import DbgMsgOut, DbgMsg
 from ..evaluator.performance import updateAnalysisCount

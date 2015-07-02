@@ -55,7 +55,7 @@ except:
 		return x+": "+y
 
 __all__ = [ 
-    'GlobalProblem', 
+	'GlobalProblem', 
 	'GlobalBCsuite', 
 	'Quadratic', 
 	'SchwefelA', 
@@ -891,7 +891,7 @@ class DixonPrice(GlobalProblem):
 	def __call__(self, x):
 		return (
 			(x[0]-1.0)**2+
-			(np.arange(2,n+1)*(2*x[1:]**2-x[0:-1])**2).sum()
+			(np.arange(2,self.n+1)*(2*x[1:]**2-x[0:-1])**2).sum()
 		)
 		
 class Easom(GlobalProblem):
@@ -1010,7 +1010,7 @@ class Michalewicz(GlobalProblem):
 		
 	def __call__(self, x):
 		return (
-			-np.sin(x)*(np.sin(np.arange(1,self.n+1)*x**2/np.pi))**(2*10)
+			-(np.sin(x)*(np.sin(np.arange(1,self.n+1)*x**2/np.pi))**(2*10)).sum()
 		)
 
 class Perm(GlobalProblem):
@@ -1022,7 +1022,7 @@ class Perm(GlobalProblem):
 	
 	name="Perm"
 	
-	def __init__(self, n=30, beta=0.5):
+	def __init__(self, n=20, beta=0.5):
 		GlobalProblem.__init__(self, n)
 		
 		if self.n<1:
@@ -1031,13 +1031,15 @@ class Perm(GlobalProblem):
 		self.xl=-np.ones(self.n)*n
 		self.xh=np.ones(self.n)*n
 		
+		self.beta=beta
+		
 		self.xmin=np.arange(1,self.n+1)
 		self.fmin=0.0
 		
 	def __call__(self, x):
 		sum=0.0
 		for k in range(1,self.n+1):
-			sum+=((np.arange(1,self.n+1)**k+beta)*(x/np.arange(1,self.n+1))**k-1).sum()
+			sum+=(((1.0*np.arange(1,self.n+1))**k+self.beta)*(x/np.arange(1,self.n+1))**k-1).sum()
 		return sum
 
 class Perm0(GlobalProblem):
@@ -1062,13 +1064,15 @@ class Perm0(GlobalProblem):
 			self.xl=-np.ones(self.n)*n
 			self.xh=np.ones(self.n)*n
 		
+		self.beta=beta 
+		
 		self.xmin=1.0/np.arange(1,self.n+1)
 		self.fmin=0.0
 		
 	def __call__(self, x):
 		sum=0.0
 		for k in range(1,self.n+1):
-			sum+=(((np.arange(1,self.n+1)+beta)*(x**k-1.0/np.arange(1,self.ndim+1)**k))**2).sum()
+			sum+=(((np.arange(1,self.n+1)+self.beta)*(x**k-1.0/(1.0*np.arange(1,self.n+1))**k))**2).sum()
 		return sum
 		
 class Powell(GlobalProblem):
@@ -1141,7 +1145,7 @@ class PowerSum(GlobalProblem):
 	def __call__(self, x):
 		sum=0.0
 		for k in range(1, self.n+1):
-			sum+=((x**k).sum()-b[k])**2
+			sum+=((x**k).sum()-self.b[k-1])**2
 		return sum
 		
 class Schwefel(GlobalProblem):
@@ -1203,7 +1207,7 @@ class Shubert(GlobalProblem):
 			self.fmin=None
 		
 	def __call__(self, x):
-		ii=np.arange(1,m+1)
+		ii=np.arange(1,self.m+1)
 		return (ii*np.cos((ii+1)*x[0]+ii)).sum()*(ii*np.cos((ii+1)*x[1]+ii)).sum()
 		
 class Sphere(GlobalProblem):
@@ -1274,7 +1278,7 @@ class DifferentPowerSum(GlobalProblem):
 		self.fmin=0.0
 	
 	def __call__(self, x):
-		return sum(np.abs(x)**np.arange(2,n+2))
+		return sum(np.abs(x)**np.arange(2,self.n+2))
 		
 class Trid(GlobalProblem):
 	"""
@@ -1328,8 +1332,8 @@ class Zakharov(GlobalProblem):
 		
 	def __call__(self, x):
 		tmp=(x**2).sum()
-		tmp1=((0.5*np.arange(1,self.n)*x).sum())
-		return tmp+(tmp1**(2*np.arange(1,self.K+1))).sum()
+		tmp1=((0.5*np.arange(1,self.n+1)*x).sum())
+		return tmp+tmp1**2+tmp1**4
 
 class Yang1(GlobalProblem):
 	"""

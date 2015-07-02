@@ -51,10 +51,10 @@ class MWBM(CPI):
 	
 	*num* is the problem number (0-52). 
 	
-	*type* is the type of the problem (0=smooth, 1=piecewise smooth, 
+	*problemType* is the type of the problem (0=smooth, 1=piecewise smooth, 
 	2=deterministically noisy, 3=stochastically noisy). 
 	
-	*epsilon* is the noise level for *type* 2 and 3. 
+	*epsilon* is the noise level for *problemType* 2 and 3. 
 	
 	The number of the underlying function (0-21) is stored in :attr:`probNdx`. 
 	The dimension, the number of component functions, and the initial point 
@@ -212,9 +212,9 @@ class MWBM(CPI):
 	
 	type1set=set([7,8,12,15,16,17])
 	
-	def __init__(self, num, type=0, epsilon=1e-3):
+	def __init__(self, num, problemType=0, epsilon=1e-3):
 		self.num=num
-		self.type=type
+		self.problemType=problemType
 		self.epsilon=epsilon
 		
 		descriptor=self.descriptors[num]
@@ -231,14 +231,14 @@ class MWBM(CPI):
 		self.fmin=None
 		
 	def f(self, x):
-		if self.type==1:
+		if self.problemType==1:
 			# Piecewise-smooth
 			if self.num in self.type1set:
 				x1=np.where(x>=0, x, 0.0)
 			else:
 				x1=x
 			return np.abs(_mwbm.dfovec(self.m, x1, self.probNdx)).sum()
-		elif self.type==2:
+		elif self.problemType==2:
 			# Deterministically noisy
 			xmax=np.abs(x).max()
 			xnorm1=np.abs(x).sum()
@@ -246,7 +246,7 @@ class MWBM(CPI):
 			phi=0.9*np.sin(100*xnorm1)*np.cos(100*xmax)+0.1*np.cos(xnorm2)
 			phi=phi*(4*phi**2-3)
 			return (self.epsilon*phi+1.0)*((_mwbm.dfovec(self.m, x, self.probNdx)**2).sum())
-		elif self.type==3:
+		elif self.problemType==3:
 			# Stochastically noisy
 			# Here we use np.random.uniform instead of surn01.f
 			return ((
@@ -277,7 +277,7 @@ class MWBM(CPI):
 		itf['f']=MemberWrapper(self, 'f')
 		
 		# No reliable minima available at this point
-		#if self.type==0:
+		#if self.problemType==0:
 		#	itf['fmin']=self.fminTab[self.num]
 		
 		itf['info']={

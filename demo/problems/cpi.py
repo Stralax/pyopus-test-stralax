@@ -14,10 +14,10 @@ if __name__ == '__main__':
 		# A global optimization problem
 		glbc.Rastrigin(n=30), 
 		# All variants of the More-Wild problem 9
-		mwbm.MWBM(9, type=0), # Smooth
-		mwbm.MWBM(9, type=1), # Piecewise-smooth
-		mwbm.MWBM(9, type=2, epsilon=1e-3), # Deterministically noisy
-		mwbm.MWBM(9, type=3, epsilon=1e-3), # Stochastically noisy
+		mwbm.MWBM(9, problemType=0), # Smooth
+		mwbm.MWBM(9, problemType=1), # Piecewise-smooth
+		mwbm.MWBM(9, problemType=2, epsilon=1e-3), # Deterministically noisy
+		mwbm.MWBM(9, problemType=3, epsilon=1e-3), # Stochastically noisy
 	]
 
 	# Try adding some CUTEr problems
