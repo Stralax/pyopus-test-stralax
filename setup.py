@@ -3,7 +3,7 @@
 from distutils.core import setup, Extension
 from distutils.sysconfig import get_python_inc, PREFIX
 from platform import system
-import os
+import os, sys
 
 # Detect platform, set up include directories and preprocessor macros 
 if system()=='Windows':
@@ -15,6 +15,21 @@ else:
 
 # Path to libf2c includes, need to be specified only for f2c compiled files, otherwise it messes up c++ compilation
 f2c_include_dir=[os.path.join("src", "libf2c")]
+
+# Build libf2c
+if system()=='Windows':
+	pass
+	# TODO
+else:
+	wd=os.getcwd()
+	os.chdir("src")
+	os.chdir("libf2c")
+	if os.system("make -f makefile.u"):
+		print("Failed to compile libf2c.")
+		sys.exit(1)
+	else:
+		print("Compiled libf2c successfully.")
+	os.chdir(wd)
 
 # TODO: compile .f files to .c using f2c
 
