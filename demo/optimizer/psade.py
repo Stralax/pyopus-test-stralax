@@ -1,4 +1,4 @@
-# Optimize Rosenbrock function with PSADE
+# Optimize SchwefelA function with PSADE
 # Collect cost function and plot progress
 
 from pyopus.optimizer.psade import ParallelSADE

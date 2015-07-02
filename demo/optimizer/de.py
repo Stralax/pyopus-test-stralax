@@ -1,4 +1,4 @@
-# Optimize Rosenbrock function with differential evolution
+# Optimize SchwefelA function with differential evolution
 # Collect cost function and plot progress
 
 from pyopus.optimizer.de import DifferentialEvolution
