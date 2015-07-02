@@ -19,7 +19,7 @@ if __name__=='__main__':
 	ndim=30
 	popSize=50
 	
-	prob=glbc.Rosenbrock(n=ndim)
+	prob=glbc.SchwefelA(n=ndim)
 	slowProb=RandomDelay(prob, [0.001, 0.010])
 	
 	opt=DifferentialEvolution(

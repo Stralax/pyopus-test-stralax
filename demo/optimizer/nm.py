@@ -27,7 +27,7 @@ class MyReporter(Reporter):
 	def reset(self):
 		fbest=None
 		
-	def __call__(self, x, f, opt, annot):
+	def __call__(self, x, f, opt):
 		report=False
 		
 		if self.fbest is None:
