@@ -3,19 +3,27 @@
 
 from pyopus.optimizer.de import DifferentialEvolution
 from pyopus.problems import glbc
-from pyopus.optimizer.base import Reporter
-from pyopus.optimizer.base import CostCollector
+from pyopus.optimizer.base import Reporter, CostCollector, RandomDelay
 import pyopus.wxmplplot as pyopl
 from numpy import array, zeros, arange
+from numpy.random import seed
+from pyopus.parallel.cooperative import cOS
+from pyopus.parallel.mpi import MPI
+
 
 if __name__=='__main__':
+	cOS.setVM(MPI())
+	
+	seed(0)
+	
 	ndim=30
 	popSize=50
 	
 	prob=glbc.Rosenbrock(n=ndim)
+	slowProb=RandomDelay(prob, [0.001, 0.010])
 	
 	opt=DifferentialEvolution(
-		prob, prob.xl, prob.xh, debug=0, 
+		slowProb, prob.xl, prob.xh, debug=0, 
 		maxGen=1500, populationSize=popSize, w=0.5, pc=0.3
 	)
 	cc=CostCollector()
@@ -42,3 +50,4 @@ if __name__=='__main__':
 	
 	pyopl.join()
 	
+	cOS.finalize()

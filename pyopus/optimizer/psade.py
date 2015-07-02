@@ -33,8 +33,7 @@ class ParallelSADE(BoxConstrainedOptimizer):
 	"""
 	Parallel SADE global optimizer class
 	
-	If *debug* is above 1, the *debug* option of the :class:`EventDrivenMS` 
-	class is set to 1. 
+	If *debug* is above 0, debugging messages are printed. 
 	
 	The lower and upper bound (*xlo* and *xhi*) must both be finite. 
 	
@@ -53,8 +52,11 @@ class ParallelSADE(BoxConstrainedOptimizer):
 	All operations are performed on normalized points ([0,1] interval 
 	corresponding to the range defined by the bounds). 
 	
-	See the :class:`~pyopus.optimizer.base.BoxConstrainedOptimizer` and the 
-	:class:`~pyopus.parallel.evtdrvms.EventDrivenMS` classes for more 
+	If *spawnerLevel* is not greater than 1, evaluations are distributed across 
+	available computing nodes (that is unless task distribution takes place at 
+	a higher level). 
+	
+	See the :class:`~pyopus.optimizer.base.BoxConstrainedOptimizer` for more 
 	information. 
 	"""
 	def __init__(self, function, xlo, xhi, debug=0, fstop=None, maxiter=None, 
@@ -543,7 +545,7 @@ class ParallelSADE(BoxConstrainedOptimizer):
 		self.initialTempRange()
 		
 		# Main loop
-		let=tidStatus={} # Status storage
+		tidStatus={} # Status storage
 		# Run until stop flag set and all tasks are joined
 		while not (self.stop and len(tidStatus)==0):
 			# Spawn initial tasks if slots are available and maximal number of tasks is not reached
@@ -708,20 +710,6 @@ class ParallelSADE(BoxConstrainedOptimizer):
 					else:
 						self.localRej+=1
 	
-	# For pickling
-	def __getstate__(self):
-		state=self.__dict__.copy()
-		del state['handler']
-		
-		return state
-	
-	# For unpickling
-	def __setstate__(self, state):
-		self.__dict__.update(state)
-		
-		self.handler={}
-		self.fillHandlerTable()
-		
 	def check(self):
 		"""
 		Checks the optimization algorithm's settings and raises an exception if 

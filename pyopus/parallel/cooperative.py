@@ -112,7 +112,7 @@ class Join(SysCall):
 	  be joined
 	  
 	Returns a dictionary with tid for key holding the return value 
-	of the task that was joined. 
+	of the task that was joined. The dictionary has a single entry. 
 	
 	Returns an empty dictionary if there are no children. 
 	
