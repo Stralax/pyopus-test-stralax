@@ -20,7 +20,6 @@ from ..evaluator.aggregate import formatParameters
 from cbd import CornerBasedDesign
 from wc import WorstCase
 from ..evaluator.auxfunc import listParamDesc, paramDict, paramList, dictParamDesc
-from ..parallel.jobdispatch import JobDispatcher
 import numpy as np
 import itertools
 from copy import deepcopy
