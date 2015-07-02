@@ -1262,7 +1262,7 @@ class CostCollector(Plugin):
 		
 		if type(ft) is tuple:
 			self.fval[index] = ft[0]
-			self.hval[index] = (ft[1]**2).sum()
+			self.hval[index] = ft[2].sum()
 		else:
 			self.fval[index] = ft
 			
