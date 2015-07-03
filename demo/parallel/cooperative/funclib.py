@@ -25,6 +25,8 @@ def printMsgMPI(msg, n):
 def jobGenerator(values):
 	for value in values:
 		yield value
+	
+	print "Generator finished."
 
 # Process a job (value), return result (multiply value by 2)
 def jobProcessor(value):
@@ -35,12 +37,43 @@ def jobProcessor(value):
 	return 2*value
 
 # Collect results
-def jobCollector(resultStorage):
+def jobCollector(resultStorage, stopAtResult=None):
+	global stopFlag
 	try:
 		while True:
 			(index, value, result)=yield
 			print("Result for value="+str(value)+" is "+str(result))
+			
+			# Make space
+			if len(resultStorage)<=index:
+				resultStorage.extend([None]*(index+1-len(resultStorage)))
+			
 			resultStorage[index]=result
+			
+			# This is used only in example 04
+			# Set stop flag if stopAt specified and result reaches stopFlag
+			# This stops the job generator
+			if stopAtResult is not None and result>=stopAtResult and stopFlag is False:
+				print "Result", stopAtResult, "reached, stopping generator."
+				stopFlag=True
+			
 	except GeneratorExit:
-		print("Finished")
+		print("Collector finished")
+
+# Stop flag
+stopFlag=False
+
+# Generate jobs
+def dynJobGenerator(start, step=1):
+	global stopFlag
+	
+	# Reset stop flag
+	stopFlag=False
+	
+	ii=start
+	while not stopFlag:
+		yield ii
+		ii+=step
+	
+	print "Generator finished."
 	

@@ -9,7 +9,7 @@ Mesh adaptive direct search based on [mads]_. The 2n version uses orthogonal
 directions [madsort]_. Handles infeasible initial points with the progressive 
 barrier approach [madspb]_. 
 
-Supports uniform distribution of the search directions according to [pjo]_. 
+Supports uniform distribution of the search directions according to [unimads]_. 
 
 Builds and solves quadratic models based on [qpmads]_. 
 

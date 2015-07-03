@@ -10,7 +10,8 @@ cOS.setVM(MPI())
 
 nJobs=100
 values=range(nJobs)
-results=[None]*nJobs
+# This list will be filled with results
+results=[]
 
 cOS.dispatch(
 	jobGenerator(values), 
