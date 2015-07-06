@@ -314,14 +314,13 @@ class WorstCaseDistance(WorstCase):
 			wcName=wcSpec
 			# A job is (index, name, wcType)
 			if 'upper'in self.measures[wcName]:
-				yield (ii, wcName, 'upper')
+				yield (self.jobProcessor, [ii, wcName, 'upper'])
 				ii+=1
 			if 'lower'in self.measures[wcName]:
-				yield (ii, wcName, 'lower')
+				yield (self.jobProcessor, [ii, wcName, 'lower'])
 				ii+=1
 	
-	def jobProcessor(self, job):
-		index, name, wcType = job
+	def jobProcessor(self, index, name, wcType):
 		target=self.measures[name][wcType]
 		return self.compute(name, target, wcType=="lower")
 		
@@ -347,7 +346,8 @@ class WorstCaseDistance(WorstCase):
 		analysisCount={}
 		
 		cOS.dispatch(
-			self.jobGenerator(wcSpecs), self.jobProcessor, self.jobCollector(results, analysisCount), 
+			jobList=self.jobGenerator(wcSpecs), 
+			collector=self.jobCollector(results, analysisCount), 
 			remote=self.spawnerLevel<=1
 		)
 		

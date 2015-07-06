@@ -50,7 +50,7 @@ class Spawn(SysCall):
 	* *remote* - ``True`` if a remote spawn is requested. Spawns a local 
 	  task if the scheduler has no VM object or *remote* is ``False``. 
 	* *block* - ``True`` if a remote spawn should block until a slot is 
-	  free. Has no effect for local spawns. Nonblocing remote spawn 
+	  free. Has no effect for local spawns. Nonblocking remote spawn 
 	  returns -1 on failure. 
 	
 	Returns the tid of a spawned task. 
@@ -176,7 +176,7 @@ class Join(SysCall):
 			# Return an empty sendval
 			return
 		else:
-			# No finished child found, stop task because the call is blocing
+			# No finished child found, stop task because the call is blocking
 			task.waitingOn=self.tidList
 			task.status=Task.Swaiting
 		
@@ -643,43 +643,68 @@ class OpusOS(object):
 	
 	# Asynchronous dispatch
 	@staticmethod
-	def dispatch(generator, processor, collector, remote=True):
+	def dispatch(jobList, collector=None, remote=True, buildResultList=None):
 		"""
 		Dispatches multiple jobs and collects the results. 
 		If *remote* is ``True`` the jobs are dispatched 
 		asynchronously across the available computing nodes. 
 		
-		*generator* is a generator that produces jobs. 
+		A job is a tuple of the form ``(callable, args, kwargs)``. 
+		A job is evaluated by invoking the callable with given 
+		``args`` and ``kwargs``. If ``kwargs`` is omitted only 
+		positional arguments are passed. If ``args`` is also 
+		omitted the ``callable`` is invoked without arguments. 
+		The return value of the ``callable`` is the job result. 
+		
+		*jobList* is an iterator object (i,e, list) that holds the 
+		jobs. It can also be a generator that produces jobs. 
 		A job may not be ``None``. 
 		
-		*processor* takes a job, processes it, and returns 
-		the results. 
+		*collector* is an optional unprimed coroutine. When a 
+		job is finished its result is sent to the *collector* 
+		in the form of a tuple ``(index, job, result)`` where 
+		``index`` is the index of the ``job``. Collector's 
+		task is to collect the results in a user-defined data 
+		structure. 
 		
-		*collector* is an unprimed coroutine. Its arguments are the 
-		objects where the results are going to be collected. 
+		By catching the ``GeneratorExit`` exception in the 
+		*collector* a postprocessing step can be performed on 
+		the collected results. 
 		
-		The *collector* is sent tuples of the form 
-		(index, job, result). 
-		
-		By catching the ``GeneratorExit`` exception in the *collector* 
-		a postprocessing step can be performed on the collected results. 
-		
-		If *remote* is ``True`` the jobs are processed as remote 
-		tasks (in parallel). 
+		Returns the list of results (in the order of generated 
+		jobs). When a *collector* is specified the results are 
+		not collected in a list unless *buildResultList* is set 
+		to ``True``. 
 		"""
 		# Prime the collector
-		collector.next()
+		if collector is not None:
+			collector.next()
 		
+		# Prepare results list
+		# Collect results in a list
+		if collector is None or buildResultList is True:
+			resList=[]
+			
 		jobs={}
 		ii=0
 		while True:
-			# Prepare a job
-			job=next(generator, None)
-			# Spawn it
-			if job is not None:
-				tid=OpusOS.Spawn(processor, args=[job], remote=remote, block=True)
+			# Get next job
+			try:
+				job=jobList.next()
+				
+				# Get parts
+				f=job[0]
+				args=job[1] if len(job)>1 else []
+				kwargs=job[2] if len(job)>2 else {}
+				
+				# Spawn
+				tid=OpusOS.Spawn(f, args=args, kwargs=kwargs, remote=remote, block=True)
 				jobs[tid]=ii,job
 				ii+=1
+				
+			except StopIteration:
+				job=None
+			
 			# Join a job, block if one of the following holds
 			# - no more jobs to spawn
 			# - there are less than 2 slots in the VM
@@ -687,14 +712,36 @@ class OpusOS(object):
 			block=(job is None) or (OpusOS.slots()<2) or (OpusOS.freeSlots()<=0)
 			jr=OpusOS.Join(block=block)
 			for tid, retval in jr.iteritems():
+				# Extract job
 				jj,jjob=jobs[tid]
 				del jobs[tid]
-				collector.send((jj, jjob, retval))
+				
+				# Send result to the collector
+				if collector is not None:
+					collector.send((jj, jjob, retval))
+				
+				# Collect results in a list
+				if collector is None or buildResultList is True:
+					# Make space
+					if len(resList)<=jj:
+						resList.extend([None]*(jj-len(resList)+1))
+						
+					# Store
+					resList[jj]=retval
+				
 			# Displatched all jobs and nothing to join left
 			if not jr and job is None:
 				break
+		
 		# Shut down the collector
-		collector.close()
+		if collector is not None:
+			collector.close()
+			
+		# Return result list 
+		if collector is None or buildResultList is True:
+			return resList
+		else:
+			return None
 	
 	@staticmethod
 	def dispatchSingle(function, args=[], kwargs={}, remote=True):

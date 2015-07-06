@@ -147,15 +147,6 @@ class DifferentialEvolution(BoxConstrainedOptimizer):
 			x=self.population[ii,:]
 			yield self.getEvaluator(x)
 	
-	# Evaluate a point from the intial population
-	@classmethod
-	def pointJobProc(cls, job):
-		"""
-		Runs remotely. 
-		"""
-		evf, args  = job 
-		return evf(*args)
-	
 	# Handle the result of an initial population point evaluation
 	def initPopJobCol(self):
 		while True:
@@ -259,9 +250,8 @@ class DifferentialEvolution(BoxConstrainedOptimizer):
 			DbgMsgOut("DEOPT", "Evaluating initial population")
 			
 		cOS.dispatch(
-			self.initPopJobGen(), 
-			self.pointJobProc, 
-			self.initPopJobCol(), 
+			jobList=self.initPopJobGen(), 
+			collector=self.initPopJobCol(), 
 			remote=self.spawnerLevel<=1
 		)
 		
@@ -291,16 +281,16 @@ class DifferentialEvolution(BoxConstrainedOptimizer):
 				z=self.generatePoint(self.ip)
 				
 				# Prepare evaluator
-				job=self.getEvaluator(z)
+				evaluator=self.getEvaluator(z)
 				
 				# Spawn a global search task
-				tid=cOS.Spawn(self.pointJobProc, args=[job], remote=self.spawnerLevel<=1, block=True)
+				tid=cOS.Spawn(evaluator[0], args=evaluator[1], remote=self.spawnerLevel<=1, block=True)
 				
 				# Store the job
 				tidStatus[tid]={
 					'ip': self.ip, 
 					'z': z.copy(), 
-					'job': job, 
+					'job': evaluator, 
 				}
 				
 				# Go to next parent

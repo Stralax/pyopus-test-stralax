@@ -715,7 +715,6 @@ class VirtualMachine(object):
 		os.chdir(ParallelLocalStorage)
 		
 		# Remove task storage folder
-		print taskStorage
 		shutil.rmtree(taskStorage, True)
 #
 # Helper functions

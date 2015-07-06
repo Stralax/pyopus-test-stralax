@@ -21,13 +21,6 @@ def printMsgMPI(msg, n):
 		cOS.Yield()
 	return n
 
-# Generate jobs
-def jobGenerator(values):
-	for value in values:
-		yield value
-	
-	print "Generator finished."
-
 # Process a job (value), return result (multiply value by 2)
 def jobProcessor(value):
 	hostID=MPI.hostID()
@@ -72,8 +65,7 @@ def dynJobGenerator(start, step=1):
 	
 	ii=start
 	while not stopFlag:
-		yield ii
+		yield (jobProcessor, [ii])
 		ii+=step
 	
 	print "Generator finished."
-	

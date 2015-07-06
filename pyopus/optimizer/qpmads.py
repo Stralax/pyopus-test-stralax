@@ -3072,5 +3072,5 @@ class QPMADS(ConstrainedOptimizer):
 		
 		# print "qp", self.nqpok, "/", self.nqp, 
 		
-		if outPolls>0:
-			print ":: out steps:", outCnt, "out polls:", outPolls, "::", 
+		#if outPolls>0:
+		#	print ":: out steps:", outCnt, "out polls:", outPolls, "::", 

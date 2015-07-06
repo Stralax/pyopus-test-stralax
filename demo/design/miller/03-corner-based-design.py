@@ -55,7 +55,7 @@ if __name__=='__main__':
 		# tradeoff=1e-6, 
 		# stepTol=1e-4, 
 		initial=loDesign, 
-		# method='global', 
+		method='global', 
 		evaluatorOptions={'debug': 0}, 
 		debug=1
 	)

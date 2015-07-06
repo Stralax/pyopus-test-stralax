@@ -502,15 +502,6 @@ class ParallelSADE(BoxConstrainedOptimizer):
 			x=self.denormalize(self.population[ii,:])
 			yield self.getEvaluator(x)
 	
-	# Evaluate a point from the intial population
-	@classmethod
-	def pointJobProc(cls, job):
-		"""
-		Runs remotely. 
-		"""
-		evf, args  = job 
-		return evf(*args)
-	
 	# Handle the result of an initial population point evaluation
 	def initPopJobCol(self):
 		while True:
@@ -532,9 +523,8 @@ class ParallelSADE(BoxConstrainedOptimizer):
 				
 		# Evaluate initial population in parallel
 		cOS.dispatch(
-			self.initPopJobGen(), 
-			self.pointJobProc, 
-			self.initPopJobCol(), 
+			jobList=self.initPopJobGen(), 
+			collector=self.initPopJobCol(), 
 			remote=self.spawnerLevel<=1
 		)
 		
@@ -577,10 +567,10 @@ class ParallelSADE(BoxConstrainedOptimizer):
 				xt=self.generateTrial(xip, xi1, delta1, delta2, self.R[itR], self.w[itR], self.px[itR])
 				
 				# Prepare evaluator
-				job=self.getEvaluator(self.denormalize(xt))
+				evaluator=self.getEvaluator(self.denormalize(xt))
 				
 				# Spawn a global search task
-				tid=cOS.Spawn(self.pointJobProc, args=[job], remote=self.spawnerLevel<=1, block=True)
+				tid=cOS.Spawn(evaluator[0], args=evaluator[1], remote=self.spawnerLevel<=1, block=True)
 				
 				# Store the job
 				tidStatus[tid]={
@@ -588,7 +578,7 @@ class ParallelSADE(BoxConstrainedOptimizer):
 					'ip': self.ip, 
 					'global': True, 
 					'xt': xt.copy(), # normalized point
-					'job': job, 
+					'job': evaluator, 
 				}
 				
 				# Go to next parent

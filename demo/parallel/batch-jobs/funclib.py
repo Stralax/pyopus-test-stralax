@@ -5,7 +5,10 @@ from pyopus.optimizer.de import DifferentialEvolution
 from pyopus.evaluator.cost import CostCollector
 from numpy import array, zeros, random
 
-def deRun(prob, popSize, maxiter=75000, maxGen=1500, w=0.5, pc=0.3):
+def runJob(job):
+	args, 
+	
+def deRun(prob, popSize, runIndex, maxiter=75000, maxGen=1500, w=0.5, pc=0.3):
 	random.seed()
 	opt=DifferentialEvolution(
 		prob, prob.xl, prob.xh, debug=0, maxiter=maxiter, 

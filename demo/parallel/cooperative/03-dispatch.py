@@ -5,22 +5,16 @@ from pyopus.parallel.cooperative import cOS
 from pyopus.parallel.mpi import MPI
 from funclib import jobGenerator, jobProcessor, jobCollector
 
-# Set up MPI
-cOS.setVM(MPI())
+if __name__=='__main__':
+	# Set up MPI
+	cOS.setVM(MPI())
 
-nJobs=100
-values=range(nJobs)
-# This list will be filled with results
-results=[]
+	results=cOS.dispatch(
+		jobList=((jobProcessor, [value]) for value in xrange(100)), 
+		remote=True
+	)
 
-cOS.dispatch(
-	jobGenerator(values), 
-	jobProcessor, 
-	jobCollector(results), 
-	remote=True
-)
+	print("Results: "+str(results))
 
-print("Results: "+str(results))
-
-# Finish, need to do this if MPI is used
-cOS.finalize()
+	# Finish, need to do this if MPI is used
+	cOS.finalize()

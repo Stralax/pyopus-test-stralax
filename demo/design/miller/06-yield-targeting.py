@@ -24,19 +24,21 @@ if __name__=='__main__':
 	wcList.remove('gain_vdd')
 	wcList.remove('gain_vss')
 	
+	# Result of sizing across corners
 	atDesign={
-		'c_out':    7.746512e-12,
-		'dif_l':    4.000000e-06, 
-		'dif_w':    7.491801e-05,
-		'load_l':   1.450714e-06,
-		'load_w':   4.938214e-05,
-		'mirr_l':   1.253648e-06,
-		'mirr_w':   1.053559e-05,
-		'mirr_wd':  4.173992e-05,
-		'mirr_wo':  5.150254e-05,
-		'out_l':    3.238426e-06,
-		'out_w':    4.855623e-05,
-		'r_out':    4.532843e+04,
+		'c_out':    6.737942e-13,
+		'dif_l':    2.170269e-06,
+		'dif_w':    4.396577e-06,
+		'load_l':    2.800742e-06,
+		'load_w':    6.228898e-05,
+		'mirr_l':    3.378882e-07,
+		'mirr_ld':    2.072842e-06,
+		'mirr_w':    5.311666e-05,
+		'mirr_wd':    1.979695e-06,
+		'mirr_wo':    4.983195e-05,
+		'out_l':    6.257517e-07,
+		'out_w':    3.441845e-05,
+		'r_out':    1.402169e+05
 	}
 
 	# Prepare parallel environment
@@ -56,11 +58,11 @@ if __name__=='__main__':
 		stopWhenAllSatisfied=True, 
 		# Initial nominal optimization
 		initialCbdOptions={ 
-			'debug': 1, 'method': 'local', 'stepTol': 1e-5, 
+			'debug': 1, 'method': 'global', 'stepTol': 1e-5, 
 		}, 
 		# Main optimization
 		cbdOptions={ 
-			'debug': 1, 'method': 'local', 'stepTol': 1e-5, 
+			'debug': 1, 'method': 'global', 'stepTol': 1e-5, 
 		}, wcOptions={ 'debug': 0 }, 
 		debug=2, spawnerLevel=1
 	)

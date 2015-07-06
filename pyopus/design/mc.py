@@ -190,10 +190,9 @@ class MonteCarlo(object):
 			if self.debug:
 				DbgMsgOut("MC", "Generating sample #%d" % ii)
 			xs=gen.normal(size=self.nStat)
-			yield (xs)
+			yield (self.jobProcessor, [xs])
 	
-	def jobProcessor(self, job):
-		atStatx = job
+	def jobProcessor(self, atStatx):
 		return self.compute(atStatx)
 		
 	def jobCollector(self, results, analysisCount, statSamples, cumulativeCheck):
@@ -286,9 +285,8 @@ class MonteCarlo(object):
 		analysisCount={}
 		
 		cOS.dispatch(
-			self.jobGenerator(), 
-			self.jobProcessor, 
-			self.jobCollector(results, analysisCount, statSamples, cumulativeCheck), 
+			jobList=self.jobGenerator(), 
+			collector=self.jobCollector(results, analysisCount, statSamples, cumulativeCheck), 
 			remote=self.spawnerLevel<=1
 		)
 		

@@ -117,11 +117,9 @@ class Sensitivity(object):
 	
 	def jobGenerator(self, originVec, useDiffType, vplus, vminus):
 		for ii in range(len(self.paramNames)):
-			yield (ii, originVec, useDiffType[ii], vplus[ii], vminus[ii])
+			yield (self.jobProcessor, [ii, originVec, useDiffType[ii], vplus[ii], vminus[ii]])
 			
-	def jobProcessor(self, job):
-		ii, originVec, useDiffType, plus, minus = job
-		
+	def jobProcessor(self, ii, originVec, useDiffType, plus, minus):
 		analysisCount={}
 		neval=0
 		
@@ -156,7 +154,7 @@ class Sensitivity(object):
 		while True:
 			index, job, retval = (yield)
 			
-			jj, originVec, useDiffType, plus, minus = job
+			jj, originVec, useDiffType, plus, minus = job[1]
 			plusPerf, minusPerf, anCount, neval = retval
 			
 			updateAnalysisCount(analysisCount, anCount)
@@ -298,9 +296,8 @@ class Sensitivity(object):
 			results[measureName]={}
 		
 		cOS.dispatch(
-			self.jobGenerator(originVec, useDiffType, vplus, vminus), 
-			self.jobProcessor, 
-			self.jobCollector(results, analysisCount, originPerf), 
+			jobList=self.jobGenerator(originVec, useDiffType, vplus, vminus), 
+			collector=self.jobCollector(results, analysisCount, originPerf), 
 			remote=self.spawnerLevel<=1
 		)
 		

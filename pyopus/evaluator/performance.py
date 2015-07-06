@@ -802,15 +802,14 @@ class PerformanceEvaluator:
 			# Go through all job groups, prepare job
 			for i in range(ngroups):
 				yield (
-					headName, simulator, jobList, keyList, localsMaster, i, 
-					inputParams, self.key2measures, self.measures, self.debug
+					self.processJob, [
+						headName, simulator, jobList, keyList, localsMaster, i, 
+						inputParams, self.key2measures, self.measures, self.debug
+					]
 				)
 	
 	@classmethod
-	def processJob(cls, job):
-		# Unpack
-		headName, simulator, jobList, keyList, localsMaster, i, inputParams, key2measures, measures, debug = job
-		
+	def processJob(cls, headName, simulator, jobList, keyList, localsMaster, i, inputParams, key2measures, measures, debug):
 		# Insert simulator's result access functions
 		localsDict={}
 		localsDict.update(localsMaster)
@@ -977,9 +976,8 @@ class PerformanceEvaluator:
 		
 		# Dispatch tasks
 		cOS.dispatch(
-			self.generateJobs(inputParams), 
-			self.processJob, 
-			self.collectResults(analysisCount, results), 
+			jobList=self.generateJobs(inputParams), 
+			collector=self.collectResults(analysisCount, results), 
 			remote=self.spawnerLevel<=1
 		)
 		

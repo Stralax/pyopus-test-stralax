@@ -26,26 +26,44 @@ import os, sys
 from numpy import array, zeros, arange
 from cPickle import dump
 from pyopus.problems import glbct
-
-if len(sys.argv)>1 and sys.argv[1]=='pvm':
-	print("Using PVM")
-	from pyopus.parallel.pvm import PVM as VM
-else:
-	from pyopus.parallel.mpi import MPI as VM
-
-from pyopus.parallel.base import MsgTaskExit, MsgTaskResult
+from pyopus.parallel.cooperative import cOS 
+from pyopus.parallel.mpi import MPI
 import funclib
 
-if __name__=='__main__':
-	# Settings 
-	funcIndicesList=range(len(glbc.GlobalBCsuite))
-	nRun=5 #50
-	nGen=None # or 1500
-	maxIter=75000 # or None
-	popSizeList=range(10, 101, 40) 
-	writeFhist=True
+# Settings 
+funcIndicesList=range(len(glbc.GlobalBCsuite))
+nRun=5 #50
+nGen=None # or 1500
+maxIter=75000 # or None
+popSizeList=range(10, 101, 40) 
+writeFhist=True
+
+def jobGenerator():
+	for atFunc in range(len(funcIndicesList)):
+		for atPopSize in range(len(popSizeList)):
+			for atRun in range(nRun):
+				# kwargs passed to the 
+				yield {
+					'prob': glbc.GlobalBCsuite[funcIndicesList[atFunc]](), 
+					'popSize': popSizeList[atPopSize], 
+					'runIndex': atRun, 
+					'maxiter': maxIter, 
+					'maxgen': nGen, 
+				}
+
+def jobCollector(finalF):
+	index, job, result = yield
+	fbest, fhist = result
 	
-	vm=VM(startupDir=os.getcwd(), debug=0)
+	if writeFhist:
+		fp=open("fhist_f%d_p%d_r%d.pck" % (funcIndicesList[iFunc], popSizeList[iPopSize], iRun), "wb")
+		dump(fHistory, fp, protocol=-1)
+		fp.close()
+	
+	
+	
+if __name__=='__main__':
+	cOS.setVM(MPI(startupDir=os.getcwd()))
 	
 	# Prepare results storage
 	finalF=zeros((len(funcIndicesList), len(popSizeList), nRun))
@@ -140,4 +158,4 @@ if __name__=='__main__':
 	dump(summary, fp, protocol=-1)
 	fp.close()
 	
-	vm.finalize()
+	cOS.finalize()

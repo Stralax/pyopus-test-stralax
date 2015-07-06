@@ -436,16 +436,15 @@ class WorstCase(object):
 					wcName=wcSpec
 					# A job is (wcIndex, betaIndex, name, isLower)
 					if 'upper'in self.measures[wcName]:
-						yield (ii, jj, wcName, "upper")
+						yield (self.jobProcessor, [ii, jj, wcName, "upper"])
 						ii+=1
 					if 'lower'in self.measures[wcName]:
-						yield (ii, jj, wcName, "lower")
+						yield (self.jobProcessor, [ii, jj, wcName, "lower"])
 						ii+=1
 			if not isList:
 				break
 	
-	def jobProcessor(self, job):
-		index, betaIndex, wcName, wcType = job
+	def jobProcessor(self, index, betaIndex, wcName, wcType):
 		if betaIndex is None:
 			beta=self.beta
 		else:
@@ -474,7 +473,8 @@ class WorstCase(object):
 		analysisCount={}
 		
 		cOS.dispatch(
-			self.jobGenerator(wcSpecs), self.jobProcessor, self.jobCollector(results, analysisCount), 
+			jobList=self.jobGenerator(wcSpecs), 
+			collector=self.jobCollector(results, analysisCount), 
 			remote=self.spawnerLevel<=1
 		)
 		
