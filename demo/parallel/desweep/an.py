@@ -1,5 +1,6 @@
 # Load results summary, plot function value history for given function, 
 # population size, and run. 
+#  python an.py
 
 from numpy import array, zeros, arange
 from cPickle import dump, load
@@ -12,7 +13,7 @@ if __name__=='__main__':
 	
 	print summary
 	
-	findex=1
+	findex=0
 	popsize=10
 	runindex=0
 	
