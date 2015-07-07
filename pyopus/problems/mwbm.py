@@ -33,7 +33,10 @@ generation from function value history.
 
 from cpi import CPI, MemberWrapper
 import numpy as np
-import _mwbm
+try:
+	import _mwbm
+except:
+	print("Failed to import _mwbm module. MWBM problems will not be available.")
 
 try:
 	from ..misc.debug import DbgMsg

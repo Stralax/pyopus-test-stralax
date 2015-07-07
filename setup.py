@@ -1,22 +1,40 @@
 #!/usr/bin/env python
 
 from distutils.core import setup, Extension
+import distutils.sysconfig
 from distutils.sysconfig import get_python_inc, PREFIX
 from platform import system
 import os, sys
 
-# Detect platform, set up include directories and preprocessor macros 
+# Detect platform, set up include directories and preprocessor macros, modify options (disable warnings)
 if system()=='Windows':
 	define_macros=[('WINDOWS', None)]
 	include_dirs=[os.path.join(PREFIX, 'Lib', 'site-packages', 'numpy', 'core', 'include', 'numpy')]
 else:
 	define_macros=[('LINUX', None)]
 	include_dirs=[os.path.join(get_python_inc(plat_specific=1), 'numpy')]
+	
+	# Get rid of warnings and other options
+	cfg_vars = distutils.sysconfig.get_config_vars()
+	for key, value in cfg_vars.items():
+		if type(value) == str:
+			processedValue = value
+			
+			processedValue = processedValue.replace("-Wstrict-prototypes", "")
+			processedValue = processedValue.replace("-Wall", "")
+			processedValue = processedValue.replace("-Werror=format-security", "")
+			processedValue = processedValue.replace("-Wformat", "")
+			processedValue = processedValue.replace("-Wunused-result", "")
+			processedValue = processedValue.replace("-D_FORTIFY_SOURCE=2", "")
+			
+			cfg_vars[key] = processedValue
+			
+			#if value!=processedValue:
+			#	print key, ":", value
 
-# Path to libf2c includes, need to be specified only for f2c compiled files, otherwise it messes up c++ compilation
-f2c_include_dir=[os.path.join("src", "libf2c")]
 
 # Build libf2c
+libf2cOK=False
 if system()=='Windows':
 	pass
 	# TODO
@@ -26,12 +44,11 @@ else:
 	os.chdir("libf2c")
 	if os.system("make -f makefile.u"):
 		print("Failed to compile libf2c.")
-		sys.exit(1)
 	else:
 		print("Compiled libf2c successfully.")
+		libf2cOK=True
 	os.chdir(wd)
 
-# TODO: compile .f files to .c using f2c
 
 # Extensions
 ext_modules=[
@@ -85,39 +102,53 @@ ext_modules=[
 		define_macros=define_macros, 
 		libraries = ['stdc++'],
 	), 
-	Extension( 
-		'pyopus.problems._mwbm', 
-		["src/mwbm/mwbm.c", "src/mwbm/dfovec.c", "src/mwbm/dfoxs.c"], 
-		include_dirs=include_dirs+f2c_include_dir, 
-		define_macros=define_macros, 
-		libraries = ['f2c'],
-                library_dirs = [os.path.join("src", "libf2c")],
-	), 
-	Extension( 
-		'pyopus.problems._lvu', 
-		["src/lvu/lvu.c", "src/lvu/test28.c"], 
-		include_dirs=include_dirs+f2c_include_dir, 
-		define_macros=define_macros, 
-		libraries = ['f2c'],
-                library_dirs = [os.path.join("src", "libf2c")],
-	), 
-	Extension( 
-		'pyopus.problems._lvns', 
-		["src/lvns/lvns.c", "src/lvns/lvlcmm.c", "src/lvns/lvumm.c", "src/lvns/lvuns.c"], 
-		include_dirs=include_dirs+f2c_include_dir, 
-		define_macros=define_macros, 
-		libraries = ['f2c'],
-                library_dirs = [os.path.join("src", "libf2c")],
-	),
-	Extension( 
-		'pyopus.problems._karmitsa', 
-		["src/karmitsa/karmitsa.c", "src/karmitsa/tnsboc.c", "src/karmitsa/tnsiec.c", "src/karmitsa/tnsunc.c"], 
-		include_dirs=include_dirs+f2c_include_dir, 
-		define_macros=define_macros, 
-		libraries = ['f2c'],
-                library_dirs = [os.path.join("src", "libf2c")],
-	), 
 ]
+
+if libf2cOK:
+	# TODO: compile .f files to .c using f2c
+	# Currently all .f files are precompiled with f2c. 
+	
+	# Path to libf2c includes, need to be specified only for f2c compiled files, otherwise it messes up c++ compilation
+	f2c_include_dir=[os.path.join("src", "libf2c")]
+	
+	# Add FORTRAN modules built with f2c
+	ext_modules.extend([
+		Extension( 
+			'pyopus.problems._mwbm', 
+			["src/mwbm/mwbm.c", "src/mwbm/dfovec.c", "src/mwbm/dfoxs.c"], 
+			include_dirs=include_dirs+f2c_include_dir, 
+			define_macros=define_macros, 
+			libraries = ['f2c'],
+			library_dirs = [os.path.join("src", "libf2c")],
+		), 
+		Extension( 
+			'pyopus.problems._lvu', 
+			["src/lvu/lvu.c", "src/lvu/test28.c"], 
+			include_dirs=include_dirs+f2c_include_dir, 
+			define_macros=define_macros, 
+			libraries = ['f2c'],
+			library_dirs = [os.path.join("src", "libf2c")],
+		), 
+		Extension( 
+			'pyopus.problems._lvns', 
+			["src/lvns/lvns.c", "src/lvns/lvlcmm.c", "src/lvns/lvumm.c", "src/lvns/lvuns.c"], 
+			include_dirs=include_dirs+f2c_include_dir, 
+			define_macros=define_macros, 
+			libraries = ['f2c'],
+			library_dirs = [os.path.join("src", "libf2c")],
+		),
+		Extension( 
+			'pyopus.problems._karmitsa', 
+			["src/karmitsa/karmitsa.c", "src/karmitsa/tnsboc.c", "src/karmitsa/tnsiec.c", "src/karmitsa/tnsunc.c"], 
+			include_dirs=include_dirs+f2c_include_dir, 
+			define_macros=define_macros, 
+			libraries = ['f2c'],
+			library_dirs = [os.path.join("src", "libf2c")],
+		), 
+	])
+else:
+	print("FORTRAN modules _mwbm, _lvu, _lvns. and _karmitsa will not be built.")
+
 
 # Settings
 setup(name='PyOPUS',
@@ -172,13 +203,15 @@ results after or even during the optimization run.
 	license='LGPL V3', 
 	packages=[
 		'pyopus', 
+		'pyopus.design', 
+		'pyopus.evaluator', 
 		'pyopus.misc', 
-		'pyopus.wxmplplot',
-		'pyopus.visual', 
-		'pyopus.optimizer', 
+		'pyopus.optimizer',
 		'pyopus.parallel', 
+		'pyopus.problems', 
 		'pyopus.simulator', 
-		'pyopus.evaluator'
+		'pyopus.visual', 
+		'pyopus.wxmplplot'
 	],
 	ext_modules=ext_modules
 )

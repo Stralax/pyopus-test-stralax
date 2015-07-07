@@ -1308,8 +1308,9 @@ static PyObject *raw_read(PyObject *self, PyObject *args) {
 
 			// Read ascii data
 			for(i=0;i<longest && ok;i++) {
+				int dummyRetval;
 				// Read index
-				fscanf(f, " %d", &ii);
+				dummyRetval=fscanf(f, " %d", &ii);
 				for(faPos=faPtr, j=0; j<count; faPos++, j++) {
 					if (i<faPos->length) {
 						if (!isComplex) {
