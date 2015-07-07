@@ -14,19 +14,19 @@ from pyopus.parallel.cooperative import cOS
 if __name__=='__main__':
 	# Result of yield targeting
 	atDesign={
-		'c_out':   1.120676e-11,
-		'dif_l':   1.953434e-06,
-		'dif_w':   4.940001e-05,
-		'load_l':  3.109132e-06,
-		'load_w':  5.774698e-05,
-		'mirr_l':  6.905416e-07,
-		'mirr_ld': 3.240166e-06,
-		'mirr_w':  5.129117e-05,
-		'mirr_wd': 3.515057e-05,
-		'mirr_wo': 2.131095e-05,
-		'out_l':   1.985722e-06,
-		'out_w':   3.999204e-05,
-		'r_out':   1.008610e+04,
+		'c_out':    5.878921e-12,
+		'dif_l':    3.303722e-06,
+		'dif_w':    4.213081e-05,
+		'load_l':   2.738099e-06,
+		'load_w':   5.381707e-05,
+		'mirr_l':   2.688886e-06,
+		'mirr_ld':  3.504204e-06,
+		'mirr_w':   6.747047e-05,
+		'mirr_wd':  1.131046e-05,
+		'mirr_wo':  8.230304e-05,
+		'out_l':    2.409226e-07,
+		'out_w':    6.642604e-05,
+		'r_out':    2.663909e+04,
 	}
 	
 	# Add 'wcd' module to all analyses (we have no corners)
@@ -47,28 +47,28 @@ if __name__=='__main__':
 	cOS.setVM(MPI(mirrorMap={'*':'.'}))
 	
 	# Verify yield with Monte-Carlo 
-	#mc=MonteCarlo(
-	#	heads, analyses, measures, 
-	#	statParams, opParams, atDesign, 
-	#	variables=variables, debug=2, 
-	#	wcOptions={ 'debug': 0 }, 
-	#	nSamples=10000, 
-	#	spawnerLevel=2
-	#)
-	#results, anCount = mc(wcList)
-	#print mc.formatResults() 
-	#print anCount
-	
-	# Verify yield with worst case distances
-	wcd=WorstCaseDistance(
-		heads, analyses, measures, statParams, opParams, variables=variables, 
-		fixedParams=atDesign, 
-		debug=1, 
+	mc=MonteCarlo(
+		heads, analyses, measures, 
+		statParams, opParams, atDesign, 
+		variables=variables, debug=2, 
+		wcOptions={ 'debug': 0 }, 
+		nSamples=10000, 
 		spawnerLevel=1
 	)
-	res, anCount = wcd(wcList)
-	print wcd.formatResults()
+	results, anCount = mc(wcList)
+	print mc.formatResults() 
 	print anCount
+	
+	# Verify yield with worst case distances
+	#wcd=WorstCaseDistance(
+	#	heads, analyses, measures, statParams, opParams, variables=variables, 
+	#	fixedParams=atDesign, 
+	#	debug=1, 
+	#	spawnerLevel=1
+	#)
+	#res, anCount = wcd(wcList)
+	#print wcd.formatResults()
+	#print anCount
 	
 	# Verify yield with worst case analysis
 	#wc=WorstCase(

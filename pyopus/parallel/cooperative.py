@@ -649,12 +649,16 @@ class OpusOS(object):
 		If *remote* is ``True`` the jobs are dispatched 
 		asynchronously across the available computing nodes. 
 		
-		A job is a tuple of the form ``(callable, args, kwargs)``. 
+		A job is a tuple of the form 
+		``(callable, args, kwargs, extra)``. 
 		A job is evaluated by invoking the callable with given 
 		``args`` and ``kwargs``. If ``kwargs`` is omitted only 
 		positional arguments are passed. If ``args`` is also 
 		omitted the ``callable`` is invoked without arguments. 
 		The return value of the ``callable`` is the job result. 
+		Extra data (``extra``) can be stored in the optional 
+		entries after ``kwargs``. This data is not passed to 
+		the callable. 
 		
 		*jobList* is an iterator object (i,e, list) that holds the 
 		jobs. It can also be a generator that produces jobs. 
