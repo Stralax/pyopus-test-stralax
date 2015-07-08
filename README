@@ -43,23 +43,20 @@ Linux binary tested under Debian Jessie (64-bit)
   - cvxopt 1.1.4
   - OpenMPI 1.6.5 with MPI4py 1.3.1
 
-Building the Windows version tested with 
-  - 64-bit Python only 
-  - Compiler from Visual Studio 2008 
-  
 Windows specifics:
-  - MPI and CUTEr functionality not tested
+  - MPI functionality not tested
+  - CUTEr support not working, but should be fairly simple to implement it
 
 
 Using distutils: 
 ================
-- Preparation for building PyOPUS under Windows 7
+- Preparation for building PyOPUS under Windows 7 (64 bit)
   - Install VC 2008 compiler for Python, available at
     http://www.microsoft.com/en-us/download/details.aspx?id=44266
-  - Edit distutils/msvc9compiler.py, make it return the path to vcvarsall.bat 
-    which is located in the installation folder 
-    ...\Visual C++ for Python\9.0\vcvarsall.bat
-  - Start the compilation under VC 2008 command prompt
+  - Edit distutils/msvc9compiler.py, make it return the path to vcvarsall.bat, 
+    i.e. add at the beginning of find_vcvarsall()
+      return "C:\\path_to_vc_for_python_2008\\Visual C++ for Python\\9.0\\vcvarsall.bat"
+  - Start the compilation under VC 2008 64-bit command prompt
   
 - To build PyOPUS
 
@@ -157,13 +154,5 @@ main document and entry point.
 Do not build the documentation under Windows because the documentation of the 
 PVM based modules will not be built (Python can't import the parallel.pvm 
 module because Windows version of PyOPUS does not support PVM). 
-
-
-Tips
-====
-1. If multiprocessing module fails to work, check if /dev/shm is mounted. 
-   Mount with
-
-     mount tmpfs /dev/shm -t tmpfs
 	 
 	 
