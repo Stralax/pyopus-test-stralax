@@ -10,9 +10,13 @@ import os, sys
 if system()=='Windows':
 	define_macros=[('WINDOWS', None)]
 	include_dirs=[os.path.join(PREFIX, 'Lib', 'site-packages', 'numpy', 'core', 'include', 'numpy')]
+	f2clib=["vcf2c"]
+	cxxlib=[]
 else:
 	define_macros=[('LINUX', None)]
 	include_dirs=[os.path.join(get_python_inc(plat_specific=1), 'numpy')]
+	f2clib=["f2c"]
+	cxxlib=["stdc++"]
 	
 	# Get rid of warnings and other options
 	cfg_vars = distutils.sysconfig.get_config_vars()
@@ -35,19 +39,22 @@ else:
 
 # Build libf2c
 libf2cOK=False
+wd=os.getcwd()
+os.chdir("src")
+os.chdir("libf2c")
 if system()=='Windows':
-	pass
-	# TODO
+	if os.system("nmake -f makefile.vc"):
+		print("Failed to compile libf2c.")
+	else:
+		print("Compiled libf2c successfully.")
+		libf2cOK=True
 else:
-	wd=os.getcwd()
-	os.chdir("src")
-	os.chdir("libf2c")
 	if os.system("make -f makefile.u"):
 		print("Failed to compile libf2c.")
 	else:
 		print("Compiled libf2c successfully.")
 		libf2cOK=True
-	os.chdir(wd)
+os.chdir(wd)
 
 
 # Extensions
@@ -75,7 +82,7 @@ ext_modules=[
 		["src/sobol/sobol.c"], 
 		include_dirs=include_dirs, 
 		define_macros=define_macros, 
-		libraries = ['stdc++'],
+		libraries = cxxlib, 
 	),
 	Extension( 
 		'pyopus.problems._mads', 
@@ -100,7 +107,7 @@ ext_modules=[
 		], 
 		include_dirs=include_dirs, 
 		define_macros=define_macros, 
-		libraries = ['stdc++'],
+		libraries = cxxlib, 
 	), 
 ]
 
@@ -108,41 +115,41 @@ if libf2cOK:
 	# TODO: compile .f files to .c using f2c
 	# Currently all .f files are precompiled with f2c. 
 	
-	# Path to libf2c includes, need to be specified only for f2c compiled files, otherwise it messes up c++ compilation
-	f2c_include_dir=[os.path.join("src", "libf2c")]
+	# f2c is included via a proxy f2c.h file because adding libf2c to the include path triggers infinite include 
+	# recursion under MSVC. 
 	
 	# Add FORTRAN modules built with f2c
 	ext_modules.extend([
 		Extension( 
 			'pyopus.problems._mwbm', 
 			["src/mwbm/mwbm.c", "src/mwbm/dfovec.c", "src/mwbm/dfoxs.c"], 
-			include_dirs=include_dirs+f2c_include_dir, 
+			include_dirs=include_dirs, 
 			define_macros=define_macros, 
-			libraries = ['f2c'],
+			libraries = f2clib,
 			library_dirs = [os.path.join("src", "libf2c")],
 		), 
 		Extension( 
 			'pyopus.problems._lvu', 
 			["src/lvu/lvu.c", "src/lvu/test28.c"], 
-			include_dirs=include_dirs+f2c_include_dir, 
+			include_dirs=include_dirs, 
 			define_macros=define_macros, 
-			libraries = ['f2c'],
+			libraries = f2clib,
 			library_dirs = [os.path.join("src", "libf2c")],
 		), 
 		Extension( 
 			'pyopus.problems._lvns', 
 			["src/lvns/lvns.c", "src/lvns/lvlcmm.c", "src/lvns/lvumm.c", "src/lvns/lvuns.c"], 
-			include_dirs=include_dirs+f2c_include_dir, 
+			include_dirs=include_dirs, 
 			define_macros=define_macros, 
-			libraries = ['f2c'],
+			libraries = f2clib,
 			library_dirs = [os.path.join("src", "libf2c")],
 		),
 		Extension( 
 			'pyopus.problems._karmitsa', 
 			["src/karmitsa/karmitsa.c", "src/karmitsa/tnsboc.c", "src/karmitsa/tnsiec.c", "src/karmitsa/tnsunc.c"], 
-			include_dirs=include_dirs+f2c_include_dir, 
+			include_dirs=include_dirs, 
 			define_macros=define_macros, 
-			libraries = ['f2c'],
+			libraries = f2clib,
 			library_dirs = [os.path.join("src", "libf2c")],
 		), 
 	])

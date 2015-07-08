@@ -1,5 +1,25 @@
 #include "servor.hpp"
 #include "profitability.hpp"
+
+// Define our own round function (MSVC 2008 does not provide it) AB
+#ifdef WINDOWS
+#include <math.h>
+static double round(double x) {
+	int xf=floor(x);
+	if (x>=0) {
+		if (x-xf>=0.5)
+			return (int)ceil(x);
+		else
+			return xf;
+	} else {
+		if (xf-x>0.5)
+			return ceil(x);
+		else
+			return xf;
+	}
+}
+#endif
+
 using namespace std;
 
 /*------------------------------------------------------------------------*/
@@ -297,6 +317,7 @@ extern "C" int sty_itf(double *xin, double *fout, double *gout) {
 
   // arrondis :
   if (ARRONDI) {
+    // changed round to std::round (for Windows compile) AB
     y[12] = round(y[12]);
     y[13] = round(y[13]);
     y[ 9] = round(y[ 9]*10)/10.0;

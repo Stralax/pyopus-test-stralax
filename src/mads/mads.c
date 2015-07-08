@@ -12,7 +12,6 @@
 #include "arrayobject.h"
 #include <math.h>
 #include <stdio.h>
-#include "f2c.h"
 
 /* Debug switch - uncomment to enable debug messages */
 /* #undefine PYDEBUG */

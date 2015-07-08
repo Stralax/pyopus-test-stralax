@@ -10,9 +10,10 @@
 
 #include "Python.h"
 #include "arrayobject.h"
-#include <math.h>
 #include <stdio.h>
 #include "f2c.h"
+// Included by f2c.h AB
+// #include <math.h> 
 
 /* Debug switch - uncomment to enable debug messages */
 /* #undefine PYDEBUG */
