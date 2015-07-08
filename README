@@ -73,9 +73,9 @@ Using distutils:
 
      installs under default install prefix in folder
   
-		/usr/local/lib/python2.6/dist-packages/pyopus	
+		/usr/local/lib/python2.7/dist-packages/pyopus	
   
-     You will have to add /usr/local/lib/python2.6/dist-packages to your 
+     You will have to add /usr/local/lib/python2.7/dist-packages to your 
      PYTHONPATH. 
   
   2. To install in a different install prefix use for instance 
@@ -84,9 +84,9 @@ Using distutils:
 
      which places the files under
   
-		/home/arpadb/pfx/lib/python2.6/site-packages/pyopus/
+		/home/arpadb/pfx/lib/python2.7/site-packages/pyopus/
 
-     In this case you must add /home/arpadb/pfx/lib/python2.6/site-packages to 
+     In this case you must add /home/arpadb/pfx/lib/python2.7/site-packages to 
      your PYTHONPATH. 
   
   3. By running setup.py with --install-lib option 
@@ -114,11 +114,11 @@ Using distutils:
   
   Under Linux the contents are prefixed with the following path
   
-    ./usr/local/lib/python2.6/dist-packages/pyopus
+    ./usr/local/lib/python2.7/dist-packages/pyopus
 
   Under Windows the prefix is
   
-	Python26\Lib\site-packages\pyopus
+	Python27\Lib\site-packages\pyopus
 
 - To build a Windows installer distribution
 
