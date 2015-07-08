@@ -38,23 +38,26 @@ else:
 
 
 # Build libf2c
-libf2cOK=False
-wd=os.getcwd()
-os.chdir("src")
-os.chdir("libf2c")
-if system()=='Windows':
-	if os.system("nmake -f makefile.vc"):
-		print("Failed to compile libf2c.")
+if sys.argv[1].find("build")==0:
+	libf2cOK=False
+	wd=os.getcwd()
+	os.chdir("src")
+	os.chdir("libf2c")
+	if system()=='Windows':
+		if os.system("nmake -f makefile.vc"):
+			print("Failed to compile libf2c.")
+		else:
+			print("Compiled libf2c successfully.")
+			libf2cOK=True
 	else:
-		print("Compiled libf2c successfully.")
-		libf2cOK=True
+		if os.system("make -f makefile.u"):
+			print("Failed to compile libf2c.")
+		else:
+			print("Compiled libf2c successfully.")
+			libf2cOK=True
+	os.chdir(wd)
 else:
-	if os.system("make -f makefile.u"):
-		print("Failed to compile libf2c.")
-	else:
-		print("Compiled libf2c successfully.")
-		libf2cOK=True
-os.chdir(wd)
+	libf2cOK=True
 
 
 # Extensions
