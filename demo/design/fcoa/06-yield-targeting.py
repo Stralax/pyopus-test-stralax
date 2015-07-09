@@ -73,19 +73,3 @@ if __name__=='__main__':
 	# Finalize cOS parallel environment
 	cOS.finalize()
 	
-	
-	  #dif_l:    6.799435e-07
-          #dif_w:    1.228740e-06
-           #nl_l:    2.114535e-06
-           #nl_w:    6.782007e-05
-           #nm_l:    3.898272e-06
-           #nm_w:    5.354572e-05
-           #pm_l:    7.223003e-07
-          #pm_w0:    9.193728e-05
-          #pm_w1:    5.082814e-05
-          #pm_w2:    9.224381e-05
-          #pm_w3:    4.736170e-05
-	
-	# level 2: 21m8.621s
-	# level 1: 20m55.195s 
-	
