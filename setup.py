@@ -167,7 +167,7 @@ setup(name='PyOPUS',
 	long_description=\
 """
 PyOPUS is a library for simulation-based optimization of arbitrary systems. 
-It was devepoed with circuit optimization in mind. PyOPUS provides
+It was developed with circuit optimization in mind. PyOPUS provides
 several optimization algorithms (Coordinate Search, Hooke-Jeeves,
 Nelder-Mead Simplex, Successive Approximation Simplex, PSADE (global), MADS, ...).
 Optimization algorithms can be fitted with plugins that are triggered at
