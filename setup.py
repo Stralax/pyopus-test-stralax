@@ -229,7 +229,7 @@ in your documents. The plotting capability is used in the ``pyopus.visual`` modu
 that enables the programmer to visualize the simulation results after an 
 optimization run or even during an optimization run. 
 """, 
-	author='Arpad Buermen',
+	author='Árpád Bűrmen',
 	author_email='arpadb@fides.fe.uni-lj.si',
 	url='http://fides.fe.uni-lj.si/pyopus/',
 	platforms='Linux, Windows', 
