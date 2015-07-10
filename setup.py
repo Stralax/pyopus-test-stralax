@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-
+# -*- coding: UTF-8 -*-
 from distutils.core import setup, Extension
 import distutils.sysconfig
 from distutils.sysconfig import get_python_inc, PREFIX
