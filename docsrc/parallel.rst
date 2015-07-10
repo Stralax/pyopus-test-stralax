@@ -1,5 +1,5 @@
-:mod:`pyopus.parallel` --- Parallel computation support
-=======================================================
+:mod:`pyopus.parallel` --- Parallel processing support
+======================================================
 
 .. automodule:: pyopus.parallel
 

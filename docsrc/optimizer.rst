@@ -1,5 +1,5 @@
-:mod:`pyopus.optimizer` --- Optimization algorithms and test function suites
-============================================================================
+:mod:`pyopus.optimizer` --- Optimization algorithms
+===================================================
 
 .. automodule:: pyopus.optimizer
 	:members:

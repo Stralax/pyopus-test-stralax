@@ -1,5 +1,5 @@
-:mod:`pyopus.evaluator` --- System evaluation
-=============================================
+:mod:`pyopus.evaluator` --- Performance evaluation
+==================================================
 
 .. automodule:: pyopus.evaluator
 
