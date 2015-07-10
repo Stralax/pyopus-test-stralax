@@ -1,7 +1,7 @@
 """
 **A unique identifier generator module** 
 
-Also provides the PyOPUS revision number.  
+Also provides the PyOPUS revision number. 
 
 This module is imported automatically when PyOPUS is imported.  
 """
