@@ -788,8 +788,8 @@ class QPMADS(ConstrainedOptimizer):
 		psort=pproc[:,ii]		
 		
 		return psort
-		
-	def modelOrderSteps(self, x0, p, H, g, J=None, c=None, reverse=False):
+	
+	def modelOrderSteps(self, p, H, g, J=None, c=None, reverse=False):
 		"""
 		Order steps *p* according to quadratic model given by *H* and *g*. 
 		
@@ -2587,7 +2587,7 @@ class QPMADS(ConstrainedOptimizer):
 					if self.model and self.modelOrdering and haveModel:
 						# Model ordering, do not allow reversing of individual directions
 						# because it affects the distribution of directions
-						steps=self.modelOrderSteps(x, steps, self.H, self.modg, self.modJ, c, reverse=False)
+						steps=self.modelOrderSteps(steps, self.H, self.modg, self.modJ, c, reverse=False)
 					elif self.lastDirectionOrdering and self.pGood is not None:
 						# Last successfull direction based ordering, do not allow reversing of individual directions
 						# because it affects the distribution of directions
@@ -2603,7 +2603,7 @@ class QPMADS(ConstrainedOptimizer):
 						steps1=None
 						if self.model and self.modelOrdering and haveModel:
 							# Model ordering
-							steps1=self.modelOrderSteps(x, steps[:,::2], self.H, self.modg, self.modJ, c, reverse=True)
+							steps1=self.modelOrderSteps(steps[:,::2], self.H, self.modg, self.modJ, c, reverse=True)
 						elif self.lastDirectionOrdering and self.pGood is not None: 
 							# Last successfull direction based ordering
 							steps1=self.orderSteps(steps[:,::2], self.pGood, reverse=True)
