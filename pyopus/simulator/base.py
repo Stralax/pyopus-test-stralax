@@ -64,7 +64,7 @@ The simulator can be shut down and restarted whenever the user decides.
 
 # Abstract siumulator interface
 from ..misc.identify import locationID
-from ..misc.debug import DbgMsgOut
+from ..misc.debug import DbgMsgOut, DbgMsg
 from os import remove
 from dircache import listdir
 
@@ -228,7 +228,7 @@ class Simulator(object):
 		and jobs within them is identical to the order of jobs in the job list 
 		set with the :meth:`setJobList` method. 
 		"""
-		raise Exception, DbgMsg("SI", "The procedure for obtaining the unoptimized job list is not defined.") 
+		raise Exception, DbgMsg("SI", "The procedure for obtaining the optimized job list is not defined.") 
 		
 	def jobGroupCount(self):
 		"""
