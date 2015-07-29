@@ -541,8 +541,8 @@ class VirtualMachine(object):
 		
 		This is the inverse of the :meth:`translateToAbstractPath` method. 
 		"""
-		if index>0 or index>=len(ParallelMirroredStorage):
-			raise Exception, DbgMsg("VM", "PARALLEL_MIRRORED_STORAGE should have at least "+str(index+1)+"members.")
+		if index>=len(ParallelMirroredStorage):
+			raise Exception, DbgMsg("VM", "PARALLEL_MIRRORED_STORAGE should have at least "+str(index+1)+" members.")
 		
 		return os.path.join(ParallelMirroredStorage[index], relPath) 
 	
