@@ -24,7 +24,7 @@ to be simulated with the following keys:
 
 * ``simulator`` - the name of the simulator to use 
   (see the :func:`pyopus.simulator.simulatorClass` function`for details on 
-  how this name is resolved to a simulator class)
+  how this name is resolved to a simulator class) or a simulator class
 * ``settings`` - a dictionary specifying the keyword arguments passed to the 
   simulator object's constructor 
 * ``moddefs`` - definition of system description modules 
@@ -389,7 +389,7 @@ class PerformanceEvaluator:
 		
 		# Defaults in heads structure
 		for (name, head) in self.heads.iteritems():
-			if 'simulator' not in head or len(head['simulator'])<1:
+			if 'simulator' not in head:
 				raise Exception, DbgMsg("PE", "No simulator specified for head '%s'." % name)
 			if 'moddefs' not in head or len(head['moddefs'])<1:
 				raise Exception, DbgMsg("PE", "No definitions specified for head '%s'." % name)
@@ -549,11 +549,14 @@ class PerformanceEvaluator:
 		self.measureLocals={}
 		for (headName, head) in self.heads.iteritems():
 			# Get simulator class
-			try:
-				SimulatorClass=simulatorClass(head['simulator'])
-			except:
-				raise Exception, DbgMsg("PE", "Simulator '"+head['simulator']+"' not found.")
-			
+			if type(head['simulator']) is str:
+				try:
+					SimulatorClass=simulatorClass(head['simulator'])
+				except:
+					raise Exception, DbgMsg("PE", "Simulator '"+head['simulator']+"' not found.")
+			else:
+				SimulatorClass=head['simulator']
+				
 			# Create simulator
 			simulator=SimulatorClass(**(head['settings'] if 'settings' in head else {}))
 			simulator.setJobList(jobListForHead[headName]) 
