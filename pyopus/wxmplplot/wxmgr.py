@@ -4,13 +4,9 @@
 	
 **Manager for Matplotlib plot windows**
 
-Uses the :mod:`multiprocessing` module if it is available. If not, 
-:mod:`threading` is used. 
-
-The graphical part (wxPython + matplotlib) is running in a thread (or process 
-if :mod:`multiprocessing` is used) and the part that issues the plotting 
-commands (defined in the :mod:`~pyopus.wxmplplot.plotitf` module) runs in 
-the main thread (or process). 
+The graphical part (wxPython + matplotlib) is running in a thread and the 
+part that issues the plotting commands (defined in the 
+:mod:`~pyopus.wxmplplot.plotitf` module) runs in the main thread (or process). 
 
 The main thread uses a :class:`GUIControl` object for sending and receiving 
 messages from the graphical thread. The messages are sent yo the GUI using
@@ -40,9 +36,8 @@ except:
 import wx 
 from wxmplitf import *
 
-__all__ = [ 'GUIControl', 'GUIentry', 
-			'ControlApp', 'ControlWindow', 
-			'ControlEvent', 'EVT_CONTROL', 'EVT_CONTROL_ID', 'CONTROL_MSG' ]
+__all__ = [ 'GUIentry', 'GUIControl', 'ControlApp', 'ControlWindow', 
+		'ControlEvent', 'EVT_CONTROL', 'EVT_CONTROL_ID', 'CONTROL_MSG' ]
 
 #
 # MessageCanvas providing a main window for messages
@@ -592,11 +587,12 @@ class ControlEvent(wx.PyCommandEvent):
 		"""
 		return ControlEvent(self.GetId(), self.message)
 
+
 #
 # This are the GUIcontrol classes.  
 #
 
-def GUIentry(queueFromGUI, lock, redirect):
+def GUIentry(app, queue, lock, redirect):
 	"""
 	Entry point of the GUI thread. 
 	
@@ -609,10 +605,9 @@ def GUIentry(queueFromGUI, lock, redirect):
 	window that pops up when needed. *redirect* is passed to the constructor of 
 	:class:`wx.App`. 
 	"""
-	app=ControlApp(responseQueue=queueFromGUI, lock=lock, redirect=redirect)
 	
 	# Send the ControlApp object to the main thread. 
-	queueFromGUI.put(app, True)
+	queue.put(app, True)
 	
 	# Enter GUI main loop. 
 	app.MainLoop()
@@ -636,7 +631,7 @@ class GUIControl(object):
 		self.lock=threading.Lock()
 		self.locked=False
 		self.controlApp=None
-	
+		
 	def CheckIfAlive(self):
 		"""
 		Returns ``True`` if the graphical thread (or process) is running. 
@@ -656,15 +651,27 @@ class GUIControl(object):
 		:func:`GUIentry` function. 
 		"""
 		if not self.CheckIfAlive():
+			# When wxApp is created the thread where this takes place is
+			# noted as the main thread. In OnExit() assertions are made 
+			# that check if it is run in the main thread. Because OnExit() 
+			# is called from thme main thread, wxApp must be created there, 
+			# i.e. before MainLoop() is started in a separate thread. 
+			self.controlApp=ControlApp(
+						responseQueue=self.queueFromGUI, 
+						lock=self.lock, 
+						redirect=self.redirect
+					)
 			self.controlThread=threading.Thread(
-				target=GUIentry, args=(self.queueFromGUI, self.lock, self.redirect)
+				target=GUIentry, args=[self.controlApp, self.queueFromGUI, self.lock, self.redirect]
 			)
+			self.controlThread.setDaemon(True)
 			# self.controlThread.daemon=True
 			self.controlThread.start()
-			# Get the control app from the GUI
+			# Get the control app from the GUI (wait for thread to start)
 			self.controlApp=self.queueFromGUI.get(True)
+			
 			# We pass control to the rest of the program here. GUI thread is running now. 
-	
+			
 	
 	def SendMessage(self, message):
 		"""
@@ -764,5 +771,4 @@ class GUIControl(object):
 		except (KeyboardInterrupt, SystemExit):
 			self.StopGUI()
 			raise
-	
 			
