@@ -66,9 +66,9 @@ class AxesLimits(object):
 		Returns the history list of X and Y limits associated with the *axes*
 		object. 
 		"""
-		# Return history for axes, set it to [] if not in the dictionary
+		# Return history for axes, set history to [] if not in the dictionary
 		return self.history.setdefault(axes, [])
-
+	
 	def zoomed(self, axes):
 		"""
 		Returns a boolean indicating whether *axes* has had its limits
@@ -92,20 +92,16 @@ class AxesLimits(object):
 
 		# Retrieve history
 		history = self._get_history(axes)
-		# Do we have history for axes
-		if history:
-			# Yes, get current axes range as old range
-			# Must copy because the returned value is always the same array with different contents
-			# Need to do this because older versions of matplotlib return xlim and ylim as numpy array
-			# while newer versions return a tuple
-			try:
-				oldRange = axes.get_xlim().copy(), axes.get_ylim().copy()
-			except:
-				oldRange = axes.get_xlim(), axes.get_ylim()
-		else:
-			# No old range needed
-			oldRange = None, None
-
+		
+		# Get current axes range as old range
+		# Must copy because the returned value is always the same array with different contents
+		# Need to do this because older versions of matplotlib return xlim and ylim as numpy array
+		# while newer versions return a tuple
+		try:
+			oldRange = axes.get_xlim().copy(), axes.get_ylim().copy()
+		except:
+			oldRange = axes.get_xlim(), axes.get_ylim()
+		
 		# Store old axes range in history
 		history.append(oldRange)
 		
@@ -910,21 +906,21 @@ class CoordinatesEvent(wx.PyCommandEvent):
 	coordinates given by :attr:`c1` and :attr:`c2` members. 
 	:attr:`str` holds the formatted coordinates. 
 	"""
-	def __init__(self, id, cotype, c1, c2, str):
+	def __init__(self, identifier, cotype, c1, c2, string):
 		"""
 		Create a new C{CoordinatesEvent}. 
 		"""
-		wx.PyCommandEvent.__init__(self, EVT_COORDINATES_ID, id)
+		wx.PyCommandEvent.__init__(self, EVT_COORDINATES_ID, identifier)
 		self.cotype = cotype
 		self.c1 = c1
 		self.c2 = c2
-		self.str = str
+		self.string = string
 
 	def Clone(self):
 		"""
 		Creates a clone of the :class:`CoordinatesEvent` object. 
 		"""
-		return CoordinatesEvent(self.GetId(), self.cotype, self.c1, self.c2, self.str)
+		return CoordinatesEvent(self.GetId(), self.cotype, self.c1, self.c2, self.string)
 
 		
 #
@@ -1089,6 +1085,37 @@ class PlotPanel(FigureCanvasWxAgg):
 	# Matplotlib event handling 
 	#
 	
+	def generateCoordinateEvent(self, event):
+		"""
+		Extracts coordinate information and generates a coordinate 
+		event that updates the coordinate display. 
+		"""
+		axes=event.inaxes
+		x = event.guiEvent.GetX()
+		y = event.guiEvent.GetY()
+		xdata = event.xdata
+		ydata = event.ydata
+		if axes is not None:
+			# Get history
+			zoomHistory=self.limits._get_history(axes)
+			if len(zoomHistory)>0:
+				zoomStr=" zoom level %d" % len(zoomHistory)
+			else:
+				zoomStr=""
+			
+			# Post coordinates events with data
+			wx.PostEvent(self, 
+				CoordinatesEvent(self.GetId(), 
+					axes.name, 
+					xdata, ydata, 
+					axes.format_coord(xdata, ydata)+zoomStr
+				)
+			)
+		else:
+			# Outside axes
+			# Post coordinates event
+			wx.PostEvent(self, CoordinatesEvent(self.GetId(), 'No axes', None, None, 'unknown'))
+	
 	def on_motion_notify_event(self, event):
 		"""
 		A handler for matplotlib ``motion_notify_event`` events. 
@@ -1113,14 +1140,6 @@ class PlotPanel(FigureCanvasWxAgg):
 			self.cursor.setCross()
 			self.crosshairs.set(x, y)			
 			
-			# We post coordinates events
-			wx.PostEvent(self, 
-				CoordinatesEvent(self.GetId(), 
-					axes.name, 
-					xdata, ydata, 
-					axes.format_coord(xdata, ydata)
-				)
-			)
 		else:
 			# Outside axes
 			# If there is any rubberband, it remains where it was
@@ -1128,10 +1147,13 @@ class PlotPanel(FigureCanvasWxAgg):
 			# Normal cursor, no crosshairs
 			self.cursor.setNormal()
 			self.crosshairs.clear()
-			
-			# Post coordinates event
-			wx.PostEvent(self, CoordinatesEvent(self.GetId(), 'No axes', None, None, 'unknown'))
-			
+		
+		# Update coordinates display
+		self.generateCoordinateEvent(event)
+		
+		# Remove tooltip 
+		self.SetToolTip(None)
+		
 	def on_button_press_event(self, event):
 		"""
 		A handler for matplotlib ``button_press_event`` events. 
@@ -1163,6 +1185,9 @@ class PlotPanel(FigureCanvasWxAgg):
 				if self.zoom and self.limits.restore(axes):
 					# We have axes and zoom out requires a redraw
 					self.forceDraw()
+					
+					# Update coordinates display
+					self.generateCoordinateEvent(event)
 	
 	def on_button_release_event(self, event):
 		"""
@@ -1212,6 +1237,9 @@ class PlotPanel(FigureCanvasWxAgg):
 						if self.limits.set(self.axes1, xrange, yrange):
 							# ... and redraw if needed
 							self.forceDraw()
+							
+							# Update coordinates display
+							self.generateCoordinateEvent(event)
 				else:
 					# We have no range, just a point
 					# Emit a point event if point events are enabled
@@ -1241,12 +1269,20 @@ class PlotPanel(FigureCanvasWxAgg):
 				# Tell artists to fire pick events
 				event.inaxes.pick(event)
 				
+				# Set picker width to 8 for all children
+				for artist in event.inaxes.get_children():
+					artist.set_picker(8)
+				
 	def on_pick_event(self, event):
 		"""
 		A handler for matplotlib ``pick_event`` events. 
 		Invoked every time user picks a location close to some object. 
 		"""
-		self.SetToolTipString("'"+event.artist.get_label()+"'")
+		label=event.artist.get_label()
+		
+		# Ignore artists without labels
+		if len(label)>0:
+			self.SetToolTipString(""+event.artist.get_label())
 	
 	def _onPaint(self, evt):
 		"""
@@ -1479,8 +1515,13 @@ class PlotFrame(wx.Frame):
 		+ 'Written by Ken McIvor <mcivor@iit.edu>\n'
 		+ 'Copyright 2005 Illinois Institute of Technology'
 		+ '\n'
-		+ 'Adapted by Arpad Buermen'
-		+ 'Copyright 2011 Arpad Buermen')
+		+ 'Adapted by Arpad Buermen\n'
+		+ 'Copyright 2011 Arpad Buermen\n'
+		+ '\n\n'
+		+ 'Zoom in: left mouse button and drag.\n'
+		+ 'Zoom out: right mouse button.\n'
+		+ 'Press I for object identification.'
+		)
 	
 	def create_menus(self):
 		"""
@@ -1549,7 +1590,7 @@ class PlotFrame(wx.Frame):
 		:class:`PlotPanel`. 
 		"""
 		self.GetStatusBar().SetStatusText(
-				"%s: %s" % (evt.cotype, evt.str)
+				"%s: %s" % (evt.cotype, evt.string)
 		)
 		
 	def OnDestroy(self, evt):
