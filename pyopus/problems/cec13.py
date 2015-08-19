@@ -49,6 +49,8 @@ class CEC13(CPI):
 	
 	* :attr:`name`    - problem name
 	* :attr:`n`       - number of variables
+	* :attr:`xl`      - vector of lower bounds on variables
+	* :attr:`xh`      - vector of upper bounds on variables
 	* :attr:`xmin`    - best known minimum position
 	* :attr:`fmin`    - best known minimum value
 	"""

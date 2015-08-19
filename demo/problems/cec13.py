@@ -5,7 +5,7 @@ from pyopus.problems.cec13 import *
 import numpy as np
 
 if __name__=='__main__':
-	print "Unconstrained problems, n=10"
+	print "CEC13 problems, n=10"
 	for ii in range(len(CEC13.names)):
 		prob=CEC13(number=ii, n=10)
 		
