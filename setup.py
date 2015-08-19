@@ -111,6 +111,15 @@ ext_modules=[
 		include_dirs=include_dirs, 
 		define_macros=define_macros, 
 		libraries = cxxlib, 
+	),
+	Extension( 
+		'pyopus.problems._cec13', 
+		["src/cec13/test_func.cpp", 
+		 "src/cec13/cec13.cpp",
+		], 
+		include_dirs=include_dirs, 
+		define_macros=define_macros, 
+		libraries = cxxlib, 
 	), 
 ]
 
