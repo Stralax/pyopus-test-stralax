@@ -9,6 +9,7 @@
    
    problems.cpi.rst
    problems.glbc.rst
+   problems.cec13.rst
    problems.mgh.rst
    problems.mwbm.rst
    problems.madsprob.rst

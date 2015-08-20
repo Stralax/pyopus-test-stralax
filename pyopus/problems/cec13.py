@@ -5,18 +5,20 @@
 	
 **CEC13 test problems (PyOPUS subsystem name: CEC13)**
 
-These are the test problems from the CEC13 competition [cec13]_. 
+These are the test problems from the IEEE CEC 2013 real-parameter single 
+objective optimization competition [cec13]_. 
+
+Objects of this class are callable. Calling them evaluates the corresponding 
+function. 
 
 This module is independent of PyOPUS, meaning that it can be taken as is 
 and used as a module in some other package. It depends only on the :mod:`cpi` 
 and the :mod:`_cec13` modules. 
 
-The code in the binary module shares variables. Therefore the function should 
-be created and then used immediately. Creating another function will change 
-the state of the internal variables. To restore it you need to call the 
-:meth:`setup` member function. 
-
-This sucks, but what can you do? I know! Rewrite the CEC13 code :)
+The code in the binary module shares variables. If multiple CEC13 functions 
+are created the initialization will take place automatically whenever a 
+different function from the previous one is evaluated. Evaluation takes time 
+so make sure you don't switch functions frequently. 
 
 .. [cec13] Liang J. J., Qu B. Y., Suganthan P. N., Hernández-Diaz A. G.: 
            Problem Definitions and Evaluation Criteria for the CEC 2013
@@ -36,6 +38,8 @@ except:
 
 __all__ = [ 'CEC13' ]
 		
+# Set path to data files folder
+_cec13.initmod(os.path.dirname(_cec13.__file__))
 		
 class CEC13(CPI):
 	"""
@@ -92,25 +96,6 @@ class CEC13(CPI):
 	
 	functionNumber=dict(zip(names, range(len(names))))
 	
-	def setup(self):
-		"""
-		Initializes the binary implementation of the function. 
-		After this function is called no other function from the same test set 
-		may be created or initialized because that will change the internal 
-		variables and break the function. Returns an info structure. 
-		"""
-		# Store working directory
-		wd=os.getcwd()
-		# Set the working directory to the path of the _lvns binary module
-		os.chdir(os.path.dirname(_cec13.__file__))
-			
-		retval=_cec13.cec13init(self.number, self.n)
-		
-		# Go back to original working directory
-		os.chdir(wd)
-				
-		return retval
-	
 	def __init__(self, name=None, number=None, n=10):
 		if number is None and name is None:
 			raise Exception, DbgMsg("CEC13", "Must specify name or number.")
@@ -134,13 +119,13 @@ class CEC13(CPI):
 		self.xl=-np.ones(self.n)*100.0
 		self.xh=np.ones(self.n)*100.0
 		
-		info=self.setup()
+		info=_cec13.cec13init(self.number, self.n)
 		
 		self.xmin=info['xmin']
 		self.fmin=info['fmin']
 		
 		
-	def f(self, x):
+	def __call__(self, x):
 		"""
 		Returns the value of the function at *x*. 
 		
@@ -165,8 +150,7 @@ class CEC13(CPI):
 		"""
 		itf=self.prepareCPI(self.n, m=0)
 		itf['name']=self.name
-		itf['f']=MemberWrapper(self, 'f')
-		itf['setup']=MemberWrapper(self, 'setup')
+		itf['f']=self
 		itf['xlo']=self.xl
 		itf['xhi']=self.xh
 		itf['fmin']=self.fmin

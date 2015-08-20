@@ -15,6 +15,7 @@
 //#include <stdio.h>
 #include <math.h>
 #include <malloc.h>
+#include <string.h>
 
 #define INF 1.0e99
 #define EPS 1.0e-14
@@ -58,6 +59,9 @@ double *OShift=NULL,*M=NULL,*y=NULL,*z=NULL,*x_bound=NULL;
 int ini_flag=0,n_flag=-1,func_flag=-1;
 const char *errstr;
 
+char *FileName=NULL;
+char *basePath=NULL;
+
 double minval[]={
 	-1400.0,
 	-1300.0,
@@ -89,6 +93,18 @@ double minval[]={
 	1400.0
 };
 
+void initmod(char *basePathInput) {
+	int n;
+	
+	free(basePath);
+	n=strlen(basePathInput);
+	basePath=(char *)malloc((n+1)*sizeof(char));
+	strcpy(basePath, basePathInput);
+	
+	free(FileName);
+	FileName=(char *)malloc((n+256)*sizeof(char));
+}
+
 int cec13_func(double *x, double *f, int nx, int mx, int func_num, int noeval)
 {
 	int cf_num=10,i;
@@ -117,7 +133,6 @@ int cec13_func(double *x, double *f, int nx, int mx, int func_num, int noeval)
 	if (ini_flag==0)
 	{
 		FILE *fpt;
-		char FileName[256];
 		
 		free(M);
 		free(OShift);
@@ -130,7 +145,7 @@ int cec13_func(double *x, double *f, int nx, int mx, int func_num, int noeval)
 		for (i=0; i<nx; i++)
 			x_bound[i]=100.0;
 
-		sprintf(FileName, "cec13/M_D%d.txt", nx);
+		sprintf(FileName, "%s/cec13/M_D%d.txt", basePath, nx);
 		fpt = fopen(FileName,"r");
 		if (fpt==NULL)
 		{
@@ -150,8 +165,9 @@ int cec13_func(double *x, double *f, int nx, int mx, int func_num, int noeval)
 		}
 		fclose(fpt);
 		
-
-		fpt=fopen("cec13/shift_data.txt","r");
+		
+		sprintf(FileName, "%s/cec13/shift_data.txt", basePath);
+		fpt=fopen(FileName,"r");
 		if (fpt==NULL)
 		{
 			errstr="CEC13: Cannot open input file for reading.";

@@ -24,6 +24,7 @@
 #endif
 
 extern int cec13_func(double *, double *, int, int, int, int); 
+extern void initmod(char *);
 extern char *errstr;
 extern double *OShift; 
 extern double minval[];
@@ -32,6 +33,43 @@ extern double minval[];
 #ifdef __cplusplus
 extern "C" {
 #endif
+	
+static char initmod_doc[]=
+"CEC13 problems, initialization.\n"
+"\n"
+"cec13ini(path)\n"
+"\n"
+"Input\n"
+"path -- path to the cec13 folder containing the data files\n"; 
+
+static PyObject *initmod(PyObject *self, PyObject *args) {
+	char *str;
+	
+	int i_problem, i_n; 
+	int n, problem, err, i;
+	double fmin=0., *xmin;
+	PyObject *dict, *tmpo; 
+	PyArrayObject *Mxmin;
+	npy_intp dims[1];
+	
+#ifdef PYDEBUG
+	fprintf(df, "cec13: checking arguments\n");
+#endif
+	if (PyObject_Length(args)!=1) {
+		PyErr_SetString(PyExc_Exception, "Function takes exactly one argument.");
+		return NULL; 
+	}
+	
+	if (!PyArg_ParseTuple(args, "s", &str)) {
+		PyErr_SetString(PyExc_Exception, "Bad input arguments.");
+		return NULL; 
+	}
+	
+	initmod(str);
+	
+	return Py_None; 
+}
+
 
 static char cec13init_doc[]=
 "CEC13 problems, initialization.\n"
@@ -182,6 +220,7 @@ static PyObject *cec13eval(PyObject *self, PyObject *args) {
 
 /* Methods table */
 static PyMethodDef _lvu_methods[] = {
+	{"initmod",   initmod,   METH_VARARGS, initmod_doc},
 	{"cec13init", cec13init, METH_VARARGS, cec13init_doc},
 	{"cec13eval", cec13eval, METH_VARARGS, cec13eval_doc},
 	{NULL, NULL}     // Marks the end of this structure
