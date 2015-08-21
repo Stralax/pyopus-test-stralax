@@ -3,7 +3,7 @@
 
 from pyopus.parallel.cooperative import cOS
 from pyopus.parallel.mpi import MPI
-from funclib import jobGenerator, jobProcessor, jobCollector
+from funclib import jobProcessor
 
 if __name__=='__main__':
 	# Set up MPI

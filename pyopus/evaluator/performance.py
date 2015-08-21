@@ -94,8 +94,8 @@ measures using the following dictionary keys
   measures). 
 * ``corners`` - the list of corner names across which the performance measure 
   is evaluated. Corner indices obtained from the 
-  :meth:`~pyopus.evaluator.cost.MNbase.worstCornerIndex` method of 
-  normalization objects (defined in the :mod:`pyopus.evaluator.cost` module) 
+  :meth:`~pyopus.evaluator.aggregate.MNbase.worstCornerIndex` method of 
+  normalization objects (defined in the :mod:`pyopus.evaluator.aggregate` module) 
   can be converted to corner names by looking up the corresponding members of 
   this list. 
   If this list is omitted the measure is evaluated in all corners defined in 

@@ -46,18 +46,24 @@ local storage (e.g. its local harddisk) for storing the intermediate files.
 The solution to these problems in PyOPUS is to use mirroring. Mirroring is 
 configured through two environmental variables. ``PARALLEL_LOCAL_STORAGE`` 
 specifies the path to the folder where the folders for the local storage of 
-input and intermediate files will be created. The ``PARALLEL_MIRRORED_STORAGE`` 
-environmental variable specifies a colon (``:``) separated list of paths to the 
-directories that are mounted from a common file server. The first such path in 
-``PARALLEL_MIRRORED_STORAGE`` on all hosts corresponds to the same directory 
-on the file server. The same goes for the second, the third, etc. paths listed 
-in ``PARALLEL_MIRRORED_STORAGE``. 
+input and intermediate files will be created. If this environmental variable is 
+not specified a reasonable default is used (for Linux ``/tmp`` is used). 
+Under Windows no default value is built into PyOPUS. 
 
-The ``PARALLEL_LOCAL_STORAGE`` and the ``PARALLEL_MIRRORED_STORAGE`` 
-environmental variables must be set on all hosts in a virtual machine. It is 
-usually set to ``/localhome/USERNAME`` which must physically reside on the 
-local machine. ``PARALLEL_MIRRORED_STORAGE`` should be writeable by the user 
-that is running the spawned processes. 
+The ``PARALLEL_MIRRORED_STORAGE`` environmental variable specifies a 
+colon (``:``) separated list of paths to the directories that are mounted from 
+a common file server. The first such path in ``PARALLEL_MIRRORED_STORAGE`` on 
+all hosts corresponds to the same directory on the file server. The same goes 
+for the second, the third, etc. paths listed in ``PARALLEL_MIRRORED_STORAGE``. 
+
+The ``PARALLEL_MIRRORED_STORAGE`` environmental variable must be set on all 
+hosts in a virtual machine, if mirroring is used. It is usually set to 
+``/localhome/USERNAME`` which must physically reside on the local machine. 
+``PARALLEL_MIRRORED_STORAGE`` should be writeable by the user that is running 
+the spawned processes. 
+
+The ``PARALLEL_LOCAL_STORAGE`` environmental variable need not be set if a 
+default value is available (e.g. for Linux).
 
 Both ``PARALLEL_LOCAL_STORAGE`` and ``PARALLEL_MIRRORED_STORAGE`` can use UNIX 
 style user home directory expansion (e.g. ``~user`` expands to ``/home/user``). 
@@ -97,6 +103,7 @@ server) on host2. The following is an example of path translation.
 from inspect import ismethod, isclass
 from ..misc.debug import DbgMsg, DbgMsgOut
 from ..misc.env import environ
+import platform 
 
 from glob import iglob
 import os, sys, shutil, time
@@ -272,7 +279,7 @@ class VirtualMachine(object):
 	directories) on the spawner which are to be mirrored (copied) to local 
 	storage on the host where the task is spawned. The keys represent 
 	paths on the spawner while the values represent the corresponding 
-	paths (relative to the local storage dorectory) on the host where the 
+	paths (relative to the local storage directory) on the host where the 
 	task will be spawned. Keys can use UNIX style globbing (anything the 
 	:func:`glob.glob` function can handle is OK). If *mirrorMap* is set to 
 	``None``, no mirroring is performed. 
@@ -286,9 +293,20 @@ class VirtualMachine(object):
 	To find out more about setting the working directory and mirroring see 
 	the :meth:`prepareEnvironment` method. 
 	"""
+	
+	vm_counter=0
+	"""
+	VM object counter used for assigning numbers to VM objects. 
+	These numbers are used for labelling local storage folders.
+	"""
+	
 	def __init__(self, debug=0, startupDir=None, translateStartupDir=True, mirrorMap=None):
 		# Debug level
 		self.debug=debug
+		
+		# Enumerate VM objects
+		self.vmIndex=VirtualMachine.vm_counter
+		VirtualMachine.vm_counter=+1
 		
 		# Process startupDir
 		if translateStartupDir and mirrorMap is not None and startupDir is not None:
@@ -481,6 +499,9 @@ class VirtualMachine(object):
 		# Get hosts
 		hostIDs=self.hosts()
 		
+		# Run the cleaner locally
+		localStorageCleaner(self)
+		
 		# Spawn a cleaner on every host
 		taskIDs=[]
 		for hostID in hostIDs:
@@ -507,7 +528,8 @@ class VirtualMachine(object):
 				else:
 					# Throw away other messages. 
 					pass
-	
+		
+		
 	# These are helper methods  
 	def translateToAbstractPath(self, path):
 		"""
@@ -549,7 +571,7 @@ class VirtualMachine(object):
 	def createLocalStorage(self, subpath):
 		"""
 		Creates a local storage directory subtree given by *subpath* under 
-		``PARALLEL_LOCAL_STORAGE``. 
+		``PARALLEL_LOCAL_STORAGE/pyopus``. 
 		
 		If a local storage directory with the same name already exists it is 
 		suffixed by an underscore and a hexadecimal number. 
@@ -560,7 +582,7 @@ class VirtualMachine(object):
 			raise Exception, DbgMsg("VM", "PARALLEL_LOCAL_STORAGE is not set.")
 		
 		# Build storage directory name
-		taskStorage=os.path.join(ParallelLocalStorage, subpath)
+		taskStorage=os.path.join(ParallelLocalStorage, "pyopus", subpath)
 				
 		# Change name if it already exists, add numeric suffix (hex). 
 		counter=1
@@ -595,8 +617,9 @@ class VirtualMachine(object):
 		
 		* If mirroring is configured with :meth:`setSpawn` (*mirrorList* is not 
 		  ``None``), a local storage directory is created by calling 
-		  :meth:`createLocalStorage` with *subpath* set to the PID of the 
-		  calling process in hexadecimal notation. 
+		  :meth:`createLocalStorage` with *subpath* set to ``<PID>_vm<index>``, 
+		  where ``PID`` is the PID of the calling process in hexadecimal notation 
+		  and ``index`` is the spawner VM object index. 
 		
 		  Next mirroring is performed by traversing all members of the 
 		  processed *mirrorList* dictionary received from the spawner which is 
@@ -643,7 +666,7 @@ class VirtualMachine(object):
 		if self.debug:
 			DbgMsgOut("VM", "Creating local storage.")
 			
-		taskStorage=self.createLocalStorage("%x" % os.getpid())
+		taskStorage=self.createLocalStorage("%x_vm%x" % (os.getpid(), self.vmIndex))
 		
 		if self.debug:
 			DbgMsgOut("VM", "Local storage created in '"+taskStorage+"'.")
@@ -728,13 +751,15 @@ def localStorageCleaner(vm=None):
 	The function looks in the directory given by the ``PARALLEL_LOCAL_STORAGE`` 
 	environmental variable and removes everything in that directory. 
 	"""
+	# Prepare base path
+	basePath=os.path.join(ParallelLocalStorage, "pyopus")
 	# Traverse storageRoot entries. 
-	entries=os.listdir(ParallelLocalStorage)
+	entries=os.listdir(basePath)
 	# Go to ParallelLocalStorage so we are not in our own way. 
 	os.chdir(ParallelLocalStorage)
 	# Go through entries. 
 	for entry in entries:
-		completeEntry=os.path.join(ParallelLocalStorage, entry)
+		completeEntry=os.path.join(basePath, entry)
 		# Ignore errors (delete everythiong we can delete). 
 		try:
 			if os.path.isdir(completeEntry):
@@ -746,6 +771,9 @@ def localStorageCleaner(vm=None):
 		except:
 			if vm.debug:
 				DbgMsgOut("VM", "Failed to remove '"+completeEntry+"'.")
+	
+	if vm.debug:
+		DbgMsgOut("VM", "Finished local storage cleanup.")
 
 def getNumberOfCores():
 	"""
@@ -807,7 +835,11 @@ if 'PARALLEL_LOCAL_STORAGE' in environ:
 		DbgMsgOut("VM", "Failed to process local storage dir "+ParallelLocalStorage+".")
 		raise
 else:
-	ParallelLocalStorage=None
+	# Reasonable default for Linux
+	if platform.system()=='Linux':
+		ParallelLocalStorage="/tmp"
+	else:
+		ParallelLocalStorage=None
 
 	
 # Get mirrored storage from environment - a directory which is common to all hosts
