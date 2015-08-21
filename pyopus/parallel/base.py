@@ -290,6 +290,19 @@ class VirtualMachine(object):
 	copy operations which require the source to be on a mounted network 
 	filesystem. 
 	
+	If *persistentLocalStorage* is enabled the local storage folders are 
+	not deleted after a spawned task is completed. Furthermore, if a local 
+	storage folder already exists for the given PID/VM index combination 
+	no mirroring is performed and that folder is used as lcoal storage. 
+	
+	Persistent local storage makes spawning a task much faster as mirroring 
+	takes place ony when the first task is spawned under some PID/VM index. 
+	
+	If you enable this option, make sure you clear local stoprage at 
+	system startup so that old local storage folders from previous runs 
+	are not mistakenly used in subsequent runs. PID wraparound can also be 
+	a problem, albeit this is very unlikely to occur. 
+	
 	To find out more about setting the working directory and mirroring see 
 	the :meth:`prepareEnvironment` method. 
 	"""
@@ -300,13 +313,15 @@ class VirtualMachine(object):
 	These numbers are used for labelling local storage folders.
 	"""
 	
-	def __init__(self, debug=0, startupDir=None, translateStartupDir=True, mirrorMap=None):
+	def __init__(self, debug=0, startupDir=None, translateStartupDir=True, mirrorMap=None, persistentStorage=False):
 		# Debug level
 		self.debug=debug
 		
 		# Enumerate VM objects
 		self.vmIndex=VirtualMachine.vm_counter
 		VirtualMachine.vm_counter=+1
+		
+		self.persistentStorage=persistentStorage
 		
 		# Process startupDir
 		if translateStartupDir and mirrorMap is not None and startupDir is not None:
@@ -485,8 +500,8 @@ class VirtualMachine(object):
 	def clearLocalStorage(self, timeout=-1.0):
 		"""
 		This function spawns the :func:`localStorageCleaner` function on all 
-		slots in the virtual machine. The spawned instances remove the local 
-		storage that was created for the slot. 
+		slots in the virtual machine and on the master. The spawned 
+		instances remove the local storage that was created for the slot. 
 		
 		*timeout* is applied where needed. Negative values stand for infinite 
 		*timeout*. 
@@ -583,16 +598,27 @@ class VirtualMachine(object):
 		
 		# Build storage directory name
 		taskStorage=os.path.join(ParallelLocalStorage, "pyopus", subpath)
+		
+		# Folder must not exist before creation
+		# If itt exists, modify the folder name
+		# But do this only if persistent storage is not enabled
+		if not self.persistentStorage:
+			# Change name if it already exists, add numeric suffix (hex). 
+			counter=1
+			while os.path.lexists(taskStorage): 
+				# Directory exists, try another one (add numeric suffix)
+				taskStorage=os.path.join(ParallelLocalStorage, subpath+("_%x" % counter))
+				counter+=1
 				
-		# Change name if it already exists, add numeric suffix (hex). 
-		counter=1
-		while os.path.lexists(taskStorage): 
-			# Directory exists, try another one (add numeric suffix)
-			taskStorage=os.path.join(ParallelLocalStorage, subpath+("_%x" % counter))
-			counter+=1
+			if self.debug:
+				DbgMsgOut("VM", ("Local storage exists, added suffix %x." % (counter-1)))
 			
 		try:	
-			os.makedirs(taskStorage)
+			# Check if it exists
+			if not os.path.isdir(taskStorage):
+				# Create only if it is not there yet
+				os.makedirs(taskStorage)
+				
 		except:
 			raise Exception, DbgMsg("VM", "Failed to create local storage in '"+taskStorage+"'")
 			
@@ -729,6 +755,10 @@ class VirtualMachine(object):
 		If *taskStorage* is ``None`` nothing is removed. 
 		"""
 		if taskStorage is None:
+			return
+		
+		# Do nothing if local storage is persistent
+		if self.persistentStorage:
 			return
 		
 		if self.debug: 

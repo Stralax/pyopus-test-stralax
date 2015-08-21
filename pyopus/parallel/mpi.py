@@ -182,8 +182,13 @@ class MPI(VirtualMachine):
 	Represents the status of the MPI virtual machine. 
 	"""
 	
-	def __init__(self, debug=0, startupDir=None, translateStartupDir=True, mirrorMap=None):
-		VirtualMachine.__init__(self, debug, startupDir=startupDir, translateStartupDir=translateStartupDir, mirrorMap=mirrorMap)
+	def __init__(self, debug=0, startupDir=None, translateStartupDir=True, mirrorMap=None, persistentStorage=False):
+		VirtualMachine.__init__(
+			self, debug, startupDir=startupDir, 
+			translateStartupDir=translateStartupDir, 
+			mirrorMap=mirrorMap, 
+			persistentStorage=persistentStorage
+		)
 	
 	@staticmethod
 	def slots():

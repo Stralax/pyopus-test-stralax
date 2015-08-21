@@ -46,7 +46,7 @@ if __name__=='__main__':
 	measures['area']['corners']=[ 'nom' ]
 	
 	# Prepare parallel environment
-	cOS.setVM(MPI(mirrorMap={'*':'.'}))
+	cOS.setVM(MPI(mirrorMap={'*':'.'}, persistentStorage=False))
 	
 	# Design it, nominal statistical parameters are treated as fixed parameters
 	cbd=CornerBasedDesign(

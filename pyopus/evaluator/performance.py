@@ -929,6 +929,9 @@ class PerformanceEvaluator:
 						results[measureName]={}
 					results[measureName][cornerName]=cls._postprocessMeasure(measureValue, isVector, debug)
 		
+		# Clean up
+		simulator.cleanup()
+		
 		return results, analysisCount
 	
 	def collectResults(self, analysisCount, results):
