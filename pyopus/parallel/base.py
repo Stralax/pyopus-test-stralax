@@ -298,8 +298,8 @@ class VirtualMachine(object):
 	Persistent local storage makes spawning a task much faster as mirroring 
 	takes place ony when the first task is spawned under some PID/VM index. 
 	
-	If you enable this option, make sure you clear local stoprage at 
-	system startup so that old local storage folders from previous runs 
+	If you enable *persistentLocalStorage*, make sure you clear local storage 
+	at system startup so that old local storage folders from previous runs 
 	are not mistakenly used in subsequent runs. PID wraparound can also be 
 	a problem, albeit this is very unlikely to occur. 
 	

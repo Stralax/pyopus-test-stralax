@@ -296,6 +296,12 @@ class PerformanceEvaluator:
 	measure evaluation failed for that corner. The return value is also stored 
 	in the *results* member of the :class:`PermormanceEvaluator` object. 
 	
+	Simulator input and output files are deleted after a simulator job is 
+	completed and its results are evaluated. If *cleanupAfterJob* is ``False`` 
+	these files are not deleted. Consequently they accumulate on the harddrive. 
+	Call the :meth:`finalize` method to remove them manually. Note this not 
+	only cleans up all intermediate files, but also shuts down all simulators. 
+	
 	If *spawnerLevel* is not greater than 1, evaluations are distributed across 
 	available computing nodes (that is unless task distribution takes place at 
 	a higher level). Every computing node evaluates one job group. See 
@@ -306,7 +312,7 @@ class PerformanceEvaluator:
 	# Constructor
 	def __init__(
 		self, heads, analyses, measures, corners=None, params={}, variables={}, activeMeasures=None, 
-		debug=0, 
+		debug=0, cleanupAfterJob=True, 
 		spawnerLevel=1
 	):
 		# Debug mode flag
@@ -318,6 +324,8 @@ class PerformanceEvaluator:
 		self.measures=measures
 		
 		self.spawnerLevel=spawnerLevel
+		
+		self.cleanupAfterJob=cleanupAfterJob
 		
 		if corners is not None:
 			self.corners=corners
@@ -930,7 +938,8 @@ class PerformanceEvaluator:
 					results[measureName][cornerName]=cls._postprocessMeasure(measureValue, isVector, debug)
 		
 		# Clean up
-		simulator.cleanup()
+		if self.cleanupAfterJob:
+			simulator.cleanup()
 		
 		return results, analysisCount
 	
