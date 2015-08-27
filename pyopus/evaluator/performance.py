@@ -815,12 +815,13 @@ class PerformanceEvaluator:
 				yield (
 					self.processJob, [
 						headName, simulator, jobList, keyList, localsMaster, i, 
-						inputParams, self.key2measures, self.measures, self.debug
+						inputParams, self.key2measures, self.measures, self.cleanupAfterJob, 
+						self.debug
 					]
 				)
 	
 	@classmethod
-	def processJob(cls, headName, simulator, jobList, keyList, localsMaster, i, inputParams, key2measures, measures, debug):
+	def processJob(cls, headName, simulator, jobList, keyList, localsMaster, i, inputParams, key2measures, measures, cleanupAfterJob, debug):
 		# Insert simulator's result access functions
 		localsDict={}
 		localsDict.update(localsMaster)
@@ -938,7 +939,7 @@ class PerformanceEvaluator:
 					results[measureName][cornerName]=cls._postprocessMeasure(measureValue, isVector, debug)
 		
 		# Clean up
-		if self.cleanupAfterJob:
+		if cleanupAfterJob:
 			simulator.cleanup()
 		
 		return results, analysisCount
