@@ -230,10 +230,11 @@ static PyObject *generate(PyObject *self, PyObject *args) {
 		}
 	}
 	
-	if (i_ret) 
+	if (i_ret) {
 		return (PyObject *)Mout;
-	else
+	} else {
 		Py_RETURN_NONE;
+	}
 }
 
 /* Methods table */
