@@ -1499,6 +1499,7 @@ static PyObject *raw_read(PyObject *self, PyObject *args) {
 		Py_XDECREF(list);
 
 		// Make return value None
+		Py_INCREF(Py_None);
 		list=Py_None;
 	}
 

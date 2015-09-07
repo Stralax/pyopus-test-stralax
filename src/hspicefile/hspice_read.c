@@ -512,7 +512,10 @@ static PyObject *HSpiceRead(PyObject *self, PyObject *args)
 	PyArrayObject *sweepValues = NULL, **tmpArray = NULL;
 
 	// Get hspice_read() arguments.
-	if(!PyArg_ParseTuple(args, "si", &fileName, &debugMode)) return Py_None;
+	if(!PyArg_ParseTuple(args, "si", &fileName, &debugMode)) {
+		Py_INCREF(Py_None);
+		return Py_None;
+	}
 
 	if(debugMode) fprintf(debugFile, "HSpiceRead: reading file %s.\n", fileName);
 
@@ -762,5 +765,7 @@ failed:	// Error occured. Close open file, relese memory and python references.
 	Py_XDECREF(sweeps);
 	Py_XDECREF(tuple);
 	Py_XDECREF(list);
+	
+	Py_INCREF(Py_None);
 	return Py_None;
 }
