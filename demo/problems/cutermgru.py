@@ -1,6 +1,4 @@
 # Demonstration of CUTEr use - unconstrained problem (ROSENBR)
-# (C)2011 Arpad Buermen
-# Licensed under LGPL V2.1
 
 from pyopus.problems import cutermgr
 from numpy import array

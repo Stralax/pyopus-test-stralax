@@ -4,5 +4,8 @@
 .. automodule:: pyopus.optimizer.qpmads
 	:members: 
 	
+Example :file:`demo/optimizer/qpmads.py`
+
+.. literalinclude:: ../demo/optimizer/qpmads.py
 
 

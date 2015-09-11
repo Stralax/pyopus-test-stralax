@@ -4,5 +4,8 @@
 .. automodule:: pyopus.optimizer.nm
 	:members: 
 	
+Example :file:`demo/optimizer/nm.py`
+
+.. literalinclude:: ../demo/optimizer/nm.py
 
 

@@ -4,5 +4,7 @@
 .. automodule:: pyopus.problems.mgh
 	:members: 
 	
+Example :file:`demo/problems/mgh.py`
 
+.. literalinclude:: ../demo/problems/mgh.py
 

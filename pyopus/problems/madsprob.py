@@ -936,7 +936,6 @@ try:
 			xx=np.hstack((x,1.0+x[3],3.5))
 			f=_lvns.tafu22(5, xx).max()
 			c=np.dot(self.Jc, x.reshape((self.n,1))).reshape((self.nc))
-
 			return (f,c)
 		
 		def cpi(self):

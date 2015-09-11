@@ -43,5 +43,3 @@ if __name__ == '__main__':
 	
 	# Handle keyboard interrupts properly. 
 	pyopl.join()
-	
-	

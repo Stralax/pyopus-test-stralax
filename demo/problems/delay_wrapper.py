@@ -2,7 +2,6 @@
 
 from pyopus.optimizer.base import RandomDelay
 from pyopus.problems.mgh import Rosenbrock
-from numpy import where, zeros, sqrt
 from platform import system
 if system()=='Windows':
 	# clock() is the most precise timer in Windows

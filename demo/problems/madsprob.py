@@ -1,4 +1,4 @@
-# Global optimization problems
+# Problems from papers on MADS
 
 from pyopus.problems.madsprob import MADSPROBsuite
 

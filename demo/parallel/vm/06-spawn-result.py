@@ -1,4 +1,4 @@
-# Asynchronous spawning of multiple tasks
+# Spawning multiple tasks and collecting results
 
 import sys
 from pyopus.parallel.mpi import MPI as VM
@@ -20,6 +20,7 @@ if __name__=='__main__':
 	
 	# Spawn evaluators that send MsgTaskResult messages with return value (sendBack=True). 
 	taskIDList=[]
+	running=[]
 	taskCount=0
 	for expr in exprList:
 		print("Spawning evaluator for: "+expr)
@@ -27,6 +28,7 @@ if __name__=='__main__':
 		if len(taskIDs)>0:
 			# Spawn OK
 			taskIDList.extend(taskIDs)
+			running.extend(taskIDs)
 			expr2taskID[expr]=taskIDs[0]
 			taskCount+=1
 			print("  Task ID: %s" % str(taskIDs[0]))
@@ -37,7 +39,7 @@ if __name__=='__main__':
 	print 
 	
 	# Collect results from successfully spawned workers and wait for them to exit. 
-	running=set(taskIDList)
+	running=set(running)
 	results={}
 	while len(running)>0 and len(results)<taskCount:
 		# Receive message, block

@@ -4,5 +4,6 @@
 .. automodule:: pyopus.optimizer.grnm
 	:members: 
 	
+Example :file:`demo/optimizer/grnm.py`
 
-
+.. literalinclude:: ../demo/optimizer/grnm.py

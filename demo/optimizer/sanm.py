@@ -100,7 +100,8 @@ if __name__=='__main__':
 	# mysuite=suite[7:8]	# McKinnon (alt)
 	# mysuite=suite[0:8] # First 8 functions
 	# mysuite=suite[1:2]	# Freudenstein and Roth
-	# mysuite=[suite[3], suite[6], suite[8], suite[10], suite[16], suite[34]] # brown, mckin, helical, gaussian, kowalik, trig
+	# mysuite=[suite[3], suite[6], suite[8], suite[10], suite[16], suite[34]] 
+	#   brown, mckinnon, helical, gaussian, kowalik, trig
 	# mysuite=[suite[8]] # helical
 	mysuite=suite
 

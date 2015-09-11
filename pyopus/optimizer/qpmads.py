@@ -41,6 +41,78 @@ Not all member functions are documented because this module is under development
 # - a larger set of regression points makes the algorithm approach the final value of data profile faster
 # - linear update seems equivalent to powell update
 
+# Unimads n+1 with Hessian update
+# wins, wins with tolerance
+#   uni uniqp nomad nomadqp on rotated problems
+#
+# basic algorithm (rho=4, rho limit in gradient regression)
+# QRC        8 10  4  7		12 19  9 13
+# QRNS      12 22 16 12		37 42 32 32
+# QRS        7 35  3 15		49 56 51 53
+# MADSMODEL  7 19 12 18 	26 30 33 32
+#
+# no rho limit in gradient regression
+# QRC        8 10  4  7
+# QRNS      10 23 16 13
+# QRS        8 31  4 17
+# MADSMODEL  4 20 12 19
+# 
+# rho=8
+# QRC        5 14  4  6		11 21  8 12 
+# QRNS      11 20 16 15		39 40 34 35
+# QRS        7 34  4 15		49 58 51 53
+# MADSMODEL  5 23 12 16		26 32 34 34
+#
+# rho=16
+# QRC        7 12  3  7		12 20  6 12
+# QRNS      14 17 16 15		39 39 33 36
+# QRS        8 33  4 15		49 59 51 53
+# MADSMODEL  5 23 11 17		26 33 33 34
+#
+# rho=16, update for all points in history
+# QRC        5 12  3  9		11 19  7 13
+# QRNS      18 16 15 13		37 40 33 33
+# QRS        6 42  3  9		48 58 50 52
+# MADSMODEL  7 24 10 15		26 32 32 32 
+#
+# rho=16, up to n/2 successfull updates from history
+# QRC        5 13  5  6		12 17  8 11
+# QRNS      12 21 14 15		38 45 31 34
+# QRS        8 37  3 12		48 59 50 52
+# MADSMODEL  6 21 11 18		26 30 32 32
+#
+# rho=16, one update per point, updating cleaned up
+# QRC        7 13  4  5		13 19  8 12
+# QRNS      12 19 16 15 	38 39 32 33
+# QRS        8 37  2 13		49 58 51 53
+# MADSMODEL  7 23 10 16		26 32 31 32
+#
+# rho=4, one update per point, updating cleaned up
+# QRC        9 10  5  5		13 18 10 12
+# QRNS      12 21 16 13		38 38 34 35
+# QRS        6 39  2 13		48 56 50 52
+# MADSMODEL  7 24 11 14		27 30 33 32
+#
+# rho=4, one update per point, updating cleaned up, linear update with extend
+# QRC        5 13  3  8		12 19  7 11
+# QRNS      11 25 13 13		37 44 33 33
+# QRS        7 39  2 12		48 57 50 52
+# MADSMODEL  6 25  9 16		25 33 31 32
+#
+# rho=8, one update per point, updating cleane  up, linear update without extend
+# QRC        5 13  3  8		12 19  7 11
+# QRNS      11 25 13 13		37 44 33 33
+# QRS        7 39  2 12		48 57 50 52
+# MADSMODEL  8 25  9 16		25 33 31 32
+#
+# ----- best
+# rho=4, one update per point, updating cleaned up, linear update without extend
+# QRC        5 13  3  8		12 19  7 11
+# QRNS      11 25 13 13		37 44 33 33
+# QRS        7 39  2 12		48 57 50 52
+# MADSMODEL  6 25  9 16		25 33 31 32
+#
+
 from ..misc import ghalton, sobol
 from ..misc.debug import DbgMsgOut, DbgMsg
 from base import ConstrainedOptimizer
@@ -1325,31 +1397,50 @@ class QPMADS(ConstrainedOptimizer):
 			d_error = self.d_error(x0, d, ap, an)
 			self.updateHcore_linear(d, d_error, d2, d2_error)
 			
-	def simplicalBasis(self, x0, f0, c0, xn1):
+	def simplicalBasis(self, x0, f0, c0, xn1=None, xset=None, fset=None, cset=None):
 		# Computes a new simplical basis centered at current best point
 		# Leaves out point xn1
-		# Returns True on success
+		# If xset, fset, and cset are given, uses them for the basis
+		# Otherwise uses the set of collected points
+		# On success returns 
+		#   True, 
+		#   the indices of accepted points in the basis
+		#   the indices of accepted points not in the basis
+		# If xset is not given indices refer to point age (i.e. iteration) 
 		
+		if xset is None:
+			npts=len(self.pointSet)
+			gen=((self.pointSet[age], age) for age in self.pointSet.keys())
+		else:
+			npts=fset.shape[0]
+			gen=(((xset[:,ii],fset[ii],cset[:,ii]), ii) for ii in range(npts))
+			
 		# Prepare vector, function, and constraint difference storage
-		npts=len(self.pointSet)
 		nc=self.c.size
 		
 		# Columns are vectors
 		V=np.zeros((self.ndim, npts))
-		# dfc columns correspond to function and constraint value differences to wrt at columns of V
+		# dfc columns contain function and constraint value differences corresponding to columns of V
 		dfc=np.zeros((nc+1,npts))
+		# Indices of original points
+		indices=np.zeros(npts, dtype=np.int)
 		
+		# for age in self.pointSet.keys():
 		ii=0
-		for age in self.pointSet.keys():
-			# Skip origin
-			#if age==self.bestIter:
-			#	continue
-			
+		for point in gen:
 			# Extract point	
-			x,f,c=self.pointSet[age]
+			((x,f,c), ndx)=point
 			
+			# Skip infinite f
+			if not np.isfinite(f):
+				continue
+			
+			# Skip infinite c
+			if not np.isfinite(c).all():
+				continue
+							
 			# Skip points x0, xn1
-			# TOOD: base criterion on mesh size
+			# TODO: base criterion on mesh size
 			if (
 				(xn1 is not None and np.abs((x-xn1)/self.scaling).max()<=self.step*1e-12) or
 				(x0 is not None and np.abs((x-x0)/self.scaling).max()<=self.step*1e-12)
@@ -1360,31 +1451,40 @@ class QPMADS(ConstrainedOptimizer):
 			V[:,ii]=(x-x0)/self.scaling
 			dfc[0,ii]=f-f0
 			dfc[1:,ii]=c-c0
+			indices[ii]=ndx
 			
 			ii+=1
 			
 		# Are there enough points (at least n)
 		if ii<self.ndim:
 			# No, stop now
-			return False
+			return False, [], []
 			
 		# Truncate to ii points
 		V=V[:,:ii]
 		dfc=dfc[:,:ii]
+		indices=indices[:ii]
 		
 		# QR decomposition
 		try:
 			# QR = VP
-			# Integers in p denote the row number where 1 is found
+			# Integers in P denote the row number where 1 is found
 			# in the permutation matrix P
 			q,r,p=scipy.linalg.qr(V, pivoting=True)
 		except:
 			# QR decomposition failed
-			return False
+			return False, [], []
 		
 		# Take first n vectors as basis (use permutation matrix P)
-		# Store Q, R, permuted V, permuted dfc, and origin iteration number
+		# Store Q, R, permuted V, permuted dfc, and origin
+		# Selected indices
 		p=p[:self.ndim]
+		
+		# Ignored indices
+		pout=set(range(ii))
+		pout.difference_update(set(list(p)))
+		pout=list(pout)
+		
 		self.Q=q
 		self.R=r[:,:self.ndim]
 		self.V=V[:,p]
@@ -1395,9 +1495,12 @@ class QPMADS(ConstrainedOptimizer):
 		self.sim_forigin=f0
 		self.sim_corigin=c0
 		
-		return True
+		return True, indices[p], indices[pout]
 	
 	def updateH_simplical_engine(self, xn1, fn1, cn1):
+		# Performs simplical update with curretn basis
+		# Returns True on success
+		
 		# Solve for alpha vector for given vn1=xn1-sim_xorigin
 		vn1=(xn1-self.sim_xorigin)/self.scaling
 		dfn1=fn1-self.sim_forigin
@@ -1407,7 +1510,7 @@ class QPMADS(ConstrainedOptimizer):
 		# V alpha = Q R alpha =  vn1
 		#
 		# alpha = R^-1 Q.T vn1
-		failed=False
+		success=True
 		try:
 			alpha=scipy.linalg.solve_triangular(
 				self.R, 
@@ -1416,12 +1519,12 @@ class QPMADS(ConstrainedOptimizer):
 			#alpha=np.linalg.solve(self.V, vn1.reshape((self.ndim,1))).reshape(self.ndim)
 		except:
 			# Failed, stop
-			failed=True
+			success=False
 		
 		# Verify alpha 
 		#   - avoid cases when vn1 is close to a basis vector
 		#     i.e. norm of alpha is 1 and max of abs is 1
-		if not failed:
+		if success:
 			# Verify alpha 
 			#   - avoid cases when vn1 is close to a basis vector
 			#     i.e. largest abs element is 1, second largest is 0
@@ -1435,9 +1538,9 @@ class QPMADS(ConstrainedOptimizer):
 					np.abs(alpha_sorted[-2])<1e-4
 				) or np.abs(alpha_sorted[-1])<1e-4
 			):
-				failed=True
+				success=False
 		
-		if not failed:
+		if success:
 			# Compute a and A
 			A=np.zeros((self.ndim,self.ndim))
 			for ii in range(self.ndim):
@@ -1454,33 +1557,49 @@ class QPMADS(ConstrainedOptimizer):
 				dH=beta*A
 				self.H+=beta*A
 			else:
-				failed=True
+				success=False
 		
-		return failed
+		return success
 			
 	def updateH_simplical(self, x0, f0, c0, xn1=None, fn1=None, cn1=None):
+		# Simplical update front end, updates the basis and Hessian approximation
+		# Returns True on success
+		
 		# x0, f0, c0 is the current origin
 		# xn1, fn1, cn1 is the new point
 		
 		# Do we have a simplical basis
 		if self.Q is None:
 			# Build it, skip point xn1
-			if not self.simplicalBasis(x0, f0, c0, xn1):
+			simpSucc, indices, indicesOut = self.simplicalBasis(x0, f0, c0, xn1)
+			if not simpSucc:
 				# Failed, stop
 				return
 		
+		# Check if xn1 is given
 		if xn1 is not None:
-			failed=self.updateH_simplical_engine(xn1, fn1, cn1)
+			# Yes, use it for updating
+			success=self.updateH_simplical_engine(xn1, fn1, cn1)
 		else:
-			for jj in range(5):
-				for age in self.pointSet.keys():
-					x,f,c=self.pointSet[age]
-					failed=self.updateH_simplical_engine(x, f, c)
+			# No, up to n/2 successfull updates from the history
+			ii=0
+			keys=self.pointSet.keys()
+			keys.sort()
+			keys.reverse()
+			for age in keys:
+				x,f,c=self.pointSet[age]
+				success=self.updateH_simplical_engine(x, f, c)
+				if success:
+					ii+=1
+				if ii>self.ndim/4:
+					break
 		
-		# Do we need a new simplical basis (new origin)
+		# Does x0 differ from current basis
 		if (x0!=self.sim_xorigin).any():
+			# Yes, compute new basis
 			self.simplicalBasis(x0, f0, c0, None)
-		return failed
+			
+		return success
 	
 	def updateH_powell(self, x0, f0, c0):
 		self.pH[0]=self.H
@@ -1500,8 +1619,6 @@ class QPMADS(ConstrainedOptimizer):
 		for age in self.pointSet.keys():
 			# Extract point	
 			x,f,c=self.pointSet[age]
-			
-			
 			
 			# Skip x0
 			# TODO: base criterion on mesh not step
@@ -1672,7 +1789,7 @@ class QPMADS(ConstrainedOptimizer):
 		
 		return None, None, None
 	
-	def appendPoint(self, x, f, c):
+	def appendPoint(self, ndx, x, f, c):
 		# Do this only if model is built
 		if not self.model:
 			return False
@@ -1686,7 +1803,7 @@ class QPMADS(ConstrainedOptimizer):
 			return False
 			
 		
-		self.pointSet[self.niter]=(x, f, c)
+		self.pointSet[ndx]=(x, f, c)
 		
 		# Purge excessive points, distance criterion
 		# Lower bound below which we never decrease the region radius
@@ -1764,7 +1881,7 @@ class QPMADS(ConstrainedOptimizer):
 			# dist=np.abs(d).max()
 			dist=(d**2).sum()**0.5
 			
-			# Skip points outside rho
+			# Skip points outside rho 
 			if dist>self.rho*self.step:
 				continue
 			
@@ -2200,6 +2317,9 @@ class QPMADS(ConstrainedOptimizer):
 		# Evaluate initial point
 		if self.f is None:
 			self.f,self.c=self.funcon(self.x)
+			if self.model:
+				self.appendPoint(self.niter, self.x, self.f, self.c)
+		
 			h=self.aggregateConstraintViolation(self.c)
 			
 			if not np.isfinite(h):
@@ -2220,9 +2340,6 @@ class QPMADS(ConstrainedOptimizer):
 		f=self.f
 		c=self.c.copy()
 		it=self.niter
-		
-		if self.model:
-			self.appendPoint(x, f, c)
 		
 		self.nqp=0
 		self.nqpok=0
@@ -2360,11 +2477,19 @@ class QPMADS(ConstrainedOptimizer):
 								itt=self.niter
 								
 								# Add to list
-								if self.model and self.appendPoint(xt, ft, ct):
+								if self.model and self.appendPoint(self.niter, xt, ft, ct):
 									# Added to list
 									if self.powellUpdate:
 										self.updateH_powell(x, f, c)
-										
+								
+								# Simplical update
+								if (
+									self.model and 
+									self.simplicalUpdate and
+									np.isfinite(ft)
+								):
+									self.updateH_simplical(x, f, c, xt, ft, ct)
+								
 								# Model reduction vs function reduction
 								#if mr is not None:
 								#	fr=f-ft
@@ -2669,6 +2794,7 @@ class QPMADS(ConstrainedOptimizer):
 				# Initialize function and constraint value storage
 				cutfactor=np.zeros(steps.shape[1])
 				slidevec=np.zeros(steps.shape[1])
+				xevaluated=np.zeros((steps.shape[0], steps.shape[1]))
 				fevaluated=np.zeros(steps.shape[1])
 				cevaluated=np.zeros((self.nc, steps.shape[1]))
 				
@@ -2705,22 +2831,22 @@ class QPMADS(ConstrainedOptimizer):
 						# No, evaluate
 						ft,ct=self.funcon(xt)
 						itt=self.niter
+						
+						if self.model and self.appendPoint(self.niter, xt, ft, ct):
+							# Append to point set
+							if self.powellUpdate:
+								self.updateH_powell(x, f, c)
 					
 					ht=self.aggregateConstraintViolation(ct)
 					
 					# Store f, x, and cut factor
+					xevaluated[:,ii]=xt
 					fevaluated[ii]=ft
 					if self.nc>0 and len(ct)==self.nc:
 						cevaluated[:,ii]=ct
 					cutfactor[ii]=a
 					if slide:
 						slidevec[ii]=1
-					if self.model:
-						# Append to point set
-						if self.appendPoint(xt, ft, ct):
-							# Added to list
-							if self.powellUpdate:
-								self.updateH_powell(x, f, c)
 						
 					# Extension point for linear update
 					xe=None
@@ -2754,13 +2880,12 @@ class QPMADS(ConstrainedOptimizer):
 								self.updateH_simplical(x, f, c, xe, fe, ce)
 								# self.updateH_simplical()
 								
-							if self.appendPoint(xe, fe, ce):
+							if self.appendPoint(self.niter, xe, fe, ce):
 								# Added to list
 								if self.powellUpdate:
 									self.updateH_powell(x, f, c)
 							
-					
-					# Hessian update
+					# Hessian update (original point)
 					if self.model:
 						# Linear update, requires
 						#   - maximal positive basis
@@ -2866,7 +2991,29 @@ class QPMADS(ConstrainedOptimizer):
 					if self.debug:
 						DbgMsgOut("MADSOPT", "Iteration i="+str(self.niter)+": stopping condition satisfied.")
 					break
-				
+			
+				# If poll failed we examined a full poll set 
+				# Update simplical basis and perform simplical update
+				# This ensures linear convergence of the simplical Hessian update
+				if not pollSuccess and self.model and self.simplicalUpdate:
+					# Update simplical basis, skip no point, use polled points
+					simpSucc, indices, indicesOut = self.simplicalBasis(x, f, c, None, xevaluated, fevaluated, cevaluated)
+						
+					# Perform update
+					if simpSucc:
+						# Go through all points in point set
+						# print indices, indicesOut
+						for index in indicesOut:
+							if not np.isfinite(fevaluated[index]):
+								continue
+							if not np.isfinite(cevaluated[:,index]).all():
+								continue
+							self.updateH_simplical_engine(
+								xevaluated[:,index], 
+								fevaluated[index], 
+								cevaluated[:,index]
+							)
+			
 			# Speculative search
 			if trySpeculative and not stepCut:
 				# Remember the best point at the beginning of speculative search
@@ -2916,7 +3063,7 @@ class QPMADS(ConstrainedOptimizer):
 					# Hessian update
 					if self.model:
 						# Append to point set (may cause problems with Powell update)
-						if self.appendPoint(xt, ft, ct): 
+						if self.appendPoint(self.niter, xt, ft, ct): 
 							# Added to list
 							if self.powellUpdate:
 								self.updateH_powell(x, f, c)
@@ -3052,20 +3199,23 @@ class QPMADS(ConstrainedOptimizer):
 					#self.filt.updateHmax(hh)
 			
 			# Print progress of Hessian approximation
-			#print "%.1e" % ((self.hfunc(x)-self.H)**2/self.ndim**2).sum()**0.5, self.step, self.ndim, self.niter
-			#e1=np.linalg.eig(self.H)[0]
-			#e2=np.linalg.eig(self.hfunc(x))[0]
-			#e1.sort()
-			#e2.sort()
-			#print self.hfunc(x)
-			#print self.H
-			#print e2
-			#print np.linalg.cond(self.H), np.linalg.cond(self.hfunc(x))
-			#print self.H
-			# print (self.x[:-3]**2).sum()**0.5
+			#try:
+				#print "%.1e" % ((self.hfunc(x)-self.H)**2/self.ndim**2).sum()**0.5, self.step, self.ndim, self.niter
+				#e1=np.linalg.eig(self.H)[0]
+				#e2=np.linalg.eig(self.hfunc(x))[0]
+				#e1.sort()
+				#e2.sort()
+				#print self.hfunc(x)
+				#print self.H
+				#print e2
+				#print np.linalg.cond(self.H), np.linalg.cond(self.hfunc(x))
+				#print self.H
+				# print (self.x[:-3]**2).sum()**0.5
+			#except:
+			#	pass
 			
 			# Print progress of Hilbert Hessian
-			# print "%.1e" % ((scipy.linalg.hilbert(self.ndim)-self.H)**2).sum()**0.5, self.step, self.ndim, self.niter
+			# print "%d: Fdif=%.4e step=%.4e n=%d" % (self.niter, ((scipy.linalg.hilbert(self.ndim)-self.H)**2).sum()**0.5, self.step, self.ndim)
 			
 		if self.debug:
 			DbgMsgOut("MADSOPT", "Search finished.")

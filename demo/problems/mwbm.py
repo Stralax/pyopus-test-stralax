@@ -1,7 +1,6 @@
 # Demo of the More-Wild problems
 
 from pyopus.problems.mwbm import MWBM
-import numpy as np
 
 if __name__ == '__main__':
 	# Every problem is described by an entry in the list of descriptors. 
@@ -25,6 +24,3 @@ if __name__ == '__main__':
 				cpi['f'](cpi['x0'])
 			)
 		)
-		
-		
-		

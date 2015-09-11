@@ -1,4 +1,3 @@
-# -*- coding: UTF-8 -*-
 # CEC13 problems test suite
 
 from pyopus.problems.cec13 import *

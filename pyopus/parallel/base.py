@@ -106,7 +106,7 @@ from ..misc.env import environ
 import platform 
 
 from glob import iglob
-import os, sys, shutil, time
+import os, sys, shutil, time, tempfile
 
 __all__ = [ 'TaskID', 'HostID', 'Msg', 'MsgTaskExit', 'MsgHostDelete', 'MsgHostAdd', 
 			'MsgTaskResult', 'VirtualMachine', 'getNumberOfCores' ] 
@@ -293,7 +293,7 @@ class VirtualMachine(object):
 	If *persistentLocalStorage* is enabled the local storage folders are 
 	not deleted after a spawned task is completed. Furthermore, if a local 
 	storage folder already exists for the given PID/VM index combination 
-	no mirroring is performed and that folder is used as lcoal storage. 
+	no mirroring is performed and that folder is used as local storage. 
 	
 	Persistent local storage makes spawning a task much faster as mirroring 
 	takes place ony when the first task is spawned under some PID/VM index. 
@@ -345,7 +345,7 @@ class VirtualMachine(object):
 				self.mirrorList.append((index, suffix, target))
 				
 				if self.debug:
-					DbgMsgOut("VM", "Mirroring '"+masterObject+"' from '"+suffix+"' in ("+str(index)+") to '"+target+"' in local storage.")
+					DbgMsgOut("VM", "Mirroring set for '"+suffix+"' in storage "+str(index)+" to '"+target+"' in local storage.")
 	
 	@staticmethod
 	def slots():
@@ -866,11 +866,8 @@ if 'PARALLEL_LOCAL_STORAGE' in environ:
 		raise
 else:
 	# Reasonable default for Linux
-	if platform.system()=='Linux':
-		ParallelLocalStorage="/tmp"
-	else:
-		ParallelLocalStorage=None
-
+	ParallelLocalStorage=tempfile.gettempdir()
+	
 	
 # Get mirrored storage from environment - a directory which is common to all hosts
 # in the virtual machine. This is a directory that is mounted from a common
@@ -906,7 +903,7 @@ if 'PARALLEL_MIRRORED_STORAGE' in environ:
 		ParallelMirroredStorage[i]=mirrored
 	del mirrored
 else:
-	ParallelMirroredStorage=[]
+	# Reasonable default for Linux is the user's home
+	ParallelMirroredStorage=[os.path.expanduser("~")]
 	
-
 	

@@ -4,5 +4,7 @@
 .. automodule:: pyopus.problems.karmitsa
 	:members: 
 	
+Example :file:`demo/problems/karmitsa.py`
 
+.. literalinclude:: ../demo/problems/karmitsa.py
 

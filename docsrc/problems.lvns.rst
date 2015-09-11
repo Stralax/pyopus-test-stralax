@@ -4,5 +4,7 @@
 .. automodule:: pyopus.problems.lvns
 	:members: 
 	
+Example :file:`demo/problems/lvns.py`
 
+.. literalinclude:: ../demo/problems/lvns.py
 

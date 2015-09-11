@@ -4,5 +4,7 @@
 .. automodule:: pyopus.optimizer.hj
 	:members: 
 	
+Example :file:`demo/optimizer/hj.py`
 
+.. literalinclude:: ../demo/optimizer/hj.py
 

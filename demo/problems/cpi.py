@@ -43,7 +43,7 @@ if __name__ == '__main__':
 		# Get common problem interface
 		cpi=problem.cpi()
 		
-		# Some problems reuqire an initialization 
+		# Some problems require an initialization 
 		# (call the 'setup' member of the cpi structure)
 		if cpi['setup'] is not None:
 			cpi['setup']()

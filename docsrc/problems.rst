@@ -20,3 +20,6 @@
    problems.cutermgr.rst
    problems.cuteritf.rst
    
+Example - adding a random delay to a function evaluation (for benchmarking) :file:`demo/problems/delay_wrapper.py`
+
+.. literalinclude:: ../demo/problems/delay_wrapper.py

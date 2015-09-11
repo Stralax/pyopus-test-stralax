@@ -4,5 +4,7 @@
 .. automodule:: pyopus.problems.mwbm
 	:members: 
 	
+Example :file:`demo/problems/mwbm.py`
 
+.. literalinclude:: ../demo/problems/mwbm.py
 

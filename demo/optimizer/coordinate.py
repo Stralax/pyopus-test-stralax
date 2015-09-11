@@ -2,7 +2,6 @@
 
 from pyopus.optimizer.coordinate import CoordinateSearch
 from pyopus.problems.mgh import Rosenbrock
-from numpy import array
 
 if __name__=='__main__':
 	prob=Rosenbrock()

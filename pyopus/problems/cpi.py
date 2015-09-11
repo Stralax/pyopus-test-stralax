@@ -206,7 +206,6 @@ class RotateFC(object):
 		self.fc=fc
 		self.Q=Q
 		self.cndx=cndx
-		self.extremeBarrierBounds=extremeBarrierBounds
 		self.xlo=xlo
 		self.xhi=xhi
 	
@@ -218,7 +217,7 @@ class RotateFC(object):
 			(self.xlo is not None and (xr<self.xlo).any()) or
 			(self.xhi is not None and (xr>self.xhi).any())
 		):
-			return np.Inf, []
+			return np.Inf, np.array([])
 		
 		f,c=self.fc(xr)
 		return f,np.concatenate((
@@ -230,7 +229,7 @@ class RotateCG(object):
 	"""
 	Rotated constraints Jacobian evaluator. 
 	"""
-	def __init__(self, fc, Q, cndx):
+	def __init__(self, cg, Q, cndx):
 		self.cg=cg
 		self.Q=Q
 		self.cndx=cndx
@@ -252,9 +251,21 @@ def rotateProblem(itf, Q, extremeBarrierBounds=False):
 	Converts bounds to constraints. 
 	
 	Treats rotated bounds with extreme barrier approach if
-	*extremeBarrierBounds* is ``True``. 
+	*extremeBarrierBounds* is ``True``. If a bound is violated 
+	the returned function value is +Inf and the constraint values 
+	are an empty array ([]). 
+	
+	If *extremeBarrierBounds* is ``False`` the function and the 
+	constraints are evaluated even for points that violate bounds. 
 	"""
-	rotItf=deepcopy(itf)
+	# This is a hack. 
+	# It prevents deepcopy from failing when copying the module entry in the CUTEr CPI structure. 
+	rotItf={}
+	for key in itf.keys():
+		try:
+			rotItf[key]=deepcopy(itf[key])
+		except:
+			rotItf[key]=itf[key]
 	
 	# Count finite bounds
 	cndx=np.where(np.isfinite(itf["xlo"])|np.isfinite(itf["xhi"]))[0]

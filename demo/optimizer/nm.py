@@ -47,7 +47,9 @@ class MyReporter(Reporter):
 				stdout.write(".")
 				stdout.flush()
 			else:
-				print("%30s (%2d) iter=%-6d f=%12.4e fbest=%12.4e" % (self.name[:30], x.size, opt.niter, f, self.fbest))
+				print("%30s (%2d) iter=%-6d f=%12.4e fbest=%12.4e" % (
+					self.name[:30], x.size, opt.niter, f, self.fbest
+				))
 			self.lastPrintout=opt.niter
 		
 

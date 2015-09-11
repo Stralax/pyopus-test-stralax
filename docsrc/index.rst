@@ -23,6 +23,7 @@ Contents:
    wxmplplot.rst
    visual.rst
    misc.rst
+   tutorial.rst
 
 Indices and tables
 ==================
