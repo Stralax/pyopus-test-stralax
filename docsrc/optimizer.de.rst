@@ -6,6 +6,8 @@
 	
 Example :file:`demo/optimizer/de.py`
 
+Read :ref:`tut-mpi` if you want to run the example in parallel. 
+
 .. literalinclude:: ../demo/optimizer/de.py
 
 .. image:: optimizer.de-1.png

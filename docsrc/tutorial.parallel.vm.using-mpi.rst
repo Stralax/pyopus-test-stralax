@@ -1,3 +1,5 @@
+.. _tut-mpi:
+
 Using MPI with PyOPUS
 =====================
 

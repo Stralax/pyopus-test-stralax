@@ -6,6 +6,8 @@
 	
 Example :file:`demo/optimizer/psade.py`
 
+Read :ref:`tut-mpi` if you want to run the example in parallel. 
+
 .. literalinclude:: ../demo/optimizer/psade.py
 
 .. image:: optimizer.psade-1.png

@@ -1,4 +1,4 @@
-# Test SpiceOpus simulator interface
+# Test HSPICE simulator interface
 
 from pyopus.simulator import simulatorClass
 
@@ -8,8 +8,8 @@ if __name__=='__main__':
 		{	# First job - op analysis
 			'name': 'dcop', 
 			'definitions': [
-				{ 'file': 'hs-cmos180n.lib', 'section': 'tm' }, 
-				{ 'file': 'hs-opamp.cir' }
+				{ 'file': 'cmos180n.lib', 'section': 'tm' }, 
+				{ 'file': 'opamp.cir' }
 			], 
 			'params': {
 				'vdd': 1.8, 
@@ -25,8 +25,8 @@ if __name__=='__main__':
 		{	# Second job - op analysis with different temperature
 			'name': 'dcop100', 
 			'definitions': [
-				{ 'file': 'hs-cmos180n.lib', 'section': 'tm' }, 
-				{ 'file': 'hs-opamp.cir' }
+				{ 'file': 'cmos180n.lib', 'section': 'tm' }, 
+				{ 'file': 'opamp.cir' }
 			], 
 			'params': {
 				'vdd': 1.6, 
@@ -42,8 +42,8 @@ if __name__=='__main__':
 		{	# Third job - op analysis with different supply voltage
 			'name': 'dcopv33', 
 			'definitions': [
-				{ 'file': 'hs-cmos180n.lib', 'section': 'tm' }, 
-				{ 'file': 'hs-opamp.cir' }
+				{ 'file': 'cmos180n.lib', 'section': 'tm' }, 
+				{ 'file': 'opamp.cir' }
 			], 
 			'params': {
 				'vdd': 2.0, 
@@ -59,8 +59,8 @@ if __name__=='__main__':
 		{	# Fourth job - op analysis with different library
 			'name': 'dcopff', 
 			'definitions': [
-				{ 'file': 'hs-cmos180n.lib', 'section': 'ws' }, 
-				{ 'file': 'hs-opamp.cir' }
+				{ 'file': 'cmos180n.lib', 'section': 'ws' }, 
+				{ 'file': 'opamp.cir' }
 			], 
 			'params': {
 				'vdd': 2.0, 
@@ -76,8 +76,8 @@ if __name__=='__main__':
 		{	# Fifth job - op analysis with different library
 			'name': 'dcopff100', 
 			'definitions': [
-				{ 'file': 'hs-cmos180n.lib', 'section': 'ws' }, 
-				{ 'file': 'hs-opamp.cir' }
+				{ 'file': 'cmos180n.lib', 'section': 'ws' }, 
+				{ 'file': 'opamp.cir' }
 			], 
 			'params': {
 				'vdd': 2.0, 

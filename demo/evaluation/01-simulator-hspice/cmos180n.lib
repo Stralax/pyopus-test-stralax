@@ -6,62 +6,62 @@
 
 * WCD model 
 .lib wcd
-.lib 'hs-cmos180n.lib' dfl
+.lib 'cmos180n.lib' dfl
 .param vth0n=vth0nt
 .param u0n=u0nt
 .param vth0p=vth0pt
 .param u0p=u0pt
-.lib 'hs-cmos180n.lib' model
+.lib 'cmos180n.lib' model
 .endl
 
 * Typical mean
 .lib tm
-.lib 'hs-cmos180n.lib' dfl
+.lib 'cmos180n.lib' dfl
 .param vth0n=vth0nt
 .param u0n=u0nt
 .param vth0p=vth0pt
 .param u0p=u0pt
-.lib 'hs-cmos180n.lib' model
+.lib 'cmos180n.lib' model
 .endl
 
 * Worst power
 .lib wp
-.lib 'hs-cmos180n.lib' dfl
+.lib 'cmos180n.lib' dfl
 .param vth0n=vth0nt*(1-vth0nd)
 .param u0n=u0nt*(1+u0nd)
 .param vth0p=vth0pt*(1-vth0pd)
 .param u0p=u0pt*(1+u0pd)
-.lib 'hs-cmos180n.lib' model
+.lib 'cmos180n.lib' model
 .endl
 
 * Worst speed
 .lib ws
-.lib 'hs-cmos180n.lib' dfl
+.lib 'cmos180n.lib' dfl
 .param vth0n=vth0nt*(1+vth0nd)
 .param u0n=u0nt*(1-u0nd)
 .param vth0p=vth0pt*(1+vth0pd)
 .param u0p=u0pt*(1-u0pd)
-.lib 'hs-cmos180n.lib' model
+.lib 'cmos180n.lib' model
 .endl
 
 * Worst one
 .lib wo
-.lib 'hs-cmos180n.lib' dfl
+.lib 'cmos180n.lib' dfl
 .param vth0n=vth0nt*(1-vth0nd)
 .param u0n=u0nt*(1+u0nd)
 .param vth0p=vth0pt*(1+vth0pd)
 .param u0p=u0pt*(1-u0pd)
-.lib 'hs-cmos180n.lib' model
+.lib 'cmos180n.lib' model
 .endl
 
 * Worst zero
 .lib wz
-.lib 'hs-cmos180n.lib' dfl
+.lib 'cmos180n.lib' dfl
 .param vth0n=vth0nt*(1+vth0nd)
 .param u0n=u0nt*(1-u0nd)
 .param vth0p=vth0pt*(1-vth0pd)
 .param u0p=u0pt*(1+u0pd)
-.lib 'hs-cmos180n.lib' model
+.lib 'cmos180n.lib' model
 .endl
 
 

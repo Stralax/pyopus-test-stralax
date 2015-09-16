@@ -8,6 +8,7 @@ Tutorials
    tutorial.parallel.vm.rst
    tutorial.parallel.cooperative.rst
    tutorial.parallel.desweep.rst
-   tutorial.evaluator.rst
-   # Design of a Miller opamp
+   tutorial.evaluation.rst
+   tutorial.design.miller.rst
+   
    
