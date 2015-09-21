@@ -24,7 +24,7 @@ if __name__=='__main__':
 	while len(running)>0:
 		# Wait for any task
 		retval=cOS.Join()
-		# Wait for specified tasks
+		# Wait for tasks with specified IDs
 		# retval=cOS.Join(running)
 		
 		# Remove IDs of finished tasks
@@ -32,5 +32,5 @@ if __name__=='__main__':
 			print("Task: "+str(tid)+" finished, return value: "+str(retval[tid]))
 			running.remove(tid)
 
-	# Finish, need to do this if MPI is used
+	# Cleanup and exit MPI, need to do this if MPI is used
 	cOS.finalize()

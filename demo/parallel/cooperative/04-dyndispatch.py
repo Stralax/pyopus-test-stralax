@@ -4,7 +4,7 @@
 
 from pyopus.parallel.cooperative import cOS
 from pyopus.parallel.mpi import MPI
-from funclib import dynJobGenerator, jobProcessor, jobCollector
+from funclib import dynJobGenerator, resultsCollector
 
 if __name__=='__main__':
 	# Set up MPI
@@ -13,9 +13,12 @@ if __name__=='__main__':
 	# This list will be filled with results
 	results=[]
 
+	# Dispatch the jobs
+	# Note that when a results collector is specified a dispatch does not return a list 
+	# with job results, unless you pass the buildResultList option and set it to True. 
 	cOS.dispatch(
 		jobList=dynJobGenerator(start=0, step=1), # Start at 0, increase by one
-		collector=jobCollector(results, stopAtResult=150), 
+		collector=resultsCollector(results, stopAtResult=150), 
 		remote=True
 	)
 

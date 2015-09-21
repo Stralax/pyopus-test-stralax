@@ -4,6 +4,11 @@ from pyopus.evaluator.performance import PerformanceEvaluator
 from pyopus.evaluator.aggregate import formatParameters
 
 if __name__=='__main__':
+	# Here we define the simulators that are used (in our case just SpiceOpus), 
+	# circuit dscription fragments (or so-called modules), simulator settings 
+	# passed to the simulator interface class at construction, simulator 
+	# options valid for all analyses, and parameters that will be passed to 
+	# the circuit description. 
 	heads = {
 		'opus': {
 			'simulator': 'SpiceOpus', 
@@ -33,11 +38,21 @@ if __name__=='__main__':
 		}
 	}
 	
+	# This is a dictionary of Python variables that can be accessed in the 
+	# expressions as var['name']
 	variables={
 		'saveInst': [ 'xmn2', 'xmn3', 'xmn1' ], 
 		'saveProp': [ 'vgs', 'vth', 'vds', 'vdsat' ]
 	}
-
+	
+	# List of circuit analyses
+	# For every analysis we specify the head (simulator to use), 
+	# modules that constitute the circuit description, 
+	# simulator options (that can override the options in the 
+	# heads structure), parameters passed to the circuit description 
+	# (override those specified in the heads structure), the list 
+	# of extra quantities to save during the simulation, and the 
+	# command that invokes the simulation. 
 	analyses = {
 		'op': {
 			'head': 'opus', 
@@ -73,6 +88,11 @@ if __name__=='__main__':
 		}
 	}
 
+	# Here we define the corner points where the performances will be evaluated. 
+	# Every corner point can specify its own modules that are added to the modules 
+	# listed for an analysis. Parameters Specified here override those specified in 
+	# the heads structure, but get overridden by the parameters specified in the 
+	# analysis structure. 
 	corners = {
 		'nominal': {
 			'modules': [ 'mos_tm' ], 
@@ -110,7 +130,17 @@ if __name__=='__main__':
 			}
 		}
 	}
-
+	
+	# Finally, we define what we want to measure. For every performance 
+	# we specify the analysis that generates the simulation results 
+	# from which the performance is extracted. We can specify the formula 
+	# for extracting the result as either a Python expression or a Python 
+	# script that stores the result in the __result variable. 
+	# For every performance we also specify the list of corners for which 
+	# the performance will be evaluated. If no corners are apecified the 
+	# performance is evaluated across all listed corners. 
+	# Performances are scalars by default. For vector performances this 
+	# must be specified explicitly. 
 	measures = {
 		'isup': {
 			'analysis': 'op', 
@@ -166,12 +196,26 @@ if __name__=='__main__':
 	# Order in which input parameters are printed.
 	inOrder=[ 'mirr_w', 'mirr_l' ]
 
+	# Construct an evaluator. Turn on debugging so we get a printout 
+	# on what is happening. 
 	pe=PerformanceEvaluator(heads, analyses, measures, corners, variables=variables, debug=2)
 
-	results=pe(inParams)
+	# Evaluate the circuit for parameter values specified in inParams. 
+	# These values have the lowest priority and are overridden by the 
+	# parameters specified in the heads, corners, and analyses structures. 
+	(results, anCount)=pe(inParams)
 
+	# Print the parameters and the results. 
 	print("")
 	print(formatParameters(inParams, inOrder))
 	print(pe.formatResults(outOrder, nMeasureName=10, nCornerName=15))
+	
+	# Print analysis count 
+	print("Analysis count: "+str(anCount))
+	
+	# Note that you can also pick out the results manually from 
+	# the results structure. To get the isup value in the nominal
+	# corner, one would write
+	print("Isup in nominal corner: %e" % results['isup']['nominal'])
 
 	pe.finalize()

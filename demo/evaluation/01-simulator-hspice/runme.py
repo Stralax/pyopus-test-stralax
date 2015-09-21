@@ -105,7 +105,11 @@ if __name__=='__main__':
 	sim.setJobList(jobList)
 
 	# Print optimized job groups - need to get them manually from simulator
-	# because the simulator behaves officially as if there was only one job group. 
+	# because jobGroupCount() and jobGroup() behave as if there is only one 
+	# job group holding all jobs. All simulations are performed with a single 
+	# simulator call. 
+	# Internally jobs are grouped according to the circuit topology. 
+	# We display here this internal grouping.  
 	jobSeq=sim.jobSequence
 	print("\nJob Groups:")
 	for i in range(len(jobSeq)):

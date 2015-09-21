@@ -68,12 +68,12 @@ if __name__=='__main__':
 			# Go to next job
 			atJob+=1
 			
-		# Join jobs
+		# Join jobs. Note that Join always joins one job at a time. 
 		tid,result = cOS.Join(block=True).popitem()
 		
 		print "Received", result, "from", tid
 		
-		# Get status and remove it from the dictionarz of running jobs
+		# Get status and remove it from the dictionary of running jobs
 		status=running[tid]
 		del running[tid]
 		index=status['index']

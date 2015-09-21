@@ -9,3 +9,4 @@ Simulators and result evaluation
    tutorial.evaluation.01-simulator-spiceopus.rst
    tutorial.evaluation.01-simulator-hspice.rst
    tutorial.evaluation.01-simulator-spectre.rst
+   tutorial.evaluation.02-evaluator.rst

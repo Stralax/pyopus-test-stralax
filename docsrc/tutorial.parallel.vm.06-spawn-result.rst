@@ -1,7 +1,7 @@
 Spawning remote tasks and collecting results
 ============================================
 
-This example spawns remote tasks and then waits for the results. This demore reuqires at least 5 slots 
+This example spawns remote tasks and then waits for the results. This demo reuqires at least 5 slots 
 in the cluster (one for the spawner and 4 for the spawned tasks). 
 
 File :file:`demo/parallel/vm/06-spawn-result.py`

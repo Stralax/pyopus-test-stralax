@@ -17,7 +17,7 @@ if __name__=='__main__':
 	while len(running)>0:
 		# Wait for any task
 		retval=cOS.Join()
-		# Wait for specified tasks
+		# Wait for tasks with specified IDs
 		# retval=cOS.Join(running)
 		
 		# Remove IDs of finished tasks
