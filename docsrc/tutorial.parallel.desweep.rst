@@ -1,5 +1,5 @@
-Assessing the performance of differential evolution on a cluster of workstations
-================================================================================
+Performing many runs of differential evolution on a cluster of workstations
+===========================================================================
 
 Suppose we want to evaluate te performance of differential evolution for all combinations 
 of *n* population size and *m* test functions. Every function/population size must be run 
