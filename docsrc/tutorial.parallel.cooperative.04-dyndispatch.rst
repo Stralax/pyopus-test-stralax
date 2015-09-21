@@ -28,12 +28,12 @@ received result.
 
 The *stopFlag* is set when a result is received that is greater or equal to *stopAtResult*. 
 In our example the results are stored in a list passed ba the *resultStorage* argument. 
-A results collector can detect the time when the job generator stops generating jobs by 
-catching the *GeneratorExit* exception. 
+A results collector can detect when there are no more results to collect by catching the 
+*GeneratorExit* exception. 
 
 Of course one must also define the *stopFlag*::
 
-	stopFlag=False
+  stopFlag=False
 
 Finally we put it all together. 
 

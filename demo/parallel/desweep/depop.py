@@ -23,21 +23,37 @@
 # set to True. 
 #  mpirun -n 8 python depop.py
 
-import os, sys
+# Imports
+import os
 from numpy import array, zeros, arange
 from cPickle import dump
 from pyopus.problems import glbc
 from pyopus.parallel.cooperative import cOS 
 from pyopus.parallel.mpi import MPI
 import funclib
+# End imports
 
 # Settings 
-funcIndicesList=[0,1,2] # range(len(glbc.GlobalBCsuite))
-nRun=3 #50
-nGen=None # or 1500
-maxIter=75000 # or None
+# First three problems of GlobalBCsuite
+funcIndicesList=[0,1,2] 
+# For the whole GlobalBCsuite uncomment this
+# range(len(glbc.GlobalBCsuite))
+
+# Population sizes for which we want to evaluate the performance of DE
 popSizeList=[10, 20] # range(10, 101, 40) 
+
+# Number of runs
+nRun=3 
+
+# Number of generations (unlimited)
+nGen=None # or a number to limit the number of generations
+
+# Maximal number of function evaluations
+maxIter=75000 # or None for no limit
+
+# Do we want to write function evaluation historis to files (one file per run)
 writeFhist=True
+# End settings
 
 def jobGenerator():
 	for atFunc in range(len(funcIndicesList)):
@@ -57,26 +73,29 @@ def jobGenerator():
 					(atFunc, atPopSize, atRun)
 				)
 
-def jobCollector(finalF):
+def resultsCollector(finalF):
 	try:
 		while True:
 			index, job, result = yield
-			iFunc, iPopSize, iRun = job[3] # Get extra data
+			atFunc, atPopSize, atRun = job[3] # Get extra data
 			fBest, fHistory = result
 			
-			print "Received func=%2d, run=%2d, popsize=%3d "
+			print("Received results for %s, run=%2d, popsize=%3d " % (
+				glbc.GlobalBCsuite[funcIndicesList[atFunc]].name, 
+				atRun+1, 
+				popSizeList[atPopSize]
+			))
 			
 			if writeFhist:
-				fp=open("fhist_f%d_p%d_r%d.pck" % (funcIndicesList[iFunc], popSizeList[iPopSize], iRun), "wb")
+				fp=open("fhist_f%d_p%d_r%d.pck" % (funcIndicesList[atFunc], popSizeList[atPopSize], atRun), "wb")
 				dump(fHistory, fp, protocol=-1)
 				fp.close()
 			
-			finalF[iFunc][iPopSize][iRun]=fBest
-	except:
-		print "Finished"
+			finalF[atFunc][atPopSize][atRun]=fBest
+	except GeneratorExit:
+		print("No more results to collect.")
 	
-	
-	
+# Main program
 if __name__=='__main__':
 	cOS.setVM(MPI(startupDir=os.getcwd()))
 	
@@ -86,7 +105,7 @@ if __name__=='__main__':
 	# Dispatch jobs
 	cOS.dispatch(
 		jobList=jobGenerator(), 
-		collector=jobCollector(finalF), 
+		collector=resultsCollector(finalF), 
 		remote=True 
 	)
 	

@@ -10,3 +10,4 @@ is defined in :file:`demo/parallel/cooperative/funclib.py`.
 File :file:`demo/parallel/cooperative/05-asyncloop.py`
 
 .. literalinclude:: ../demo/parallel/cooperative/05-asyncloop.py
+
