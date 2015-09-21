@@ -586,7 +586,7 @@ class VirtualMachine(object):
 	def createLocalStorage(self, subpath):
 		"""
 		Creates a local storage directory subtree given by *subpath* under 
-		``PARALLEL_LOCAL_STORAGE/pyopus``. 
+		``PARALLEL_LOCAL_STORAGE``. 
 		
 		If a local storage directory with the same name already exists it is 
 		suffixed by an underscore and a hexadecimal number. 
@@ -597,7 +597,7 @@ class VirtualMachine(object):
 			raise Exception, DbgMsg("VM", "PARALLEL_LOCAL_STORAGE is not set.")
 		
 		# Build storage directory name
-		taskStorage=os.path.join(ParallelLocalStorage, "pyopus", subpath)
+		taskStorage=os.path.join(ParallelLocalStorage, "pyopus-"+subpath)
 		
 		# Folder must not exist before creation
 		# If itt exists, modify the folder name
@@ -782,15 +782,20 @@ def localStorageCleaner(vm=None):
 	environmental variable and removes everything in that directory. 
 	"""
 	# Prepare base path
-	basePath=os.path.join(ParallelLocalStorage, "pyopus")
+	basePath=os.path.join(ParallelLocalStorage)
 	# Traverse storageRoot entries. 
 	entries=os.listdir(basePath)
 	# Go to ParallelLocalStorage so we are not in our own way. 
 	os.chdir(ParallelLocalStorage)
 	# Go through entries. 
 	for entry in entries:
+		# Is the entry prefixed with "pyopus-"
+		if entry.find("pyopus-")!=0:
+			continue
+		
 		completeEntry=os.path.join(basePath, entry)
-		# Ignore errors (delete everythiong we can delete). 
+		
+		# Ignore errors (delete everything we can delete). 
 		try:
 			if os.path.isdir(completeEntry):
 				shutil.rmtree(completeEntry, True)
