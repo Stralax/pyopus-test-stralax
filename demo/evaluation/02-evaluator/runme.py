@@ -142,11 +142,13 @@ if __name__=='__main__':
 	# Performances are scalars by default. For vector performances this 
 	# must be specified explicitly. 
 	measures = {
+		# Supply current
 		'isup': {
 			'analysis': 'op', 
 			'corners': [ 'nominal', 'worst_power', 'worst_speed' ], 
 			'script': "__result=-i('vdd')"
 		}, 
+		# Output voltage at zero input voltage
 		'out_op': {
 			'analysis': 'op', 
 			'corners': [ 'nominal', 'worst_power', 'worst_speed' ], 
@@ -166,11 +168,13 @@ if __name__=='__main__':
 			'expression': "array(map(m.Poverdrive(p, 'vds', p, 'vdsat'), ipath(var['saveInst'], 'x1', 'm0')))", 
 			'vector': True
 		}, 
+		# DC swing where differential gain is above 50% of maximal gain
 		'swing': {
 			'analysis': 'dc', 
 			'corners': [ 'nominal', 'worst_power', 'worst_speed', 'worst_one', 'worst_zero' ], 
 			'expression': "m.DCswingAtGain(v('out'), v('inp', 'inn'), 0.5, 'out')"
 		},
+		# Surface area occupied by the current mirrors
 		'mirr_area': {
 			'analysis': None, 
 			'corners': [ 'nominal' ], 
@@ -180,7 +184,7 @@ if __name__=='__main__':
 		}
 	}
 
-	# Order in which mesures are printed. 
+	# Order in which the performance mesures are printed. 
 	outOrder = [ 
 		'mirr_area', 'isup', 'out_op', 
 		'vgs_drv', 'vds_drv', 
