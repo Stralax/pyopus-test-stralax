@@ -169,6 +169,12 @@ class CornerBasedDesign(object):
 	If *forwardSolution* is ``True`` the solution of previous 
 	pass is used as the initial point for the next pass. 
 	
+	If *incrementalCorners* is ``False`` the design is optimized 
+	for the complete set of corners in a single optimization run. 
+	When set to ``True`` the set of relevant corners is built 
+	gradually with multiple optimization runs (which is much faster 
+	for designs with many corners). 
+	
 	*stepTol* is the step size at which the local optimizer is 
 	stopped. 
 	
@@ -208,6 +214,7 @@ class CornerBasedDesign(object):
 		norms=None, failurePenalty=1e6, tradeoffs=0.0, 
 		stopWhenAllSatisfied=None, 
 		initial=None, method='local', forwardSolution=True, 
+		incrementalCorners=True, 
 		stepTol=0.001, stepScaling=4.0, 
 		evaluatorOptions={}, aggregatorOptions={}, optimizerOptions={}, debug=0, 
 		spawnerLevel=1
@@ -225,6 +232,7 @@ class CornerBasedDesign(object):
 		self.initial=initial
 		self.method=method
 		self.forwardSolution=forwardSolution
+		self.incrementalCorners=incrementalCorners
 		self.debug=debug
 		self.evaluatorOptions=evaluatorOptions
 		self.aggregatorOptions=aggregatorOptions
@@ -333,78 +341,85 @@ class CornerBasedDesign(object):
 		# Prepare a copy of measures
 		measures=deepcopy(self.measures)
 		
-		# Set up empty corner lists
-		for measureName, measure in measures.iteritems():
-			measure['corners']=[]
+		# Set up empty corner lists if incrementalCorners is enabled
+		if self.incrementalCorners:
+			for measureName, measure in measures.iteritems():
+				measure['corners']=[]
 			
 		# Set up analysis counters
 		self.analysisCount={}
 		
 		atPass=1
 		while True:
-			# Evaluate all corners at current point
-			if self.debug:
-				DbgMsgOut("CBD", "Pass %d, full corner evaluation" % atPass)
-			
-			# Evaluate all corners
-			fullAgg(atParam)
-			
-			# Clean up 
-			fullPe.finalize()
-			
-			# Colect results
-			res=fullAgg.results
-			
-			# Update analysis counts
-			updateAnalysisCount(self.analysisCount, fullPe.analysisCount)
-			
-			if self.debug:
-				DbgMsgOut("CBD", "Pass %d, corner summary" % atPass)
-				DbgMsgOut("CBD", fullAgg.formatResults())
-			
-			# Get worst corners, update measures
-			if self.debug:
-				DbgMsgOut("CBD", "Pass %d, updating corner lists" % atPass)
-			
-			cornerAdded=False
-			for ii in range(len(aggDef)):
-				component=aggDef[ii]
-				measureName=component['measure']
-				measure=measures[measureName]
-				# No tradeoffs, performance measure satisfies goal, and it has at least one corner listed
-				if self.tradeoffs==0.0 and res[ii]['contribution']<=0.0 and len(measure['corners'])>0:
-					# Skip this performance measure
-					continue
-				# Add a corner for this performance measure
-				worstCorner=fullAgg.cornerList[res[ii]['worst_corner']]
-				if 'corners' not in measure:
-					measure['corners']=[]
-				if worstCorner not in measure['corners']:
-					measure['corners'].append(worstCorner)
-					cornerAdded=True
+			# Build relevant corner list incrementally
+			if self.incrementalCorners:
+				# Evaluate all corners at current point
 				if self.debug:
-					DbgMsgOut("CBD", "  %s: %s" % (measureName, str(measure['corners'])))
-				# Add a corner to all dependencies
-				if 'depends' in measure and measure['analysis'] is None:
-					for depName in measure['depends']:
-						dep=measures[depName]
-						if 'corners' not in dep:
-							dep['corners']=[]
-						if worstCorner not in dep['corners']:
-							dep['corners'].append(worstCorner)
-							cornerAdded=True
-						if self.debug:
-							DbgMsgOut("CBD", "  dep %s: %s" % (depName, str(dep['corners'])))
-			
-			# If no corner added, we are done
-			if not cornerAdded:
+					DbgMsgOut("CBD", "Pass %d, full corner evaluation" % atPass)
+				
+				# Evaluate all corners
+				fullAgg(atParam)
+				
+				# Clean up 
+				fullPe.finalize()
+				
+				# Colect results
+				res=fullAgg.results
+				
+				# Update analysis counts
+				updateAnalysisCount(self.analysisCount, fullPe.analysisCount)
+				
 				if self.debug:
-					DbgMsgOut("CBD", "Corners unchanged, stopping")
-				break
+					DbgMsgOut("CBD", "Pass %d, corner summary" % atPass)
+					DbgMsgOut("CBD", fullAgg.formatResults())
+				
+				# Get worst corners, update measures
+				if self.debug:
+					DbgMsgOut("CBD", "Pass %d, updating corner lists" % atPass)
+				
+				cornerAdded=False
+				for ii in range(len(aggDef)):
+					component=aggDef[ii]
+					measureName=component['measure']
+					measure=measures[measureName]
+					# No tradeoffs, performance measure satisfies goal, and it has at least one corner listed
+					if self.tradeoffs==0.0 and res[ii]['contribution']<=0.0 and len(measure['corners'])>0:
+						# Skip this performance measure
+						continue
+					# Add a corner for this performance measure
+					worstCorner=fullAgg.cornerList[res[ii]['worst_corner']]
+					if 'corners' not in measure:
+						measure['corners']=[]
+					if worstCorner not in measure['corners']:
+						measure['corners'].append(worstCorner)
+						cornerAdded=True
+					if self.debug:
+						DbgMsgOut("CBD", "  %s: %s" % (measureName, str(measure['corners'])))
+					# Add a corner to all dependencies
+					if 'depends' in measure and measure['analysis'] is None:
+						for depName in measure['depends']:
+							dep=measures[depName]
+							if 'corners' not in dep:
+								dep['corners']=[]
+							if worstCorner not in dep['corners']:
+								dep['corners'].append(worstCorner)
+								cornerAdded=True
+							if self.debug:
+								DbgMsgOut("CBD", "  dep %s: %s" % (depName, str(dep['corners'])))
+				
+				# If no corner added, we are done
+				if not cornerAdded:
+					if self.debug:
+						DbgMsgOut("CBD", "Corners unchanged, stopping")
+					break
 			
-			if self.debug:
-				DbgMsgOut("CBD", "Pass %d, optimization" % atPass)
-			
+			if self.incrementalCorners:
+				if self.debug:
+					DbgMsgOut("CBD", "Pass %d, optimization" % atPass)
+			else:
+				if self.debug:
+					DbgMsgOut("CBD", "Designing with full set of corners in one pass.")
+				
 			# Construct new evaluator and aggregator
 			pe=PerformanceEvaluator(
 				self.heads, self.analyses, measures, self.corners, 
@@ -494,6 +509,10 @@ class CornerBasedDesign(object):
 			updateAnalysisCount(self.analysisCount, pe.analysisCount, opt.niter)
 			
 			atPass+=1
+			
+			# If full corner design performed in one pass, stop now
+			if not self.incrementalCorners:
+				break
 		
 		# Convert parameters to dictionary
 		self.atParam=paramDict(atParam, self.paramNames)
