@@ -56,6 +56,7 @@ if __name__=='__main__':
 		# stepTol=1e-4, 
 		initial=loDesign, 
 		method='global', 
+		incrementalCorners=True, 
 		evaluatorOptions={'debug': 0}, 
 		debug=1
 	)
