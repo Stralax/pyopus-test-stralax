@@ -17,3 +17,8 @@ during an optimization run so one can see how the circuit is improving.
    tutorial.evaluation.01-simulator-hspice.rst
    tutorial.evaluation.01-simulator-spectre.rst
    tutorial.evaluation.02-evaluator.rst
+   tutorial.evaluation.03-plotter.rst
+   tutorial.evaluation.04-cost.rst
+   tutorial.evaluation.05-optimize.rst
+   tutorial.evaluation.06-iteration-plotter.rst
+   

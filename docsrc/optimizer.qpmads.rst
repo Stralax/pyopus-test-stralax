@@ -8,4 +8,7 @@ Example :file:`demo/optimizer/qpmads.py`
 
 .. literalinclude:: ../demo/optimizer/qpmads.py
 
+.. image:: optimizer.qpmads-1.png
+	:scale: 75%
 
+	

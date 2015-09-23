@@ -1,14 +1,15 @@
 # Optimize with cost evaluator and iteration plotter
 
-from pyopus.evaluator.performance import PerformanceEvaluator
+# Imports
+from pyopus.evaluator.performance import PerformanceEvaluator, updateAnalysisCount
 from pyopus.evaluator.aggregate import *
 from pyopus.evaluator.auxfunc import listParamDesc
 from pyopus.optimizer import optimizerClass
 from pyopus.visual.wxmplplotter import WxMplPlotter
 from pyopus.visual.plotter import IterationPlotter
+from pyopus.wxmplplot import plotitf as plt
+# End imports
 
-# Need to protect this from being evaluated at import. 
-# If not, we get an infinite loop when multiprocessing forks the gui thread. 
 if __name__=='__main__':
 	heads = {
 		'opus': {
@@ -258,11 +259,10 @@ if __name__=='__main__':
 	
 	costDefinition = [
 		{
-			'measure': 'isup', 				# Measurement name
-			'norm': Nbelow(1e-3, 0.1e-3, 10000.0),		# Default norm is 1/10 of goal or 1 if goal is 0
-									# Default failure penalization is 10000.0
-			'shape': Slinear2(1.0,0.0),			# This is the default shape (linear2 with w=1 and tw=0)
-			'reduce': Rexcluded()				# Exclude from cost. 
+			'measure': 'isup', 
+			'norm': Nbelow(1e-3, 0.1e-3, 10000.0),	
+			'shape': Slinear2(1.0,0.0),
+			'reduce': Rexcluded()
 		},
 		{
 			'measure': 'out_op',
@@ -273,7 +273,7 @@ if __name__=='__main__':
 		{
 			'measure': 'vgs_drv', 
 			'norm': Nabove(1e-3), 
-			'reduce': Rworst()				# This is the default corner reduction
+			'reduce': Rworst()
 		},
 		{
 			'measure': 'vds_drv', 
@@ -301,9 +301,9 @@ if __name__=='__main__':
 						'diff': {
 							'subplot': (2,1,1), 
 							'options': {}, 
-							'gridtype': 'rect', 		# rect (default) or polar, xscale and yscale have no meaning when grid is polar
-							'xscale': { 'type': 'linear' }, 	# linear by default
-							'yscale': { 'type': 'linear' }, 	# linear by default
+							'gridtype': 'rect', 
+							'xscale': { 'type': 'linear' }, 
+							'yscale': { 'type': 'linear' }, 
 							'xlimits': (-50e-3, 50e-3), 
 							'xlabel': 'Vdif=Vinp-Vinn [V]', 
 							'ylabel': 'Vout [V]', 
@@ -314,9 +314,9 @@ if __name__=='__main__':
 						'com': {
 							'subplot': (2,1,2), 
 							'options': {}, 
-							'gridtype': 'rect', 		# rect (default) or polar, xscale and yscale have no meaning when grid is polar
-							'xscale': { 'type': 'linear' }, 	# linear by default
-							'yscale': { 'type': 'linear' }, 	# linear by default
+							'gridtype': 'rect', 
+							'xscale': { 'type': 'linear' }, 
+							'yscale': { 'type': 'linear' }, 
 							'xlimits': (0.0, 2.0),
 							'xlabel': 'Vcom=Vinp=Vinn [V]', 
 							'ylabel': 'Vout [V]', 
@@ -333,9 +333,9 @@ if __name__=='__main__':
 						'dc': {
 							'rectangle': (0.12, 0.12, 0.76, 0.76), 
 							'options': {}, 
-							'gridtype': 'rect', 		# rect (default) or polar, xscale and yscale have no meaning when grid is polar
-							'xscale': { 'type': 'linear' }, 	# linear by default
-							'yscale': { 'type': 'linear' }, 	# linear by default
+							'gridtype': 'rect', 
+							'xscale': { 'type': 'linear' }, 
+							'yscale': { 'type': 'linear' }, 
 							'xlimits': (0.0, 2.0), 
 							'xlabel': 'Vcom=Vinp=Vinn [V]', 
 							'ylabel': 'M1 Vds-Vdsat [V]', 
@@ -346,7 +346,6 @@ if __name__=='__main__':
 					}
 				}
 			}, 
-			# (graph, axes, corner, trace) styles
 			'styles': [ 
 				{
 					'pattern': ('^.*', '^.*', '^.*', '^.*'), 
@@ -363,15 +362,14 @@ if __name__=='__main__':
 					}
 				}
 			], 
-			# Trace list
 			'traces': {
 				'dc': {
 					'graph': 'dc', 
 					'axes': 'diff', 
 					'xresult': 'dcvin',
 					'yresult': 	'dcvout', 
-					'corners': [ ],	# If not specified or empty, all corners where xresult is evaluated are plotted
-					'style': {	# Style is defined by style patterns that match the (graph, axis, corner, trace) tuple
+					'corners': [ ],	
+					'style': {
 						'linestyle': '-',
 						'marker': '.', 
 					}
@@ -392,8 +390,8 @@ if __name__=='__main__':
 					'axes': 'dc', 
 					'xresult': 'dcvin',
 					'yresult': 	'dcvout', 
-					'corners': [ 'nominal' ],	# If not specified or empty, all corners where xresult is evaluated are plotted
-					'style': {	# Style is defined by style patterns that match the (graph, axis, corner, trace) tuple
+					'corners': [ 'nominal' ],
+					'style': {
 						'linestyle': '-',
 						'marker': '.', 
 					}
@@ -422,18 +420,15 @@ if __name__=='__main__':
 				}
 			}
 		}
-
+	
+	# Main program
 	# Performance and cost evaluators
 	pe=PerformanceEvaluator(heads, analyses, measures, corners, variables=variables, debug=0)
-
-	# Plotter
-	plotter=WxMplPlotter(visualisation, pe)
 
 	# Input parameter order in vector x is defined by inOrder. 
 	ce=Aggregator(pe, costDefinition, inOrder, debug=0)
 
-	# Initial, low, high, and step value of input parameters. 
-	# Initial, low, and high value of input parameters. 
+	# Vectors of initial, low, and high values of input parameters. 
 	xlow=listParamDesc(costInput, inOrder, "lo")
 	xhi=listParamDesc(costInput, inOrder, "hi")
 	xinit=listParamDesc(costInput, inOrder, "init")
@@ -452,7 +447,10 @@ if __name__=='__main__':
 	# Stop when all requirements are satisfied (all cost contributions are 0). 
 	opt.installPlugin(ce.getStopWhenAllSatisfied())
 
-	# Create and install iteration plotter plugin. 
+	# Plotter
+	plotter=WxMplPlotter(visualisation, pe)
+
+	# Create and install iteration plotter plugin 
 	opt.installPlugin(IterationPlotter(plotter))
 
 	# Run
@@ -471,5 +469,17 @@ if __name__=='__main__':
 	print(ce.formatResults(nMeasureName=10, nCornerName=15))
 	print("Performance in corners")
 	print(pe.formatResults(outOrder, nMeasureName=10, nCornerName=15))
-
+	
+	# Every call to pe results in the same analysis count. 
+	# Therefore we can multiply the analysis count of a single pe call
+	# with the number of calls to get the actual analysis count. 
+	acnt={}
+	updateAnalysisCount(acnt, pe.analysisCount, opt.niter+1)
+	print("Analysis count: "+str(acnt))
+	
+	# Cleanup intemediate files
 	pe.finalize()
+	
+	# Wait for plot windows to close
+	plt.join()
+	
