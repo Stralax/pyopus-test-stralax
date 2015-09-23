@@ -523,5 +523,13 @@ class CornerBasedDesign(object):
 			DbgMsgOut("CBD", "Result:")
 			DbgMsgOut("CBD", formatParameters(self.atParam))
 		
-		return (self.atParam, fullAgg, self.analysisCount)
+		if not self.incrementalCorners:
+			# Return agg because this is the only aggregator 
+			# that was used in the single optimzation run with all corners
+			return (self.atParam, agg, self.analysisCount)
+		else:
+			# Return full agg because this is the aggregator 
+			# that was used for full circuit evaluation in every pass
+			return (self.atParam, fullAgg, self.analysisCount)
+		
 

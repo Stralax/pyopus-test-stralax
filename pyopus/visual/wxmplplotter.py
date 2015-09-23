@@ -56,13 +56,11 @@ for every key is a dictionary describing a graph with the following members:
   It is itself a dictionary with the following members:
 
   * ``subplot`` - the subplot specification (tuple of 3 integers) passed to the 
-    :func:`pyopus.wxmplplot.plotitf.subplot` function at axes creation
+    :meth:`add_subplot` method of the plot window at axes creation
   * ``rectangle`` - the rectangle specification (tuple of 4 integers) passed to 
-    the :func:`pyopus.wxmplplot.plotitf.rectangle` function at axes creation
-  * ``options`` - a dictionary passed to the axes creation function 
-    (:func:`pyopus.wxmplplot.plotitf.subplot` or 
-    :func:`pyopus.wxmplplot.plotitf.rectangle`) as keyword arguments at axes 
-    creation time 
+    the :meth:`add_axes` method of the plot window at axes creation
+  * ``options`` - a dictionary of keyword arguments passed to the method 
+    that creates the axes
   * ``gridtype`` - type of grid for the axes. 
     ``rect`` for rectilinear (default) or ``polar`` for polar grid. 
   * ``xscale`` - a dictionary describing the type of the x-axis scale
@@ -104,7 +102,7 @@ a style with the following dictionary members:
   explanation of regular expressions. 
 * ``style`` - a dictionary specifying style directives. Members of this 
   dictionary are keyword arguments to the 
-  :func:`~pyopus.wxmplplot.plotitf.plot` function. 
+  :meth:`plot` method of the axes. 
   
 A trace style is determined by starting with no style directives. The 
 ``styles`` list is traveversed and a style specified by the ``style`` 
@@ -131,7 +129,7 @@ dictionaries with the following members:
   If ommitted the trace is plotted for all corners in which the ``xresult`` 
   and ``yresult`` are evaluated. 
 * ``style`` - a dictionary specifying the style directives 
-  (keyword arguments to the :func:`~pyopus.wxmplplot.plotitf.plot` function)
+  (keyword arguments to the :meth:`plot` method of the axes)
 """
 
 from ..misc.debug import *
