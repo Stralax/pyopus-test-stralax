@@ -25,7 +25,7 @@
 
 extern int cec13_func(double *, double *, int, int, int, int); 
 extern void initmod(char *);
-extern char *errstr;
+extern const char *errstr;
 extern double *OShift; 
 extern double minval[];
 
