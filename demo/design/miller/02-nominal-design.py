@@ -38,7 +38,7 @@ if __name__=='__main__':
 	cbd=CornerBasedDesign(
 		designParams, heads, analyses, measures, corners, 
 		fixedParams=[nominalStat], variables=variables, norms={ 'area': 100e-12 }, 
-		# tradeoff=1e-6, 
+		# tradeoffs=1e-6, 
 		# stepTol=1e-4, 
 		initial=nominalDesign, 
 		method='global', 

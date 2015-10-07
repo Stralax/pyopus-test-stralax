@@ -1,5 +1,5 @@
-Dispatching an unknown number of tasks, using a results collector
-=================================================================
+Dispatching an unknown number of tasks, collecting results with a results collector
+===================================================================================
 
 Sometimes the number of tasks to dispatch is not known in advance. The time when to stop generating 
 tasks may depend on the task results. This example demonstrates how to generate tasks and stop 

@@ -859,7 +859,7 @@ class QPMADS(ConstrainedOptimizer):
 		
 		psort=pproc[:,ii]		
 		
-		return psort
+		return psort, ii
 	
 	def modelOrderSteps(self, p, H, g, J=None, c=None, reverse=False):
 		"""
@@ -918,7 +918,7 @@ class QPMADS(ConstrainedOptimizer):
 				#bvlo=-(-p+((x0-self.xlo)/self.scaling)[:,None])
 				#cvn+=(np.where(bvhi>0, bvhi, 0)**2).sum(axis=0)+(np.where(bvlo>0, bvlo, 0)**2).sum(axis=0)
 		else:
-			return p
+			return p, np.array(range(p.shape[1]))
 		
 		# Select candiates and model delta values
 		
@@ -963,7 +963,7 @@ class QPMADS(ConstrainedOptimizer):
 		
 		psort=pproc[:,ii]
 		
-		return psort	
+		return psort, ii	
 		
 	def generatePollSteps(self, reduction=False):
 		"""
@@ -2299,7 +2299,53 @@ class QPMADS(ConstrainedOptimizer):
 			return x
 		else:
 			return None
+	
+	def stepAcceptance(self, x, f, c, xt, ft, ct, stepType=0):
+		# steptype
+		#   0 .. poll step
+		#   1 .. speculative step
+		#   2 .. search step
 		
+		# Return value
+		#   2 .. dominating
+		#   1 .. improving
+		#   0 .. rejected
+		
+		# Aggregate constraint violation
+		h=self.aggregateConstraintViolation(c)
+		ht=self.aggregateConstraintViolation(ct)
+		
+		# Get old origin position
+		oldPosition=self.filt.position(f, h)
+		
+		# Add to filter
+		(dominates, dominated, accepted)=self.filt.accept(ft, ht, (xt, ct))
+		
+		# Get new point position
+		position=self.filt.position(ft, ht)
+			
+		# Decide on step acceptance
+		if stepType==0:
+			# Poll step
+			if (dominates or accepted) and (position<=oldPosition):
+				ittype=2
+			else:
+				ittype=0
+		elif stepType==1:
+			# Speculative step
+			if (dominates or accepted) and (position<=oldPosition):
+				ittype=2
+			else:
+				ittype=0
+		elif stepType==2:
+			# Search step
+			if dominates or accepted:
+				ittype=2
+			else:
+				ittype=0
+		
+		return ittype
+	
 	def run(self):
 		"""
 		Runs the optimization algorithm. 
@@ -2490,59 +2536,12 @@ class QPMADS(ConstrainedOptimizer):
 								):
 									self.updateH_simplical(x, f, c, xt, ft, ct)
 								
-								# Model reduction vs function reduction
-								#if mr is not None:
-								#	fr=f-ft
-								#	reduction=fr/mr
-								#	if reduction>0.75:
-								#		tr*=2
-								#		if tr>1:
-								#			tr=1.0
-								#	elif reduction<0.25:
-								#		tr/=4
-								#		if tr<2*self.mesh:
-								#			tr=2*self.mesh
-								#		
-								#	print "tr", tr, "step", self.step
-								
-								# New better point if QP succeeded, constraints are not violated, and f is lower
-								oldPosition=self.filt.position(f, self.aggregateConstraintViolation(c))
-								(dominates, dominated, accepted)=self.filt.accept(ft, ht, (xt, ct))
-								position=self.filt.position(ft, ht)
-								
 								# Verify acceptance
-								# if dominates or accepted and position<=oldPosition:
-								if dominates:
-									ittype=2
-								elif accepted: # and position<=oldPosition:
-									# itytype=1
-									itytype=2
-								else:
-									ittype=0
-								
-								# Model reduction vs function reduction
-								#if mr is not None:
-								#	fr=f-ft
-								#	reduction=fr/mr
-								#	if reduction>0.75:
-								#		tr*=2
-								#		if tr>1:
-								#			tr=1.0
-								#	elif reduction<0.25:
-								#		tr/=4
-								#		if tr<2*self.mesh:
-								#			tr=2*self.mesh
-								#	
-								#	if reduction>0.75 and fr>0 and ittype==2:
-								#		print fr/np.abs(f), f, "step", self.step
-								
-								#if ittype>ittypeCum:
-								#	ittypeCum=ittype
+								ittype=self.stepAcceptance(x, f, c, xt, ft, ct, stepType=2)
 								ittypeCum=ittype
 								
 								if ittype==2 or ittype==1:
 									# Dominating or improving
-									# print (duse**2).sum()**0.5, f, f-ft, stepCount
 									x=xt
 									f=ft
 									c=ct
@@ -2712,11 +2711,17 @@ class QPMADS(ConstrainedOptimizer):
 					if self.model and self.modelOrdering and haveModel:
 						# Model ordering, do not allow reversing of individual directions
 						# because it affects the distribution of directions
-						steps=self.modelOrderSteps(steps, self.H, self.modg, self.modJ, c, reverse=False)
+						steps, orderingI = self.modelOrderSteps(steps, self.H, self.modg, self.modJ, c, reverse=False)
+						# Find the index of unsorted first step
+						firstStep=np.where(orderingI==0)[0][0]
 					elif self.lastDirectionOrdering and self.pGood is not None:
 						# Last successfull direction based ordering, do not allow reversing of individual directions
 						# because it affects the distribution of directions
-						steps=self.orderSteps(steps, self.pGood, reverse=False)
+						steps, orderingI = self.orderSteps(steps, self.pGood, reverse=False)
+						# Find the index of unsorted first step
+						firstStep=np.where(orderingI==0)[0][0]
+					else:
+						firstStep=0
 				else:
 					# 2n must be first decomposed into a linear basis by taking, 
 					# every other step, ordered, and then reassembled
@@ -2728,10 +2733,18 @@ class QPMADS(ConstrainedOptimizer):
 						steps1=None
 						if self.model and self.modelOrdering and haveModel:
 							# Model ordering
-							steps1=self.modelOrderSteps(steps[:,::2], self.H, self.modg, self.modJ, c, reverse=True)
+							steps1, orderingI = self.modelOrderSteps(steps[:,::2], self.H, self.modg, self.modJ, c, reverse=True)
+							# Find the index of unsorted first step
+							firstStep=np.where(orderingI==0)[0][0]*2
+							# Its negative is the next sorted step
 						elif self.lastDirectionOrdering and self.pGood is not None: 
 							# Last successfull direction based ordering
-							steps1=self.orderSteps(steps[:,::2], self.pGood, reverse=True)
+							steps1, orderingI = self.orderSteps(steps[:,::2], self.pGood, reverse=True)
+							# Find the index of unsorted first step
+							firstStep=np.where(orderingI==0)[0][0]*2
+							# Its negative is the next sorted step
+						else:
+							firstStep=0
 							
 						if steps1 is not None:
 							steps=np.zeros((self.ndim, self.ndim*2))
@@ -2741,13 +2754,17 @@ class QPMADS(ConstrainedOptimizer):
 						# Simple ordering
 						if self.model and self.modelOrdering and haveModel:
 							# Model ordering
-							steps=self.modelOrderSteps(steps, self.H, self.modg, self.modJ, c, reverse=False)
+							steps, orderingI = self.modelOrderSteps(steps, self.H, self.modg, self.modJ, c, reverse=False)
+							# Find the index of unsorted first step
+							firstStep=np.where(orderingI==0)[0][0]
 						elif self.pGood is not None: 
 							# Last successfull direction based ordering
-							steps=self.orderSteps(steps, self.pGood, reverse=False)
+							steps, orderingI = self.orderSteps(steps, self.pGood, reverse=False)
+							# Find the index of unsorted first step
+							firstStep=np.where(orderingI==0)[0][0]
+						else:
+							firstStep=0
 						
-
-				
 				# Verify poll steps outside bounds, prepare extension points of inward pointing directions
 				extensionDir=None
 				if (
@@ -2925,28 +2942,8 @@ class QPMADS(ConstrainedOptimizer):
 						ct=ce 
 						ht=he
 					
-					# Check for improvement
-					oldPosition=self.filt.position(f, self.aggregateConstraintViolation(c))
-					#if oldPosition==0:
-					#	oldPosition=1
-					(dominates, dominated, accepted)=self.filt.accept(ft, ht, (xt, ct))
-					position=self.filt.position(ft, ht)
-					
-					# if dominates and (position<oldPosition or position==0):
-					if (dominates or accepted) and (position<=oldPosition):
-					# if (dominates or accepted) and (position<=oldPosition or oldPosition==0): 
-						ittype=2
-					#elif accepted and position<=oldPosition:
-					#	ittype=2
-					#elif accepted and position==oldPosition:
-					#	ittype=1
-					#elif accepted and position<=oldPosition:
-					#	ittype=1
-					else:
-						ittype=0
-					
-					#if ittype>ittypeCum:
-					#	ittypeCum=ittype
+					# Verify acceptance criterion
+					ittype=self.stepAcceptance(x, f, c, xt, ft, ct, stepType=0)
 					ittypeCum=ittype
 					
 					if ittype==2 or ittype==1: 
@@ -2957,22 +2954,19 @@ class QPMADS(ConstrainedOptimizer):
 						pollSuccess=True
 						iterationSuccess=True
 						stepCut = stepCut or (a<1.0) or slide
-						# Try speculative step if the poll step dominates
-						if 1 or ittype==2:
-							# Dominating
-							if self.speculativePollSearch:
-								trySpeculative=True
+						
+						# Try speculative step
+						if self.speculativePollSearch:
+							trySpeculative=True
+						
 						if self.debug:
 							DbgMsgOut("MADSOPT", "Poll step accepted, i=%d mesh=%.1e step=%.1e ittype=%d" % (ii, self.mesh, self.step, ittype))
-							#print (self.x[:-3]**2).sum()**0.5, (xt[:-3]**2).sum()**0.5
 						
-						if self.greedy: # break always
-						# if self.greedy and ittype==2: # break only on dominating
+						if self.greedy: 
 							break
 					else:
 						if self.debug:
 							DbgMsgOut("MADSOPT", "Poll step rejected, i=%d mesh=%.1e step=%.1e ittype=%d" % (ii, self.mesh, self.step, ittype))
-							#print (self.x[:-3]**2).sum()**0.5, (xt[:-3]**2).sum()**0.5
 			
 					# Exit if stopping condition satisfied
 					if self.stop:
@@ -2991,11 +2985,10 @@ class QPMADS(ConstrainedOptimizer):
 					if self.debug:
 						DbgMsgOut("MADSOPT", "Iteration i="+str(self.niter)+": stopping condition satisfied.")
 					break
-			
 				# If poll failed we examined a full poll set 
 				# Update simplical basis and perform simplical update
 				# This ensures linear convergence of the simplical Hessian update
-				if not pollSuccess and self.model and self.simplicalUpdate:
+				if 0 and not pollSuccess and self.model and self.simplicalUpdate:
 					# Update simplical basis, skip no point, use polled points
 					simpSucc, indices, indicesOut = self.simplicalBasis(x, f, c, None, xevaluated, fevaluated, cevaluated)
 						
@@ -3013,7 +3006,71 @@ class QPMADS(ConstrainedOptimizer):
 								fevaluated[index], 
 								cevaluated[:,index]
 							)
-			
+
+				# Generate an additional point in first unsorted direction and 
+				# do a linear update. Do this only if the step was not cut. 
+				# This guarantees the convergence of the simplical Hessian update. 
+				p=xevaluated[:,firstStep]-x
+				fp=fevaluated[firstStep]
+				if 1 and not pollSuccess and self.model and self.simplicalUpdate and np.isfinite(fp):
+					# Get direction
+					alpha=None
+					
+					# Try -p, check if it is inside bounds
+					xu1=x-p
+					if (xu1>=self.xlo).all() and (xu1<=self.xhi).all():
+						alpha=-1.0
+					else:
+						# Try +2p, check if it is inside bounds
+						xu1=x+2*p
+						if (xu1>=self.xlo).all() and (xu1<=self.xhi).all():
+							alpha=2.0
+					
+					# Do we have a point
+					if alpha is not None:
+						# Evaluate it
+						fu1,cu1=self.funcon(xu1)
+						itt=self.niter
+						
+						if 1 and self.model and self.appendPoint(self.niter, xu1, fu1, cu1):
+							# Append to point set
+							if self.powellUpdate:
+								self.updateH_powell(x, f, c)
+					
+						
+						if np.isfinite(fu1):
+							# Store it
+							
+							# Update Hessian
+							self.updateH_linear(
+								x0=x/self.scaling, d=p/self.scaling, 
+								f0=f, fp=fp, fn=fu1, 
+								ap=1.0, an=alpha
+							)
+						
+						# Verify acceptance criterion
+						ittype=self.stepAcceptance(x, f, c, xu1, fu1, cu1, stepType=0)
+						ittypeCum=ittype
+						
+						if ittype==2 or ittype==1: 
+							x=xu1
+							f=fu1
+							c=cu1
+							it=itt
+							pollSuccess=True
+							iterationSuccess=True
+							stepCut = False
+							
+							# Try speculative step
+							if self.speculativePollSearch:
+								trySpeculative=True
+							
+							if self.debug:
+								DbgMsgOut("MADSOPT", "Extended first poll step accepted, mesh=%.1e step=%.1e ittype=%d" % (self.mesh, self.step, ittype))
+						else:
+							if self.debug:
+								DbgMsgOut("MADSOPT", "Extended first poll step rejected, mesh=%.1e step=%.1e ittype=%d" % (self.mesh, self.step, ittype))
+				
 			# Speculative search
 			if trySpeculative and not stepCut:
 				# Remember the best point at the beginning of speculative search
@@ -3099,19 +3156,10 @@ class QPMADS(ConstrainedOptimizer):
 							self.updateH_simplical(x, f, c, xt, ft, ct)
 							# self.updateH_simplical()
 					
-					# Add to filter, ignore point acceptance
-					oldPosition=self.filt.position(f, self.aggregateConstraintViolation(c))
-					#if oldPosition==0:
-					#	oldPosition=1
-					(dominates, dominated, accepted)=self.filt.accept(ft, ht, (xt, ct))
-					position=self.filt.position(ft, ht)
+					# Verify acceptance criterion
+					ittype=self.stepAcceptance(x, f, c, xt, ft, ct, stepType=1)
 					
-					# Improvement check
-					# if Filter.dominates(ft, ht, f, h): # Dominating the origin of speculative search
-					# if not Filter.dominates(f, h, ft, ht): # Not dominated by the origin
-					# if (dominates or accepted) and position<=oldPosition:
-					if (dominates or accepted) and (position<=oldPosition):
-					# if (dominates or accepted) and (position<=oldPosition or oldPosition==0): 
+					if ittype==2 or ittype==1: 
 						x=xt
 						f=ft
 						c=ct
