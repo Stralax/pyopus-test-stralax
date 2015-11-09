@@ -103,6 +103,7 @@ server) on host2. The following is an example of path translation.
 from inspect import ismethod, isclass
 from ..misc.debug import DbgMsg, DbgMsgOut
 from ..misc.env import environ
+from ..misc.username import username
 import platform 
 
 from glob import iglob
@@ -586,7 +587,7 @@ class VirtualMachine(object):
 	def createLocalStorage(self, subpath):
 		"""
 		Creates a local storage directory subtree given by *subpath* under 
-		``PARALLEL_LOCAL_STORAGE``. 
+		``PARALLEL_LOCAL_STORAGE/pyopus/<username>``. 
 		
 		If a local storage directory with the same name already exists it is 
 		suffixed by an underscore and a hexadecimal number. 
@@ -597,7 +598,7 @@ class VirtualMachine(object):
 			raise Exception, DbgMsg("VM", "PARALLEL_LOCAL_STORAGE is not set.")
 		
 		# Build storage directory name
-		taskStorage=os.path.join(ParallelLocalStorage, "pyopus-"+subpath)
+		taskStorage=os.path.join(ParallelLocalStorage, "pyopus", username, subpath)
 		
 		# Folder must not exist before creation
 		# If itt exists, modify the folder name
@@ -781,18 +782,14 @@ def localStorageCleaner(vm=None):
 	The function looks in the directory given by the ``PARALLEL_LOCAL_STORAGE`` 
 	environmental variable and removes everything in that directory. 
 	"""
-	# Prepare base path
-	basePath=os.path.join(ParallelLocalStorage)
+	# Prepare base path ParallelLocalStorage/pyopus/<username>
+	basePath=os.path.join(ParallelLocalStorage, "pyopus", username)
 	# Traverse storageRoot entries. 
 	entries=os.listdir(basePath)
-	# Go to ParallelLocalStorage so we are not in our own way. 
-	os.chdir(ParallelLocalStorage)
+	# Go to ParallelLocalStorage/pyopus so we are not in our own way. 
+	os.chdir(os.path.join(ParallelLocalStorage, "pyopus"))
 	# Go through entries. 
 	for entry in entries:
-		# Is the entry prefixed with "pyopus-"
-		if entry.find("pyopus-")!=0:
-			continue
-		
 		completeEntry=os.path.join(basePath, entry)
 		
 		# Ignore errors (delete everything we can delete). 
