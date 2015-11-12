@@ -55,7 +55,7 @@ class BoxComplex(BoxConstrainedOptimizer):
 	def __init__(self, function, xlo, xhi, debug=0, fstop=None, maxiter=None, 
 					population_factor=2.0, initial_box=1.0, reflection=1.3, contraction=0.5, 
 					gamma=1e-5, gamma_stop=None):
-		BoxConstrainedOptimizer.__init__(self, function, xlo, xhi, debug)
+		BoxConstrainedOptimizer.__init__(self, function, xlo, xhi, debug, fstop, maxiter)
 		
 		# The size of the population relative to the dimension of the problem
 		self.population_factor=population_factor
