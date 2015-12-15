@@ -27,7 +27,8 @@ optimizers={
 	'SANelderMead': 'sanm', 
 	'DifferentialEvolution': 'de', 
 	'ParallelSADE': 'psade', 
-	'QPMADS': 'qpmads'
+	'QPMADS': 'qpmads',
+	'ParallelGeneticAlgorithm': 'pga'
 }
 """
 A dictionary with optimizer class name for key holding the module names 

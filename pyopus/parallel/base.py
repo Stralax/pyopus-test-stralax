@@ -592,7 +592,8 @@ class VirtualMachine(object):
 		If a local storage directory with the same name already exists it is 
 		suffixed by an underscore and a hexadecimal number. 
 		
-		Returns the path to the created local storage directory. 
+		Returns the path to the created local storage directory and a flag that 
+		is ``True`` if the storage folder was created. 
 		"""
 		if ParallelLocalStorage is None:
 			raise Exception, DbgMsg("VM", "PARALLEL_LOCAL_STORAGE is not set.")
@@ -613,17 +614,19 @@ class VirtualMachine(object):
 				
 			if self.debug:
 				DbgMsgOut("VM", ("Local storage exists, added suffix %x." % (counter-1)))
-			
+		
+		created=False
 		try:	
 			# Check if it exists
 			if not os.path.isdir(taskStorage):
 				# Create only if it is not there yet
 				os.makedirs(taskStorage)
+				created=True
 				
 		except:
 			raise Exception, DbgMsg("VM", "Failed to create local storage in '"+taskStorage+"'")
 			
-		return taskStorage
+		return taskStorage, created
 	
 	# Create local storage, mirror, and set working directory.
 	# Return local storage path. If no mirroring was performed, return None. 
@@ -693,7 +696,7 @@ class VirtualMachine(object):
 		if self.debug:
 			DbgMsgOut("VM", "Creating local storage.")
 			
-		taskStorage=self.createLocalStorage("%x_vm%x" % (os.getpid(), self.vmIndex))
+		taskStorage, created = self.createLocalStorage("%x_vm%x" % (os.getpid(), self.vmIndex))
 		
 		if self.debug:
 			DbgMsgOut("VM", "Local storage created in '"+taskStorage+"'.")
@@ -701,40 +704,42 @@ class VirtualMachine(object):
 		# Change working directory to local storage
 		os.chdir(taskStorage)
 		
-		# Copy local storage subdirs (master must do some preparation first)
-		# Worker instructions for directory copyiing are in the vm object received from parent
-		for mirrorDirective in self.mirrorList:
-			(index, suffix, target)=mirrorDirective
-			
-			# Translate
-			sourcePath=self.translateToActualPath(index, suffix)
-			
-			# Debug
-			if self.debug:
-				DbgMsgOut("VM", "Mirroring '"+sourcePath+"' to '"+target+"'.")
-				sys.stdout.flush()
-			
-			# Do the globbing
-			for source in iglob(sourcePath):
-				if os.path.isdir(source):
-					# Copying a directory. Destination is the directory where the copy of the tree will be created. 
-					# Renaming is not possible. Copy symlinks as symlinks. 
-					# Get the name of the copied object (copytree wants a destination object name). 
-					(srcPath, srcName)=os.path.split(source)
-					# Copy tree, create destination directory if it does not exist.
-					shutil.copytree(source, os.path.join(target, srcName), symlinks=True)
-				else:
-					# Copying a file. Destination is the directory where the copy of the file will be created. 
-					# Renaming is not possible. Copy file itself, not symlink
-					# Get the name of the copied object. 
-					(srcPath, srcName)=os.path.split(source)
-					# Create destination directory if it does not exist.
-					if not os.path.exists(target): 
-						os.makedirs(target)
-					if not os.path.isdir(target):
-						raise Exceptin, DbgMsg("VM", "Mirroring destination exists, but is not a directory.") 
-					# Copy file. 
-					shutil.copy(source, target)
+		# Skip mirroring if local storage was not created and persistentStorage is True
+		if created or not self.persistentStorage:
+			# Copy local storage subdirs (master must do some preparation first)
+			# Worker instructions for directory copying are in the vm object received from parent
+			for mirrorDirective in self.mirrorList:
+				(index, suffix, target)=mirrorDirective
+				
+				# Translate
+				sourcePath=self.translateToActualPath(index, suffix)
+				
+				# Debug
+				if self.debug:
+					DbgMsgOut("VM", "Mirroring '"+sourcePath+"' to '"+target+"'.")
+					sys.stdout.flush()
+				
+				# Do the globbing
+				for source in iglob(sourcePath):
+					if os.path.isdir(source):
+						# Copying a directory. Destination is the directory where the copy of the tree will be created. 
+						# Renaming is not possible. Copy symlinks as symlinks. 
+						# Get the name of the copied object (copytree wants a destination object name). 
+						(srcPath, srcName)=os.path.split(source)
+						# Copy tree, create destination directory if it does not exist.
+						shutil.copytree(source, os.path.join(target, srcName), symlinks=True)
+					else:
+						# Copying a file. Destination is the directory where the copy of the file will be created. 
+						# Renaming is not possible. Copy file itself, not symlink
+						# Get the name of the copied object. 
+						(srcPath, srcName)=os.path.split(source)
+						# Create destination directory if it does not exist.
+						if not os.path.exists(target): 
+							os.makedirs(target)
+						if not os.path.isdir(target):
+							raise Exceptin, DbgMsg("VM", "Mirroring destination exists, but is not a directory.") 
+						# Copy file. 
+						shutil.copy(source, target)
 		
 		# See if workDir is given
 		if self.startupDirSuffix is not None:
