@@ -28,7 +28,7 @@ optimizers={
 	'DifferentialEvolution': 'de', 
 	'ParallelSADE': 'psade', 
 	'QPMADS': 'qpmads',
-	'ParallelGeneticAlgorithm': 'pga'
+	# 'ParallelGeneticAlgorithm': 'pga'
 }
 """
 A dictionary with optimizer class name for key holding the module names 
