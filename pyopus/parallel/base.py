@@ -901,11 +901,11 @@ if 'PARALLEL_MIRRORED_STORAGE' in environ:
 			mirrored=os.path.realpath(mirrored)
 		
 		except KeyboardInterrupt:
-			print "VM: keyboard interrupt"
+			DbgMsgOut("VM", "keyboard interrupt")
 			raise
 		
 		except:
-			print "VM: failed to process mirrored storage dir", mirrored
+			DbgMsgOut("VM", "failed to process mirrored storage dir %d" % (mirrored))
 		
 		ParallelMirroredStorage[i]=mirrored
 	del mirrored
