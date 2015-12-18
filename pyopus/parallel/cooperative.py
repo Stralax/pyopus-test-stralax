@@ -26,6 +26,7 @@ tasks across multiple processors.
 from greenlet import greenlet
 from pyopus.parallel.base import MsgTaskResult, MsgTaskExit
 from ..misc import identify
+from ..misc.debug import DbgMsg, DbgMsgOut
 
 __all__ = [ 'cOS', 'Task', 'SysCall', 'Spawn', 'Yield', 'Join', 'Scheduler', 'OpusOS' ]
 
@@ -104,6 +105,7 @@ class Yield(SysCall):
 class Join(SysCall):
 	"""
 	A system call for joining a child task. 
+	The oldest chid is joined (the one with the lowest tid). 
 	Return the task's tid and its return value. 
 	
 	* *tidlist* - list of task IDs that we are waiting on. 
@@ -139,8 +141,9 @@ class Join(SysCall):
 				return
 			# A finished child exists
 			if len(task.finishedChildren)>0:
-				# Get child
-				childTid=task.finishedChildren.keys()[0]
+				# Get the oldest child
+				# childTid=task.finishedChildren.keys()[0]
+				childTid=min(task.finishedChildren.keys())
 				finishedChild=task.finishedChildren[childTid]
 		else:		
 			# Verify if listed children exist, verify if they are really children
@@ -154,7 +157,8 @@ class Join(SysCall):
 				elif tid in task.finishedChildren:
 					# Child is finished, get it
 					child=task.finishedChildren[tid]
-					finishedChild=child
+					if finishedChild is None or finishedChild.tid>child.tid:
+						finishedChild=child
 				else:
 					task.localThrow(Exception, "COS: Child %d does not exist." % tid) 
 				if child.ptid!=task.tid:
@@ -312,7 +316,7 @@ class Scheduler(object):
 	"""
 	# Initially main task is active
 	
-	def __init__(self, vm=None):
+	def __init__(self, vm=None, debug=0):
 		# Task ID of scheduler
 		self.tid=0
 		# Local task queue
@@ -325,7 +329,17 @@ class Scheduler(object):
 		self.waitingOnSlot=[]
 		# Set VM
 		self.setVM(vm)
+		# Debug level
+		self.debug=debug
 	
+	def setDebug(self, debug=0):
+		"""
+		Set the debug message level to *debug*. 
+		
+		Setting this value to 0 turns off debugging. 
+		"""
+		self.debug=debug
+		
 	def countTasks(self):
 		"""
 		Returns the number of running tasks including the scheduler 
@@ -409,7 +423,11 @@ class Scheduler(object):
 		"""
 		if task.greenlet is None:
 			raise Exception("Trying to schedule remote task tid=%d." % task.tid)
+		if task.status is not Task.Srunning and task.status is not Task.Screated:
+			raise Exception("Trying to schedule task tid=%d that is not running." % task.tid)
 		self.ready.append(task)
+		if self.debug>0:
+			DbgMsgOut("COS", "Task tid=%d scheduled." % (task.tid))
 		
 	def enqueueSpawn(self, spawnSyscall, spawnerTask):
 		"""
@@ -428,34 +446,71 @@ class Scheduler(object):
 		
 		# Main loop, exit when there are no tasks left
 		while self.tasks:
-			# See if there are any messages
-			task=None
-			retval=None
-			if self.vm is not None:
-				# Are there any tasks scheduled
+			# Remote task
+			remoteTask=None
+			# Local task
+			localTask=None
+			
+			# Handle messages from remote tasks
+			while self.vm is not None:
+				# If there are any tasks scheduled locally, do not block
 				if len(self.ready)>0:
-					# Yes, non-blocking receive
+					if self.debug>1:
+						DbgMsgOut("COS", "Nonblocking receive in scheduler.")
 					recv=self.vm.receiveMessage(0)
 				else:
-					# No, blocking receive
+					# Block because there are no local tasks scheduled
+					if self.debug>1:
+						DbgMsgOut("COS", "Blocking receive in scheduler.")
 					recv=self.vm.receiveMessage(-1)
-					
-				# Valid message
+				
 				if recv is not None and len(recv)==2:
+					# Valid message, handle it
 					(srcID, msg)=recv
-					# MsgTaskResult received
+					
+					# Check message type
 					if type(msg) is MsgTaskResult and srcID in self.remoteTasks:
+						# Result message
 						# Find task, set its return value
-						task=self.remoteTasks[srcID]
-						task.retval=msg.returnValue
+						remoteTask=self.remoteTasks[srcID]
+						remoteTask.retval=msg.returnValue
+						if self.debug>0:
+							DbgMsgOut("COS", "Result message received from %s on %s, tid=%d." % (str(srcID), str(self.vm.hostID(srcID)), remoteTask.tid))
 					elif type(msg) is MsgTaskExit:
+						# Task exit message
 						if srcID in self.remoteTasks:
 							# Get remote task
-							task=self.remoteTasks[srcID]
+							remoteTask=self.remoteTasks[srcID]
 							# Remove it from list of remote tasks
 							del self.remoteTasks[srcID]
 							# Mark it as finished
-							task.status=Task.Sfinished
+							remoteTask.status=Task.Sfinished
+							
+							if self.debug>0:
+								DbgMsgOut("COS", "Task exit message received from %s on %s, tid=%d, task finished." % (str(srcID), str(self.vm.hostID(srcID)), remoteTask.tid))
+							
+							# Get parent
+							parent=self.tasks[remoteTask.ptid]
+							# Remove task from the list of running tasks
+							del self.tasks[remoteTask.tid]
+							# Update children count of parent task
+							parent.nchildren-=1
+							# Is the parent waiting on the task (Join system call)? 
+							if (
+								parent.status==Task.Swaiting and 
+								(len(parent.waitingOn)==0 or remoteTask.tid in parent.waitingOn)
+							):
+								if self.debug>0:
+									DbgMsgOut("COS", "Parent task tid=%d of task tid=%d waiting on results (Join)." % (parent.tid, remoteTask.tid))
+								# Set return value for parent
+								parent.sendval={ remoteTask.tid: remoteTask.retval }
+								# Schedule parent
+								parent.status=Task.Srunning
+								self.schedule(parent)
+							else:
+								# Parent is not waiting on the task, add to parent's finished children dictionary
+								parent.finishedChildren[remoteTask.tid]=remoteTask
+							
 						# We have a free slot. Check for waiting spawn syscalls. 
 						if len(self.waitingOnSlot)>0:
 							# Get it
@@ -463,61 +518,68 @@ class Scheduler(object):
 							# Check if the spawner task is still running
 							if spawnerTask.tid in self.tasks:
 								# Handle it
+								if self.debug>0:
+									DbgMsgOut("COS", "Task tid=%d is waiting on a free slot. Handling Spawn." % (spawnerTask.tid))
 								spawnSyscall.handle(self, spawnerTask) 
-						
-			# No messages, no remote task finished
-			# Try with local tasks
-			if task is None and len(self.ready)>0:  
+				elif len(recv)==0:
+					# Empty tuple received (timeout in nonblocking receive)
+					# No more pending mesassages
+					if self.debug>1:
+						DbgMsgOut("COS", "No more pending messages.")
+					break
+			
+			# No remote task status changed, but we have scheduled local tasks
+			# if remoteTask is None and len(self.ready)>0:
+			# Handle local tasks
+			if len(self.ready)>0:
 				# Get next local task
-				task=self.ready.pop(0)
+				localTask=self.ready.pop(0)
+				
+				if localTask.status is not Task.Srunning and localTask.status is not Task.Screated:
+					raise Exception, DbgMsg("COS", "A local task that is not running was scheduled.")
 				
 				# Switch to local task
-				identify.tid=task.tid
-				retval=task.switchToLocal()
+				identify.tid=localTask.tid
+				retval=localTask.switchToLocal()
 				identify.tid=self.tid
 				
-				# If task is finished, store its return value
-				if task.status==Task.Sfinished:
-					task.retval=retval
+				# Task is finished
+				if localTask.status==Task.Sfinished:
+					# Store return value
+					localTask.retval=retval
+					
+					if self.debug>0:
+						DbgMsgOut("COS", "Local task tid=%d finished." % (localTask.tid))
+							
+					# Get parent
+					parent=self.tasks[localTask.ptid]
+					# Remove task from the list of running tasks
+					del self.tasks[localTask.tid]
+					# Update children count of parent task
+					parent.nchildren-=1
+					# Is the parent waiting on the task (Join system call)? 
+					if (
+						parent.status==Task.Swaiting and 
+						(len(parent.waitingOn)==0 or localTask.tid in parent.waitingOn)
+					):
+						if self.debug>0:
+							DbgMsgOut("COS", "Parent task tid=%d of task tid=%d waiting on results (Join)." % (parent.tid, localTask.tid))
+						# Set return value for parent
+						parent.sendval={ localTask.tid: localTask.retval }
+						# Schedule parent
+						parent.status=Task.Srunning
+						self.schedule(parent)
+					else:
+						# Parent is not waiting on the task, add to parent's finished children dictionary
+						parent.finishedChildren[localTask.tid]=localTask
+				elif retval is not None and isinstance(retval, SysCall):
+					# Local task performed a system call
+					# Handle it
+					if self.debug>0:
+						DbgMsgOut("COS", "Handling %s system call from task tid=%d" % (str(type(retval)), localTask.tid))
+					retval.handle(self, localTask)
+					# Do not schedule the task, leave that to the syscall handler
 			
-			# Still no task? Do it again. 
-			if task is None:
-				continue
-			
-			# Is the task finished?
-			if task.status==Task.Sfinished:
-				# Get parent
-				parent=self.tasks[task.ptid]
-				
-				# Remove it from the list of running tasks
-				del self.tasks[task.tid]
-				
-				# Update children count of parent task
-				parent.nchildren-=1
-				
-				# Is the parent waiting on the task (Join system call)? 
-				if (
-					parent.status==task.Swaiting and 
-					(len(parent.waitingOn)==0 or task.tid in parent.waitingOn)
-				):
-					# Set return value for parent
-					parent.sendval={ task.tid: task.retval }
-					# Schedule parent
-					parent.status=Task.Srunning
-					self.schedule(parent)
-				else:
-					# Parent is not waiting on the task, add to parent's finished children dictionary
-					parent.finishedChildren[task.tid]=task
-			elif isinstance(retval, SysCall):
-				# System call from task, handle it and prepare return value
-				retval.handle(self, task)
-				# Do not schedule the task, leave that to the syscall handler
-			else:
-				# Nothing special, schedule local task again
-				if task.remoteTaskID is None:
-					self.schedule(task)
-				# Do nothing for remote tasks
-				
 				
 
 # Cooperative OS wrapper
@@ -534,10 +596,11 @@ class OpusOS(object):
 	If *vm* is ``None`` remote spawning is disabled. 
 	"""
 	scheduler=None
+	debug=0
 	
 	def __init__(self, vm=None):
 		self._createScheduler(vm)
-	
+		
 	def setVM(self, vm=None):
 		"""
 		Sets the virtual machine object. 
@@ -548,6 +611,16 @@ class OpusOS(object):
 		yield execution the the scheduler. 
 		"""
 		OpusOS.scheduler.setVM(vm)
+	
+	@staticmethod
+	def setDebug(debug=0):
+		"""
+		Set the debug message level to *debug*. 
+		
+		Setting this value to 0 turns off debugging. 
+		"""
+		OpusOS.debug=debug
+		OpusOS.scheduler.setDebug(debug)
 		
 	def _createScheduler(self, vm):
 		if OpusOS.scheduler is not None:
@@ -704,6 +777,10 @@ class OpusOS(object):
 				# Spawn
 				tid=OpusOS.Spawn(f, args=args, kwargs=kwargs, remote=remote, block=True)
 				jobs[tid]=ii,job
+				
+				if OpusOS.debug>0:
+					DbgMsgOut("COS", "Spawned task tid=%d, running tasks: %s" % (tid, str(jobs.keys())))
+				
 				ii+=1
 				
 			except StopIteration:
@@ -719,6 +796,9 @@ class OpusOS(object):
 				# Extract job
 				jj,jjob=jobs[tid]
 				del jobs[tid]
+				
+				if OpusOS.debug>0:
+					DbgMsgOut("COS", "Joined task tid=%d, running tasks: %s" % (tid, str(jobs.keys())))
 				
 				# Send result to the collector
 				if collector is not None:
