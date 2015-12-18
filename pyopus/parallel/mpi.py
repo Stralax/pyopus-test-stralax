@@ -48,7 +48,7 @@ class MPIHostID(HostID):
 		invalid host ID. 
 		"""
 		return MPIHostID(None)
-
+	
 	def __init__(self, name):
 		self.name=name
 	
@@ -116,6 +116,9 @@ class MPITaskID(TaskID):
 
 	def __hash__(self):
 		return self.rank+self.number
+	
+	def __nonzero__(self):
+		return self.rank is not None and self.rank>=0
 		
 	def __str__(self):
 		if self.valid():
@@ -165,7 +168,7 @@ class MPI(VirtualMachine):
 	nextTaskNumber=None
 	
 	# Host name
-	host=None
+	host=mpi.Get_processor_name()
 	
 	# Rank
 	rank=None
@@ -189,6 +192,11 @@ class MPI(VirtualMachine):
 			mirrorMap=mirrorMap, 
 			persistentStorage=persistentStorage
 		)
+		self.setWorkerDebug(debug)
+		
+		if debug>0:
+			DbgMsgOut("MPI", "MPI object created, rank=%d on %s." % (MPI.rank, MPI.host))
+		
 	
 	@staticmethod
 	def slots():
@@ -240,12 +248,17 @@ class MPI(VirtualMachine):
 		return MPITaskID(MPI.rank, MPI.taskNumber)
 	
 	@staticmethod
-	def hostID():
+	def hostID(task=None):
 		"""
-		Returns the :class:`MPIHostID` object corresponding to the host on 
-		which the caller task runs. 
+		Returns the :class:`MPIHostID` object corresponding to *task*. 
+		
+		If *task* is not specified, the :class:`MPIHostID` object corresponding 
+		to the caller task is returned. 
 		"""
-		return MPIHostID(MPI.host)
+		if task is None:
+			return MPIHostID(MPI.host)
+		else:
+			return MPIHostID(MPI.vmStatus['slot2host'][task.rank])
 	
 	@staticmethod
 	def parentTaskID():
@@ -285,7 +298,20 @@ class MPI(VirtualMachine):
 			txt+=txt1
 		
 		return txt
-		
+	
+	def setWorkerDebug(self, debug=0):
+		"""
+		Sets the worker debug message level to *debug*. 
+		"""
+		comm=mpi.COMM_WORLD
+		worldsize=comm.Get_size()
+		for rank in range(1, worldsize):
+			comm.send(
+				debug, 
+				dest=rank, 
+				tag=MPIMSGTAG_SET_DEBUG
+			)
+			
 	def spawnFunction(self, function, args=(), kwargs={}, count=None, targetList=None, sendBack=True):
 		"""
 		Spawns *count* instances of a Python *function* on remote hosts and 
@@ -363,13 +389,18 @@ class MPI(VirtualMachine):
 			
 		return taskIDlist
 	
-	def checkForIncoming(self):
+	def checkForIncoming(self, fromDestination=None):
 		"""
 		Returns ``True`` if there is a message waiting to be received. 
+		
+		*fromDestination* is the :class:`MPITaskID` of the message source. 
+		``None`` implies any source. 
 		"""
-		return checkForIncoming()
+		fromRank=-1 if fromDestination is None else fromDestination.rank
+		val, tag, rank = checkForIncoming(fromRank=fromRank)
+		return val
 	
-	def receiveMessage(self, timeout=-1.0):
+	def receiveMessage(self, timeout=-1.0, fromDestination=None):
 		"""
 		Receives a *message* (a Python object) and returns a tuple 
 		(*senderTaskId*, *message*)
@@ -395,7 +426,8 @@ class MPI(VirtualMachine):
 		:meth:`sendMessage` method. 
 		"""
 		# receive any message from any source
-		received=receiveMPIMessage(timeout)
+		fromRank=-1 if fromDestination is None else fromDestination.rank
+		received=receiveMPIMessage(timeout, fromRank=fromRank)
 		
 		# None means error. No message. 
 		if received is None:
@@ -493,7 +525,7 @@ def sendMPIMessage(rank, msgTag, msg):
 		)
 		return True
 	except KeyboardInterrupt:
-		print "MPI: keyboard interrupt"
+		DbgMsgOut("MPI", "keyboard interrupt")
 		raise
 	except:
 		return False
@@ -535,16 +567,18 @@ def receiveMPIMessage(timeout=-1.0, msgTag=-1, fromRank=-1):
 			# This is ugly. Don't use timeout with MPI. 
 			mark=time()
 			while True:
-				if checkForIncoming(msgTag=tag, fromRank=rank):
-					msg=comm.recv(source=rank, tag=tag, status=st)
+				val, tag1, rank1 = checkForIncoming(msgTag=tag, fromRank=rank)
+				if val:
+					msg=comm.recv(source=rank1, tag=tag1, status=st)
 					rcvd=True
 					break
 				if time()-mark>timeout:
 					break
 		elif timeout==0.0:
 			# Non-blocking
-			if checkForIncoming(msgTag=tag, fromRank=rank):
-				msg=comm.recv(source=rank, tag=tag, status=st)
+			val, tag1, rank1 = checkForIncoming(msgTag=tag, fromRank=rank)
+			if val:
+				msg=comm.recv(source=rank1, tag=tag1, status=st)
 				rcvd=True
 		else:
 			# Blocking
@@ -567,9 +601,12 @@ def receiveMPIMessage(timeout=-1.0, msgTag=-1, fromRank=-1):
 
 def checkForIncoming(msgTag=-1, fromRank=-1):
 	"""
-	Returns ``True`` if a message with tag *msgTag* is waiting to be received 
-	from *fromRank*. Negative values of *msgTag* and *fromrank* match a 
-	message with an arbitrary tag/source. 
+	Returns a tuple (*b*, *tag*, *src*). *b* is ``True`` if a message with tag 
+	*msgTag* is waiting to be received from *fromRank*. *tag* and *rank* are 
+	the message tag and the rank of the sender.  
+	
+	Negative values of *msgTag* and *fromrank* match a message with an arbitrary 
+	tag/source. 
 	"""
 	if msgTag<0:
 		tag=mpi.ANY_TAG
@@ -583,9 +620,14 @@ def checkForIncoming(msgTag=-1, fromRank=-1):
 		
 	try:
 		st=mpi.Status()
-		return mpi.COMM_WORLD.Iprobe(source=rank, tag=tag, status=st)!=0
+		# Should be Improbe in the future, not implemented yet in OpenMPI
+		res=mpi.COMM_WORLD.Iprobe(source=rank, tag=tag, status=st)
+		tag=st.Get_tag()
+		rank=st.Get_source()
+		return (res!=0), tag, rank
+		
 	except KeyboardInterrupt:
-		print "MPI: keyboard interrupt"
+		DbgMsgOut("MPI", "keyboard interrupt")
 		raise
 	except:
 		return False
@@ -625,6 +667,10 @@ MPIMSGTAG_TASK_EXIT=6
 A task has finished (to master). 
 """
 
+MPIMSGTAG_SET_DEBUG=7
+"""
+Set the debug level of worker.  
+"""
 MPIMSGTAG_MESSAGE=100
 """
 Message sent to a task. 
@@ -663,6 +709,7 @@ def updateSpawnerInfo():
 	* ``hosts`` - information about the hosts in the virtual machine
 	* ``slots`` - information about the task slots in the virtual machine
 	* ``usedSlots`` - set of used slots, 
+	* ``slot2host`` - a dictionary for getting the hostname from slot number
 	
 	``hosts`` is a dictionary with ``hostname`` for key and members that 
 	are dictionaries with the following members: 
@@ -704,10 +751,11 @@ def updateSpawnerInfo():
 			} 
 		} , 
 		'usedSlots': set([0]), 
+		'slot2host': { 0: MPI.host } 
 	}
 	
 	# Requests the number of CPUs and hostname from every slot, except this one
-	worldsize=mpi.COMM_WORLD.Get_size()
+	worldsize=comm.Get_size()
 	for rank in range(1, worldsize):
 		comm.send(0, dest=rank, tag=MPIMSGTAG_REQUEST_NCPU)
 	
@@ -725,9 +773,10 @@ def updateSpawnerInfo():
 		MPI.vmStatus['hosts'][hostname]['slots'].add(src)
 		# slots
 		MPI.vmStatus['slots'][src]={ 'host': hostname, 'taskNumber': -1 }
+		# Slot to host conversion
+		MPI.vmStatus['slot2host'][src]=hostname
 		count+=1
-
-
+	
 #
 # Mark thet we are the first imported VM
 #
@@ -744,23 +793,31 @@ if base.firstVM is None:
 updateWorkerInfo()
 
 # Infinite loop for worker, nothing special for spawner. 
-if mpi.COMM_WORLD.Get_rank()>0:
+myRank=mpi.COMM_WORLD.Get_rank()
+if myRank>0:
 	# Worker
 	comm=mpi.COMM_WORLD
+	
+	# Turn on worker debugging
+	workerDebug=0
+	
+	if workerDebug:
+		DbgMsgOut("MPIWORKER", "Entering worker loop, rank=%d on %s" % (myRank, MPI.host))
 	
 	# Await spawn requests in a loop
 	while True:
 		st=mpi.Status()
-		msg=comm.recv(source=mpi.ANY_SOURCE, tag=mpi.ANY_TAG, status=st)
+		msg=comm.recv(source=0, tag=mpi.ANY_TAG, status=st) # mpi.ANY_SOURCE
 		src=st.Get_source()
 		tag=st.Get_tag()
 		
-		if tag==MPIMSGTAG_REQUEST_NCPU:
-			comm.send((getNumberOfCores(), MPI.host), dest=src, tag=MPIMSGTAG_NCPU)
-		if tag==MPIMSGTAG_EXIT:
-			break
 		if tag==MPIMSGTAG_SPAWN:
 			(mpi_vm, functionDesc, args, kwargs, sendBack, taskNumber)=msg
+			
+			if workerDebug:
+				DbgMsgOut("MPIWORKER", "Spawn request received, spawning MPI task id=%d:%d on %s." % (myRank, taskNumber, MPI.host))
+				# Flush stdout so parent will receive it. 
+				sys.stdout.flush()
 			
 			# Prepare function
 			function=VirtualMachine.desc2func(functionDesc)
@@ -781,7 +838,16 @@ if mpi.COMM_WORLD.Get_rank()>0:
 			except KeyboardInterrupt:
 				DbgMsgOut("MPI", "Keyboard interrupt.")
 				raise
+			except:
+				if workerDebug:
+					DbgMsgOut("MPIWORKER", "MPI task %d:%d on %s failed." % (myRank, taskNumber, MPI.host))
+				raise
 			
+			if workerDebug:
+				DbgMsgOut("MPIWORKER", "MPI task %d:%d on %s finished." % (myRank, taskNumber, MPI.host))
+				# Flush stdout so parent will receive it. 
+				sys.stdout.flush()
+				
 			# Clear working environment
 			mpi_vm.cleanupEnvironment(taskStorage)
 			
@@ -800,16 +866,54 @@ if mpi.COMM_WORLD.Get_rank()>0:
 					tag=MPIMSGTAG_TASK_RETVAL
 				)
 			
+			if workerDebug:
+				DbgMsgOut("MPIWORKER", "MPI task %d:%d on %s results message sent." % (myRank, taskNumber, MPI.host))
+				# Flush stdout so parent will receive it. 
+				sys.stdout.flush()
+			
 			# Send back task exit message
 			comm.send(
 				taskNumber, 
 				dest=0, 
 				tag=MPIMSGTAG_TASK_EXIT
 			)
+			if workerDebug:
+				DbgMsgOut("MPIWORKER", "MPI task %d:%d on %s exit message sent." % (myRank, taskNumber, MPI.host))
+				# Flush stdout so parent will receive it. 
+				sys.stdout.flush()
+		elif tag==MPIMSGTAG_REQUEST_NCPU:
+			if workerDebug:
+				DbgMsgOut("MPIWORKER", "CPU thread count request received.")
+				# Flush stdout so parent will receive it. 
+				sys.stdout.flush()
+				
+			comm.send((getNumberOfCores(), MPI.host), dest=src, tag=MPIMSGTAG_NCPU)
 			
+		elif tag==MPIMSGTAG_EXIT:
+			if workerDebug:
+				DbgMsgOut("MPIWORKER", "Worker loop exit request received, rank=%d on %s." % (myRank, MPI.host))
+				# Flush stdout so parent will receive it. 
+				sys.stdout.flush()
+				
+			break
+		
+		elif tag==MPIMSGTAG_SET_DEBUG:
+			debug=msg
+			if workerDebug or debug:
+				DbgMsgOut("MPIWORKER", "Setting debug level to %d, rank=%d on %s" % (debug, myRank, MPI.host))
+				# Flush stdout so parent will receive it. 
+				sys.stdout.flush()
+				
+			workerDebug=debug
+		
 		# At this point all MPIMSGTAG_MESSAGE messages are dropped. 
 		# They are processed only in spawned functions. 
-		
+	
+	if workerDebug:
+		DbgMsgOut("MPIWORKER", "Leaving worker loop, rank=%d on %s." % (myRank, MPI.host))
+		# Flush stdout so parent will receive it. 
+		sys.stdout.flush()
+	
 	# Worker exits here
 	mpi.Finalize()
 	sys.exit(0)
