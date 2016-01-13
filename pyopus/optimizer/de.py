@@ -271,8 +271,8 @@ class DifferentialEvolution(BoxConstrainedOptimizer):
 					len(tidStatus)==0 or 
 					# too few slaves in a parallel environment, force spawn regardless of free slots
 					(cOS.slots()>0 and len(tidStatus)<self.minSlaves) or 
-					# free slots available and less than maximal slaves, spawn
-					(cOS.freeSlots()>0 and (self.maxSlaves is None or len(tidStatus)<self.maxSlaves)) 
+					# free slots (with joined tasks) available and less than maximal slaves, spawn
+					(cOS.freeSlots()-cOS.finishedTasks()>0 and (self.maxSlaves is None or len(tidStatus)<self.maxSlaves)) 
 				)
 			):
 				# Generate offspring in round-robin fashion

@@ -319,6 +319,8 @@ class Scheduler(object):
 	def __init__(self, vm=None, debug=0):
 		# Task ID of scheduler
 		self.tid=0
+		# The scheduler is the active task
+		self.activeTask=self.tid
 		# Local task queue
 		self.ready=[]
 		# All tasks that are running (i.e. not finished), tid for key
@@ -540,7 +542,9 @@ class Scheduler(object):
 				
 				# Switch to local task
 				identify.tid=localTask.tid
+				self.activeTask=localTask.tid
 				retval=localTask.switchToLocal()
+				self.activeTask=self.tid
 				identify.tid=self.tid
 				
 				# Task is finished
@@ -656,11 +660,31 @@ class OpusOS(object):
 		Returns the number of free slots in a vm. 
 		If there is no vm, returns -1. 
 		
+		A slot is used as soon as a task is spawned. 
+		A slot is freed as soon as a task is finished, 
+		The task does not have to be joind to free a slot. 
+		
 		This is not a system call and does not 
 		yield execution the the scheduler. 
 		"""
 		if OpusOS.scheduler.vm is not None:
 			return OpusOS.scheduler.vm.freeSlots()
+		return -1
+	
+	@staticmethod
+	def finishedTasks():
+		"""
+		Returns the number of tasks that are finished but
+		not joined. 
+		
+		If there is no vm, returns -1. 
+		
+		This is not a system call and does not 
+		yield execution the the scheduler. 
+		"""
+		if OpusOS.scheduler.vm is not None:
+			tid=OpusOS.scheduler.activeTask
+			return len(OpusOS.scheduler.tasks[tid].finishedChildren)
 		return -1
 	
 	@staticmethod
@@ -789,8 +813,8 @@ class OpusOS(object):
 			# Join a job, block if one of the following holds
 			# - no more jobs to spawn
 			# - there are less than 2 slots in the VM
-			# - there are no free slots in the VM
-			block=(job is None) or (OpusOS.slots()<2) or (OpusOS.freeSlots()<=0)
+			# - there are no free slots (with joined tasks) in the VM
+			block=(job is None) or (OpusOS.slots()<2) or (OpusOS.freeSlots()-OpusOS.finishedTasks()<=0)
 			jr=OpusOS.Join(block=block)
 			for tid, retval in jr.iteritems():
 				# Extract job

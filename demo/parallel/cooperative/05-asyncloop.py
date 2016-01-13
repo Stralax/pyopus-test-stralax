@@ -47,8 +47,8 @@ if __name__=='__main__':
 				# too few slaves in a parallel environment (number of slots > 0), 
 				# force spawn regardless of the number of free slots
 				(cOS.slots()>0 and len(running)<minTasks) or 
-				# free slots available and less than maximal slaves, spawn
-				(cOS.freeSlots()>0 and (maxTasks is None or len(running)<maxTasks)) 
+				# free slots (with joined tasks) available and less than maximal slaves, spawn
+				(cOS.freeSlots()-cOS.finishedTasks()>0 and (maxTasks is None or len(running)<maxTasks)) 
 			)
 		):
 			# Job (value to double)
