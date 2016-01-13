@@ -46,9 +46,9 @@ from auxfunc import paramList, paramDict
 from numpy import concatenate, array, ndarray, where, zeros, sum, abs, array, ndarray
 import sys
 
-normalizationNames = [ 'Nabove', 'Nbelow', 'Nbetween' ]
+normalizationNames = [ 'Nbase', 'Nabove', 'Nbelow', 'Nbetween' ]
 shaperNames = [ 'Slinear2' ]
-reductionNames = [ 'Rexcluded', 'Rworst', 'Rmean' ]
+reductionNames = [ 'Rbase', 'Rexcluded', 'Rworst', 'Rmean' ]
 
 __all__ = normalizationNames + shaperNames + reductionNames + [ 
 		'formatParameters', 'Aggregator', 
