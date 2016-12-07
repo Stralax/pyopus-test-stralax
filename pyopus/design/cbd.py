@@ -192,6 +192,9 @@ class CornerBasedDesign(object):
 	*optimizerOptions* specifies the option overrides for the 
 	optimizer. 
 	
+	Setting *cleanupAfterJob* to ``False`` leaves the intermediate 
+	files on the disk after a run is finished. 
+	
 	Setting *spawnerLevel* to a value not greater than 1 distributes 
 	the full corner evaluation across available computing nodes. 
 	It is also passed to the optimization algorithm, if the algorithm 
@@ -217,7 +220,7 @@ class CornerBasedDesign(object):
 		incrementalCorners=True, 
 		stepTol=0.001, stepScaling=4.0, 
 		evaluatorOptions={}, aggregatorOptions={}, optimizerOptions={}, debug=0, 
-		spawnerLevel=1
+		cleanupAfterJob=True, spawnerLevel=1
 	):
 		self.heads=heads
 		self.analyses=analyses
@@ -239,6 +242,7 @@ class CornerBasedDesign(object):
 		self.optimizerOptions=optimizerOptions
 		self.stepTol=stepTol
 		self.stepScaling=stepScaling
+		self.cleanupAfterJob=cleanupAfterJob
 		self.spawnerLevel=spawnerLevel
 		
 		# Process fixed parameters
@@ -282,6 +286,7 @@ class CornerBasedDesign(object):
 			self.heads, self.analyses, self.measures, self.corners, 
 			self.fixedParams, self.variables, 
 			spawnerLevel=self.spawnerLevel, 
+			cleanupAfterJob=self.cleanupAfterJob, 
 			**self.evaluatorOptions
 		)
 		
@@ -360,9 +365,6 @@ class CornerBasedDesign(object):
 				# Evaluate all corners
 				fullAgg(atParam)
 				
-				# Clean up 
-				fullPe.finalize()
-				
 				# Colect results
 				res=fullAgg.results
 				
@@ -424,6 +426,7 @@ class CornerBasedDesign(object):
 			pe=PerformanceEvaluator(
 				self.heads, self.analyses, measures, self.corners, 
 				self.fixedParams, self.variables, 
+				cleanupAfterJob=self.cleanupAfterJob, 
 				**self.evaluatorOptions
 			)
 			agg=Aggregator(pe, aggDef, self.paramNames, *self.aggregatorOptions)
@@ -499,9 +502,6 @@ class CornerBasedDesign(object):
 			# Run
 			opt.run()
 			
-			# Clean up 
-			pe.finalize()
-			
 			# Collect result
 			atParam=opt.x
 			
@@ -514,6 +514,11 @@ class CornerBasedDesign(object):
 			if not self.incrementalCorners:
 				break
 		
+		# Clean up
+		if self.cleanupAfterJob:
+			fullPe.finalize()
+			pe.finalize()
+			
 		# Convert parameters to dictionary
 		self.atParam=paramDict(atParam, self.paramNames)
 		self.passes=atPass-1

@@ -963,10 +963,9 @@ class HSpice(Simulator):
 		if i!=0:
 			raise Exception, DbgMsg("HSSI", "Bad job group index (not 0).")
 		
-		# If job list is fresh, write topology file. Mark job list as not freash. 
-		if self.jobListFresh:
-			self.writeTopology()
-			self.jobListFresh=False
+		# Topology must always be written despite the fact that it does not change 
+		# because the user might have cleaned up the files from the last job 
+		self.writeTopology()
 		
 		# Write file for job group. 
 		filename=self.writeFile(i)

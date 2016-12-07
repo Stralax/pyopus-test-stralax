@@ -112,9 +112,8 @@ class Simulator(object):
 		# Debug mode fkag
 		self.debug=debug
 		
-		# Job list, sequence, and freshness flag
+		# Job list and sequence
 		self.jobList=None
-		self.jobListFresh=False
 		self.jobSequence=None
 		
 		# Input parameters dictionary
@@ -202,9 +201,8 @@ class Simulator(object):
 				job['saves']=[]
 			if 'variables' not in job:
 				job['variables']={}
-		# Store it, mark it as fresh
+		# Store it
 		self.jobList=jobList
-		self.jobListFresh=True
 		# Optimize if required
 		if optimize:
 			self.jobSequence=self.optimizedJobSequence()
