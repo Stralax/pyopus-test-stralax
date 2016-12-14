@@ -1,0 +1,177 @@
+from PyQt5.QtWidgets import *
+from PyQt5.QtGui import *
+from PyQt5.QtCore import *
+
+from table import *
+from editbase import *
+
+from values import simulators
+
+
+__all__ = [ 'QPEditHead' ]
+
+settingsHeader = [ 'Name', 'Value' ]
+
+optionsHeader = [ 'Name', 'Value' ]
+
+paramHeader = [ 'Name', 'Value' ]
+
+inputsHeader = [ 'Name', 'File', 'Section' ]
+
+
+# Model of the head structure excluding data in tables
+class QPHeadModel(QAbstractTableModel):
+	def __init__(self, data, parent=None, *args):
+		QAbstractTableModel.__init__(self, parent, *args)
+		self.data=data
+	
+	def columnCount(self, parent):
+		return 2
+	
+	def rowCount(self, parent):
+		return 1
+	
+	columnNames=['name', 'simulator']
+	
+	def headerData(self, ii, orientation, role):
+		if orientation == Qt.Horizontal and role == Qt.DisplayRole:
+			return self.columnNames[ii]
+		elif orientation == Qt.Vertical and role == Qt.DisplayRole:
+			return ii+1
+		return None
+	
+	def data(self, index, role):
+		if not index.isValid():
+			return None
+		elif role == Qt.DisplayRole or role == Qt.EditRole:
+			col=index.column()
+			if col==0:
+				return self.data[0]
+			elif col==1:
+				return self.data[1]['simulator']
+		return None
+	
+	def setData(self, index, value, role):
+		col=index.column()
+		if col==0:
+			self.data[0]=value 
+		elif col==1:
+			self.data[1]['simulator']=value
+		else:
+			return False
+		
+		self.dataChanged.emit(index, index)
+		return True
+		
+	def flags(self, index):
+		return Qt.ItemIsEnabled | Qt.ItemIsSelectable | Qt.ItemIsEditable
+
+class QPEditHead(QPEditBase):
+	def __init__(self, data, parent=None, *args):
+		QPEditBase.__init__(self, data, parent=None, *args)
+		
+		settingsModel=QPTableModel(data[1]['settings'], settingsHeader, parent=self)
+		self.settingsWidget=QPTable(settingsModel, parent=self)
+		
+		optionsModel=QPTableModel(data[1]['options'], optionsHeader, parent=self)
+		self.optionsWidget=QPTable(optionsModel, parent=self)
+		
+		paramModel=QPTableModel(data[1]['params'], paramHeader, parent=self)
+		self.paramWidget=QPTable(paramModel, parent=self)
+		
+		inputsModel=QPTableModel(data[1]['moddefs'], inputsHeader, parent=self)
+		self.inputsWidget=QPTable(inputsModel, parent=self)
+		
+		layout = QVBoxLayout(self)
+		layout.setSpacing(4)
+		# Layout should set the minimum and maximum size of the widget
+		layout.setSizeConstraint(QLayout.SetMinAndMaxSize);
+		
+		self.nameBox=QLineEdit(self)
+		
+		self.simBox=QComboBox(self)
+		for s in simulators:
+			self.simBox.addItem(s)
+		if data[1]['simulator'] not in simulators:
+			self.simBox.addItem(data[1]['simulator'])
+			
+		# self.simBox.setEditable(True)
+		self.simBox.setSizePolicy(QSizePolicy.Maximum, QSizePolicy.Maximum)
+		
+		# Map data to widgets
+		self.dm=QDataWidgetMapper(self)
+		self.model=QPHeadModel(data, parent=self)
+		self.dm.setModel(self.model)
+		self.dm.addMapping(self.nameBox, 0, "text")
+		self.dm.addMapping(self.simBox, 1, "currentText")
+		self.dm.toFirst()
+		
+		layout.addWidget(QLabel("Setup name", self))
+		layout.addWidget(self.nameBox)
+		layout.addSpacing(2*layout.spacing())
+		layout.addWidget(QLabel("Simulator", self))
+		layout.addWidget(self.simBox)
+		layout.addSpacing(2*layout.spacing())
+		layout.addWidget(QLabel("Settings", self))
+		layout.addWidget(self.settingsWidget)
+		layout.addSpacing(2*layout.spacing())
+		layout.addWidget(QLabel("Options", self))
+		layout.addWidget(self.optionsWidget)
+		layout.addSpacing(2*layout.spacing())
+		layout.addWidget(QLabel("Parameters", self))
+		layout.addWidget(self.paramWidget)
+		layout.addSpacing(2*layout.spacing())
+		layout.addWidget(QLabel("Input files", self))
+		layout.addWidget(self.inputsWidget)
+		
+		# Add a stretch at the bottom so that when member widgets shrink they are ordered at the top
+		layout.addStretch(1)
+		self.setLayout(layout)
+		
+		# Handle dataChanged() signal from the model
+		self.model.dataChanged.connect(self.onDataChanged)
+		
+		# Handle contentChanged() signal from table models
+		for m in [settingsModel, optionsModel, paramModel, inputsModel]:
+			m.contentChanged.connect(self.handleContentChanged)
+	
+	@pyqtSlot(QModelIndex, QModelIndex, list)
+	def onDataChanged(self, topLeft, bottomRight, roles):
+		# Change in head name
+		if topLeft.column()==0:
+			self.dataChanged.emit()
+		self.contentChanged.emit()
+
+	def refreshView(self):
+		# The structure does not change with tree manipulations, a refresh is enough
+		self.dm.toFirst()
+		for widget in [self.settingsWidget, self.optionsWidget, self.paramWidget, self.inputsWidget]:
+			widget.refreshView()
+	
+			
+if __name__=='__main__':
+	from pprint import pprint
+	import sip 
+	import sampledata
+	sip.setdestroyonexit(True)
+
+	app = QApplication([])
+	
+	# Create scroll area
+	sa=QScrollArea()
+	sa.setWindowTitle("Head editor demo")
+	sa.setWidgetResizable(True)
+	
+	# Add widget
+	win=QPEditHead(sampledata.data['heads'][0])
+	sa.setWidget(win)
+	
+	# Show and run
+	sa.show()
+	app.exec_()
+	
+	# Print data
+	pprint(sampledata.data)
+	
+	
+

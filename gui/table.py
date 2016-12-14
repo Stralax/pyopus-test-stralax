@@ -1,0 +1,560 @@
+''' 
+Editable grid. 
+
+Works with Python 3. 
+'''
+import operator
+from PyQt5.QtWidgets import *
+from PyQt5.QtGui import *
+from PyQt5.QtCore import *
+from copy import deepcopy
+
+__all__ = [ 'QPTable', 'QPTableModel' ]
+
+# TODO: 
+#       move up/down context menu item
+#       sorting together with tree display
+#       enable/disable editing for columns
+#       copy/paste
+
+
+# A QTableView with a size hint
+# Horizontally and vertically we define a minimum size and a size hint
+# Vertically we set a fixed size (minimum=maximum) 
+class QSHTableView(QTableView):
+	def __init__(self, parent=None, *args):
+		QTableView.__init__(self, parent=parent, *args)
+	
+	sh=None
+	
+	def computeSizeHint(self):
+		w = self.verticalHeader().width() + self.frameWidth()*2
+		#   + self.horizontalHeader().width()
+		h = self.horizontalHeader().height() + self.frameWidth()*2 
+		#   + self.table_view.verticalHeader().length() 
+		for i in range(self.model().rowCount(QModelIndex())):
+			h += self.rowHeight(i)
+		for i in range(self.model().columnCount(QModelIndex())):
+			w += self.columnWidth(i)
+		self.sh=(w,h)
+		
+	def minimumSizeHint(self):
+		if self.sh is None:
+			self.computeSizeHint()
+			
+		self.setMaximumHeight(self.sh[1])
+		return QSize(self.sh[0], self.sh[1])
+	
+	def sizeHint(self):
+		return self.minimumSizeHint()
+	
+# An editable QTableView with control buttons		
+class QPTable(QWidget):
+	def __init__(self, model, buttons=False, parent=None, *args):
+		QWidget.__init__(self, parent=parent, *args)
+		
+		# self.table_model = QPTableModel(self, data_list, header, dfl)
+		self.table_view = QSHTableView(parent=self)
+		self.setModel(model)
+		
+		# Decrease row height
+		self.table_view.verticalHeader().setDefaultSectionSize(
+			self.table_view.verticalHeader().minimumSectionSize()+3
+		)
+		
+		self.table_view.horizontalHeader().sortIndicatorChanged.connect(
+			self.handleSortIndicatorChanged
+		)
+		layout = QVBoxLayout(self)
+		layout.setContentsMargins(0, 0, 0, 0)
+		# layout.setSpacing(2)
+		layout.addWidget(self.table_view)
+		
+		if buttons:
+			# layout.addSpacing(4)
+			buttonSelectAll=QPushButton("Select all", self)
+			buttonInvertSelection=QPushButton("Invert selection", self)
+			buttonAddBefore=QPushButton("Add before", self)
+			buttonAddAfter=QPushButton("Add after", self)
+			buttonClear=QPushButton("Clear cells", self)
+			buttonDeleteRows=QPushButton("Remove rows", self)
+			
+			for b in [buttonSelectAll, buttonInvertSelection, buttonAddBefore, buttonAddAfter, buttonClear, buttonDeleteRows]:
+				b.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Fixed)
+			
+			hlayout = QHBoxLayout()
+			hlayout.addWidget(buttonSelectAll)
+			hlayout.addWidget(buttonInvertSelection)
+			hlayout.addWidget(buttonAddBefore)
+			hlayout.addWidget(buttonAddAfter)
+			hlayout.addWidget(buttonClear)
+			hlayout.addWidget(buttonDeleteRows)
+			hlayout.addStretch(1)
+			
+			buttonSelectAll.clicked.connect(self.selectAll)
+			buttonInvertSelection.clicked.connect(self.invertSelection)
+			buttonAddBefore.clicked.connect(self.addBefore)
+			buttonAddAfter.clicked.connect(self.addAfter)
+			buttonClear.clicked.connect(self.clear)
+			buttonDeleteRows.clicked.connect(self.deleteSelectedRows)
+			
+			layout.addLayout(hlayout)
+		
+		self.setLayout(layout)
+		
+		# set column width to fit contents (set font first!)
+		self.table_view.resizeColumnsToContents()
+		
+		QShortcut(QKeySequence("Ctrl+A"), self, lambda checked=False: self.selectAll(checked), context=Qt.WidgetWithChildrenShortcut)
+		QShortcut(QKeySequence("Ctrl+I"), self, lambda checked=False: self.invertSelection(checked), context=Qt.WidgetWithChildrenShortcut)
+		QShortcut(QKeySequence("Ctrl+M"), self, lambda checked=False: self.addBefore(checked), context=Qt.WidgetWithChildrenShortcut)
+		QShortcut(QKeySequence("Ctrl+N"), self, lambda checked=False: self.addAfter(checked), context=Qt.WidgetWithChildrenShortcut)
+		QShortcut(QKeySequence("Delete"), self, lambda checked=False: self.clear(checked), context=Qt.WidgetWithChildrenShortcut)
+		QShortcut(QKeySequence("Shift+Delete"), self, lambda checked=False: self.deleteSelectedRows(checked), context=Qt.WidgetWithChildrenShortcut)
+		QShortcut(QKeySequence("Alt+Up"), self, lambda checked=False: self.moveSelectedRowsUp(checked), context=Qt.WidgetWithChildrenShortcut)
+		QShortcut(QKeySequence("Alt+Down"), self, lambda checked=False: self.moveSelectedRowsDown(checked), context=Qt.WidgetWithChildrenShortcut)
+	
+	contentChanged=pyqtSignal()
+	
+	def setItemDelegateForColumn(self, col, delegate):
+		self.table_view.setItemDelegateForColumn(col, delegate)
+		
+	def setModel(self, model):
+		self.table_model=model
+		self.table_view.setModel(model)
+		self.table_view.setSortingEnabled(self.table_model.sortable())
+		
+	def selectedIndexes(self):
+		ix=self.table_view.selectionModel().selectedIndexes()
+		return [(ndx.row(),ndx.column()) for ndx in ix]
+	
+	def currentIndex(self):
+		ix=self.table_view.selectionModel().currentIndex()
+		if ix.isValid():
+			return ix.row(), ix.column()
+		else: 
+			return None
+	
+	def updateIndexesOnInsertRow(self, ndxs, pos):
+		for ii in range(len(ndxs)):
+			row, col = ndxs[ii]
+			if pos<=row:
+				ndxs[ii]=(row+1,col)
+	
+	def updateIndexesOnDeleteRow(self, ndxs, pos):
+		for ii in range(len(ndxs)):
+			if ndxs[ii] is not None:
+				row, col = ndxs[ii]
+				if pos<row:
+					ndxs[ii]=(row-1,col)
+				elif pos==row:
+					ndxs[ii]=None
+	
+	def updateIndexesOnMoveRows(self, ndxs, delta):
+		for ii in range(len(ndxs)):
+			ndxs[ii]=(ndxs[ii][0]+delta, ndxs[ii][1])
+		
+	def rowIndexes(self, indexes):
+		ii=[ndx[0] for ndx in indexes]
+		ii=list(set(ii))
+		ii.sort()
+		return ii
+	
+	def setCurrentIndex(self, index):
+		if index is not None:
+			row, col = index
+			self.table_view.selectionModel().setCurrentIndex(
+				self.table_model.index(row, col) if index is not None else QModelIndex(), 
+				QItemSelectionModel.NoUpdate
+			)
+	
+	def setSelection(self, indexes):
+		sm=self.table_view.selectionModel()
+		sm.clear()
+		for index in indexes:
+			if index is not None:
+				row, col = index
+				sm.select(self.table_model.index(row, col), QItemSelectionModel.Select)
+		
+	def contextMenuEvent(self, event):
+		self.menu=QMenu(self)
+		
+		selectAllAction=QAction('Select all', self)
+		selectAllAction.triggered.connect(self.selectAll)
+		self.menu.addAction(selectAllAction)
+		
+		invertSelectionAction=QAction('Invert selection', self)
+		invertSelectionAction.triggered.connect(self.invertSelection)
+		self.menu.addAction(invertSelectionAction)
+		
+		addBeforeAction=QAction('Add row before', self)
+		addBeforeAction.triggered.connect(self.addBefore)
+		self.menu.addAction(addBeforeAction)
+		
+		addAfterAction=QAction('Add row after', self)
+		addAfterAction.triggered.connect(self.addAfter)
+		self.menu.addAction(addAfterAction)
+		
+		deleteAction=QAction('Clear cells', self)
+		deleteAction.triggered.connect(self.clear)
+		self.menu.addAction(deleteAction)
+		
+		deleteAction=QAction('Remove rows', self)
+		deleteAction.triggered.connect(self.deleteSelectedRows)
+		self.menu.addAction(deleteAction)
+		
+		# TODO: move
+		
+		self.menu.popup(QCursor.pos())
+	
+	def refreshView(self):
+		self.table_model.forceRefresh()
+		
+	@pyqtSlot(bool)
+	def handleSortIndicatorChanged(self, index, order):
+		if index not in self.table_model.sortingIndices:
+			self.table_view.horizontalHeader().setSortIndicatorShown(False)
+		else:
+			self.table_view.horizontalHeader().setSortIndicatorShown(True)
+	
+	@pyqtSlot(bool)
+	def addBefore(self, checked):
+		selection=self.selectedIndexes()
+		current=self.currentIndex()
+		ndxs=self.rowIndexes(selection)
+		indexes=selection+[current]
+		
+		if len(ndxs)==0:
+			self.table_model.addRow(0)
+			self.updateIndexesOnInsertRow(indexes, 0)
+		else:
+			for ndx in reversed(sorted(ndxs)):
+				self.table_model.addRow(ndx)
+				self.updateIndexesOnInsertRow(indexes, ndx)
+		
+		self.setSelection(indexes[:-1])
+		self.setCurrentIndex(indexes[-1])
+		
+		# Inform the layout the size hint of QTableView has changed
+		self.table_view.computeSizeHint()
+		self.table_view.updateGeometry()
+		
+	@pyqtSlot(bool)
+	def addAfter(self, checked):
+		selection=self.selectedIndexes()
+		current=self.currentIndex()
+		ndxs=self.rowIndexes(selection)
+		indexes=selection+[current]
+		
+		index=self.table_view.selectionModel().currentIndex()
+		atRow=index.row()
+		atCol=index.column()
+		
+		if len(ndxs)==0:
+			self.table_model.addRow(-1)
+		else:
+			for ndx in reversed(sorted(ndxs)):
+				self.table_model.addRow(ndx+1)
+				self.updateIndexesOnInsertRow(indexes, ndx+1)
+		
+		self.setSelection(indexes[:-1])
+		self.setCurrentIndex(indexes[-1])
+		
+		# Inform the layout the size hint of QTableView has changed
+		self.table_view.computeSizeHint()
+		self.table_view.updateGeometry()
+	
+	@pyqtSlot(bool)
+	def clear(self, checked):
+		ndxs=self.selectedIndexes()
+		if len(ndxs)>0:
+			self.table_model.clearCells(ndxs)
+		
+		# Inform the layout the size hint of QTableView has changed
+		self.table_view.computeSizeHint()
+		self.table_view.updateGeometry()
+		
+	@pyqtSlot(bool)
+	def deleteSelectedRows(self, checked):
+		selection=self.selectedIndexes()
+		current=self.currentIndex()
+		ndxs=self.rowIndexes(selection)
+		indexes=selection+[current]
+		
+		for ndx in reversed(sorted(ndxs)):
+			self.table_model.deleteRow(ndx)
+			self.updateIndexesOnDeleteRow(indexes, ndx)
+		
+		self.setSelection(indexes[:-1])
+		self.setCurrentIndex(indexes[-1])
+		
+		# Inform the layout the size hint of QTableView has changed
+		self.table_view.computeSizeHint()
+		self.table_view.updateGeometry()
+	
+	@pyqtSlot(bool)
+	def moveSelectedRowsUp(self, checked):
+		selection=self.selectedIndexes()
+		current=self.currentIndex()
+		ndxs=self.rowIndexes(selection)
+		indexes=selection+[current]
+		
+		ndxs=sorted(ndxs)
+		if len(ndxs)<=0:
+			return
+		lowestNdx=ndxs[0]
+		if lowestNdx<=0:
+			return
+		
+		for ndx in ndxs:
+			self.table_model.moveRow(ndx, ndx-1)
+			
+		self.updateIndexesOnMoveRows(indexes, -1)
+		
+		self.setSelection(indexes[:-1])
+		self.setCurrentIndex(indexes[-1])
+		
+		# Inform the layout the size hint of QTableView has changed
+		self.table_view.computeSizeHint()
+		self.table_view.updateGeometry()
+	
+	@pyqtSlot(bool)
+	def moveSelectedRowsDown(self, checked):
+		selection=self.selectedIndexes()
+		current=self.currentIndex()
+		ndxs=self.rowIndexes(selection)
+		indexes=selection+[current]
+		
+		ndxs=sorted(ndxs)
+		if len(ndxs)<=0:
+			return
+		highestNdx=ndxs[-1]
+		ndxs=reversed(ndxs)
+		if highestNdx>=self.table_model.rowCount(QModelIndex())-1:
+			return
+		
+		for ndx in ndxs:
+			self.table_model.moveRow(ndx, ndx+2)
+			
+		self.updateIndexesOnMoveRows(indexes, 1)
+		
+		self.setSelection(indexes[:-1])
+		self.setCurrentIndex(indexes[-1])
+		
+		# Inform the layout the size hint of QTableView has changed
+		self.table_view.computeSizeHint()
+		self.table_view.updateGeometry()
+		
+	@pyqtSlot(bool)
+	def selectAll(self, checked):
+		sel=QItemSelection()
+		sel.select(
+			self.table_model.index(0,0), 
+			self.table_model.index(self.table_model.rowCount(QModelIndex())-1, self.table_model.columnCount(QModelIndex())-1)
+		)
+		self.table_view.selectionModel().select(sel, QItemSelectionModel.Select)
+		
+	@pyqtSlot(bool)
+	def invertSelection(self, checked):
+		sel=QItemSelection()
+		sel.select(
+			self.table_model.index(0,0), 
+			self.table_model.index(self.table_model.rowCount(QModelIndex())-1, self.table_model.columnCount(QModelIndex())-1)
+		)
+		self.table_view.selectionModel().select(sel, QItemSelectionModel.Toggle)
+		
+
+class QPTableModel(QAbstractTableModel):
+	def __init__(self, mylist, header, dfl=None, sortingIndices=[], parent=None, *args):
+		QAbstractTableModel.__init__(self, parent, *args)
+		self.mylist = mylist
+		self.header = header
+		if dfl is None:
+			dfl=['']*len(header)
+		self.dfl=dfl
+		self.sortingIndices=sortingIndices
+	
+	contentChanged=pyqtSignal()
+	
+	def rowCount(self, parent=QModelIndex()):
+		return len(self.mylist)
+	
+	def columnCount(self, parent=QModelIndex()):
+		return len(self.header)
+	
+	def data(self, index, role):
+		if not index.isValid():
+			return None
+		elif role == Qt.DisplayRole or role == Qt.EditRole:
+			return QVariant(self.mylist[index.row()][index.column()])
+		else:
+			return None
+	
+	def headerData(self, ii, orientation, role):
+		if orientation == Qt.Horizontal and role == Qt.DisplayRole:
+			return self.header[ii]
+		elif orientation == Qt.Vertical and role == Qt.DisplayRole:
+			return ii+1
+		return None
+	
+	def sortable(self):
+		return len(self.sortingIndices)>0
+	
+	def sort(self, col, order):
+		"""sort table by given column number col"""
+		if col not in self.sortingIndices:
+			return
+		
+		# Build a move program
+		moves=[]
+		items=[x[col] for x in self.mylist]
+		itemToMove=None
+		for jj in range(len(self.mylist)-1):
+			for ii in range(jj, len(self.mylist)):
+				# Find smallest/largest element
+				if (
+					itemToMove is None or 
+					(order==Qt.AscendingOrder and items[ii]<items[itemToMove]) or
+					(order==Qt.DescendingOrder and items[ii]>items[itemToMove])
+				):
+					itemToMove=ii
+			moves.append((itemToMove, jj))
+		
+		# Run move program
+		for move in moves:
+			self.moveRow(move[0], move[1])
+		
+	def addRow(self, position=-1):
+		if position<0:
+			position=len(self.mylist)+position+1
+		if position<0 or position>len(self.mylist):
+			raise Exception("Bad index in addRow()")
+		self.rowsAboutToBeInserted.emit(QModelIndex(), position, position)
+		self.mylist.insert(position, deepcopy(self.dfl))
+		self.rowsInserted.emit(QModelIndex(), position, position)
+		self.contentChanged.emit()
+			
+	def clearCells(self, positions):
+		for position in positions:
+			row, col = position
+			if row<0:
+				row=len(self.mylist)+row
+			if row<0 or row>=len(self.mylist):
+				raise Exception("Bad index in clearCells()")
+			if col<0:
+				col=len(self.header)+col
+			if col<0 or col>=len(self.header):
+				raise Exception("Bad index in clearCells()")
+			self.setData(self.index(row, col), QVariant(""), Qt.DisplayRole)
+		
+	def deleteRow(self, position):
+		if position<0:
+			position=len(self.mylist)+position
+		if position<0 or position>=len(self.mylist):
+			raise Exception("Bad index in deleteRow()")
+		self.rowsAboutToBeRemoved.emit(QModelIndex(), position, position)
+		del self.mylist[position]
+		self.rowsRemoved.emit(QModelIndex(), position, position)
+		self.contentChanged.emit()
+	
+	def moveRow(self, sourceNdx, destinationNdx):
+		if sourceNdx<0:
+			sourceNdx=len(self.mylist)+sourceNdx
+		if sourceNdx<0 or sourceNdx>len(self.mylist):
+			raise Exception("Bad index in moveRow()")
+		if destinationNdx<0:
+			destinationNdx=len(self.mylist)+destinationNdx
+		if destinationNdx<0 or destinationNdx>len(self.mylist):
+			raise Exception("Bad index in moveRow()")
+		self.rowsAboutToBeMoved.emit(QModelIndex(), sourceNdx, sourceNdx, QModelIndex(), destinationNdx)
+		el=self.mylist[sourceNdx]
+		self.mylist.insert(destinationNdx, el)
+		if sourceNdx<=destinationNdx:
+			self.mylist.pop(sourceNdx)
+		else:
+			self.mylist.pop(sourceNdx+1)
+		self.rowsMoved.emit(QModelIndex(), sourceNdx, sourceNdx, QModelIndex(), destinationNdx)
+		self.contentChanged.emit()
+	
+	def forceRefresh(self):
+		self.dataChanged.emit(
+			self.index(0, 0, QModelIndex()), 
+			self.index(self.rowCount(QModelIndex())-1,self.columnCount(QModelIndex())-1, QModelIndex())
+		)
+		
+	def setData(self, index, value, role):
+		self.mylist[index.row()][index.column()]=value 
+		self.dataChanged.emit(index, index)
+		self.contentChanged.emit()
+		return True
+		
+	def flags(self, index):
+		return Qt.ItemIsEnabled | Qt.ItemIsSelectable | Qt.ItemIsEditable
+
+if __name__=='__main__':
+	from pprint import pprint
+	import sip 
+	sip.setdestroyonexit(True)
+
+	# the solvent data ...
+	header = ['Solvent Name', ' BP (deg C)', ' MP (deg C)', ' Density (g/ml)']
+
+	# use numbers for numeric data to sort properly
+	data_list1 = [
+		['ACETIC ACID', 117.9, 16.7, 1.049],
+		['ACETIC ANHYDRIDE', 140.1, -73.1, 1.087],
+		['ACETONE', 56.3, -94.7, 0.791],
+		['ACETONITRILE', 81.6, -43.8, 0.786],
+	]
+
+	# use numbers for numeric data to sort properly
+	data_list2 = [
+		['ACETIC ACID', 117.9, 16.7, 1.049],
+		['ACETIC ANHYDRIDE', 140.1, -73.1, 1.087],
+		['ACETONE', 56.3, -94.7, 0.791],
+		['ACETONITRILE', 81.6, -43.8, 0.786],
+	]
+	
+	class MW(QWidget):
+		def __init__(self, parent=None, *args):
+			QWidget.__init__(self, parent=parent, *args)
+			
+			self.w1=QPTable(
+				QPTableModel(data_list1, header, sortingIndices=[], parent=self), 
+				buttons=True, parent=self
+			)
+			self.w2=QPTable(
+				QPTableModel(data_list2, header, sortingIndices=[0], parent=self), 
+				buttons=True, parent=self
+			)
+			
+			layout = QVBoxLayout(self)
+			# Layout should set the minimum and maximum size of the widget
+			layout.setSizeConstraint(QLayout.SetMinAndMaxSize);
+			layout.addWidget(self.w1)
+			layout.addWidget(self.w2)
+			# Add a stretch at the bottom so that when member widgets shrink they are ordered at the top
+			layout.addStretch(1)
+			self.setLayout(layout)
+			
+			
+
+	app = QApplication([])
+	
+	# Create scroll area
+	sa=QScrollArea()
+	sa.setWindowTitle("Table view demo")
+	sa.setWidgetResizable(True)
+	
+	# Add widget
+	win=MW()
+	sa.setWidget(win)
+	
+	# Show and run
+	sa.show()
+	app.exec_()
+	
+	# Print data
+	pprint(data_list1)
+	pprint(data_list2)
+	
