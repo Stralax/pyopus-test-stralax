@@ -210,6 +210,7 @@ class QPTable(QWidget):
 	def refreshView(self):
 		self.table_model.forceRefresh()
 		
+	# TODO: fix bool
 	@pyqtSlot(bool)
 	def handleSortIndicatorChanged(self, index, order):
 		if index not in self.table_model.sortingIndices:

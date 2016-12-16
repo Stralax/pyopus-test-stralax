@@ -6,120 +6,214 @@ from treeitems import QPTreeItemRoot
 
 __all__ = [ "QPTreeModel" ]
 		
+# Cached selector class
+#   Path=() .. root
+#   Path = None .. not valid
+class QPTreePath(object):
+	cache={}
+	
+	def __new__(cls, cacheBin, path=None):
+		h=path.__hash__()
+		if (cacheBin, h) in QPTreePath.cache:
+			return QPTreePath.cache[(cacheBin, h)]
+		else:
+			obj=object.__new__(cls)
+			obj.path=path
+			obj.cacheBin=cacheBin
+			obj.item=None
+			QPTreePath.cache[(cacheBin, h)]=obj
+			return obj
+	
+	def __str__(self):
+		return "QPTreePath<"+str(self.cacheBin)+":"+str(self.path)+",item="+str(self.item)+">"
+	
+	def isValid(self):
+		return self.path is not None
+	
+	def name(self):
+		return "unnamed" if self.item is None else self.item.name()
+	
+	# Every time the parent is accessed its item is updated with the latest data
+	# Parent of invalid is invalid
+	# Parent of root is invalid
+	def parent(self):
+		if self.path is None:
+			# Invalid
+			return QPTreePath(self.cacheBin, None)
+		elif len(self.path)>0:
+			# Valid, but not root
+			p=QPTreePath(self.cacheBin, self.path[:-1])
+			p.item=self.item.parent()
+			return p
+		else:
+			# Root
+			return QPTreePath(self.cacheBin, None)
+	
+	def countChildren(self):
+		return 0 if self.path is None or self.item is None else self.item.countChildren()
+		
+	# Every time a child is accessed its item is updated with the latest data
+	# Child of invalid is root
+	def child(self, ndx):
+		if self.path is None:
+			# Child of invalid path is root
+			# Root item, must be created manually somewhere else
+			return QPTreePath(self.cacheBin, ())
+		else:
+			# Valid path
+			p=QPTreePath(self.cacheBin, self.path+(ndx,))
+			p.item=self.item.childItem(ndx)
+			return p
+	
+	def data(self):
+		return None if self.path is None or self.item is None else self.item.data
+		
+	# Return the index inside parent
+	def index(self):
+		return self.path[-1] if len(self.path)>0 else -1
+		
+	# Return the icon
+	def icon(self):
+		return None if self.item is None else self.item.icon()
+	
+	# Can we rename it
+	def canRename(self):
+		return False if self.item is None else self.item.canRename()
+	
+	# Rename it
+	def rename(self, newName):
+		return self.item.rename(newName) if self.item is not None else False
+	
+	# Can we delete it
+	def canDelete(self):
+		return False if self.item is None else self.item.canDelete()
+	
+	# Delete child
+	def deleteChild(self, ndx):
+		return self.item.deleteChild(ndx)
+	
+	
 class QPTreeModel(QAbstractItemModel): 
+	instanceCounter=0
+	
 	def __init__(self, data, title="Project", parent=None, *args):
 		QAbstractItemModel.__init__(self, parent=parent, *args)
-		self.rootItem=QPTreeItemRoot(title, data)
-				
-	def rowCount(self, parentIndex = QModelIndex()):
-		# Only column 0 is allowed
-		if parentIndex.column() > 0:
-			return 0
+		self.rootPath=QPTreePath(self.instanceCounter, ())
+		self.rootPath.item=QPTreeItemRoot(title, data, None)
+		self.instanceCounter+=1
 		
-		if not parentIndex.isValid():
-			# Parent is not a valid index, return children count of the root item
-			parentItem = self.rootItem
+	# index.internalPointer() is the path pointing to the object's parent
+	# row is the index of the object within its parent
+	def rowCount(self, parent = QModelIndex()):
+		# Receiving an invalid parent means to count the children of root node
+		if parent.column() > 0:
+			return 0
+		if not parent.isValid(): 
+			path=self.rootPath
 		else:
-			# Parent index is valid, get the item
-			parentItem = parentIndex.internalPointer().child(parentIndex.row())
-		return parentItem.countChildren() 
+			path=parent.internalPointer().child(parent.row())
+		return path.countChildren()
 	
 	def columnCount(self, parentIndex = QModelIndex()):
 		return 1
-
+	
 	def data(self, index, role):
 		if not index.isValid():
 			return QVariant()
-
-		item = index.internalPointer().child(index.row())
+		path = index.internalPointer().child(index.row())
 		if role == Qt.DisplayRole or role == Qt.UserRole or role == Qt.EditRole:
-			return QVariant(item.label)
+			return path.name()
 		elif role == Qt.DecorationRole:
-			return QVariant(item.icon)
+			return QVariant(path.icon())
 		else:
 			return QVariant()
 	
 	def headerData(self, column, orientation, role):
 		if (orientation == Qt.Horizontal and role == Qt.DisplayRole):
-			return QVariant(self.rootItem.label)
+			return QVariant(self.rootPath.name())
 	
 		return QVariant()
 	
 	def flags(self, index):
 		f=Qt.ItemIsEnabled | Qt.ItemIsSelectable
-		if index.internalPointer().child(index.row()).canRename:
+		if index.internalPointer().child(index.row()).canRename():
 			f |= Qt.ItemIsEditable
 		return f
 	
 	def setData(self, index, value, role):
-		item=index.internalPointer().child(index.row())
-		if item.canRename:
-			item.label=value
+		path=index.internalPointer().child(index.row())
+		if path.canRename():
+			path.rename(value)
 			self.dataChanged.emit(index, index)
 			return True
 		else:
 			return False
 
-	# Construct an index object for an object with given parent index and (row, column)
-	def index(self, row, column, parentIndex):
-		if not self.hasIndex(row, column, parentIndex):
+	# Construct index of a child
+	def index(self, row, column, parent):
+		if not self.hasIndex(row, column, parent):
 			return QModelIndex()
-	
-		if not parentIndex.isValid():
-			parentItem = self.rootItem
-		else:
-			parentItem = parentIndex.internalPointer().child(parentIndex.row())
 		
-		childItem = parentItem.child(row)
-		if childItem:
-			return self.createIndex(row, column, parentItem)
+		# Invalid parent means root
+		if not parent.isValid():
+			parentPath=self.rootPath
 		else:
-			return QModelIndex()
-	
-	# For an object given by its index return the index of its parent
+			parentPath = parent.internalPointer().child(parent.row())
+		
+		# Construct child's index
+		return self.createIndex(row, column, parentPath)
+		
+	# Construct index of a parent
 	def parent(self, index):
+		# Not a valid index
 		if not index.isValid():
 			return QModelIndex()
-
-		parentItem = index.internalPointer()
 		
-		# If index's parent item is invalid, index represents the root item which has no parent. 
-		if not parentItem:
+		path=index.internalPointer().child(index.row())
+		
+		if not path.isValid():
 			return QModelIndex()
 		
-		# If parent item is the root item it has no parent. 
-		if parentItem == self.rootItem:
+		parentPath=path.parent()
+		
+		# If parent is not valid, index was the root
+		if not parentPath.isValid():
 			return QModelIndex()
-
-		return self.createIndex(parentItem.childIndex(), 0, parentItem.parent)
+		
+		return self.createIndex(parentPath.index(), 0, parentPath.parent())
 	
-	def newChildren(self, parentIndex, first, last):
-		self.rowsAboutToBeInserted.emit(parentIndex, first, last)
-		parentItem=parentIndex.internalPointer().child(parentIndex.row())
-		for ndx in range(first, last+1):
-			parentItem.newChild(ndx)
-		self.rowsInserted.emit(parentIndex, first, last)
+	# Layout change notification from outside, somebody else changed the layout of our data
+	def beginLayoutChange(self, parentIndex):
+		self.layoutAboutToBeChanged.emit([QPersistentModelIndex(parentIndex)])
+		
+	def endLayoutChange(self, parentIndex):
+		self.layoutChanged.emit([QPersistentModelIndex(parentIndex)])
 	
+	# Removing children from the tree
 	def removeChildren(self, parentIndex, first, last):
 		self.rowsAboutToBeRemoved.emit(parentIndex, first, last)
-		parentItem=parentIndex.internalPointer().child(parentIndex.row())
+		parentPath=parentIndex.internalPointer().child(parentIndex.row())
 		for ndx in range(last, first-1, -1):
-			parentItem.removeChild(ndx)
+			parentPath.deleteChild(ndx)
 		self.rowsRemoved.emit(parentIndex, first, last)
 	
-	def updateChildren(self, parentIndex, first, last):
-		parentItem=parentIndex.internalPointer().child(parentIndex.row())
-		for ndx in range(first, last+1):
-			parentItem.child(ndx).updateValue()
-		self.dataChanged.emit(self.index(first, 0, parentIndex), self.index(last, 0, parentIndex))
 	
-	def moveChildren(self, parentIndex, first, last, destination):
-		self.rowsAboutToBeMoved.emit(parentIndex, first, last, parentIndex, destination)
-		parentItem=parentIndex.internalPointer().child(parentIndex.row())
-		# TODO
-		for ndx in range(last, first-1, -1):
-			parentItem.removeChild(ndx)
-		self.rowsMoved.emit(parentIndex, first, last, parentIndex, destination)
+
+	# TODO
+	# def newChildren(self, parentIndex, first, last):
+	# 	self.rowsAboutToBeInserted.emit(parentIndex, first, last)
+	# 	parentItem=parentIndex.internalPointer().child(parentIndex.row())
+	# 	for ndx in range(first, last+1):
+	# 		parentItem.newChild(ndx)
+	# 	self.rowsInserted.emit(parentIndex, first, last)
+	# 
+	# def moveChildren(self, parentIndex, first, last, destination):
+	# 	self.rowsAboutToBeMoved.emit(parentIndex, first, last, parentIndex, destination)
+	# 	parentItem=parentIndex.internalPointer().child(parentIndex.row())
+	# 	# TODO
+	# 	for ndx in range(last, first-1, -1):
+	# 		parentItem.removeChild(ndx)
+	# 	self.rowsMoved.emit(parentIndex, first, last, parentIndex, destination)
 	
 	
 if __name__=='__main__':
@@ -130,11 +224,34 @@ if __name__=='__main__':
 	
 	app = QApplication([])
 	
+	w=QWidget()
+	vl=QVBoxLayout(w)
 	
 	tv=QTreeView()
 	m=QPTreeModel(sampledata.data, "Demo Tree", parent=tv)
 	tv.setModel(m)
 	
-	tv.show()
+	@pyqtSlot(bool)
+	def action(checked):
+		pprint(sampledata.data)
+		print m.beginLayoutChange()
+		f1=sampledata.data["files"][0]
+		f2=sampledata.data["files"][1]
+		print f1, f2
+		sampledata.data["files"][0]=f2
+		sampledata.data["files"][1]=f1
+		m.endLayoutChange()
+		pprint(sampledata.data)
+	
+	vl.addWidget(tv)
+	
+	b=QPushButton("click", parent=w)
+	b.clicked.connect(action)
+	
+	vl.addWidget(b)
+	
+	w.show()
 	app.exec_()
+	
+	pprint(sampledata.data)
 	

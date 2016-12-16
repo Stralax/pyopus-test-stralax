@@ -8,7 +8,7 @@ __all__ = [ 'QPEditNone' ]
 
 class QPEditNone(QPEditBase):
 		def __init__(self, data=None, parent=None, *args):
-			QPEditBase.__init__(self, data=None, parent=None, *args)
+			QPEditBase.__init__(self, data=data, parent=parent, *args)
 			
 			
 if __name__=='__main__':

@@ -2,7 +2,7 @@ from PyQt5.QtWidgets import *
 from PyQt5.QtGui import *
 from PyQt5.QtCore import *
 
-from editbase import *
+from editgroup import *
 from table import *
 
 from values import blankFile
@@ -23,10 +23,9 @@ class QPFilesTableModel(QPTableModel):
 		return 1
 	
 	
-class QPEditFiles(QPEditBase):
+class QPEditFiles(QPEditGroup):
 	def __init__(self, data=None, parent=None, *args):
-		QPEditBase.__init__(self, data=None, parent=None, *args)
-		self.data=data
+		QPEditGroup.__init__(self, QPFilesTableModel, data=data, parent=parent, *args)
 		
 		layout = QVBoxLayout(self)
 		
@@ -34,43 +33,18 @@ class QPEditFiles(QPEditBase):
 		# Layout should set the minimum and maximum size of the widget
 		layout.setSizeConstraint(QLayout.SetMinAndMaxSize);
 		
-		self.model=QPFilesTableModel(self.data, parent=self)
-		tab=QPTable(
+		self.tab=QPTable(
 			self.model, 
 			buttons=False, parent=self
 		)
-		layout.addWidget(tab)
+		layout.addWidget(self.tab)
 		
 		# Add a stretch at the bottom so that when member widgets shrink they are ordered at the top
 		layout.addStretch(1)
 		self.setLayout(layout)
 	
-		# Connect signals from table model and emit own signals
-		self.model.dataChanged.connect(self.handleDataChanged)
-		self.model.rowsRemoved.connect(self.handleRowsRemoved)
-		self.model.rowsInserted.connect(self.handleRowsInserted)
-		self.model.rowsMoved.connect(self.handleRowsMoved)
-		
-		# Handle contentChanged() signal from table model
-		self.model.contentChanged.connect(self.handleContentChanged)
-		
-	@pyqtSlot(QModelIndex, QModelIndex, list)
-	def handleDataChanged(self, topLeftIndex, bottomRightIndex, roles=[]):
-		self.childrenChanged.emit(topLeftIndex.row(), bottomRightIndex.row())
-		
-	@pyqtSlot(QModelIndex, int, int)
-	def handleRowsRemoved(self, parentIndex, first, last):
-		self.childrenRemoved.emit(first, last)
-		
-	@pyqtSlot(QModelIndex, int, int)
-	def handleRowsInserted(self, parentIndex, first, last):
-		self.childrenAdded.emit(first, last)
-		
-	@pyqtSlot(QModelIndex, int, int, QModelIndex, int)
-	def handleRowsMoved(self, sourceIndex, first, last, destinationIndex, position):
-		self.childrenMoved.emit(first, last, position)
-		
+	# Refresh editor request from outside, somebody else changed our data
 	def refreshView(self):
 		# The structure can change with tree manipulations, a rebuild is required
-		self.reset()
+		self.tab.reset()
 	

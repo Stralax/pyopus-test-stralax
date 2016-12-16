@@ -55,7 +55,7 @@ class QPFileModel(QAbstractTableModel):
 
 class QPEditFile(QPEditBase):
 	def __init__(self, data=None, parent=None, *args):
-		QPEditBase.__init__(self, data=None, parent=None, *args)
+		QPEditBase.__init__(self, data=data, parent=parent, *args)
 		
 		layout = QVBoxLayout(self)
 		layout.setSpacing(4)

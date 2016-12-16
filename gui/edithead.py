@@ -68,7 +68,7 @@ class QPHeadModel(QAbstractTableModel):
 
 class QPEditHead(QPEditBase):
 	def __init__(self, data, parent=None, *args):
-		QPEditBase.__init__(self, data, parent=None, *args)
+		QPEditBase.__init__(self, data=data, parent=parent, *args)
 		
 		settingsModel=QPTableModel(data[1]['settings'], settingsHeader, parent=self)
 		self.settingsWidget=QPTable(settingsModel, parent=self)

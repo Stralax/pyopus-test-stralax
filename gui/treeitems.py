@@ -9,223 +9,290 @@ __all__ = [ "QPTreeItem", "QPTreeItemRoot", "QPTreeItemInfo",
 		    "QPTreeItemOpPar", "QPTreeItemStatPar", "QPTreeItemTasks"]
 
 
+# Base class for tree items
 class QPTreeItem(object):
-	canRename=False
-	canDelete=False
-	canCreateSibling=False
-	canCreateChild=False
+	def __init__(self, data, parentItem):
+		self.data=data
+		self.parentItem=parentItem
 	
-	def __init__(self,  label, content, icon=None, parent=None):
-		self.label=label
-		self.content=content
-		self.parent=parent
-		self.children=[]
-		self.icon=QApplication.style().standardIcon(QStyle.SP_FileIcon)
+	# Default implementation
+	def name(self):
+		return "Unnamed"
 	
-	def appendChild(self, item, pos=-1):
-		item.parent=self
-		if pos<0:
-			pos=len(self.children)+pos+1
-		self.children.insert(pos, item)
-	
-	def removeChild(self, ndx):
-		if ndx<0:
-			ndx=len(self.children)+ndx
-		self.children.pop(ndx)
-		
-	def newChild(self, ndx):
-		self.appendChild(self.createChild(ndx), ndx)
-		
-	def child(self, ndx):
-		return self.children[ndx]
-	
-	def countChildren(self):
-		return len(self.children)
-	
+	# Parent item
 	def parent(self):
-		return self.parent
+		return self.parentItem
 	
-	def childIndex(self):
-		if self.parent:
-			return self.parent.children.index(self)
+	# Default implementation
+	def countChildren(self):
 		return 0
 	
-	def populate(self):
-		self.children=[]
-		for ndx in range(len(self.content)):
-			self.appendChild(self.createChild(ndx), ndx)
-
-	def canRenamex(self):
+	# Must override this method
+	def childItem(self, ndx):
+		return None
+	
+	# Icon
+	def icon(self):
+		return QApplication.style().standardIcon(QStyle.SP_FileIcon)
+	
+	# Can rename
+	def canRename(self):
 		return False
 	
-	# Update the item based on the content, do not update substructure (children)
-	def updateValue(self):
-		pass
+	# Rename
+	def rename(self, newName):
+		return False
 	
-	def updateDataValue(self):
-		pass
+	# Can delete
+	def canDelete(self):
+		return False
 	
-	# Create a child at index ndx
-	def createChild(self, ndx):
-		pass
-	
-	
+	# Default implementation
+	def deleteChild(self, ndx):
+		return False
+		
+
+# Root tree item	
 class QPTreeItemRoot(QPTreeItem):
-	def __init__(self, label, content, parent=None):
-		QPTreeItem.__init__(self, label, content, parent)
-		self.appendChild(QPTreeItemInfo("Information", content["info"]))
-		self.appendChild(QPTreeItemFiles("Files", content["files"]))
-		self.appendChild(QPTreeItemSimulators("Simulator setups", content["heads"]))
-		self.appendChild(QPTreeItemVariables("Variables", content["variables"]))
-		self.appendChild(QPTreeItemAnalyses("Analyses", content["analyses"]))
-		self.appendChild(QPTreeItemMeasures("Measures", content["measures"]))
-		self.appendChild(QPTreeItemDesignPar("Design parameters", content["designpar"]))
-		self.appendChild(QPTreeItemOpPar("Operating parameters", content["oppar"]))
-		self.appendChild(QPTreeItemStatPar("Statistical parameters", content["statpar"]))
-		self.appendChild(QPTreeItemTasks("Tasks", content["tasks"]))
-		
+	def __init__(self, title, data, parentItem):
+		QPTreeItem.__init__(self, data, parentItem)
+		self.nodeName=title
 	
+	def name(self):
+		return self.nodeName
+	
+	def countChildren(self):
+		return len(self.data)
+	
+	def childItem(self, ndx):
+		childData=self.data[rootChildren[ndx][0]]
+		ChildClass=rootChildren[ndx][1]
+		return ChildClass(childData, self)
+
+# Level one items
+	
+# Info tree item
 class QPTreeItemInfo(QPTreeItem):
-	def __init__(self, label, content, parent=None):
-		QPTreeItem.__init__(self, label, content, parent)
-		self.icon=QApplication.style().standardIcon(QStyle.SP_MessageBoxInformation)
-
-
-class QPTreeItemSimulators(QPTreeItem):
-	def __init__(self, label, content, parent=None):
-		QPTreeItem.__init__(self, label, content, parent)
-		self.icon=QApplication.style().standardIcon(QStyle.SP_DirIcon)
-		self.populate()
+	def __init__(self, data, parentItem):
+		QPTreeItem.__init__(self, data, parentItem)
 	
-	def createChild(self, ndx):
-		return QPTreeItemSimulator(self.content[ndx][0], self.content[ndx])
-
-class QPTreeItemSimulator(QPTreeItem):
-	canRename=True
-	canDelete=True
+	def name(self):
+		return "Information"
 	
-	def __init__(self, label, content, parent=None):
-		QPTreeItem.__init__(self, label, content, parent)
-		
-	def canRenamex(self):
-		return True
+	def icon(self):
+		return QApplication.style().standardIcon(QStyle.SP_MessageBoxInformation)
 	
-	def updateValue(self):
-		# Only need to update label
-		self.label=self.content[0]
-		
-	def updateDataValue(self):
-		# Only need to update label
-		self.content[0]=self.label
-
-
+# Files tree item
 class QPTreeItemFiles(QPTreeItem):
-	def __init__(self, label, content, parent=None):
-		QPTreeItem.__init__(self, label, content, parent)
-		self.icon=QApplication.style().standardIcon(QStyle.SP_DirIcon)
-		self.populate()
-		
-	def createChild(self, ndx):
-		return QPTreeItemFile(self.content[ndx][0], self.content[ndx])
+	def __init__(self, data, parentItem):
+		QPTreeItem.__init__(self, data, parentItem)
 	
-class QPTreeItemFile(QPTreeItem):
-	canRename=True
-	canDelete=True
+	def name(self):
+		return "Files"
 	
-	def __init__(self, label, content, parent=None):
-		QPTreeItem.__init__(self, label, content, parent)
-		self.icon=QApplication.style().standardIcon(QStyle.SP_FileIcon)
-		
-	def canRenamex(self):
+	def countChildren(self):
+		return len(self.data)
+	
+	def childItem(self, ndx):
+		return QPTreeItemFile(self.data[ndx], self)
+	
+	def icon(self):
+		return QApplication.style().standardIcon(QStyle.SP_DirIcon)
+	
+	def deleteChild(self, ndx):
+		del self.data[ndx]
 		return True
 	
-	def updateValue(self):
-		# Only need to update label
-		self.label=self.content[0]
 	
-	def updateDataValue(self):
-		# Only need to update label
-		self.content[0]=self.label
-
-
+# Heads tree item
+class QPTreeItemSimulators(QPTreeItem):
+	def __init__(self, data, parentItem):
+		QPTreeItem.__init__(self, data, parentItem)
+	
+	def name(self):
+		return "Simulator setups"
+	
+	def countChildren(self):
+		return len(self.data)
+	
+	def childItem(self, ndx):
+		return QPTreeItemSimulator(self.data[ndx], self)
+	
+	def icon(self):
+		return QApplication.style().standardIcon(QStyle.SP_DirIcon)
+	
+	def deleteChild(self, ndx):
+		del self.data[ndx]
+		return True
+	
+# Variables tree item
 class QPTreeItemVariables(QPTreeItem):
-	def __init__(self, label, content, parent=None):
-		QPTreeItem.__init__(self, label, content, parent)
-
-
+	def __init__(self, data, parentItem):
+		QPTreeItem.__init__(self, data, parentItem)
+	
+	def name(self):
+		return "Predefined variables"
+	
+# Analyses tree item
 class QPTreeItemAnalyses(QPTreeItem):
-	def __init__(self, label, content, parent=None):
-		QPTreeItem.__init__(self, label, content, parent)
-		self.icon=QApplication.style().standardIcon(QStyle.SP_DirIcon)
-		self.populate()
+	def __init__(self, data, parentItem):
+		QPTreeItem.__init__(self, data, parentItem)
 	
-	def createChild(self, ndx):
-		return QPTreeItemAnalysis(self.content[ndx][0], self.content[ndx])
-
-class QPTreeItemAnalysis(QPTreeItem):
-	canRename=True
-	canDelete=True
+	def name(self):
+		return "Analyses"
 	
-	def __init__(self, label, content, parent=None):
-		QPTreeItem.__init__(self, label, content, parent)
-		
-	def canRenamex(self):
-			return True
-		
-	def updateValue(self):
-		# Only need to update label
-		self.label=self.content[0]
+	def countChildren(self):
+		return len(self.data)
 	
-	def updateDataValue(self):
-		# Only need to update label
-		self.content[0]=self.label
+	def childItem(self, ndx):
+		return QPTreeItemAnalysis(self.data[ndx], self)
 	
+	def icon(self):
+		return QApplication.style().standardIcon(QStyle.SP_DirIcon)
 	
-class QPTreeItemMeasures(QPTreeItem):
-	def __init__(self, label, content, parent=None):
-		QPTreeItem.__init__(self, label, content, parent)
-		self.icon=QApplication.style().standardIcon(QStyle.SP_DirIcon)
-		self.populate()
-	
-	def createChild(self, ndx):
-		return QPTreeItemMeasure(self.content[ndx][0], self.content[ndx])
-	
-class QPTreeItemMeasure(QPTreeItem):
-	canRename=True
-	canDelete=True
-	
-	def __init__(self, label, content, parent=None):
-		QPTreeItem.__init__(self, label, content, parent)
-	
-	def canRenamex(self):
+	def deleteChild(self, ndx):
+		del self.data[ndx]
 		return True
 	
-	def updateValue(self):
-		# Only need to update label
-		self.label=self.content[0]
+# Measures tree item
+class QPTreeItemMeasures(QPTreeItem):
+	def __init__(self, data, parentItem):
+		QPTreeItem.__init__(self, data, parentItem)
 	
-	def updateDataValue(self):
-		# Only need to update label
-		self.content[0]=self.label
+	def name(self):
+		return "Measures"
 	
+	def countChildren(self):
+		return len(self.data)
 	
+	def childItem(self, ndx):
+		return QPTreeItemMeasure(self.data[ndx], self)
+	
+	def icon(self):
+		return QApplication.style().standardIcon(QStyle.SP_DirIcon)
+	
+	def deleteChild(self, ndx):
+		del self.data[ndx]
+		return True
+	
+# Design parameters tree item
 class QPTreeItemDesignPar(QPTreeItem):
-	def __init__(self, label, content, parent=None):
-		QPTreeItem.__init__(self, label, content, parent)
+	def __init__(self, data, parentItem):
+		QPTreeItem.__init__(self, data, parentItem)
+	
+	def name(self):
+		return "Design parameters"
 
-
+# Operating parameters tree item
 class QPTreeItemOpPar(QPTreeItem):
-	def __init__(self, label, content, parent=None):
-		QPTreeItem.__init__(self, label, content, parent)
+	def __init__(self, data, parentItem):
+		QPTreeItem.__init__(self, data, parentItem)
+	
+	def name(self):
+		return "Operating parameters"
 
-
+# Statistical parameters tree item
 class QPTreeItemStatPar(QPTreeItem):
-	def __init__(self, label, content, parent=None):
-		QPTreeItem.__init__(self, label, content, parent)
+	def __init__(self, data, parentItem):
+		QPTreeItem.__init__(self, data, parentItem)
+	
+	def name(self):
+		return "Statistical parameters"
 
-
+# Design tasks tree item
 class QPTreeItemTasks(QPTreeItem):
-	def __init__(self, label, content, parent=None):
-		QPTreeItem.__init__(self, label, content, parent)
-		self.icon=QApplication.style().standardIcon(QStyle.SP_CommandLink)
-		
+	def __init__(self, data, parentItem):
+		QPTreeItem.__init__(self, data, parentItem)
+	
+	def name(self):
+		return "Design tasks"
+	
+	def icon(self):
+		return QApplication.style().standardIcon(QStyle.SP_CommandLink)
+	
+rootChildren=[
+	[ 'info', QPTreeItemInfo ],
+	[ 'files', QPTreeItemFiles ],
+	[ 'heads', QPTreeItemSimulators ],
+	[ 'variables', QPTreeItemVariables ],
+	[ 'analyses', QPTreeItemAnalyses ],
+	[ 'measures', QPTreeItemMeasures ],
+	[ 'designpar', QPTreeItemDesignPar ],
+	[ 'oppar', QPTreeItemOpPar ],
+	[ 'statpar', QPTreeItemStatPar ],
+	[ 'tasks', QPTreeItemTasks ],
+]
+
+# Level two items
+
+# File tree item
+class QPTreeItemFile(QPTreeItem):
+	def __init__(self, data, parentItem):
+		QPTreeItem.__init__(self, data, parentItem)
+	
+	def name(self):
+		return self.data[0]
+	
+	def canRename(self):
+		return True
+	
+	def rename(self, newName):
+		self.data[0]=newName
+		return True
+	
+	def canDelete(self):
+		return True
+
+# Head tree item
+class QPTreeItemSimulator(QPTreeItem):
+	def __init__(self, data, parentItem):
+		QPTreeItem.__init__(self, data, parentItem)
+	
+	def name(self):
+		return self.data[0]
+	
+	def canRename(self):
+		return True
+	
+	def rename(self, newName):
+		self.data[0]=newName
+		return True
+	
+	def canDelete(self):
+		return True
+
+# Analysis tree item
+class QPTreeItemAnalysis(QPTreeItem):
+	def __init__(self, data, parentItem):
+		QPTreeItem.__init__(self, data, parentItem)
+	
+	def name(self):
+		return self.data[0]
+	
+	def canRename(self):
+		return True
+	
+	def rename(self, newName):
+		self.data[0]=newName
+		return True
+	
+	def canDelete(self):
+		return True
+
+# Measure tree item
+class QPTreeItemMeasure(QPTreeItem):
+	def __init__(self, data, parentItem):
+		QPTreeItem.__init__(self, data, parentItem)
+	
+	def name(self):
+		return self.data[0]
+	
+	def canRename(self):
+		return True
+	
+	def rename(self, newName):
+		self.data[0]=newName
+		return True
+	
+	def canDelete(self):
+		return True

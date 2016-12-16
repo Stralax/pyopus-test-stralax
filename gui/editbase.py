@@ -12,27 +12,25 @@ class QPEditBase(QWidget):
 	def refreshView(self):
 		pass
 	
-	# These signals are there for notifying the tree about changes made in the editor widget 
+	# Editor -> tree signals
 	
-	# Emit when data that affects the tree is changed (usually the label)
+	# Emit when data that affects the active tree item is changed (usually the label)
 	dataChanged=pyqtSignal()
 	
-	# Emit when a child is changed (usually its label)
+	# Emit when data that affects the active tree item's children is changed (usually the label)
 	childrenChanged=pyqtSignal(int, int)
 	
-	# Emit when a child is deleted (removed subnode)
-	childrenRemoved=pyqtSignal(int, int)
+	# Emit when data that affects the tree structure is about to be changed
+	structureAboutToBeChanged=pyqtSignal()
 	
-	# Emit when a child is created (new subnode)
-	childrenAdded=pyqtSignal(int, int)
-	
-	# Emit when children are moved
-	childrenMoved=pyqtSignal(int, int, int)
+	# Emit when data that affects the tree structure has been changed
+	structureChanged=pyqtSignal()
 	
 	# Emit when the contents of the editor are changed
 	contentChanged=pyqtSignal()
 	
 	# Slot for emiting (forwarding a signal from child models)
+	# Emits contentChanged() whenever the values in the editor are changed (the project is changed)
 	@pyqtSlot()
 	def handleContentChanged(self):
 		self.contentChanged.emit()
