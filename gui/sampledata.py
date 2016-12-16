@@ -40,22 +40,76 @@ data = {
 	], 
 	'analyses': [
 		[ 'ac', {
+			'head': 'hspice', 
+			'modules': 'def tb', 
+			'options': [
+				[ 'reltol', '1e-4' ], 
+			], 
+			'params': [
+				[ 'v1', '1.1' ], 
+				[ 'v2', '1.2' ], 
+			], 
+			'saves': [
+				'all()', 
+				"p(ipath(var['nmosList'], 'x1', 'm0'), ['vgs', 'vth', 'vds', 'vdsat'])"
+			], 
+			'command': "ac(1, 1e12, 'dec', 10)"
 		}], 
 		[ 'dc', {
+			'head': 'hspice', 
+			'modules': 'def tb', 
+			'options': [], 
+			'params': [], 
+			'saves': [
+				'all()', 
+			], 
+			'command': "dc(-2.0, 2.0, 'lin', 100, 'vin', 'dc')"
 		}],
 		[ 'tran', {
+			'head': 'hspice', 
+			'modules': 'def tb', 
+			'options': [], 
+			'params': [], 
+			'saves': [
+				'all()', 
+			], 
+			'command': "tran(1e-6, 1e-3)"
 		}],
 	], 
 	'measures': [
 		[ 'swing', {
+			'analysis': 'dc', 
+			'useexpr': True, 
+			'expression': "m.DCswingAtGain(v('out'), v('inp', 'inn'), 0.5, 'out')", 
+			'script': "", 
+			'vector': False, 
+			'components': "", 
 		}], 
 		[ 'gain', {
+			'analysis': 'ac', 
+			'useexpr': False, 
+			'expression': "", 
+			'script': """
+__result=m.ACmag(m.ACtf(v('out'), v('inp', 'inn')))[0]
+""", 
+			'vector': False, 
+			'components': "", 
 		}], 
-		[ 'pm', {
+		[ 'vgs_drv', {
+			'analysis': 'op', 
+			'useexpr': True, 
+			'expression': "array(map(m.Poverdrive(p, 'vgs', p, 'vth'), ipath(var['mosList'], 'x1', 'm0')))", 
+			'script': "", 
+			'vector': True, 
+			'components': "var['nmosList']", 
 		}],
-		[ 'ugbw', {
-		}], 
 		[ 'area', {
+			'analysis': '', 
+			'useexpr': True, 
+			'expression': "param['mirr_w']*param['mirr_l']", 
+			'script': "", 
+			'vector': False, 
+			'components': "", 
 		}], 
 	], 
 	'designpar': [
