@@ -22,7 +22,7 @@ blankHead = [ "New setup", {
 
 blankVariable=[ '', '' ]
 
-blankStatParam=[ -10.0, 10.0, 'Normal(0,1)' ]
+blankStatParam=[ '', '-10.0', '10.0', 'Normal(0.0,1.0)' ]
 
 blankOpParam=[ '', '', '' ]
 

@@ -19,10 +19,6 @@ class QPFilesTableModel(QPTableModel):
 			parent=None, *args
 		)
 	
-	def columnCount(self, parent):
-		return 1
-	
-	
 class QPEditFiles(QPEditGroup):
 	def __init__(self, data=None, parent=None, *args):
 		QPEditGroup.__init__(self, QPFilesTableModel, data=data, parent=parent, *args)
@@ -37,6 +33,8 @@ class QPEditFiles(QPEditGroup):
 			self.model, 
 			buttons=False, parent=self
 		)
+		
+		layout.addWidget(QLabel("Text files", self))
 		layout.addWidget(self.tab)
 		
 		# Add a stretch at the bottom so that when member widgets shrink they are ordered at the top

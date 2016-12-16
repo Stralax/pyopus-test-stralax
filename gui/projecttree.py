@@ -234,10 +234,10 @@ if __name__=='__main__':
 	@pyqtSlot(bool)
 	def action(checked):
 		pprint(sampledata.data)
-		print m.beginLayoutChange()
+		m.beginLayoutChange()
 		f1=sampledata.data["files"][0]
 		f2=sampledata.data["files"][1]
-		print f1, f2
+		print(f1, f2)
 		sampledata.data["files"][0]=f2
 		sampledata.data["files"][1]=f1
 		m.endLayoutChange()

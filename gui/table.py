@@ -48,9 +48,10 @@ class QSHTableView(QTableView):
 	def sizeHint(self):
 		return self.minimumSizeHint()
 	
+	
 # An editable QTableView with control buttons		
 class QPTable(QWidget):
-	def __init__(self, model, buttons=False, parent=None, *args):
+	def __init__(self, model, stretch=None, buttons=False, parent=None, *args):
 		QWidget.__init__(self, parent=parent, *args)
 		
 		# self.table_model = QPTableModel(self, data_list, header, dfl)
@@ -61,6 +62,11 @@ class QPTable(QWidget):
 		self.table_view.verticalHeader().setDefaultSectionSize(
 			self.table_view.verticalHeader().minimumSectionSize()+3
 		)
+		
+		if stretch is not None:
+			for ii in range(len(stretch)):
+				if stretch[ii]:
+					self.table_view.horizontalHeader().setSectionResizeMode(ii, QHeaderView.Stretch)
 		
 		self.table_view.horizontalHeader().sortIndicatorChanged.connect(
 			self.handleSortIndicatorChanged
@@ -103,7 +109,9 @@ class QPTable(QWidget):
 		self.setLayout(layout)
 		
 		# set column width to fit contents (set font first!)
+		self.table_view.setVisible(False)
 		self.table_view.resizeColumnsToContents()
+		self.table_view.setVisible(True)
 		
 		QShortcut(QKeySequence("Ctrl+A"), self, lambda checked=False: self.selectAll(checked), context=Qt.WidgetWithChildrenShortcut)
 		QShortcut(QKeySequence("Ctrl+I"), self, lambda checked=False: self.invertSelection(checked), context=Qt.WidgetWithChildrenShortcut)
@@ -366,10 +374,11 @@ class QPTable(QWidget):
 		
 
 class QPTableModel(QAbstractTableModel):
-	def __init__(self, mylist, header, dfl=None, sortingIndices=[], parent=None, *args):
+	def __init__(self, mylist, header, editable=None, dfl=None, sortingIndices=[], parent=None, *args):
 		QAbstractTableModel.__init__(self, parent, *args)
 		self.mylist = mylist
 		self.header = header
+		self.editable = editable
 		if dfl is None:
 			dfl=['']*len(header)
 		self.dfl=dfl
@@ -377,6 +386,13 @@ class QPTableModel(QAbstractTableModel):
 	
 	contentChanged=pyqtSignal()
 	
+	def formatForDisplay(self, data):
+		if type(data) is int:
+			return data
+		elif type(data) is float:
+			return ("%g"%data)
+		else:
+			return str(data)
 	def rowCount(self, parent=QModelIndex()):
 		return len(self.mylist)
 	
@@ -387,7 +403,7 @@ class QPTableModel(QAbstractTableModel):
 		if not index.isValid():
 			return None
 		elif role == Qt.DisplayRole or role == Qt.EditRole:
-			return QVariant(self.mylist[index.row()][index.column()])
+			return QVariant(self.formatForDisplay(self.mylist[index.row()][index.column()]))
 		else:
 			return None
 	
@@ -490,7 +506,16 @@ class QPTableModel(QAbstractTableModel):
 		return True
 		
 	def flags(self, index):
-		return Qt.ItemIsEnabled | Qt.ItemIsSelectable | Qt.ItemIsEditable
+		f = Qt.ItemIsEnabled | Qt.ItemIsSelectable 
+		if self.editable is not None:
+			if type(self.editable) is list:
+				if self.editable[index.column()]:
+					f = f | Qt.ItemIsEditable
+			elif self.editable:
+				f = f | Qt.ItemIsEditable
+		else:
+			f = f | Qt.ItemIsEditable
+		return f
 
 if __name__=='__main__':
 	from pprint import pprint

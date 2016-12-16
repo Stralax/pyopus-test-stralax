@@ -15,6 +15,7 @@ class QPEditInfo(QPEditBase):
 		# Layout should set the minimum and maximum size of the widget
 		layout.setSizeConstraint(QLayout.SetMinAndMaxSize);
 		
+		layout.addWidget(QLabel("Project details", self))
 		layout.addWidget(QLabel("File format version: "+data['version'], self))
 		
 		# Add a stretch at the bottom so that when member widgets shrink they are ordered at the top

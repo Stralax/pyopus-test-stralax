@@ -21,7 +21,7 @@ class QPEditSelection(QPEditBase):
 		
 		self.setLayout(layout)
 	
-	def update(self, categoryPath, itemList):
+	def updateDisplay(self, categoryPath, itemList):
 		str=( 
 			""+
 			" :: " . join(categoryPath) + "\n    " +

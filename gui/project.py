@@ -12,6 +12,7 @@ from editfiles import *
 from editfile import *
 from editheads import *
 from edithead import *
+from editstatpar import *
 
 
 itemEditorMap={
@@ -19,7 +20,8 @@ itemEditorMap={
 	QPTreeItemFiles: QPEditFiles, 
 	QPTreeItemFile: QPEditFile, 
 	QPTreeItemSimulators: QPEditHeads, 
-	QPTreeItemSimulator: QPEditHead
+	QPTreeItemSimulator: QPEditHead,
+	QPTreeItemStatPar: QPEditStatPar, 
 }
 
 DefaultEditorClass=QPEditNone
@@ -149,7 +151,7 @@ class QPProject(QWidget):
 				
 				self.connectEditor()
 			
-			self.activeEditor.update(selectionPath, itemNames)
+			self.activeEditor.updateDisplay(selectionPath, itemNames)
 		
 	def disconnectEditor(self):
 		if self.activeEditor is not None:

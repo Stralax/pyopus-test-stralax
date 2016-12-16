@@ -20,9 +20,7 @@ class QPHeadsTableModel(QPTableModel):
 			parent=None, *args
 		)
 	
-	def columnCount(self, parent):
-		return 2
-	
+	# Need to override these two because we are accessing stuff deeper in the data structure
 	def data(self, index, role):
 		if not index.isValid():
 			return None
@@ -75,6 +73,8 @@ class QPEditHeads(QPEditGroup):
 		self.tab.setItemDelegateForColumn(
 			1, QPComboBoxDelegate(options=simNames, editable=True, parent=self)
 		)
+		
+		layout.addWidget(QLabel("Simulator setups", self))
 		layout.addWidget(self.tab)
 		
 		# Add a stretch at the bottom so that when member widgets shrink they are ordered at the top

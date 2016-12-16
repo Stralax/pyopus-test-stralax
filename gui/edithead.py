@@ -16,7 +16,7 @@ optionsHeader = [ 'Name', 'Value' ]
 
 paramHeader = [ 'Name', 'Value' ]
 
-inputsHeader = [ 'Name', 'File', 'Section' ]
+inputsHeader = [ 'Label', 'File name', 'Section' ]
 
 
 # Model of the head structure excluding data in tables
@@ -106,7 +106,7 @@ class QPEditHead(QPEditBase):
 		self.dm.addMapping(self.simBox, 1, "currentText")
 		self.dm.toFirst()
 		
-		layout.addWidget(QLabel("Setup name", self))
+		layout.addWidget(QLabel("Simulator setup name", self))
 		layout.addWidget(self.nameBox)
 		layout.addSpacing(2*layout.spacing())
 		layout.addWidget(QLabel("Simulator", self))
