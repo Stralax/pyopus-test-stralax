@@ -79,16 +79,12 @@ data = {
 	'measures': [
 		[ 'swing', {
 			'analysis': 'dc', 
-			'useexpr': True, 
 			'expression': "m.DCswingAtGain(v('out'), v('inp', 'inn'), 0.5, 'out')", 
-			'script': "", 
 			'vector': False, 
 			'components': "", 
 		}], 
 		[ 'gain', {
 			'analysis': 'ac', 
-			'useexpr': False, 
-			'expression': "", 
 			'script': """
 __result=m.ACmag(m.ACtf(v('out'), v('inp', 'inn')))[0]
 """, 
@@ -97,17 +93,13 @@ __result=m.ACmag(m.ACtf(v('out'), v('inp', 'inn')))[0]
 		}], 
 		[ 'vgs_drv', {
 			'analysis': 'op', 
-			'useexpr': True, 
 			'expression': "array(map(m.Poverdrive(p, 'vgs', p, 'vth'), ipath(var['mosList'], 'x1', 'm0')))", 
-			'script': "", 
 			'vector': True, 
 			'components': "var['nmosList']", 
 		}],
 		[ 'area', {
 			'analysis': '', 
-			'useexpr': True, 
 			'expression': "param['mirr_w']*param['mirr_l']", 
-			'script': "", 
 			'vector': False, 
 			'components': "", 
 		}], 
