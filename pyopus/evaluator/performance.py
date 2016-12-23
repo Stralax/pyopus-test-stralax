@@ -100,18 +100,21 @@ measures using the following dictionary keys
   this list. 
   If this list is omitted the measure is evaluated in all corners defined in 
   the **corners** structure. 
-* ``expression`` - a string specifying a Python expression that evaluates to 
-  the performance measure's value
+* ``expression`` - a string specifying a Python expression that evaluates to the 
+  performance measure's value or a Python script that stores the result in a 
+  variable baring the same name as the performance measure. 
+  An alternative is to store the result of a script in a variable named 
+  ``__result``. 
 * ``script`` - a string specifying a Python script that stores the performance 
-  measure's value in a variable named ``__result``
+  measure's value in a variable named ``__result``. The script is used only 
+  when no ``expression`` is specified. This is obsolete. Use ``expression`` 
+  instead. 
 * ``vector`` - a boolean flag which specifies that a performance measure's 
   value may be a vector. If it is ``False`` and the obtained performance 
   measure value is not a scalar (or scalar-like) the evaluation is considered 
   as failed. Defaults to ``False``. 
 * ``depends`` - an optional name list of measures required for evaluation of 
   this performance measure. Specified for dependent performance measures. 
-
-If both ``expression`` and ``script`` are given ``script`` is ignored. 
 
 If the ``analysis`` member is ``None`` the performance measure is a dependent 
 performance measure and is evaluated after all other (independent) performance 
@@ -145,7 +148,7 @@ following members:
 Beside these members every simulator object provides additional members for 
 accessing simulation results. See individual simulator classes in the 
 :mod:`pyopus.simulator` module and the :meth:`getGenerators` method of 
-simulator obejcts for details. 
+simulator objects for details. 
 
 
 The **corners** data structure is a dictionary with corner name for key. The 
@@ -575,6 +578,38 @@ class PerformanceEvaluator:
 			self.measureLocals[headName]['var']={}
 			
 			self.simulatorForHead[headName]=simulator
+		
+		# Compile measures
+		self.compiledMeasures={}
+		self.isScript={}
+		for measureName, measure in self.measures.iteritems():
+			# Strip leading and trailing whitespace
+			if "expression" not in measure:
+				continue
+			s=measure["expression"].strip()
+			# Zero length means an error
+			if len(s)<=0:
+				raise Exception, DbgMsg("PE", "Measure expression/script '"+measureName+"' has zero length.")
+			# Assume it is an expression
+			try:
+				c=compile(measure["expression"], measureName+" expression/script", "eval")
+				isScript=False
+			except:
+				# Failed, try to compile it as a script
+				try:
+					c=compile(measure["expression"], measureName+" expression/script", "exec")
+					isScript=True
+				except:
+					# Report error
+					ei=exc_info()
+					txt1="Failed to compile measure '"+measureName+"'.\n"
+					for line in format_exception(ei[0], ei[1], ei[2]):
+						txt1+=line
+					DbgMsgOut("PE", txt1) 
+					raise Exception, DbgMsg("PE", "Failed to compile measure '"+measureName+".")
+			
+			self.compiledMeasures[measureName]=c
+			self.isScript[measureName]=isScript
 			
 		# Local variable dictionary for dependent measurement evaluation. 
 		self.dependentMeasureLocals={
@@ -603,6 +638,8 @@ class PerformanceEvaluator:
 		del state['jobListForHead']
 		del state['keyListForHead']
 		del state['simulatorForHead']
+		del state['compiledMeasures']
+		del state['isScript']
 		
 		return state
 	
@@ -815,13 +852,13 @@ class PerformanceEvaluator:
 				yield (
 					self.processJob, [
 						headName, simulator, jobList, keyList, localsMaster, i, 
-						inputParams, self.key2measures, self.measures, self.cleanupAfterJob, 
+						inputParams, self.isScript, self.key2measures, self.measures, self.cleanupAfterJob, 
 						self.debug
 					]
 				)
 	
 	@classmethod
-	def processJob(cls, headName, simulator, jobList, keyList, localsMaster, i, inputParams, key2measures, measures, cleanupAfterJob, debug):
+	def processJob(cls, headName, simulator, jobList, keyList, localsMaster, i, inputParams, isScript, key2measures, measures, cleanupAfterJob, debug):
 		# Insert simulator's result access functions
 		localsDict={}
 		localsDict.update(localsMaster)
@@ -902,12 +939,27 @@ class PerformanceEvaluator:
 					else:
 						isVector=False
 			
-					# TODO: maybe compile it and run it in a function so it has its own namespace
+					# TODO: maybe run it in a function so it has its own namespace
 					# Evaluate measure, catch exception that occurs during evaluation. 
 					try: 
-						if 'expression' in measure:
-							measureValue=eval(measure['expression'], globals(), localsDict)	
+						if measureName in isScript:
+							if isScript[measureName]:
+								# Handle as script
+								# Do not use compiled version because no debug information is produced on errors
+								tmpLocals={}
+								tmpLocals.update(localsDict)
+								exec measure['expression'] in globals(), tmpLocals
+								# Collect result
+								if "__result" in tmpLocals:
+									measureValue=tmpLocals['__result']
+								elif measureName in tmpLocals:
+									measureValue=tmpLocals[measureName]
+							else:
+								# Handle as expression 
+								# Do not use compiled version because no debug information is produced on errors
+								measureValue=eval(measure['expression'], globals(), localsDict)	
 						elif 'script' in measure:
+							# Legacy 'script'
 							tmpLocals={}
 							tmpLocals.update(localsDict)
 							exec measure['script'] in globals(), tmpLocals
@@ -1047,18 +1099,34 @@ class PerformanceEvaluator:
 					
 					# Case: job parameters get overriden by input parameters - unimplemented
 
-					# TODO: maybe compile it and run it in a function so it has its own namespace
+					# TODO: maybe run it in a function so it has its own namespace
 					# Evaluate measure, catch exception that occurs during evaluation. 
 					try: 
-						if 'expression' in measure:
-							measureValue=eval(measure['expression'], globals(), localsMaster)	
+						# Do we have a compiled measure
+						if measureName in self.isScript:
+							if self.isScript[measureName]:
+								# Handle as script
+								# Do not use compiled version because no debug information is produced on errors
+								tmpLocals={}
+								tmpLocals.update(localsMaster)
+								exec measure['expression'] in globals(), tmpLocals
+								# Collect result
+								if "__result" in tmpLocals:
+									measureValue=tmpLocals['__result']
+								elif measureName in tmpLocals:
+									measureValue=tmpLocals[measureName]
+							else:
+								# Handle as expression 
+								# Do not use compiled version because no debug information is produced on errors
+								measureValue=eval(measure['expression'], globals(), localsMaster)	
 						elif 'script' in measure:
+							# Legacy 'script'
 							tmpLocals={}
 							tmpLocals.update(localsMaster)
 							exec measure['script'] in globals(), tmpLocals
 							measureValue=tmpLocals['__result']
 						else:
-							raise Exception, DbgMsg("PE", "No expression or script.")
+							raise Exception, DbgMsg("PE", "No expression specified.")
 						if self.debug>1:
 							DbgMsgOut("PE", "      %s : %s" % (measureName, str(measureValue)))
 						elif self.debug>0: 
