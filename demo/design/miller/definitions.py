@@ -173,7 +173,7 @@ analyses = {
 measures = {
 	'isup': {
 		'analysis': 'op', 
-		'script': "__result=-i('vdd')", 
+		'expression': "isup=-i('vdd')", 
 		'upper': 1000e-6, 
 	}, 
 	'out_op': {
@@ -203,10 +203,10 @@ measures = {
 		'analysis': 'ac', 
 		# 'expression': "m.ACgain(m.ACtf(v('out'), v('inp', 'inn')))", 
 		'lower': 60.0, 
-		'script': """
+		'expression': """
 #var['plt'].semilogx(scale(), m.ACphase(m.ACtf(v('out'), v('inp', 'inn'))))
 #var['plt'].show()
-__result=m.ACmag(m.ACtf(v('out'), v('inp', 'inn')))[0]
+gain=m.ACmag(m.ACtf(v('out'), v('inp', 'inn')))[0]
 """
 	},
 	'gain_com': {
@@ -240,8 +240,8 @@ __result=m.ACmag(m.ACtf(v('out'), v('inp', 'inn')))[0]
 		'analysis': 'tran', 
 		#'expression': "m.Tovershoot(v('out'), scale(), t1=(param['pw']+param['tstart']+param['tr']))", 
 		'upper': 0.10, 
-		'script': """
-__result=m.Tovershoot(v('out'), scale(), t1=(param['pw']+param['tstart']+param['tr']))
+		'expression': """
+overshup=m.Tovershoot(v('out'), scale(), t1=(param['pw']+param['tstart']+param['tr']))
 #var['plt'].plot(scale(), v('out'))
 #var['plt'].show()
 """

@@ -180,7 +180,7 @@ analyses = {
 measures = {
 	'isup': {
 		'analysis': 'op', 
-		'script': "__result=-i('vdd')", 
+		'expression': "isup=-i('vdd')", 
 		'upper': 400e-6, 
 	}, 
 	'out_offs': {

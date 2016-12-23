@@ -138,7 +138,7 @@ if __name__=='__main__':
 		'isup': {
 			'analysis': 'op', 
 			'corners': [ 'nominal', 'worst_power', 'worst_speed' ], 
-			'script': "__result=-i('vdd')"
+			'expression': "isup=-i('vdd')"
 		}, 
 		# Output voltage at zero input voltage
 		'out_op': {

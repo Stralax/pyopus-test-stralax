@@ -146,7 +146,7 @@ if __name__=='__main__':
 		'isup': {
 			'analysis': 'op', 
 			'corners': [ 'nominal', 'worst_power', 'worst_speed' ], 
-			'script': "__result=-i('vdd')"
+			'expression': "__result=-i('vdd')"
 		}, 
 		# Output voltage at zero input voltage
 		'out_op': {
@@ -172,7 +172,7 @@ if __name__=='__main__':
 		'swing': {
 			'analysis': 'dc', 
 			'corners': [ 'nominal', 'worst_power', 'worst_speed', 'worst_one', 'worst_zero' ], 
-			'expression': "m.DCswingAtGain(v('out'), v('inp', 'inn'), 0.5, 'out')"
+			'expression': "swing=m.DCswingAtGain(v('out'), v('inp', 'inn'), 0.5, 'out')"
 		},
 		# Surface area occupied by the current mirrors
 		'mirr_area': {
