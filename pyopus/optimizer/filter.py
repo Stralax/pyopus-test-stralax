@@ -44,6 +44,8 @@ class Filter(object):
 		self.points={}
 		if hmax is not None:
 			self.hmax=hmax
+		else:
+			self.hmax=0.0
 			
 	def updateHmax(self, hmax):
 		"""
@@ -179,7 +181,6 @@ class Filter(object):
 		
 		Returns boolean tuple (dominates, dominated, accepted). 
 		"""
-		
 		if h>self.hmax:
 			if self.debug>0:
 				DbgMsgOut("FILT", "h>hmax, point rejected")

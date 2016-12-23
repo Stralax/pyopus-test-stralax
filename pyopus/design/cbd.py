@@ -375,6 +375,10 @@ class CornerBasedDesign(object):
 					DbgMsgOut("CBD", "Pass %d, corner summary" % atPass)
 					DbgMsgOut("CBD", fullAgg.formatResults())
 				
+				# Stop if user wants no optimization
+				if self.method=='none':
+					break
+				
 				# Get worst corners, update measures
 				if self.debug:
 					DbgMsgOut("CBD", "Pass %d, updating corner lists" % atPass)
@@ -432,7 +436,7 @@ class CornerBasedDesign(object):
 			agg=Aggregator(pe, aggDef, self.paramNames, *self.aggregatorOptions)
 			
 			# Prepare optimizer
-			if self.method=='local':
+			if self.method in ['local', 'QPMADS']:
 				scale=(self.paramHi-self.paramLo)/self.stepScaling
 				optimizerDefaults={
 					#'stepBase': 8.0, 'meshBase': 32.0, 'initialMeshDensity': 32.0, 
@@ -440,7 +444,7 @@ class CornerBasedDesign(object):
 					'startStep': lastStep, 
 					'stepBase': 4.0, 'meshBase': 16.0, 'initialMeshDensity': 2.0*20, # 16384.0,
 					'maxStep': 1.0, 'stopStep': self.stepTol,
-					'protoset': 0, # minimal=0, maximal=1
+					'protoset': 2, # minimal=0, maximal=1
 					'unifmat': 5, # 5 = nxn Sobol
 					'generator': 2, # UniMADS
 					'rounding': 0, 'modelOrdering': True, 'lastDirectionOrdering': True, 
@@ -465,6 +469,11 @@ class CornerBasedDesign(object):
 					agg, self.paramLo, self.paramHi, 
 					scaling=scale, 
 					**optimizerDefaults
+				)
+			elif self.method in [ 'BoxComplex' ]: 
+				opt=optimizerClass("BoxComplex")(
+					agg, self.paramLo, self.paramHi, 
+					gamma_stop=self.stepTol
 				)
 			else:
 				optimizerDefaults={

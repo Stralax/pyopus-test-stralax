@@ -430,7 +430,7 @@ class WorstCaseDistance(WorstCase):
 			'startStep': lastStep, 
 			'stepBase': 4.0, 'meshBase': 16.0, 'initialMeshDensity': 2.0*20, # 16384.0,
 			'maxStep': 1.0, 'stopStep': self.stepTol,
-			'protoset': 0, # minimal=0, maximal=1
+			'protoset': 2, # minimal=0, maximal=1, 2=orthogonal n+1
 			'unifmat': 5, # 5 = nxn Sobol
 			'generator': 2, # UniMADS
 			'rounding': 0, 'modelOrdering': True, 'lastDirectionOrdering': True, 

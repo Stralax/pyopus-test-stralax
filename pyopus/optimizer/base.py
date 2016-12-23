@@ -794,6 +794,14 @@ class BoxConstrainedOptimizer(Optimizer):
 		else:
 			self.xhi=array(self.xhi)
 		
+		self.hasBounds=False
+		if np.isfinite(self.xlo).any() or np.isfinite(self.xhi).any():
+			self.hasBounds=True
+		
+		self.allBounds=False
+		if np.isfinite(self.xlo).all() and np.isfinite(self.xhi).all():
+			self.allBounds=True
+		
 		# Check initial point against bounds
 		if (x0<self.xlo).any():
 			raise Exception, DbgMsg("BCOPT", "Initial point violates lower bound.")
@@ -1059,7 +1067,7 @@ class ConstrainedOptimizer(BoxConstrainedOptimizer):
 		# Register result
 		if count:
 			self.newResult(x, f, c, annot)
-
+		
 		return np.array(f), np.array(c)
 	
 	def constraintViolation(self, c):

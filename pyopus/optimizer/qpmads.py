@@ -113,6 +113,463 @@ Not all member functions are documented because this module is under development
 # MADSMODEL  6 25  9 16		25 33 31 32
 #
 
+# not rotated
+# with n+1 prototype set
+# wins, wins with tolerance
+#   uniqp nomadqp uni nomad 
+#
+# basic algorithm (2n+1 history, min n+1)
+# QRS       29 22  7  5    58 52 50 48 
+# QRNS      16 21 11 16    39 42 36 35 bad
+# QRC        9  9  1  9    16 17 10 17 bad
+# MADSMODEL 20 21  7  8    29 36 29 30 bad
+# 
+# 4n+1 history, min n+1 BEST
+# QRS       29 23  7  4    59 53 49 48 
+# QRNS      23 14 13 14    42 38 41 34
+# QRC        8  9  3  8    16 16 11 16 medium
+# MADSMODEL 20 20  9  8    31 33 30 30 bad
+#
+# 8n+1 history, min n+1
+# QRS       26 24  8  4    58 52 48 48
+# QRNS      25 13 12 14    44 38 39 33    
+# QRC       11  7  3  7    16 16 11 16
+# MADSMODEL 18 23  8  8    30 33 29 30
+#
+#
+# 4n+1 history, min 2n BAD on MADSMODEL
+#
+#
+# 4n+1 history, alpha bound 1e-4
+# MADSMODEL 20 20  9  8    31 33 30 30 current BEST
+#
+# 4n+1 history, alpha bound 1e-6
+# MADSMODEL 20 22  7  8    31 33 30 30
+#
+# 4n+1 history, alpha bound 1e-2 BEST
+# MADSMODEL 21 21  7  8    31 33 30 31
+#
+# 4n+1 history, alpha bound 1e-1
+# MADSMODEL 21 21  7  8    31 33 28 30
+#
+# 4n+1 history, alpha bound 1e-3
+# MADSMODEL 20 22  7  8    31 33 30 30
+#
+#
+# SVD epsilon has no effect
+#
+#
+# 4n+1 history, alpha bound 1e-2, rho=4
+# MADSMODEL 21 21  7  8    31 33 30 31 BEST
+#
+# 4n+1 history, alpha bound 1e-2, rho=8
+# MADSMODEL 20 22  7  8    32 33 28 30
+#
+# 4n+1 history, alpha bound 1e-2, rho=6
+# MADSMODEL 20 21  7  9    30 33 28 31
+#
+# 4n+1 history, alpha bound 1e-2, rho=5
+# MADSMODEL 18 21  9  9    27 33 30 31
+#
+# 4n+1 history, alpha bound 1e-2, rho=3
+# MADSMODEL 19 22  8  8    30 33 29 30
+#
+# 4n+1 history, alpha bound 1e-2, rho=16
+# MADSMODEL 18 22  8  9    31 33 29 31
+#
+#
+# 4n+1 history, alpha bound 1e-2, rho=4, rhoneg=1 BEST
+# MADSMODEL 21 21  7  8    31 33 30 31
+#
+# 4n+1 history, alpha bound 1e-2, rho=4, rhoneg=2
+# MADSMODEL 20 21  8  8    31 33 30 30
+#
+# 4n+1 history, alpha bound 1e-2, rho=4, rhoneg=4
+# MADSMODEL 20 21  7  9    31 32 28 31
+#
+# 4n+1 history, alpha bound 1e-2, rho=4, rhoneg=0.5
+# MADSMODEL 21 20  8  8    30 33 29 30
+#
+# 4n+1 history, alpha bound 1e-2, rho=4, rhoneg=0.25
+# MADSMODEL 19 21  8  9    28 33 29 31
+#
+#
+# 4n+1 history, alpha bound 1e-2, rho=4, rhoneg=1, 1x neg dir
+# MADSMODEL 21 21  7  8    31 33 30 31
+#
+# 4n+1 history, alpha bound 1e-2, rho=4, rhoneg=1, 2x neg dir
+# MADSMODEL 19 21  9  8    29 33 30 30
+#
+# 4n+1 history, alpha bound 1e-2, rho=4, rhoneg=1, 2x gamma
+# MADSMODEL 19 21  9  8    28 33 30 30
+#
+# 4n+1 history, alpha bound 1e-2, rho=4, rhoneg=1, ext pnt 1 lin upd
+# MADSMODEL 20 20 10  7    29 33 30 29
+#
+# 4n+1 history, alpha bound 1e-2, rho=4, rhoneg=1, ext pnt 1 lin upd without +2p
+# MADSMODEL 18 21 10  8    27 33 30 30
+#
+#
+# Fixed sorting bug (model sorting was skipped)
+# 4n+1 history, alpha bound 1e-2, rho=4, rhoneg=1, ext pnt 1 lin upd
+# QRS       29 24  6  4    60 53 49 48
+# QRNS      19 17 12 16    39 39 39 35
+# QRC        7  9  3  9    15 17 11 15 
+# MADSMODEL 21 21  8  7    31 33 29 29
+#
+# 4n+1 history, alpha bound 1e-2, rho=4, rhoneg=1
+# QRS       24 26  8  4    57 52 48 48
+# QRNS      25 13 11 15    44 38 39 35
+# QRC        7  9  3  9    12 17 11 17
+# MADSMODEL 18 22  8  9    28 33 29 31
+#
+# 2n+1 history, alpha bound 1e-2, rho=4, rhoneg=1
+# QRS       30 23  6  4    57 52 48 48 
+# QRNS      16 17 16 15    38 39 41 35
+# QRC        8  9  2  9    16 17 10 17
+# MADSMODEL 17 22  9  9    26 33 30 31
+#
+# 2n+1 history, alpha bound 1e-4, rho=4, rhoneg=1
+# QRS       28 24  6  4    57 52 48 48 
+# QRNS      17 17 15 15    38 39 41 35
+# QRC        8  9  2  9    16 17 10 17
+# MADSMODEL  8  9  2  9    16 17 10 17
+#
+# 8n+1 history, alpha bound 1e-2, rho=4, rhoneg=1
+# QRS       27 26  6  4    58 52 48 48
+# QRNS      23 15 11 15    39 39 40 35
+# QRC        9  7  2 10    16 16 10 17 
+# MADSMODEL 19 21  8  9    29 33 29 31
+#
+# 2n+1 history, alpha bound 1e-2, rho=4, rhoneg=1, ext pnt 1 lin upd
+# QRS       30 24  6  4    58 53 49 48
+# QRNS      17 16 15 16    36 39 42 35
+# QRC       10  7  1 10    17 16 10 17
+# MADSMODEL 19 20  9  9    28 33 30 31
+#
+#
+# Enabled last direction sorting
+# 2n+1 history, alpha bound 1e-2, rho=4, rhoneg=1, ext pnt 1 lin upd
+# QRS       28 26  5  4    58 53 49 48
+# QRNS      16 17 14 17    41 39 41 34
+# QRC       19 20  9  9    28 33 30 31
+# MADSMODEL 16 21 11  9    27 33 32 31
+#
+# 2n+1 history, alpha bound 1e-2, rho=4, rhoneg=1
+# QRS       29 25  5  4    58 52 48 48
+# QRNS      19 17 13 15    40 38 41 35
+# QRC        8  9  2  9    15 17 10 17
+# MADSMODEL 18 20 10  9    27 33 32 31
+#
+# 4n+1 history, alpha bound 1e-2, rho=4, rhoneg=1
+# QRS       24 27  7  4    57 52 48 48
+# QRNS      24 14 10 16    44 37 38 34
+# QRC        8  8  3  9    15 17 11 16
+# MADSMODEL 21 19  8  9    30 33 30 31
+#
+# n+2 history, alpha bound 1e-2, rho=4, rhoneg=1
+# QRS       
+# QRNS      
+# QRC        5 10  3 10    14 17 10 17
+# MADSMODEL 
+#
+# 8n+1 history, alpha bound 1e-2, rho=4, rhoneg=1
+# QRS       
+# QRNS      
+# QRC        7  8  3 10    16 16 11 17
+# MADSMODEL 18 21  9  9    28 33 31 31
+#
+# 4n+1 history, alpha bound 1e-2, rho=4, rhoneg=1, simplical basis rho limit
+# QRS       27 25  6  4    58 53 49 48
+# QRNS      23 16 10 15    45 37 40 35
+# QRC        8  7  3 10    13 17 11 17
+# MADSMODEL 20 19  9  9    29 33 31 31
+#
+# 4n+1 history, alpha bound 1e-2, rho=4, rhoneg=1, point purge rho limit
+# QRS       27 26  6  4    57 52 48 48
+# QRNS      20 15 13 16    42 39 40 35
+# QRC        9  7  2 10    16 15 10 17
+# MADSMODEL 18 20 10  9    28 33 31 31
+#
+# 8n+1 history, alpha bound 1e-2, rho=4, rhoneg=1, simplical basis rho limit
+# QRS       22 28  8  4    58 52 48 48
+# QRNS      21 16 12 15    43 38 41 35
+# QRC       10  7  2  9    16 16 10 17
+# MADSMODEL 18 20 10  9    28 33 33 31
+#
+# 8n+1 history, alpha bound 1e-2, rho=4, rhoneg=1, simplical basis rho limit 0..1, basis update at end of loop
+# QRS       27 25  6  4    58 52 48 48 +
+# QRNS      22 15 12 15    45 39 37 35 +
+# QRC        9  6  2 11    14 17 10 18
+# MADSMODEL 20 21  7  9    29 33 29 31
+#
+# 4n+1 history, alpha bound 1e-2, rho=4, rhoneg=1, simplical basis rho limit 0..1, basis update at end of loop
+# QRS       
+# QRNS      
+# QRC        7  9  2 10    14 17 10 17
+# MADSMODEL 
+#
+# 16n+1 history, alpha bound 1e-2, rho=4, rhoneg=1, simplical basis rho limit 0..1, basis update at end of loop
+# QRS       
+# QRNS      
+# QRC        8  8  2 10    14 16 10 19
+# MADSMODEL 19 21  9  9    30 33 30 31
+#
+# 8n+1 history, alpha bound 1e-2, rho=2, rhoneg=1, simplical basis rho limit 0..1, basis update at end of loop
+# QRS       20 32  6  4    58 53 49 48
+# QRNS      23 14 11 16    40 38 40 35
+# QRC        6  9  2 11    14 17 11 18
+# MADSMODEL 17 23  8  9    30 33 30 31
+#
+# 8n+1 history, alpha bound 1e-2, rho=8, rhoneg=1, simplical basis rho limit 0..1, basis update at end of loop
+# QRS       25 28  5  4    56 53 49 48
+# QRNS      26 15  9 14    45 37 38 34
+# QRC        8  8  2 10    15 16  9 18
+# MADSMODEL 19 22  8  8    29 33 30 30
+#
+# 8n+1 history, alpha bound 1e-2, rho=4 with tr=4, rhoneg=1, simplical basis rho limit 0..1, basis update at end of loop
+# QRS       
+# QRNS      
+# QRC        4  9  2 13    12 18 10 20
+# MADSMODEL 
+#
+# 8n+1 history, alpha bound 1e-2, rho=4 with tr=32, rhoneg=1, simplical basis rho limit 0..1, basis update at end of loop
+# QRS       
+# QRNS      
+# QRC        4  9  2 13    11 17 10 20
+# MADSMODEL 
+#
+# 8n+1 history, alpha bound 1e-2, rho=4, rhoneg=Inf, simplical basis rho limit 0..1, basis update at end of loop
+# QRS       21 32  5  4    56 53 49 48
+# QRNS      24 16 10 14    45 39 40 34
+# QRC       13  5  1  9    19 14 10 15 
+# MADSMODEL 13 27  7  9    30 33 29 31
+#
+# 8n+1 history, alpha bound 1e-2, rho=4, rhoneg=1, Inf for no nonlin. constraints, simplical basis rho limit 0..1, basis update at end of loop
+# QRS       27 25  6  4    58 52 48 48
+# QRNS      22 15 12 15    45 39 37 35
+# QRC       13  5  1  9    19 14 10 15 
+# MADSMODEL 21 21  6  9    30 33 28 31
+#
+# 8n+1 history, alpha bound 1e-2, rho=4, rhoneg=1, Inf for no nonlin. constraints and bounds, simplical basis rho limit 0..1, basis update at end of loop
+# QRS       27 25  6  4    58 52 48 48
+# QRNS      22 15 12 15    45 39 37 35
+# QRC       13  5  1  9    19 14 10 15
+# MADSMODEL 21 21  6  9    31 33 28 31
+#
+# 4n+1 history, alpha bound 1e-2, rho=4, rhoneg=1, Inf for no nonlin. constraints and bounds, simplical basis rho limit 0..1, basis update at end of loop
+# QRS       26 28  4  4    58 52 48 48 
+# QRNS      24 13 12 15    46 38 39 35
+# QRC       12  7  1  8    21 15  9 14
+# MADSMODEL 24 20  6  8    34 33 29 30
+#
+# 2n+1 history, alpha bound 1e-2, rho=4, rhoneg=1, Inf for no nonlin. constraints and bounds, simplical basis rho limit 0..1, basis update at end of loop
+# QRS       25 26  7  4    57 53 49 48
+# QRNS      21 15 12 16    42 38 39 35
+# QRC       12  5  3  8    20 14 11 15
+# MADSMODEL 17 22  9  9    28 33 31 31
+#
+# 4n+1 history, alpha bound 1e-2, rho=4, rhoneg=0.25 for unconstrained, Inf otherwise, simplical basis rho limit 0..1, basis update at end of loop
+# QRS       26 28  4  4    58 52 48 48 
+# QRNS      24 13 12 15    46 38 39 35
+# QRC       12  7  1  8    21 15  9 14
+# MADSMODEL 24 20  6  8    34 33 29 30
+#
+# 4n+1 history, alpha bound 1e-2, rho=4, rhoneg=0.5 for unconstrained, Inf otherwise, simplical basis rho limit 0..1, basis update at end of loop
+# QRS       26 27  5  4    58 52 48 48 
+# QRNS      27 14  8 15    47 37 37 34
+# QRC       12  7  1  8    21 15  9 14
+# MADSMODEL 23 20  7  8    33 33 29 30
+#
+# 4n+1 history, alpha bound 1e-2, rho=4, rhoneg=1.0 for unconstrained, Inf otherwise, simplical basis rho limit 0..1, basis update at end of loop
+# QRS       26 27  5  4    60 52 48 48 
+# QRNS      24 16 10 14    44 38 39 34
+# QRC       12  7  1  8    21 15  9 14
+# MADSMODEL 18 23  9  8    31 33 31 30
+#
+# 4n+1 history, alpha bound 1e-2, rho=4, rhoneg=0.1 for unconstrained, Inf otherwise, simplical basis rho limit 0..1, basis update at end of loop
+# QRS       23 29  6  4    56 52 48 48 
+# QRNS      19 15 15 15    41 39 39 35
+# QRC       12  7  1  8    21 15  9 14
+# MADSMODEL 20 22  8  8    31 33 29 30
+#
+# 4n+1 history, alpha bound 1e-2, rho=4, rhoneg=1.0, tr for unconstrained, eig hess mod, simplical basis rho limit 0..1, basis update at end of loop
+# QRS       27 28  4  4    59 52 48 48
+# QRNS      18 18 13 15    45 38 40 35
+# QRC       13  6  1  8    21 13  9 14
+# MADSMODEL 15 25  8  9    32 33 30 31
+#
+# 4n+1 history, alpha bound 1e-2, rho=4, rhoneg=1.0, always tr, eig hess mod, simplical basis rho limit 0..1, basis update at end of loop
+# QRS       27 28  4  4    59 52 48 48
+# QRNS      18 18 13 15    45 38 40 35
+# QRC        8  8  1 11    14 17  9 18
+# MADSMODEL 16 25  8  8    33 33 30 30
+#
+# 4n+1 history, alpha bound 1e-2, rho=4, rhoneg=1.0, never tr, eig hess mod, simplical basis rho limit 0..1, basis update at end of loop
+# QRS       25 27  6  4    58 52 48 48
+# QRNS      20 18 11 15    42 38 40 35
+# QRC       13  6  1  8    21 13  9 14
+# MADSMODEL 14 26  8  8    31 33 31 31
+#
+# 4n+1 history, alpha bound 1e-2, rho=4, rhoneg=0.5, never tr, eig hess mod, simplical basis rho limit 0..1, basis update at end of loop
+# QRS       22 30  7  4    58 52 48 48
+# QRNS      23 15 11 15    47 39 37 34
+# QRC       15  5  1  7    21 13  9 14
+# MADSMODEL 17 24  6  9    31 33 28 31
+#
+# 4n+1 history, alpha bound 1e-2, rho=4, rhoneg=0.5, never tr, eig hess mod, no betamin, simplical basis rho limit 0..1, basis update at end of loop
+# QRS       22 30  7  4    58 52 48 48
+# QRNS      23 15 11 15    47 39 37 34
+# QRC       15  5  1  7    21 13  9 14
+# MADSMODEL 17 24  6  9    31 33 28 31
+#
+# 4n+1 history, alpha bound 1e-2, rho=4, rhoneg=0.5, never tr, eig hess mod, lowest beta/1e-6 -> beta, no betamin, simplical basis rho limit 0..1, basis update at end of loop
+# QRS       26 25  8  4    58 52 48 48
+# QRNS      24 15 10 15    48 38 37 34
+# QRC       11  6  2  9    19 16 10 16
+# MADSMODEL 19 22  7  9    31 32 29 31
+#
+# 4n+1 history, alpha bound 1e-2, rho=4, rhoneg=0.5, apply to unconstrained, eig hess mod, simplical basis rho limit 0..1, basis update at end of loop
+# hess mod triggered by min eig < max abs eig / 1e12, reverse negative eig
+# QRS       28 24  7  4    58 52 48 48
+# QRNS      28 14  7 15    44 38 40 35
+# QRC       12  7  1  8    21 15 10 15
+# MADSMODEL 22 21  6  8    33 33 30 31
+#
+# 4n+1 history, alpha bound 1e-2, rho=4, rhoneg=1.0, apply to unconstrained, eig hess mod, simplical basis rho limit 0..1, basis update at end of loop
+# hess mod triggered by min eig < max abs eig / 1e12, reverse negative eig
+# QRS       
+# QRNS      
+# QRC       12  7  1  8    21 15 10 15
+# MADSMODEL 19 22  8  8    31 33 31 31
+#
+# 4n+1 history, alpha bound 1e-2, rho=4, rhoneg=0.25, apply to unconstrained, eig hess mod, simplical basis rho limit 0..1, basis update at end of loop
+# hess mod triggered by min eig < max abs eig / 1e12, reverse negative eig
+# QRS       26 27  6  4    57 52 48 48
+# QRNS      22 15 12 15    45 38 41 35
+# QRC       12  7  1  8    21 15 10 15
+# MADSMODEL 21 21  7  8    32 33 30 31
+#
+# 4n+1 history, alpha bound 1e-2, rho=4, rhoneg=0.5, apply to unconstrained, eig hess mod, simplical basis rho limit 0..1, basis update at end of loop
+# hess mod triggered by min eig < 0, reverse negative eig
+# QRS       27 24  7  4    58 52 48 48
+# QRNS      27 15  7 15    44 38 40 35
+# QRC       12  7  1  8    21 15 10 15
+# MADSMODEL 22 21  6  8    33 33 30 31
+#
+# 4n+1 history, alpha bound 1e-2, rho=4, rhoneg=0.5, apply to unconstrained, eig hess mod, simplical basis rho limit 0..1, basis update at end of loop
+# hess mod triggered by min eig < max abs eig / 1e8, reverse negative eig
+# QRS       27 25  7  4    58 52 48 48
+# QRNS      28 14  7 15    44 38 40 35
+# QRC       12  7  1  8    21 15 10 15
+# MADSMODEL 22 21  6  8    33 33 30 31
+#
+# 4n+1 history, alpha bound 1e-2, rho=4, rhoneg=0.5, apply to unconstrained, simplical basis rho limit 0..1, basis update at end of loop
+# eig hess mod triggered by min eig < 0, reverse negative eig
+# QRS       27 24  7  4    58 52 48 48   GOOD
+# QRNS      27 15  7 15    44 38 40 35
+# QRC       12  7  1  8    21 15 10 15
+# MADSMODEL 22 21  6  8    33 33 30 31
+#
+# 4n+1 history, alpha bound 1e-2, rho=4, rhoneg=0.5, apply to all, simplical basis rho limit 0..1, basis update at end of loop
+# eig hess mod triggered by min eig < 0, reverse negative eig
+# QRS       27 24  7  4    58 52 48 48
+# QRNS      27 15  7 15    44 38 40 35
+# QRC        8  8  2 10    15 16 10 18
+# MADSMODEL 20 22  7  8    32 33 31 31
+#
+# 4n+1 history, alpha bound 1e-2, rho=4, rhoneg=0.5, apply never, simplical basis rho limit 0..1, basis update at end of loop
+# eig hess mod triggered by min eig < 0, reverse negative eig
+# QRS       21 31  6  4    58 52 48 48
+# QRNS      24 14 11 15    44 39 41 33
+# QRC       12  7  1  8    21 15 10 15
+# MADSMODEL 16 24  8  8    32 33 30 31
+#
+# 2n+1 history, alpha bound 1e-2, rho=4, rhoneg=0.5, apply to unconstrained, simplical basis rho limit 0..1, basis update at end of loop
+# eig hess mod triggered by min eig < 0, reverse negative eig
+# QRS       25 27  6  4    57 53 49 48
+# QRNS      21 16 11 16    45 39 39 35
+# QRC       12  6  2  8    20 14 10 15
+# MADSMODEL 19 22  8  8    29 33 32 31
+#
+# 8n+1 history, alpha bound 1e-2, rho=4, rhoneg=0.5, apply to unconstrained, simplical basis rho limit 0..1, basis update at end of loop
+# eig hess mod triggered by min eig < 0, reverse negative eig
+# QRS       30 24  4  4    57 53 49 48
+# QRNS      22 15 10 17    46 39 39 34
+# QRC       12  7  1  8    18 15 10 15
+# MADSMODEL 19 23  6  9    33 33 28 31
+#
+# 3n+1 history, alpha bound 1e-2, rho=4, rhoneg=0.5, apply to unconstrained, simplical basis rho limit 0..1, basis update at end of loop
+# eig hess mod triggered by min eig < 0, reverse negative eig
+# QRS       
+# QRNS      
+# QRC       11  7  2  8    18 15 10 14
+# MADSMODEL 18 22  9  8    31 33 31 30
+#
+# 4n history, alpha bound 1e-2, rho=4, rhoneg=0.5, apply to unconstrained, simplical basis rho limit 0..1, basis update at end of loop
+# eig hess mod triggered by min eig < 0, reverse negative eig
+# QRS       27 27  4  4    56 52 48 48
+# QRNS      25 15  8 16    47 37 39 35
+# QRC       12  7  1  8    20 15 10 14
+# MADSMODEL 20 22  7  8    33 33 30 30
+#
+# 4n+1 history, alpha bound 1e-2, rho=4, rhoneg=0.5, apply to unconstrained, simplical basis rho limit 0..1, basis update at end of loop
+# eig hess mod triggered by min eig < 0, reverse negative eig
+# for unconstrained norm_grad/rhoneg is the smallest positive eig, no explicit trust region
+# QRS       27 27  4  4    56 52 48 48 GOOD
+# QRNS      21 14 14 15    44 37 40 34
+# QRC       12  7  1  8    21 15 10 15
+# MADSMODEL 19 23  7  8    35 32 29 31
+#
+# 4n+1 history, alpha bound 1e-2, rho=4, rhoneg=1.0, apply to unconstrained, simplical basis rho limit 0..1, basis update at end of loop
+# eig hess mod triggered by min eig < 0, reverse negative eig
+# for unconstrained norm_grad/rhoneg is the smallest positive eig, no explicit trust region
+# QRS       25 27  7  4    58 52 48 48
+# QRNS      21 14 15 14    41 37 38 34
+# QRC       12  7  1  8    21 15 10 15
+# MADSMODEL 20 21  8  8    32 32 30 31
+#
+# 8n+1 history, alpha bound 1e-2, rho=4, rhoneg=1.0, apply to unconstrained, simplical basis rho limit 0..1, basis update at end of loop
+# eig hess mod triggered by min eig < 0, reverse negative eig
+# for unconstrained norm_grad/rhoneg is the smallest positive eig, no explicit trust region
+# QRS       28 25  6  4    59 52 48 48
+# QRNS      21 16 12 15    41 38 39 33
+# QRC       12  7  1  8    18 15 10 15
+# MADSMODEL 17 24  7  9    32 33 30 31
+#
+# 16n+1 history, alpha bound 1e-2, rho=4, rhoneg=1.0, apply to unconstrained, simplical basis rho limit 0..1, basis update at end of loop
+# eig hess mod triggered by min eig < 0, reverse negative eig
+# for unconstrained norm_grad/rhoneg is the smallest positive eig, no explicit trust region
+# QRS       28 27  4  4    59 53 49 48
+# QRNS      24 16 10 14    46 38 36 34
+# QRC       12  6  2  8    18 15 10 14
+# MADSMODEL 18 25  6  8    32 33 30 30
+#
+
+#
+# Rotated
+#
+# 4n+1 history, alpha bound 1e-2, rho=4, rhoneg=0.5, apply to unconstrained, simplical basis rho limit 0..1, basis update at end of loop
+# eig hess mod triggered by min eig < 0, reverse negative eig
+# for unconstrained norm_grad/rhoneg is the smallest positive eig, no explicit trust region
+# QRS       29 21  6  4    56 53 50 51
+# QRNS      18 14 17 13    38 31 40 31
+# QRC       17  5  4  3    22 11 11  8
+# MADSMODEL 20 19  8 10    32 31 30 31
+#
+# 4n+1 history, alpha bound 1e-2, rho=4, rhoneg=1.0, apply to unconstrained, simplical basis rho limit 0..1, basis update at end of loop
+# eig hess mod triggered by min eig < 0, reverse negative eig
+# for unconstrained norm_grad/rhoneg is the smallest positive eig, no explicit trust region
+# QRS       28 22  6  4    56 53 50 51 GOOD
+# QRNS      30 10 10 12    45 30 39 31
+# QRC       17  5  4  3    22 11 11  8
+# MADSMODEL 20 20  7  9    35 31 29 31
+#
+
+
+
+
+
 from ..misc import ghalton, sobol
 from ..misc.debug import DbgMsgOut, DbgMsg
 from base import ConstrainedOptimizer
@@ -245,6 +702,7 @@ class QPMADS(ConstrainedOptimizer):
 	
 	* 0 -- regular simplex with n+1 points
 	* 1 -- n orthogonal vectors and their negatives
+	* 2 -- n orthogonal vectors and the normalized negative sum of these vectors 
 	
 	*rounding* specifies the rounding mode for QRMADS and UniMADS. 
 	
@@ -317,6 +775,9 @@ class QPMADS(ConstrainedOptimizer):
 	along direction -2d is evaluated. This results in 3 collinear points 
 	that make it possible to apply the *linearUpdate*. 
 	
+	*forceSimplicalUpdate* forces a simplical update after every failed 
+	poll step (assuming that simplical update is enabled). 
+	
 	*rho* specifies the distance within which points are collected for 
 	regression. 
 	
@@ -341,9 +802,27 @@ class QPMADS(ConstrainedOptimizer):
 	*speculativeModelSearch* turns on the speculative step after 
 	a successful QP serach step. 
 	
-	Setting *hmax* to a nonzero value turns on filter-based point 
-	acceptance which makes it possible to swart from an infeasible 
-	point that violates the nonlinear constraints. 
+	*hmax* is the maximal constraint violation that will be accepted 
+	by the filter. This value is overridden by the initial point 
+	constraint violation if *stretchHmax* is enabled and the initial 
+	point constraint violation is greater than *hmax*. 
+	
+	Setting *stretchHmax* to ``True`` causes the optimizer to replace 
+	*hmax* with the initial point constraint violation if the latter 
+	is greater than *hmax*. 
+	
+	Setting *qpAcceptAnyPosition* will accept any point that is not 
+	dominated by the filter. Disabling this option makes QP step 
+	acceptace behave in the same manner as the poll step and the 
+	speculative search step. 
+	
+	Filtering is disabled by setting *hmax* to 0 and *stretchHmax* 
+	to ``False``. 
+	
+	Setting *hmax* to 0, *stretchHmax* to ``True``, and 
+	*qpAcceptAnyPosition* to ``False`` will use a simplified 
+	filtering approach where infeasible points are allowed and the 
+	filter comprises only the least infeasible point. 
 	
 	If *stepCutAffectsUpdate* is enabled a step cut caused by 
 	bound sliding or bound snapping prevents the mesh and the 
@@ -356,6 +835,10 @@ class QPMADS(ConstrainedOptimizer):
 	See the :class:`~pyopus.optimizer.base.Optimizer` class for 
 	more information. 
 	"""
+	# TODO: handle hmax = None, strict filter position
+	# 0 = filter accepts only feasible points (extreme barrier)
+	# stretchHmax = True
+	# qpAcceptAnyPosition = True
 	def __init__(self, function, xlo=None, xhi=None, 
 			constraints=None, clo=None, chi=None, fc=None, cache=False, 
 			fgH=None, cJ=None, 
@@ -374,13 +857,13 @@ class QPMADS(ConstrainedOptimizer):
 			HinitialDiag=0.0, 
 			model=True, linearUpdate=True, simplicalUpdate=False, powellUpdate=False, 
 			forceRegression=True, 
-			boundStepMirroring=True, linearUpdateExtend=True, 
+			boundStepMirroring=True, linearUpdateExtend=True, forceSimplicalUpdate=False, 
 			rho=4.0, lastDirectionOrdering=False, modelOrdering=True, 
 			modelSearch=True, beta=0.001, rhoNeg=np.Inf, 
 			qpFeasibilityRestoration=False, 
 			speculativeModelSearch=False, 
 			stepCutAffectsUpdate=True, speculativeStepAffectsUpdate=False, 
-			hmax=0.0, 
+			hmax=0.0, stretchHmax=True, qpAcceptAnyPosition=True
 		):
 		ConstrainedOptimizer.__init__(
 			self, function, xlo, xhi, constraints, clo, chi, fc=fc, 
@@ -452,6 +935,7 @@ class QPMADS(ConstrainedOptimizer):
 		self.forceRegression=forceRegression
 		self.boundStepMirroring=boundStepMirroring
 		self.linearUpdateExtend=linearUpdateExtend
+		self.forceSimplicalUpdate=forceSimplicalUpdate
 		self.rho=rho
 		self.lastDirectionOrdering=lastDirectionOrdering
 		self.modelOrdering=modelOrdering
@@ -464,12 +948,13 @@ class QPMADS(ConstrainedOptimizer):
 		self.speculativeStepAffectsUpdate=speculativeStepAffectsUpdate
 		self.roundOnFinestMeshEntry=roundOnFinestMeshEntry
 		
-		# Filtering (hmax>0 turns on filtering) - infeasible strating points are allowed in this mode
+		# Filtering (hmax>=0 turns on filtering) - infeasible strating points are allowed in this mode
 		# hmax is the initial maximal sum of squares of nonlinear constraint violations
-		if debug>=2:
-			self.filt=Filter(hmax, debug=1)
-		else:
-			self.filt=Filter(hmax)
+		self.hmax=hmax
+		filtdebug=1 if debug>=2 else 0
+		self.filt=Filter(self.hmax, filtdebug)
+		self.stretchHmax=stretchHmax
+		self.qpAcceptAnyPosition=qpAcceptAnyPosition
 		
 		# Removed parameters declaration
 		# speculativeSteps=1, 
@@ -534,7 +1019,7 @@ class QPMADS(ConstrainedOptimizer):
 				self.Vproto=np.eye(self.ndim)
 			else:
 				# n orthogonal + normalized negative sum
-				self.Vproto=np.zeros(self.ndim, self.ndim+1)
+				self.Vproto=np.zeros((self.ndim, self.ndim+1))
 				self.Vproto[:,:-1]=np.eye(self.ndim)
 				self.Vproto[:,-1]=-np.ones(self.ndim)/self.ndim**0.5
 			
@@ -615,6 +1100,9 @@ class QPMADS(ConstrainedOptimizer):
 			self.R=None
 			self.V=None
 			self.dfc=None
+			self.sim_xorigin=None
+			self.sim_forigin=None
+			self.sim_corigin=None
 		
 		# No model
 		self.xgo=None
@@ -652,7 +1140,10 @@ class QPMADS(ConstrainedOptimizer):
 		self.maxPoints=2*self.ndim+1
 		# self.maxPoints=2*self.ndim
 		# self.maxPoints=3*self.ndim+1
-		# self.maxPoints=4*self.ndim+1
+		self.maxPoints=4*self.ndim+1
+		# self.maxPoints=4*self.ndim
+		# self.maxPoints=8*self.ndim+1
+		# self.maxPoints=16*self.ndim+1
 		
 		# Minimal number of points for regression
 		self.minPoints=self.ndim+1
@@ -687,7 +1178,7 @@ class QPMADS(ConstrainedOptimizer):
 			self.ndxeq=[]
 			
 		# Prepare filter
-		self.filt.reset()
+		self.filt.reset(self.hmax)
 	
 	def gridRestrain(self, x, avoidOrigin=False):
 		"""
@@ -859,6 +1350,7 @@ class QPMADS(ConstrainedOptimizer):
 		
 		psort=pproc[:,ii]		
 		
+		# print "last dir", ii
 		return psort, ii
 	
 	def modelOrderSteps(self, p, H, g, J=None, c=None, reverse=False):
@@ -918,7 +1410,11 @@ class QPMADS(ConstrainedOptimizer):
 				#bvlo=-(-p+((x0-self.xlo)/self.scaling)[:,None])
 				#cvn+=(np.where(bvhi>0, bvhi, 0)**2).sum(axis=0)+(np.where(bvlo>0, bvlo, 0)**2).sum(axis=0)
 		else:
-			return p, np.array(range(p.shape[1]))
+			# No constraints, no violation
+			cvp=np.zeros(p.shape[0])
+			cvn=np.zeros(p.shape[0])
+			# A major bug removed. If there were no constraints the sorting 
+			# was skipped due to a return here. 
 		
 		# Select candiates and model delta values
 		
@@ -963,6 +1459,7 @@ class QPMADS(ConstrainedOptimizer):
 		
 		psort=pproc[:,ii]
 		
+		# print "model", ii
 		return psort, ii	
 		
 	def generatePollSteps(self, reduction=False):
@@ -1211,7 +1708,7 @@ class QPMADS(ConstrainedOptimizer):
 				gamma=0.5*self.ndim
 			else:
 				# Orthogonal basis + negative sum 
-				gamma=0.5*self.ndim**(1.5)*(1+2.0*(1-1.0/self.ndim)/self.ndim**0.5)**0.5
+				gamma=0.5*self.ndim**(1.5)*(1+2.0*(1/self.ndim**0.5-1/self.ndim**1.5))**0.5
 			
 			# Handle rounding with hypercube projection
 			if self.rounding==1 and self.ndim>1:
@@ -1438,7 +1935,16 @@ class QPMADS(ConstrainedOptimizer):
 			# Skip infinite c
 			if not np.isfinite(c).all():
 				continue
-							
+			
+			# Skip points further away than rho*step
+			d=(x-x0)/self.scaling
+			# dist=np.abs(d).max()
+			dist=(d**2).sum()**0.5
+			
+			# Skip points outside rho=1
+			if dist>self.step:
+				continue
+			
 			# Skip points x0, xn1
 			# TODO: base criterion on mesh size
 			if (
@@ -1495,6 +2001,7 @@ class QPMADS(ConstrainedOptimizer):
 		self.sim_forigin=f0
 		self.sim_corigin=c0
 		
+		# print "sim upd OK"
 		return True, indices[p], indices[pout]
 	
 	def updateH_simplical_engine(self, xn1, fn1, cn1):
@@ -1533,10 +2040,10 @@ class QPMADS(ConstrainedOptimizer):
 			alpha_sorted=np.sort(np.abs(alpha))
 			if (
 				(
-					np.abs(alpha_sorted[-1]-1.0)<1e-4 and
+					np.abs(alpha_sorted[-1]-1.0)<1e-2 and # 1e-4
 					alpha_sorted.size>=2 and 
-					np.abs(alpha_sorted[-2])<1e-4
-				) or np.abs(alpha_sorted[-1])<1e-4
+					np.abs(alpha_sorted[-2])<1e-2
+				) or np.abs(alpha_sorted[-1])<1e-2
 			):
 				success=False
 		
@@ -1570,6 +2077,9 @@ class QPMADS(ConstrainedOptimizer):
 		
 		# Do we have a simplical basis
 		if self.Q is None:
+			# No basis, we are finished
+			return 
+		
 			# Build it, skip point xn1
 			simpSucc, indices, indicesOut = self.simplicalBasis(x0, f0, c0, xn1)
 			if not simpSucc:
@@ -1595,7 +2105,8 @@ class QPMADS(ConstrainedOptimizer):
 					break
 		
 		# Does x0 differ from current basis
-		if (x0!=self.sim_xorigin).any():
+		if 0 and (x0!=self.sim_xorigin).any():
+			# return
 			# Yes, compute new basis
 			self.simplicalBasis(x0, f0, c0, None)
 			
@@ -1824,7 +2335,7 @@ class QPMADS(ConstrainedOptimizer):
 				entry=self.pointSet[age]
 				x,f,c=entry
 				# dist=np.abs((x-self.x)/self.scaling).max()
-				dist=((x-self.x)**2).sum()**0.5
+				dist=(((x-self.x)/self.scaling)**2).sum()**0.5
 				if dist<purgeLow or dist>purgeHigh:
 					todelete.append(age)
 			
@@ -2019,26 +2530,37 @@ class QPMADS(ConstrainedOptimizer):
 		return L, Hmod, tau
 	
 	def hessianModificationEig(self, H, g, betaMin=1e-9):
-		# Estimate beta
-		# beta^-1 * ||g|| = rho_neg
-		gnorm=(g**2).sum()**0.5
-		beta=self.beta*gnorm/self.rhoNeg
-		if beta<betaMin:
-			beta=betaMin
 		e,V = np.linalg.eig(H)
-		mine=e.min()
-		if mine<beta:
-			tau=np.abs(mine)
+		
+		# Handle unconstrained
+		if (self.nc==0 and not self.hasBounds):
+			ebnd=(g**2).sum()**0.5/self.rhoNeg
+			if e.min()<ebnd:
+				tau=1.0
+				e=np.where(e<ebnd, ebnd, e)
+				Hmod=np.dot(np.dot(V, np.diag(e)), V.T)
+			else:
+				tau=0.0
+				Hmod=H 
+			return Hmod, tau
+		
+		# Largest absolute eigenvalue
+		#emax=np.abs(e).max()
+		#tau=emax/1e16
+		if e.min()<0: 
+			tau=1.0
+			e=np.where(e<0, -e, e)
+			Hmod=np.dot(np.dot(V, np.diag(e)), V.T)
 		else:
 			tau=0.0
-		e=np.where(e<beta, beta, e)
-		Hmod=np.dot(np.dot(V, np.diag(e)), V.T)
-		return Hmod, tau, mine
+			Hmod=H
+		
+		return Hmod, tau
 	
 	def doModelSearchCVXOPT(self, x, f, c, g, H, J, tr=None, minTr=1e-5):
 		# Hessian modification with Cholesky factorization
-		L, Hmod, tau = self.hessianModification(H)
-		# Hmod, tau, mine = self.hessianModificationEig(H, g)
+		# L, Hmod, tau = self.hessianModification(H)
+		Hmod, tau = self.hessianModificationEig(H, g)
 		
 		# Handle lower and upper bounds
 		xlo=(self.xlo-x)/self.scaling
@@ -2051,8 +2573,12 @@ class QPMADS(ConstrainedOptimizer):
 			trr=tr*self.step
 			if trr<minTr:
 				trr=minTr
-			xlo=np.where(xlo<-trr, -trr, xlo)
-			xhi=np.where(xhi>trr, trr, xhi)
+			# Apply negative curvature trust region to problems 
+			#   without nonlinear constraints and without any bounds defined
+			#   (i.e. unconstrained problems)
+			if 0: # (self.nc==0 and not self.hasBounds):
+				xlo=np.where(xlo<-trr, -trr, xlo)
+				xhi=np.where(xhi>trr, trr, xhi)
 			# print "NEG", tau 
 		#else:
 		#	trr=self.rho*self.step
@@ -2311,6 +2837,12 @@ class QPMADS(ConstrainedOptimizer):
 		#   1 .. improving
 		#   0 .. rejected
 		
+		# With extreme barrier bounds the evaluator returns an empty vector for c and f=Inf
+		# Reject all such points
+		if len(ct)<self.nc:
+			# No, reject
+			return 0
+		
 		# Aggregate constraint violation
 		h=self.aggregateConstraintViolation(c)
 		ht=self.aggregateConstraintViolation(ct)
@@ -2338,8 +2870,8 @@ class QPMADS(ConstrainedOptimizer):
 			else:
 				ittype=0
 		elif stepType==2:
-			# Search step
-			if dominates or accepted:
+			# QP search step
+			if (dominates or accepted) and (self.qpAcceptAnyPosition or (position<=oldPosition)):
 				ittype=2
 			else:
 				ittype=0
@@ -2372,14 +2904,17 @@ class QPMADS(ConstrainedOptimizer):
 				raise Exception, DbgMsg("MADSOPT", "Initial point constraint violation must be finite.")
 			
 			# If filtering is enabled
-			if self.filt.hmax>0.0 and h>self.filt.hmax:
+			if self.stretchHmax and h>self.hmax:
 				# Stretch initial hmax when h>hmax
 				self.filt.reset(h)
+				if self.debug:
+					DbgMsgOut("MADSOPT", "Setting filter hmax to "+str(h))
 			
 			# Try to accept initial point
 			(dominates,dominated,accepted)=self.filt.accept(self.f, h, (self.x, self.c))
 			if not accepted:
-				raise Exception, DbgMsg("MADSOPT", "Initial point not accepted, increase hmax (enable filtering).")
+				txt="Infeasible initial " if h>0 else "Initial"
+				raise Exception, DbgMsg("MADSOPT", txt+"point not accepted, increase hmax or enable stretchHmax.")
 			
 		# Current point
 		x=self.x.copy()
@@ -2403,6 +2938,7 @@ class QPMADS(ConstrainedOptimizer):
 		# Main loop
 		outCnt=0	# Counter for poll steps that were extended beacuse some poll steps were outside bounds
 		outPolls=0	# Number of poll sets for which poll step extension took place
+		
 		while not self.stop:
 			itx1=self.niter
 			# No success
@@ -2431,7 +2967,7 @@ class QPMADS(ConstrainedOptimizer):
 			haveModel=False
 			if (
 				self.model and self.modelSearch and 
-				len(self.pointSet)>=self.minPoints
+				len(self.pointSet)>=self.minPoints 
 			):
 				if self.debug:
 					DbgMsgOut("MADSOPT", "Trying QP step, point set size=%d" % (len(self.pointSet))) 
@@ -2668,7 +3204,7 @@ class QPMADS(ConstrainedOptimizer):
 				# Check bound violations, mirror poll steps
 				if self.boundStepMirroring:
 					mirrored=0
-					if (self.protoset==0):
+					if (self.protoset!=1):
 						# General case
 						ndir=steps.shape[1]
 						for ii in range(ndir):
@@ -2705,7 +3241,7 @@ class QPMADS(ConstrainedOptimizer):
 								mirrored+=1
 						
 				# Order poll steps
-				if self.protoset==0:
+				if self.protoset!=1:
 					# UniMADS n+1
 					# n+1 steps can be odered as is
 					if self.model and self.modelOrdering and haveModel:
@@ -2722,6 +3258,7 @@ class QPMADS(ConstrainedOptimizer):
 						firstStep=np.where(orderingI==0)[0][0]
 					else:
 						firstStep=0
+						orderingI=np.arange(self.ndim+1)
 				else:
 					# 2n must be first decomposed into a linear basis by taking, 
 					# every other step, ordered, and then reassembled
@@ -2745,6 +3282,7 @@ class QPMADS(ConstrainedOptimizer):
 							# Its negative is the next sorted step
 						else:
 							firstStep=0
+							orderingI=np.arange(self.ndim+1)
 							
 						if steps1 is not None:
 							steps=np.zeros((self.ndim, self.ndim*2))
@@ -2764,6 +3302,7 @@ class QPMADS(ConstrainedOptimizer):
 							firstStep=np.where(orderingI==0)[0][0]
 						else:
 							firstStep=0
+							orderingI=np.arange(self.ndim+1)
 						
 				# Verify poll steps outside bounds, prepare extension points of inward pointing directions
 				extensionDir=None
@@ -2775,7 +3314,7 @@ class QPMADS(ConstrainedOptimizer):
 					# Extension points for linear update enabled
 					flag=False
 					extCount=0
-					if self.protoset==0:
+					if self.protoset!=1:
 						# General case - do nothing
 						pass
 					else:
@@ -2912,7 +3451,7 @@ class QPMADS(ConstrainedOptimizer):
 						#   - no sliding in last two steps
 						if (
 							self.linearUpdate and
-							not self.protoset==0 and 
+							self.protoset==1 and 
 							(ii%2==1) and 
 							np.isfinite(fevaluated[ii-1]) and np.isfinite(fevaluated[ii]) and
 							cutfactor[ii-1]==1.0 and cutfactor[ii]==1.0 and
@@ -2988,10 +3527,19 @@ class QPMADS(ConstrainedOptimizer):
 				# If poll failed we examined a full poll set 
 				# Update simplical basis and perform simplical update
 				# This ensures linear convergence of the simplical Hessian update
-				if 0 and not pollSuccess and self.model and self.simplicalUpdate:
+				if self.forceSimplicalUpdate and not pollSuccess and self.model and self.simplicalUpdate:
+					# Save state
+					tQ=self.Q
+					tR=self.R
+					tV=self.V
+					tdfc=self.dfc
+					txo=self.sim_xorigin
+					tfo=self.sim_forigin
+					tco=self.sim_corigin
+					
 					# Update simplical basis, skip no point, use polled points
 					simpSucc, indices, indicesOut = self.simplicalBasis(x, f, c, None, xevaluated, fevaluated, cevaluated)
-						
+					
 					# Perform update
 					if simpSucc:
 						# Go through all points in point set
@@ -3006,13 +3554,22 @@ class QPMADS(ConstrainedOptimizer):
 								fevaluated[index], 
 								cevaluated[:,index]
 							)
-
+					
+					# Restore state
+					self.Q=tQ
+					self.R=tR
+					self.V=tV
+					self.dfc=tdfc
+					self.sim_xorigin=txo
+					self.sim_forigin=tfo
+					self.sim_corigin=tco
+					
 				# Generate an additional point in first unsorted direction and 
 				# do a linear update. Do this only if the step was not cut. 
 				# This guarantees the convergence of the simplical Hessian update. 
 				p=xevaluated[:,firstStep]-x
 				fp=fevaluated[firstStep]
-				if 1 and not pollSuccess and self.model and self.simplicalUpdate and np.isfinite(fp):
+				if 0 and not pollSuccess and self.model and self.simplicalUpdate and np.isfinite(fp):
 					# Get direction
 					alpha=None
 					
@@ -3238,6 +3795,12 @@ class QPMADS(ConstrainedOptimizer):
 					DbgMsgOut("MADSOPT", "Mesh unchanged, mesh=%.1e step=%.1e" % (self.mesh, self.step))
 			
 			# print self.niter-itx1, self.ndim
+			
+			# print "adjusted step"
+			
+			# Update simplical basis
+			if 1 and self.model and self.simplicalUpdate:
+				self.simplicalBasis(x, f, c)
 			
 			# Update hmax
 			#if ittypeCum==1:
