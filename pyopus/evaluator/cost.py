@@ -1121,10 +1121,8 @@ class ReportCostCorners(Reporter, CostAnnotator):
 			# Print performance
 			msg=self.ce.formatResults()
 			print(msg)
-			
-		return annotation
 	
-			
+
 # Cost function and input parameter collector
 class CostCollector(Plugin, CostAnnotator):
 	"""
