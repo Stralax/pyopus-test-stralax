@@ -41,7 +41,7 @@ data = {
 	'analyses': [
 		[ 'ac', {
 			'head': 'hspice', 
-			'modules': 'def tb', 
+			'modules': ['def', 'tb'], 
 			'options': [
 				[ 'reltol', '1e-4' ], 
 			], 
@@ -57,7 +57,7 @@ data = {
 		}], 
 		[ 'dc', {
 			'head': 'hspice', 
-			'modules': 'def tb', 
+			'modules': ['def', 'tb'], 
 			'options': [], 
 			'params': [], 
 			'saves': [
@@ -67,7 +67,7 @@ data = {
 		}],
 		[ 'tran', {
 			'head': 'hspice', 
-			'modules': 'def tb', 
+			'modules': ['def', 'tb'], 
 			'options': [], 
 			'params': [], 
 			'saves': [
@@ -79,14 +79,14 @@ data = {
 	'measures': [
 		[ 'swing', {
 			'analysis': 'dc', 
-			'depends': '', 
+			'depends': [], 
 			'expression': "m.DCswingAtGain(v('out'), v('inp', 'inn'), 0.5, 'out')", 
 			'vector': False, 
 			'components': "", 
 		}], 
 		[ 'gain', {
 			'analysis': 'ac', 
-			'depends': '', 
+			'depends': [], 
 			'expression': """
 __result=m.ACmag(m.ACtf(v('out'), v('inp', 'inn')))[0]
 """, 
@@ -95,21 +95,21 @@ __result=m.ACmag(m.ACtf(v('out'), v('inp', 'inn')))[0]
 		}], 
 		[ 'vgs_drv', {
 			'analysis': 'op', 
-			'depends': '', 
+			'depends': [], 
 			'expression': "vgs_drv=array(map(m.Poverdrive(p, 'vgs', p, 'vth'), ipath(var['mosList'], 'x1', 'm0')))", 
 			'vector': True, 
 			'components': "var['nmosList']", 
 		}],
 		[ 'cmrr', {
 			'analysis': '', 
-			'depends': 'gain gain_com', 
+			'depends': ['gain', 'gain_com'], 
 			'expression': "param['mirr_w']*param['mirr_l']", 
 			'vector': False, 
 			'components': "", 
 		}],
 		[ 'area', {
 			'analysis': '', 
-			'depends': '', 
+			'depends': [], 
 			'expression': "param['mirr_w']*param['mirr_l']", 
 			'vector': False, 
 			'components': "", 
