@@ -15,8 +15,8 @@ data = {
 		]
 	], 
 	'heads': [
-		[ 'hspice', {
-			'simulator': 'HSPICE', 
+		[ 'spectre', {
+			'simulator': 'SPECTRE', 
 			'settings': [
 				[ 'debug', '0' ], 
 			], 
@@ -34,14 +34,17 @@ data = {
 		}], 
 	], 
 	'variables': [
-		# name pythonic_expression
-		[ 'nmoslist', '["mn1", "mn2"]' ],
-		[ 'pmoslist', '["mp1", "mp2"]' ], 
+		# name num|string|numlist|stringlist|expression pythonic_expression
+		[ 'nmoslist', 'stringlist', 'mn1 mn2' ],
+		[ 'pmoslist', 'expression', '["mp1", "mp2"]' ], 
 	], 
 	'analyses': [
 		[ 'ac', {
 			'head': 'hspice', 
-			'modules': ['def', 'tb'], 
+			'modules': [ 
+				['def'], 
+				['tb']
+			], 
 			'options': [
 				[ 'reltol', '1e-4' ], 
 			], 
@@ -50,28 +53,37 @@ data = {
 				[ 'v2', '1.2' ], 
 			], 
 			'saves': [
-				'all()', 
-				"p(ipath(var['nmosList'], 'x1', 'm0'), ['vgs', 'vth', 'vds', 'vdsat'])"
+				[ 'default', ''],
+				[ 'voltage', 'a1 a2 a3' ],
+				[ 'devcurrent', 'vdd vin' ],
+				[ 'devvar', 'm1 m2 m3 m4 : vds vgs vdsat vth' ],
+				[ 'expression', "p(ipath(var['nmosList'], 'x1', 'm0'), ['vgs', 'vth', 'vds', 'vdsat'])"]
 			], 
 			'command': "ac(1, 1e12, 'dec', 10)"
 		}], 
 		[ 'dc', {
 			'head': 'hspice', 
-			'modules': ['def', 'tb'], 
+			'modules': [ 
+				['def'], 
+				['tb']
+			], 
 			'options': [], 
 			'params': [], 
 			'saves': [
-				'all()', 
+				[ 'default', '', '' ],
 			], 
 			'command': "dc(-2.0, 2.0, 'lin', 100, 'vin', 'dc')"
 		}],
 		[ 'tran', {
 			'head': 'hspice', 
-			'modules': ['def', 'tb'], 
+			'modules': [ 
+				['def'], 
+				['tb']
+			], 
 			'options': [], 
 			'params': [], 
 			'saves': [
-				'all()', 
+				[ 'default', '', '' ],
 			], 
 			'command': "tran(1e-6, 1e-3)"
 		}],

@@ -2,6 +2,7 @@ from PyQt5.QtWidgets import *
 from PyQt5.QtGui import *
 from PyQt5.QtCore import *
 
+from delegates import QPComboBox
 from table import *
 from editbase import *
 
@@ -89,11 +90,11 @@ class QPEditHead(QPEditBase):
 		
 		self.nameBox=QLineEdit(self)
 		
-		self.simBox=QComboBox(self)
+		self.simBox=QPComboBox(self)
 		for s in simulators:
-			self.simBox.addItem(s)
-		if data[1]['simulator'] not in simulators:
-			self.simBox.addItem(data[1]['simulator'])
+			self.simBox.addItem(s[0], QVariant(s[1]))
+		if self.simBox.findData(data[1]['simulator'])<0:
+			self.simBox.addItem(data[1]['simulator'], QVariant(data[1]['simulator']))
 			
 		# self.simBox.setEditable(True)
 		self.simBox.setSizePolicy(QSizePolicy.Maximum, QSizePolicy.Maximum)
@@ -103,7 +104,7 @@ class QPEditHead(QPEditBase):
 		self.model=QPHeadModel(data, parent=self)
 		self.dm.setModel(self.model)
 		self.dm.addMapping(self.nameBox, 0, "text")
-		self.dm.addMapping(self.simBox, 1, "currentText")
+		self.dm.addMapping(self.simBox, 1, "customData")
 		self.dm.toFirst()
 		
 		layout.addWidget(QLabel("Simulator setup name", self))

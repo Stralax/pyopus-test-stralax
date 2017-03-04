@@ -1,14 +1,40 @@
+from translator import Translator
+
 __all__ = [ 
-	'simulators', 'blankFile', 'blankHead', 
+	'simulators', 'varTypes', 'blankFile', 'blankHead', 
 	'blankVariable', 
-	'blankStatParam', 'blankOpParam', 'blankDesignParam', 
-]
+	'blankStatParam', 'blankOpParam', 'blankDesignParam', 'blankSave', 
+	'simulatorTranslator', 'varTypeTranslator' 
+]	
 
 simulators = [
-	'SpiceOpus', 
-	'HSPICE',
-	'Spectre', 
+	[ 'SPICE OPUS', 		'SpiceOpus' ], 
+	[ 'Synopsys HSPICE',	'HSPICE' ], 
+	[ 'Cadence Spectre', 	'SPECTRE' ],
 ]
+
+simulatorTranslator = Translator(simulators)
+
+varTypes =  [ 
+	[ 'Number', 			'num' ], 
+	[ 'String', 			'string' ],
+	[ 'List of numbers',	'numlist' ], 
+	[ 'List of strings', 	'stringlist' ], 
+	[ 'Expression', 		'expression' ]
+]
+
+varTypeTranslator = Translator(varTypes)
+
+saveTypes = [
+	[ 'Default', 	'default' ], 
+	[ 'Voltage', 	'voltage' ], 
+	[ 'Current', 	'devcurrent' ],
+	[ 'Property', 	'devvar' ], 
+	[ 'Advanced',	'expression' ]
+]
+
+saveTypeTranslator = Translator(saveTypes)
+
 
 blankFile = [ "New file", "" ]
 
@@ -20,10 +46,12 @@ blankHead = [ "New setup", {
 	'moddefs': [], 
 }]
 
-blankVariable=[ '', '' ]
+blankVariable=[ '', 'stringlist', '' ]
 
 blankStatParam=[ '', '-10.0', '10.0', 'Normal(0.0,1.0)' ]
 
 blankOpParam=[ '', '', '' ]
 
 blankDesignParam=[ '', '', '' ]
+
+blankSave=[ 'default', '' ]

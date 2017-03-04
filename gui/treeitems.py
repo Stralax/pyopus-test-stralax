@@ -4,7 +4,7 @@ from PyQt5.QtCore import *
 
 __all__ = [ "QPTreeItem", "QPTreeItemRoot", "QPTreeItemInfo", 
 		    "QPTreeItemSimulators", "QPTreeItemSimulator", "QPTreeItemFiles", "QPTreeItemFile", 
-		    "QPTreeItemVariables", "QPTreeItemAnalyses", "QPTreeItemAnalysis", 
+		    "QPTreeItemVariables", "QPTreeItemVariable", "QPTreeItemAnalyses", "QPTreeItemAnalysis", 
 		    "QPTreeItemMeasures", "QPTreeItemMeasure", "QPTreeItemDesignPar", 
 		    "QPTreeItemOpPar", "QPTreeItemStatPar", "QPTreeItemTasks"]
 
@@ -132,6 +132,19 @@ class QPTreeItemVariables(QPTreeItem):
 	
 	def name(self):
 		return "Predefined variables"
+	
+	def countChildren(self):
+		return len(self.data)
+	
+	def childItem(self, ndx):
+		return QPTreeItemVariable(self.data[ndx], self)
+	
+	def icon(self):
+		return QApplication.style().standardIcon(QStyle.SP_DirIcon)
+	
+	def deleteChild(self, ndx):
+		del self.data[ndx]
+		return True
 	
 # Analyses tree item
 class QPTreeItemAnalyses(QPTreeItem):
@@ -261,6 +274,25 @@ class QPTreeItemSimulator(QPTreeItem):
 	def canDelete(self):
 		return True
 
+# Variable tree item
+class QPTreeItemVariable(QPTreeItem):
+	def __init__(self, data, parentItem):
+		QPTreeItem.__init__(self, data, parentItem)
+	
+	def name(self):
+		return self.data[0]
+	
+	def canRename(self):
+		return True
+	
+	def rename(self, newName):
+		self.data[0]=newName
+		return True
+	
+	def canDelete(self):
+		return True
+
+	
 # Analysis tree item
 class QPTreeItemAnalysis(QPTreeItem):
 	def __init__(self, data, parentItem):

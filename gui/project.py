@@ -12,6 +12,9 @@ from editfiles import *
 from editfile import *
 from editheads import *
 from edithead import *
+from editvars import *
+from editvar import *
+from editanalysis import *
 from editstatpar import *
 
 
@@ -19,8 +22,11 @@ itemEditorMap={
 	QPTreeItemInfo: QPEditInfo, 
 	QPTreeItemFiles: QPEditFiles, 
 	QPTreeItemFile: QPEditFile, 
-	QPTreeItemSimulators: QPEditHeads, 
+	QPTreeItemSimulators: QPEditHeads,
 	QPTreeItemSimulator: QPEditHead,
+	QPTreeItemVariables: QPEditVariables,
+	QPTreeItemVariable: QPEditVariable,
+	QPTreeItemAnalysis: QPEditAnalysis,
 	QPTreeItemStatPar: QPEditStatPar, 
 }
 
@@ -239,14 +245,16 @@ class QPProject(QWidget):
 if __name__=='__main__':
 	from pprint import pprint
 	import sip 
+	import sys
 	import sampledata
 	sip.setdestroyonexit(True)
 	
-	app = QApplication([])
+	app = QApplication(sys.argv[1:])
 	
 	p=QPProject(sampledata.data, "Some file")
 	p.setWindowTitle("Project viewer demo")
 	p.show()
+	p.resize(QSize(800, 600))
 	app.exec_()
 	
 	pprint(sampledata.data)

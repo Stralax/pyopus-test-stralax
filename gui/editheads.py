@@ -4,7 +4,7 @@ from PyQt5.QtCore import *
 
 from editgroup import *
 from table import *
-from values import simulators, blankHead
+from values import simulators, blankHead, simulatorTranslator
 from delegates import QPComboBoxDelegate
 
 __all__ = [ 'QPEditHeads' ]
@@ -20,6 +20,7 @@ class QPHeadsTableModel(QPTableModel):
 			parent=None, *args
 		)
 	
+	# For display role the text is used, but otherwise codes are stored
 	# Need to override these two because we are accessing stuff deeper in the data structure
 	def data(self, index, role):
 		if not index.isValid():
@@ -30,7 +31,10 @@ class QPHeadsTableModel(QPTableModel):
 			if col==0:
 				return QVariant(self.mylist[row][col])
 			elif col==1:
-				return QVariant(self.mylist[row][col]["simulator"])
+				if role == Qt.DisplayRole:
+					return QVariant(simulatorTranslator.toText(self.mylist[row][col]["simulator"]))
+				else:
+					return QVariant(self.mylist[row][col]["simulator"])
 			else:
 				return None
 		else:
@@ -42,7 +46,7 @@ class QPHeadsTableModel(QPTableModel):
 		if col==0:
 			self.mylist[row][col]=value 
 		elif col==1:
-			self.mylist[row][col]["simulator"]=value 
+			self.mylist[row][col]["simulator"]=value
 		else:
 			return False
 		
@@ -65,13 +69,13 @@ class QPEditHeads(QPEditGroup):
 			buttons=False, parent=self
 		)
 		# Collect extra simulator types
-		simNames=set(simulators)
+		options=[entry for entry in simulators]
+		simNames=set([entry[1] for entry in simulators])
 		for head in data:
-			simNames.add(head[1]["simulator"])
-		simNames=list(simNames)
-		simNames.sort()
+			if head[1]["simulator"] not in simNames:
+				options.append([head[1]["simulator"], head[1]["simulator"]])
 		self.tab.setItemDelegateForColumn(
-			1, QPComboBoxDelegate(options=simNames, editable=True, parent=self)
+			1, QPComboBoxDelegate(options=options, parent=self)
 		)
 		
 		layout.addWidget(QLabel("Simulator setups", self))
