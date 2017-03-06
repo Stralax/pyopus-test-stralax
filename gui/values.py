@@ -33,6 +33,13 @@ saveTypes = [
 	[ 'Advanced',	'expression' ]
 ]
 
+measureTypes = [
+	[ 'Scalar', 'scalar' ], 
+	[ 'Vector, enumerated components', 'vector' ],
+	[ 'Vector, named components', 'vectornamed' ],
+	[ 'Vector, components named by expression', 'vectornamedexpr' ], 
+]
+
 saveTypeTranslator = Translator(saveTypes)
 
 

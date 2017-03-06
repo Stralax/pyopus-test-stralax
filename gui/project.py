@@ -15,6 +15,7 @@ from edithead import *
 from editvars import *
 from editvar import *
 from editanalysis import *
+from editmeasure import *
 from editstatpar import *
 
 
@@ -27,6 +28,7 @@ itemEditorMap={
 	QPTreeItemVariables: QPEditVariables,
 	QPTreeItemVariable: QPEditVariable,
 	QPTreeItemAnalysis: QPEditAnalysis,
+	QPTreeItemMeasure: QPEditMeasure,
 	QPTreeItemStatPar: QPEditStatPar, 
 }
 

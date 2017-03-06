@@ -145,9 +145,10 @@ class QPTable(QWidget):
 	
 	def updateIndexesOnInsertRow(self, ndxs, pos):
 		for ii in range(len(ndxs)):
-			row, col = ndxs[ii]
-			if pos<=row:
-				ndxs[ii]=(row+1,col)
+			if ndxs[ii] is not None:
+				row, col = ndxs[ii]
+				if pos<=row:
+					ndxs[ii]=(row+1,col)
 	
 	def updateIndexesOnDeleteRow(self, ndxs, pos):
 		for ii in range(len(ndxs)):
@@ -392,7 +393,8 @@ class QPTableModel(QAbstractTableModel):
 		elif type(data) is float:
 			return ("%g"%data)
 		else:
-			return str(data)
+			return data.encode("utf-8")
+		
 	def rowCount(self, parent=QModelIndex()):
 		return len(self.mylist)
 	

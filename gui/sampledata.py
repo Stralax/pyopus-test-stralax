@@ -56,7 +56,7 @@ data = {
 				[ 'default', ''],
 				[ 'voltage', 'a1 a2 a3' ],
 				[ 'devcurrent', 'vdd vin' ],
-				[ 'devvar', 'm1 m2 m3 m4 : vds vgs vdsat vth' ],
+				[ 'devvar', 'm1 m2 m3 m4 ; vds vgs vdsat vth' ],
 				[ 'expression', "p(ipath(var['nmosList'], 'x1', 'm0'), ['vgs', 'vth', 'vds', 'vdsat'])"]
 			], 
 			'command': "ac(1, 1e12, 'dec', 10)"
@@ -91,39 +91,39 @@ data = {
 	'measures': [
 		[ 'swing', {
 			'analysis': 'dc', 
-			'depends': [], 
+			'depends': '', 
 			'expression': "m.DCswingAtGain(v('out'), v('inp', 'inn'), 0.5, 'out')", 
-			'vector': False, 
+			'type': 'scalar', 
 			'components': "", 
 		}], 
 		[ 'gain', {
 			'analysis': 'ac', 
-			'depends': [], 
+			'depends': '', 
 			'expression': """
 __result=m.ACmag(m.ACtf(v('out'), v('inp', 'inn')))[0]
 """, 
-			'vector': False, 
-			'components': "", 
+			'type': "vectornamed", 
+			'components': "c1 c2 c3 c4", 
 		}], 
 		[ 'vgs_drv', {
 			'analysis': 'op', 
-			'depends': [], 
+			'depends': '', 
 			'expression': "vgs_drv=array(map(m.Poverdrive(p, 'vgs', p, 'vth'), ipath(var['mosList'], 'x1', 'm0')))", 
-			'vector': True, 
+			'type': 'scalar', 
 			'components': "var['nmosList']", 
 		}],
 		[ 'cmrr', {
 			'analysis': '', 
-			'depends': ['gain', 'gain_com'], 
+			'depends': 'gain gain_com',
 			'expression': "param['mirr_w']*param['mirr_l']", 
-			'vector': False, 
+			'type': 'scalar', 
 			'components': "", 
 		}],
 		[ 'area', {
 			'analysis': '', 
-			'depends': [], 
+			'depends': '', 
 			'expression': "param['mirr_w']*param['mirr_l']", 
-			'vector': False, 
+			'type': 'scalar', 
 			'components': "", 
 		}], 
 	], 
