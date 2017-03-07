@@ -149,7 +149,7 @@ class QPEditMeasure(QPEditBase):
 		else:
 			self.vecnamesBox.setStyleSheet(
 				'background-color: lightgray;'+
-				'color: lightgray'
+				'color: gray'
 			);
 	
 	def enableDepends(self, flag=True):
@@ -159,7 +159,7 @@ class QPEditMeasure(QPEditBase):
 		else:
 			self.dependsBox.setStyleSheet(
 				'background-color: lightgray;'+
-				'color: lightgray'
+				'color: gray'
 			);
 			
 	@pyqtSlot(QModelIndex, QModelIndex, list)
@@ -178,7 +178,7 @@ class QPEditMeasure(QPEditBase):
 	
 	@pyqtSlot(str, int)
 	def onTypeChanged(self, ndx):
-		if self.typeBox.itemData(ndx)=='scalar':
+		if self.typeBox.itemData(ndx) in set(['scalar', 'vector']):
 			self.enableVecNames(False)
 		else:
 			self.enableVecNames(True)

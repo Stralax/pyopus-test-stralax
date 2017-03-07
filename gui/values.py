@@ -3,7 +3,9 @@ from translator import Translator
 __all__ = [ 
 	'simulators', 'varTypes', 'blankFile', 'blankHead', 
 	'blankVariable', 
-	'blankStatParam', 'blankOpParam', 'blankDesignParam', 'blankSave', 
+	'blankStatParam', 'blankOpParam', 'blankDesignParam', 
+	'blankAnalysis', 'blankSave', 
+	'blankMeasure', 
 	'simulatorTranslator', 'varTypeTranslator' 
 ]	
 
@@ -61,4 +63,25 @@ blankOpParam=[ '', '', '' ]
 
 blankDesignParam=[ '', '', '' ]
 
+blankAnalysis=[
+	"New analysis", {
+		'head': '', 
+		'modules': [], 
+		'options': [], 
+		'params': [], 
+		'saves': [], 
+		'command': ""
+	}
+]
+	
 blankSave=[ 'default', '' ]
+
+blankMeasure=[
+	"New measure", {
+		'analysis': '', 
+		'type': 'scalar', 
+		'components': "", 
+		'depends': '', 
+		'expression': "", 
+	}
+]

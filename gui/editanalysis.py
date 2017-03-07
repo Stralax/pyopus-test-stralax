@@ -22,7 +22,7 @@ class QPSavesTableModel(QPTableModel):
 	def __init__(self, data, parent=None, *args):
 		QPTableModel.__init__(
 			self, data, 
-			header=[ 'Type', 'Node/Device/Expression' ], 
+			header=[ 'Type', 'Nodes/Devices;Properties/Expressions' ], 
 			dfl=blankSave, 
 			sortingIndices=[], 
 			parent=None, *args
