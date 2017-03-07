@@ -4,6 +4,7 @@ __all_ = [ 'data' ]
 data = {
 	'info': {
 		'version': '1.0', 
+		'description': '', 
 	}, 
 	'files': [
 		# name content

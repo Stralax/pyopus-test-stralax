@@ -6,9 +6,60 @@ from editbase import *
 
 __all__ = [ 'QPEditInfo' ]
 
+# Model of the info structure excluding data in tables
+class QPInfoModel(QAbstractTableModel):
+	def __init__(self, data, parent=None, *args):
+		QAbstractTableModel.__init__(self, parent, *args)
+		self.data=data
+	
+	def columnCount(self, parent):
+		return 1
+	
+	def rowCount(self, parent):
+		return 1
+	
+	columnNames=['description']
+	
+	def headerData(self, ii, orientation, role):
+		if orientation == Qt.Horizontal and role == Qt.DisplayRole:
+			return self.columnNames[ii]
+		elif orientation == Qt.Vertical and role == Qt.DisplayRole:
+			return ii+1
+		return None
+	
+	def data(self, index, role):
+		if not index.isValid():
+			return None
+		elif role == Qt.DisplayRole or role == Qt.EditRole:
+			col=index.column()
+			if col==0:
+				return self.data["description"]
+		return None
+	
+	def setData(self, index, value, role):
+		col=index.column()
+		if col==0:
+			self.data["description"]=value
+		else:
+			return False
+		
+		self.dataChanged.emit(index, index)
+		return True
+		
+	def flags(self, index):
+		return Qt.ItemIsEnabled | Qt.ItemIsSelectable | Qt.ItemIsEditable
+
 class QPEditInfo(QPEditBase):
 	def __init__(self, data=None, parent=None, *args):
 		QPEditBase.__init__(self, data=data, parent=parent, *args)
+		
+		self.editBox=QPlainTextEdit(self)
+		
+		self.dm=QDataWidgetMapper(self)
+		self.model=QPInfoModel(data, parent=self)
+		self.dm.setModel(self.model)
+		self.dm.addMapping(self.editBox, 0, "plainText")
+		self.dm.toFirst()
 		
 		layout = QVBoxLayout(self)
 		layout.setSpacing(4)
@@ -16,10 +67,11 @@ class QPEditInfo(QPEditBase):
 		layout.setSizeConstraint(QLayout.SetMinAndMaxSize);
 		
 		layout.addWidget(QLabel("Project details", self))
-		layout.addWidget(QLabel("File format version: "+data['version'], self))
+		layout.addWidget(QLabel("  File format version: "+data['version'], self))
 		
-		# Add a stretch at the bottom so that when member widgets shrink they are ordered at the top
-		layout.addStretch(1)
+		layout.addWidget(QLabel("Description", self))
+		layout.addWidget(self.editBox)
+		
 		self.setLayout(layout)
 		
 if __name__=='__main__':
