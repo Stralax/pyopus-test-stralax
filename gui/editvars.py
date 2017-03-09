@@ -4,8 +4,7 @@ from PyQt5.QtCore import *
 
 from editgroup import *
 from table import *
-from values import varTypes, blankVariable, varTypeTranslator
-from delegates import QPComboBoxDelegate
+from values import blankVariable
 
 __all__ = [ 'QPEditVariables' ]
 
@@ -14,7 +13,7 @@ class QPVariablesTableModel(QPTableModel):
 	def __init__(self, data, parent=None, *args):
 		QPTableModel.__init__(
 			self, data, 
-			header=[ "Variable name", "Type", "Value"], 
+			header=[ "Variable name", "Value"], 
 			dfl=blankVariable, 
 			sortingIndices=[], 
 			parent=None, *args
@@ -31,11 +30,6 @@ class QPVariablesTableModel(QPTableModel):
 			if col==0:
 				return QVariant(self.mylist[row][col])
 			elif col==1:
-				if role == Qt.DisplayRole:
-					return QVariant(varTypeTranslator.toText(self.mylist[row][col]))
-				else:
-					return QVariant(self.mylist[row][col])
-			elif col==2:
 				return QVariant(self.mylist[row][col])
 			else:
 				return None
@@ -49,8 +43,6 @@ class QPVariablesTableModel(QPTableModel):
 			self.mylist[row][col]=value 
 		elif col==1:
 			self.mylist[row][col]=value
-		elif col==2:
-			self.mylist[row][col]=value 
 		else:
 			return False
 		
@@ -72,10 +64,6 @@ class QPEditVariables(QPEditGroup):
 			self.model, 
 			buttons=False, parent=self
 		)
-		self.tab.setItemDelegateForColumn(
-			1, QPComboBoxDelegate(options=varTypes, parent=self)
-		)
-		
 		layout.addWidget(QLabel("Predefined variables", self))
 		layout.addWidget(self.tab)
 		

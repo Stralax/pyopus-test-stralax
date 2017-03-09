@@ -17,16 +17,6 @@ simulators = [
 
 simulatorTranslator = Translator(simulators)
 
-varTypes =  [ 
-	[ 'Number', 			'num' ], 
-	[ 'String', 			'string' ],
-	[ 'List of numbers',	'numlist' ], 
-	[ 'List of strings', 	'stringlist' ], 
-	[ 'Expression', 		'expression' ]
-]
-
-varTypeTranslator = Translator(varTypes)
-
 saveTypes = [
 	[ 'Default', 	'default' ], 
 	[ 'Voltage', 	'voltage' ], 

@@ -122,7 +122,7 @@ class QPEditHead(QPEditBase):
 		layout.addWidget(QLabel("Parameters", self))
 		layout.addWidget(self.paramWidget)
 		layout.addSpacing(2*layout.spacing())
-		layout.addWidget(QLabel("Input files", self))
+		layout.addWidget(QLabel("Input modules", self))
 		layout.addWidget(self.inputsWidget)
 		
 		# Add a stretch at the bottom so that when member widgets shrink they are ordered at the top

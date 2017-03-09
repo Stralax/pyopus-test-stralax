@@ -2,11 +2,8 @@ from PyQt5.QtWidgets import *
 from PyQt5.QtGui import *
 from PyQt5.QtCore import *
 
-from delegates import QPComboBox
 from table import *
 from editbase import *
-
-from values import varTypes
 
 
 __all__ = [ 'QPEditVariable' ]
@@ -18,12 +15,12 @@ class QPVariableModel(QAbstractTableModel):
 		self.data=data
 	
 	def columnCount(self, parent):
-		return 3
+		return 2
 	
 	def rowCount(self, parent):
 		return 1
 	
-	columnNames=['name', 'type', 'value']
+	columnNames=['name', 'value']
 	
 	def headerData(self, ii, orientation, role):
 		if orientation == Qt.Horizontal and role == Qt.DisplayRole:
@@ -41,8 +38,6 @@ class QPVariableModel(QAbstractTableModel):
 				return self.data[0]
 			elif col==1:
 				return self.data[1]
-			elif col==2:
-				return self.data[2]
 		return None
 	
 	def setData(self, index, value, role):
@@ -51,8 +46,6 @@ class QPVariableModel(QAbstractTableModel):
 			self.data[0]=value 
 		elif col==1:
 			self.data[1]=value 
-		elif col==2:
-			self.data[2]=value 
 		else:
 			return False
 		
@@ -73,12 +66,6 @@ class QPEditVariable(QPEditBase):
 		
 		self.nameBox=QLineEdit(self)
 		
-		self.typeBox=QPComboBox(self)
-		for s in varTypes:
-			self.typeBox.addItem(s[0], QVariant(s[1]))
-			
-		self.typeBox.setSizePolicy(QSizePolicy.Maximum, QSizePolicy.Maximum)
-		
 		self.valueBox=QPlainTextEdit(self)
 		
 		# Map data to widgets
@@ -86,15 +73,11 @@ class QPEditVariable(QPEditBase):
 		self.model=QPVariableModel(data, parent=self)
 		self.dm.setModel(self.model)
 		self.dm.addMapping(self.nameBox, 0, "text")
-		self.dm.addMapping(self.typeBox, 1, "customData")
-		self.dm.addMapping(self.valueBox, 2, "plainText")
+		self.dm.addMapping(self.valueBox, 1, "plainText")
 		self.dm.toFirst()
 		
 		layout.addWidget(QLabel("Variable name", self))
 		layout.addWidget(self.nameBox)
-		layout.addSpacing(2*layout.spacing())
-		layout.addWidget(QLabel("Type", self))
-		layout.addWidget(self.typeBox)
 		layout.addSpacing(2*layout.spacing())
 		layout.addWidget(QLabel("Value", self))
 		layout.addWidget(self.valueBox)

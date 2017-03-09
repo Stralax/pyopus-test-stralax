@@ -19,7 +19,7 @@ data = {
 		[ 'spectre', {
 			'simulator': 'SPECTRE', 
 			'settings': [
-				[ 'debug', '0' ], 
+				[ 'debug', '0' ],
 			], 
 			'options': [
 				[ 'method', 'trap' ], 
@@ -36,15 +36,16 @@ data = {
 	], 
 	'variables': [
 		# name num|string|numlist|stringlist|expression pythonic_expression
-		[ 'nmoslist', 'stringlist', 'mn1 mn2' ],
-		[ 'pmoslist', 'expression', '["mp1", "mp2"]' ], 
+		[ 'nmoslist', 'mn1 mn2' ],
+		[ 'pmoslist', '#["mp1", "mp2"]' ],
+		# [ 'apmoslist', '#1/0' ],
 	], 
 	'analyses': [
 		[ 'ac', {
-			'head': 'hspice', 
+			'head': 'spectre', 
 			'modules': [ 
 				['def'], 
-				['tb']
+				['tm']
 			], 
 			'options': [
 				[ 'reltol', '1e-4' ], 
@@ -63,10 +64,9 @@ data = {
 			'command': "ac(1, 1e12, 'dec', 10)"
 		}], 
 		[ 'dc', {
-			'head': 'hspice', 
+			'head': 'spectre', 
 			'modules': [ 
-				['def'], 
-				['tb']
+				['tm']
 			], 
 			'options': [], 
 			'params': [], 
@@ -76,10 +76,9 @@ data = {
 			'command': "dc(-2.0, 2.0, 'lin', 100, 'vin', 'dc')"
 		}],
 		[ 'tran', {
-			'head': 'hspice', 
+			'head': 'spectre', 
 			'modules': [ 
 				['def'], 
-				['tb']
 			], 
 			'options': [], 
 			'params': [], 
@@ -92,14 +91,14 @@ data = {
 	'measures': [
 		[ 'swing', {
 			'analysis': 'dc', 
-			'depends': '', 
+			'depends': [], 
 			'expression': "m.DCswingAtGain(v('out'), v('inp', 'inn'), 0.5, 'out')", 
 			'type': 'scalar', 
 			'components': "", 
 		}], 
 		[ 'gain', {
 			'analysis': 'ac', 
-			'depends': '', 
+			'depends': [], 
 			'expression': """
 __result=m.ACmag(m.ACtf(v('out'), v('inp', 'inn')))[0]
 """, 
@@ -108,21 +107,21 @@ __result=m.ACmag(m.ACtf(v('out'), v('inp', 'inn')))[0]
 		}], 
 		[ 'vgs_drv', {
 			'analysis': 'op', 
-			'depends': '', 
+			'depends': [], 
 			'expression': "vgs_drv=array(map(m.Poverdrive(p, 'vgs', p, 'vth'), ipath(var['mosList'], 'x1', 'm0')))", 
 			'type': 'scalar', 
 			'components': "var['nmosList']", 
 		}],
 		[ 'cmrr', {
 			'analysis': '', 
-			'depends': 'gain gain_com',
+			'depends': [['gain'], ['gain_com']],
 			'expression': "param['mirr_w']*param['mirr_l']", 
 			'type': 'scalar', 
 			'components': "", 
 		}],
 		[ 'area', {
 			'analysis': '', 
-			'depends': '', 
+			'depends': [], 
 			'expression': "param['mirr_w']*param['mirr_l']", 
 			'type': 'scalar', 
 			'components': "", 
@@ -144,5 +143,33 @@ __result=m.ACmag(m.ACtf(v('out'), v('inp', 'inn')))[0]
 		[ 'p2', '-10.0', '10.0', 'Normal(0.0,1.0)' ], 
 	], 
 	'tasks': [
+		[ "Nominal design", {
+				'type': 'cbd', 
+				'requirements': [
+					['gain',  '60.0', '', '10.0'], 
+					['swing', '1.2', '', '0.1'], 
+				], 
+				'initial': [
+					[ 'mirrw', '10e-6' ], 
+					[ 'mirrl', '2e-6' ]
+				], 
+				'corners': [
+					[ 'nominal', {
+						'params': [
+						], 
+						'modules': [
+						], 
+					}], 
+				], 
+				'settings': {
+				}, 
+				'output': {
+				}
+			},
+		], 
+		[ "Corner design", {
+				'type': 'cbd', 
+			}, 
+		]
 	],
 }

@@ -11,6 +11,8 @@ from values import measureTypes, blankSave
 
 __all__ = [ 'QPEditMeasure' ]
 
+dependsHeader=[ 'Name' ]
+
 	
 # Model of the head structure excluding data in tables
 class QPMeasureModel(QAbstractTableModel):
@@ -47,8 +49,6 @@ class QPMeasureModel(QAbstractTableModel):
 			elif col==3:
 				return self.data[1]['components']
 			elif col==4:
-				return self.data[1]['depends']
-			elif col==5:
 				return self.data[1]['expression']
 		return None
 	
@@ -63,8 +63,6 @@ class QPMeasureModel(QAbstractTableModel):
 		elif col==3:
 			self.data[1]['components']=value 
 		elif col==4:
-			self.data[1]['depends']=value 
-		elif col==5:
 			self.data[1]['expression']=value 
 		else:
 			return False
@@ -85,13 +83,14 @@ class QPEditMeasure(QPEditBase):
 		# Layout should set the minimum and maximum size of the widget
 		layout.setSizeConstraint(QLayout.SetMinAndMaxSize);
 		
+		self.dependsModel=QPTableModel(data[1]['depends'], dependsHeader, parent=self)
+		self.dependsWidget=QPTable(self.dependsModel, parent=self)
+		
 		self.nameBox=QLineEdit(self)
 		
 		self.analysisBox=QLineEdit(self)
 		
 		self.vecnamesBox=QPlainTextEdit(self)
-		
-		self.dependsBox=QLineEdit(self)
 		
 		self.expressionBox=QPlainTextEdit(self)
 		
@@ -115,8 +114,7 @@ class QPEditMeasure(QPEditBase):
 		self.dm.addMapping(self.analysisBox, 1, "text")
 		self.dm.addMapping(self.typeBox, 2, "customData")
 		self.dm.addMapping(self.vecnamesBox, 3, "plainText")
-		self.dm.addMapping(self.dependsBox, 4, "text")
-		self.dm.addMapping(self.expressionBox, 5, "plainText")
+		self.dm.addMapping(self.expressionBox, 4, "plainText")
 		self.dm.toFirst()
 		
 		layout.addWidget(QLabel("Measure name", self))
@@ -131,8 +129,11 @@ class QPEditMeasure(QPEditBase):
 		layout.addWidget(QLabel("Vector component name list/expression", self))
 		layout.addWidget(self.vecnamesBox, stretch=1)
 		layout.addSpacing(2*layout.spacing())
-		layout.addWidget(QLabel("Names of measures the expression/script depends on", self))
-		layout.addWidget(self.dependsBox, stretch=0)
+		layout.addWidget(QLabel("Names of measures this expression/script depends on", self))
+		layout.addWidget(self.dependsWidget)
+		
+		# layout.addWidget(self.dependsBox, stretch=0)
+		
 		layout.addSpacing(2*layout.spacing())
 		layout.addWidget(QLabel("Measure definition expression/script", self))
 		layout.addWidget(self.expressionBox, stretch=3)
@@ -145,7 +146,7 @@ class QPEditMeasure(QPEditBase):
 	def enableVecNames(self, flag=True):
 		self.vecnamesBox.setReadOnly(not flag)
 		if flag:
-			self.vecnamesBox.setStyleSheet('background-color: white');
+			self.vecnamesBox.setStyleSheet('');
 		else:
 			self.vecnamesBox.setStyleSheet(
 				'background-color: lightgray;'+
@@ -153,13 +154,13 @@ class QPEditMeasure(QPEditBase):
 			);
 	
 	def enableDepends(self, flag=True):
-		self.dependsBox.setReadOnly(not flag)
+		self.dependsModel.setReadOnly(not flag)
 		if flag:
-			self.dependsBox.setStyleSheet('background-color: white');
+			self.dependsWidget.setStyleSheet('');
 		else:
-			self.dependsBox.setStyleSheet(
-				'background-color: lightgray;'+
-				'color: gray'
+			self.dependsWidget.setStyleSheet(
+				'color: gray;'+
+				'background: lightgray'
 			);
 			
 	@pyqtSlot(QModelIndex, QModelIndex, list)

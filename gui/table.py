@@ -384,7 +384,12 @@ class QPTableModel(QAbstractTableModel):
 			dfl=['']*len(header)
 		self.dfl=dfl
 		self.sortingIndices=sortingIndices
+		
+		self.readOnly=False
 	
+	def setReadOnly(self, flag=True):
+		self.readOnly=flag
+		
 	contentChanged=pyqtSignal()
 	
 	def formatForDisplay(self, data):
@@ -421,6 +426,9 @@ class QPTableModel(QAbstractTableModel):
 	
 	def sort(self, col, order):
 		"""sort table by given column number col"""
+		if self.readOnly:
+			return
+		
 		if col not in self.sortingIndices:
 			return
 		
@@ -444,6 +452,9 @@ class QPTableModel(QAbstractTableModel):
 			self.moveRow(move[0], move[1])
 		
 	def addRow(self, position=-1):
+		if self.readOnly:
+			return
+		
 		if position<0:
 			position=len(self.mylist)+position+1
 		if position<0 or position>len(self.mylist):
@@ -454,6 +465,9 @@ class QPTableModel(QAbstractTableModel):
 		self.contentChanged.emit()
 			
 	def clearCells(self, positions):
+		if self.readOnly:
+			return
+		
 		for position in positions:
 			row, col = position
 			if row<0:
@@ -467,6 +481,9 @@ class QPTableModel(QAbstractTableModel):
 			self.setData(self.index(row, col), QVariant(""), Qt.DisplayRole)
 		
 	def deleteRow(self, position):
+		if self.readOnly:
+			return
+		
 		if position<0:
 			position=len(self.mylist)+position
 		if position<0 or position>=len(self.mylist):
@@ -477,6 +494,9 @@ class QPTableModel(QAbstractTableModel):
 		self.contentChanged.emit()
 	
 	def moveRow(self, sourceNdx, destinationNdx):
+		if self.readOnly:
+			return
+		
 		if sourceNdx<0:
 			sourceNdx=len(self.mylist)+sourceNdx
 		if sourceNdx<0 or sourceNdx>len(self.mylist):
@@ -502,6 +522,9 @@ class QPTableModel(QAbstractTableModel):
 		)
 		
 	def setData(self, index, value, role):
+		if self.readOnly:
+			return False
+		
 		self.mylist[index.row()][index.column()]=value 
 		self.dataChanged.emit(index, index)
 		self.contentChanged.emit()
@@ -509,14 +532,15 @@ class QPTableModel(QAbstractTableModel):
 		
 	def flags(self, index):
 		f = Qt.ItemIsEnabled | Qt.ItemIsSelectable 
-		if self.editable is not None:
-			if type(self.editable) is list:
-				if self.editable[index.column()]:
+		if not self.readOnly:
+			if self.editable is not None:
+				if type(self.editable) is list:
+					if self.editable[index.column()]:
+						f = f | Qt.ItemIsEditable
+				elif self.editable:
 					f = f | Qt.ItemIsEditable
-			elif self.editable:
+			else:
 				f = f | Qt.ItemIsEditable
-		else:
-			f = f | Qt.ItemIsEditable
 		return f
 
 if __name__=='__main__':
