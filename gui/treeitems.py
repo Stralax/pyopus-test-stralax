@@ -6,7 +6,11 @@ __all__ = [ "QPTreeItem", "QPTreeItemRoot", "QPTreeItemInfo",
 		    "QPTreeItemSimulators", "QPTreeItemSimulator", "QPTreeItemFiles", "QPTreeItemFile", 
 		    "QPTreeItemVariables", "QPTreeItemVariable", "QPTreeItemAnalyses", "QPTreeItemAnalysis", 
 		    "QPTreeItemMeasures", "QPTreeItemMeasure", "QPTreeItemDesignPar", 
-		    "QPTreeItemOpPar", "QPTreeItemStatPar", "QPTreeItemTasks"]
+		    "QPTreeItemOpPar", "QPTreeItemStatPar", "QPTreeItemTasks", 
+		    
+		    "QPTreeItemTaskCBD", "QPTreeItemCBDRequirements", "QPTreeItemCBDDesignPar", 
+		    "QPTreeItemCBDCorners", "QPTreeItemCBDCorner", "QPTreeItemCBDSettings",    
+		    ]
 
 
 # Base class for tree items
@@ -217,11 +221,26 @@ class QPTreeItemTasks(QPTreeItem):
 	def __init__(self, data, parentItem):
 		QPTreeItem.__init__(self, data, parentItem)
 	
+	def countChildren(self):
+		return len(self.data)
+	
+	def childItem(self, ndx):
+		child=self.data[ndx]
+		childType=child[1]['type']
+		if childType=='cbd':
+			return QPTreeItemTaskCBD(child, self)
+		
 	def name(self):
 		return "Design tasks"
 	
 	def icon(self):
 		return QApplication.style().standardIcon(QStyle.SP_CommandLink)
+	
+	def deleteChild(self, ndx):
+		del self.data[ndx]
+		# TODO: delete results file
+		# Prevent deletion if a run is in progress
+		return True
 	
 rootChildren=[
 	[ 'info', QPTreeItemInfo ],
@@ -328,3 +347,113 @@ class QPTreeItemMeasure(QPTreeItem):
 	
 	def canDelete(self):
 		return True
+
+# CBD task
+class QPTreeItemTaskCBD(QPTreeItem):
+	def __init__(self, data, parentItem):
+		QPTreeItem.__init__(self, data, parentItem)
+	
+	def name(self):
+		return self.data[0]
+	
+	def canRename(self):
+		# TODO: handle results file. Prevent renaming if it exists. 
+		return True
+	
+	def rename(self, newName):
+		self.data[0]=newName
+		# TODO: handle results file. Prevent renaming if results file exists. 
+		return True
+	
+	def canDelete(self):
+		return True
+	
+	def countChildren(self):
+		return len(cbdChildren)
+	
+	def childItem(self, ndx):
+		childKey=cbdChildren[ndx][0]
+		child=self.data[1][childKey]
+		childClass=cbdChildren[ndx][1]
+		return childClass(child, self)
+	
+	def icon(self):
+		return QApplication.style().standardIcon(QStyle.SP_DirIcon)
+	
+
+# CBD requirements tree item
+class QPTreeItemCBDRequirements(QPTreeItem):
+	def __init__(self, data, parentItem):
+		QPTreeItem.__init__(self, data, parentItem)
+	
+	def name(self):
+		return "Requirements"
+
+# CBD design parameters tree item
+class QPTreeItemCBDDesignPar(QPTreeItem):
+	def __init__(self, data, parentItem):
+		QPTreeItem.__init__(self, data, parentItem)
+	
+	def name(self):
+		return "Design parameters"
+
+# CBD corners tree item
+class QPTreeItemCBDCorners(QPTreeItem):
+	def __init__(self, data, parentItem):
+		QPTreeItem.__init__(self, data, parentItem)
+	
+	def name(self):
+		return "Corners"	
+	
+	def countChildren(self):
+		return len(self.data)
+	
+	def childItem(self, ndx):
+		return QPTreeItemCBDCorner(self.data[ndx], self)
+	
+	def icon(self):
+		return QApplication.style().standardIcon(QStyle.SP_DirIcon)
+
+# CBD settings tree item
+class QPTreeItemCBDSettings(QPTreeItem):
+	def __init__(self, data, parentItem):
+		QPTreeItem.__init__(self, data, parentItem)
+	
+	def name(self):
+		return "Settings"
+
+# CBD output tree item
+class QPTreeItemCBDOutput(QPTreeItem):
+	def __init__(self, data, parentItem):
+		QPTreeItem.__init__(self, data, parentItem)
+	
+	def name(self):
+		return "Output"
+
+# CBD corner tree item
+class QPTreeItemCBDCorner(QPTreeItem):
+	def __init__(self, data, parentItem):
+		QPTreeItem.__init__(self, data, parentItem)
+	
+	def name(self):
+		return self.data[0]	
+	
+	def canRename(self):
+		return True
+	
+	def rename(self, newName):
+		self.data[0]=newName
+		return True
+	
+	def canDelete(self):
+		return True
+	
+	
+cbdChildren=[
+	[ 'requirements', QPTreeItemCBDRequirements ],
+	[ 'designpar', QPTreeItemCBDDesignPar ],
+	[ 'corners', QPTreeItemCBDCorners ],
+	[ 'settings', QPTreeItemCBDSettings ],
+	[ 'output', QPTreeItemCBDOutput ],
+]
+	

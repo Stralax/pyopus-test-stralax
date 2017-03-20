@@ -22,6 +22,11 @@ from editdesignpar import *
 from editoppar import *
 from editstatpar import *
 
+from editcbdreq import *
+from editcbddesignpar import *
+from editcbdcorner import *
+from editcbdsettings import *
+
 
 itemEditorMap={
 	QPTreeItemInfo: QPEditInfo, 
@@ -38,6 +43,11 @@ itemEditorMap={
 	QPTreeItemDesignPar: QPEditDesignPar,
 	QPTreeItemOpPar: QPEditOpPar, 
 	QPTreeItemStatPar: QPEditStatPar, 
+	
+	QPTreeItemCBDRequirements: QPEditCBDRequirements,
+	QPTreeItemCBDDesignPar: QPEditCBDDesignPar,
+	QPTreeItemCBDCorner: QPEditCBDCorner,
+	QPTreeItemCBDSettings: QPEditCBDSettings, 
 }
 
 DefaultEditorClass=QPEditNone

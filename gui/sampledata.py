@@ -51,7 +51,7 @@ data = {
 				[ 'reltol', '1e-4' ], 
 			], 
 			'params': [
-				[ 'v1', '1.1' ], 
+				[ 'v1', '#1.1' ], 
 				[ 'v2', '1.2' ], 
 			], 
 			'saves': [
@@ -59,6 +59,7 @@ data = {
 				[ 'voltage', 'a1 a2 a3' ],
 				[ 'devcurrent', 'vdd vin' ],
 				[ 'devvar', 'm1 m2 m3 m4 ; vds vgs vdsat vth' ],
+				[ 'devvar', '#gaga ; #gugu' ],
 				[ 'expression', "p(ipath(var['nmosList'], 'x1', 'm0'), ['vgs', 'vth', 'vds', 'vdsat'])"]
 			], 
 			'command': "ac(1, 1e12, 'dec', 10)"
@@ -106,22 +107,22 @@ __result=m.ACmag(m.ACtf(v('out'), v('inp', 'inn')))[0]
 			'components': "c1 c2 c3 c4", 
 		}], 
 		[ 'vgs_drv', {
-			'analysis': 'op', 
+			'analysis': 'dc', 
 			'depends': [], 
 			'expression': "vgs_drv=array(map(m.Poverdrive(p, 'vgs', p, 'vth'), ipath(var['mosList'], 'x1', 'm0')))", 
-			'type': 'scalar', 
-			'components': "var['nmosList']", 
+			'type': 'vectornamedexpr', 
+			'components': "nmoslist", 
 		}],
 		[ 'cmrr', {
 			'analysis': '', 
-			'depends': [['gain'], ['gain_com']],
+			'depends': [['gain'], ['swing']],
 			'expression': "param['mirr_w']*param['mirr_l']", 
 			'type': 'scalar', 
 			'components': "", 
 		}],
 		[ 'area', {
 			'analysis': '', 
-			'depends': [], 
+			'depends': [  ], 
 			'expression': "param['mirr_w']*param['mirr_l']", 
 			'type': 'scalar', 
 			'components': "", 
@@ -130,7 +131,7 @@ __result=m.ACmag(m.ACtf(v('out'), v('inp', 'inn')))[0]
 	'designpar': [
 		# name low high initial
 		[ 'mirrw', '1e-6', '95e-6', '10e-6' ], 
-		[ 'mirrl', '0.18e-6', '4e-6', '2e-6' ]
+		[ 'mirrl', '1e-6', '95e-6', '2e-6' ]
 	], 
 	'oppar': [
 		# name low high nominal
@@ -143,33 +144,50 @@ __result=m.ACmag(m.ACtf(v('out'), v('inp', 'inn')))[0]
 		[ 'p2', '-10.0', '10.0', 'Normal(0.0,1.0)' ], 
 	], 
 	'tasks': [
-		[ "Nominal design", {
+		[ "nomdes", {
 				'type': 'cbd', 
-				'requirements': [
-					['gain',  '60.0', '', '10.0'], 
-					['swing', '1.2', '', '0.1'], 
+				'description': 'Nominal design', 
+				'requirements': [ # name low hi norm tradeoff_weight
+					['gain',  '60.0', '', '10.0', ''], 
+					['swing', '1.2', '', '0.1', ''], 
 				], 
-				'initial': [
-					[ 'mirrw', '10e-6' ], 
-					[ 'mirrl', '2e-6' ]
-				], 
+				'designpar': [ # name lo hi initial
+					[ 'mirrw', '1e-6', '95e-6', '10e-6' ], 
+					[ 'mirrl', '1e-6', '95e-6', '2e-6' ]
+				],
 				'corners': [
 					[ 'nominal', {
 						'params': [
+							[ 'vdd', '1.8' ], 
+							[ 'temperature', '25' ], 
+							[ 'p1', '0' ],
+							[ 'p2', '0' ], 
 						], 
 						'modules': [
+							[ 'tm' ]
 						], 
 					}], 
 				], 
 				'settings': {
+					'failurepenalty': '1e6',
+					'stopsatisfied': True, 
+					'tradeoffmultiplier': '0', 
+					'method': 'QPMADS', 
+					'maxiter': '', 
+					'forwardsolution': True, 
+					'relevantcorners': True, 
+					'evaluatorsettings': [],
+					'aggregatorsettings': [], 
+					'optimizersettings': [], 
 				}, 
 				'output': {
-				}
+					'simulatordebug': '', 
+					'evaluatordebug': '0', 
+					'aggregatordebug': '0', 
+					'cbddebug': '0', 
+					'saveWaveforms': 'never', 
+				}, 
 			},
 		], 
-		[ "Corner design", {
-				'type': 'cbd', 
-			}, 
-		]
 	],
 }
