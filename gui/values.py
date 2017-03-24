@@ -27,21 +27,19 @@ simulatorTranslator = Translator(simulators)
 
 saveTypes = [
 	[ 'Default', 	'default' ], 
-	[ 'Voltage', 	'voltage' ], 
-	[ 'Current', 	'devcurrent' ],
-	[ 'Property', 	'devvar' ], 
-	[ 'Advanced',	'expression' ]
-]
-
-measureTypes = [
-	[ 'Scalar', 'scalar' ], 
-	[ 'Vector, enumerated components', 'vector' ],
-	[ 'Vector, named components', 'vectornamed' ],
-	[ 'Vector, components named by expression', 'vectornamedexpr' ], 
+	[ 'Node Voltage', 	'voltage' ], 
+	[ 'Device Current', 	'devcurrent' ],
+	[ 'Device Property', 	'devvar' ], 
+	[ 'Advanced (Expression)',	'expression' ]
 ]
 
 saveTypeTranslator = Translator(saveTypes)
 
+cbdSaveWaveforms = [
+	[ 'Never', 'never' ], 
+	[ 'Only for verification across corners', 'verification' ],
+	[ 'For every saved result', 'always' ], 
+]
 
 blankFile = [ "New file", "" ]
 
@@ -81,5 +79,12 @@ blankMeasure=[
 		'components': "", 
 		'depends': '', 
 		'expression': "", 
+	}
+]
+	
+blankCorner=[
+	'New corner', {
+		'params': [], 
+		'modules': [], 
 	}
 ]

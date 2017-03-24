@@ -8,7 +8,7 @@ from editbase import *
 
 __all__ = [ 'QPEditCBDRequirements' ]
 
-header = [ 'Name', 'Low', 'High', 'Norm', 'Tradeoff' ]
+header = [ 'Name', 'Low', 'High', 'Norm', 'Tradeoff Weight' ]
 
 class QPEditCBDRequirements(QPEditBase):
 	def __init__(self, data, parent=None, *args):

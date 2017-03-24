@@ -1,5 +1,7 @@
 import ast, string, re, traceback, sys
 
+__all__ = [ "validateIndentifier", "validateAlphanumeric", "readNumeric", "QPDumpError" ]
+
 class QPDumpError(Exception):
 	def __init__(self, message, *args):
 		self.message=message
@@ -67,9 +69,13 @@ def readList(txt):
 	return ret
 
 reIdentifier=re.compile(r"^[^\d\W]\w*\Z")
-	
+reAlphanumeric=re.compile(r"^[a-zA-Z0-9]+\Z")
+
 def validateIdentifier(txt):
 	return re.match(reIdentifier, txt)
+
+def validateAlphanumeric(txt):
+	return re.match(reAlphanumeric, txt)
 
 	
 indentStr="  "
@@ -527,7 +533,7 @@ def dumpMeasures(description, localsDict={}, ilevel=0):
 				txt+=(indentStr*ilevel)+"], \n"
 			
 			# Type
-			if m[1]['type']=='scalar':
+			if not m[1]['vector']:
 				txt+=(indentStr*ilevel)+"'vector': False, \n"
 			else:
 				txt+=(indentStr*ilevel)+"'vector': True, \n"
@@ -561,19 +567,19 @@ def getComponentNames(description, localsDict={}):
 	compNames={}
 	for row in description['measures']:
 		name=row[0].strip()
-		if row[1]['type']=='vector':
-			compNames[name]=None
-		elif row[1]['type']=='vectornamed':
-			# Split, strip, and put in a list
-			compNames[name]=row[1]['components'].split()
-		elif row[1]['type']=='vectornamedexpr':
-			# Extract expression, compile and evaluate with variables as locals
-			try:
-				c=compileCode(row[1]['components'].strip(), "component names expression", True)
-				compNames[name]=runCode(c, globals(), localsDict)
-			except QPDumpError as e:
-				raise QPDumpError("In evaluation of component name expression for measure '"+name+"'. \n"+e.message)
-	
+		if row[1]['vector']:
+			compTxt=row[1]['components'].strip()
+			if len(compTxt)==0:
+				compNames[name]=None
+			elif isPythonExpression(compTxt):
+				# Extract expression, compile and evaluate with variables as locals
+				try:
+					c=compileCode(compTxt[1:], "component names expression", True)
+					compNames[name]=runCode(c, globals(), localsDict)
+				except QPDumpError as e:
+					raise QPDumpError("In evaluation of component names expression for measure '"+name+"'. \n"+e.message)
+			else:
+				compNames[name]=compTxt.split()
 	return compNames
 
 def dumpDesignParameters(description, ilevel=0):

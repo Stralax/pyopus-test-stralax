@@ -51,8 +51,11 @@ class QSHTableView(QTableView):
 	
 # An editable QTableView with control buttons		
 class QPTable(QWidget):
-	def __init__(self, model, stretch=None, buttons=False, parent=None, *args):
+	def __init__(self, model, stretch=None, buttons=False, canCreate=True, canMove=True, parent=None, *args):
 		QWidget.__init__(self, parent=parent, *args)
+		
+		self.canCreate=canCreate
+		self.canMove=canMove
 		
 		# self.table_model = QPTableModel(self, data_list, header, dfl)
 		self.table_view = QSHTableView(parent=self)
@@ -80,8 +83,9 @@ class QPTable(QWidget):
 			# layout.addSpacing(4)
 			buttonSelectAll=QPushButton("Select all", self)
 			buttonInvertSelection=QPushButton("Invert selection", self)
-			buttonAddBefore=QPushButton("Add before", self)
-			buttonAddAfter=QPushButton("Add after", self)
+			if self.canCreate:
+				buttonAddBefore=QPushButton("Add before", self)
+				buttonAddAfter=QPushButton("Add after", self)
 			buttonClear=QPushButton("Clear cells", self)
 			buttonDeleteRows=QPushButton("Remove rows", self)
 			
@@ -91,8 +95,9 @@ class QPTable(QWidget):
 			hlayout = QHBoxLayout()
 			hlayout.addWidget(buttonSelectAll)
 			hlayout.addWidget(buttonInvertSelection)
-			hlayout.addWidget(buttonAddBefore)
-			hlayout.addWidget(buttonAddAfter)
+			if self.canCreate:
+				hlayout.addWidget(buttonAddBefore)
+				hlayout.addWidget(buttonAddAfter)
 			hlayout.addWidget(buttonClear)
 			hlayout.addWidget(buttonDeleteRows)
 			hlayout.addStretch(1)
@@ -115,14 +120,29 @@ class QPTable(QWidget):
 		
 		QShortcut(QKeySequence("Ctrl+A"), self, lambda checked=False: self.selectAll(checked), context=Qt.WidgetWithChildrenShortcut)
 		QShortcut(QKeySequence("Ctrl+I"), self, lambda checked=False: self.invertSelection(checked), context=Qt.WidgetWithChildrenShortcut)
-		QShortcut(QKeySequence("Ctrl+M"), self, lambda checked=False: self.addBefore(checked), context=Qt.WidgetWithChildrenShortcut)
-		QShortcut(QKeySequence("Ctrl+N"), self, lambda checked=False: self.addAfter(checked), context=Qt.WidgetWithChildrenShortcut)
+		if self.canCreate:
+			QShortcut(QKeySequence("Ctrl+M"), self, lambda checked=False: self.addBefore(checked), context=Qt.WidgetWithChildrenShortcut)
+			QShortcut(QKeySequence("Ctrl+N"), self, lambda checked=False: self.addAfter(checked), context=Qt.WidgetWithChildrenShortcut)
 		QShortcut(QKeySequence("Delete"), self, lambda checked=False: self.clear(checked), context=Qt.WidgetWithChildrenShortcut)
 		QShortcut(QKeySequence("Shift+Delete"), self, lambda checked=False: self.deleteSelectedRows(checked), context=Qt.WidgetWithChildrenShortcut)
-		QShortcut(QKeySequence("Alt+Up"), self, lambda checked=False: self.moveSelectedRowsUp(checked), context=Qt.WidgetWithChildrenShortcut)
-		QShortcut(QKeySequence("Alt+Down"), self, lambda checked=False: self.moveSelectedRowsDown(checked), context=Qt.WidgetWithChildrenShortcut)
+		if self.canMove:
+			QShortcut(QKeySequence("Alt+Up"), self, lambda checked=False: self.moveSelectedRowsUp(checked), context=Qt.WidgetWithChildrenShortcut)
+			QShortcut(QKeySequence("Alt+Down"), self, lambda checked=False: self.moveSelectedRowsDown(checked), context=Qt.WidgetWithChildrenShortcut)
 	
 	contentChanged=pyqtSignal()
+	
+	@pyqtProperty(QVariant)
+	def dataTable(self):
+		return self.table_model.dataTable()
+	
+	def horizontalHeader(self):
+		return self.table_view.horizontalHeader()
+	
+	def verticalHeader(self):
+		return self.table_view.verticalHeader()
+	
+	def reset(self):
+		self.table_view.reset()
 	
 	def setItemDelegateForColumn(self, col, delegate):
 		self.table_view.setItemDelegateForColumn(col, delegate)
@@ -196,13 +216,14 @@ class QPTable(QWidget):
 		invertSelectionAction.triggered.connect(self.invertSelection)
 		self.menu.addAction(invertSelectionAction)
 		
-		addBeforeAction=QAction('Add row before', self)
-		addBeforeAction.triggered.connect(self.addBefore)
-		self.menu.addAction(addBeforeAction)
-		
-		addAfterAction=QAction('Add row after', self)
-		addAfterAction.triggered.connect(self.addAfter)
-		self.menu.addAction(addAfterAction)
+		if self.canCreate:
+			addBeforeAction=QAction('Add row before', self)
+			addBeforeAction.triggered.connect(self.addBefore)
+			self.menu.addAction(addBeforeAction)
+			
+			addAfterAction=QAction('Add row after', self)
+			addAfterAction.triggered.connect(self.addAfter)
+			self.menu.addAction(addAfterAction)
 		
 		deleteAction=QAction('Clear cells', self)
 		deleteAction.triggered.connect(self.clear)
@@ -372,7 +393,14 @@ class QPTable(QWidget):
 			self.table_model.index(self.table_model.rowCount(QModelIndex())-1, self.table_model.columnCount(QModelIndex())-1)
 		)
 		self.table_view.selectionModel().select(sel, QItemSelectionModel.Toggle)
+	
+	def extendData(self, data):
+		self.table_model.extendData(data)
 		
+		# Inform the layout the size hint of QTableView has changed
+		self.table_view.computeSizeHint()
+		self.table_view.updateGeometry()
+	
 
 class QPTableModel(QAbstractTableModel):
 	def __init__(self, mylist, header, editable=None, dfl=None, sortingIndices=[], parent=None, *args):
@@ -387,6 +415,18 @@ class QPTableModel(QAbstractTableModel):
 		
 		self.readOnly=False
 	
+	def dataTable(self):
+		return self.mylist
+	
+	def extendData(self, data):
+		self.layoutAboutToBeChanged.emit()
+		i1=len(self.mylist)
+		n=len(data)
+		self.rowsAboutToBeInserted.emit(QModelIndex(), i1, i1+n-1)
+		self.mylist.extend(data)
+		self.rowsInserted.emit(QModelIndex(), i1, i1+n-1)
+		self.contentChanged.emit()
+		
 	def setReadOnly(self, flag=True):
 		self.readOnly=flag
 		

@@ -7,7 +7,7 @@ from table import *
 from editbase import *
 from delegates import QPComboBoxDelegate
 
-from values import measureTypes, blankSave
+from values import blankSave
 
 __all__ = [ 'QPEditMeasure' ]
 
@@ -21,12 +21,12 @@ class QPMeasureModel(QAbstractTableModel):
 		self.data=data
 	
 	def columnCount(self, parent):
-		return 6
+		return 5
 	
 	def rowCount(self, parent):
 		return 1
 	
-	columnNames=['name', 'analysis', 'type', 'components', 'depends', 'expression']
+	columnNames=['name', 'analysis', 'vector', 'components', 'expression']
 	
 	def headerData(self, ii, orientation, role):
 		if orientation == Qt.Horizontal and role == Qt.DisplayRole:
@@ -45,7 +45,7 @@ class QPMeasureModel(QAbstractTableModel):
 			elif col==1:
 				return self.data[1]['analysis']
 			elif col==2:
-				return self.data[1]['type']
+				return self.data[1]['vector']
 			elif col==3:
 				return self.data[1]['components']
 			elif col==4:
@@ -59,7 +59,7 @@ class QPMeasureModel(QAbstractTableModel):
 		elif col==1:
 			self.data[1]['analysis']=value 
 		elif col==2:
-			self.data[1]['type']=value 
+			self.data[1]['vector']=value 
 		elif col==3:
 			self.data[1]['components']=value 
 		elif col==4:
@@ -94,17 +94,13 @@ class QPEditMeasure(QPEditBase):
 		
 		self.expressionBox=QPlainTextEdit(self)
 		
-		self.typeBox=QPComboBox(self)
-		for s in measureTypes:
-			self.typeBox.addItem(s[0], QVariant(s[1]))
+		self.vectorCheckbox=QCheckBox(self)
 			
-		self.typeBox.setSizePolicy(QSizePolicy.Maximum, QSizePolicy.Maximum)
-		
 		self.analysisBox.textChanged.connect(self.onSimulatorChanged)
-		self.typeBox.currentIndexChanged.connect(self.onTypeChanged)
+		self.vectorCheckbox.stateChanged.connect(self.onTypeChanged)
 		
 		self.onSimulatorChanged(self.analysisBox.text())
-		self.onTypeChanged(self.typeBox.currentIndex())
+		self.onTypeChanged(self.vectorCheckbox.checkState())
 				
 		# Map data to widgets
 		self.dm=QDataWidgetMapper(self)
@@ -112,7 +108,7 @@ class QPEditMeasure(QPEditBase):
 		self.dm.setModel(self.model)
 		self.dm.addMapping(self.nameBox, 0, "text")
 		self.dm.addMapping(self.analysisBox, 1, "text")
-		self.dm.addMapping(self.typeBox, 2, "customData")
+		self.dm.addMapping(self.vectorCheckbox, 2)
 		self.dm.addMapping(self.vecnamesBox, 3, "plainText")
 		self.dm.addMapping(self.expressionBox, 4, "plainText")
 		self.dm.toFirst()
@@ -123,10 +119,10 @@ class QPEditMeasure(QPEditBase):
 		layout.addWidget(QLabel("Analysis name", self))
 		layout.addWidget(self.analysisBox)
 		layout.addSpacing(2*layout.spacing())
-		layout.addWidget(QLabel("Measure type", self))
-		layout.addWidget(self.typeBox)
+		self.vectorCheckbox.setText("Measure returns a vector")
+		layout.addWidget(self.vectorCheckbox)
 		layout.addSpacing(2*layout.spacing())
-		layout.addWidget(QLabel("Vector component name list/expression", self))
+		layout.addWidget(QLabel("Vector component names list", self))
 		layout.addWidget(self.vecnamesBox, stretch=1)
 		layout.addSpacing(2*layout.spacing())
 		layout.addWidget(QLabel("Names of measures this expression/script depends on", self))
@@ -177,9 +173,9 @@ class QPEditMeasure(QPEditBase):
 		else:
 			self.enableDepends(False)
 	
-	@pyqtSlot(str, int)
-	def onTypeChanged(self, ndx):
-		if self.typeBox.itemData(ndx) in set(['scalar', 'vector']):
+	@pyqtSlot(bool)
+	def onTypeChanged(self, newVal):
+		if newVal==Qt.Unchecked:
 			self.enableVecNames(False)
 		else:
 			self.enableVecNames(True)

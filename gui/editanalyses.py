@@ -28,7 +28,7 @@ class QPAnalysesTableModel(QPTableModel):
 			row=index.row()
 			col=index.column()
 			if col==0:
-				return QVariant(self.mylist[row][col])
+				return QVariant(self.mylist[row][0])
 			elif col==1:
 				return QVariant(self.mylist[row][1]["head"])
 			elif col==2:
@@ -42,7 +42,7 @@ class QPAnalysesTableModel(QPTableModel):
 		row=index.row()
 		col=index.column()
 		if col==0:
-			self.mylist[row][col]=value 
+			self.mylist[row][0]=value 
 		elif col==1:
 			self.mylist[row][1]["head"]=value
 		elif col==2:

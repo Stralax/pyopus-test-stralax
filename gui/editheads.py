@@ -29,7 +29,7 @@ class QPHeadsTableModel(QPTableModel):
 			row=index.row()
 			col=index.column()
 			if col==0:
-				return QVariant(self.mylist[row][col])
+				return QVariant(self.mylist[row][0])
 			elif col==1:
 				if role == Qt.DisplayRole:
 					return QVariant(simulatorTranslator.toText(self.mylist[row][col]["simulator"]))
@@ -44,7 +44,7 @@ class QPHeadsTableModel(QPTableModel):
 		row=index.row()
 		col=index.column()
 		if col==0:
-			self.mylist[row][col]=value 
+			self.mylist[row][0]=value 
 		elif col==1:
 			self.mylist[row][col]["simulator"]=value
 		else:

@@ -22,10 +22,15 @@ from editdesignpar import *
 from editoppar import *
 from editstatpar import *
 
+from edittasks import *
+
+from editcbd import *
 from editcbdreq import *
 from editcbddesignpar import *
 from editcbdcorner import *
+from editcbdcorners import *
 from editcbdsettings import *
+from editcbdoutput import *
 
 
 itemEditorMap={
@@ -44,10 +49,15 @@ itemEditorMap={
 	QPTreeItemOpPar: QPEditOpPar, 
 	QPTreeItemStatPar: QPEditStatPar, 
 	
+	QPTreeItemTasks: QPEditTasks,
+	
+	QPTreeItemTaskCBD: QPEditCBD,
 	QPTreeItemCBDRequirements: QPEditCBDRequirements,
 	QPTreeItemCBDDesignPar: QPEditCBDDesignPar,
 	QPTreeItemCBDCorner: QPEditCBDCorner,
-	QPTreeItemCBDSettings: QPEditCBDSettings, 
+	QPTreeItemCBDCorners: QPEditCBDCorners,
+	QPTreeItemCBDSettings: QPEditCBDSettings,
+	QPTreeItemCBDOutput: QPEditCBDOutput, 
 }
 
 DefaultEditorClass=QPEditNone
@@ -97,8 +107,21 @@ class QPProject(QWidget):
 		self.activeIndex=None
 		self.activePath=None
 		
-		self.tree.expandToDepth(1)
+		# Expand upt to and including items in level 0
+		self.tree.expandToDepth(0)
 		
+		## Find tasks item (in rows of root item)
+		#for ii in range(self.treeModel.rowCount(QModelIndex())):
+		#	# Index of root entry
+		#	ndx=self.treeModel.index(0, 0, QModelIndex())
+		#	# Path of root entry
+		#	pth=ndx.internalPointer()
+		#	# Get path of child, get item corresponding to child
+		#	# Check if it is a tasks item
+		#	if type(pth.child(ii).item) is QPTreeItemTasks:
+		#		break
+			
+			
 		self.setMinimumSize(QSize(640, 600))
 		
 		# Enable data and new editor updating from tree
@@ -214,9 +237,14 @@ class QPProject(QWidget):
 			# Get new item
 			self.activeIndex=index
 			self.activePath=index.internalPointer().child(index.row())
+			
+			# Find root item
+			rootItem=self.treeModel.rootPath.item
+			
 			# Prepare new editor
 			EditorClass=itemEditorMap[type(self.activePath.item)] if type(self.activePath.item) in itemEditorMap else DefaultEditorClass
 			self.activeEditor=EditorClass(self.activePath.data(), parent=self)
+			self.activeEditor.setRootData(rootItem.data)
 		else:
 			self.activeIndex=None
 			self.activePath=None

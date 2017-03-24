@@ -114,10 +114,8 @@ class QPEditCBDSettings(QPEditBase):
 		layout.addWidget(self.failPenaltyBox)
 		layout.addSpacing(2*layout.spacing())
 		
-		hl1 = QHBoxLayout()
-		hl1.addWidget(self.stopSatisfiedCheckbox, 0)
-		hl1.addWidget(QLabel("Stop when all requirements are satisfied", self), 1)
-		layout.addLayout(hl1)
+		layout.addWidget(self.stopSatisfiedCheckbox, 0)
+		self.stopSatisfiedCheckbox.setText("Stop when all requirements are satisfied")
 		layout.addSpacing(2*layout.spacing())
 		
 		layout.addWidget(QLabel("Tradeoff weight multiplier", self))
@@ -132,16 +130,12 @@ class QPEditCBDSettings(QPEditBase):
 		layout.addWidget(self.maxiterBox)
 		layout.addSpacing(2*layout.spacing())
 		
-		hl2 = QHBoxLayout()
-		hl2.addWidget(self.forwardSolutionCheckbox, 0)
-		hl2.addWidget(QLabel("Use solution from previous pass as initial point", self), 1)
-		layout.addLayout(hl2)
+		layout.addWidget(self.forwardSolutionCheckbox, 0)
+		self.forwardSolutionCheckbox.setText("Use solution from previous pass as initial point")
 		layout.addSpacing(2*layout.spacing())
 		
-		hl3 = QHBoxLayout()
-		hl3.addWidget(self.relevantCornersCheckbox, 0)
-		hl3.addWidget(QLabel("Use only relevant corners in optimization", self), 1)
-		layout.addLayout(hl3)
+		layout.addWidget(self.relevantCornersCheckbox, 0)
+		self.relevantCornersCheckbox.setText("Use only relevant corners in optimization")
 		layout.addSpacing(2*layout.spacing())
 		
 		layout.addWidget(QLabel("Evaluator settings", self))

@@ -34,3 +34,6 @@ class QPEditBase(QWidget):
 	@pyqtSlot()
 	def handleContentChanged(self):
 		self.contentChanged.emit()
+	
+	def setRootData(self, rootData):
+		self.rootData=rootData

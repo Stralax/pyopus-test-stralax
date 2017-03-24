@@ -31,8 +31,29 @@ data = {
 			'moddefs': [
 				[ 'def', 'opamp.inc', '' ], 
 				[ 'tm', 'cmos180n.lib', 'tm' ],
+				[ 'wp', 'cmos180n.lib', 'wp' ],
+				[ 'ws', 'cmos180n.lib', 'ws' ],
+				[ 'rlo', 'cmos180n.lib', 'rlo' ],
+				[ 'rhi', 'cmos180n.lib', 'rhi' ],
 			]
 		}], 
+		[ 'hspice', {
+			'simulator': 'HSPICE', 
+			'settings': [
+				[ 'debug', '0' ],
+			], 
+			'options': [
+				[ 'method', 'trap' ], 
+			], 
+			'params': [
+				[ 'ibias', '100e-6' ], 
+				[ 'rload', '100e6' ],
+			], 
+			'moddefs': [
+				[ 'wp', 'cmos180n.lib', 'wp' ],
+				[ 'ws', 'cmos180n.lib', 'ws' ],
+			]
+		}],
 	], 
 	'variables': [
 		# name num|string|numlist|stringlist|expression pythonic_expression
@@ -94,7 +115,7 @@ data = {
 			'analysis': 'dc', 
 			'depends': [], 
 			'expression': "m.DCswingAtGain(v('out'), v('inp', 'inn'), 0.5, 'out')", 
-			'type': 'scalar', 
+			'vector': True, 
 			'components': "", 
 		}], 
 		[ 'gain', {
@@ -103,28 +124,28 @@ data = {
 			'expression': """
 __result=m.ACmag(m.ACtf(v('out'), v('inp', 'inn')))[0]
 """, 
-			'type': "vectornamed", 
+			'vector': True, 
 			'components': "c1 c2 c3 c4", 
 		}], 
 		[ 'vgs_drv', {
 			'analysis': 'dc', 
 			'depends': [], 
 			'expression': "vgs_drv=array(map(m.Poverdrive(p, 'vgs', p, 'vth'), ipath(var['mosList'], 'x1', 'm0')))", 
-			'type': 'vectornamedexpr', 
-			'components': "nmoslist", 
+			'vector': True, 
+			'components': "#nmoslist", 
 		}],
 		[ 'cmrr', {
 			'analysis': '', 
 			'depends': [['gain'], ['swing']],
 			'expression': "param['mirr_w']*param['mirr_l']", 
-			'type': 'scalar', 
+			'vector': False, 
 			'components': "", 
 		}],
 		[ 'area', {
 			'analysis': '', 
 			'depends': [  ], 
 			'expression': "param['mirr_w']*param['mirr_l']", 
-			'type': 'scalar', 
+			'vector': False, 
 			'components': "", 
 		}], 
 	], 
@@ -181,11 +202,13 @@ __result=m.ACmag(m.ACtf(v('out'), v('inp', 'inn')))[0]
 					'optimizersettings': [], 
 				}, 
 				'output': {
-					'simulatordebug': '', 
+					'simulatordebug': '0', 
 					'evaluatordebug': '0', 
-					'aggregatordebug': '0', 
-					'cbddebug': '0', 
-					'saveWaveforms': 'never', 
+					'aggregatordebug': '0',
+					'optimizerdebug': '0', 
+					'taskdebug': '0', 
+					'saveallresults': False, 
+					'savewaveforms': 'verification', 
 				}, 
 			},
 		], 
