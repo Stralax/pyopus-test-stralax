@@ -1,0 +1,26 @@
+<RCC>
+  <qresource prefix="resources">
+	<file>analyses.png</file>
+	<file>analysis.png</file>
+	<file>cbd.png</file>
+	<file>corner.png</file>
+	<file>corners.png</file>
+	<file>designpar.png</file>
+	<file>design.png</file>
+	<file>file.png</file>
+	<file>folder-open.png</file>
+	<file>folder.png</file>
+	<file>head.png</file>
+	<file>heads.png</file>
+	<file>info.png</file>
+	<file>measure.png</file>
+	<file>measures.png</file>
+	<file>oppar.png</file>
+	<file>output.png</file>
+	<file>requirements.png</file>
+	<file>settings.png</file>
+	<file>statpar.png</file>
+	<file>variable.png</file>
+	<file>variables.png</file>
+  </qresource>
+</RCC>

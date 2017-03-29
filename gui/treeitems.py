@@ -40,7 +40,7 @@ class QPTreeItem(object):
 	
 	# Icon
 	def icon(self):
-		return QIcon("resources/file.png")
+		return QIcon(":resources/file.png")
 	
 	# Can rename
 	def canRename(self):
@@ -87,7 +87,7 @@ class QPTreeItemInfo(QPTreeItem):
 		return "Information"
 	
 	def icon(self):
-		return QIcon("resources/info.png")
+		return QIcon(":resources/info.png")
 	
 # Files tree item
 class QPTreeItemFiles(QPTreeItem):
@@ -104,7 +104,7 @@ class QPTreeItemFiles(QPTreeItem):
 		return QPTreeItemFile(self.data[ndx], self)
 	
 	def icon(self):
-		return QIcon("resources/folder-open.png")
+		return QIcon(":resources/folder-open.png")
 	
 	def deleteChild(self, ndx):
 		del self.data[ndx]
@@ -126,7 +126,7 @@ class QPTreeItemSimulators(QPTreeItem):
 		return QPTreeItemSimulator(self.data[ndx], self)
 	
 	def icon(self):
-		return QIcon("resources/heads.png")
+		return QIcon(":resources/heads.png")
 	
 	def deleteChild(self, ndx):
 		del self.data[ndx]
@@ -147,7 +147,7 @@ class QPTreeItemVariables(QPTreeItem):
 		return QPTreeItemVariable(self.data[ndx], self)
 	
 	def icon(self):
-		return QIcon("resources/variables.png")
+		return QIcon(":resources/variables.png")
 	
 	def deleteChild(self, ndx):
 		del self.data[ndx]
@@ -168,7 +168,7 @@ class QPTreeItemAnalyses(QPTreeItem):
 		return QPTreeItemAnalysis(self.data[ndx], self)
 	
 	def icon(self):
-		return QIcon("resources/analyses.png")
+		return QIcon(":resources/analyses.png")
 	
 	def deleteChild(self, ndx):
 		del self.data[ndx]
@@ -189,7 +189,7 @@ class QPTreeItemMeasures(QPTreeItem):
 		return QPTreeItemMeasure(self.data[ndx], self)
 	
 	def icon(self):
-		return QIcon("resources/measures.png")
+		return QIcon(":resources/measures.png")
 	
 	def deleteChild(self, ndx):
 		del self.data[ndx]
@@ -204,7 +204,7 @@ class QPTreeItemDesignPar(QPTreeItem):
 		return "Design parameters"
 	
 	def icon(self):
-		return QIcon("resources/designpar.png")
+		return QIcon(":resources/designpar.png")
 	
 # Operating parameters tree item
 class QPTreeItemOpPar(QPTreeItem):
@@ -215,7 +215,7 @@ class QPTreeItemOpPar(QPTreeItem):
 		return "Operating parameters"
 	
 	def icon(self):
-		return QIcon("resources/oppar.png")
+		return QIcon(":resources/oppar.png")
 	
 # Statistical parameters tree item
 class QPTreeItemStatPar(QPTreeItem):
@@ -226,7 +226,7 @@ class QPTreeItemStatPar(QPTreeItem):
 		return "Statistical parameters"
 	
 	def icon(self):
-		return QIcon("resources/statpar.png")
+		return QIcon(":resources/statpar.png")
 	
 # Design tasks tree item
 class QPTreeItemTasks(QPTreeItem):
@@ -246,7 +246,7 @@ class QPTreeItemTasks(QPTreeItem):
 		return "Design tasks"
 	
 	def icon(self):
-		return QIcon("resources/design.png")
+		return QIcon(":resources/design.png")
 	
 	def deleteChild(self, ndx):
 		del self.data[ndx]
@@ -306,7 +306,7 @@ class QPTreeItemSimulator(QPTreeItem):
 		return True
 	
 	def icon(self):
-		return QIcon("resources/head.png")
+		return QIcon(":resources/head.png")
 
 # Variable tree item
 class QPTreeItemVariable(QPTreeItem):
@@ -327,7 +327,7 @@ class QPTreeItemVariable(QPTreeItem):
 		return True
 	
 	def icon(self):
-		return QIcon("resources/variable.png")
+		return QIcon(":resources/variable.png")
 	
 # Analysis tree item
 class QPTreeItemAnalysis(QPTreeItem):
@@ -348,7 +348,7 @@ class QPTreeItemAnalysis(QPTreeItem):
 		return True
 	
 	def icon(self):
-		return QIcon("resources/analysis.png")
+		return QIcon(":resources/analysis.png")
 
 # Measure tree item
 class QPTreeItemMeasure(QPTreeItem):
@@ -369,7 +369,7 @@ class QPTreeItemMeasure(QPTreeItem):
 		return True
 	
 	def icon(self):
-		return QIcon("resources/measure.png")
+		return QIcon(":resources/measure.png")
 
 
 # CBD task
@@ -402,7 +402,7 @@ class QPTreeItemTaskCBD(QPTreeItem):
 		return childClass(child, self)
 	
 	def icon(self):
-		return QIcon("resources/cbd.png")
+		return QIcon(":resources/cbd.png")
 	
 
 # CBD requirements tree item
@@ -414,7 +414,7 @@ class QPTreeItemCBDRequirements(QPTreeItem):
 		return "Requirements"
 	
 	def icon(self):
-		return QIcon("resources/requirements.png")
+		return QIcon(":resources/requirements.png")
 
 # CBD design parameters tree item
 class QPTreeItemCBDDesignPar(QPTreeItem):
@@ -425,7 +425,7 @@ class QPTreeItemCBDDesignPar(QPTreeItem):
 		return "Parameters"
 	
 	def icon(self):
-		return QIcon("resources/designpar.png")
+		return QIcon(":resources/designpar.png")
 	
 # CBD corners tree item
 class QPTreeItemCBDCorners(QPTreeItem):
@@ -442,7 +442,7 @@ class QPTreeItemCBDCorners(QPTreeItem):
 		return QPTreeItemCBDCorner(self.data[ndx], self)
 	
 	def icon(self):
-		return QIcon("resources/corners.png")
+		return QIcon(":resources/corners.png")
 
 # CBD settings tree item
 class QPTreeItemCBDSettings(QPTreeItem):
@@ -453,7 +453,7 @@ class QPTreeItemCBDSettings(QPTreeItem):
 		return "Settings"
 	
 	def icon(self):
-		return QIcon("resources/settings.png")
+		return QIcon(":resources/settings.png")
 	
 # CBD output tree item
 class QPTreeItemCBDOutput(QPTreeItem):
@@ -464,7 +464,7 @@ class QPTreeItemCBDOutput(QPTreeItem):
 		return "Output"
 	
 	def icon(self):
-		return QIcon("resources/output.png")
+		return QIcon(":resources/output.png")
 
 # CBD corner tree item
 class QPTreeItemCBDCorner(QPTreeItem):
@@ -485,7 +485,7 @@ class QPTreeItemCBDCorner(QPTreeItem):
 		return True
 	
 	def icon(self):
-		return QIcon("resources/corner.png")
+		return QIcon(":resources/corner.png")
 
 	
 cbdChildren=[

@@ -295,8 +295,9 @@ if __name__=='__main__':
 	import sip 
 	import sys
 	import sampledata
-	sip.setdestroyonexit(True)
+	import resources
 	
+	sip.setdestroyonexit(True)
 	
 	app = QApplication(sys.argv[1:])
 	
