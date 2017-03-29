@@ -8,6 +8,8 @@ from editbase import *
 
 __all__ = [ 'QPEditCBDCorner' ]
 
+headsHeader = [ 'Name' ]
+
 paramsHeader = [ 'Name', 'Value' ]
 
 modulesHeader = [ 'Label' ]
@@ -61,11 +63,15 @@ class QPEditCBDCorner(QPEditBase):
 	def __init__(self, data, parent=None, *args):
 		QPEditBase.__init__(self, data=data, parent=parent, *args)
 		
-		self.pmodel=QPTableModel(data[1]['params'], paramsHeader, parent=self)
-		self.ptable=QPTable(self.pmodel, parent=self)
+		
+		self.hmodel=QPTableModel(data[1]['heads'], headsHeader, parent=self)
+		self.htable=QPTable(self.hmodel, parent=self)
 		
 		self.mmodel=QPTableModel(data[1]['modules'], modulesHeader, parent=self)
 		self.mtable=QPTable(self.mmodel, parent=self)
+		
+		self.pmodel=QPTableModel(data[1]['params'], paramsHeader, parent=self)
+		self.ptable=QPTable(self.pmodel, parent=self)
 		
 		self.nameBox=QLineEdit(self)
 		
@@ -83,6 +89,9 @@ class QPEditCBDCorner(QPEditBase):
 		
 		layout.addWidget(QLabel("Corner name", self))
 		layout.addWidget(self.nameBox)
+		layout.addSpacing(2*layout.spacing())
+		layout.addWidget(QLabel("Simulator setups", self))
+		layout.addWidget(self.htable)
 		layout.addSpacing(2*layout.spacing())
 		layout.addWidget(QLabel("Input modules", self))
 		layout.addWidget(self.mtable)

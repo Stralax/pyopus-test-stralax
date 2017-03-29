@@ -51,15 +51,19 @@ class QSHTableView(QTableView):
 	
 # An editable QTableView with control buttons		
 class QPTable(QWidget):
-	def __init__(self, model, stretch=None, buttons=False, canCreate=True, canMove=True, parent=None, *args):
+	def __init__(self, model, stretch=None, buttons=False, canDelete=True, canCreate=True, canMove=True, parent=None, *args):
 		QWidget.__init__(self, parent=parent, *args)
 		
+		self.canDelete=canDelete
 		self.canCreate=canCreate
 		self.canMove=canMove
+		
+		self.read_only=False
 		
 		# self.table_model = QPTableModel(self, data_list, header, dfl)
 		self.table_view = QSHTableView(parent=self)
 		self.setModel(model)
+		self.storedEditTriggers=self.table_view.editTriggers()
 		
 		# Decrease row height
 		self.table_view.verticalHeader().setDefaultSectionSize(
@@ -87,7 +91,8 @@ class QPTable(QWidget):
 				buttonAddBefore=QPushButton("Add before", self)
 				buttonAddAfter=QPushButton("Add after", self)
 			buttonClear=QPushButton("Clear cells", self)
-			buttonDeleteRows=QPushButton("Remove rows", self)
+			if self.canDelete:
+				buttonDeleteRows=QPushButton("Remove rows", self)
 			
 			for b in [buttonSelectAll, buttonInvertSelection, buttonAddBefore, buttonAddAfter, buttonClear, buttonDeleteRows]:
 				b.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Fixed)
@@ -99,15 +104,18 @@ class QPTable(QWidget):
 				hlayout.addWidget(buttonAddBefore)
 				hlayout.addWidget(buttonAddAfter)
 			hlayout.addWidget(buttonClear)
-			hlayout.addWidget(buttonDeleteRows)
+			if self.canDelete:
+				hlayout.addWidget(buttonDeleteRows)
 			hlayout.addStretch(1)
 			
 			buttonSelectAll.clicked.connect(self.selectAll)
 			buttonInvertSelection.clicked.connect(self.invertSelection)
-			buttonAddBefore.clicked.connect(self.addBefore)
-			buttonAddAfter.clicked.connect(self.addAfter)
+			if self.canCreate:
+				buttonAddBefore.clicked.connect(self.addBefore)
+				buttonAddAfter.clicked.connect(self.addAfter)
 			buttonClear.clicked.connect(self.clear)
-			buttonDeleteRows.clicked.connect(self.deleteSelectedRows)
+			if self.canDelete:
+				buttonDeleteRows.clicked.connect(self.deleteSelectedRows)
 			
 			layout.addLayout(hlayout)
 		
@@ -124,16 +132,35 @@ class QPTable(QWidget):
 			QShortcut(QKeySequence("Ctrl+M"), self, lambda checked=False: self.addBefore(checked), context=Qt.WidgetWithChildrenShortcut)
 			QShortcut(QKeySequence("Ctrl+N"), self, lambda checked=False: self.addAfter(checked), context=Qt.WidgetWithChildrenShortcut)
 		QShortcut(QKeySequence("Delete"), self, lambda checked=False: self.clear(checked), context=Qt.WidgetWithChildrenShortcut)
-		QShortcut(QKeySequence("Shift+Delete"), self, lambda checked=False: self.deleteSelectedRows(checked), context=Qt.WidgetWithChildrenShortcut)
+		if self.canDelete:
+			QShortcut(QKeySequence("Shift+Delete"), self, lambda checked=False: self.deleteSelectedRows(checked), context=Qt.WidgetWithChildrenShortcut)
 		if self.canMove:
 			QShortcut(QKeySequence("Alt+Up"), self, lambda checked=False: self.moveSelectedRowsUp(checked), context=Qt.WidgetWithChildrenShortcut)
 			QShortcut(QKeySequence("Alt+Down"), self, lambda checked=False: self.moveSelectedRowsDown(checked), context=Qt.WidgetWithChildrenShortcut)
 	
 	contentChanged=pyqtSignal()
 	
-	@pyqtProperty(QVariant)
-	def dataTable(self):
-		return self.table_model.dataTable()
+	# readOnly property
+	def getReadOnly(self):
+		return self.read_only
+	
+	def setReadOnly(self, value):
+		self.read_only=value
+		if value is True:
+			self.storedEditTriggers=self.table_view.editTriggers()
+			self.table_view.setEditTriggers(QAbstractItemView.NoEditTriggers)
+		else:
+			self.table_view.setEditTriggers(self.storedEditTriggers)
+			
+	readOnly=pyqtProperty(bool, getReadOnly, setReadOnly)
+	
+	
+	# dataModel property
+	def getDataModel(self):
+		return self.table_model
+	
+	dataModel=pyqtProperty(QVariant, getDataModel)
+	
 	
 	def horizontalHeader(self):
 		return self.table_view.horizontalHeader()
@@ -216,7 +243,7 @@ class QPTable(QWidget):
 		invertSelectionAction.triggered.connect(self.invertSelection)
 		self.menu.addAction(invertSelectionAction)
 		
-		if self.canCreate:
+		if self.canCreate and not self.read_only:
 			addBeforeAction=QAction('Add row before', self)
 			addBeforeAction.triggered.connect(self.addBefore)
 			self.menu.addAction(addBeforeAction)
@@ -225,13 +252,15 @@ class QPTable(QWidget):
 			addAfterAction.triggered.connect(self.addAfter)
 			self.menu.addAction(addAfterAction)
 		
-		deleteAction=QAction('Clear cells', self)
-		deleteAction.triggered.connect(self.clear)
-		self.menu.addAction(deleteAction)
+		if not self.read_only:
+			deleteAction=QAction('Clear cells', self)
+			deleteAction.triggered.connect(self.clear)
+			self.menu.addAction(deleteAction)
 		
-		deleteAction=QAction('Remove rows', self)
-		deleteAction.triggered.connect(self.deleteSelectedRows)
-		self.menu.addAction(deleteAction)
+		if self.canDelete and not self.read_only:
+			deleteAction=QAction('Remove rows', self)
+			deleteAction.triggered.connect(self.deleteSelectedRows)
+			self.menu.addAction(deleteAction)
 		
 		# TODO: move
 		
@@ -250,6 +279,9 @@ class QPTable(QWidget):
 	
 	@pyqtSlot(bool)
 	def addBefore(self, checked):
+		if self.read_only:
+			return
+		
 		selection=self.selectedIndexes()
 		current=self.currentIndex()
 		ndxs=self.rowIndexes(selection)
@@ -272,6 +304,9 @@ class QPTable(QWidget):
 		
 	@pyqtSlot(bool)
 	def addAfter(self, checked):
+		if self.read_only:
+			return
+		
 		selection=self.selectedIndexes()
 		current=self.currentIndex()
 		ndxs=self.rowIndexes(selection)
@@ -297,7 +332,11 @@ class QPTable(QWidget):
 	
 	@pyqtSlot(bool)
 	def clear(self, checked):
+		if self.read_only:
+			return
+		
 		ndxs=self.selectedIndexes()
+		
 		if len(ndxs)>0:
 			self.table_model.clearCells(ndxs)
 		
@@ -307,6 +346,9 @@ class QPTable(QWidget):
 		
 	@pyqtSlot(bool)
 	def deleteSelectedRows(self, checked):
+		if self.read_only:
+			return
+		
 		selection=self.selectedIndexes()
 		current=self.currentIndex()
 		ndxs=self.rowIndexes(selection)
@@ -325,6 +367,9 @@ class QPTable(QWidget):
 	
 	@pyqtSlot(bool)
 	def moveSelectedRowsUp(self, checked):
+		if self.read_only:
+			return
+		
 		selection=self.selectedIndexes()
 		current=self.currentIndex()
 		ndxs=self.rowIndexes(selection)
@@ -351,6 +396,9 @@ class QPTable(QWidget):
 	
 	@pyqtSlot(bool)
 	def moveSelectedRowsDown(self, checked):
+		if self.read_only:
+			return
+		
 		selection=self.selectedIndexes()
 		current=self.currentIndex()
 		ndxs=self.rowIndexes(selection)
@@ -413,7 +461,7 @@ class QPTableModel(QAbstractTableModel):
 		self.dfl=dfl
 		self.sortingIndices=sortingIndices
 		
-		self.readOnly=False
+		self.read_only=False
 	
 	def dataTable(self):
 		return self.mylist
@@ -426,10 +474,18 @@ class QPTableModel(QAbstractTableModel):
 		self.mylist.extend(data)
 		self.rowsInserted.emit(QModelIndex(), i1, i1+n-1)
 		self.contentChanged.emit()
-		
+	
+	
+	# readOnly property
+	def getReadOnly(self):
+		return self.read_only
+	
 	def setReadOnly(self, flag=True):
-		self.readOnly=flag
-		
+		self.read_only=flag
+	
+	readOnly=pyqtProperty(bool, getReadOnly, setReadOnly)
+	
+	
 	contentChanged=pyqtSignal()
 	
 	def formatForDisplay(self, data):
@@ -466,7 +522,7 @@ class QPTableModel(QAbstractTableModel):
 	
 	def sort(self, col, order):
 		"""sort table by given column number col"""
-		if self.readOnly:
+		if self.read_only:
 			return
 		
 		if col not in self.sortingIndices:
@@ -492,7 +548,7 @@ class QPTableModel(QAbstractTableModel):
 			self.moveRow(move[0], move[1])
 		
 	def addRow(self, position=-1):
-		if self.readOnly:
+		if self.read_only:
 			return
 		
 		if position<0:
@@ -505,9 +561,14 @@ class QPTableModel(QAbstractTableModel):
 		self.contentChanged.emit()
 			
 	def clearCells(self, positions):
-		if self.readOnly:
+		if self.read_only:
 			return
 		
+		for position in positions:
+			row, col = position
+			if self.editable is not None and not self.editable[col]:
+				return
+			
 		for position in positions:
 			row, col = position
 			if row<0:
@@ -521,7 +582,7 @@ class QPTableModel(QAbstractTableModel):
 			self.setData(self.index(row, col), QVariant(""), Qt.DisplayRole)
 		
 	def deleteRow(self, position):
-		if self.readOnly:
+		if self.read_only:
 			return
 		
 		if position<0:
@@ -534,7 +595,7 @@ class QPTableModel(QAbstractTableModel):
 		self.contentChanged.emit()
 	
 	def moveRow(self, sourceNdx, destinationNdx):
-		if self.readOnly:
+		if self.read_only:
 			return
 		
 		if sourceNdx<0:
@@ -562,7 +623,9 @@ class QPTableModel(QAbstractTableModel):
 		)
 		
 	def setData(self, index, value, role):
-		if self.readOnly:
+		if self.read_only:
+			return False
+		if self.editable is not None and not self.editable[index.column()]:
 			return False
 		
 		self.mylist[index.row()][index.column()]=value 
@@ -572,7 +635,7 @@ class QPTableModel(QAbstractTableModel):
 		
 	def flags(self, index):
 		f = Qt.ItemIsEnabled | Qt.ItemIsSelectable 
-		if not self.readOnly:
+		if not self.read_only:
 			if self.editable is not None:
 				if type(self.editable) is list:
 					if self.editable[index.column()]:

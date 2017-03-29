@@ -67,8 +67,13 @@ def newTask(root):
 	for row in root['statpar']:
 		tmp.append([row[0], "0"])
 	
+	tmpheads=[]
+	for head in root['heads']:
+		tmpheads.append([ head[0] ])
+		
 	corner=[ 
 		'nominal', {
+			'heads': tmpheads, 
 			'modules': [], 
 			'params': tmp, 
 		}
@@ -143,7 +148,10 @@ class QPEditTasks(QPEditGroup):
 			buttons=False, parent=self
 		)
 		
-		layout.addWidget(self.newTask)
+		hl=QHBoxLayout()
+		hl.addWidget(self.newTask)
+		hl.addStretch(1)
+		layout.addLayout(hl)
 		layout.addWidget(QLabel("Design tasks", self))
 		layout.addWidget(self.tab)
 		

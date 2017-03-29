@@ -2,6 +2,7 @@ from PyQt5.QtWidgets import *
 from PyQt5.QtGui import *
 from PyQt5.QtCore import *
 
+from style import styleWidget
 from table import *
 from editbase import *
 
@@ -67,6 +68,7 @@ class QPEditVariable(QPEditBase):
 		self.nameBox=QLineEdit(self)
 		
 		self.valueBox=QPlainTextEdit(self)
+		styleWidget(self.valueBox, ['monospace'])
 		
 		# Map data to widgets
 		self.dm=QDataWidgetMapper(self)

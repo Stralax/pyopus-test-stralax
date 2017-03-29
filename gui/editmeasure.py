@@ -2,6 +2,7 @@ from PyQt5.QtWidgets import *
 from PyQt5.QtGui import *
 from PyQt5.QtCore import *
 
+from style import enableWidget, styleWidget
 from delegates import QPComboBox
 from table import *
 from editbase import *
@@ -91,8 +92,10 @@ class QPEditMeasure(QPEditBase):
 		self.analysisBox=QLineEdit(self)
 		
 		self.vecnamesBox=QPlainTextEdit(self)
+		styleWidget(self.vecnamesBox, ['monospace'])
 		
 		self.expressionBox=QPlainTextEdit(self)
+		styleWidget(self.expressionBox, ['monospace'])
 		
 		self.vectorCheckbox=QCheckBox(self)
 			
@@ -139,26 +142,6 @@ class QPEditMeasure(QPEditBase):
 		# Handle dataChanged() signal from the model
 		self.model.dataChanged.connect(self.onDataChanged)
 	
-	def enableVecNames(self, flag=True):
-		self.vecnamesBox.setReadOnly(not flag)
-		if flag:
-			self.vecnamesBox.setStyleSheet('');
-		else:
-			self.vecnamesBox.setStyleSheet(
-				'background-color: lightgray;'+
-				'color: gray'
-			);
-	
-	def enableDepends(self, flag=True):
-		self.dependsModel.setReadOnly(not flag)
-		if flag:
-			self.dependsWidget.setStyleSheet('');
-		else:
-			self.dependsWidget.setStyleSheet(
-				'color: gray;'+
-				'background: lightgray'
-			);
-			
 	@pyqtSlot(QModelIndex, QModelIndex, list)
 	def onDataChanged(self, topLeft, bottomRight, roles):
 		# Change in head name
@@ -168,18 +151,12 @@ class QPEditMeasure(QPEditBase):
 	
 	@pyqtSlot(str)
 	def onSimulatorChanged(self, txt):
-		if len(txt)<=0:
-			self.enableDepends(True)
-		else:
-			self.enableDepends(False)
-	
+		enableWidget(self.dependsWidget, len(txt)==0)
+		
 	@pyqtSlot(bool)
 	def onTypeChanged(self, newVal):
-		if newVal==Qt.Unchecked:
-			self.enableVecNames(False)
-		else:
-			self.enableVecNames(True)
-	
+		enableWidget(self.vecnamesBox, newVal==Qt.Checked, ['monospace'])
+		
 	def refreshView(self):
 		# The structure does not change with tree manipulations, a refresh is enough
 		self.dm.toFirst()

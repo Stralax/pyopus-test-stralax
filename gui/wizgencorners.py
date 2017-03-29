@@ -2,6 +2,7 @@ from PyQt5.QtWidgets import *
 from PyQt5.QtGui import *
 from PyQt5.QtCore import *
 
+from style import enableWidget
 from table import *
 from delegates import QPComboBox
 from dumptools import validateIdentifier, validateAlphanumeric, readNumeric, QPDumpError
@@ -45,45 +46,81 @@ class HeadsPage(QWizardPage):
 		
 		self.data=data
 		
-		self.headsBox=QPComboBox(self)
+		self.first=True
 		
-		self.setTitle("Simulator setup selection")
+		self.opBox=QCheckBox("Include operating parameters", self)
+		self.statBox=QCheckBox("Include statistical parameters", self)
 		
-		self.registerField("headindex", self.headsBox, "currentIndex")
-		self.registerField("headname", self.headsBox, "currentText")
+		self.setTitle("Simulator setups and parameters")
+		
+		self.registerField("includeop", self.opBox)
+		self.registerField("includestat", self.statBox)
 		
 		layout=QVBoxLayout(self)
 		
 		l=QLabel(
-			"Select the simulator setup. Module variations will be generated for this setup. "
+			"Simulator setups to generate corners for (select at least one)\n"+ 
+			"The set of input file modules is the intersection across selected simulator setups."
 		)
 		l.setWordWrap(True)
 		
+		w=QWidget()
+		vl=QVBoxLayout(w)
+		self.headBoxes=[]
+		for ii in range(len(self.data['heads'])):
+			hn=self.data['heads'][ii][0]
+			cb=QCheckBox(hn, self)
+			self.registerField("head"+str(ii), cb)
+			self.headBoxes.append(cb)
+			cb.stateChanged.connect(self.pageChanged)
+			vl.addWidget(cb)
+		w.setLayout(vl)
+		
+		editorScroller=QScrollArea(parent=self)
+		editorScroller.setWidgetResizable(True)
+		editorScroller.setWidget(w)
+		
 		layout.addWidget(l)
+		layout.addWidget(editorScroller)
 		layout.addSpacing(2*layout.spacing())
-		layout.addWidget(self.headsBox)
+		layout.addWidget(self.opBox)
+		layout.addWidget(self.statBox)
 		
 		layout.addStretch(1)
 		self.setLayout(layout)
 	
 	def initializePage(self):
-		# Initialize always
-		hlist = [ h[0] for h in self.data['heads'] ]
+		# Initialize only the first time this function is called
+		if not self.first:
+			return
+		self.first=False
 		
-		for ii in range(self.headsBox.count()):
-			self.headsBox.removeItem(ii)
-		for ii in range(len(hlist)):
-			self.headsBox.addItem(hlist[ii], QVariant(ii))
-	
+		self.setField("includeop", True)
+		self.setField("includestat", True)
+		
 	# Disable cleanup, keep last set values
 	def cleanupPage(self):
 		pass
+	
+	def isComplete(self):
+		# At least one head must be selected
+		for ii in range(len(self.data['heads'])):
+			if self.field("head"+str(ii)):
+				return True
+		return False
+	
+	# Trigger when something that affects the state of the Next button is changed
+	@pyqtSlot(bool)
+	def pageChanged(self, flag):
+		self.completeChanged.emit()
+	
 	
 class QPModulesTableModel(QPTableModel):
 	def __init__(self, data, parent=None, *args):
 		QPTableModel.__init__(
 			self, data, 
 			header=[ "Group name", "Module name", "Alias"], 
+			editable=[ True, False, True ], 
 			sortingIndices=[], 
 			parent=None, *args
 		)
@@ -113,16 +150,16 @@ class ModulesPage(QWizardPage):
 		QWizardPage.__init__(self, parent=parent, *args)
 		self.data=data
 		
-		self.oldHeadIndex=None
+		self.oldHeadNdxs=[]
 		
 		self.table=[]
 		
 		self.setTitle("Module groups")
 		self.tableModel=QPModulesTableModel(self.table, parent=self)
-		self.tableWidget=QPTable(self.tableModel, parent=self)
+		self.tableWidget=QPTable(self.tableModel, canCreate=False, canDelete=False, parent=self)
 		self.tableWidget.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeToContents)
 		
-		self.registerField("moduletable", self.tableWidget, "dataTable")
+		self.registerField("modulemodel", self.tableWidget, "dataModel")
 		
 		layout=QVBoxLayout(self)
 		
@@ -144,15 +181,34 @@ class ModulesPage(QWizardPage):
 		
 	def initializePage(self):
 		# Initialize always
-		headIndex=self.field("headindex") # Get this from previous step
+		headNdxs=[]
+		for ii in range(len(self.data["heads"])):
+			if self.field("head"+str(ii)):
+				headNdxs.append(ii)
 		
 		# Skip initialization if head index is left unchanged
-		if headIndex==self.oldHeadIndex:
+		if set(self.oldHeadNdxs)==set(headNdxs):
 			return 
-		self.oldHeadIndex=headIndex
+		self.oldHeadNdxs=headNdxs
 		
-		self.table=[['', m[0], m[0]] for m in self.data['heads'][headIndex][1]['moddefs']]
+		# Prepare sets 
+		sets=[]
+		for ii in headNdxs:
+			sets.append(
+				set([m[0] for m in self.data['heads'][ii][1]['moddefs']])
+			)
 		
+		# Intersection
+		mods=None
+		for s in sets:
+			if mods is None:
+				mods=s
+			else:
+				mods=mods.intersection(s)
+		
+		mods=list(mods)
+		mods.sort()
+		self.table=[['', m, m] for m in mods]
 		self.tableModel=QPModulesTableModel(self.table, parent=self)
 		self.tableWidget.setModel(self.tableModel)
 	
@@ -194,16 +250,16 @@ class ParametersPage(QWizardPage):
 		QWizardPage.__init__(self, parent=parent, *args)
 		self.data=data
 		
-		self.table=[]
+		self.oldIncl=None
 		
-		self.first=True
+		self.table=[]
 		
 		self.setTitle("Parameter values")
 		self.tableModel=QPParamsTableModel(self.table, parent=self)
 		self.tableWidget=QPTable(self.tableModel, parent=self)
 		self.tableWidget.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeToContents)
 		
-		self.registerField("paramtable", self.tableWidget, "dataTable")
+		self.registerField("parammodel", self.tableWidget, "dataModel")
 		
 		layout=QVBoxLayout(self)
 		
@@ -223,18 +279,23 @@ class ParametersPage(QWizardPage):
 		
 	def initializePage(self):
 		# Initialize only the first time
-		if not self.first:
+		incl=(self.field("includeop"), self.field("includestat"))
+		
+		if incl == self.oldIncl:
 			return
-		self.first=False
+		
+		self.oldIncl=incl
 		
 		self.table=[]
 		
-		for opp in self.data['oppar']:
-			self.table.append([opp[0], opp[1], ''])
-			self.table.append([opp[0], opp[2], ''])
+		if self.field("includeop"):
+			for opp in self.data['oppar']:
+				self.table.append([opp[0], opp[1], ''])
+				self.table.append([opp[0], opp[2], ''])
 		
-		for sp in self.data['statpar']:
-			self.table.append([sp[0], '0.0', ''])
+		if self.field("includestat"):
+			for sp in self.data['statpar']:
+				self.table.append([sp[0], '0.0', ''])
 					
 		self.tableModel=QPParamsTableModel(self.table, parent=self)
 		self.tableWidget.setModel(self.tableModel)
@@ -273,16 +334,21 @@ class NamingPage(QWizardPage):
 		layout.addWidget(QLabel("Name prefix", self))
 		layout.addWidget(self.prefixBox)
 		layout.addSpacing(2*layout.spacing())
-		self.enumerateCheckbox.setText("Enumerate the corners")
+		self.enumerateCheckbox.setText("Enumerate corners")
 		layout.addWidget(self.enumerateCheckbox)
 		layout.addSpacing(2*layout.spacing())
 		layout.addWidget(QLabel("Start enumeration at", self))
 		layout.addWidget(self.startBox)
 		
+		self.enumerateCheckbox.stateChanged.connect(self.onEnumerateChanged)
 		
 		layout.addStretch(1)
 		self.setLayout(layout)
-		
+	
+	@pyqtSlot(bool)
+	def onEnumerateChanged(self, newVal):
+		enableWidget(self.startBox, newVal)
+	
 	def initializePage(self):
 		# Initialize only the first time this function is called
 		if not self.first:
@@ -321,7 +387,10 @@ class PreviewPage(QWizardPage):
 		
 	def initializePage(self):
 		# Collect module groups
-		headName=self.field("headname")
+		headNames=[]
+		for ii in range(len(self.data['heads'])):
+			if self.field("head"+str(ii)):
+				headNames.append(self.data['heads'][ii][0])
 		
 		self.ok=False
 		
@@ -330,7 +399,7 @@ class PreviewPage(QWizardPage):
 			modAliases={}
 			groups={}
 			groupOrder=[]
-			for row in self.field("moduletable"):
+			for row in self.field("modulemodel").dataTable():
 				grpName=row[0].strip()
 				modName=row[1].strip()
 				alias=row[2].strip()
@@ -362,7 +431,7 @@ class PreviewPage(QWizardPage):
 			paramAliases={}
 			params={}
 			paramOrder=[]
-			for row in self.field("paramtable"): 
+			for row in self.field("parammodel").dataTable(): 
 				paramName=row[0].strip()
 				paramValue=row[1].strip()
 				alias=row[2].strip()
@@ -418,7 +487,7 @@ class PreviewPage(QWizardPage):
 				
 				# Generate corner, add aliases
 				c=list(c)
-				corner={ 'params': [], 'modules': [] }
+				corner={ 'heads': [ [ hn ] for hn in headNames ], 'params': [], 'modules': [] }
 				for name in groupOrder:
 					modName=c.pop(0)
 					corner['modules'].append([modName])

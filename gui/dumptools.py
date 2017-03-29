@@ -186,7 +186,7 @@ def processModules(modulesTab, ilevel=0):
 	return txt
 
 def dumpHeads(description, localsDict={}, ilevel=0):
-	txt=(indentStr*ilevel)+'heads= {\n'
+	txt=(indentStr*ilevel)+'{\n'
 	ilevel+=1
 	
 	names=[]
@@ -250,7 +250,7 @@ def dumpHeads(description, localsDict={}, ilevel=0):
 	return txt
 
 def dumpVariables(description, ilevel=0):
-	txt=(indentStr*ilevel)+'variables= {\n'
+	txt=(indentStr*ilevel)+'{\n'
 	ilevel+=1
 	
 	# Variables are evaluated in an environment with empty locals
@@ -381,7 +381,7 @@ def dumpAnalyses(description, localsDict={}, ilevel=0):
 	for ii in range(len(description['heads'])):
 		h=description['heads'][ii]
 		headIndexMap[h[0].strip()]=ii
-	txt=(indentStr*ilevel)+'analyses= {\n'
+	txt=(indentStr*ilevel)+'{\n'
 	ilevel+=1
 	
 	names=[]
@@ -480,7 +480,7 @@ def dumpMeasures(description, localsDict={}, ilevel=0):
 	for ii in range(len(description['analyses'])):
 		a=description['analyses'][ii]
 		analysisIndexMap[a[0].strip()]=ii
-	txt=(indentStr*ilevel)+'measures= {\n'
+	txt=(indentStr*ilevel)+'{\n'
 	ilevel+=1
 	
 	# Need names immediately, remember also if measures are dependent
@@ -583,7 +583,7 @@ def getComponentNames(description, localsDict={}):
 	return compNames
 
 def dumpDesignParameters(description, ilevel=0):
-	txt=(indentStr*ilevel)+'designParams= {\n'
+	txt=(indentStr*ilevel)+'{\n'
 	ilevel+=1
 	
 	names=[]
@@ -605,13 +605,13 @@ def dumpDesignParameters(description, ilevel=0):
 			ilevel+=1
 			
 			# Get low
-			pTxt=p[1].strip()
+			pTxt=p[2].strip()
 			if not isNumber(pTxt):
 				raise QPDumpError("Lower limit is not valid.")
 			pLo=readNumeric(pTxt)
 			
 			# Get high
-			pTxt=p[2].strip()
+			pTxt=p[3].strip()
 			if not isNumber(pTxt):
 				raise QPDumpError("Upper limit is not valid.")
 			pHi=readNumeric(pTxt)
@@ -620,7 +620,7 @@ def dumpDesignParameters(description, ilevel=0):
 				raise QPDumpError("Lower limit is not smaller than upper limit.")
 			
 			# Get initial
-			pTxt=p[3].strip()
+			pTxt=p[1].strip()
 			if len(pTxt)<1:
 				pIni=None
 			else:
@@ -645,7 +645,7 @@ def dumpDesignParameters(description, ilevel=0):
 	return txt
 
 def dumpOperatingParameters(description, ilevel=0):
-	txt=(indentStr*ilevel)+'opParams= {\n'
+	txt=(indentStr*ilevel)+'{\n'
 	ilevel+=1
 	
 	names=[]
@@ -667,13 +667,13 @@ def dumpOperatingParameters(description, ilevel=0):
 			ilevel+=1
 			
 			# Get low
-			pTxt=p[1].strip()
+			pTxt=p[2].strip()
 			if not isNumber(pTxt):
 				raise QPDumpError("Lower limit is not valid.")
 			pLo=readNumeric(pTxt)
 			
 			# Get high
-			pTxt=p[2].strip()
+			pTxt=p[3].strip()
 			if not isNumber(pTxt):
 				raise QPDumpError("Upper limit is not valid.")
 			pHi=readNumeric(pTxt)
@@ -682,7 +682,7 @@ def dumpOperatingParameters(description, ilevel=0):
 				raise QPDumpError("Lower limit is not smaller than upper limit.")
 			
 			# Get initial
-			pTxt=p[3].strip()
+			pTxt=p[1].strip()
 			if len(pTxt)<1:
 				pIni=None
 			else:
@@ -707,7 +707,7 @@ def dumpOperatingParameters(description, ilevel=0):
 	return txt
 
 def dumpStatisticalParameters(description, ilevel=0):
-	txt=(indentStr*ilevel)+'statParams= {\n'
+	txt=(indentStr*ilevel)+'{\n'
 	ilevel+=1
 	
 	names=[]
@@ -782,30 +782,30 @@ if __name__=='__main__':
 	from pprint import pprint
 
 	try:
-		print dumpVariables(data, 0)
+		print "variables =", dumpVariables(data, 0)
 		varDict=getVariables(data)
 		
 		workDict={ name: val for (name, val) in varDict.iteritems() }
-		print dumpHeads(data, workDict, 0)
+		print "heads =", dumpHeads(data, workDict, 0)
 		
 		workDict={ name: val for (name, val) in varDict.iteritems() }
-		print dumpAnalyses(data, workDict, 0)
+		print "analyses =", dumpAnalyses(data, workDict, 0)
 		
-		print dumpMeasures(data, 0)
+		print "measures =", dumpMeasures(data, 0)
 		
 		workDict={ name: val for (name, val) in varDict.iteritems() }
 		cnames=getComponentNames(data, workDict)
 		
-		print dumpDesignParameters(data, 0)
-		print dumpOperatingParameters(data, 0)
-		print dumpStatisticalParameters(data, 0)
+		print "designParams =", dumpDesignParameters(data, 0)
+		print "opParams =", dumpOperatingParameters(data, 0)
+		print "statParams =", dumpStatisticalParameters(data, 0)
 		
 		designOpStatDuplicatesCheck(data)
 		
-		print "Evaluated variables dictionary: ", 
-		pprint(varDict)
-		print "Component names: ", 
-		pprint(cnames)
+		print "# Evaluated variables dictionary: ", str(varDict)
+		#pprint(varDict)
+		print "# Component names: ", str(cnames)
+		#pprint(cnames)
 		
 	except QPDumpError as e:
 		print "Error dumping problem description.\n"+e.message

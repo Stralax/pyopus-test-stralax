@@ -13,8 +13,8 @@ __all__ = [ "QPTreeItem", "QPTreeItemRoot", "QPTreeItemInfo",
 		    "QPTreeItemCBDOutput", 
 		    ]
 
-# Some of the icons from
-#   https://icons8.com/web-app/1935/Display
+# Some of the icons are from / based on
+#   https://icons8.com
 
 # Base class for tree items
 class QPTreeItem(object):
@@ -95,7 +95,7 @@ class QPTreeItemFiles(QPTreeItem):
 		QPTreeItem.__init__(self, data, parentItem)
 	
 	def name(self):
-		return "Files"
+		return "Files & folders"
 	
 	def countChildren(self):
 		return len(self.data)

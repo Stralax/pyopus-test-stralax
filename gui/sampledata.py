@@ -9,10 +9,22 @@ data = {
 	'files': [
 		# name content
 		[
-			'netlist.cir', 'hello world'
+			'netlist.cir', {
+				'external': False, 
+				'content': 'hello world', 
+			}
 		], 
 		[
-			'wrapper.inc', 'hello again'
+			'wrapper.inc', { 
+				'external': False, 
+				'content': 'hello again', 
+			}
+		], 
+		[
+			'edithead.py', { 
+				'external': True, 
+				'content': '', 
+			}
 		]
 	], 
 	'heads': [
@@ -151,13 +163,13 @@ __result=m.ACmag(m.ACtf(v('out'), v('inp', 'inn')))[0]
 	], 
 	'designpar': [
 		# name low high initial
-		[ 'mirrw', '1e-6', '95e-6', '10e-6' ], 
-		[ 'mirrl', '1e-6', '95e-6', '2e-6' ]
+		[ 'mirrw', '10e-6', '1e-6', '95e-6' ], 
+		[ 'mirrl', '2e-6', '1e-6', '95e-6' ]
 	], 
 	'oppar': [
 		# name low high nominal
-		[ 'vdd', '1.6', '2.0', '1.8' ], 
-		[ 'temperature', '0', '80', '25' ], 
+		[ 'vdd', '1.8', '1.6', '2.0' ], 
+		[ 'temperature', '25', '0', '80' ], 
 	], 
 	'statpar': [
 		# name low high distribution
@@ -173,11 +185,15 @@ __result=m.ACmag(m.ACtf(v('out'), v('inp', 'inn')))[0]
 					['swing', '1.2', '', '0.1', ''], 
 				], 
 				'designpar': [ # name lo hi initial
-					[ 'mirrw', '1e-6', '95e-6', '10e-6' ], 
-					[ 'mirrl', '1e-6', '95e-6', '2e-6' ]
+					[ 'mirrw', '10e-6', '1e-6', '95e-6' ], 
+					[ 'mirrl', '2e-6', '1e-6', '95e-6' ]
 				],
 				'corners': [
 					[ 'nominal', {
+						'heads': [ 
+							[ 'spectre' ], 
+							[ 'hspice' ], 
+						], 
 						'params': [
 							[ 'vdd', '1.8' ], 
 							[ 'temperature', '25' ], 

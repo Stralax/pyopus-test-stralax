@@ -10,7 +10,7 @@ from values import blankOpParam
 
 __all__ = [ 'QPEditOpPar' ]
 
-header = [ 'Name', 'Low', 'High', 'Nominal' ]
+header = [ 'Name', 'Nominal', 'Low', 'High' ]
 
 class QPEditOpPar(QPEditBase):
 	def __init__(self, data, parent=None, *args):

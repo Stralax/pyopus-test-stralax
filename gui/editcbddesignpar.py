@@ -8,7 +8,7 @@ from editbase import *
 
 __all__ = [ 'QPEditCBDDesignPar' ]
 
-header = [ 'Name', 'Low', 'High', 'Initial' ]
+header = [ 'Name', 'Initial', 'Low', 'High' ]
 
 class QPEditCBDDesignPar(QPEditBase):
 	def __init__(self, data, parent=None, *args):

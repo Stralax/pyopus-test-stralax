@@ -2,6 +2,8 @@ from PyQt5.QtWidgets import *
 from PyQt5.QtGui import *
 from PyQt5.QtCore import *
 
+from style import styleWidget
+from fstools import fileInfo, listDir
 from editbase import *
 
 __all__ = [ 'QPEditFile' ]
@@ -35,7 +37,7 @@ class QPFileModel(QAbstractTableModel):
 			if col==0:
 				return self.data[0]
 			if col==1:
-				return self.data[1]
+				return self.data[1]['content']
 		return None
 	
 	def setData(self, index, value, role):
@@ -43,7 +45,7 @@ class QPFileModel(QAbstractTableModel):
 		if col==0:
 			self.data[0]=value
 		elif col==1:
-			self.data[1]=value 
+			self.data[1]['content']=value 
 		else:
 			return False
 		
@@ -51,11 +53,20 @@ class QPFileModel(QAbstractTableModel):
 		return True
 		
 	def flags(self, index):
-		return Qt.ItemIsEnabled | Qt.ItemIsSelectable | Qt.ItemIsEditable
+		f=Qt.ItemIsEnabled | Qt.ItemIsSelectable
+		
+		col=index.column()
+		
+		if col==1 and not self.data[1]["external"]:
+			f|=Qt.ItemIsEditable
+		
+		return f
 
 class QPEditFile(QPEditBase):
 	def __init__(self, data=None, parent=None, *args):
 		QPEditBase.__init__(self, data=data, parent=parent, *args)
+		
+		self.data=data
 		
 		layout = QVBoxLayout(self)
 		layout.setSpacing(4)
@@ -64,19 +75,28 @@ class QPEditFile(QPEditBase):
 		
 		self.nameBox=QLineEdit(self)
 		self.editBox=QPlainTextEdit(self)
+		styleWidget(self.editBox, ['monospace']);
+		
+		# Prevent editing of external files
+		# Model flags should take care of this but they don't
+		if data[1]['external']:
+			self.editBox.setReadOnly(True)
 		
 		# Map data to widgets
 		self.dm=QDataWidgetMapper(self)
 		self.model=QPFileModel(data, parent=self)
 		self.dm.setModel(self.model)
 		self.dm.addMapping(self.nameBox, 0, "text")
-		self.dm.addMapping(self.editBox, 1, "plainText")
+		if not data[1]['external']:
+			self.dm.addMapping(self.editBox, 1, "plainText")
 		self.dm.toFirst()
 		
-		layout.addWidget(QLabel("File name", self))
+		self.loadFile()
+		
+		layout.addWidget(QLabel("Name", self))
 		layout.addWidget(self.nameBox)
 		layout.addSpacing(2*layout.spacing())
-		layout.addWidget(QLabel("Contents", self))
+		layout.addWidget(QLabel("Content", self))
 		layout.addWidget(self.editBox)
 		
 		self.setLayout(layout)
@@ -89,11 +109,58 @@ class QPEditFile(QPEditBase):
 		# Change in file name
 		if topLeft.column()==0:
 			self.dataChanged.emit()
+			if self.data[1]['external']:
+				self.loadFile()
 		self.contentChanged.emit()
+	
+	def loadFile(self):
+		if not self.data[1]['external']:
+			return
 		
+		info=fileInfo(self.data[0])
+		if info['type'] is None:
+			# Does not exist
+			self.editBox.setStyle
+			styleWidget(self.editBox, ['error'])
+			self.editBox.setPlainText("File not found.")
+		elif info['type']=='dir':
+			# Dir 
+			try:
+				dirs, files = listDir(self.data[0])
+				if info['symlink']:
+					txt='Link to folder '
+				else:
+					txt='Folder '
+				txt+='with '+str(len(dirs))+' subfolder(s) and '+str(len(files))+' file(s)\n'
+				for s in dirs:
+					txt+='  '+s+'/\n'
+				for s in files:
+					txt+='  '+s+'\n'
+				self.editBox.setPlainText(txt)
+				styleWidget(self.editBox, ['monospace', 'folder'])
+			except Exception:
+				self.editBox.setStyle
+				styleWidget(self.editBox, ['error'])
+				self.editBox.setPlainText("Failed to read directory.")
+		else:
+			# File
+			try:
+				f=open(self.data[0], 'r')
+				txt=f.read()
+				self.editBox.setPlainText(txt)
+				f.close()
+				styleWidget(self.editBox, ['monospace'])
+			except Exception:
+				self.editBox.setStyle
+				styleWidget(self.editBox, ['error'])
+				self.editBox.setPlainText("Failed to read file.")
+			
 	def refreshView(self):
 		# The structure does not change with tree manipulations, a refresh is enough
 		self.dm.toFirst()
+		
+		# Load file and display it
+		self.loadFile()
 		
 			
 if __name__=='__main__':

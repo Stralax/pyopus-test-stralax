@@ -29,7 +29,8 @@ class QPEditGroup(QPEditBase):
 		
 	# Notifications for outside world that we changed their data
 	
-	@pyqtSlot(QModelIndex, QModelIndex, list)
+	# @pyqtSlot(QModelIndex, QModelIndex, list)
+	@pyqtSlot(QModelIndex, QModelIndex)
 	def handleDataChanged(self, topLeftIndex, bottomRightIndex, roles=[]):
 		self.childrenChanged.emit(topLeftIndex.row(), bottomRightIndex.row())
 	

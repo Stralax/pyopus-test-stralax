@@ -15,8 +15,8 @@ class QPCornersTableModel(QPTableModel):
 	def __init__(self, data, parent=None, *args):
 		QPTableModel.__init__(
 			self, data, 
-			header=[ "Name", "Modules", "Parameters" ], #, "Modules", "Parameters"], 
-			editable=[True, False, False], 
+			header=[ "Name", "Setups", "Modules", "Parameters" ], #, "Modules", "Parameters"], 
+			editable=[True, False, False, False], 
 			dfl=blankCorner, 
 			sortingIndices=[], 
 			parent=None, *args
@@ -35,10 +35,16 @@ class QPCornersTableModel(QPTableModel):
 			elif col==1:
 				return QVariant(
 					", ".join(
-						[m[0] for m in self.mylist[row][1]["modules"]]
+						[m[0] for m in self.mylist[row][1]["heads"]]
 					)
 				)
 			elif col==2:
+				return QVariant(
+					", ".join(
+						[m[0] for m in self.mylist[row][1]["modules"]]
+					)
+				)
+			elif col==3:
 				return QVariant(
 					", ".join(
 						[p[0]+"="+str(p[1]) for p in self.mylist[row][1]["params"]]
@@ -77,7 +83,10 @@ class QPEditCBDCorners(QPEditGroup):
 			self.model, 
 			buttons=False, parent=self
 		)
-		layout.addWidget(self.genButton)
+		hl=QHBoxLayout()
+		hl.addWidget(self.genButton)
+		hl.addStretch(1)
+		layout.addLayout(hl)
 		layout.addSpacing(2*layout.spacing())
 		layout.addWidget(QLabel("Corners", self))
 		layout.addWidget(self.tab)

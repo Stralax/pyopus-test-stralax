@@ -10,7 +10,7 @@ from values import blankDesignParam
 
 __all__ = [ 'QPEditDesignPar' ]
 
-header = [ 'Name', 'Low', 'High', 'Initial' ]
+header = [ 'Name', 'Initial', 'Low', 'High' ]
 
 class QPEditDesignPar(QPEditBase):
 	def __init__(self, data, parent=None, *args):

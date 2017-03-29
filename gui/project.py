@@ -297,6 +297,7 @@ if __name__=='__main__':
 	import sampledata
 	sip.setdestroyonexit(True)
 	
+	
 	app = QApplication(sys.argv[1:])
 	
 	p=QPProject(sampledata.data, "Some file")
