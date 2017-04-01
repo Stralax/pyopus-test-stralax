@@ -2,8 +2,9 @@ import ast, string, re, traceback, sys, shutil, os.path
 from fstools import fileInfo
 
 __all__ = [ 
-	"validateIndentifier", "validateAlphanumeric", "isNumber", "readNumeric", "QPDumpError", 
-	"writeFiles", "dumpProject", "indentStr" , "getVariables", "formatNameList" 
+	"validateIndentifier", "validateLowercaseIdentifier", "validateAlphanumeric", "isNumber", 
+	"readNumeric", "QPDumpError", "writeFiles", "dumpProject", "indentStr" , "getVariables", 
+	"formatNameList" 
 ]
 
 class QPDumpError(Exception):
@@ -73,10 +74,14 @@ def readList(txt):
 	return ret
 
 reIdentifier=re.compile(r"^[^\d\W]\w*\Z")
+reLCIdentifier=re.compile(r"^[a-z_][a-z0-9_]*\Z")
 reAlphanumeric=re.compile(r"^[a-zA-Z0-9]+\Z")
 
 def validateIdentifier(txt):
 	return re.match(reIdentifier, txt)
+
+def validateLowercaseIdentifier(txt):
+	return re.match(reLCIdentifier, txt)
 
 def validateAlphanumeric(txt):
 	return re.match(reAlphanumeric, txt)
@@ -625,15 +630,17 @@ def dumpDesignParameters(description, ilevel=0):
 			
 			# Get low
 			pTxt=p[2].strip()
-			if not isNumber(pTxt):
+			try:
+				pLo=readNumeric(pTxt)
+			except Exception as e:
 				raise QPDumpError("Lower limit is not valid.")
-			pLo=readNumeric(pTxt)
 			
 			# Get high
 			pTxt=p[3].strip()
-			if not isNumber(pTxt):
+			try:
+				pHi=readNumeric(pTxt)
+			except Exception as e:
 				raise QPDumpError("Upper limit is not valid.")
-			pHi=readNumeric(pTxt)
 			
 			if pLo>=pHi:
 				raise QPDumpError("Lower limit is not smaller than upper limit.")
@@ -643,16 +650,17 @@ def dumpDesignParameters(description, ilevel=0):
 			if len(pTxt)<1:
 				pIni=None
 			else:
-				if not isNumber(pTxt):
+				try:
+					pIni=readNumeric(pTxt)
+				except Exception as e:
 					raise QPDumpError("Initial value is not valid.")
-				pIni=readNumeric(pTxt)
+				
+				if pIni<pLo or pIni>pHi:
+					raise QPDumpError("Initial value outside limits.")
 			
-			if pIni<pLo or pIni>pHi:
-				raise QPDumpError("Initial value outside limits.")
-			
-			txt+=(indentStr*ilevel)+"'lo': "+str(pLo)+", \n"
-			txt+=(indentStr*ilevel)+"'hi': "+str(pHi)+", \n"
-			txt+=(indentStr*ilevel)+"'init': "+str(pIni)+", \n"
+			txt+=(indentStr*ilevel)+"'lo': "+repr(pLo)+", \n"
+			txt+=(indentStr*ilevel)+"'hi': "+repr(pHi)+", \n"
+			txt+=(indentStr*ilevel)+"'init': "+repr(pIni)+", \n"
 			
 			ilevel-=1
 			txt+=(indentStr*ilevel)+"}, \n"
@@ -689,34 +697,34 @@ def dumpOperatingParameters(description, ilevel=0):
 			
 			# Get low
 			pTxt=p[2].strip()
-			if not isNumber(pTxt):
+			try:
+				pLo=readNumeric(pTxt)
+			except Exception as e:
 				raise QPDumpError("Lower limit is not valid.")
-			pLo=readNumeric(pTxt)
 			
 			# Get high
 			pTxt=p[3].strip()
-			if not isNumber(pTxt):
+			try:
+				pHi=readNumeric(pTxt)
+			except Exception as e:
 				raise QPDumpError("Upper limit is not valid.")
-			pHi=readNumeric(pTxt)
 			
 			if pLo>=pHi:
 				raise QPDumpError("Lower limit is not smaller than upper limit.")
 			
-			# Get initial
+			# Get nominal
 			pTxt=p[1].strip()
-			if len(pTxt)<1:
-				pIni=None
-			else:
-				if not isNumber(pTxt):
-					raise QPDumpError("Nominal value is not valid.")
+			try:
 				pIni=readNumeric(pTxt)
-			
+			except Exception as e:
+				raise QPDumpError("Nominal value is not valid.")
+				
 			if pIni<pLo or pIni>pHi:
 				raise QPDumpError("Nominal value outside limits.")
 			
-			txt+=(indentStr*ilevel)+"'lo': "+str(pLo)+", \n"
-			txt+=(indentStr*ilevel)+"'hi': "+str(pHi)+", \n"
-			txt+=(indentStr*ilevel)+"'nominal': "+str(pIni)+", \n"
+			txt+=(indentStr*ilevel)+"'lo': "+repr(pLo)+", \n"
+			txt+=(indentStr*ilevel)+"'hi': "+repr(pHi)+", \n"
+			txt+=(indentStr*ilevel)+"'nominal': "+repr(pIni)+", \n"
 			
 			ilevel-=1
 			txt+=(indentStr*ilevel)+"}, \n"
@@ -753,15 +761,17 @@ def dumpStatisticalParameters(description, ilevel=0):
 			
 			# Get low
 			pTxt=p[1].strip()
-			if not isNumber(pTxt):
+			try:
+				pLo=readNumeric(pTxt)
+			except Exception as e:
 				raise QPDumpError("Lower limit is not valid.")
-			pLo=readNumeric(pTxt)
 			
 			# Get high
 			pTxt=p[2].strip()
-			if not isNumber(pTxt):
+			try:
+				pHi=readNumeric(pTxt)
+			except Exception as e:
 				raise QPDumpError("Upper limit is not valid.")
-			pHi=readNumeric(pTxt)
 			
 			if pLo>=pHi:
 				raise QPDumpError("Lower limit is not smaller than upper limit.")

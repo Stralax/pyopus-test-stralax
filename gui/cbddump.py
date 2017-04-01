@@ -1,5 +1,5 @@
 from dumptools import QPDumpError, indentStr, processParams, getVariables, formatNameList, readNumeric
-
+from dumptools import validateLowercaseIdentifier
 
 def dumpCorners(description, task, localsDict={}, ilevel=0):
 	txt=(indentStr*ilevel)+'{\n'
@@ -25,6 +25,10 @@ def dumpCorners(description, task, localsDict={}, ilevel=0):
 			
 			names.append(name)
 			nameIndices[name]=ii
+			
+			# Check if corner name contains uppercase letters
+			if not validateLowercaseIdentifier(name):
+				raise QPDumpError("Corner name '"+name+"' in row "+str(ii+1)+" is not a lowercase identifier.")
 			
 			txt+=(indentStr*ilevel)+"'"+name+"': {\n"
 			ilevel+=1
@@ -262,21 +266,103 @@ def dumpRequirements(description, task, localsDict={}, ilevel=0):
 	return txt, names
 
 def dumpParameters(description, task, localsDict={}, ilevel=0):
-	# Check uniqueness
+	txt=(indentStr*ilevel)+'{\n'
+	ilevel+=1
 	
-	# Check if it is listed in the project
+	# Collect design parameters from project
+	designPar={ row[0]: (readNumeric(row[2]), readNumeric(row[3])) for row in description['designpar']}
 	
-	# Check initial, lo, and hi
+	names=[]
+	nameIndices={}
+	optNames=[]
+	fixedNames=[]
+	for ii in range(len(task[1]['designpar'])):
+		p=task[1]['designpar'][ii]
+		name=p[0].strip()
+		
+		try:
+			if name in nameIndices:
+				jj=nameIndices[name]
+				raise QPDumpError("Design parameter appears twice. First apeparance is in row "+str(jj+1)+".")
+			
+			nameIndices[name]=ii
+			names.append(name)
+			
+			# Get initial
+			pTxt=p[1].strip()
+			if len(pTxt)<=0:
+				raise QPDumpError("Initial value is not specified.")
+			try:
+				pIni=readNumeric(pTxt)
+			except Exception as e:
+				raise QPDumpError("Initial value is not valid.")
+			
+			# Get low
+			pTxt=p[2].strip()
+			try:
+				if len(pTxt)<=0:
+					pLo=None
+				else:
+					pLo=readNumeric(pTxt)
+			except Exception as e:
+				raise QPDumpError("Lower limit is not valid.")
+				
+			# Get high
+			pTxt=p[3].strip()
+			try:
+				if len(pTxt)<=0:
+					pHi=None
+				else:
+					pHi=readNumeric(pTxt)
+			except Exception as e:
+				raise QPDumpError("Upper limit is not valid.")
+			
+			if pLo is not None and pHi is not None:
+				# If both are specified, check initial value consistency
+				if pLo>=pHi:
+					raise QPDumpError("Lower limit is not smaller than upper limit.")
+				if pIni<pLo:
+					raise QPDumpError("Initial value is below lower limit.")
+				if pIni>pHi:
+					raise QPDumpError("Initial value is above upper limit.")
+				
+				# Check consistency of limits with those of the design parameters in the project
+				if name in designPar:
+					if pLo<designPar[name][0]:
+						raise QPDumpError("Lower limit is below the lower limit defined in the common part of the project.")
+					if pLo>designPar[name][1]:
+						raise QPDumpError("Lower limit is above the upper limit defined in the common part of the project.")
+					if pHi<designPar[name][0]:
+						raise QPDumpError("Upper limit is below the lower limit defined in the common part of the project.")
+					if pHi>designPar[name][1]:
+						raise QPDumpError("Upper limit is above the upper limit defined in the common part of the project.")
+				
+				# Do not check consistency for operating and statistical parameters
+				
+				# Add to list of optimization parameters
+				optNames.append(name)
+			elif pLo is None and pHi is None:
+				# If none is specified add to list of fixed parameters
+				fixedNames.append(name)
+			else:
+				raise QPDumpError("Lower and upper limit must both be specified or unspecified.")
+			
+			# Dump parameter
+			txt+=(indentStr*ilevel)+"'"+name+"': {\n"
+			ilevel+=1
+			txt+=(indentStr*ilevel)+"'lo': "+repr(pLo)+", \n"
+			txt+=(indentStr*ilevel)+"'hi': "+repr(pHi)+", \n"
+			txt+=(indentStr*ilevel)+"'init': "+repr(pIni)+", \n"
+			ilevel-=1
+			txt+=(indentStr*ilevel)+"}, \n"
+		
+		except QPDumpError as e:
+			raise QPDumpError("In definition of design parameter '"+name+"' (row "+str(ii+1)+"). \n"+e.message)
 	
-	# Check consistency with project
+	ilevel-=1
+	txt+=(indentStr*ilevel)+"}\n"
+	return txt, names, optNames, fixedNames
 	
-	# Dump list
-	
-	# Return order, list of fixed parameters
-	
-	pass
-
-
 def dumpSettings(description, task, localsDict={}, ilevel=0):
 	txt=(indentStr*ilevel)+'{\n'
 	ilevel+=1
@@ -289,11 +375,11 @@ def dumpSettings(description, task, localsDict={}, ilevel=0):
 		raise QPDumpError("Failure penalty must be a number. \n"+e.message)
 	if fp<=0:
 		raise QPDumpError("Failure penalty must be positive.")
-	txt+=(indentStr*ilevel)+"'failurePenalty': "+repr(fp)+", \n"
+	txt+=(indentStr*ilevel)+"'failurepenalty': "+repr(fp)+", \n"
 	
 	# Stop when all requirements are satisfied
 	b=task[1]['settings']['stopsatisfied']
-	txt+=(indentStr*ilevel)+"'stopWhenAllSatisfied': "+repr(b)+", \n"
+	txt+=(indentStr*ilevel)+"'stopsatisfied': "+repr(b)+", \n"
 	
 	# Method
 	s=task[1]['settings']['method']
@@ -301,11 +387,11 @@ def dumpSettings(description, task, localsDict={}, ilevel=0):
 	
 	# Forward solution
 	b=task[1]['settings']['forwardsolution']
-	txt+=(indentStr*ilevel)+"'forwardSolution': "+repr(b)+", \n"
+	txt+=(indentStr*ilevel)+"'forwardsolution': "+repr(b)+", \n"
 	
 	# Relevant corners
 	b=task[1]['settings']['relevantcorners']
-	txt+=(indentStr*ilevel)+"'incrementalCorners': "+repr(b)+", \n"
+	txt+=(indentStr*ilevel)+"'incrementalcorners': "+repr(b)+", \n"
 	
 	# Maxiter
 	s=task[1]['settings']['maxiter'].strip()
@@ -331,7 +417,7 @@ def dumpSettings(description, task, localsDict={}, ilevel=0):
 	txt+=(indentStr*ilevel)+"'tradeoffmultiplier': "+repr(fp)+", \n"
 	
 	# evaluator settings
-	txt+=(indentStr*ilevel)+"'evaluatorOptions': {\n"
+	txt+=(indentStr*ilevel)+"'evaluatorsettings': {\n"
 	ilevel+=1
 	txt1, names1 = processParams(task[1]['settings']['evaluatorsettings'], "Evaluator setting", localsDict, ilevel)
 	txt+=txt1
@@ -339,7 +425,7 @@ def dumpSettings(description, task, localsDict={}, ilevel=0):
 	txt+=(indentStr*ilevel)+"},\n"
 		
 	# aggregator settings
-	txt+=(indentStr*ilevel)+"'aggregatorOptions': {\n"
+	txt+=(indentStr*ilevel)+"'aggregatorsettings': {\n"
 	ilevel+=1
 	txt1, names1 = processParams(task[1]['settings']['aggregatorsettings'], "Aggregator setting", localsDict, ilevel)
 	txt+=txt1
@@ -347,7 +433,7 @@ def dumpSettings(description, task, localsDict={}, ilevel=0):
 	txt+=(indentStr*ilevel)+"},\n"
 	
 	# optimizer settings
-	txt+=(indentStr*ilevel)+"'optimizerOptions': {\n"
+	txt+=(indentStr*ilevel)+"'optimizersettings': {\n"
 	ilevel+=1
 	txt1, names1 = processParams(task[1]['settings']['optimizersettings'], "Optimizer setting", localsDict, ilevel)
 	txt+=txt1
@@ -446,6 +532,13 @@ def dumpTask(description, task, varDict={}, ilevel=0):
 	txt1, names = dumpRequirements(description, task, workDict, ilevel)
 	txt+=(indentStr*ilevel)+"taskData['requirements']="+txt1
 	txt+=(indentStr*ilevel)+"taskData['requirementNames']="+formatNameList(names)+"\n\n"
+	
+	workDict={ name: val for (name, val) in varDict.iteritems() }
+	txt1, names, optNames, fixedNames = dumpParameters(description, task, workDict, ilevel)
+	txt+=(indentStr*ilevel)+"taskData['parameters']="+txt1
+	txt+=(indentStr*ilevel)+"taskData['parameterNames']="+formatNameList(names)+"\n"
+	txt+=(indentStr*ilevel)+"taskData['optParameterNames']="+formatNameList(optNames)+"\n"
+	txt+=(indentStr*ilevel)+"taskData['fixedParameterNames']="+formatNameList(fixedNames)+"\n\n"
 	
 	workDict={ name: val for (name, val) in varDict.iteritems() }
 	txt1, names = dumpCorners(description, task, workDict, ilevel)
