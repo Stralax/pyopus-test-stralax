@@ -14,7 +14,8 @@ class QPHeadsTableModel(QPTableModel):
 	def __init__(self, data, parent=None, *args):
 		QPTableModel.__init__(
 			self, data, 
-			header=[ "Setup name", "Simulator type"], 
+			header=[ "Setup name", "Simulator type", "Defined modules" ], 
+			editable=[ True, True, False ], 
 			dfl=blankHead, 
 			sortingIndices=[], 
 			parent=None, *args
@@ -35,6 +36,8 @@ class QPHeadsTableModel(QPTableModel):
 					return QVariant(simulatorTranslator.toText(self.mylist[row][col]["simulator"]))
 				else:
 					return QVariant(self.mylist[row][col]["simulator"])
+			elif col==2:
+				return QVariant(", ".join([m[0] for m in self.mylist[row][1]["moddefs"]]))
 			else:
 				return None
 		else:
@@ -66,6 +69,7 @@ class QPEditHeads(QPEditGroup):
 		
 		self.tab=QPTable(
 			self.model, 
+			stretch=[ False, False, True ], 
 			buttons=False, parent=self
 		)
 		# Collect extra simulator types

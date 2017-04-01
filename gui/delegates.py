@@ -9,14 +9,22 @@ class QPComboBox(QComboBox):
 	def __init__(self, *args, **kwargs):
 		QComboBox.__init__(self, *args, **kwargs)
 	
-	@pyqtProperty(QVariant)
-	def customData(self):
+	#@pyqtProperty(QVariant)
+	#def customData(self):
+	#	return QPComboBox.currentData(self)
+	
+	#@customData.setter
+	#def customData(self, userData):
+	#	QPComboBox.setCurrentIndex(self, QPComboBox.findData(self, userData))
+	
+	def getCustomData(self):
 		return QPComboBox.currentData(self)
 	
-	@customData.setter
-	def customData(self, userData):
+	def setCustomData(self, userData):
 		QPComboBox.setCurrentIndex(self, QPComboBox.findData(self, userData))
-
+	
+	customData=pyqtProperty(QVariant, getCustomData, setCustomData)
+	
 
 class QPComboBoxDelegate(QStyledItemDelegate):
 	def __init__(self, options, parent=None, *args):

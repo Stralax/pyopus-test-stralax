@@ -96,11 +96,11 @@ class QPEditCBDOutput(QPEditBase):
 		layout.addWidget(self.debugSimBox)
 		layout.addSpacing(2*layout.spacing())
 		
-		layout.addWidget(QLabel("Evaluator debug level", self))
+		layout.addWidget(QLabel("Evaluator debug level (overrides evaluator settings)", self))
 		layout.addWidget(self.debugEvalBox)
 		layout.addSpacing(2*layout.spacing())
 		
-		layout.addWidget(QLabel("Aggregator debug level", self))
+		layout.addWidget(QLabel("Aggregator debug level (overrides aggregator settings)", self))
 		layout.addWidget(self.debugAggBox)
 		layout.addSpacing(2*layout.spacing())
 		

@@ -21,7 +21,7 @@ data = {
 			}
 		], 
 		[
-			'edithead.py', { 
+			'gaga.txt', { 
 				'external': True, 
 				'content': '', 
 			}
@@ -62,6 +62,7 @@ data = {
 				[ 'rload', '100e6' ],
 			], 
 			'moddefs': [
+				[ 'tm', 'cmos180n.lib', 'tm' ],
 				[ 'wp', 'cmos180n.lib', 'wp' ],
 				[ 'ws', 'cmos180n.lib', 'ws' ],
 			]
@@ -181,7 +182,7 @@ __result=m.ACmag(m.ACtf(v('out'), v('inp', 'inn')))[0]
 				'type': 'cbd', 
 				'description': 'Nominal design', 
 				'requirements': [ # name low hi norm tradeoff_weight
-					['gain',  '60.0', '', '10.0', ''], 
+					['gain',  '60.0', '', '10.0', '1'], 
 					['swing', '1.2', '', '0.1', ''], 
 				], 
 				'designpar': [ # name lo hi initial
