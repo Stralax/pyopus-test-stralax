@@ -1,6 +1,6 @@
-import os, os.path
+import os, os.path, time, math
 
-__all__ = [ 'fileInfo', 'listDir' ]
+__all__ = [ 'fileInfo', 'listDir', 'formatPassedTime' ]
 
 def fileInfo(path):
 	p=os.path.expanduser(path)
@@ -17,13 +17,17 @@ def fileInfo(path):
 	if not os.path.exists(p):
 		result['type']=None
 		result['symlink']=None
+		result['mtime']=None
 	else:
 		if os.path.isdir(p):
 			result['type']='dir'
 		else:
 			result['type']='file'
 		result['symlink']=os.path.islink(p)
-	
+		
+		# Get last modification time
+		result['mtime']=os.path.getmtime(p)
+		
 	return result 
 
 def listDir(path):
@@ -33,4 +37,15 @@ def listDir(path):
 	
 	return dirs, files
 	
+def formatPassedTime(t):
+	dt=time.time()-t
+	# Format in days, h, m, s
+	days=math.floor(dt/3600/24)
+	dt=dt-days*3600*24
+	hours=math.floor(dt/3600)
+	dt=dt-hours*3600
+	minutes=math.floor(dt/60)
+	seconds=dt-minutes*60
+	
+	return "%d day(s) %2d:%02d:%02d" % (days, hours, minutes, seconds)
 	

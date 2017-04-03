@@ -869,17 +869,23 @@ def writeFiles(description, destination):
 		
 		try:
 			if p[1]['external']:
-				try:
-					shutil.copy(name, destination)
+				info=fileInfo(name)
+				if info['type'] is None:
+					raise QPDumpError("External file/folder '"+name+"' not found.")
+				try:	
+					if info['type']=='dir':
+						shutil.copytree(name, destination)
+					else:
+						shutil.copy(name, destination)
 				except Exception as e:
-					raise QPDumpError("Failed to copy to '"+destination+"'.")
+					raise QPDumpError("Failed to copy '"+name+"' to '"+destination+"'.")
 			else:
 				try:
 					f=open(os.path.join(destination, name), 'w')
 					f.write(p[1]['content'])
 					f.close()
 				except Exception as e:
-					raise QPDumpError("Failed to write to '"+destination+"'.")
+					raise QPDumpError("Failed to write '"+name+"' to folder '"+destination+"'.")
 			
 		except QPDumpError as e:
 			raise QPDumpError("Error preparing file '"+name+"' (row "+str(ii+1)+"). \n"+e.message)
@@ -890,48 +896,49 @@ def formatNameList(names):
 def dumpProject(description, ilevel=0):
 	txt=(indentStr*ilevel)+"projData={}\n\n"
 	
-	txt1, names = dumpMirrorMap(data, ilevel)
+	txt1, names = dumpMirrorMap(description, ilevel)
 	txt+=(indentStr*ilevel)+"projData['mirrormap']="+txt1+"\n"
 	
-	txt1, names = dumpVariables(data, ilevel)
+	txt1, names = dumpVariables(description, ilevel)
 	txt+=(indentStr*ilevel)+"projData['variables']="+txt1
 	txt+=(indentStr*ilevel)+"projData['variableNames']="+formatNameList(names)+"\n\n"
-	varDict=getVariables(data)
+	varDict=getVariables(description)
 	
 	workDict={ name: val for (name, val) in varDict.iteritems() }
-	txt1, names = dumpHeads(data, workDict, ilevel)
+	txt1, names = dumpHeads(description, workDict, ilevel)
 	txt+=(indentStr*ilevel)+"projData['heads']="+txt1
 	txt+=(indentStr*ilevel)+"projData['headNames']="+formatNameList(names)+"\n\n"
 	
 	workDict={ name: val for (name, val) in varDict.iteritems() }
-	txt1, names = dumpAnalyses(data, workDict, ilevel)
+	txt1, names = dumpAnalyses(description, workDict, ilevel)
 	txt+=(indentStr*ilevel)+"projData['analyses']="+txt1
 	txt+=(indentStr*ilevel)+"projData['analysisNames']="+formatNameList(names)+"\n\n"
 	
-	txt1, names = dumpMeasures(data, ilevel)
+	txt1, names = dumpMeasures(description, ilevel)
 	txt+=(indentStr*ilevel)+"projData['measures']="+txt1
-	txt+=(indentStr*ilevel)+"projData['measureNames']="+formatNameList(names)+"\n\n"
+	txt+=(indentStr*ilevel)+"projData['measureNames']="+formatNameList(names)+"\n"
 	
 	workDict={ name: val for (name, val) in varDict.iteritems() }
-	cnames=getComponentNames(data, workDict)
+	cnames=getComponentNames(description, workDict)
+	txt+=(indentStr*ilevel)+"projData['componentNames']="+repr(cnames)+"\n\n"
 	
-	txt1, names = dumpDesignParameters(data, ilevel)
+	txt1, names = dumpDesignParameters(description, ilevel)
 	txt+=(indentStr*ilevel)+"projData['designPar']="+txt1
 	txt+=(indentStr*ilevel)+"projData['designParNames']="+formatNameList(names)+"\n\n"
 	
-	txt1, names = dumpOperatingParameters(data, ilevel)
+	txt1, names = dumpOperatingParameters(description, ilevel)
 	txt+=(indentStr*ilevel)+"projData['opPar']="+txt1
 	txt+=(indentStr*ilevel)+"projData['opParNames']="+formatNameList(names)+"\n\n"
 	
-	txt1, names = dumpStatisticalParameters(data, ilevel)
+	txt1, names = dumpStatisticalParameters(description, ilevel)
 	txt+=(indentStr*ilevel)+"projData['statPar']="+txt1
 	txt+=(indentStr*ilevel)+"projData['statParNames']="+formatNameList(names)+"\n"
 	
-	designOpStatDuplicatesCheck(data)
+	designOpStatDuplicatesCheck(description)
 	
-	checkTasks(data)
+	checkTasks(description)
 	
-	return txt
+	return txt, varDict
 	
 	
 # TODO: make evaluator handle variables directly, not via var dictionary
@@ -944,9 +951,9 @@ if __name__=='__main__':
 
 	
 	try:
-		print dumpProject(data)
+		txt, varDict = dumpProject(data)
+		print txt
 		
-		varDict=getVariables(data)
 		workDict={ name: val for (name, val) in varDict.iteritems() }
 		cnames=getComponentNames(data, workDict)
 		

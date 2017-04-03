@@ -6,6 +6,12 @@ from delegates import QPComboBox
 from table import *
 from editbase import *
 from values import optimizers
+from fstools import fileInfo, formatPassedTime
+
+from dumptools import dumpProject, getVariables, writeFiles, QPDumpError
+from cbddump import dumpTask
+
+import shutil, os, os.path, datetime
 
 __all__ = [ 'QPEditCBD' ]
 
@@ -78,6 +84,15 @@ class QPEditCBD(QPEditBase):
 		self.dm.addMapping(self.descriptionBox, 1, "plainText")
 		self.dm.toFirst()
 		
+		self.resultsStatus=QLabel("")
+		self.runStatus=QLabel("")
+		
+		self.checkProject()
+		
+		self.timer=QTimer(self)
+		self.timer.timeout.connect(self.checkProject)
+		self.timer.start(1000)
+		
 		layout = QVBoxLayout(self)
 		layout.setSpacing(4)
 		# Layout should set the minimum and maximum size of the widget
@@ -91,20 +106,14 @@ class QPEditCBD(QPEditBase):
 		layout.addWidget(QLabel("Description", self))
 		layout.addWidget(self.descriptionBox)
 		layout.addSpacing(2*layout.spacing())
-		layout.addWidget(QLabel("Not running", self))
-		# Running for ...
-		# Started ... ago, stale lock
-		
+		layout.addWidget(self.runStatus)
+		layout.addSpacing(2*layout.spacing())
+		layout.addWidget(self.resultsStatus)
+		layout.addSpacing(2*layout.spacing())
 		hl=QHBoxLayout()
 		hl.addWidget(self.startButton)
 		hl.addWidget(self.stopButton)
 		layout.addLayout(hl)
-		layout.addSpacing(2*layout.spacing())
-		
-		layout.addWidget(QLabel("No results", self))
-		# Results file not valid 
-		# Results file with xxx events
-		layout.addSpacing(2*layout.spacing())
 		
 		# Add a stretch at the bottom so that when member widgets shrink they are ordered at the top
 		# layout.addStretch(1)
@@ -112,13 +121,157 @@ class QPEditCBD(QPEditBase):
 		
 		# Handle dataChanged() signal from the model
 		self.model.dataChanged.connect(self.onDataChanged)
-	
+		
+		self.startButton.clicked.connect(self.start)
+		
 	@pyqtSlot(QModelIndex, QModelIndex, list)
 	def onDataChanged(self, topLeft, bottomRight, roles):
 		# Change in head name
 		if topLeft.column()==0:
 			self.dataChanged.emit()
 		self.contentChanged.emit()
+	
+	@pyqtSlot()
+	def checkProject(self):
+		name=self.data[0].strip()
+		
+		running=False
+		results=False
+		
+		# Check if task folder exists
+		info=fileInfo(name)
+		if info['type'] == 'dir':
+			# Check if task is running
+			info=fileInfo(os.path.join(name, "lock"))
+			if info['type']=='file':
+				running=True
+			
+			# Check if results are available
+			infor=fileInfo(os.path.join(name, "results.por"))
+			if infor['type']=='file':
+				results=True
+				
+		if running:
+			self.startButton.setEnabled(False)
+			self.stopButton.setEnabled(True)
+			self.runStatus.setText(
+				"Design task running since "+
+				datetime.datetime.fromtimestamp(info['mtime']).strftime('%Y-%m-%d %H:%M:%S')+
+				"\n (for "+formatPassedTime(info['mtime'])+").")
+		else:
+			self.startButton.setEnabled(True)
+			self.stopButton.setEnabled(False)
+			self.runStatus.setText("Design task is not running.\n ")
+		
+		if results:
+			self.resultsStatus.setText(
+				"Results are available, last update "+
+				datetime.datetime.fromtimestamp(infor['mtime']).strftime('%Y-%m-%d %H:%M:%S')+
+				"\n ("+
+				formatPassedTime(infor['mtime'])+
+				" ago)."
+			)
+		else:
+			self.resultsStatus.setText("No results found.\n ")
+			
+	
+	@pyqtSlot(bool)
+	def start(self, checked):
+		name=self.data[0].strip()
+		
+		# Disable start button
+		self.startButton.setEnabled(False)
+		
+		try:
+			# Check if subfolder exists
+			info=fileInfo(name)
+			
+			if info['type'] is not None:
+				# Exists
+				confirmed=False
+				if info['type']=='dir':
+					# Folder
+					if (
+						QMessageBox.question(
+							None, 
+							"Folder exists, confirm delete", 
+							"Folder '"+name+"' exists. By proceeding you will delete it along with all the results it contains. \nAre you sure?", 
+							QMessageBox.Yes|QMessageBox.No
+						) == QMessageBox.Yes
+					):
+						confirmed=True
+				else:
+					# File
+					if (
+						QMessageBox.question(
+							None, 
+							"File exists, confirm delete", 
+							"File '"+name+"' exists. By proceeding you will delete it. \nAre you sure?", 
+							QMessageBox.Yes|QMessageBox.No
+						) == QMessageBox.Yes
+					):
+						confirmed=True
+				
+				# Remove it
+				try:
+					if info['type']=='dir':
+						shutil.rmtree(name)
+					else:
+						os.remove(name)
+				except Exception:
+					raise QPDumpError("Failed to remove file/folder '"+name+"'.")
+				
+			# Create folder 
+			try:
+				os.makedirs(name)
+			except Exception:
+				raise QPDumpError("Failed to create folder '"+name+"'.")
+				
+			# Copy files
+			try:
+				writeFiles(self.rootData, name)
+			except QPDumpError as e:
+				raise QPDumpError("Error copying files/folders.\n"+e.message)
+			
+			# Dump common part
+			try:
+				txtCommon, varDict = dumpProject(self.rootData)
+			except QPDumpError as e:
+				raise QPDumpError("Error dumping problem description (common part).\n"+e.message)
+				
+			# Dump task part
+			try:
+				txtTask = dumpTask(self.rootData, self.data, varDict)
+			except QPDumpError as e:
+				raise QPDumpError("Error dumping problem description (task part).\n"+e.message)
+			
+			# Dump startup script
+			
+			# Write to file
+			try:
+				f=open(os.path.join(name, "runme.py"), "w")
+				# MPI preamble
+				
+				f.write(txtCommon)
+				f.write("\n")
+				f.write(txtTask)
+				f.write("\n")
+				# Startup script
+				
+				# MPI footer
+				
+				f.close()
+			except Exception:
+				raise QPDumpError("Failed to write startup script for task '"+name+"'.")
+		except QPDumPerror as e:
+			# Enable start button again (we failed)
+			self.startButton.setEnabled(True)
+			print e.message
+		
+		# Spawn
+		
+		# Start button will be enabled when the run starts
+		
 	
 	def refreshView(self):
 		# The structure does not change with tree manipulations, a refresh is enough
