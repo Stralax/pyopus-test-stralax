@@ -41,7 +41,7 @@ The above example could be organized in dictionary form as::
     }
   }
 
-Conevrsion between list form and dictionary form of parameter description 
+Conversion between list form and dictionary form of parameter description 
 is performed by the :func:`dictParamDesc` and the :func:`listParamDesc` 
 function. The list form can be converted to the dictionary form using::
 

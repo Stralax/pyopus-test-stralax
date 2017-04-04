@@ -34,5 +34,6 @@ def nSamples(y, deltaY, confidence=0.99):
 	yield estimate that is within +-*deltaY* of *y* with confidence 
 	level given by *confidence*. 
 	"""
+	# TODO check vs. eq. (230) in graeb
 	k_gamma=erfinv(confidence)*2**0.5
 	return ceil(y*(1-y)*k_gamma**2/deltaY**2)

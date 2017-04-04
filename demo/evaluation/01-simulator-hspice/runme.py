@@ -142,4 +142,4 @@ if __name__=='__main__':
 				print("Job %d (%s): no results" % (j, name))
 		print("")
 
-	sim.cleanup()
+	# sim.cleanup()
