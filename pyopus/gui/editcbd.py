@@ -214,7 +214,7 @@ class QPEditCBD(QPEditBase):
 				
 				# Remove it
 				try:
-					self.log("Removind folder/file '"+name+"'.")
+					self.log("Removing folder/file '"+name+"'.")
 			
 					if info['type']=='dir':
 						shutil.rmtree(name)
@@ -274,7 +274,7 @@ class QPEditCBD(QPEditBase):
 		except QPDumpError as e:
 			# Enable start button again (we failed)
 			self.startButton.setEnabled(True)
-			self.log(e.message)
+			self.log(e.message, asHtml=True, isError=True)
 		
 		# Spawn
 		

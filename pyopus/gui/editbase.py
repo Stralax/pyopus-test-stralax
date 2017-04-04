@@ -42,7 +42,7 @@ class QPEditBase(QWidget):
 	def setLogger(self, logger):
 		self.logger=logger
 	
-	def log(self, txt):
+	def log(self, txt, isError=False, asHtml=True):
 		if self.logger is not None:
-			self.logger.log(txt)
+			self.logger.log(txt, isError, asHtml)
 			

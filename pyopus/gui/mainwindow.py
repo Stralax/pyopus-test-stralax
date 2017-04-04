@@ -146,6 +146,7 @@ class QPMainWindow(QMainWindow):
 			
 			return True
 		except:
+			self.log("Failed to save file '"+name+"'.", isError=True)
 			return False
 	
 	def maybeSave(self):
@@ -200,13 +201,13 @@ class QPMainWindow(QMainWindow):
 			try:
 				fv=data['info']['version']
 			except:
-				self.log("Bad file format. Keeping old project.")
+				self.log("Bad file format. Keeping old project.", isError=True)
 				return False
 			
 			# In future versions importing of old project files must be implemented here
 			if fv!="1.0":
-				self.log("Don't know how to read file format "+fv+".")
-				self.log("Newer version of the GUI is required for opening '"+fname+"'.")
+				self.log("Don't know how to read file format "+fv+".", isError=True)
+				self.log("Newer version of the GUI is required for opening '"+fname+"'.", isError=True)
 				return False
 			
 			# Set data
@@ -226,7 +227,7 @@ class QPMainWindow(QMainWindow):
 			
 			return True
 		except:
-			self.log("Failed to open file '"+name+"'.")
+			self.log("Failed to open file '"+name+"'.", isError=True)
 			return False
 	
 	@pyqtSlot()
@@ -244,8 +245,8 @@ class QPMainWindow(QMainWindow):
 			"<p align='center'>(c)2017 EDA Lab FE Uni-LJ</p>"
 		);
 	
-	def log(self, txt):
-		self.project.logger.log(txt)
+	def log(self, txt, isError=False, asHtml=True):
+		self.project.logger.log(txt, isError, asHtml)
 	
 if __name__=='__main__':
 	import sip 
@@ -258,7 +259,8 @@ if __name__=='__main__':
 	
 	w=QPMainWindow()
 	
-	w.log("Welcome to PyOPUS GUI. Using file format version 1.0.")
+	w.log("Welcome to PyOPUS GUI.")
+	w.log("Using file format version 1.0.")
 	
 	# Open file / create empty project
 	if len(sys.argv)>1:
