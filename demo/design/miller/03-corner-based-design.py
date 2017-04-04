@@ -21,14 +21,26 @@ if __name__=='__main__':
 	loDesign=paramDict(listParamDesc(designParams, names, "lo"), names)
 	
 	# Prepare one corner, module 'tm', nominal op parameters
-	corners=generateCorners(
-		paramSpec={
-			'vdd': [1.7, 1.8, 2.0], 
-			'temperature': [0.0, 25, 100.0]
-		}, 
-		modelSpec={
-			'mos': ['tm', 'wp', 'ws', 'wo', 'wz']
-		}
+	corners, names = generateCorners(
+		specs=[
+			(
+				'model', 'mos', 
+				['tm', 'wp', 'ws', 'wo', 'wz'], 
+				['tm', 'wp', 'ws', 'wo', 'wz']
+			), 
+			(
+				'param', 'vdd', 
+				[1.7, 1.8, 2.0], 
+				['vl', 'vn', 'vh'], 
+			), 
+			(
+				'param', 'temperature', 
+				[0.0, 25.0, 100.0], 
+				['tl', 'tn', 'th'], 
+			), 
+			
+		], 
+		heads=[ 'opus' ], 
 	)
 	# Add nominal corner
 	nominalCorner={
@@ -37,7 +49,8 @@ if __name__=='__main__':
 				'vdd': 1.8, 
 				'temperature': 25
 			}, 
-			'modules': [ 'tm' ]
+			'modules': [ 'tm' ], 
+			'heads': [ 'opus' ]
 		}
 	}
 	corners.update(nominalCorner)

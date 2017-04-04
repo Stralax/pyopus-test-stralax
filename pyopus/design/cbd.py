@@ -33,65 +33,126 @@ class AnCountAnnotator(Annotator):
 	def consume(self, annotation):
 		self.pe.analysisCount=annotation
 		
-def generateCorners(paramSpec={}, modelSpec={}):
+def generateCorners(specs, heads, prefix='c', enumStart=1):
 	"""
 	Generates corners reflecting all combinations of parameter ranges 
 	given by *paramSpec* and device models given by *modelSpec*. 
 	
-	*cornerSpec* is a dictionary with parameter name for key. Every 
-	entry holds a list of possible parameter values. 
+	Returns a tuple (*corners*, *cornerNames*) where *corners* is a 
+	dictionary holding corners with corner name for key and 
+	*cornerNames* is a list of corner names in the order in which 
+	the corners were generated. 
 	
-	*modelSpec* is a dictionary with model name for key. Every entry 
-	holds a list of possible modules describing that device. 
+	*specs* is a list of model/parameter specifications. Every specifications 
+	is a tuple/list holding 3 or 4 elements. The elements are 
 	
-	The corner name is constructed as c<number> with first corner 
-	named c0. 
+	  * 'model' or 'param' specifying if this entry is a list of modules 
+	    describing a model or a list of parameter values. 
+	    
+	  * A name of a model or parameter.
+	
+	  * A list of module names or parameter values. 
+	
+	  * A list of aliases used for constructing the corner names. 
+	    ``None`` indicates the module name/parameter value has no alias. 
+	    If this list is omitted no aliases are defined for this specification. 
+	
+	*heads* is a list of head names to which the generated corners apply. 
+	
+	*prefix* is the strin prefix for the names of the generated corners. 
+	
+	*enumStart* is the number of the first generated corner. If this value 
+	is set to ``None`` the corners are not enumerated. Note that this 
+	results in duplicate corner names if some parameter value/module lacks 
+	an alias. Duplicate corner names must be detected by the user by inspecting 
+	the *cornerNames* list. 
+	
+	A corner name is constructed as <prefix><number>_<alias>_<alias>_... 
+	with first corner numbered *enumStart*. 
 	
 	Example::
 	
 	  corners=generateCorners(
-	    paramSpec={
-	      'vdd': [1.6, 1.8, 2.0], 
-	      'temperature': [0.0, 25, 100.0]
-	    }, 
-	    modelSpec={
-	      'mos': ['tm', 'wp', 'ws', 'wo', 'wz'], 
-	      'bipolar': ['weak', 'strong']
-	    }
+	    specs=[
+	      (
+	        'model', 'mos', 
+	        ['tm', 'wp', 'ws', 'wo', 'wz'], 
+	        ['tm', 'wp', 'ws', 'wo', 'wz']
+	      ), 
+	      (
+	        'model', 'bipolar', 
+	        ['weak', 'strong'], 
+	        ['w', 's']
+	      ), 
+	      (
+	        'param', 'vdd', 
+	        [1.6, 1.8, 2.0], 
+	        ['vl', None, 'vh']
+	      ), 
+	      (
+	        'param', 'temperature', 
+	        [0.0, 25, 100.0], 
+	        ['tl', None, 'th']
+	      )
+	    ], 
+	    heads=['opus'], 
+	    prefix='cor', 
+	    enumStart=1
 	  )
 	  
-	  # Corners is a dictionary with c<number> as key and 
+	  # Corners is a dictionary with cc<number> as key and 
 	  # corner description as value. The above statement
-	  # results in 3*3*5*2=90 corners named c0-c89 representing 
+	  # results in 3*3*5*2=90 corners named c1..-c90.. representing 
 	  # the cartesian product of possible parameter values for 
 	  # vdd and temperature, and possible modules describing the 
-	  # model of mos and bipolar. 
+	  # models of mos and bipolar transistors. 
+	  # Every corner is suffixed by _vl, _vn, or _vh for the vdd 
+	  # value and _tl, _tn, or _th for the temperature value. 
 	  # These corners can be passed directly to a PerformanceEvaluator
 	  # object. 
 	"""
-	modelNames=modelSpec.keys()
-	paramNames=paramSpec.keys()
+	indices=[ range(len(spec[2])) for spec in specs ]
 	
-	lst=[]
-	for name in modelNames:
-		lst.append(modelSpec[name])
-	for name in paramNames:
-		lst.append(paramSpec[name])
+	nameList=[]
+	cornerDict={}
+	ii=enumStart
+	for ilist in itertools.product(*indices):
+		ilist=list(ilist)
+		name=prefix
+		if ii is not None:
+			name+=str(ii)
+			ii+=1
+		
+		corner={
+			'modules': [], 
+			'params': {}, 
+			'heads': deepcopy(heads)
+		}
+		
+		for spec in specs:
+			stype=spec[0]
+			sname=spec[1]
+			svals=spec[2]
+			
+			ndx=ilist.pop(0)
+			
+			# Add value
+			if stype=='model':
+				corner['modules'].append(svals[ndx])
+			else:
+				corner['params'][sname]=svals[ndx]
+			
+			# Attach alias
+			if len(spec)>3:
+				alias=spec[3][ndx]
+				if alias is not None:
+					name+="_"+alias
+		
+		nameList.append(name)
+		cornerDict[name]=corner
 	
-	cl={}
-	ii=0
-	for c in itertools.product(*lst):
-		c=list(c)
-		corner={ 'params': {}, 'modules': [] }
-		for name in modelNames:
-			corner['modules'].append(c.pop(0))
-		for name in paramNames:
-			corner['params'][name]=c.pop(0)
-		cl['c'+str(ii)]=corner
-		ii+=1
+	return cornerDict, nameList
 	
-	return cl
-
 class optReporter(Reporter):
 	def __init__(self, aggregator):
 		Reporter.__init__(self)
@@ -547,3 +608,35 @@ class CornerBasedDesign(object):
 			return (self.atParam, fullAgg, self.analysisCount)
 		
 
+if __name__=='__main__':
+	corners, names = generateCorners(
+		specs=[
+			(
+			'model', 'mos', 
+			['tm', 'wp', 'ws', 'wo', 'wz'], 
+			[None, 'wp', 'ws', 'wo', 'wz']
+			), 
+			(
+			'model', 'bipolar', 
+			['weak', 'strong'], 
+			['w', 's']
+			), 
+			(
+			'param', 'vdd', 
+			[1.6, 1.8, 2.0], 
+			['vl', None, 'vh']
+			), 
+			(
+			'param', 'temperature', 
+			[0.0, 25, 100.0], 
+			['tl', None, 'th']
+			)
+		], 
+		heads=['opus'], 
+		prefix='cor', 
+		enumStart=1
+	)
+		
+	print names
+	from pprint import pprint
+	pprint(corners)
