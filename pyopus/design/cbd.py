@@ -103,11 +103,12 @@ def generateCorners(specs, heads, prefix='c', enumStart=1):
 	  # Corners is a dictionary with cc<number> as key and 
 	  # corner description as value. The above statement
 	  # results in 3*3*5*2=90 corners named c1..-c90.. representing 
-	  # the cartesian product of possible parameter values for 
-	  # vdd and temperature, and possible modules describing the 
-	  # models of mos and bipolar transistors. 
-	  # Every corner is suffixed by _vl, _vn, or _vh for the vdd 
-	  # value and _tl, _tn, or _th for the temperature value. 
+	  # the cartesian product of possible mos and bipolar transistor 
+	  # models, and vdd and temperature values. 
+	  # Every corner is suffixed by _tm, _wp, _ws, _wo, _wz depending 
+	  # on the mos model, _w, _s depending on the bipolar model, 
+	  # _vl or _vh depending on the vdd value, and _tl, _th depending 
+	  # on the temperature value. 
 	  # These corners can be passed directly to a PerformanceEvaluator
 	  # object. 
 	"""
