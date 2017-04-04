@@ -15,7 +15,7 @@ taskTranslator = {
 }
 
 def newTask(root):
-	task=[ "New task", {
+	task=[ "NewTask", {
 		'type': 'cbd', 
 		'description': "", 
 		'requirements': [], 

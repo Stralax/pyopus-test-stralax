@@ -214,13 +214,17 @@ class QPEditCBD(QPEditBase):
 				
 				# Remove it
 				try:
+					self.log("Removind folder/file '"+name+"'.")
+			
 					if info['type']=='dir':
 						shutil.rmtree(name)
 					else:
 						os.remove(name)
 				except Exception:
 					raise QPDumpError("Failed to remove file/folder '"+name+"'.")
-				
+			
+			self.log("Preparing files to run task '"+name+"'.")
+			
 			# Create folder 
 			try:
 				os.makedirs(name)
@@ -256,17 +260,21 @@ class QPEditCBD(QPEditBase):
 				f.write("\n")
 				f.write(txtTask)
 				f.write("\n")
-				# Startup script
+				f.write("if __name__=='__main__':\n")
+				f.write("  from pyopus.gui.cbdrun import taskrun\n")
+				f.write("  taskRun(projData, taskData)\n")
 				
 				# MPI footer
 				
 				f.close()
 			except Exception:
 				raise QPDumpError("Failed to write startup script for task '"+name+"'.")
-		except QPDumPerror as e:
+			
+			
+		except QPDumpError as e:
 			# Enable start button again (we failed)
 			self.startButton.setEnabled(True)
-			print e.message
+			self.log(e.message)
 		
 		# Spawn
 		

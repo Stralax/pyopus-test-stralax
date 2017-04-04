@@ -1,6 +1,8 @@
 from dumptools import QPDumpError, indentStr, processParams, getVariables, formatNameList, readNumeric
 from dumptools import validateLowercaseIdentifier
 
+# TODO: detect empty tasks
+
 def dumpCorners(description, task, localsDict={}, ilevel=0):
 	txt=(indentStr*ilevel)+'{\n'
 	ilevel+=1
@@ -9,7 +11,7 @@ def dumpCorners(description, task, localsDict={}, ilevel=0):
 	nameIndices={}
 	
 	if len(task[1]['corners'])<=0:
-		raise QPDumpError("No corners are defined.")
+		raise QPDumpError("No corner defined.")
 		
 	for ii in range(len(task[1]['corners'])):
 		c=task[1]['corners'][ii]

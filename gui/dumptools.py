@@ -1,6 +1,8 @@
 import ast, string, re, traceback, sys, shutil, os.path
 from fstools import fileInfo
 
+# TODO: detect empty projects
+
 __all__ = [ 
 	"validateIndentifier", "validateLowercaseIdentifier", "validateAlphanumeric", "isNumber", 
 	"readNumeric", "QPDumpError", "writeFiles", "dumpProject", "indentStr" , "getVariables", 
@@ -202,7 +204,12 @@ def dumpHeads(description, localsDict={}, ilevel=0):
 	
 	names=[]
 	nameIndices={}
-	for ii in range(len(description['heads'])):
+	nheads=len(description['heads'])
+	
+	if nheads<1:
+		raise QPDumpError("No simulator setup defined.")
+	
+	for ii in range(nheads):
 		h=description['heads'][ii]
 		name=h[0].strip()
 		try:
@@ -402,7 +409,12 @@ def dumpAnalyses(description, localsDict={}, ilevel=0):
 	
 	names=[]
 	nameIndices={}
-	for ii in range(len(analysesTab)):
+	nanalyses=len(analysesTab)
+	
+	if nanalyses<1:
+		raise QPDumpError("No analysis defined.")
+	
+	for ii in range(nanalyses):
 		h=analysesTab[ii]
 		name=h[0].strip()
 		try:
@@ -848,16 +860,13 @@ def checkTasks(description):
 		t=description['tasks'][ii]
 		name=t[0]
 		
-		try:
-			if not validateIdentifier(name):
-				raise QPDumpError("Design task name '"+name+"' is not valid.")
-			
-			if name in nameIndices:
-				jj=nameIndices[name]
-				raise QPDumpError("First appearance is in row "+str(jj+1)+".")
-		except:
-			raise QPDumpError("Design task name '"+name+"' in row ("+str(ii+1)+") is not unique. \n"+e.message)
+		if not validateIdentifier(name):
+			raise QPDumpError("Design task name '"+name+"' is not a valid identifier.")
 		
+		if name in nameIndices:
+			jj=nameIndices[name]
+			raise QPDumpError("Design task name '"+name+"' in row ("+str(ii+1)+") is not unique. First appearance is in row "+str(jj+1)+".")
+	
 		names.append(name)
 		nameIndices[name]=ii
 		

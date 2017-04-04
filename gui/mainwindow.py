@@ -1,0 +1,276 @@
+from PyQt5.QtWidgets import *
+from PyQt5.QtGui import *
+from PyQt5.QtCore import *
+
+from project import *
+from values import blankProject
+
+from copy import deepcopy
+import json, os, os.path
+
+class QPMainWindow(QMainWindow):
+	def __init__(self, parent=None, *args):
+		QMainWindow.__init__(self, parent, *args)
+		self.filename=None
+		
+		# Create project widget 
+		self.project=QPProject()
+		self.setCentralWidget(self.project)
+		
+		self.project.projectChanged.connect(self.handleProjectChange)
+		self.createActions()
+		self.clearProjectChanged()
+		
+	def createActions(self):
+		self.fileMenu=self.menuBar().addMenu("&File")
+		
+		newAction=QAction("&New", self)
+		newAction.setShortcuts(QKeySequence.New)
+		newAction.setStatusTip("Create a new project")
+		newAction.triggered.connect(self.newProject)
+		
+		self.fileMenu.addAction(newAction)
+		
+		openAction=QAction("&Open", self)
+		openAction.setShortcuts(QKeySequence.Open)
+		openAction.setStatusTip("Open an existing project")
+		openAction.triggered.connect(self.openFile)
+		self.fileMenu.addAction(openAction)
+		
+		self.saveAction=QAction("&Save", self)
+		self.saveAction.setShortcuts(QKeySequence.Save)
+		self.saveAction.setStatusTip("Save project")
+		self.saveAction.triggered.connect(self.save)
+		self.fileMenu.addAction(self.saveAction)
+		
+		saveasAction=QAction("Save &As...", self)
+		saveasAction.setStatusTip("Save project under a new name")
+		saveasAction.triggered.connect(self.saveAs)
+		self.fileMenu.addAction(saveasAction)
+		
+		self.fileMenu.addSeparator()
+		
+		exitAction=QAction("E&xit", self)
+		exitAction.triggered.connect(self.close)
+		self.fileMenu.addAction(exitAction)
+		
+		
+		self.menuBar().addSeparator()
+		self.helpMenu=self.menuBar().addMenu("&Help")
+		
+		aboutAction=QAction("About PyOPUS GUI", self)
+		aboutAction.setStatusTip("Show the application's About box")
+		aboutAction.triggered.connect(self.about)
+		self.helpMenu.addAction(aboutAction)
+	
+	def clearProjectChanged(self):
+		self.setWindowModified(False)
+		# Do not disable save. If due to a bug the window modified flag is not set, Ctrl+S won't work. 
+		# self.saveAction.setEnabled(False)
+		
+	@pyqtSlot()
+	def handleProjectChange(self):
+		self.setWindowModified(True)
+		# Do not disable save. If due to a bug the window modified flag is not set, Ctrl+S won't work. 
+		# self.saveAction.setEnabled(True)
+	
+	@pyqtSlot()
+	def newProject(self):
+		if self.maybeSave():
+			data=deepcopy(blankProject)
+			self.filename=None
+			self.project.setData(data)
+			self.updateTitle()
+			
+			# Project is no longer modified
+			self.clearProjectChanged()
+			
+			w.log("Started a new blank project.")
+			self.logCwd()
+		
+	def logCwd(self):
+		w.log("Current folder is '"+os.getcwd()+"'.")
+		
+	@pyqtSlot()
+	def save(self):
+		if (self.filename is None): 
+			return self.saveAs()
+		else:
+			return self.saveFile(self.filename)
+		
+	@pyqtSlot()
+	def saveAs(self):
+		dialog=QFileDialog(self)
+		dialog.setWindowModality(Qt.WindowModal);
+		dialog.setAcceptMode(QFileDialog.AcceptSave);
+		dialog.setDirectory(os.getcwd())
+		dialog.setNameFilters([
+			"Project files (*.pog)", 
+			"All files (*)"
+		])
+		if (dialog.exec_() != QDialog.Accepted):
+			return False
+		
+		txt=dialog.selectedFiles()[0]
+		
+		# Force extension *.pog
+		l=txt.split(".")
+		if len(l)<2 or l[-1]!="pog":
+			txt+=".pog"
+		
+		return self.saveFile(txt);
+	
+	# Save data in file 'name' regardless of the state of the project 
+	def saveFile(self, name):
+		try:
+			p=os.path.expanduser(name)
+			p=os.path.abspath(p)
+			fpath, fname = os.path.split(p)
+			
+			f=open(p, "w+")
+			f.write(json.dumps(self.project.data))
+			f.close()
+			
+			self.filename=fname
+			self.updateTitle()
+			
+			self.log("Saved file '"+fname+"'.")
+			
+			# Set working folder
+			if fpath!=os.getcwd():
+				os.chdir(fpath)
+				self.logCwd()
+			
+			# Project is no longer modified
+			self.clearProjectChanged()
+			
+			return True
+		except:
+			return False
+	
+	def maybeSave(self):
+		if not self.isWindowModified():
+			return True
+		
+		ret=QMessageBox.warning(
+			self, "Save changes?", 
+			"The project has been modified.\n"+
+			"Do you want to save your changes?", 
+			QMessageBox.Save|QMessageBox.Discard|QMessageBox.Cancel
+		)
+		if ret==QMessageBox.Save:
+			return self.save()
+		elif ret==QMessageBox.Cancel:
+			return False
+		else:
+			return True
+	
+	def updateTitle(self):
+		displayName="Untitled" if self.filename is None else self.filename
+		self.setWindowTitle(displayName+"[*] - PyOPUS GUI")
+	
+	@pyqtSlot()
+	def openFile(self):
+		if self.maybeSave():
+			dialog=QFileDialog(self)
+			dialog.setWindowModality(Qt.WindowModal);
+			dialog.setAcceptMode(QFileDialog.AcceptOpen);
+			dialog.setDirectory(os.getcwd())
+			dialog.setNameFilters([
+				"Project files (*.pog)", 
+				"All files (*)"
+			])
+			if (dialog.exec_() != QDialog.Accepted):
+				return
+			
+			name=dialog.selectedFiles()[0]
+			if len(name)>0:
+				self.loadFile(name)
+		
+	# Load data from file 'name' regardless of the state of the project
+	def loadFile(self, name, forceLogCWD=False):
+		try:
+			p=os.path.expanduser(name)
+			p=os.path.abspath(p)
+			fpath, fname = os.path.split(p)
+			f=open(p, "r")
+			jtxt=f.read()
+			data=json.loads(jtxt)
+			
+			try:
+				fv=data['info']['version']
+			except:
+				self.log("Bad file format. Keeping old project.")
+				return False
+			
+			# In future versions importing of old project files must be implemented here
+			if fv!="1.0":
+				self.log("Don't know how to read file format "+fv+".")
+				self.log("Newer version of the GUI is required for opening '"+fname+"'.")
+				return False
+			
+			# Set data
+			self.filename=fname
+			self.project.setData(data)
+			self.updateTitle()
+			
+			self.log("Opened file '"+fname+"'.")
+			
+			# Set working folder
+			if fpath!=os.getcwd() or forceLogCWD:
+				os.chdir(fpath)
+				self.logCwd()
+			
+			# Project is no longer modified
+			self.clearProjectChanged()
+			
+			return True
+		except:
+			self.log("Failed to open file '"+name+"'.")
+			return False
+	
+	@pyqtSlot()
+	def closeEvent(self, e):
+		if self.maybeSave():
+			e.accept()
+		else:
+			e.ignore()
+	
+	@pyqtSlot()
+	def about(self):
+		QMessageBox.information(
+			self, "About PyOPUS GUI",
+			"<p align='center'>This is <b>PyOPUS GUI</b>, version 1.0.</p>"+
+			"<p align='center'>(c)2017 EDA Lab FE Uni-LJ</p>"
+		);
+	
+	def log(self, txt):
+		self.project.logger.log(txt)
+	
+if __name__=='__main__':
+	import sip 
+	import sys
+	import resources
+	
+	sip.setdestroyonexit(True)
+	
+	app = QApplication(sys.argv[1:])
+	
+	w=QPMainWindow()
+	
+	w.log("Welcome to PyOPUS GUI. Using file format version 1.0.")
+	
+	# Open file / create empty project
+	if len(sys.argv)>1:
+		# Force output of cwd
+		if not w.loadFile(sys.argv[1], True):
+			# On failure start with a blank project
+			w.newProject()
+	else:
+		# Blank project
+		w.newProject()
+		
+	w.show()
+	w.resize(QSize(800, 600))
+	app.exec_()
+	

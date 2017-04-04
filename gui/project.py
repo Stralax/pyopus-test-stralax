@@ -2,6 +2,7 @@ from PyQt5.QtWidgets import *
 from PyQt5.QtGui import *
 from PyQt5.QtCore import *
 
+from logger import *
 from projecttree import *
 from treeitems import *
 
@@ -31,6 +32,8 @@ from editcbdcorner import *
 from editcbdcorners import *
 from editcbdsettings import *
 from editcbdoutput import *
+
+__all__ = [ 'QPProject' ]
 
 
 itemEditorMap={
@@ -68,25 +71,32 @@ DefaultEditorClass=QPEditNone
 #       create new siblings and children
 
 class QPProject(QWidget):
-	def __init__(self, data, title="", parent=None, *args):
+	def __init__(self, parent=None, *args):
 		QWidget.__init__(self, parent=parent, *args)
-		self.data=data
-		
-		self.splitter=QSplitter(Qt.Horizontal, parent=self)
+		self.data=None
+		self.treeModel=None
+		self.activeIndex=None
+		self.activePath=None
+		self.activeEditor=None
 		
 		self.tree=QTreeView(parent=self)
 		self.tree.setSelectionMode(QAbstractItemView.ExtendedSelection)
-		self.treeModel=QPTreeModel(data, title, parent=self.tree)
-		self.tree.setModel(self.treeModel)
-		self.tree.resizeColumnToContents(0)
-		self.splitter.addWidget(self.tree)
-		
-		self.tree.selectionModel().selectionChanged.connect(self.onSelectionChanged)
+		self.tree.header().hide()
 		
 		self.editorScroller=QScrollArea(parent=self)
 		self.editorScroller.setWidgetResizable(True)
-		self.activeEditor=None
-		self.splitter.addWidget(self.editorScroller)
+		
+		self.logger=QPLogger(self)
+		
+		self.splitter=QSplitter(Qt.Horizontal, parent=self)
+		self.splitter.addWidget(self.tree)
+		
+		self.vsplitter=QSplitter(Qt.Vertical, parent=self.splitter)
+		self.vsplitter.addWidget(self.editorScroller)
+		self.vsplitter.addWidget(self.logger)
+		self.vsplitter.setCollapsible(0, False)
+		
+		self.splitter.addWidget(self.vsplitter)
 		
 		self.splitter.setCollapsible(0, False)
 		self.splitter.setCollapsible(1, False)
@@ -98,7 +108,32 @@ class QPProject(QWidget):
 		
 		self.setLayout(hb)
 		
+		self.setMinimumSize(QSize(640, 600))
+		
+		# Shortcuts
+		QShortcut(QKeySequence("Shift+Delete"), self.tree, lambda checked=False: self.onDeleteNodes(checked), context=Qt.WidgetWithChildrenShortcut)
+		
+	# Signal for reporting changes
+	projectChanged=pyqtSignal()
+	
+	def setData(self, data):
+		if self.treeModel is not None:
+			self.treeModel.dataChanged.disconnect()
+		
+		if self.tree.selectionModel():
+			self.tree.selectionModel().selectionChanged.disconnect()
+			self.tree.selectionModel().currentChanged.disconnect()
+			
+		self.data=data
+		
+		self.treeModel=QPTreeModel(data, parent=self.tree)
+		self.tree.setModel(self.treeModel)
+		self.tree.resizeColumnToContents(0)
+		
 		# Make sure only children of the same parent can be selected
+		self.tree.selectionModel().selectionChanged.connect(self.onSelectionChanged)
+		
+		# Switch editors
 		self.tree.selectionModel().currentChanged.connect(self.onActivated)
 		
 		firstIndex=self.treeModel.index(0, 0, QModelIndex())
@@ -110,28 +145,8 @@ class QPProject(QWidget):
 		# Expand upt to and including items in level 0
 		self.tree.expandToDepth(0)
 		
-		## Find tasks item (in rows of root item)
-		#for ii in range(self.treeModel.rowCount(QModelIndex())):
-		#	# Index of root entry
-		#	ndx=self.treeModel.index(0, 0, QModelIndex())
-		#	# Path of root entry
-		#	pth=ndx.internalPointer()
-		#	# Get path of child, get item corresponding to child
-		#	# Check if it is a tasks item
-		#	if type(pth.child(ii).item) is QPTreeItemTasks:
-		#		break
-			
-			
-		self.setMinimumSize(QSize(640, 600))
-		
 		# Enable data and new editor updating from tree
 		self.treeModel.dataChanged.connect(self.onTreeDataChanged)
-		
-		# Shortcuts
-		QShortcut(QKeySequence("Shift+Delete"), self.tree, lambda checked=False: self.onDeleteNodes(checked), context=Qt.WidgetWithChildrenShortcut)
-		
-	# Signal for reporting changes
-	projectChanged=pyqtSignal()
 	
 	@pyqtSlot(bool)
 	def onDeleteNodes(self, checked):
@@ -245,6 +260,7 @@ class QPProject(QWidget):
 			EditorClass=itemEditorMap[type(self.activePath.item)] if type(self.activePath.item) in itemEditorMap else DefaultEditorClass
 			self.activeEditor=EditorClass(self.activePath.data(), parent=self)
 			self.activeEditor.setRootData(rootItem.data)
+			self.activeEditor.setLogger(self.logger)
 		else:
 			self.activeIndex=None
 			self.activePath=None
@@ -301,7 +317,8 @@ if __name__=='__main__':
 	
 	app = QApplication(sys.argv[1:])
 	
-	p=QPProject(sampledata.data, "Some file")
+	p=QPProject()
+	p.setData(sampledata.data)
 	p.setWindowTitle("Project viewer demo")
 	p.show()
 	p.resize(QSize(800, 600))

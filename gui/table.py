@@ -129,14 +129,14 @@ class QPTable(QWidget):
 		QShortcut(QKeySequence("Ctrl+A"), self, lambda checked=False: self.selectAll(checked), context=Qt.WidgetWithChildrenShortcut)
 		QShortcut(QKeySequence("Ctrl+I"), self, lambda checked=False: self.invertSelection(checked), context=Qt.WidgetWithChildrenShortcut)
 		if self.canCreate:
-			QShortcut(QKeySequence("Ctrl+M"), self, lambda checked=False: self.addBefore(checked), context=Qt.WidgetWithChildrenShortcut)
-			QShortcut(QKeySequence("Ctrl+N"), self, lambda checked=False: self.addAfter(checked), context=Qt.WidgetWithChildrenShortcut)
+			QShortcut(QKeySequence("Ctrl+Shift+M"), self, lambda checked=False: self.addBefore(checked), context=Qt.WidgetWithChildrenShortcut)
+			QShortcut(QKeySequence("Ctrl+Shift+N"), self, lambda checked=False: self.addAfter(checked), context=Qt.WidgetWithChildrenShortcut)
 		QShortcut(QKeySequence("Delete"), self, lambda checked=False: self.clear(checked), context=Qt.WidgetWithChildrenShortcut)
 		if self.canDelete:
 			QShortcut(QKeySequence("Shift+Delete"), self, lambda checked=False: self.deleteSelectedRows(checked), context=Qt.WidgetWithChildrenShortcut)
 		if self.canMove:
-			QShortcut(QKeySequence("Alt+Up"), self, lambda checked=False: self.moveSelectedRowsUp(checked), context=Qt.WidgetWithChildrenShortcut)
-			QShortcut(QKeySequence("Alt+Down"), self, lambda checked=False: self.moveSelectedRowsDown(checked), context=Qt.WidgetWithChildrenShortcut)
+			QShortcut(QKeySequence("Ctrl+Shift+Up"), self, lambda checked=False: self.moveSelectedRowsUp(checked), context=Qt.WidgetWithChildrenShortcut)
+			QShortcut(QKeySequence("Ctrl+Shift+Down"), self, lambda checked=False: self.moveSelectedRowsDown(checked), context=Qt.WidgetWithChildrenShortcut)
 	
 	contentChanged=pyqtSignal()
 	

@@ -8,6 +8,7 @@ class QPEditBase(QWidget):
 	def __init__(self, data=None, parent=None, *args):
 		QWidget.__init__(self, parent=parent, *args)
 		self.data=data
+		self.logger=None
 	
 	def refreshView(self):
 		pass
@@ -37,3 +38,11 @@ class QPEditBase(QWidget):
 	
 	def setRootData(self, rootData):
 		self.rootData=rootData
+		
+	def setLogger(self, logger):
+		self.logger=logger
+	
+	def log(self, txt):
+		if self.logger is not None:
+			self.logger.log(txt)
+			

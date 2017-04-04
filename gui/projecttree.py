@@ -96,12 +96,12 @@ class QPTreePath(object):
 class QPTreeModel(QAbstractItemModel): 
 	instanceCounter=0
 	
-	def __init__(self, data, title="Project", parent=None, *args):
+	def __init__(self, data, parent=None, *args):
 		QAbstractItemModel.__init__(self, parent=parent, *args)
 		self.rootPath=QPTreePath(self.instanceCounter, ())
-		self.rootPath.item=QPTreeItemRoot(title, data, None)
+		self.rootPath.item=QPTreeItemRoot("Project", data, None)
 		self.instanceCounter+=1
-		
+	
 	# index.internalPointer() is the path pointing to the object's parent
 	# row is the index of the object within its parent
 	def rowCount(self, parent = QModelIndex()):

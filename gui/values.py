@@ -6,7 +6,8 @@ __all__ = [
 	'blankStatParam', 'blankOpParam', 'blankDesignParam', 
 	'blankAnalysis', 'blankSave', 
 	'blankMeasure', 
-	'simulatorTranslator', 'varTypeTranslator' 
+	'simulatorTranslator', 'varTypeTranslator', 
+	'blankProject', 
 ]	
 
 simulators = [
@@ -89,3 +90,20 @@ blankCorner=[
 		'modules': [], 
 	}
 ]
+	
+blankProject = {
+	'info': {
+		'version': '1.0', 
+		'description': '', 
+	}, 
+	'files': [], 
+	'heads': [], 
+	'variables': [], 
+	'analyses': [], 
+	'measures': [], 
+	'designpar': [], 
+	'oppar': [], 
+	'statpar': [], 
+	'tasks': [],
+}
+
