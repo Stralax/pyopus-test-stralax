@@ -323,6 +323,7 @@ class PerformanceEvaluator:
 			# Construct default corner with no modules and no params
 			self.corners={
 				'default': {
+					'heads': self.heads.keys(), 
 					'modules': [], 
 					'params': {}
 				}
@@ -344,6 +345,87 @@ class PerformanceEvaluator:
 		
 		self.resetCounters()
 	
+	# Generate sets of possible corners for all measures
+	def cornerListsForMeasures(self):
+		# Build defined modules sets for heads
+		definedModulesSets={}
+		for headName, head in self.heads.iteritems():
+			definedModulesSets[headName]=set(head['moddefs'].keys())
+			
+		# Build corner sets for heads
+		head2corners={}
+		for cornerName, corner in self.corners.iteritems():
+			cornerModulesSet=set(corner['modules'])
+			for headName in corner['heads']:
+				if headName not in self.heads:
+					raise Exception, DbgMsg("PE", "Corner '%s' uses an undefined head '%s'." % (cornerName, headName))
+				
+				head=self.heads[headName]
+				
+				# Check if modules are all defined in a head
+				missingSet=cornerModulesSet.difference(definedModulesSets[headName])
+				if len(missingSet)>0:
+					raise Exception, DbgMsg("PE", "Module '%s' used by corner '%s' is not defined in head '%s'." % (missingSet.pop(), cornerName, headName))
+				
+				if len(cornerModulesSet)>len(corner['modules']):
+					raise Exception, DbgMsg("PE", "List of modules for corner '%s' contains duplicates." % (cornerName))
+				
+				if headName not in head2corners:
+					head2corners[headName]=set([])
+				
+				head2corners[headName].add(cornerName)
+		
+		# Go through independent measures, get heads, build corner lists
+		measure2corners={}
+		for measureName, measure in self.measures.iteritems():
+			if measure['analysis'] is None:
+				continue
+			analysisName=measure['analysis']
+			
+			if analysisName not in self.analyses:
+				raise Exception, DbgMsg("PE", "Measure '%s' is based on an undefined analysis '%s'." % (measureName, analysisName))
+			
+			headName=self.analyses[analysisName]['head']
+			
+			if headName not in self.heads:
+				raise Exception, DbgMsg("PE", "Analysis '%s' uses an undefined head '%s'." % (analysisName, headName))
+			
+			# Collect corners that are defined for that particular head
+			measure2corners[measureName]=head2corners[headName]
+			
+			if len(head2corners[headName])<=0:
+				raise Exception, DbgMsg("PE", "Measure '%s' has no available corners." % (measureName))
+		
+		# Go through dependent measures, collect measures they depend on, translate them to heads
+		for measureName, measure in self.measures.iteritems():
+			if measure['analysis'] is not None:
+				continue
+			
+			if 'depends' in measure and len(measure['depends'])>0:
+				# The set of corners is the intersection across all measures corresponding to dependencies
+				cornerSet=None
+				for dependName in measure['depends']:
+					if dependName not in self.measures:
+						raise Exception, DbgMsg("PE", "Dependent measure '%s' depends on an undefined measure '%s'." % (measureName, dependName))
+					
+					if self.measures[dependName]['analysis'] is None:
+						raise Exception, DbgMsg("PE", "Dependent measure '%s' depends on another dependent measure '%s'." % (measureName, dependName))
+					
+					if cornerSet is None:
+						cornerSet=measure2corners[dependName]
+					else:
+						cornerSet=cornerSet.intersection(measure2corners[dependName])
+			else:
+				# Measure depends on no other measure, the corner set contains all corners
+				cornerSet=set(self.corners.keys())
+				
+			if len(cornerSet)<=0:
+				raise Exception, DbgMsg("PE", "Dependent measure '%s' has no available corners." % (measureName))
+			
+			measure2corners[measureName]=cornerSet
+		
+		return measure2corners
+	
 	def _compile(self):
 		"""
 		Prepares internal structures for faster processing. 
@@ -353,6 +435,11 @@ class PerformanceEvaluator:
 		for measureName in self.activeMeasures:
 			if measureName not in self.measures:
 				raise Exception, DbgMsg("PE", "Measure '%s' is not defined." % measureName)
+		
+		# Generate sets of available corners for all measures
+		# Note that the 'default' corner is already there
+		# This also does some heavy duty sanity checks
+		m2c=self.cornerListsForMeasures()
 		
 		# Construct list of computed measures
 		computedMeasures=set(self.activeMeasures)
@@ -367,15 +454,13 @@ class PerformanceEvaluator:
 						'corners' in self.measures[measureName] and
 						len(self.measures[measureName]['corners'])!=len(set(self.measures[measureName]['corners']))
 					):
-						raise Exception, DbgMsg("PE", "Measure '%s' has duplicate corners." % (measureName))
+						raise Exception, DbgMsg("PE", "Measure '%s' has duplicate corners listed." % (measureName))
 					
 					deps=self.measures[measureName]['depends']
 					for dep in deps:
-						# Sanity check
-						if dep not in self.measures:
-							raise Exception, DbgMsg("PE", "Dependency '%s' of '%s' is not defined." % (dep, measureName))
 						# Add to set 
 						candidates.append(dep)
+			
 			# Form union
 			oldLen=len(computedMeasures)
 			computedMeasures=computedMeasures.union(candidates)
@@ -408,45 +493,74 @@ class PerformanceEvaluator:
 		# Store head2an
 		self.head2an=head2an
 		
-		# Build a dictionary with analysis name as key containig lists of corners corresponding to individual analyses. 
-		# Build a dictionary with (corner,analysis) as key containing corresponding measure name lists. 
+		# List of corners for every analysis (except None)
 		an2corners={}
+		# List of measures evaluated from for every (corner, analysis) pair
 		key2measures={}
-		# for (measureName, measure) in self.measures.iteritems():
+		# List of corners for all measures with analysis None
+		measure2corners={}
 		for measureName in self.computedMeasures:
 			measure=self.measures[measureName]
 			anName=measure['analysis']
-			# Sanity check
-			if anName is not None and anName not in self.analyses:
-				raise Exception, DbgMsg("PE", "Analysis '%s' used by measure '%s' is not defined." % (anName, measureName))
+			availableCorners=m2c[measureName]
 			
-			# Get corner name list. If a measure has no corners, use all defined corners. 
+			# Check if all listed corners are available for this measure
 			if 'corners' in measure:
-				cornerNames=measure['corners']
+				listedCorners=set(measure['corners'])
+				undefSet=listedCorners.difference(availableCorners)
+				if len(undefSet)>0:
+					raise Exception, DbgMsg("PE", "Corner '%s' listed in defintion of measure '%s' is not available for this measure." % (undefSet.pop(), measureName))
+			
+			# Use listed corners if given, otherwise use availabe corners
+			cornerNames=listedCorners if 'corners' in measure else m2c[measureName]
+			
+			# Handle named analyses
+			if anName is not None:
+				# Add to list of corners for the analysis
+				if anName not in an2corners:
+					an2corners[anName]=set([])
+				an2corners[anName].update(cornerNames)
 			else:
-				cornerNames=self.corners.keys()
+				# None analysis (dependent measure)
+				measure2corners[measureName]=cornerNames
 				
-			# Make corner names unique
-			cornerNames=list(set(cornerNames))
-			# Add corners to an2corners. 
-			if anName not in an2corners:
-				an2corners[anName]=cornerNames
+				# Add to list of corners for dependencies
+				if 'depends' in measure:
+					for depName in measure['depends']:
+						depAnName=self.measures[depName]['analysis']
+						
+						# Add to list of corners for the analysis corresponding to the dependency
+						if depAnName not in an2corners:
+							an2corners[depAnName]=set([])
+						an2corners[depAnName].update(cornerNames)
+		
+		# Build key2measures
+		for measureName in self.computedMeasures:
+			measure=self.measures[measureName]
+			anName=measure['analysis']
+			
+			if anName is not None:
+				# Named analyses
+				for cornerName in an2corners[anName]:
+					key=(cornerName,anName)
+					if key not in key2measures:
+						key2measures[key]=set([])
+					key2measures[key].add(measureName)
 			else:
-				an2corners[anName]+=cornerNames
-			# Remove duplicates
-			an2corners[anName]=list(set(an2corners[anName]))
-				
-			# Add measure to key2measures for all corners
-			for cornerName in cornerNames:
-				key=(cornerName, anName)
-				if key not in key2measures:
-					key2measures[key]=[measureName]
-				else:
-					key2measures[key].append(measureName)
+				# None analysis
+				for cornerName in measure2corners[measureName]:
+					key=(cornerName,anName)
+					if key not in key2measures:
+						key2measures[key]=set([])
+					key2measures[key].add(measureName)
+		
+		# Convert all an2corners entries to lists
+		an2corners={ name: list(s) for (name, s) in an2corners.iteritems() }
 		
 		# Store an2corners and key2measures. 
 		self.an2corners=an2corners
 		self.key2measures=key2measures
+		self.measure2corners=measure2corners
 		
 		# Build joblists for all heads, remember key=(corner,analysis) for every job. 
 		jobListForHead={}
@@ -614,6 +728,7 @@ class PerformanceEvaluator:
 		del state['head2an']
 		del state['an2corners']
 		del state['key2measures']
+		del state['measure2corners']
 		del state['jobListForHead']
 		del state['keyListForHead']
 		del state['simulatorForHead']
@@ -1039,102 +1154,100 @@ class PerformanceEvaluator:
 		# Prepare a copy of results structure containing results for all measures
 		# that are associated with an analysis. 
 		self.dependentMeasureLocals['result']=self.results.copy()
-		# Are there any? 
-		if None in self.an2corners:
-			# Go through all corners of analysis None
-			for cornerName in self.an2corners[None]:
-				# Get corner. 
+		
+		# Go through all dependent measures
+		for measureName, cornerNames in self.measure2corners.iteritems():
+			# Go through all corners
+			for cornerName in cornerNames:
 				corner=self.corners[cornerName]
 				
 				if self.debug: 
 					DbgMsgOut("PE", "    Corner: %s, analysis: None" % cornerName)
-							
+				
 				# Set thisCorner variable in local variable dictionary. 
 				self.dependentMeasureLocals['thisCorner']=cornerName
 				
-				# Go through all measures for key (cornerName, None). 
-				for measureName in self.key2measures[(cornerName, None)]:
-					# Get measure. 
-					measure=self.measures[measureName]
+				# Get measure. 
+				measure=self.measures[measureName]
+				
+				# Are we expecting a vector?
+				if 'vector' in measure:
+					isVector=bool(measure['vector'])
+				else:
+					isVector=False
 					
-					# Are we expecting a vector?
-					if 'vector' in measure:
-						isVector=bool(measure['vector'])
-					else:
-						isVector=False
-						
-					# Prepare dictionary of local variables for measurement evaluation
-					localsMaster={}
-					
-					# Add variables
-					localsMaster.update(self.fixedVariables)
-					
-					# Add template variables
-					localsMaster.update(self.dependentMeasureLocals)
-					
-					localsMaster['param'].clear()
-					
-					# Case: input parameters get overriden by job parameters - default
-					# Update with input params
-					localsMaster['param'].update(inputParams)
-					# Update with corner params (job params not available since this 
-					# measure is not associated with any analysis). 
-					if 'params' in corner:
-						localsMaster['param'].update(corner['params'])
-					
-					# Case: job parameters get overriden by input parameters - unimplemented
+				# Prepare dictionary of local variables for measurement evaluation
+				localsMaster={}
+				
+				# Add variables
+				localsMaster.update(self.fixedVariables)
+				
+				# Add template variables
+				localsMaster.update(self.dependentMeasureLocals)
+				
+				localsMaster['param'].clear()
+				
+				# Case: input parameters get overriden by job parameters - default
+				# Update with input params
+				localsMaster['param'].update(inputParams)
+				# Update with corner params (job params not available since this 
+				# measure is not associated with any analysis). 
+				if 'params' in corner:
+					localsMaster['param'].update(corner['params'])
+				
+				# Case: job parameters get overriden by input parameters - unimplemented
 
-					# TODO: maybe run it in a function so it has its own namespace
-					# Evaluate measure, catch exception that occurs during evaluation. 
-					try: 
-						# Do we have a compiled measure
-						if measureName in self.isScript:
-							if self.isScript[measureName]:
-								# Handle as script
-								# Do not use compiled version because no debug information is produced on errors
-								tmpLocals={}
-								tmpLocals.update(localsMaster)
-								exec measure['expression'] in globals(), tmpLocals
-								# Collect result
-								if "__result" in tmpLocals:
-									measureValue=tmpLocals['__result']
-								elif measureName in tmpLocals:
-									measureValue=tmpLocals[measureName]
-							else:
-								# Handle as expression 
-								# Do not use compiled version because no debug information is produced on errors
-								measureValue=eval(measure['expression'], globals(), localsMaster)	
-						elif 'script' in measure:
-							# Legacy 'script'
+				# TODO: maybe run it in a function so it has its own namespace
+				# Evaluate measure, catch exception that occurs during evaluation. 
+				try: 
+					# Do we have a compiled measure
+					if measureName in self.isScript:
+						if self.isScript[measureName]:
+							# Handle as script
+							# Do not use compiled version because no debug information is produced on errors
 							tmpLocals={}
 							tmpLocals.update(localsMaster)
-							exec measure['script'] in globals(), tmpLocals
-							measureValue=tmpLocals['__result']
+							exec measure['expression'] in globals(), tmpLocals
+							# Collect result
+							if "__result" in tmpLocals:
+								measureValue=tmpLocals['__result']
+							elif measureName in tmpLocals:
+								measureValue=tmpLocals[measureName]
 						else:
-							raise Exception, DbgMsg("PE", "No expression specified.")
+							# Handle as expression 
+							# Do not use compiled version because no debug information is produced on errors
+							measureValue=eval(measure['expression'], globals(), localsMaster)	
+					elif 'script' in measure:
+						# Legacy 'script'
+						tmpLocals={}
+						tmpLocals.update(localsMaster)
+						exec measure['script'] in globals(), tmpLocals
+						measureValue=tmpLocals['__result']
+					else:
+						raise Exception, DbgMsg("PE", "No expression specified.")
+					if self.debug>1:
+						DbgMsgOut("PE", "      %s : %s" % (measureName, str(measureValue)))
+					elif self.debug>0: 
+						DbgMsgOut("PE", "      %s OK" % (measureName))
+				except KeyboardInterrupt:
+					DbgMsgOut("PE", "Keyboard interrupt.")
+					raise
+				except:
+					measureValue=None
+					if self.debug:
+						DbgMsgOut("PE", "      %s FAILED" % measureName)
+						ei=exc_info()
 						if self.debug>1:
-							DbgMsgOut("PE", "      %s : %s" % (measureName, str(measureValue)))
-						elif self.debug>0: 
-							DbgMsgOut("PE", "      %s OK" % (measureName))
-					except KeyboardInterrupt:
-						DbgMsgOut("PE", "Keyboard interrupt.")
-						raise
-					except:
-						measureValue=None
-						if self.debug:
-							DbgMsgOut("PE", "      %s FAILED" % measureName)
-							ei=exc_info()
-							if self.debug>1:
-								for line in format_exception(ei[0], ei[1], ei[2]):
-									DbgMsgOut("PE", "        "+line) 
-							else:
-								for line in format_exception_only(ei[0], ei[1]):
-									DbgMsgOut("PE", "        "+line)
-					
-					# Store result
-					if measureName not in self.results:
-						self.results[measureName]={}
-					self.results[measureName][cornerName]=self._postprocessMeasure(measureValue, isVector, self.debug)
+							for line in format_exception(ei[0], ei[1], ei[2]):
+								DbgMsgOut("PE", "        "+line) 
+						else:
+							for line in format_exception_only(ei[0], ei[1]):
+								DbgMsgOut("PE", "        "+line)
+				
+				# Store result
+				if measureName not in self.results:
+					self.results[measureName]={}
+				self.results[measureName][cornerName]=self._postprocessMeasure(measureValue, isVector, self.debug)
 		
 		return self.results, self.analysisCount
 		
@@ -1180,10 +1293,16 @@ class PerformanceEvaluator:
 			else:
 				cornerNames=self.corners.keys()
 			for cornerName in cornerNames: 
+				# Do we have a result entry
+				if measureName not in self.results:
+					continue
+				if cornerName not in self.results[measureName]:
+					continue
+				
 				# First header
 				if first:
 					header="%*s | " % (nMeasureName, measureName)
-
+				
 				# Result in one corner
 				if self.results[measureName][cornerName] is None:
 					textVal='%*s: %-*s' % (nCornerName, cornerName, nResult, 'FAILED')
