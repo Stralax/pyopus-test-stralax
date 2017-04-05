@@ -223,7 +223,7 @@ class QPEditCBD(QPEditBase):
 				except Exception:
 					raise QPDumpError("Failed to remove file/folder '"+name+"'.")
 			
-			self.log("Preparing files to run task '"+name+"'.")
+			self.log("Preparing folder and files for running task '"+name+"'.")
 			
 			# Create folder 
 			try:
@@ -274,7 +274,9 @@ class QPEditCBD(QPEditBase):
 		except QPDumpError as e:
 			# Enable start button again (we failed)
 			self.startButton.setEnabled(True)
-			self.log(e.message, asHtml=True, isError=True)
+			self.log(e.message, isError=True)
+			shutil.rmtree(name)
+			self.log("Removing folder '"+name+"'.")
 		
 		# Spawn
 		

@@ -7,6 +7,8 @@ from table import *
 from delegates import QPComboBox
 from dumptools import validateIdentifier, validateAlphanumeric, readNumeric, QPDumpError
 
+from ..design.cbd import generateCorners
+
 import itertools
 
 __all__ = [ "QPWizardCorners" ]
@@ -396,9 +398,10 @@ class PreviewPage(QWizardPage):
 		
 		try:
 			# Collect aliases, verify module names, collect groups
-			modAliases={}
 			groups={}
+			groupAliases={}
 			groupOrder=[]
+			modNameSet=set([])
 			for row in self.field("modulemodel").dataTable():
 				grpName=row[0].strip()
 				modName=row[1].strip()
@@ -411,25 +414,27 @@ class PreviewPage(QWizardPage):
 				if not validateIdentifier(modName):
 					raise QPCornerGenError("Module name '"+modName+"' is not a valid identifier.")
 				
-				if modName in modAliases:
+				if modName in modNameSet:
 					raise QPCornerGenError("Module name '"+modName+"' appears twice in modules table.")
-				
-				if len(alias)>0:
-					if not validateAlphanumeric(alias):
-						raise QPCornerGenError("Alias '"+alias+"' for module '"+modName+"' is not an alphanumeric string.")
-					modAliases[modName]=alias.lower()
-				else:
-					modAliases[modName]=None
+				modNameSet.add(modName)
 				
 				if grpName not in groups:
 					groupOrder.append(grpName)
 					groups[grpName]=[]
-					
+					groupAliases[grpName]=[]
+				
 				groups[grpName].append(modName)
 				
+				if len(alias)>0:
+					if not validateAlphanumeric(alias):
+						raise QPCornerGenError("Alias '"+alias+"' for module '"+modName+"' is not an alphanumeric string.")
+					groupAliases[grpName].append(alias.lower())
+				else:
+					groupAliases[grpName].append(None)
+				
 			# Collect parameters
-			paramAliases={}
 			params={}
+			paramAliases={}
 			paramOrder=[]
 			for row in self.field("parammodel").dataTable(): 
 				paramName=row[0].strip()
@@ -444,19 +449,20 @@ class PreviewPage(QWizardPage):
 				except QPDumpError as e:
 					raise QPCornerGenError("Failed to parse value '"+paramValue+"' for parameter '"+paramName+"'. \n"+e.message)
 				
-				if len(alias)>0:
-					if not validateAlphanumeric(alias):
-						raise QPCornerGenError("Alias '"+alias+"' for '"+paramName+"'='"+paramValue+"' is not an alphanumeric string.")
-					paramAliases[(paramName, paramValue)]=alias.lower()
-				else:
-					paramAliases[(paramName, paramValue)]=None
-				
 				if paramName not in params:
 					paramOrder.append(paramName)
 					params[paramName]=[]
-					
+					paramAliases[paramName]=[]
+				
 				params[paramName].append((paramValue, paramParsed))
 			
+				if len(alias)>0:
+					if not validateAlphanumeric(alias):
+						raise QPCornerGenError("Alias '"+alias+"' for '"+paramName+"'='"+paramValue+"' is not an alphanumeric string.")
+					paramAliases[paramName].append(alias.lower())
+				else:
+					paramAliases[paramName].append(None)
+				
 			pfx=self.field("prefix")
 			if not validateIdentifier(pfx):
 				raise QPCornerGenError("Corner name prefix '"+pfx+"' is not a valid identifier.")
@@ -468,59 +474,43 @@ class PreviewPage(QWizardPage):
 			except Exception as e:
 				raise QPCornerGenError("Bad initial value for enumeration.\n"+e.message)
 			
-			# Generate corners
-			lst=[]
-			for name in groupOrder:
-				lst.append(groups[name])
-			for name in paramOrder:
-				lst.append(params[name])
 			
-			txt=""
+			# Generate corners
+			specs=[]
+			for grpName in groups:
+				specs.append(
+					( 'model', grpName, groups[grpName], groupAliases[grpName] )
+				)
+			for paramName in params:
+				specs.append(
+					('param', paramName, [param[0] for param in params[paramName]], paramAliases[paramName])
+				)
+			cdict, cnames = generateCorners(specs, headNames, pfx.lower(), start if enum else None)
+			
+			s=set([])
 			corners=[]
-			cornerNames=set([])
-			ii=0
-			for c in itertools.product(*lst):
-				# Prefix and numbering
-				cornerName=pfx.lower()
-				if enum:
-					cornerName+=str(start+ii)
-				
-				# Generate corner, add aliases
-				c=list(c)
-				corner={ 'heads': [ [ hn ] for hn in headNames ], 'params': [], 'modules': [] }
-				for name in groupOrder:
-					modName=c.pop(0)
-					corner['modules'].append([modName])
-					if modName in modAliases and modAliases[modName] is not None:
-						cornerName+="_"+modAliases[modName]
-				
-				for paramName in paramOrder:
-					paramValue, paramParsed = c.pop(0)
-					corner['params'].append([paramName, paramValue])
-					key=(paramName, paramValue)
-					if key in paramAliases and paramAliases[key] is not None:
-						cornerName+="_"+paramAliases[key]
-				
-				# Add to list of names
-				txt+="  "+cornerName+"\n"
-				
-				# Check uniqueness
-				if cornerName in cornerNames:
+			txtc=''
+			for cname in cnames:
+				txtc+='  '+cname+'\n'
+				if cname in s:
 					raise QPCornerGenError(
-						"Duplicate corner name '"+cornerName+"'. \n"+
-						"Turn on corner numbering or check all entries have unique aliases. \n\n"+
-						"Generated corner names: \n"+txt)
-				cornerNames.add(cornerName)
+						"Duplicate corner name '"+cname+"'. \n"+
+						"Turn on corner numbering or check all module names and parameter values have unique aliases. \n\n"+
+						"Generated corner names: \n"+txtc
+					)
 				
-				corners.append([cornerName, corner])
-				ii+=1
+				s.add(cname)
+				c=cdict[cname]
+				corner={ 
+					'heads': [ [ hn ] for hn in headNames], 
+					'modules': [ [ m ] for m in c['modules'] ], 
+					'params': [ [ pname, pval ] for (pname, pval) in c['params'].iteritems()  ], 
+				}
+				corners.append([cname, corner ])
 			
 			# Prepare output
-			txt=str(len(corners))+" corner(s) generated. \n"
-			ii=1
-			for c in corners:
-				txt+="  "+str(ii)+": "+c[0]+"\n"
-				ii+=1
+			txt=str(len(cnames))+" corner(s) generated. \n"
+			txt+=txtc
 				
 			self.ok=True
 			self.corners=corners
