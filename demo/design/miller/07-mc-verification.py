@@ -61,28 +61,28 @@ if __name__=='__main__':
 	cOS.setVM(MPI(mirrorMap={'*':'.'}))
 	
 	# Verify yield with Monte-Carlo 
-	# mc=MonteCarlo(
-	# 	heads, analyses, measures, 
-	# 	statParams, opParams, atDesign, 
-	# 	variables=variables, debug=2, 
-	# 	wcOptions={ 'debug': 0 }, 
-	# 	nSamples=10000, 
-	# 	spawnerLevel=1
-	# )
-	# results, anCount = mc(wcList)
-	# print mc.formatResults() 
-	# print anCount
-	
-	# Verify yield with worst case distances
-	wcd=WorstCaseDistance(
-		heads, analyses, measures, statParams, opParams, variables=variables, 
-		fixedParams=atDesign, 
-		debug=1, 
+	mc=MonteCarlo(
+		heads, analyses, measures, 
+		statParams, opParams, atDesign, 
+		variables=variables, debug=2, 
+		wcOptions={ 'debug': 0 }, 
+		nSamples=10000, 
 		spawnerLevel=1
 	)
-	res, anCount = wcd(wcList)
-	print wcd.formatResults()
+	results, anCount = mc(wcList)
+	print mc.formatResults() 
 	print anCount
+	
+	# Verify yield with worst case distances
+	# wcd=WorstCaseDistance(
+	# 	heads, analyses, measures, statParams, opParams, variables=variables, 
+	# 	fixedParams=atDesign, 
+	# 	debug=1, 
+	# 	spawnerLevel=1
+	# )
+	# res, anCount = wcd(wcList)
+	# print wcd.formatResults()
+	# print anCount
 	
 	# Verify yield with worst case analysis
 	#wc=WorstCase(

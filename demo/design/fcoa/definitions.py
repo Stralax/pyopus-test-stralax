@@ -65,7 +65,7 @@ analyses = {
 		# Save vgs, vth, vds, and vdsat for mn2, mn3, and mn1. 
 		'saves': [ 
 			"all()", 
-			"p(ipath(var['mosList'], 'x1', 'm0'), ['vgs', 'vth', 'vds', 'vdsat'])"
+			"p(ipath(mosList, 'x1', 'm0'), ['vgs', 'vth', 'vds', 'vdsat'])"
 		],  
 		'command': "op()"
 	}, 
@@ -198,14 +198,14 @@ measures = {
 	# Vgs overdrive (Vgs-Vth)
 	'vgs_drv': {
 		'analysis': 'op', 
-		'expression': "array(map(m.Poverdrive(p, 'vgs', p, 'vth'), ipath(var['mosList'], 'x1', 'm0')))", 
+		'expression': "array(map(m.Poverdrive(p, 'vgs', p, 'vth'), ipath(mosList, 'x1', 'm0')))", 
 		'vector': True, 
 		'lower': 0.0, 
 	}, 
 	# Vds overdrive (Vds-Vdsat)
 	'vds_drv': {
 		'analysis': 'op', 
-		'expression': "array(map(m.Poverdrive(p, 'vds', p, 'vdsat'), ipath(var['mosList'], 'x1', 'm0')))", 
+		'expression': "array(map(m.Poverdrive(p, 'vds', p, 'vdsat'), ipath(mosList, 'x1', 'm0')))", 
 		'vector': True, 
 		'lower': 0.0, 
 	}, 

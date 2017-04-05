@@ -26,8 +26,9 @@ if __name__=='__main__':
 	# Prepare one corner, module 'tm', nominal op parameters
 	corners={
 		'nom': {
+			'heads': [ 'opus' ], 
+			'modules': ['tm'], 
 			'params': nominalOp, 
-			'modules': ['tm']
 		}
 	}
 	

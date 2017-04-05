@@ -45,12 +45,12 @@ if __name__=='__main__':
 	# Add nominal corner
 	nominalCorner={
 		'nom': {
+			'heads': [ 'opus' ], 
+			'modules': [ 'tm' ], 
 			'params': {
 				'vdd': 1.8, 
 				'temperature': 25
 			}, 
-			'modules': [ 'tm' ], 
-			'heads': [ 'opus' ]
 		}
 	}
 	corners.update(nominalCorner)

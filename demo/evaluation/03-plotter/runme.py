@@ -58,7 +58,7 @@ if __name__=='__main__':
 			'saves': [ 
 				"i(['vdd'])", 
 				"v(['inp', 'inn', 'out'])", 
-				"p(ipath(var['saveInst'], 'x1', 'm0'), var['saveProp'])"
+				"p(ipath(saveInst, 'x1', 'm0'), saveProp)"
 			],  
 			'command': "op()"
 		}, 
@@ -87,7 +87,7 @@ if __name__=='__main__':
 			},			
 			'saves': [ 
 				"v(['inp', 'inn', 'out'])", 
-				"p(ipath(var['saveInst'], 'x1', 'm0'), var['saveProp'])"
+				"p(ipath(saveInst, 'x1', 'm0'), saveProp)"
 			], 
 			'command': "dc(0, param['vdd'], 'lin', 20, 'vcom', 'dc')"
 		}
@@ -96,6 +96,7 @@ if __name__=='__main__':
 
 	corners = {
 		'nominal': {
+			'heads': [ 'opus' ], 
 			'modules': [ 'mos_tm' ], 
 			'params': {
 				'temperature': 25, 
@@ -103,6 +104,7 @@ if __name__=='__main__':
 			}
 		},
 		'worst_power': {
+			'heads': [ 'opus' ], 
 			'modules': [ 'mos_wp' ], 
 			'params': {
 				'temperature': 100, 
@@ -110,6 +112,7 @@ if __name__=='__main__':
 			}
 		},
 		'worst_speed': {
+			'heads': [ 'opus' ], 
 			'modules': [ 'mos_ws' ], 
 			'params': {
 				'temperature': 100, 
@@ -117,6 +120,7 @@ if __name__=='__main__':
 			}
 		}, 
 		'worst_zero': {
+			'heads': [ 'opus' ], 
 			'modules': [ 'mos_wz' ], 
 			'params': {
 				'temperature': 100, 
@@ -124,6 +128,7 @@ if __name__=='__main__':
 			}
 		}, 
 		'worst_one': {
+			'heads': [ 'opus' ], 
 			'modules': [ 'mos_wo' ], 
 			'params': {
 				'temperature': 100, 
@@ -150,14 +155,14 @@ if __name__=='__main__':
 		'vgs_drv': {
 			'analysis': 'op', 
 			'corners': [ 'nominal', 'worst_power', 'worst_speed', 'worst_one', 'worst_zero' ], 
-			'expression': "array(map(m.Poverdrive(p, 'vgs', p, 'vth'), ipath(var['saveInst'], 'x1', 'm0')))", 
+			'expression': "array(map(m.Poverdrive(p, 'vgs', p, 'vth'), ipath(saveInst, 'x1', 'm0')))", 
 			'vector': True
 		}, 
 		# Vds overdrive (Vds-Vdsat) for mn2, mn3, and mn1. 
 		'vds_drv': {
 			'analysis': 'op', 
 			'corners': [ 'nominal', 'worst_power', 'worst_speed', 'worst_one', 'worst_zero' ], 
-			'expression': "array(map(m.Poverdrive(p, 'vds', p, 'vdsat'), ipath(var['saveInst'], 'x1', 'm0')))", 
+			'expression': "array(map(m.Poverdrive(p, 'vds', p, 'vdsat'), ipath(saveInst, 'x1', 'm0')))", 
 			'vector': True
 		}, 
 		# DC swing where differential gain is above 50% of maximal gain

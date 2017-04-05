@@ -468,7 +468,6 @@ class SpiceOpus(Simulator):
 			'i': save_current, 
 			'p': save_property, 
 			'ipath': ipath, 
-			'var': {}
 		}
 		
 		# Local namespace for analysis evaluation
@@ -480,7 +479,6 @@ class SpiceOpus(Simulator):
 			'noise': an_noise, 
 			'ipath': ipath, 
 			'param': {}, 
-			'var': {}
 		}
 		
 		# Default binary based on OPUSHOME and platform
@@ -517,13 +515,13 @@ class SpiceOpus(Simulator):
 		"""
 		Creates a list of save directives by evaluating the members of the 
 		*saveDirectives* list. *variables* is a dictionary of extra 
-		variables that are available during directive evaluation in the 
-		``var`` dictionary. 
+		variables that are available during directive evaluation. In case of 
+		a name conflict the variables from *saveDirectives* take precedence. 
 		"""
 		# Prepare evaluation environment
 		evalEnv={}
+		evalEnv.update(variables)
 		evalEnv.update(self.saveLocals)
-		evalEnv['var']=variables
 		 
 		compiledList=[]
 		
@@ -655,8 +653,8 @@ class SpiceOpus(Simulator):
 			
 			# Prepare evaluation environment for analysis command
 			evalEnv={}
+			evalEnv.update(job['variables'])
 			evalEnv.update(self.analysisLocals)
-			evalEnv['var']=job['variables']
 			
 			# Prepare analysis params - used for evauating analysis expression. 
 			# Case: input parameters get overriden by job parameters - default
