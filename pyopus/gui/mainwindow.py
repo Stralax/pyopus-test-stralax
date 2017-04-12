@@ -8,6 +8,8 @@ from values import blankProject
 from copy import deepcopy
 import json, os, os.path
 
+# TODO: abandon editing (store value) before save - currently editing must be finished manually before save
+
 class QPMainWindow(QMainWindow):
 	def __init__(self, parent=None, *args):
 		QMainWindow.__init__(self, parent, *args)
@@ -128,7 +130,7 @@ class QPMainWindow(QMainWindow):
 			fpath, fname = os.path.split(p)
 			
 			f=open(p, "w+")
-			f.write(json.dumps(self.project.data))
+			f.write(json.dumps(self.project.data, indent=2))
 			f.close()
 			
 			self.filename=fname

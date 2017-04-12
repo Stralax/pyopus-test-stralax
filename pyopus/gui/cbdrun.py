@@ -1,0 +1,104 @@
+from pyopus.gui.dumptools import unicode2utf8
+from pyopus.design.cbd import CornerBasedDesign
+from pyopus.evaluator.aggregate import formatParameters
+
+__all__ = [ 'runCBD' ]
+
+def runCBD(project, task):
+	# Convert unicode strings to utf-8
+	project=unicode2utf8(project)
+	task=unicode2utf8(task)
+	
+	#
+	# Prepare data (project part)
+	#
+	variables=project['variables']
+	heads=project['heads']
+	analyses=project['analyses']
+	measures=project['measures']
+	
+	#
+	# Prepare data (task part)
+	#
+	corners=task['corners']
+	
+	# Build design and fixed parameters
+	fixedParams={ name: task['parameters'][name]['init'] for name in task['fixedParameterNames']}
+	designParams={ name: task['parameters'][name] for name in task['optParameterNames'] }
+	
+	# Initial parameter values (they are all defined, or dump resulted in an error)
+	initialDesignParams={ name: task['parameters'][name]['init'] for name in task['optParameterNames'] }
+	
+	# Build measures
+	activeMeasures=task['requirementNames']
+	for name in activeMeasures:
+		# Lower bound
+		if name in task['requirements']['lower']:
+			measures[name]['lower']=task['requirements']['lower'][name]
+		
+		# Upper bound
+		if name in task['requirements']['upper']:
+			measures[name]['upper']=task['requirements']['upper'][name]
+	
+	# Get norms, purge None
+	norms={}
+	for name in activeMeasures:
+		if name in task['requirements']['norm']:
+			norms[name]=task['requirements']['norm'][name]
+	# No norms defined
+	if len(norms)==0:
+		norms=None
+	
+	# Get tradeoffs, purge None 
+	tradeoffs={}
+	for name in activeMeasures:
+		if name in task['requirements']['tradeoff']:
+			tradeoff[name]=task['requirements']['tradeoff'][name]*task['settings']['tradeoffmultiplier']
+	# Default tradeoff (always a nonnegative number) if no tradeoffs defined
+	if len(tradeoffs)==0:
+		tradeoffs=task['settings']['tradeoffmultiplier']
+	
+	# Get settings
+	evaluatorSettings=task['settings']['evaluatorsettings']
+	aggregatorSettings=task['settings']['aggregatorsettings']
+	optimizerSettings=task['settings']['optimizersettings']
+	
+	# Handle debug overrides
+	if task['output']['simulatordebug'] is not None:
+		for headName, head in heads.iteritems():
+			head['settings']['debug']=task['output']['simulatordebug']
+	if task['output']['evaluatordebug'] is not None:
+			evaluatorSettings['debug']=task['output']['evaluatordebug']
+	if task['output']['aggregatordebug'] is not None:
+			aggregatorSettings['debug']=task['output']['aggregatordebug']
+	if task['output']['optimizerdebug'] is not None:
+			optimizerSettings['debug']=task['output']['optimizerdebug']
+			
+	# Invoke CBD 
+	cbd=CornerBasedDesign(
+		paramSpec=designParams, heads=heads, analyses=analyses, measures=measures, 
+		corners=corners, fixedParams=fixedParams, variables=variables, 
+		norms=norms, 
+		failurePenalty=task['settings']['failurepenalty'], 
+		tradeoffs=tradeoffs, 
+		measureOrder=task['requirementNames'], 
+		paramOrder=task['optParameterNames'], 
+		exclude=task['requirements']['exclude'], 
+		stopWhenAllSatisfied=task['settings']['stopsatisfied'], 
+		initial=initialDesignParams, 
+		method=task['settings']['method'], 
+		forwardSolution=task['settings']['forwardsolution'], 
+		incrementalCorners=task['settings']['incrementalcorners'], 
+		maxiter=task['settings']['maxiter'], 
+		stepScaling=1.0/task['settings']['initialstep'], 
+		stepTol=task['settings']['stoptol'], 
+		evaluatorOptions=evaluatorSettings, 
+		aggregatorOptions=aggregatorSettings, 
+		optimizerOptions=optimizerSettings, 
+		debug=task['output']['taskdebug'] if task['output']['taskdebug'] is not None else 0
+	)
+		
+	atDesign, aggregator, analysisCount = cbd()
+	print(formatParameters(atDesign, task['optParameterNames']))
+	print(aggregator.formatResults())
+		

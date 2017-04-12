@@ -9,15 +9,15 @@ from values import optimizers
 from fstools import fileInfo, formatPassedTime
 
 from dumptools import dumpProject, getVariables, writeFiles, QPDumpError
-from cbddump import dumpTask
+from tasks import taskTitle, taskDumper
 
 import shutil, os, os.path, datetime
 
-__all__ = [ 'QPEditCBD' ]
+__all__ = [ 'QPEditTask' ]
 
 
 # Model of the head structure excluding data in tables
-class QPCBDModel(QAbstractTableModel):
+class QPTaskModel(QAbstractTableModel):
 	def __init__(self, data, parent=None, *args):
 		QAbstractTableModel.__init__(self, parent, *args)
 		self.data=data
@@ -66,7 +66,7 @@ class QPCBDModel(QAbstractTableModel):
 		return Qt.ItemIsEnabled | Qt.ItemIsSelectable | Qt.ItemIsEditable
 
 
-class QPEditCBD(QPEditBase):
+class QPEditTask(QPEditBase):
 	def __init__(self, data, parent=None, *args):
 		QPEditBase.__init__(self, data=data, parent=parent, *args)
 		
@@ -78,7 +78,7 @@ class QPEditCBD(QPEditBase):
 		
 		# Map data to widgets
 		self.dm=QDataWidgetMapper(self)
-		self.model=QPCBDModel(data, parent=self)
+		self.model=QPTaskModel(data, parent=self)
 		self.dm.setModel(self.model)
 		self.dm.addMapping(self.nameBox, 0, "text")
 		self.dm.addMapping(self.descriptionBox, 1, "plainText")
@@ -98,7 +98,7 @@ class QPEditCBD(QPEditBase):
 		# Layout should set the minimum and maximum size of the widget
 		layout.setSizeConstraint(QLayout.SetMinAndMaxSize);
 		
-		layout.addWidget(QLabel("Design/evaluation across corners", self))
+		layout.addWidget(QLabel(taskTitle[data[1]['type']], self))
 		layout.addSpacing(2*layout.spacing())
 		layout.addWidget(QLabel("Task name", self))
 		layout.addWidget(self.nameBox)
@@ -126,7 +126,7 @@ class QPEditCBD(QPEditBase):
 		
 	@pyqtSlot(QModelIndex, QModelIndex, list)
 	def onDataChanged(self, topLeft, bottomRight, roles):
-		# Change in head name
+		# Change in task name
 		if topLeft.column()==0:
 			self.dataChanged.emit()
 		self.contentChanged.emit()
@@ -212,6 +212,8 @@ class QPEditCBD(QPEditBase):
 					):
 						confirmed=True
 				
+				self.log("\nPreparing folder and files for running task '"+name+"'.")
+				
 				# Remove it
 				try:
 					self.log("Removing folder/file '"+name+"'.")
@@ -223,7 +225,7 @@ class QPEditCBD(QPEditBase):
 				except Exception:
 					raise QPDumpError("Failed to remove file/folder '"+name+"'.")
 			
-			self.log("Preparing folder and files for running task '"+name+"'.")
+			self.log("Dumping data.")
 			
 			# Create folder 
 			try:
@@ -245,7 +247,8 @@ class QPEditCBD(QPEditBase):
 				
 			# Dump task part
 			try:
-				txtTask = dumpTask(self.rootData, self.data, varDict)
+				dumper=taskDumper[self.data[1]['type']]
+				txtTask = dumper(self.rootData, self.data, varDict)
 			except QPDumpError as e:
 				raise QPDumpError("Error dumping problem description (task part).\n"+e.message)
 			
@@ -254,19 +257,42 @@ class QPEditCBD(QPEditBase):
 			# Write to file
 			try:
 				f=open(os.path.join(name, "runme.py"), "w")
-				# MPI preamble
 				
+				# Encoding
+				f.write("# -*- coding: UTF-8 -*-\n")
+				f.write("\n")
+				
+				# MPI disabled for now
+				f.write("useMPI=False\n")
+				f.write("\n")
 				f.write(txtCommon)
 				f.write("\n")
 				f.write(txtTask)
 				f.write("\n")
 				f.write("if __name__=='__main__':\n")
-				f.write("  from pyopus.gui.cbdrun import taskrun\n")
-				f.write("  taskRun(projData, taskData)\n")
 				
-				# MPI footer
+				# MPI preamble
+				f.write("  if useMPI:\n")
+				f.write("    from pyopus.parallel.mpi import MPI\n")
+				f.write("    from pyopus.parallel.cooperative import cOS\n")
+				f.write("\n")
+				# TODO: cOS and MPI debug settings
+				f.write("    cOS.setVM(MPI(mirrorMap=projData['mirrormap']))\n")
+				f.write("\n")
+				
+				f.write("  from pyopus.gui.tasks import taskRunner\n\n")
+				
+				f.write("  runner=taskRunner[taskData['type']]\n")
+				f.write("  runner(projData, taskData)\n")
+				f.write("\n")
+				
+				# MPI finalize
+				f.write("  if useMPI:\n")
+				f.write("    cOS.finalize()\n")
 				
 				f.close()
+				
+				self.log("Task '"+name+"' ready.")
 			except Exception:
 				raise QPDumpError("Failed to write startup script for task '"+name+"'.")
 			
@@ -278,9 +304,9 @@ class QPEditCBD(QPEditBase):
 			shutil.rmtree(name)
 			self.log("Removing folder '"+name+"'.")
 		
-		# Spawn
+		# Spawn, wait for process or failure to start
 		
-		# Start button will be enabled when the run starts
+		# Stop button will be enabled automatically when the run starts
 		
 	
 	def refreshView(self):

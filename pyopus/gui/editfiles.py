@@ -10,6 +10,9 @@ from values import blankFile
 
 __all__ = [ 'QPEditFiles' ]
 
+# TODO: on rename file the cursor must stay in position, not move home
+
+
 class QPFilesTableModel(QPTableModel):
 	def __init__(self, data, parent=None, *args):
 		QPTableModel.__init__(
@@ -71,7 +74,10 @@ class QPFilesTableModel(QPTableModel):
 			else:
 				return False
 		
-		self.dataChanged.emit(index, index)
+		# Refresh whole row if columns 0 or 1 are changed
+		self.dataChanged.emit(self.index(row, 0, QModelIndex()), self.index(row, self.columnCount()-1, QModelIndex()))
+		self.contentChanged.emit()
+		
 		return True
 	
 	def flags(self, index):
@@ -105,17 +111,8 @@ class QPEditFiles(QPEditGroup):
 		layout.addStretch(1)
 		self.setLayout(layout)
 		
-		self.model.dataChanged.connect(self.handleRefreshInfo)
-	
 	# Refresh editor request from outside, somebody else changed our data
 	def refreshView(self):
 		# The structure can change with tree manipulations, a rebuild is required
 		self.tab.reset()
-		
-	@pyqtSlot(QModelIndex, QModelIndex)
-	def handleRefreshInfo(self, i1, i2):
-		col=i1.column()
-		row=i1.row()
-		if col==0 or col==1:
-			# Force reset on name/external change
-			self.tab.reset()
+	

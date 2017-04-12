@@ -1,6 +1,8 @@
 from dumptools import QPDumpError, indentStr, processParams, getVariables, formatNameList, readNumeric
 from dumptools import validateLowercaseIdentifier
 
+__all__ = [ 'dumpCBD' ]
+
 # TODO: detect empty tasks
 
 def dumpCorners(description, task, localsDict={}, ilevel=0):
@@ -32,7 +34,7 @@ def dumpCorners(description, task, localsDict={}, ilevel=0):
 			if not validateLowercaseIdentifier(name):
 				raise QPDumpError("Corner name '"+name+"' in row "+str(ii+1)+" is not a lowercase identifier.")
 			
-			txt+=(indentStr*ilevel)+"'"+name+"': {\n"
+			txt+=(indentStr*ilevel)+repr(name)+": {\n"
 			ilevel+=1
 			
 			# Dump heads
@@ -93,7 +95,7 @@ def dumpRequirements(description, task, localsDict={}, ilevel=0):
 	nameIndices={}
 	for ii in range(len(task[1]['requirements'])):
 		mr=task[1]['requirements'][ii]
-		name=mr[0].strip()
+		name=mr[1].strip()
 		
 		if name in nameIndices:
 			jj=nameIndices[name]
@@ -110,14 +112,14 @@ def dumpRequirements(description, task, localsDict={}, ilevel=0):
 	
 	# Build corner sets for independent measures
 	for m in task[1]['requirements']:
-		name=m[0].strip()
+		name=m[1].strip()
 		mi=m2index[name]
 		cset=set([])
 		# Get analysis
 		anName=description['measures'][mi][1]['analysis'].strip()
 		if len(anName)<1:
 			# No analysis, check if it depends on anything
-			if len(description['measures'][mi][1]['analysis'][1]['depends'])>0:
+			if len(description['measures'][mi][1]['depends'])>0:
 				# Yes, skip it for now
 				continue
 			else:
@@ -136,21 +138,21 @@ def dumpRequirements(description, task, localsDict={}, ilevel=0):
 	
 	# Build corner sets for dependent measures
 	for m in task[1]['requirements']:
-		name=m[0].strip()
+		name=m[1].strip()
 		mi=m2index[name]
-		anName=description['measures'][mi][1]['analysis'][0].strip()
+		anName=description['measures'][mi][1]['analysis'].strip()
 		# No analysis is given, depends on at least one measure
 		if len(anName)<1 and len(description['measures'][mi][1]['depends'])>0:
 			# Dependencies need not be included. They will be added when the task is run. 
 			cset=set([])
 			first=True
 			# The corner set is the intersection across heads corresponding to dependencies
-			for dep in escription['measures'][mi][1]['depends']:
+			for dep in description['measures'][mi][1]['depends']:
 				depName=dep[0].strip()
 				# Get measure, analysis, and head
-				dmi=m2index[name]
-				depAnName=description['measures'][dmi][1]['analysis'][0].strip()
-				dai=a2index(depAnName)
+				dmi=m2index[depName]
+				depAnName=description['measures'][dmi][1]['analysis'].strip()
+				dai=a2index[depAnName]
 				dhname=description['analyses'][dai][1]['head'].strip()
 				# For the first time use union, later use intersection
 				if first:
@@ -169,11 +171,14 @@ def dumpRequirements(description, task, localsDict={}, ilevel=0):
 	upperDict={}
 	normDict={}
 	tradeoffDict={}
+	excludeList=[]
 	for m in task[1]['requirements']:
-		name=m[0]
+		name=m[1]
 		
 		# Read
-		s=m[1].strip()
+		includeMeasure=m[0]
+		
+		s=m[2].strip()
 		if len(s)>0:
 			try:
 				lo=readNumeric(s)
@@ -182,7 +187,7 @@ def dumpRequirements(description, task, localsDict={}, ilevel=0):
 		else:
 			lo=None
 		
-		s=m[2].strip()
+		s=m[3].strip()
 		if len(s)>0:
 			try:
 				hi=readNumeric(s)
@@ -191,7 +196,7 @@ def dumpRequirements(description, task, localsDict={}, ilevel=0):
 		else:
 			hi=None
 		
-		s=m[3].strip()
+		s=m[4].strip()
 		if len(s)>0:
 			try:
 				norm=readNumeric(s)
@@ -200,7 +205,7 @@ def dumpRequirements(description, task, localsDict={}, ilevel=0):
 		else:
 			norm=None
 		
-		s=m[4].strip()
+		s=m[5].strip()
 		if len(s)>0:
 			try:
 				tradeoff=readNumeric(s)
@@ -226,16 +231,25 @@ def dumpRequirements(description, task, localsDict={}, ilevel=0):
 			normDict[name]=norm
 		if tradeoff is not None:
 			tradeoffDict[name]=tradeoff
+		if not includeMeasure:
+			excludeList.append(name)
 	
 	# Dump
 	txt=(indentStr*ilevel)+'{\n'
 	ilevel+=1
 	
+	txt+=(indentStr*ilevel)+"'exclude': [\n"
+	ilevel+=1
+	for name in excludeList:
+		txt+=(indentStr*ilevel)+repr(name)+", \n"
+	ilevel-=1
+	txt+=(indentStr*ilevel)+"],\n"
+	
 	txt+=(indentStr*ilevel)+"'lower': {\n"
 	ilevel+=1
 	for name in names:
 		if name in lowerDict:
-			txt+=(indentStr*ilevel)+"'"+name+"': "+repr(lowerDict[name])+", \n"
+			txt+=(indentStr*ilevel)+repr(name)+": "+repr(lowerDict[name])+", \n"
 	ilevel-=1
 	txt+=(indentStr*ilevel)+"},\n"
 	
@@ -243,7 +257,7 @@ def dumpRequirements(description, task, localsDict={}, ilevel=0):
 	ilevel+=1
 	for name in names:
 		if name in upperDict:
-			txt+=(indentStr*ilevel)+"'"+name+"': "+repr(upperDict[name])+", \n"
+			txt+=(indentStr*ilevel)+repr(name)+": "+repr(upperDict[name])+", \n"
 	ilevel-=1
 	txt+=(indentStr*ilevel)+"},\n"
 	
@@ -251,7 +265,7 @@ def dumpRequirements(description, task, localsDict={}, ilevel=0):
 	ilevel+=1
 	for name in names:
 		if name in normDict:
-			txt+=(indentStr*ilevel)+"'"+name+"': "+repr(normDict[name])+", \n"
+			txt+=(indentStr*ilevel)+repr(name)+": "+repr(normDict[name])+", \n"
 	ilevel-=1
 	txt+=(indentStr*ilevel)+"},\n"
 	
@@ -259,7 +273,7 @@ def dumpRequirements(description, task, localsDict={}, ilevel=0):
 	ilevel+=1
 	for name in names:
 		if name in tradeoffDict:
-			txt+=(indentStr*ilevel)+"'"+name+"': "+repr(tradeoffDict[name])+", \n"
+			txt+=(indentStr*ilevel)+repr(name)+": "+repr(tradeoffDict[name])+", \n"
 	ilevel-=1
 	txt+=(indentStr*ilevel)+"},\n"
 	
@@ -350,7 +364,7 @@ def dumpParameters(description, task, localsDict={}, ilevel=0):
 				raise QPDumpError("Lower and upper limit must both be specified or unspecified.")
 			
 			# Dump parameter
-			txt+=(indentStr*ilevel)+"'"+name+"': {\n"
+			txt+=(indentStr*ilevel)+repr(name)+": {\n"
 			ilevel+=1
 			txt+=(indentStr*ilevel)+"'lo': "+repr(pLo)+", \n"
 			txt+=(indentStr*ilevel)+"'hi': "+repr(pHi)+", \n"
@@ -385,7 +399,7 @@ def dumpSettings(description, task, localsDict={}, ilevel=0):
 	
 	# Method
 	s=task[1]['settings']['method']
-	txt+=(indentStr*ilevel)+"'method': '"+s+"', \n"
+	txt+=(indentStr*ilevel)+"'method': "+repr(s)+", \n"
 	
 	# Forward solution
 	b=task[1]['settings']['forwardsolution']
@@ -407,6 +421,32 @@ def dumpSettings(description, task, localsDict={}, ilevel=0):
 		if fp<0:
 			raise QPDumpError("Maximal number of iterations must be positive.")
 	txt+=(indentStr*ilevel)+"'maxiter': "+repr(fp)+", \n"
+	
+	# Stoptol
+	s=task[1]['settings']['stoptol'].strip()
+	if len(s)<=0:
+		raise QPDumpError("Optimizer stoping tolerance must be specified.")
+	else:
+		try:
+			fp=readNumeric(s)
+		except Exception as e:
+			raise QPDumpError("Optimizer stoping tolerance is not a number. \n"+e.message)
+		if fp<0:
+			raise QPDumpError("Optimizer stoping tolerance must be positive.")
+	txt+=(indentStr*ilevel)+"'stoptol': "+repr(fp)+", \n"
+	
+	# initialstep
+	s=task[1]['settings']['initialstep'].strip()
+	if len(s)<=0:
+		raise QPDumpError("Optimizer initial step size must be specified.")
+	else:
+		try:
+			fp=readNumeric(s)
+		except Exception as e:
+			raise QPDumpError("Initial step is not a number. \n"+e.message)
+		if fp==0:
+			raise QPDumpError("Initial step must be nonzero.")
+	txt+=(indentStr*ilevel)+"'initialstep': "+repr(fp)+", \n"
 	
 	# Tradeoffmultiplier
 	s=task[1]['settings']['tradeoffmultiplier'].strip()
@@ -525,10 +565,14 @@ def dumpOutput(description, task, localsDict={}, ilevel=0):
 	txt+=(indentStr*ilevel)+"}\n"
 	return txt
 
-def dumpTask(description, task, varDict={}, ilevel=0):
+def dumpCBD(description, task, varDict={}, ilevel=0):
 	name=task[0]
 	
 	txt=(indentStr*ilevel)+"taskData={}\n\n"
+	
+	txt+=(indentStr*ilevel)+"taskData['name']="+repr(task[0])+"\n\n"
+	
+	txt+=(indentStr*ilevel)+"taskData['type']="+repr(task[1]['type'])+"\n\n"
 	
 	workDict={ name: val for (name, val) in varDict.iteritems() }
 	txt1, names = dumpRequirements(description, task, workDict, ilevel)
@@ -563,7 +607,7 @@ if __name__ == '__main__':
 	
 	try:
 		varDict=getVariables(data)
-		print dumpTask(data, data['tasks'][0], varDict)
+		print dumpCBD(data, data['tasks'][0], varDict)
 	except QPDumpError as e:
 		raise QPDumpError("Error dumping task '"+data['tasks'][0][0]+"'.\n"+e.message)
 	

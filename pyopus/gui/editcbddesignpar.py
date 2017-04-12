@@ -31,7 +31,7 @@ class QPEditCBDDesignPar(QPEditBase):
 		
 		# Handle contentChanged() signal from table model
 		self.model.contentChanged.connect(self.handleContentChanged)
-	
+		
 	def refreshView(self):
 		# The structure does not change with tree manipulations, a refresh is enough
 		self.table.refreshView()

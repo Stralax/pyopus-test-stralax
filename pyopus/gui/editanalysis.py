@@ -103,7 +103,7 @@ class QPAnalysisModel(QAbstractTableModel):
 		elif col==1:
 			self.data[1]['head']=value 
 		elif col==2:
-			self.data[2]['command']=value 
+			self.data[1]['command']=value 
 		else:
 			return False
 		
@@ -179,9 +179,12 @@ class QPEditAnalysis(QPEditBase):
 		# Handle dataChanged() signal from the model
 		self.model.dataChanged.connect(self.onDataChanged)
 		
+		for m in [optionsModel, modulesModel, paramModel, savesModel]:
+			m.contentChanged.connect(self.handleContentChanged)
+		
 	@pyqtSlot(QModelIndex, QModelIndex, list)
 	def onDataChanged(self, topLeft, bottomRight, roles):
-		# Change in head name
+		# Change in analysis name
 		if topLeft.column()==0:
 			self.dataChanged.emit()
 		self.contentChanged.emit()

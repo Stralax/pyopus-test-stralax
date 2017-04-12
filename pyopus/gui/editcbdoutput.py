@@ -124,6 +124,13 @@ class QPEditCBDOutput(QPEditBase):
 		layout.addStretch(1)
 		self.setLayout(layout)
 		
+		# Handle dataChanged() signal from the model
+		self.model.dataChanged.connect(self.onDataChanged)
+	
+	@pyqtSlot(QModelIndex, QModelIndex, list)
+	def onDataChanged(self, topLeft, bottomRight, roles):
+		self.contentChanged.emit()
+	
 	def refreshView(self):
 		# The structure does not change with tree manipulations, a refresh is enough
 		self.dm.toFirst()

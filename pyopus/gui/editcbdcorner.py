@@ -103,7 +103,9 @@ class QPEditCBDCorner(QPEditBase):
 		layout.addStretch(1)
 		self.setLayout(layout)
 		
-		# Handle contentChanged() signal from table model
+		# Handle contentChanged() signal from table models
+		self.hmodel.contentChanged.connect(self.handleContentChanged)
+		self.mmodel.contentChanged.connect(self.handleContentChanged)
 		self.pmodel.contentChanged.connect(self.handleContentChanged)
 	
 		# Handle dataChanged() signal from the model
@@ -111,7 +113,7 @@ class QPEditCBDCorner(QPEditBase):
 		
 	@pyqtSlot(QModelIndex, QModelIndex, list)
 	def onDataChanged(self, topLeft, bottomRight, roles):
-		# Change in head name
+		# Change in corner name
 		if topLeft.column()==0:
 			self.dataChanged.emit()
 		self.contentChanged.emit()

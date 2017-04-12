@@ -24,8 +24,8 @@ from editoppar import *
 from editstatpar import *
 
 from edittasks import *
+from edittask import *
 
-from editcbd import *
 from editcbdreq import *
 from editcbddesignpar import *
 from editcbdcorner import *
@@ -54,7 +54,7 @@ itemEditorMap={
 	
 	QPTreeItemTasks: QPEditTasks,
 	
-	QPTreeItemTaskCBD: QPEditCBD,
+	QPTreeItemTaskCBD: QPEditTask,
 	QPTreeItemCBDRequirements: QPEditCBDRequirements,
 	QPTreeItemCBDDesignPar: QPEditCBDDesignPar,
 	QPTreeItemCBDCorner: QPEditCBDCorner,
@@ -65,10 +65,9 @@ itemEditorMap={
 
 DefaultEditorClass=QPEditNone
 
-# TODO: 
-#       sorting of table with list of children shows up in tree
-#       right-click context menu
-#       create new siblings and children
+# TODO: sorting of table with list of children shows up in tree
+# TODO: right-click context menu
+# TODO: create new siblings and children
 
 class QPProject(QWidget):
 	def __init__(self, parent=None, *args):
@@ -139,8 +138,8 @@ class QPProject(QWidget):
 		firstIndex=self.treeModel.index(0, 0, QModelIndex())
 		self.tree.selectionModel().setCurrentIndex(firstIndex, QItemSelectionModel.Select)
 		
-		self.activeIndex=None
-		self.activePath=None
+		# self.activeIndex=None
+		# self.activePath=None
 		
 		# Expand upt to and including items in level 0
 		self.tree.expandToDepth(0)
@@ -207,6 +206,7 @@ class QPProject(QWidget):
 			
 			if type(self.activeEditor) != QPEditSelection:
 				self.disconnectEditor()
+				print "onselectionchanged ai none"
 				self.activeIndex=None
 				self.activePath=None
 				
@@ -267,7 +267,7 @@ class QPProject(QWidget):
 			self.activeEditor=DefaultEditorClass(None, parent=self)
 		
 		self.connectEditor()
-	
+		
 	# Notifications of changes in the editor that affect the tree
 	@pyqtSlot()
 	def onDataChanged(self):

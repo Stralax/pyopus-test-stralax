@@ -141,10 +141,11 @@ class QPEditMeasure(QPEditBase):
 		
 		# Handle dataChanged() signal from the model
 		self.model.dataChanged.connect(self.onDataChanged)
+		self.dependsModel.contentChanged.connect(self.handleContentChanged)
 	
 	@pyqtSlot(QModelIndex, QModelIndex, list)
 	def onDataChanged(self, topLeft, bottomRight, roles):
-		# Change in head name
+		# Change in measure name
 		if topLeft.column()==0:
 			self.dataChanged.emit()
 		self.contentChanged.emit()

@@ -11,11 +11,11 @@ from copy import deepcopy
 
 __all__ = [ 'QPTable', 'QPTableModel' ]
 
-# TODO: 
-#       move up/down context menu item
-#       sorting together with tree display
-#       enable/disable editing for columns
-#       copy/paste
+
+# TODO: if tab is pressed on bottom right cell a new row is added at the bottom
+# TODO: sorting together with tree display
+# TODO: copy/paste
+# TODO: cursor position after remove rows above/below last position 
 
 
 # A QTableView with a size hint
@@ -58,6 +58,8 @@ class QPTable(QWidget):
 		self.canCreate=canCreate
 		self.canMove=canMove
 		
+		self.buttons=buttons
+		
 		self.read_only=False
 		
 		# self.table_model = QPTableModel(self, data_list, header, dfl)
@@ -83,42 +85,114 @@ class QPTable(QWidget):
 		# layout.setSpacing(2)
 		layout.addWidget(self.table_view)
 		
-		if buttons:
-			# layout.addSpacing(4)
-			buttonSelectAll=QPushButton("Select all", self)
-			buttonInvertSelection=QPushButton("Invert selection", self)
-			if self.canCreate:
-				buttonAddBefore=QPushButton("Add before", self)
-				buttonAddAfter=QPushButton("Add after", self)
-			buttonClear=QPushButton("Clear cells", self)
-			if self.canDelete:
-				buttonDeleteRows=QPushButton("Remove rows", self)
-			
-			for b in [buttonSelectAll, buttonInvertSelection, buttonAddBefore, buttonAddAfter, buttonClear, buttonDeleteRows]:
-				b.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Fixed)
-			
-			hlayout = QHBoxLayout()
-			hlayout.addWidget(buttonSelectAll)
-			hlayout.addWidget(buttonInvertSelection)
-			if self.canCreate:
-				hlayout.addWidget(buttonAddBefore)
-				hlayout.addWidget(buttonAddAfter)
-			hlayout.addWidget(buttonClear)
-			if self.canDelete:
-				hlayout.addWidget(buttonDeleteRows)
-			hlayout.addStretch(1)
-			
-			buttonSelectAll.clicked.connect(self.selectAll)
-			buttonInvertSelection.clicked.connect(self.invertSelection)
-			if self.canCreate:
-				buttonAddBefore.clicked.connect(self.addBefore)
-				buttonAddAfter.clicked.connect(self.addAfter)
-			buttonClear.clicked.connect(self.clear)
-			if self.canDelete:
-				buttonDeleteRows.clicked.connect(self.deleteSelectedRows)
-			
-			layout.addLayout(hlayout)
+		# Prepare actions
+		self.selectAllAction=QAction("Select all", self)
+		self.selectAllAction.setShortcut(QKeySequence("Ctrl+A"))
+		self.selectAllAction.setStatusTip("Select all cells")
+		self.selectAllAction.triggered.connect(self.selectAll)
+		self.selectAllAction.setShortcutContext(Qt.WidgetWithChildrenShortcut)
 		
+		self.invertSelectionAction=QAction("Invert selection", self)
+		self.invertSelectionAction.setShortcut(QKeySequence("Ctrl+I"))
+		self.invertSelectionAction.setStatusTip("Invert selection")
+		self.invertSelectionAction.triggered.connect(self.invertSelection)
+		self.invertSelectionAction.setShortcutContext(Qt.WidgetWithChildrenShortcut)
+		
+		self.addBeforeAction=QAction("Add row before", self)
+		self.addBeforeAction.setShortcuts([
+			QKeySequence("Ctrl+Shift+Return"), 
+			QKeySequence("Ctrl+Shift+Enter")
+		])
+		self.addBeforeAction.setStatusTip("Add row before")
+		self.addBeforeAction.triggered.connect(self.addBefore)
+		self.addBeforeAction.setShortcutContext(Qt.WidgetWithChildrenShortcut)
+		
+		self.addAfterAction=QAction("Add row after", self)
+		self.addAfterAction.setShortcuts([
+			QKeySequence("Ctrl+Return"), 
+			QKeySequence("Ctrl+Enter")
+		])
+		self.addAfterAction.setStatusTip("Add row after")
+		self.addAfterAction.triggered.connect(self.addAfter)
+		self.addAfterAction.setShortcutContext(Qt.WidgetWithChildrenShortcut)
+		
+		self.clearAction=QAction("Clear cells", self)
+		self.clearAction.setShortcut(QKeySequence("Delete"))
+		self.clearAction.setStatusTip("Clear cell contents")
+		self.clearAction.triggered.connect(self.clear)
+		self.clearAction.setShortcutContext(Qt.WidgetWithChildrenShortcut)
+		
+		self.removeRowsAction=QAction("Remove rows", self)
+		self.removeRowsAction.setShortcut(QKeySequence("Shift+Delete"))
+		self.removeRowsAction.setStatusTip("Remove rows")
+		self.removeRowsAction.triggered.connect(self.deleteSelectedRows)
+		self.removeRowsAction.setShortcutContext(Qt.WidgetWithChildrenShortcut)
+		
+		self.moveUpAction=QAction("Move rows up", self)
+		self.moveUpAction.setShortcut(QKeySequence("Ctrl+Shift+Up"))
+		self.moveUpAction.setStatusTip("Move rows up")
+		self.moveUpAction.triggered.connect(self.moveSelectedRowsUp)
+		self.moveUpAction.setShortcutContext(Qt.WidgetWithChildrenShortcut)
+		
+		self.moveDownAction=QAction("Move rows down", self)
+		self.moveDownAction.setShortcut(QKeySequence("Ctrl+Shift+Down"))
+		self.moveDownAction.setStatusTip("Move rows down")
+		self.moveDownAction.triggered.connect(self.moveSelectedRowsDown)
+		self.moveDownAction.setShortcutContext(Qt.WidgetWithChildrenShortcut)
+		
+		self.addAction(self.selectAllAction)
+		self.addAction(self.invertSelectionAction)
+		self.addAction(self.addBeforeAction)
+		self.addAction(self.addAfterAction)
+		self.addAction(self.clearAction)
+		self.addAction(self.removeRowsAction)
+		self.addAction(self.moveUpAction)
+		self.addAction(self.moveDownAction)
+		
+		if self.buttons:
+			hlayout = QHBoxLayout()
+			
+			self.buttonSelectAll=QPushButton("", self)
+			self.buttonSelectAll.setText(self.selectAllAction.text())
+			self.buttonSelectAll.clicked.connect(self.selectAllAction.trigger)
+			self.buttonSelectAll.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Fixed)
+			hlayout.addWidget(self.buttonSelectAll)
+			
+			self.buttonInvertSelection=QPushButton("", self)
+			self.buttonInvertSelection.setText(self.invertSelectionAction.text())
+			self.buttonInvertSelection.clicked.connect(self.invertSelectionAction.trigger)
+			self.buttonInvertSelection.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Fixed)
+			hlayout.addWidget(self.buttonInvertSelection)
+			
+			if self.canCreate:
+				self.buttonAddBefore=QPushButton("", self)
+				self.buttonAddBefore.setText(self.addBeforeAction.text())
+				self.buttonAddBefore.clicked.connect(self.addBeforeAction.trigger)
+				self.buttonAddBefore.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Fixed)
+				hlayout.addWidget(self.buttonAddBefore)
+				
+				self.buttonAddAfter=QPushButton("", self)
+				self.buttonAddAfter.setText(self.addAfterAction.text())
+				self.buttonAddAfter.clicked.connect(self.addAfterAction.trigger)
+				self.buttonAddAfter.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Fixed)
+				hlayout.addWidget(self.buttonAddAfter)
+			
+			self.buttonClear=QPushButton("", self)
+			self.buttonClear.setText(self.clearAction.text())
+			self.buttonClear.clicked.connect(self.clearAction.trigger)
+			self.buttonClear.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Fixed)
+			hlayout.addWidget(self.buttonClear)
+			
+			if self.canDelete:
+				self.buttonRemoveRows=QPushButton("", self)
+				self.buttonRemoveRows.setText(self.removeRowsAction.text())
+				self.buttonRemoveRows.clicked.connect(self.removeRowsAction.trigger)
+				self.buttonRemoveRows.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Fixed)
+				hlayout.addWidget(self.buttonRemoveRows)
+			
+			hlayout.addStretch(1)
+			layout.addLayout(hlayout)
+			
 		self.setLayout(layout)
 		
 		# set column width to fit contents (set font first!)
@@ -126,18 +200,9 @@ class QPTable(QWidget):
 		self.table_view.resizeColumnsToContents()
 		self.table_view.setVisible(True)
 		
-		QShortcut(QKeySequence("Ctrl+A"), self, lambda checked=False: self.selectAll(checked), context=Qt.WidgetWithChildrenShortcut)
-		QShortcut(QKeySequence("Ctrl+I"), self, lambda checked=False: self.invertSelection(checked), context=Qt.WidgetWithChildrenShortcut)
-		if self.canCreate:
-			QShortcut(QKeySequence("Ctrl+Shift+M"), self, lambda checked=False: self.addBefore(checked), context=Qt.WidgetWithChildrenShortcut)
-			QShortcut(QKeySequence("Ctrl+Shift+N"), self, lambda checked=False: self.addAfter(checked), context=Qt.WidgetWithChildrenShortcut)
-		QShortcut(QKeySequence("Delete"), self, lambda checked=False: self.clear(checked), context=Qt.WidgetWithChildrenShortcut)
-		if self.canDelete:
-			QShortcut(QKeySequence("Shift+Delete"), self, lambda checked=False: self.deleteSelectedRows(checked), context=Qt.WidgetWithChildrenShortcut)
-		if self.canMove:
-			QShortcut(QKeySequence("Ctrl+Shift+Up"), self, lambda checked=False: self.moveSelectedRowsUp(checked), context=Qt.WidgetWithChildrenShortcut)
-			QShortcut(QKeySequence("Ctrl+Shift+Down"), self, lambda checked=False: self.moveSelectedRowsDown(checked), context=Qt.WidgetWithChildrenShortcut)
-	
+		# Set read_only mode (enable/disable actions and buttons)
+		self.setReadOnly(self.read_only)
+		
 	contentChanged=pyqtSignal()
 	
 	# readOnly property
@@ -151,6 +216,23 @@ class QPTable(QWidget):
 			self.table_view.setEditTriggers(QAbstractItemView.NoEditTriggers)
 		else:
 			self.table_view.setEditTriggers(self.storedEditTriggers)
+		
+		# Enable/disable actions
+		self.addBeforeAction.setEnabled(self.canCreate and not self.read_only)
+		self.addAfterAction.setEnabled(self.canCreate and not self.read_only)
+		self.clearAction.setEnabled(not self.read_only)
+		self.removeRowsAction.setEnabled(self.canDelete and not self.read_only)
+		self.moveUpAction.setEnabled(self.canMove and not self.read_only)
+		self.moveDownAction.setEnabled(self.canMove and not self.read_only)
+		
+		# Enable/disable buttons
+		if self.buttons:
+			if self.canCreate:
+				self.buttonAddBefore.setEnabled(not self.read_only)
+				self.buttonAddAfter.setEnabled(not self.read_only)
+			self.buttonClear.setEnabled(not self.read_only)
+			if self.canDelete:
+				self.buttonRemoveRows.setEnabled(not self.read_only)
 			
 	readOnly=pyqtProperty(bool, getReadOnly, setReadOnly)
 	
@@ -235,34 +317,22 @@ class QPTable(QWidget):
 	def contextMenuEvent(self, event):
 		self.menu=QMenu(self)
 		
-		selectAllAction=QAction('Select all', self)
-		selectAllAction.triggered.connect(self.selectAll)
-		self.menu.addAction(selectAllAction)
-		
-		invertSelectionAction=QAction('Invert selection', self)
-		invertSelectionAction.triggered.connect(self.invertSelection)
-		self.menu.addAction(invertSelectionAction)
+		self.menu.addAction(self.selectAllAction)
+		self.menu.addAction(self.invertSelectionAction)
 		
 		if self.canCreate and not self.read_only:
-			addBeforeAction=QAction('Add row before', self)
-			addBeforeAction.triggered.connect(self.addBefore)
-			self.menu.addAction(addBeforeAction)
-			
-			addAfterAction=QAction('Add row after', self)
-			addAfterAction.triggered.connect(self.addAfter)
-			self.menu.addAction(addAfterAction)
+			self.menu.addAction(self.addBeforeAction)
+			self.menu.addAction(self.addAfterAction)
 		
 		if not self.read_only:
-			deleteAction=QAction('Clear cells', self)
-			deleteAction.triggered.connect(self.clear)
-			self.menu.addAction(deleteAction)
-		
+			self.menu.addAction(self.clearAction)
+			
 		if self.canDelete and not self.read_only:
-			deleteAction=QAction('Remove rows', self)
-			deleteAction.triggered.connect(self.deleteSelectedRows)
-			self.menu.addAction(deleteAction)
-		
-		# TODO: move
+			self.menu.addAction(self.removeRowsAction)
+			
+		if self.canMove and not self.read_only:
+			self.menu.addAction(self.moveUpAction)
+			self.menu.addAction(self.moveDownAction)
 		
 		self.menu.popup(QCursor.pos())
 	
@@ -489,6 +559,9 @@ class QPTableModel(QAbstractTableModel):
 	contentChanged=pyqtSignal()
 	
 	def formatForDisplay(self, data):
+		if type(data) is QVariant:
+			data=data.value()
+		
 		if type(data) is int:
 			return data
 		elif type(data) is float:

@@ -96,7 +96,11 @@ class QPEditFile(QPEditBase):
 		layout.addWidget(QLabel("Name", self))
 		layout.addWidget(self.nameBox)
 		layout.addSpacing(2*layout.spacing())
-		layout.addWidget(QLabel("Content", self))
+		if data[1]['external']:
+			wtxt="Content (external file, read-only)"
+		else:
+			wtxt="Content (editable)"
+		layout.addWidget(QLabel(wtxt, self))
 		layout.addWidget(self.editBox)
 		
 		self.setLayout(layout)

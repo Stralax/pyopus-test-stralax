@@ -9,6 +9,8 @@ from delegates import QPComboBoxDelegate
 
 __all__ = [ 'QPEditTasks' ]
 
+# TODO: wizard for new task creation
+
 taskTranslator = {
 	"cbd": "Design/evaluation across corners", 
 	"monte": "Monte Carlo analysis"
@@ -27,6 +29,8 @@ def newTask(root):
 			'failurepenalty': '1e6',
 			'forwardsolution': True,
 			'maxiter': '',
+			'stoptol': '1e-5',
+			'initialstep': '0.25', 
 			'method': 'QPMADS',
 			'optimizersettings': [],
 			'relevantcorners': True,
@@ -47,7 +51,7 @@ def newTask(root):
 	# Copy measures as requirements
 	tmp=[]
 	for row in root['measures']:
-		tmp.append([row[0], '', '', '', ''])
+		tmp.append([True, row[0], '', '', '', ''])
 		
 	task[1]['requirements']=tmp
 	
@@ -124,6 +128,8 @@ class QPTasksTableModel(QPTableModel):
 			return False
 		
 		self.dataChanged.emit(index, index)
+		self.contentChanged.emit()
+		
 		return True
 	
 	

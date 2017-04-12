@@ -292,8 +292,8 @@ class ParametersPage(QWizardPage):
 		
 		if self.field("includeop"):
 			for opp in self.data['oppar']:
-				self.table.append([opp[0], opp[1], ''])
 				self.table.append([opp[0], opp[2], ''])
+				self.table.append([opp[0], opp[3], ''])
 		
 		if self.field("includestat"):
 			for sp in self.data['statpar']:
@@ -504,7 +504,7 @@ class PreviewPage(QWizardPage):
 				corner={ 
 					'heads': [ [ hn ] for hn in headNames], 
 					'modules': [ [ m ] for m in c['modules'] ], 
-					'params': [ [ pname, pval ] for (pname, pval) in c['params'].iteritems()  ], 
+					'params': [ [ pname, c['params'][pname] ] for pname in paramOrder  ], 
 				}
 				corners.append([cname, corner ])
 			

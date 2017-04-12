@@ -199,7 +199,7 @@ class QPTreeModel(QAbstractItemModel):
 	
 	
 
-	# TODO
+	# TODO: newChildren
 	# def newChildren(self, parentIndex, first, last):
 	# 	self.rowsAboutToBeInserted.emit(parentIndex, first, last)
 	# 	parentItem=parentIndex.internalPointer().child(parentIndex.row())
@@ -207,10 +207,10 @@ class QPTreeModel(QAbstractItemModel):
 	# 		parentItem.newChild(ndx)
 	# 	self.rowsInserted.emit(parentIndex, first, last)
 	# 
+	# TODO: moveChildren
 	# def moveChildren(self, parentIndex, first, last, destination):
 	# 	self.rowsAboutToBeMoved.emit(parentIndex, first, last, parentIndex, destination)
 	# 	parentItem=parentIndex.internalPointer().child(parentIndex.row())
-	# 	# TODO
 	# 	for ndx in range(last, first-1, -1):
 	# 		parentItem.removeChild(ndx)
 	# 	self.rowsMoved.emit(parentIndex, first, last, parentIndex, destination)

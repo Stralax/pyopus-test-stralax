@@ -51,6 +51,8 @@ class QPMeasuresTableModel(QPTableModel):
 			return False
 		
 		self.dataChanged.emit(index, index)
+		self.contentChanged.emit()
+		
 		return True
 	
 	

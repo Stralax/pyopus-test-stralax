@@ -6,7 +6,7 @@ from fstools import fileInfo
 __all__ = [ 
 	"validateIndentifier", "validateLowercaseIdentifier", "validateAlphanumeric", "isNumber", 
 	"readNumeric", "QPDumpError", "writeFiles", "dumpProject", "indentStr" , "getVariables", 
-	"formatNameList" 
+	"formatNameList", "unicode2utf8" 
 ]
 
 class QPDumpError(Exception):
@@ -14,13 +14,25 @@ class QPDumpError(Exception):
 		self.message=message
 		super(QPDumpError, self).__init__(message, *args)
 
-	
+# Decode parts of list/tuple/set/dict structure that are unicode to utf-8 strings
+def unicode2utf8(s):
+	if type(s) in [list, tuple, set]:
+		return type(s)([unicode2utf8(e) for e in s])
+	elif type(s) is dict:
+		return { unicode2utf8(k): unicode2utf8(v) for k, v in s.iteritems() }
+	elif type(s) is unicode:
+		return s.encode("utf-8")
+	else:
+		return s
+
+# Check if a string is a boolean	
 def isBoolean(txt):
 	if txt =='True' or txt=='False':
 		return True
 	else:
 		return False
 
+# Check if a string is a number (int or float)
 def isNumber(txt):
 	# Starts with a digit
 	if txt[0]>='0' and txt[0]<='9':
@@ -39,29 +51,33 @@ def isNumber(txt):
 	else:
 		return False
 
+# Check if a string is a python expression (prefixed by #)
 def isPythonExpression(txt):
 	if len(txt)>0 and txt[0]=='#':
 		return True
 	else:
 		return False
-	
+
+# Check if a string is a space-separated list
 def isList(txt):
 	# Contains a space, tab, or cr/lf
 	return any(c.isspace() for c in txt)
-	
+
+# Read a numeric literal
 def readNumeric(txt):
 	try:
 		return ast.literal_eval(txt)
 	except:
 		raise QPDumpError("Failed to evaluate numeric literal.")
 
+# Read a list of space separated elements (strings, numbers, or booleans)
 def readList(txt):
 	ret=[]
 	# Split at whitespace, drop empty strings
 	ii=1
 	for token in txt.split():
 		if isNumber(token) or isBoolean(token):
-			# Number 
+			# Number or boolean
 			try:
 				val=readNumeric(token)
 			except QPDumpError as e:
@@ -79,24 +95,27 @@ reIdentifier=re.compile(r"^[^\d\W]\w*\Z")
 reLCIdentifier=re.compile(r"^[a-z_][a-z0-9_]*\Z")
 reAlphanumeric=re.compile(r"^[a-zA-Z0-9]+\Z")
 
+# Is string a valid identifier
 def validateIdentifier(txt):
 	return re.match(reIdentifier, txt)
 
+# Is string a valid all-lowercase identifier
 def validateLowercaseIdentifier(txt):
 	return re.match(reLCIdentifier, txt)
 
+# Is string a valid alphanumeric string
 def validateAlphanumeric(txt):
 	return re.match(reAlphanumeric, txt)
 
-	
+# Indentation element	
 indentStr="  "
 
 # parameters
-#   1) #literal string representing a Python expression
+#   1) #literal_string representing a Python expression
 #   2) space separated list of items 3)-6)
-#   3) 1e-5
-#   4) 11
-#   5) True/False
+#   3) float 
+#   4) int
+#   5) boolean
 #   6) string_without_whitespace
 
 # Compile expression/script
@@ -116,11 +135,14 @@ def runCode(c, name, globalsDict={}, localsDict={}, isEval=True):
 	except Exception as e:
 		raise QPDumpError("Evaluation failed: "+e.message)
 	
-# Extract value
-# Leading # ... pythonic expression, evaluated immediately
-# space separated ... list
-# number or boolean (True, False)
-# the rest is treated as literal string
+# Extract value from a string, automatically detect type  (list, number, boolean, string, expression)
+#   1) #literal_string representing a Python expression
+#   2) space separated list of items 3)-6)
+#   3) float 
+#   4) int
+#   5) boolean
+#   6) string_without_whitespace
+# A string with a leading # (pythonic expression) is evaluated immediately
 def extractValue(name, valstr, localsDict={}):
 	if isPythonExpression(valstr):
 		c=compileCode(valstr[1:], name+" expression", True)
@@ -157,7 +179,7 @@ def processParams(paramTab, item, localsDict={}, ilevel=0):
 		nameIndices[name]=ii
 		
 		# Extract value
-		valstr=row[1].strip()
+		valstr=unicode2utf8(row[1].strip())
 		
 		if len(valstr)<=0:
 			raise QPDumpError(item+" name '"+name+"' is not defined. See row "+str(ii+1)+".")
@@ -167,7 +189,7 @@ def processParams(paramTab, item, localsDict={}, ilevel=0):
 		except QPDumpError as e:
 			raise QPDumpError(item+" processing failed for '"+name+"' (row "+str(ii)+"):\n"+e.message)
 		
-		txt+=(indentStr*ilevel)+"'"+name+"': "+formatted+", \n"
+		txt+=(indentStr*ilevel)+repr(name)+": "+formatted+", \n"
 		
 		ii+=1
 	
@@ -191,9 +213,9 @@ def processModules(modulesTab, ilevel=0):
 		nameIndices[name]=ii
 		
 		# Dump it
-		txt+=(indentStr*ilevel)+"'"+name+"': { 'file': '"+row[1].strip()+"'"
+		txt+=(indentStr*ilevel)+repr(name)+": { 'file': "+repr(row[1].strip())
 		if len(row)>2 and len(row[2].strip())>0:
-			txt+=", 'section': '"+row[2].strip()+"'"
+			txt+=", 'section': "+repr(row[2].strip())+""
 		txt+=" },\n"
 		
 	return txt, names
@@ -224,11 +246,11 @@ def dumpHeads(description, localsDict={}, ilevel=0):
 			nameIndices[name]=ii
 			
 			# OK, start building a head
-			txt+=(indentStr*ilevel)+"'"+name+"': {\n"
+			txt+=(indentStr*ilevel)+repr(name)+": {\n"
 			ilevel+=1
 			
 			# Simulator
-			txt+=(indentStr*ilevel)+"'simulator': '"+h[1]['simulator']+"', \n"
+			txt+=(indentStr*ilevel)+"'simulator': "+repr(h[1]['simulator'])+", \n"
 			
 			# Settings
 			txt+=(indentStr*ilevel)+"'settings': {\n"
@@ -304,7 +326,7 @@ def getVariables(description):
 
 # A hash prefixed string specified a variable expression whose result is the list of object names
 def dumpSave(saveRow):
-	saveTxt=saveRow[1].strip()
+	saveTxt=unicode2utf8(saveRow[1].strip())
 	
 	if saveRow[0]=='default':
 		if len(saveTxt)>0:
@@ -429,14 +451,14 @@ def dumpAnalyses(description, localsDict={}, ilevel=0):
 			nameIndices[name]=ii
 			
 			# OK, start building an analysis
-			txt+=(indentStr*ilevel)+"'"+name+"': {\n"
+			txt+=(indentStr*ilevel)+repr(name)+": {\n"
 			ilevel+=1
 			
 			# Simulator
 			simHead=h[1]['head'].strip()
 			if simHead not in headsSet:
 				raise QPDumpError("Analysis is using an undefined simulator setup '"+simHead+"'.")
-			txt+=(indentStr*ilevel)+"'head': '"+simHead+"', \n"
+			txt+=(indentStr*ilevel)+"'head': "+repr(simHead)+", \n"
 			
 			# Collect module names
 			modulesSet=set([mod[0].strip() for mod in description['heads'][headIndexMap[simHead]][1]['moddefs']])
@@ -449,7 +471,7 @@ def dumpAnalyses(description, localsDict={}, ilevel=0):
 				modTxt=row[0].strip()
 				if modTxt not in modulesSet:
 					raise QPDumpError("Analysis is using an undefined input module '"+modTxt+"' (row "+str(kk+1)+").\nThe input module should be defined in the '"+simHead+"' simulator setup.")
-				txt+=(indentStr*ilevel)+"'"+modTxt+"', \n"
+				txt+=(indentStr*ilevel)+repr(modTxt)+", \n"
 			ilevel-=1
 			txt+=(indentStr*ilevel)+"],\n"
 			
@@ -469,7 +491,7 @@ def dumpAnalyses(description, localsDict={}, ilevel=0):
 			ilevel-=1
 			txt+=(indentStr*ilevel)+"},\n"
 			
-			# Saves TODO
+			# Saves
 			txt+=(indentStr*ilevel)+"'saves': [\n"
 			ilevel+=1
 			for kk in range(len(h[1]['saves'])):
@@ -538,7 +560,7 @@ def dumpMeasures(description, localsDict={}, ilevel=0):
 				raise QPDumpError("Measure name '"+name+"' is not valid.")
 			
 			# OK, start building a measure
-			txt+=(indentStr*ilevel)+"'"+name+"': {\n"
+			txt+=(indentStr*ilevel)+repr(name)+": {\n"
 			ilevel+=1
 			
 			# Analysis
@@ -550,7 +572,7 @@ def dumpMeasures(description, localsDict={}, ilevel=0):
 				dependent=False
 			if not dependent and anName not in analysesSet:
 				raise QPDumpError("Measure is using an undefined analysis '"+anName+"'.")
-			txt+=(indentStr*ilevel)+"'analysis': "+("'"+anName+"'" if not dependent else 'None')+", \n"
+			txt+=(indentStr*ilevel)+"'analysis': "+(repr(anName) if not dependent else 'None')+", \n"
 			
 			# Depends on measures
 			if dependent:
@@ -562,7 +584,7 @@ def dumpMeasures(description, localsDict={}, ilevel=0):
 						raise QPDumpError("Measure depends on an undefined measure '"+depName+"'.")
 					if isDependent[names.index(depName)]:
 						raise QPDumpError("Measure is dependent and depends on '"+depName+"' which is also dependent.")
-					txt+=(indentStr*ilevel)+"'"+depName+"', \n"
+					txt+=(indentStr*ilevel)+repr(depName)+", \n"
 				ilevel-=1
 				txt+=(indentStr*ilevel)+"], \n"
 			
@@ -637,7 +659,7 @@ def dumpDesignParameters(description, ilevel=0):
 			names.append(name)
 			nameIndices[name]=ii
 			
-			txt+=(indentStr*ilevel)+"'"+name+"': \n"
+			txt+=(indentStr*ilevel)+repr(name)+": {\n"
 			ilevel+=1
 			
 			# Get low
@@ -704,7 +726,7 @@ def dumpOperatingParameters(description, ilevel=0):
 			names.append(name)
 			nameIndices[name]=ii
 			
-			txt+=(indentStr*ilevel)+"'"+name+"': \n"
+			txt+=(indentStr*ilevel)+repr(name)+": {\n"
 			ilevel+=1
 			
 			# Get low
@@ -768,7 +790,7 @@ def dumpStatisticalParameters(description, ilevel=0):
 			names.append(name)
 			nameIndices[name]=ii
 			
-			txt+=(indentStr*ilevel)+"'"+name+"': \n"
+			txt+=(indentStr*ilevel)+repr(name)+": {\n"
 			ilevel+=1
 			
 			# Get low
@@ -788,9 +810,9 @@ def dumpStatisticalParameters(description, ilevel=0):
 			if pLo>=pHi:
 				raise QPDumpError("Lower limit is not smaller than upper limit.")
 			
-			txt+=(indentStr*ilevel)+"'lo': "+str(pLo)+", \n"
-			txt+=(indentStr*ilevel)+"'hi': "+str(pHi)+", \n"
-			txt+=(indentStr*ilevel)+"'distribution': '"+p[3].strip()+"', \n"
+			txt+=(indentStr*ilevel)+"'lo': "+repr(pLo)+", \n"
+			txt+=(indentStr*ilevel)+"'hi': "+repr(pHi)+", \n"
+			txt+=(indentStr*ilevel)+"'distribution': "+repr(p[3].strip())+", \n"
 			
 			ilevel-=1
 			txt+=(indentStr*ilevel)+"}, \n"
@@ -843,7 +865,7 @@ def dumpMirrorMap(description, ilevel=0):
 				if info['type'] is None:
 					raise QPDumpError("External file/folder not found.")
 			
-			txt+=(indentStr*ilevel)+"'"+name+"': '.', \n"
+			txt+=(indentStr*ilevel)+repr(name)+": '.', \n"
 			
 		except QPDumpError as e:
 			raise QPDumpError("In definition of file/folder '"+name+"' (row "+str(ii+1)+"). \n"+e.message)
@@ -950,10 +972,6 @@ def dumpProject(description, ilevel=0):
 	return txt, varDict
 	
 	
-# TODO: make evaluator handle variables directly, not via var dictionary
-
-
-
 if __name__=='__main__':	
 	from sampledata import data
 	from pprint import pprint

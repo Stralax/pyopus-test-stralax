@@ -91,7 +91,7 @@ class QPEditVariable(QPEditBase):
 		
 	@pyqtSlot(QModelIndex, QModelIndex, list)
 	def onDataChanged(self, topLeft, bottomRight, roles):
-		# Change in head name
+		# Change in variable name
 		if topLeft.column()==0:
 			self.dataChanged.emit()
 		self.contentChanged.emit()

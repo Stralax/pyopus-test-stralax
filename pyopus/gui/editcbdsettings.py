@@ -23,14 +23,14 @@ class QPCBDSettingsModel(QAbstractTableModel):
 		self.data=data
 	
 	def columnCount(self, parent):
-		return 7
+		return len(self.columnNames)
 	
 	def rowCount(self, parent):
 		return 1
 	
 	columnNames=[
 		'failurepenalty', 'stopsatisfied', 'tradeoffmultiplier', 'method', 
-		'maxiter', 'forwardsolution', 'relevantcorners',
+		'maxiter', 'stoptol', 'initialstep', 'forwardsolution', 'relevantcorners',
 	]
 	
 	def headerData(self, ii, orientation, role):
@@ -45,16 +45,12 @@ class QPCBDSettingsModel(QAbstractTableModel):
 			return None
 		elif role == Qt.DisplayRole or role == Qt.EditRole:
 			col=index.column()
-			if col>=0 and col<=6:
-				return self.data[self.columnNames[col]]
+			return self.data[self.columnNames[col]]
 		return None
 	
 	def setData(self, index, value, role):
 		col=index.column()
-		if col>=0 and col<=6:
-			self.data[self.columnNames[col]]=value 
-		else:
-			return False
+		self.data[self.columnNames[col]]=value 
 		
 		self.dataChanged.emit(index, index)
 		return True
@@ -90,7 +86,9 @@ class QPEditCBDSettings(QPEditBase):
 		# self.simBox.setEditable(True)
 		self.optBox.setSizePolicy(QSizePolicy.Maximum, QSizePolicy.Maximum)
 		
+		self.initialStepBox=QLineEdit(self)
 		self.maxiterBox=QLineEdit(self)
+		self.tolBox=QLineEdit(self)
 		
 		# Map data to widgets
 		self.dm=QDataWidgetMapper(self)
@@ -101,8 +99,10 @@ class QPEditCBDSettings(QPEditBase):
 		self.dm.addMapping(self.tradeoffMulBox, 2, "text")
 		self.dm.addMapping(self.optBox, 3, "customData")
 		self.dm.addMapping(self.maxiterBox, 4, "text")
-		self.dm.addMapping(self.forwardSolutionCheckbox, 5)
-		self.dm.addMapping(self.relevantCornersCheckbox, 6)
+		self.dm.addMapping(self.tolBox, 5, "text")
+		self.dm.addMapping(self.initialStepBox, 6, "text")
+		self.dm.addMapping(self.forwardSolutionCheckbox, 7)
+		self.dm.addMapping(self.relevantCornersCheckbox, 8)
 		self.dm.toFirst()
 		
 		layout = QVBoxLayout(self)
@@ -126,8 +126,16 @@ class QPEditCBDSettings(QPEditBase):
 		layout.addWidget(self.optBox)
 		layout.addSpacing(2*layout.spacing())
 		
-		layout.addWidget(QLabel("Upper limit for the number of candidate circuits per pass", self))
+		layout.addWidget(QLabel("Upper limit for the number of evaluated candidate circuits per pass", self))
 		layout.addWidget(self.maxiterBox)
+		layout.addSpacing(2*layout.spacing())
+		
+		layout.addWidget(QLabel("Initial step (relative to bounds) for local optimizers", self))
+		layout.addWidget(self.initialStepBox)
+		layout.addSpacing(2*layout.spacing())
+		
+		layout.addWidget(QLabel("Stop when step is smaller than", self))
+		layout.addWidget(self.tolBox)
 		layout.addSpacing(2*layout.spacing())
 		
 		layout.addWidget(self.forwardSolutionCheckbox, 0)
@@ -152,10 +160,17 @@ class QPEditCBDSettings(QPEditBase):
 		layout.addStretch(1)
 		self.setLayout(layout)
 		
+		# Handle dataChanged() signal from the model
+		self.model.dataChanged.connect(self.onDataChanged)
+		
 		# Handle contentChanged() signal from table model
 		self.evSettingsModel.contentChanged.connect(self.handleContentChanged)
 		self.agSettingsModel.contentChanged.connect(self.handleContentChanged)
 		self.optSettingsModel.contentChanged.connect(self.handleContentChanged)
+	
+	@pyqtSlot(QModelIndex, QModelIndex, list)
+	def onDataChanged(self, topLeft, bottomRight, roles):
+		self.contentChanged.emit()
 	
 	def refreshView(self):
 		# The structure does not change with tree manipulations, a refresh is enough

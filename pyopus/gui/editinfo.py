@@ -71,6 +71,17 @@ class QPEditInfo(QPEditBase):
 		
 		self.setLayout(layout)
 		
+		# Handle dataChanged() signal from the model
+		self.model.dataChanged.connect(self.onDataChanged)
+	
+	@pyqtSlot(QModelIndex, QModelIndex, list)
+	def onDataChanged(self, topLeft, bottomRight, roles):
+		# Change in head name
+		if topLeft.column()==0:
+			self.dataChanged.emit()
+		self.contentChanged.emit()
+		
+		
 if __name__=='__main__':
 	from pprint import pprint
 	import sip 

@@ -17,6 +17,7 @@ simulators = [
 ]
 
 optimizers = [
+	[ 'Evaluate only',						'none' ], 
 	[ 'PSADE (global)', 					'ParallelSADE' ],
 	[ 'Differential evolution (global)', 	'DifferentialEvolution' ], 
 	[ 'QPMADS',								'QPMADS' ], 
@@ -52,7 +53,7 @@ blankHead = [ "New setup", {
 	'moddefs': [], 
 }]
 
-blankVariable=[ '', 'stringlist' ]
+blankVariable=[ '', '' ]
 
 blankStatParam=[ '', '-10.0', '10.0', 'Normal(0.0,1.0)' ]
 

@@ -182,8 +182,8 @@ __result=m.ACmag(m.ACtf(v('out'), v('inp', 'inn')))[0]
 				'type': 'cbd', 
 				'description': 'Nominal design', 
 				'requirements': [ # name low hi norm tradeoff_weight
-					['gain',  '60.0', '', '10.0', '1'], 
-					['swing', '1.2', '', '0.1', ''], 
+					[True, 'gain',  '60.0', '', '10.0', '1'], 
+					[True, 'swing', '1.2', '', '0.1', ''], 
 				], 
 				'designpar': [ # name lo hi initial
 					[ 'mirrw', '10e-6', '1e-6', '95e-6' ], 
@@ -211,7 +211,9 @@ __result=m.ACmag(m.ACtf(v('out'), v('inp', 'inn')))[0]
 					'stopsatisfied': True, 
 					'tradeoffmultiplier': '0', 
 					'method': 'QPMADS', 
-					'maxiter': '', 
+					'initialstep': '0.25',
+					'maxiter': '',
+					'stoptol': '1e-5', 
 					'forwardsolution': True, 
 					'relevantcorners': True, 
 					'evaluatorsettings': [],
