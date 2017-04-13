@@ -42,9 +42,9 @@ class QPFileModel(QAbstractTableModel):
 	
 	def setData(self, index, value, role):
 		col=index.column()
-		if col==0:
+		if col==0 and self.data[0]!=value:
 			self.data[0]=value
-		elif col==1:
+		elif col==1 and self.data[1]['content']!=value:
 			self.data[1]['content']=value 
 		else:
 			return False
@@ -105,17 +105,20 @@ class QPEditFile(QPEditBase):
 		
 		self.setLayout(layout)
 		
-		# Handle dataChanged() signal from the model
+		# Register model/view pairs
+		self.registerModelView(self.model, self.dm)
+		
+		# Handle dataChanged() signal from the model to notify parent about name change 
+		# and verify external file
 		self.model.dataChanged.connect(self.onDataChanged)
 	
 	@pyqtSlot(QModelIndex, QModelIndex, list)
 	def onDataChanged(self, topLeft, bottomRight, roles):
-		# Change in file name
-		if topLeft.column()==0:
+		# Change in file name, notify parent (project window)
+		if topLeft.column()<=0 and bottomRight.column()>=0:
 			self.dataChanged.emit()
 			if self.data[1]['external']:
 				self.loadFile()
-		self.contentChanged.emit()
 	
 	def loadFile(self):
 		if not self.data[1]['external']:
@@ -160,10 +163,10 @@ class QPEditFile(QPEditBase):
 				self.editBox.setPlainText("Failed to read file.")
 			
 	def refreshView(self):
-		# The structure does not change with tree manipulations, a refresh is enough
-		self.dm.toFirst()
+		# Call parent's method
+		QPEditBase.refreshView(self)
 		
-		# Load file and display it
+		# Load file and display file information
 		self.loadFile()
 		
 			

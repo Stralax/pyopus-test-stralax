@@ -55,15 +55,15 @@ class QPMeasureModel(QAbstractTableModel):
 	
 	def setData(self, index, value, role):
 		col=index.column()
-		if col==0:
+		if col==0 and self.data[0]!=value:
 			self.data[0]=value 
-		elif col==1:
+		elif col==1 and self.data[1]['analysis']!=value:
 			self.data[1]['analysis']=value 
-		elif col==2:
+		elif col==2 and self.data[1]['vector']!=value:
 			self.data[1]['vector']=value 
-		elif col==3:
+		elif col==3 and self.data[1]['components']!=value:
 			self.data[1]['components']=value 
-		elif col==4:
+		elif col==4 and self.data[1]['expression']!=value:
 			self.data[1]['expression']=value 
 		else:
 			return False
@@ -99,6 +99,7 @@ class QPEditMeasure(QPEditBase):
 		
 		self.vectorCheckbox=QCheckBox(self)
 			
+		# Enable/disable widgets
 		self.analysisBox.textChanged.connect(self.onSimulatorChanged)
 		self.vectorCheckbox.stateChanged.connect(self.onTypeChanged)
 		
@@ -139,16 +140,18 @@ class QPEditMeasure(QPEditBase):
 		
 		self.setLayout(layout)
 		
-		# Handle dataChanged() signal from the model
+		# Register model/view pairs
+		self.registerModelView(self.model, self.dm)
+		self.registerModelView(self.dependsModel, self.dependsWidget)
+		
+		# Handle dataChanged() signal from the model to notify parent about name change 
 		self.model.dataChanged.connect(self.onDataChanged)
-		self.dependsModel.contentChanged.connect(self.handleContentChanged)
-	
+		
 	@pyqtSlot(QModelIndex, QModelIndex, list)
 	def onDataChanged(self, topLeft, bottomRight, roles):
 		# Change in measure name
-		if topLeft.column()==0:
+		if topLeft.column()<=0 and bottomRight.column()>=0:
 			self.dataChanged.emit()
-		self.contentChanged.emit()
 	
 	@pyqtSlot(str)
 	def onSimulatorChanged(self, txt):
@@ -158,10 +161,6 @@ class QPEditMeasure(QPEditBase):
 	def onTypeChanged(self, newVal):
 		enableWidget(self.vecnamesBox, newVal==Qt.Checked, ['monospace'])
 		
-	def refreshView(self):
-		# The structure does not change with tree manipulations, a refresh is enough
-		self.dm.toFirst()
-			
 			
 if __name__=='__main__':
 	from pprint import pprint

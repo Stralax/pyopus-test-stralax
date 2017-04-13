@@ -46,19 +46,18 @@ class QPCBDRequirementsModel(QPTableModel):
 		row=index.row()
 		col=index.column()
 		if role==Qt.CheckStateRole:
-			if col==0:
-				self.mylist[row][0]=True if value==Qt.Checked else False
+			storeval=True if value==Qt.Checked else False
+			if col==0 and self.mylist[row][0]!=storeval:
+				self.mylist[row][0]=storeval
 			else:
 				return False
 		else:
-			if col>0 and col<len(header):
+			if col>0 and col<len(header) and self.mylist[row][col]!=value:
 				self.mylist[row][col]=value 
 			else:
 				return False
 		
 		self.dataChanged.emit(index, index)
-		self.contentChanged.emit()
-		
 		return True
 	
 	def flags(self, index):
@@ -88,9 +87,6 @@ class QPEditCBDRequirements(QPEditBase):
 		layout.addStretch(1)
 		self.setLayout(layout)
 		
-		# Handle contentChanged() signal from table model
-		self.model.contentChanged.connect(self.handleContentChanged)
-	
-	def refreshView(self):
-		# The structure does not change with tree manipulations, a refresh is enough
-		self.table.refreshView()
+		# Register model/view pairs
+		self.registerModelView(self.model, self.table)
+		

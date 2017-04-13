@@ -41,18 +41,16 @@ class QPAnalysesTableModel(QPTableModel):
 	def setData(self, index, value, role):
 		row=index.row()
 		col=index.column()
-		if col==0:
+		if col==0 and self.mylist[row][0]!=value:
 			self.mylist[row][0]=value 
-		elif col==1:
+		elif col==1 and self.mylist[row][1]["head"]!=value:
 			self.mylist[row][1]["head"]=value
-		elif col==2:
+		elif col==2 and self.mylist[row][1]["command"]!=value:
 			self.mylist[row][1]["command"]=value
 		else:
 			return False
 		
 		self.dataChanged.emit(index, index)
-		self.contentChanged.emit()
-		
 		return True
 	
 	
@@ -76,9 +74,7 @@ class QPEditAnalyses(QPEditGroup):
 		# Add a stretch at the bottom so that when member widgets shrink they are ordered at the top
 		layout.addStretch(1)
 		self.setLayout(layout)
-	
-	# Refresh editor request from outside, somebody else changed our data
-	def refreshView(self):
-		# The structure can change with tree manipulations, a rebuild is required
-		self.tab.reset()
-	
+		
+		# Register model/view pairs
+		self.registerModelView(self.model, self.tab)
+		

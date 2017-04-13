@@ -38,7 +38,7 @@ class QPInfoModel(QAbstractTableModel):
 	
 	def setData(self, index, value, role):
 		col=index.column()
-		if col==0:
+		if col==0 and self.data["description"]!=value:
 			self.data["description"]=value
 		else:
 			return False
@@ -71,15 +71,8 @@ class QPEditInfo(QPEditBase):
 		
 		self.setLayout(layout)
 		
-		# Handle dataChanged() signal from the model
-		self.model.dataChanged.connect(self.onDataChanged)
-	
-	@pyqtSlot(QModelIndex, QModelIndex, list)
-	def onDataChanged(self, topLeft, bottomRight, roles):
-		# Change in head name
-		if topLeft.column()==0:
-			self.dataChanged.emit()
-		self.contentChanged.emit()
+		# Register model/view pairs
+		self.registerModelView(self.model, self.dm)
 		
 		
 if __name__=='__main__':

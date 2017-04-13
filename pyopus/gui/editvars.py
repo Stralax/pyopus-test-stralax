@@ -39,16 +39,12 @@ class QPVariablesTableModel(QPTableModel):
 	def setData(self, index, value, role):
 		row=index.row()
 		col=index.column()
-		if col==0:
-			self.mylist[row][0]=value 
-		elif col==1:
+		if col>=0 and col<=1 and self.mylist[row][col]!=value:
 			self.mylist[row][col]=value
 		else:
 			return False
 		
 		self.dataChanged.emit(index, index)
-		self.contentChanged.emit()
-		
 		return True
 	
 	
@@ -72,9 +68,8 @@ class QPEditVariables(QPEditGroup):
 		# Add a stretch at the bottom so that when member widgets shrink they are ordered at the top
 		layout.addStretch(1)
 		self.setLayout(layout)
+		
+		# Register model/view pairs
+		self.registerModelView(self.model, self.tab)
 	
-	# Refresh editor request from outside, somebody else changed our data
-	def refreshView(self):
-		# The structure can change with tree manipulations, a rebuild is required
-		self.tab.reset()
 	

@@ -58,14 +58,12 @@ class QPCornersTableModel(QPTableModel):
 	def setData(self, index, value, role):
 		row=index.row()
 		col=index.column()
-		if col==0:
+		if col==0 and self.mylist[row][0]!=value:
 			self.mylist[row][0]=value 
 		else:
 			return False
 		
 		self.dataChanged.emit(index, index)
-		self.contentChanged.emit()
-		
 		return True
 	
 	
@@ -98,12 +96,10 @@ class QPEditCBDCorners(QPEditGroup):
 		self.setLayout(layout)
 		
 		self.genButton.clicked.connect(self.generateCorners)
-	
-	# Refresh editor request from outside, somebody else changed our data
-	def refreshView(self):
-		# The structure can change with tree manipulations, a rebuild is required
-		self.tab.reset()
-	
+		
+		# Register model/view pairs
+		self.registerModelView(self.model, self.tab)
+		
 	@pyqtSlot(bool)
 	def generateCorners(self, checked):
 		w=QPWizardCorners(self.rootData, self)

@@ -31,9 +31,6 @@ class QPEditDesignPar(QPEditBase):
 		layout.addStretch(1)
 		self.setLayout(layout)
 		
-		# Handle contentChanged() signal from table model
-		self.model.contentChanged.connect(self.handleContentChanged)
-	
-	def refreshView(self):
-		# The structure does not change with tree manipulations, a refresh is enough
-		self.table.refreshView()
+		# Register model/view pairs
+		self.registerModelView(self.model, self.table)
+		

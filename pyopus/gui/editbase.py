@@ -4,14 +4,28 @@ from PyQt5.QtCore import *
 
 __all__ = [ 'QPEditBase' ]
 
+# TODO: datawidgetmapper checkbox and drop down boxes trigger commit as soon as the value changes
 class QPEditBase(QWidget):
 	def __init__(self, data=None, parent=None, *args):
 		QWidget.__init__(self, parent=parent, *args)
 		self.data=data
 		self.logger=None
+		self.modelView=[]
+	
+	def registerModelView(self, model, view):
+		self.modelView.append([model, view])
+		
+		# Connect model's dataChanged signal to emit a contentChanged signal
+		model.dataChanged.connect(self.generateContentChanged)
 	
 	def refreshView(self):
-		pass
+		for m, v in self.modelView:
+			if type(v) is QDataWidgetMapper:
+				# QDataWidgetMapper must be set to first (and only) entry
+				v.toFirst()
+			else:
+				# Other widgets must have a refreshView() method which is invoked here
+				v.refreshView()
 	
 	# Editor -> tree signals
 	
@@ -30,10 +44,9 @@ class QPEditBase(QWidget):
 	# Emit when the contents of the editor are changed
 	contentChanged=pyqtSignal()
 	
-	# Slot for emiting (forwarding a signal from child models)
-	# Emits contentChanged() whenever the values in the editor are changed (the project is changed)
-	@pyqtSlot()
-	def handleContentChanged(self):
+	# Slot receiving dataChanged signal from models and generating contentChanged signal
+	@pyqtSlot(QModelIndex, QModelIndex, list)
+	def generateContentChanged(self, topLeft, bottomRight, roles):
 		self.contentChanged.emit()
 	
 	def setRootData(self, rootData):

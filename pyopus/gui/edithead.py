@@ -54,9 +54,9 @@ class QPHeadModel(QAbstractTableModel):
 	
 	def setData(self, index, value, role):
 		col=index.column()
-		if col==0:
+		if col==0 and self.data[0]!=value :
 			self.data[0]=value 
-		elif col==1:
+		elif col==1 and self.data[1]['simulator']!=value:
 			self.data[1]['simulator']=value
 		else:
 			return False
@@ -129,27 +129,23 @@ class QPEditHead(QPEditBase):
 		layout.addStretch(1)
 		self.setLayout(layout)
 		
-		# Handle dataChanged() signal from the model
+		# Register model/view pairs
+		self.registerModelView(self.model, self.dm)
+		self.registerModelView(settingsModel, self.settingsWidget)
+		self.registerModelView(optionsModel, self.optionsWidget)
+		self.registerModelView(paramModel, self.paramWidget)
+		self.registerModelView(inputsModel, self.inputsWidget)
+		
+		# Handle dataChanged() signal from the model to notify parent about name change 
 		self.model.dataChanged.connect(self.onDataChanged)
 		
-		# Handle contentChanged() signal from table models
-		for m in [settingsModel, optionsModel, paramModel, inputsModel]:
-			m.contentChanged.connect(self.handleContentChanged)
-	
 	@pyqtSlot(QModelIndex, QModelIndex, list)
 	def onDataChanged(self, topLeft, bottomRight, roles):
 		# Change in head name
-		if topLeft.column()==0:
+		if topLeft.column()<=0 and bottomRight.column()>=0:
 			self.dataChanged.emit()
-		self.contentChanged.emit()
-
-	def refreshView(self):
-		# The structure does not change with tree manipulations, a refresh is enough
-		self.dm.toFirst()
-		for widget in [self.settingsWidget, self.optionsWidget, self.paramWidget, self.inputsWidget]:
-			widget.refreshView()
 	
-			
+	
 if __name__=='__main__':
 	from pprint import pprint
 	import sip 

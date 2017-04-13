@@ -45,7 +45,7 @@ class QPCBDOutputModel(QAbstractTableModel):
 	
 	def setData(self, index, value, role):
 		col=index.column()
-		if col>=0 and col<=6:
+		if col>=0 and col<=6 and self.data[self.columnNames[col]]!=value:
 			self.data[self.columnNames[col]]=value 
 		else:
 			return False
@@ -124,14 +124,6 @@ class QPEditCBDOutput(QPEditBase):
 		layout.addStretch(1)
 		self.setLayout(layout)
 		
-		# Handle dataChanged() signal from the model
-		self.model.dataChanged.connect(self.onDataChanged)
-	
-	@pyqtSlot(QModelIndex, QModelIndex, list)
-	def onDataChanged(self, topLeft, bottomRight, roles):
-		self.contentChanged.emit()
-	
-	def refreshView(self):
-		# The structure does not change with tree manipulations, a refresh is enough
-		self.dm.toFirst()
+		# Register model/view pairs
+		self.registerModelView(self.model, self.dm)
 		

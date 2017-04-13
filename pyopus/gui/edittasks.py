@@ -69,7 +69,7 @@ def newTask(root):
 		tmp.append([row[0], row[3]])
 	
 	for row in root['statpar']:
-		tmp.append([row[0], "0"])
+		tmp.append([row[0], "0.0"])
 	
 	tmpheads=[]
 	for head in root['heads']:
@@ -122,14 +122,12 @@ class QPTasksTableModel(QPTableModel):
 	def setData(self, index, value, role):
 		row=index.row()
 		col=index.column()
-		if col==0:
+		if col==0 and self.mylist[row][0]!=value :
 			self.mylist[row][0]=value 
 		else:
 			return False
 		
 		self.dataChanged.emit(index, index)
-		self.contentChanged.emit()
-		
 		return True
 	
 	
@@ -166,12 +164,10 @@ class QPEditTasks(QPEditGroup):
 		self.setLayout(layout)
 		
 		self.newTask.clicked.connect(self.createTask)
-	
-	# Refresh editor request from outside, somebody else changed our data
-	def refreshView(self):
-		# The structure can change with tree manipulations, a rebuild is required
-		self.tab.reset()
-	
+		
+		# Register model/view pairs
+		self.registerModelView(self.model, self.tab)
+		
 	@pyqtSlot(bool)
 	def createTask(self, checked):
 		task=newTask(self.rootData)

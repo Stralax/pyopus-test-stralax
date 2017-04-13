@@ -50,7 +50,8 @@ class QPCBDSettingsModel(QAbstractTableModel):
 	
 	def setData(self, index, value, role):
 		col=index.column()
-		self.data[self.columnNames[col]]=value 
+		if self.data[self.columnNames[col]]!=value: 
+			self.data[self.columnNames[col]]=value 
 		
 		self.dataChanged.emit(index, index)
 		return True
@@ -160,19 +161,9 @@ class QPEditCBDSettings(QPEditBase):
 		layout.addStretch(1)
 		self.setLayout(layout)
 		
-		# Handle dataChanged() signal from the model
-		self.model.dataChanged.connect(self.onDataChanged)
-		
-		# Handle contentChanged() signal from table model
-		self.evSettingsModel.contentChanged.connect(self.handleContentChanged)
-		self.agSettingsModel.contentChanged.connect(self.handleContentChanged)
-		self.optSettingsModel.contentChanged.connect(self.handleContentChanged)
-	
-	@pyqtSlot(QModelIndex, QModelIndex, list)
-	def onDataChanged(self, topLeft, bottomRight, roles):
-		self.contentChanged.emit()
-	
-	def refreshView(self):
-		# The structure does not change with tree manipulations, a refresh is enough
-		self.dm.toFirst()
+		# Register model/view pairs
+		self.registerModelView(self.model, self.dm)
+		self.registerModelView(evSettingsModel, self.evSettingsWidget)
+		self.registerModelView(agSettingsModel, self.agSettingsWidget)
+		self.registerModelView(optSettingsModel, self.optSettingsWidget)
 		

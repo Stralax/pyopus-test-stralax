@@ -43,10 +43,8 @@ class QPVariableModel(QAbstractTableModel):
 	
 	def setData(self, index, value, role):
 		col=index.column()
-		if col==0:
-			self.data[0]=value 
-		elif col==1:
-			self.data[1]=value 
+		if col>=0 and col<=1 and self.data[col]!=value:
+			self.data[col]=value 
 		else:
 			return False
 		
@@ -86,19 +84,17 @@ class QPEditVariable(QPEditBase):
 		
 		self.setLayout(layout)
 		
-		# Handle dataChanged() signal from the model
+		# Register model/view pairs
+		self.registerModelView(self.model, self.dm)
+		
+		# Handle dataChanged() signal from the model to notify parent about name change 
 		self.model.dataChanged.connect(self.onDataChanged)
 		
 	@pyqtSlot(QModelIndex, QModelIndex, list)
 	def onDataChanged(self, topLeft, bottomRight, roles):
 		# Change in variable name
-		if topLeft.column()==0:
+		if topLeft.column()<=0 and bottomRight.column()>=0:
 			self.dataChanged.emit()
-		self.contentChanged.emit()
-
-	def refreshView(self):
-		# The structure does not change with tree manipulations, a refresh is enough
-		self.dm.toFirst()
 		
 			
 if __name__=='__main__':

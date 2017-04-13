@@ -52,9 +52,9 @@ class QPTaskModel(QAbstractTableModel):
 	
 	def setData(self, index, value, role):
 		col=index.column()
-		if col==0:
+		if col==0 and self.data[0]!=value:
 			self.data[0]=value
-		elif col==1:
+		elif col==1 and self.data[1]['description']!=value:
 			self.data[1]['description']=value
 		else:
 			return False
@@ -119,18 +119,20 @@ class QPEditTask(QPEditBase):
 		# layout.addStretch(1)
 		self.setLayout(layout)
 		
-		# Handle dataChanged() signal from the model
-		self.model.dataChanged.connect(self.onDataChanged)
-		
 		self.startButton.clicked.connect(self.start)
+		
+		# Register model/view pairs
+		self.registerModelView(self.model, self.dm)
+		
+		# Handle dataChanged() signal from the model to notify parent about name change 
+		self.model.dataChanged.connect(self.onDataChanged)
 		
 	@pyqtSlot(QModelIndex, QModelIndex, list)
 	def onDataChanged(self, topLeft, bottomRight, roles):
 		# Change in task name
-		if topLeft.column()==0:
+		if topLeft.column()<=0 and bottomRight.column()>=0:
 			self.dataChanged.emit()
-		self.contentChanged.emit()
-	
+		
 	@pyqtSlot()
 	def checkProject(self):
 		name=self.data[0].strip()
@@ -307,10 +309,4 @@ class QPEditTask(QPEditBase):
 		# Spawn, wait for process or failure to start
 		
 		# Stop button will be enabled automatically when the run starts
-		
-	
-	def refreshView(self):
-		# The structure does not change with tree manipulations, a refresh is enough
-		self.dm.toFirst()
-	
 		

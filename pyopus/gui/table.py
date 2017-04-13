@@ -202,8 +202,6 @@ class QPTable(QWidget):
 		
 		# Set read_only mode (enable/disable actions and buttons)
 		self.setReadOnly(self.read_only)
-		
-	contentChanged=pyqtSignal()
 	
 	# readOnly property
 	def getReadOnly(self):
@@ -543,8 +541,7 @@ class QPTableModel(QAbstractTableModel):
 		self.rowsAboutToBeInserted.emit(QModelIndex(), i1, i1+n-1)
 		self.mylist.extend(data)
 		self.rowsInserted.emit(QModelIndex(), i1, i1+n-1)
-		self.contentChanged.emit()
-	
+		
 	
 	# readOnly property
 	def getReadOnly(self):
@@ -554,9 +551,6 @@ class QPTableModel(QAbstractTableModel):
 		self.read_only=flag
 	
 	readOnly=pyqtProperty(bool, getReadOnly, setReadOnly)
-	
-	
-	contentChanged=pyqtSignal()
 	
 	def formatForDisplay(self, data):
 		if type(data) is QVariant:
@@ -631,7 +625,6 @@ class QPTableModel(QAbstractTableModel):
 		self.rowsAboutToBeInserted.emit(QModelIndex(), position, position)
 		self.mylist.insert(position, deepcopy(self.dfl))
 		self.rowsInserted.emit(QModelIndex(), position, position)
-		self.contentChanged.emit()
 			
 	def clearCells(self, positions):
 		if self.read_only:
@@ -665,8 +658,7 @@ class QPTableModel(QAbstractTableModel):
 		self.rowsAboutToBeRemoved.emit(QModelIndex(), position, position)
 		del self.mylist[position]
 		self.rowsRemoved.emit(QModelIndex(), position, position)
-		self.contentChanged.emit()
-	
+		
 	def moveRow(self, sourceNdx, destinationNdx):
 		if self.read_only:
 			return
@@ -687,8 +679,7 @@ class QPTableModel(QAbstractTableModel):
 		else:
 			self.mylist.pop(sourceNdx+1)
 		self.rowsMoved.emit(QModelIndex(), sourceNdx, sourceNdx, QModelIndex(), destinationNdx)
-		self.contentChanged.emit()
-	
+		
 	def forceRefresh(self):
 		self.dataChanged.emit(
 			self.index(0, 0, QModelIndex()), 
@@ -701,9 +692,11 @@ class QPTableModel(QAbstractTableModel):
 		if self.editable is not None and not self.editable[index.column()]:
 			return False
 		
-		self.mylist[index.row()][index.column()]=value 
-		self.dataChanged.emit(index, index)
-		self.contentChanged.emit()
+		# Write and emit signals only when data is really changed
+		if self.mylist[index.row()][index.column()]!=value:
+			self.mylist[index.row()][index.column()]=value 
+			self.dataChanged.emit(index, index)
+			
 		return True
 		
 	def flags(self, index):

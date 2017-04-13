@@ -23,10 +23,18 @@ class QPEditGroup(QPEditBase):
 		self.model.rowsRemoved.connect(self.handleRowsRemoved)
 		self.model.rowsInserted.connect(self.handleRowsInserted)
 		self.model.rowsMoved.connect(self.handleRowsMoved)
-		
-		# Handle contentChanged() signal from table model
-		self.model.contentChanged.connect(self.handleContentChanged)
-		
+	
+	# Refresh editor request from outside, somebody else changed our data
+	def refreshView(self):
+		for m, v in self.modelView:
+			if type(v) is QDataWidgetMapper:
+				# QDataWidgetMapper must be set to first (and only) entry
+				v.toFirst()
+			else:
+				# The structure can change with tree manipulations, a rebuild is required
+				# Widgets must implement reset() method which is invoked here
+				v.reset()
+	
 	# Notifications for outside world that we changed their data
 	
 	# @pyqtSlot(QModelIndex, QModelIndex, list)

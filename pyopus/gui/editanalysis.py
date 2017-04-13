@@ -51,10 +51,8 @@ class QPSavesTableModel(QPTableModel):
 	def setData(self, index, value, role):
 		row=index.row()
 		col=index.column()
-		if col==0:
+		if col>=0 and col<=1 and self.mylist[row][col]!=value:
 			self.mylist[row][col]=value 
-		elif col==1:
-			self.mylist[row][col]=value
 		else:
 			return False
 		
@@ -98,11 +96,11 @@ class QPAnalysisModel(QAbstractTableModel):
 	
 	def setData(self, index, value, role):
 		col=index.column()
-		if col==0:
+		if col==0 and self.data[0]!=value:
 			self.data[0]=value 
-		elif col==1:
+		elif col==1 and self.data[1]['head']!=value :
 			self.data[1]['head']=value 
-		elif col==2:
+		elif col==2 and self.data[1]['command']!=value :
 			self.data[1]['command']=value 
 		else:
 			return False
@@ -176,22 +174,21 @@ class QPEditAnalysis(QPEditBase):
 		layout.addStretch(1)
 		self.setLayout(layout)
 		
-		# Handle dataChanged() signal from the model
-		self.model.dataChanged.connect(self.onDataChanged)
+		# Register model/view pairs
+		self.registerModelView(self.model, self.dm)
+		self.registerModelView(optionsModel, self.optionsWidget)
+		self.registerModelView(modulesModel, self.modulesWidget)
+		self.registerModelView(paramModel, self.paramWidget)
+		self.registerModelView(savesModel, self.savesWidget)
 		
-		for m in [optionsModel, modulesModel, paramModel, savesModel]:
-			m.contentChanged.connect(self.handleContentChanged)
+		# Handle dataChanged() signal from the model to notify parent about name change 
+		self.model.dataChanged.connect(self.onDataChanged)
 		
 	@pyqtSlot(QModelIndex, QModelIndex, list)
 	def onDataChanged(self, topLeft, bottomRight, roles):
 		# Change in analysis name
-		if topLeft.column()==0:
+		if topLeft.column()<=0 and bottomRight.column()>=0:
 			self.dataChanged.emit()
-		self.contentChanged.emit()
-
-	def refreshView(self):
-		# The structure does not change with tree manipulations, a refresh is enough
-		self.dm.toFirst()
 		
 			
 if __name__=='__main__':
