@@ -17,7 +17,6 @@ __all__ = [ 'QPTable', 'QPTableModel' ]
 # TODO: copy/paste
 # TODO: cursor position after remove rows above/below last position 
 
-
 # A QTableView with a size hint
 # Horizontally and vertically we define a minimum size and a size hint
 # Vertically we set a fixed size (minimum=maximum) 
@@ -203,6 +202,12 @@ class QPTable(QWidget):
 		# Set read_only mode (enable/disable actions and buttons)
 		self.setReadOnly(self.read_only)
 	
+	# Commit data that is being edited
+	def submit(self):
+		ndx=self.table_view.currentIndex()
+		self.table_view.setCurrentIndex(QModelIndex())
+		self.table_view.setCurrentIndex(ndx)
+		
 	# readOnly property
 	def getReadOnly(self):
 		return self.read_only

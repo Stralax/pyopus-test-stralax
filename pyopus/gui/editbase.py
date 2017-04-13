@@ -4,7 +4,7 @@ from PyQt5.QtCore import *
 
 __all__ = [ 'QPEditBase' ]
 
-# TODO: datawidgetmapper checkbox and drop down boxes trigger commit as soon as the value changes
+
 class QPEditBase(QWidget):
 	def __init__(self, data=None, parent=None, *args):
 		QWidget.__init__(self, parent=parent, *args)
@@ -15,9 +15,12 @@ class QPEditBase(QWidget):
 	def registerModelView(self, model, view):
 		self.modelView.append([model, view])
 		
-		# Connect model's dataChanged signal to emit a contentChanged signal
-		model.dataChanged.connect(self.generateContentChanged)
-	
+		# Connect model's signals to emit a contentChanged signal
+		model.dataChanged.connect(self.generateContentChangedOnDataChanged)
+		model.rowsInserted.connect(self.generateContentChangedOnRowsInserted)
+		model.rowsRemoved.connect(self.generateContentChangedOnRowsRemoved)
+		model.rowsMoved.connect(self.generateContentChangedOnRowsMoved)
+		
 	def refreshView(self):
 		for m, v in self.modelView:
 			if type(v) is QDataWidgetMapper:
@@ -26,6 +29,12 @@ class QPEditBase(QWidget):
 			else:
 				# Other widgets must have a refreshView() method which is invoked here
 				v.refreshView()
+	
+	def forceCommit(self):
+		# Forces commit of all values in editors of view widgets
+		for m, v in self.modelView:
+			# All views must implement the submit() method
+			v.submit()
 	
 	# Editor -> tree signals
 	
@@ -46,8 +55,24 @@ class QPEditBase(QWidget):
 	
 	# Slot receiving dataChanged signal from models and generating contentChanged signal
 	@pyqtSlot(QModelIndex, QModelIndex, list)
-	def generateContentChanged(self, topLeft, bottomRight, roles):
+	def generateContentChangedOnDataChanged(self, topLeft, bottomRight, roles=[]):
 		self.contentChanged.emit()
+	
+	# Slot receiving rowsInserted signal from models and generating contentChanged signal
+	@pyqtSlot(QModelIndex, int, int)
+	def generateContentChangedOnRowsInserted(self, ndx, i1, i2):
+		self.contentChanged.emit()
+	
+	# Slot receiving rowsRemoved signal from models and generating contentChanged signal
+	@pyqtSlot(QModelIndex, int, int)
+	def generateContentChangedOnRowsRemoved(self, ndx, i1, i2):
+		self.contentChanged.emit()
+	
+	# Slot receiving rowsInserted signal from models and generating contentChanged signal
+	@pyqtSlot(QModelIndex, int, int, QModelIndex, int)
+	def generateContentChangedOnRowsMoved(self, ndx1, s1, s2, ndx2, d):
+		self.contentChanged.emit()
+	
 	
 	def setRootData(self, rootData):
 		self.rootData=rootData

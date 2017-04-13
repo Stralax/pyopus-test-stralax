@@ -107,6 +107,9 @@ class QPEditHead(QPEditBase):
 		self.dm.addMapping(self.simBox, 1, "customData")
 		self.dm.toFirst()
 		
+		# QCheckBox and QPComboBox change trigger QDataWidgetMapper submit() immediately
+		self.simBox.currentIndexChanged.connect(self.triggerSubmit)
+		
 		layout.addWidget(QLabel("Simulator setup name", self))
 		layout.addWidget(self.nameBox)
 		layout.addSpacing(2*layout.spacing())
@@ -138,7 +141,11 @@ class QPEditHead(QPEditBase):
 		
 		# Handle dataChanged() signal from the model to notify parent about name change 
 		self.model.dataChanged.connect(self.onDataChanged)
-		
+	
+	@pyqtSlot(int)
+	def triggerSubmit(self, i):
+		self.dm.submit()
+	
 	@pyqtSlot(QModelIndex, QModelIndex, list)
 	def onDataChanged(self, topLeft, bottomRight, roles):
 		# Change in head name

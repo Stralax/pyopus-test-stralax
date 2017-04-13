@@ -117,6 +117,9 @@ class QPEditMeasure(QPEditBase):
 		self.dm.addMapping(self.expressionBox, 4, "plainText")
 		self.dm.toFirst()
 		
+		# QCheckBox and QPComboBox change trigger QDataWidgetMapper submit() immediately
+		self.vectorCheckbox.stateChanged.connect(self.triggerSubmit)
+		
 		layout.addWidget(QLabel("Measure name", self))
 		layout.addWidget(self.nameBox)
 		layout.addSpacing(2*layout.spacing())
@@ -146,7 +149,11 @@ class QPEditMeasure(QPEditBase):
 		
 		# Handle dataChanged() signal from the model to notify parent about name change 
 		self.model.dataChanged.connect(self.onDataChanged)
-		
+	
+	@pyqtSlot(int)
+	def triggerSubmit(self, i):
+		self.dm.submit()
+	
 	@pyqtSlot(QModelIndex, QModelIndex, list)
 	def onDataChanged(self, topLeft, bottomRight, roles):
 		# Change in measure name

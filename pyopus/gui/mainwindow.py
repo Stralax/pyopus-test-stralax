@@ -8,8 +8,6 @@ from values import blankProject
 from copy import deepcopy
 import json, os, os.path
 
-# TODO: abandon editing (store value) before save - currently editing must be finished manually before save
-
 class QPMainWindow(QMainWindow):
 	def __init__(self, parent=None, *args):
 		QMainWindow.__init__(self, parent, *args)
@@ -124,6 +122,9 @@ class QPMainWindow(QMainWindow):
 	
 	# Save data in file 'name' regardless of the state of the project 
 	def saveFile(self, name):
+		# Force commit the data in the project
+		self.project.forceCommit()
+		
 		try:
 			p=os.path.expanduser(name)
 			p=os.path.abspath(p)

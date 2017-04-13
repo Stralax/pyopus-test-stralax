@@ -106,6 +106,12 @@ class QPEditCBDSettings(QPEditBase):
 		self.dm.addMapping(self.relevantCornersCheckbox, 8)
 		self.dm.toFirst()
 		
+		# QCheckBox and QPComboBox change trigger QDataWidgetMapper submit() immediately
+		self.optBox.currentIndexChanged.connect(self.triggerSubmit)
+		self.stopSatisfiedCheckbox.stateChanged.connect(self.triggerSubmit)
+		self.forwardSolutionCheckbox.stateChanged.connect(self.triggerSubmit)
+		self.relevantCornersCheckbox.stateChanged.connect(self.triggerSubmit)
+		
 		layout = QVBoxLayout(self)
 		layout.setSpacing(4)
 		# Layout should set the minimum and maximum size of the widget
@@ -163,7 +169,11 @@ class QPEditCBDSettings(QPEditBase):
 		
 		# Register model/view pairs
 		self.registerModelView(self.model, self.dm)
-		self.registerModelView(evSettingsModel, self.evSettingsWidget)
-		self.registerModelView(agSettingsModel, self.agSettingsWidget)
-		self.registerModelView(optSettingsModel, self.optSettingsWidget)
-		
+		self.registerModelView(self.evSettingsModel, self.evSettingsWidget)
+		self.registerModelView(self.agSettingsModel, self.agSettingsWidget)
+		self.registerModelView(self.optSettingsModel, self.optSettingsWidget)
+	
+	@pyqtSlot(int)
+	def triggerSubmit(self, i):
+		self.dm.submit()
+	

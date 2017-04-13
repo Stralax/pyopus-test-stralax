@@ -87,6 +87,10 @@ class QPEditCBDOutput(QPEditBase):
 		self.dm.addMapping(self.saveWaveformsBox, 6, 'customData')
 		self.dm.toFirst()
 		
+		# QCheckBox and QPComboBox change trigger QDataWidgetMapper submit() immediately
+		self.saveWaveformsBox.currentIndexChanged.connect(self.triggerSubmit)
+		self.saveAllCheckbox.stateChanged.connect(self.triggerSubmit)
+		
 		layout = QVBoxLayout(self)
 		layout.setSpacing(4)
 		# Layout should set the minimum and maximum size of the widget
@@ -126,4 +130,8 @@ class QPEditCBDOutput(QPEditBase):
 		
 		# Register model/view pairs
 		self.registerModelView(self.model, self.dm)
-		
+	
+	@pyqtSlot(int)
+	def triggerSubmit(self, i):
+		self.dm.submit()
+	

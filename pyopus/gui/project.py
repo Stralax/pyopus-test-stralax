@@ -65,6 +65,16 @@ itemEditorMap={
 
 DefaultEditorClass=QPEditNone
 
+# Override QTreeView to implement forceCommit()
+class QPTreeView(QTreeView):
+	def __init__(self, parent):
+		QTreeView.__init__(self, parent)
+	
+	def forceCommit(self):
+		ndx=self.currentIndex();
+		if ndx.isValid():
+			self.currentChanged(ndx, ndx)
+
 # TODO: sorting of table with list of children shows up in tree
 # TODO: right-click context menu
 # TODO: create new siblings and children
@@ -78,7 +88,7 @@ class QPProject(QWidget):
 		self.activePath=None
 		self.activeEditor=None
 		
-		self.tree=QTreeView(parent=self)
+		self.tree=QPTreeView(parent=self)
 		self.tree.setSelectionMode(QAbstractItemView.ExtendedSelection)
 		self.tree.header().hide()
 		
@@ -138,8 +148,8 @@ class QPProject(QWidget):
 		firstIndex=self.treeModel.index(0, 0, QModelIndex())
 		self.tree.selectionModel().setCurrentIndex(firstIndex, QItemSelectionModel.Select)
 		
-		# self.activeIndex=None
-		# self.activePath=None
+		self.activeIndex=firstIndex
+		self.activePath=firstIndex.internalPointer().child(firstIndex.row())
 		
 		# Expand upt to and including items in level 0
 		self.tree.expandToDepth(0)
@@ -147,6 +157,12 @@ class QPProject(QWidget):
 		# Enable data and new editor updating from tree
 		self.treeModel.dataChanged.connect(self.onTreeDataChanged)
 	
+	def forceCommit(self):
+		if self.activeEditor is not None:
+			self.activeEditor.forceCommit()
+		
+		self.tree.forceCommit()
+		
 	@pyqtSlot(bool)
 	def onDeleteNodes(self, checked):
 		# Get selection
@@ -206,7 +222,6 @@ class QPProject(QWidget):
 			
 			if type(self.activeEditor) != QPEditSelection:
 				self.disconnectEditor()
-				print "onselectionchanged ai none"
 				self.activeIndex=None
 				self.activePath=None
 				
@@ -216,7 +231,7 @@ class QPProject(QWidget):
 				self.connectEditor()
 			
 			self.activeEditor.updateDisplay(selectionPath, itemNames)
-		
+	
 	def disconnectEditor(self):
 		if self.activeEditor is not None:
 			# Disable tree updating from old editor
@@ -228,11 +243,11 @@ class QPProject(QWidget):
 			# Disable content change monitoring
 			self.activeEditor.contentChanged.disconnect()
 		
-		# Remove old editor from view
-		self.editorScroller.takeWidget()
+			# Remove old editor from view
+			self.editorScroller.takeWidget()
 	
 	def connectEditor(self):
-		# Put in on display
+		# Put on display
 		self.editorScroller.setWidget(self.activeEditor)
 		
 		# Enable editor notifications for the tree
@@ -247,6 +262,7 @@ class QPProject(QWidget):
 	@pyqtSlot(QModelIndex, QModelIndex)
 	def onActivated(self, index, previousIndex):
 		self.disconnectEditor()
+		self.activeEditor=None
 		
 		if index.isValid():
 			# Get new item
@@ -272,29 +288,33 @@ class QPProject(QWidget):
 	@pyqtSlot()
 	def onDataChanged(self):
 		# Refresh tree view
-		self.tree.update(self.activeIndex)
+		if self.activeIndex is not None:
+			self.tree.update(self.activeIndex)
 	
 	@pyqtSlot(int, int)
 	def onChildrenChanged(self, first, last):
-		for ndx in range(first,last+1):
-			self.tree.update(self.treeModel.index(ndx, 0, self.activeIndex))
+		if self.activeIndex is not None:
+			for ndx in range(first,last+1):
+				self.tree.update(self.treeModel.index(ndx, 0, self.activeIndex))
 	
 	# Notifications that changes in the editor are about to affect the tree structure
 	@pyqtSlot()
 	def onStructureAboutToBeChanged(self):
-		self.treeModel.beginLayoutChange(self.activeIndex)
+		if self.activeIndex is not None:
+			self.treeModel.beginLayoutChange(self.activeIndex)
 		
 	# Notifications that changes in the editor took place affecting the tree structure
 	@pyqtSlot()
 	def onStructureChanged(self):
-		self.treeModel.endLayoutChange(self.activeIndex)
+		if self.activeIndex is not None:
+			self.treeModel.endLayoutChange(self.activeIndex)
 		
 	# Notifications of changes in the tree that affect the editor and data structure
 	@pyqtSlot(QModelIndex, QModelIndex, list)
 	def onTreeDataChanged(self, topLeftIndex, bottomRightIndex, roles=[]):
 		for row in range(topLeftIndex.row(), bottomRightIndex.row()+1):
 			path=topLeftIndex.internalPointer().child(row)
-			if path is self.activePath:
+			if path is self.activePath and self.activeEditor is not None:
 				# Update editor
 				self.activeEditor.refreshView()
 				

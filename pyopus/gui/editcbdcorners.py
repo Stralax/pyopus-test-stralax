@@ -108,5 +108,11 @@ class QPEditCBDCorners(QPEditGroup):
 		
 		corners = w.output()
 		if corners is not None:
+			#n=self.model.rowCount()
+			#for ii in range(len(corners)):
+			#	c=corners[ii]
+			#	self.tab.addAfter(True)
+			#	for jj in range(len(c)):
+			#		self.model.setData(QModelIndex() n+ii,jj
 			self.tab.extendData(corners)
 					
