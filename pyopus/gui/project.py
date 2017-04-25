@@ -75,6 +75,8 @@ class QPTreeView(QTreeView):
 		self.deleteAction.triggered.connect(self.onDeleteNodes)
 		self.deleteAction.setShortcutContext(Qt.WidgetWithChildrenShortcut)
 	
+		self.addAction(self.deleteAction)
+		
 	def forceCommit(self):
 		ndx=self.currentIndex();
 		if ndx.isValid():
