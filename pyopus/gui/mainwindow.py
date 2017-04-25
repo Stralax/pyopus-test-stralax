@@ -141,7 +141,8 @@ class QPMainWindow(QMainWindow):
 			
 			# Set working folder
 			if fpath!=os.getcwd():
-				os.chdir(fpath)
+				os.chdir(fpath)			
+				# Display current folder message only if current folder is changed
 				self.logCwd()
 			
 			# Project is no longer modified
@@ -223,7 +224,9 @@ class QPMainWindow(QMainWindow):
 			# Set working folder
 			if fpath!=os.getcwd() or forceLogCWD:
 				os.chdir(fpath)
-				self.logCwd()
+			
+			# Display current folder always after open
+			self.logCwd()
 			
 			# Project is no longer modified
 			self.clearProjectChanged()

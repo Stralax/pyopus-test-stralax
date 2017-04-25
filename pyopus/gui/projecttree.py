@@ -4,7 +4,7 @@ from PyQt5.QtCore import *
 
 from treeitems import QPTreeItemRoot
 
-__all__ = [ "QPTreeModel" ]
+__all__ = [ "QPTreeModel", "QPTreeView" ]
 		
 # Cached selector class
 #   Path=() .. root
@@ -214,6 +214,154 @@ class QPTreeModel(QAbstractItemModel):
 	# 	for ndx in range(last, first-1, -1):
 	# 		parentItem.removeChild(ndx)
 	# 	self.rowsMoved.emit(parentIndex, first, last, parentIndex, destination)
+
+class QPTreeView(QTreeView):
+	def __init__(self, parent):
+		QTreeView.__init__(self, parent)
+		
+		# Define actions
+		
+		# Select all siblings
+		
+		# Invert selection within parent
+		
+		# Expand selection
+		
+		# Close selection
+		
+		# Create child/sibling after
+		
+		# Create child/sibling before
+		
+		# Move selection up
+		
+		# Move selection down
+		
+		# Rename item
+		
+		# On single selected
+		# CTRL+ENTER
+		# Node can create children
+		#   create child at end
+		# Node can create siblings
+		#   create sibling after
+		# Node can create children and siblings
+		#   Ask
+		
+		# CTRL+SHIFT+ENTER
+		# Node can create children
+		#   create child at beginning
+		# Node can create siblings
+		#   create sibling before
+		# Node can create children and siblings
+		#   Ask
+		
+		# On mutiple selected items, 
+		# operation is allowed if permissions are the same for all selected items
+		
+		self.deleteAction=QAction("Delete selection", self)
+		self.deleteAction.setShortcut(QKeySequence("Shift+Delete"))
+		self.deleteAction.setStatusTip("Delete selected items")
+		self.deleteAction.triggered.connect(self.onDeleteNodes)
+		self.deleteAction.setShortcutContext(Qt.WidgetWithChildrenShortcut)
+		
+		# Add actions to widget
+		self.addAction(self.deleteAction)
+		
+	def setModel(self, model):
+		# Disconnect signals from previous model
+		if self.selectionModel() is not None:
+			self.selectionModel().selectionChanged.disconnect()
+			self.selectionModel().currentChanged.disconnect()
+		
+		QTreeView.setModel(self, model)
+		
+		# Connect signals from new model
+		# Handle selection change
+		self.selectionModel().selectionChanged.connect(self.handleSelectionChange)
+		# Handle current item change
+		self.selectionModel().currentChanged.connect(self.handleCurrentChange)
+	
+	# Force commit of uncommited changes
+	def forceCommit(self):
+		ndx=self.currentIndex();
+		if ndx.isValid():
+			self.currentChanged(ndx, ndx)
+	
+	# Context menu
+	def contextMenuEvent(self, event):
+		self.menu=QMenu(self)
+		
+		self.menu.addAction(self.deleteAction)
+		
+		self.menu.popup(QCursor.pos())
+	
+	# Delete nodes action handler
+	@pyqtSlot(bool)
+	def onDeleteNodes(self, checked):
+		# Get selection
+		selectionModel=self.selectionModel()
+		# Get row indices, assume parent is the same for all selected items
+		indexes=selectionModel.selectedIndexes()
+		parentIndex=indexes[0].parent()
+		parentPath=indexes[0].internalPointer()
+		rows=[]
+		for index in indexes:
+			rows.append(index.row())
+		# Delete
+		for row in reversed(sorted(rows)):
+			path=parentPath.child(row)
+			
+			if not path.canDelete:
+				continue
+			
+			# Remove items from tree, do it via tree model
+			self.model().removeChildren(parentIndex, row, row)
+	
+	# Set current item. By default set it to first item. 
+	def activateItem(self, index=None):
+		if index is None:
+			index=self.model().index(0, 0, QModelIndex())
+		self.selectionModel().setCurrentIndex(index, QItemSelectionModel.Select)
+		
+	# Emit when selection changes, list contains the indices of selected items
+	treeSelectionChanged=pyqtSignal(list)
+	
+	# Emit when current item changes
+	treeCurrentItemChanged=pyqtSignal(QModelIndex)
+	
+	# Deselect previously selected children of different parent
+	# Emit selectionChanged signal
+	@pyqtSlot(QItemSelection, QItemSelection)
+	def handleSelectionChange(self, selected, deselected):
+		if selected.count()==0:
+			return
+		
+		# Get selection
+		selectionModel=self.selectionModel()
+		selection=selectionModel.selection()
+		parent=self.currentIndex().parent()
+		
+		# New empty selection
+		bad=QItemSelection()
+		
+		# Add all items that don't have the same parent as current index to bad selection
+		for index in selection.indexes():
+			if index.parent() != parent:
+				bad.select(index, index)
+		
+		# Deselect all items in bad selection
+		selectionModel.select(bad, QItemSelectionModel.Deselect)
+		
+		# Get indexes of all selected items
+		indexes=selectionModel.selection().indexes()
+		
+		# Emit selectionChanged signal
+		self.treeSelectionChanged.emit(indexes)
+		
+	@pyqtSlot(QModelIndex, QModelIndex)
+	def handleCurrentChange(self, index, previousIndex):
+		self.treeCurrentItemChanged.emit(index)
 	
 	
 if __name__=='__main__':
