@@ -540,14 +540,12 @@ class QPTableModel(QAbstractTableModel):
 		return self.mylist
 	
 	def extendData(self, data):
-		self.layoutAboutToBeChanged.emit()
 		i1=len(self.mylist)
 		n=len(data)
-		self.rowsAboutToBeInserted.emit(QModelIndex(), i1, i1+n-1)
+		self.beginInsertRows(QModelIndex(), i1, i1+n-1)
 		self.mylist.extend(data)
-		self.rowsInserted.emit(QModelIndex(), i1, i1+n-1)
+		self.endInsertRows()
 		
-	
 	# readOnly property
 	def getReadOnly(self):
 		return self.read_only
@@ -627,9 +625,9 @@ class QPTableModel(QAbstractTableModel):
 			position=len(self.mylist)+position+1
 		if position<0 or position>len(self.mylist):
 			raise Exception("Bad index in addRow()")
-		self.rowsAboutToBeInserted.emit(QModelIndex(), position, position)
+		self.beginInsertRows(QModelIndex(), position, position)
 		self.mylist.insert(position, deepcopy(self.dfl))
-		self.rowsInserted.emit(QModelIndex(), position, position)
+		self.endInsertRows()
 			
 	def clearCells(self, positions):
 		if self.read_only:
@@ -660,9 +658,9 @@ class QPTableModel(QAbstractTableModel):
 			position=len(self.mylist)+position
 		if position<0 or position>=len(self.mylist):
 			raise Exception("Bad index in deleteRow()")
-		self.rowsAboutToBeRemoved.emit(QModelIndex(), position, position)
+		self.beginRemoveRows(QModelIndex(), position, position)
 		del self.mylist[position]
-		self.rowsRemoved.emit(QModelIndex(), position, position)
+		self.endRemoveRows()
 		
 	def moveRow(self, sourceNdx, destinationNdx):
 		if self.read_only:
@@ -676,14 +674,14 @@ class QPTableModel(QAbstractTableModel):
 			destinationNdx=len(self.mylist)+destinationNdx
 		if destinationNdx<0 or destinationNdx>len(self.mylist):
 			raise Exception("Bad index in moveRow()")
-		self.rowsAboutToBeMoved.emit(QModelIndex(), sourceNdx, sourceNdx, QModelIndex(), destinationNdx)
+		self.beginMoveRows(QModelIndex(), sourceNdx, sourceNdx, QModelIndex(), destinationNdx)
 		el=self.mylist[sourceNdx]
 		self.mylist.insert(destinationNdx, el)
 		if sourceNdx<=destinationNdx:
 			self.mylist.pop(sourceNdx)
 		else:
 			self.mylist.pop(sourceNdx+1)
-		self.rowsMoved.emit(QModelIndex(), sourceNdx, sourceNdx, QModelIndex(), destinationNdx)
+		self.endMoveRows()
 		
 	def forceRefresh(self):
 		self.dataChanged.emit(

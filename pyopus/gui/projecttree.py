@@ -191,12 +191,12 @@ class QPTreeModel(QAbstractItemModel):
 	
 	# Removing children from the tree
 	def removeChildren(self, parentIndex, first, last):
-		self.rowsAboutToBeRemoved.emit(parentIndex, first, last)
+		self.beginRemoveRows(parentIndex, first, last)
 		parentPath=parentIndex.internalPointer().child(parentIndex.row())
 		for ndx in range(last, first-1, -1):
 			parentPath.deleteChild(ndx)
-		self.rowsRemoved.emit(parentIndex, first, last)
-	
+		self.endRemoveRows()
+		
 	
 
 	# TODO: newChildren

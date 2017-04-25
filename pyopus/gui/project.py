@@ -65,15 +65,50 @@ itemEditorMap={
 
 DefaultEditorClass=QPEditNone
 
-# Override QTreeView to implement forceCommit()
 class QPTreeView(QTreeView):
 	def __init__(self, parent):
 		QTreeView.__init__(self, parent)
+		
+		self.deleteAction=QAction("Delete selection", self)
+		self.deleteAction.setShortcut(QKeySequence("Shift+Delete"))
+		self.deleteAction.setStatusTip("Delete selected items")
+		self.deleteAction.triggered.connect(self.onDeleteNodes)
+		self.deleteAction.setShortcutContext(Qt.WidgetWithChildrenShortcut)
 	
 	def forceCommit(self):
 		ndx=self.currentIndex();
 		if ndx.isValid():
 			self.currentChanged(ndx, ndx)
+	
+	def contextMenuEvent(self, event):
+		self.menu=QMenu(self)
+		
+		self.menu.addAction(self.deleteAction)
+		
+		self.menu.popup(QCursor.pos())
+	
+	@pyqtSlot(bool)
+	def onDeleteNodes(self, checked):
+		# Get selection
+		selectionModel=self.selectionModel()
+		# Get row indices, assume parent is the same for all selected items
+		indexes=selectionModel.selectedIndexes()
+		parentIndex=indexes[0].parent()
+		parentPath=indexes[0].internalPointer()
+		rows=[]
+		for index in indexes:
+			rows.append(index.row())
+		# Delete
+		for row in reversed(sorted(rows)):
+			path=parentPath.child(row)
+			
+			if not path.canDelete:
+				continue
+			
+			# Remove items from tree, do it via tree model
+			self.model().removeChildren(parentIndex, row, row)
+			
+	
 
 # TODO: sorting of table with list of children shows up in tree
 # TODO: right-click context menu
@@ -120,7 +155,7 @@ class QPProject(QWidget):
 		self.setMinimumSize(QSize(640, 600))
 		
 		# Shortcuts
-		QShortcut(QKeySequence("Shift+Delete"), self.tree, lambda checked=False: self.onDeleteNodes(checked), context=Qt.WidgetWithChildrenShortcut)
+		# QShortcut(QKeySequence("Shift+Delete"), self.tree, lambda checked=False: self.onDeleteNodes(checked), context=Qt.WidgetWithChildrenShortcut)
 		
 	# Signal for reporting changes
 	projectChanged=pyqtSignal()
@@ -128,6 +163,8 @@ class QPProject(QWidget):
 	def setData(self, data):
 		if self.treeModel is not None:
 			self.treeModel.dataChanged.disconnect()
+			self.treeModel.rowsAboutToBeRemoved.disconnect()
+			self.treeModel.rowsRemoved.disconnect()
 		
 		if self.tree.selectionModel():
 			self.tree.selectionModel().selectionChanged.disconnect()
@@ -156,41 +193,15 @@ class QPProject(QWidget):
 		
 		# Enable data and new editor updating from tree
 		self.treeModel.dataChanged.connect(self.onTreeDataChanged)
+		self.treeModel.rowsAboutToBeRemoved.connect(self.onTreeRowsAboutToBeRemoved)
+		self.treeModel.rowsRemoved.connect(self.onTreeRowsRemoved)
 	
 	def forceCommit(self):
 		if self.activeEditor is not None:
 			self.activeEditor.forceCommit()
 		
 		self.tree.forceCommit()
-		
-	@pyqtSlot(bool)
-	def onDeleteNodes(self, checked):
-		# Get selection
-		selectionModel=self.tree.selectionModel()
-		# Get row indices, assume parent is the same for all selected items
-		indexes=selectionModel.selectedIndexes()
-		parentIndex=indexes[0].parent()
-		parentPath=indexes[0].internalPointer()
-		rows=[]
-		for index in indexes:
-			rows.append(index.row())
-		# Delete
-		for row in reversed(sorted(rows)):
-			path=parentPath.child(row)
-			
-			if not path.canDelete:
-				continue
-			
-			if path is self.activePath:
-				# Active item deleted
-				self.tree.selectionModel().setCurrentIndex(QModelIndex(), QItemSelectionModel.NoUpdate)
-			
-			# Remove items from tree, do it via tree model
-			self.treeModel.removeChildren(parentIndex, row, row)
-			
-			# The project has changed
-			self.onContentChanged()
-		
+	
 	# Deselect previously selected children of different parent
 	@pyqtSlot(QItemSelection, QItemSelection)
 	def onSelectionChanged(self, selected, deselected):
@@ -285,6 +296,8 @@ class QPProject(QWidget):
 		self.connectEditor()
 		
 	# Notifications of changes in the editor that affect the tree
+	# Data edited by current editor has changed (usually the name of the item)
+	# No structural changes
 	@pyqtSlot()
 	def onDataChanged(self):
 		# Refresh tree view
@@ -292,6 +305,8 @@ class QPProject(QWidget):
 			self.tree.update(self.activeIndex)
 	
 	@pyqtSlot(int, int)
+	# Children of the item edited by current editor have changed (usually the names of the items)
+	# No structural change
 	def onChildrenChanged(self, first, last):
 		if self.activeIndex is not None:
 			for ndx in range(first,last+1):
@@ -310,6 +325,7 @@ class QPProject(QWidget):
 			self.treeModel.endLayoutChange(self.activeIndex)
 		
 	# Notifications of changes in the tree that affect the editor and data structure
+	# Usually this is due to renaming of a node in the tree that has to be reflected by the editor
 	@pyqtSlot(QModelIndex, QModelIndex, list)
 	def onTreeDataChanged(self, topLeftIndex, bottomRightIndex, roles=[]):
 		for row in range(topLeftIndex.row(), bottomRightIndex.row()+1):
@@ -321,6 +337,21 @@ class QPProject(QWidget):
 		# Project changed
 		self.onContentChanged()
 	
+	@pyqtSlot(QModelIndex, int, int)
+	def onTreeRowsAboutToBeRemoved(self, ndx, i1, i2):
+		# Get active item's parent index
+		if self.activeIndex is not None:
+			parentIndex=self.activeIndex.parent()
+			row=ndx.row()
+			if ndx==parentIndex and row>=i2 and row<=i2:
+				# Deleting active item
+				self.tree.selectionModel().setCurrentIndex(QModelIndex(), QItemSelectionModel.NoUpdate)
+		
+	@pyqtSlot(QModelIndex, int, int)
+	def onTreeRowsRemoved(self, ndx, i1, i2):
+		# Project changed
+		self.onContentChanged()
+		
 	@pyqtSlot()
 	def onContentChanged(self):
 		self.projectChanged.emit()
