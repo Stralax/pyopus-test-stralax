@@ -109,9 +109,6 @@ class QPProject(QWidget):
 		
 		self.setMinimumSize(QSize(640, 600))
 		
-		# Handle current tree item change
-		self.tree.treeCurrentItemChanged.connect(self.onCurrentChanged)
-		
 		# Handle tree selection change
 		self.tree.treeSelectionChanged.connect(self.onSelectionChanged)
 		
@@ -128,6 +125,10 @@ class QPProject(QWidget):
 		
 		# Set data and model
 		self.data=data
+		
+		# Release old model (purge path cache entries)
+		if self.treeModel is not None:
+			self.treeModel.destroy()
 		
 		self.treeModel=QPTreeModel(data, parent=self.tree)
 		self.tree.setModel(self.treeModel)
@@ -156,36 +157,14 @@ class QPProject(QWidget):
 	def onSelectionChanged(self, selected):
 		if len(selected)>1:
 			# Multiple items selected, show selection editor
-			# Prepare path to selection
-			selectionPath=[]
-			parent=selected[0].parent()
-			path=parent.internalPointer().child(parent.row())
-			while path.isValid():
-				selectionPath.insert(0, path.name())
-				path=path.parent()
-			# Prepare list of item names
-			itemNames=[]
-			for index in selected:
-				itemNames.append(index.internalPointer().child(index.row()).name())
-				
-			# Prepare editor
-			if type(self.activeEditor) != QPEditSelection:
-				self.disconnectEditor()
-				self.activeIndex=None
-				self.activePath=None
-				
-				# Prepare new editor
-				self.activeEditor=QPEditSelection(None, parent=self)
-				
-				self.connectEditor()
-			
-			# Display selection
-			self.activeEditor.updateDisplay(selectionPath, itemNames)
+			self.setSelectionEditor(selected)
+		elif len(selected)==1:
+			# Single item selected, show editor
+			self.setEditor(selected[0])
 		else:
-			# Nothing selected, do nothing (handled by current item change)
-			# Single item selected, do nothing (handled by current item change)
-			pass
-		
+			# Nothing selected, show blank editor
+			self.setBlankEditor()
+			
 	def disconnectEditor(self):
 		if self.activeEditor is not None:
 			# Disable tree updating from old editor
@@ -213,13 +192,20 @@ class QPProject(QWidget):
 		# Enable content change monitoring
 		self.activeEditor.contentChanged.connect(self.onContentChanged)
 	
-	# Handle current item change signal from tree
-	@pyqtSlot(QModelIndex)
-	def onCurrentChanged(self, index):
+	# Display blank editor
+	def setBlankEditor(self):
 		self.disconnectEditor()
-		self.activeEditor=None
+		self.activeIndex=None
+		self.activePath=None
+		self.activeEditor=DefaultEditorClass(None, parent=self)
+		self.connectEditor()
 		
-		if index.isValid():
+	# Display item editor 
+	def setEditor(self, index):
+		if index is not None and index.isValid():
+			self.disconnectEditor()
+			self.activeEditor=None
+		
 			# Get new item
 			self.activeIndex=index
 			self.activePath=index.internalPointer().child(index.row())
@@ -232,13 +218,35 @@ class QPProject(QWidget):
 			self.activeEditor=EditorClass(self.activePath.data(), parent=self)
 			self.activeEditor.setRootData(rootItem.data)
 			self.activeEditor.setLogger(self.logger)
-		else:
+		
+			self.connectEditor()
+	
+	# Display selection editor
+	def setSelectionEditor(self, indices):
+		# Prepare path to selection
+		selectionPath=[]
+		parent=indices[0].parent()
+		path=parent.internalPointer().child(parent.row())
+		while path.isValid():
+			selectionPath.insert(0, path.name())
+			path=path.parent()
+		
+		# Prepare list of item names
+		itemNames=[]
+		for index in indices:
+			itemNames.append(index.internalPointer().child(index.row()).name())
+			
+		# Prepare selection editor 
+		if type(self.activeEditor) != QPEditSelection:
+			self.disconnectEditor()
 			self.activeIndex=None
 			self.activePath=None
-			self.activeEditor=DefaultEditorClass(None, parent=self)
+			self.activeEditor=QPEditSelection(None, parent=self)
+			self.connectEditor()
 		
-		self.connectEditor()
-	
+		# Display selection
+		self.activeEditor.updateDisplay(selectionPath, itemNames)
+		
 	# Notifications of changes in the editor that affect the tree
 	# Data edited by current editor has changed (usually the name of the item)
 	# No structural changes
