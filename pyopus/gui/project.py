@@ -66,7 +66,6 @@ itemEditorMap={
 DefaultEditorClass=QPEditNone
 
 # TODO: sorting of table with list of children shows up in tree
-# TODO: right-click context menu
 # TODO: create new siblings and children
 
 class QPProject(QWidget):

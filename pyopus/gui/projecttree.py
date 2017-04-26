@@ -88,25 +88,25 @@ class QPTreePath(object):
 	def icon(self):
 		return None if self.item is None else self.item.icon()
 	
-	# Can we rename it
-	def canRename(self):
-		return False if self.item is None else self.item.canRename()
-	
-	# Rename it
-	def rename(self, newName):
-		return self.item.rename(newName) if self.item is not None else False
-	
-	# Can we delete it
-	def canDelete(self):
-		return False if self.item is None else self.item.canDelete()
-	
-	# Delete child
-	def deleteChild(self, ndx):
-		return self.item.deleteChild(ndx)
+	# Can we rename children
+	def canRenameChildren(self):
+		return False if self.item is None else self.item.canRenameChildren()
 	
 	# Can we move children around
 	def canMoveChildren(self):
 		return self.item.canMoveChildren()
+	
+	# Can we move children around
+	def canDeleteChildren(self):
+		return self.item.canDeleteChildren()
+	
+	# Rename child
+	def renameChild(self, ndx, name):
+		return self.item.renameChild(ndx, name)
+	
+	# Delete child
+	def deleteChild(self, ndx):
+		return self.item.deleteChild(ndx)
 	
 	# Move child
 	def moveChild(self, src, dest):
@@ -136,10 +136,7 @@ class QPTreeModel(QAbstractItemModel):
 		# Receiving an invalid parent means to count the children of root node
 		if parent.column() > 0:
 			return 0
-		if not parent.isValid(): 
-			path=self.rootPath
-		else:
-			path=parent.internalPointer().child(parent.row())
+		path=self.treePath(parent)
 		return path.countChildren()
 	
 	def columnCount(self, parentIndex = QModelIndex()):
@@ -148,7 +145,7 @@ class QPTreeModel(QAbstractItemModel):
 	def data(self, index, role):
 		if not index.isValid():
 			return QVariant()
-		path = index.internalPointer().child(index.row())
+		path = self.treePath(index)
 		if role == Qt.DisplayRole or role == Qt.UserRole or role == Qt.EditRole:
 			return path.name()
 		elif role == Qt.DecorationRole:
@@ -164,14 +161,15 @@ class QPTreeModel(QAbstractItemModel):
 	
 	def flags(self, index):
 		f=Qt.ItemIsEnabled | Qt.ItemIsSelectable
-		if index.internalPointer().child(index.row()).canRename():
+		if self.treePath(index).parent().canRenameChildren():
 			f |= Qt.ItemIsEditable
 		return f
 	
 	def setData(self, index, value, role):
-		path=index.internalPointer().child(index.row())
-		if path.canRename():
-			path.rename(value)
+		path=self.treePath(index)
+		parentPath=path.parent()
+		if parentPath.canRenameChildren():
+			parentPath.renameChild(index.row(), value)
 			self.dataChanged.emit(index, index)
 			return True
 		else:
@@ -183,10 +181,7 @@ class QPTreeModel(QAbstractItemModel):
 			return QModelIndex()
 		
 		# Invalid parent means root
-		if not parent.isValid():
-			parentPath=self.rootPath
-		else:
-			parentPath = parent.internalPointer().child(parent.row())
+		parentPath = self.treePath(parent)
 		
 		# Construct child's index
 		return self.createIndex(row, column, parentPath)
@@ -197,7 +192,7 @@ class QPTreeModel(QAbstractItemModel):
 		if not index.isValid():
 			return QModelIndex()
 		
-		path=index.internalPointer().child(index.row())
+		path=self.treePath(index)
 		
 		if not path.isValid():
 			return QModelIndex()
@@ -210,6 +205,13 @@ class QPTreeModel(QAbstractItemModel):
 		
 		return self.createIndex(parentPath.index(), 0, parentPath.parent())
 	
+	# Return QPTreePath object for index
+	def treePath(self, index):
+		if not index.isValid():
+			return self.rootPath
+		else:
+			return index.internalPointer().child(index.row())
+		
 	# Layout change notification from outside, somebody else changed the layout of our data
 	def beginLayoutChange(self, parentIndex):
 		self.layoutAboutToBeChanged.emit([QPersistentModelIndex(parentIndex)])
@@ -219,17 +221,18 @@ class QPTreeModel(QAbstractItemModel):
 	
 	# Removing children from the tree
 	def removeChildren(self, parentIndex, first, last):
+		parentItem=self.treePath(parentIndex)
+		if not parentItem.canDeleteChildren():
+			return
+		
 		self.beginRemoveRows(parentIndex, first, last)
-		parentItem=parentIndex.internalPointer().child(parentIndex.row())
 		for ndx in range(last, first-1, -1):
-			if parentItem.child(ndx).canDelete():
-				parentItem.deleteChild(ndx)
+			parentItem.deleteChild(ndx)
 		self.endRemoveRows()
 		
 	# Move a child
 	def moveChild(self, parentIndex, src, dest):
-		parentItem=parentIndex.internalPointer().child(parentIndex.row())
-		
+		parentItem=self.treePath(parentIndex)
 		if not parentItem.canMoveChildren():
 			return
 		
@@ -246,7 +249,6 @@ class QPTreeModel(QAbstractItemModel):
 		
 		self.beginMoveRows(parentIndex, src, src, parentIndex, dest)
 		parentItem.moveChild(src, dest)
-		
 		self.endMoveRows()
 		
 	# TODO: newChildren
@@ -262,31 +264,19 @@ class QPTreeView(QTreeView):
 	def __init__(self, parent):
 		QTreeView.__init__(self, parent)
 		
-		# Create child/sibling after
+		# Create before CTRL+SHIFT+ENTER
+		# 1) can create child -> new first child
+		# 2) can create sibling -> new sibling before
+		# 3) can create child or sibling -> ask
 		
-		# Create child/sibling before
+		# Create after CTRL+ENTER
+		# 1) can create child -> new last child
+		# 2) can create sibling -> new sibling after
+		# 3) can create child or sibling -> ask
 		
-		# On single selected
-		# CTRL+ENTER
-		# Node can create children
-		#   create child at end
-		# Node can create siblings
-		#   create sibling after
-		# Node can create children and siblings
-		#   Ask
-		
-		# CTRL+SHIFT+ENTER
-		# Node can create children
-		#   create child at beginning
-		# Node can create siblings
-		#   create sibling before
-		# Node can create children and siblings
-		#   Ask
-		
-		# On mutiple selected items, 
-		# operation is allowed if permissions are the same for all selected items
-		
-		# When child is added the parent is expanded
+		# Child creation expands parent
+		# Item creation activates item, invokes item name editing
+		# On mutiple selected items creation is not allowed
 		
 		# Define actions
 		self.selectAllAction=QAction("Select all siblings", self)
@@ -476,6 +466,8 @@ class QPTreeView(QTreeView):
 		
 		parentIndex=indexes[0].parent()
 		parentPath=indexes[0].internalPointer()
+		if not parentPath.canDeleteChildren():
+			return
 		
 		# List row numbers for deletion
 		rows=[index.row() for index in indexes]
@@ -484,9 +476,6 @@ class QPTreeView(QTreeView):
 		# Delete
 		for row in reversed(rows):
 			path=parentPath.child(row)
-			
-			if not path.canDelete:
-				continue
 			
 			# Remove items from tree, do it via tree model
 			self.model().removeChildren(parentIndex, row, row)
@@ -501,7 +490,7 @@ class QPTreeView(QTreeView):
 	@pyqtSlot(bool)
 	def onExpandNodes(self, checked):
 		# Get selection
-		indexes=readSelectedIndexes()
+		indexes=self.readSelectedIndexes()
 		for index in indexes:
 			if not self.isExpanded(index):
 				self.setExpanded(index, True)
@@ -510,7 +499,7 @@ class QPTreeView(QTreeView):
 	@pyqtSlot(bool)
 	def onCollapseNodes(self, checked):
 		# Get selection
-		indexes=readSelectedIndexes()
+		indexes=self.readSelectedIndexes()
 		for index in indexes:
 			if self.isExpanded(index):
 				self.setExpanded(index, False)
@@ -519,14 +508,16 @@ class QPTreeView(QTreeView):
 	@pyqtSlot(bool)
 	def onRenameNode(self, checked):
 		# Get selection
-		indexes=readSelectedIndexes()
+		indexes=self.readSelectedIndexes()
 		if len(indexes)==1:
-			self.edit(indexes[0])
+			parentPath=self.model().treePath(indexes[0]).parent()
+			if parentPath.canRenameChildren():
+				self.edit(indexes[0])
 	
 	# Move up action handler
 	@pyqtSlot(bool)
 	def onMoveUp(self, checked):
-		indexes=self.selectedIndexes()
+		indexes=self.readSelectedIndexes()
 		current=self.currentIndex()
 		ndxlist=indexes+[current]
 		
@@ -535,13 +526,16 @@ class QPTreeView(QTreeView):
 		rows=sorted(rows)
 		
 		# Check feasibility
+		parent=indexes[0].parent()
+		parentPath=self.model().treePath(parent)
+		if not parentPath.canMoveChildren():
+			return
+		
 		if len(rows)<=0:
 			return
 		lowestRow=rows[0]
 		if lowestRow<=0:
 			return
-		
-		parent=indexes[0].parent()
 		
 		# Move
 		for row in rows:
@@ -555,7 +549,7 @@ class QPTreeView(QTreeView):
 	# Move down action handler
 	@pyqtSlot(bool)
 	def onMoveDown(self, checked):
-		indexes=self.selectedIndexes()
+		indexes=self.readSelectedIndexes()
 		current=self.currentIndex()
 		ndxlist=indexes+[current]
 		
@@ -564,9 +558,13 @@ class QPTreeView(QTreeView):
 		rows=sorted(rows)
 		
 		# Check feasibility
+		parent=indexes[0].parent()
+		parentPath=self.model().treePath(parent)
+		if not parentPath.canMoveChildren():
+			return
+		
 		if len(rows)<=0:
 			return
-		parent=indexes[0].parent()
 		highestRow=rows[-1]
 		if highestRow>=self.model().rowCount(parent)-1:
 			return

@@ -19,6 +19,8 @@ __all__ = [ "QPTreeItem", "QPTreeItemRoot", "QPTreeItemInfo",
 from pprint import pprint
 
 # Base class for tree items
+# Contains information what can be done with a node in the tree
+# What can be done in the editor is defined in editor classes
 class QPTreeItem(object):
 	def __init__(self, data, parentItem):
 		self.data=data
@@ -44,25 +46,27 @@ class QPTreeItem(object):
 	def icon(self):
 		return QIcon(":resources/file.png")
 	
-	# Can rename
-	def canRename(self):
+	def canRenameChildren(self):
 		return False
 	
-	# Rename
-	def rename(self, newName):
-		return False
-	
-	# Can delete
-	def canDelete(self):
+	# Can delete children
+	def canDeleteChildren(self):
 		return False
 	
 	# Can move children 
 	def canMoveChildren(self):
 		return False
 	
-	# Default implementation
+	# Rename child default implementation 
+	# (assumes list of children, name is first element of child list)
+	def renameChild(self, ndx, name):
+		self.data[ndx][0]=name
+		return True
+	
+	# Delete child default implementation (assumes list of children)
 	def deleteChild(self, ndx):
-		return False
+		del self.data[ndx]
+		return True
 		
 	# Move child default implementation (assumes list of children)
 	def moveChild(self, src, dest):
@@ -120,13 +124,14 @@ class QPTreeItemFiles(QPTreeItem):
 	def icon(self):
 		return QIcon(":resources/folder-open.png")
 	
-	def deleteChild(self, ndx):
-		del self.data[ndx]
+	def canRenameChildren(self):
 		return True
 	
 	def canMoveChildren(self):
 		return True
 	
+	def canDeleteChildren(self):
+		return True
 	
 # Heads tree item
 class QPTreeItemSimulators(QPTreeItem):
@@ -145,8 +150,13 @@ class QPTreeItemSimulators(QPTreeItem):
 	def icon(self):
 		return QIcon(":resources/heads.png")
 	
-	def deleteChild(self, ndx):
-		del self.data[ndx]
+	def canRenameChildren(self):
+		return True
+	
+	def canMoveChildren(self):
+		return True
+	
+	def canDeleteChildren(self):
 		return True
 	
 # Variables tree item
@@ -166,11 +176,13 @@ class QPTreeItemVariables(QPTreeItem):
 	def icon(self):
 		return QIcon(":resources/variables.png")
 	
-	def deleteChild(self, ndx):
-		del self.data[ndx]
+	def canRenameChildren(self):
 		return True
 	
 	def canMoveChildren(self):
+		return True
+	
+	def canDeleteChildren(self):
 		return True
 	
 # Analyses tree item
@@ -190,11 +202,13 @@ class QPTreeItemAnalyses(QPTreeItem):
 	def icon(self):
 		return QIcon(":resources/analyses.png")
 	
-	def deleteChild(self, ndx):
-		del self.data[ndx]
+	def canRenameChildren(self):
 		return True
 	
 	def canMoveChildren(self):
+		return True
+	
+	def canDeleteChildren(self):
 		return True
 	
 # Measures tree item
@@ -214,11 +228,13 @@ class QPTreeItemMeasures(QPTreeItem):
 	def icon(self):
 		return QIcon(":resources/measures.png")
 	
-	def deleteChild(self, ndx):
-		del self.data[ndx]
+	def canRenameChildren(self):
 		return True
 	
 	def canMoveChildren(self):
+		return True
+	
+	def canDeleteChildren(self):
 		return True
 	
 # Design parameters tree item
@@ -274,11 +290,12 @@ class QPTreeItemTasks(QPTreeItem):
 	def icon(self):
 		return QIcon(":resources/design.png")
 	
-	def deleteChild(self, ndx):
-		del self.data[ndx]
-		# TODO: delete results file
-		# Prevent deletion if a run is in progress
+	def canRenameChildren(self):
 		return True
+	
+	def canDeleteChildren(self):
+		return True
+	
 	
 rootChildren=[
 	[ 'info', QPTreeItemInfo ],
@@ -302,16 +319,6 @@ class QPTreeItemFile(QPTreeItem):
 	
 	def name(self):
 		return self.data[0]
-	
-	def canRename(self):
-		return True
-	
-	def rename(self, newName):
-		self.data[0]=newName
-		return True
-	
-	def canDelete(self):
-		return True
 
 # Head tree item
 class QPTreeItemSimulator(QPTreeItem):
@@ -320,16 +327,6 @@ class QPTreeItemSimulator(QPTreeItem):
 	
 	def name(self):
 		return self.data[0]
-	
-	def canRename(self):
-		return True
-	
-	def rename(self, newName):
-		self.data[0]=newName
-		return True
-	
-	def canDelete(self):
-		return True
 	
 	def icon(self):
 		return QIcon(":resources/head.png")
@@ -342,16 +339,6 @@ class QPTreeItemVariable(QPTreeItem):
 	def name(self):
 		return self.data[0]
 	
-	def canRename(self):
-		return True
-	
-	def rename(self, newName):
-		self.data[0]=newName
-		return True
-	
-	def canDelete(self):
-		return True
-	
 	def icon(self):
 		return QIcon(":resources/variable.png")
 	
@@ -362,16 +349,6 @@ class QPTreeItemAnalysis(QPTreeItem):
 	
 	def name(self):
 		return self.data[0]
-	
-	def canRename(self):
-		return True
-	
-	def rename(self, newName):
-		self.data[0]=newName
-		return True
-	
-	def canDelete(self):
-		return True
 	
 	def icon(self):
 		return QIcon(":resources/analysis.png")
@@ -384,16 +361,6 @@ class QPTreeItemMeasure(QPTreeItem):
 	def name(self):
 		return self.data[0]
 	
-	def canRename(self):
-		return True
-	
-	def rename(self, newName):
-		self.data[0]=newName
-		return True
-	
-	def canDelete(self):
-		return True
-	
 	def icon(self):
 		return QIcon(":resources/measure.png")
 
@@ -405,18 +372,6 @@ class QPTreeItemTaskCBD(QPTreeItem):
 	
 	def name(self):
 		return self.data[0]
-	
-	def canRename(self):
-		# TODO: handle results file. Prevent renaming if it exists. 
-		return True
-	
-	def rename(self, newName):
-		self.data[0]=newName
-		# TODO: handle results file. Prevent renaming if results file exists. 
-		return True
-	
-	def canDelete(self):
-		return True
 	
 	def countChildren(self):
 		return len(cbdChildren)
@@ -470,6 +425,12 @@ class QPTreeItemCBDCorners(QPTreeItem):
 	def icon(self):
 		return QIcon(":resources/corners.png")
 	
+	def canRenameChildren(self):
+		return True
+	
+	def canDeleteChildren(self):
+		return True
+	
 	def canMoveChildren(self):
 		return True
 	
@@ -502,16 +463,6 @@ class QPTreeItemCBDCorner(QPTreeItem):
 	
 	def name(self):
 		return self.data[0]	
-	
-	def canRename(self):
-		return True
-	
-	def rename(self, newName):
-		self.data[0]=newName
-		return True
-	
-	def canDelete(self):
-		return True
 	
 	def icon(self):
 		return QIcon(":resources/corner.png")
