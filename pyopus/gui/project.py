@@ -122,6 +122,8 @@ class QPProject(QWidget):
 			self.treeModel.dataChanged.disconnect()
 			self.treeModel.rowsAboutToBeRemoved.disconnect()
 			self.treeModel.rowsRemoved.disconnect()
+			self.treeModel.rowsAboutToBeMoved.disconnect()
+			self.treeModel.rowsMoved.disconnect()
 		
 		# Set data and model
 		self.data=data
@@ -144,6 +146,8 @@ class QPProject(QWidget):
 		self.treeModel.dataChanged.connect(self.onTreeDataChanged)
 		self.treeModel.rowsAboutToBeRemoved.connect(self.onTreeRowsAboutToBeRemoved)
 		self.treeModel.rowsRemoved.connect(self.onTreeRowsRemoved)
+		self.treeModel.rowsAboutToBeMoved.connect(self.onTreeRowsAboutToBeMoved)
+		self.treeModel.rowsMoved.connect(self.onTreeRowsMoved)
 	
 	# Force commit of uncommited changes
 	def forceCommit(self):
@@ -289,7 +293,7 @@ class QPProject(QWidget):
 		# Project changed
 		self.onContentChanged()
 	
-	# Notification that rows are about to be deleted fromn the tree
+	# Notification that rows are about to be deleted from the tree
 	@pyqtSlot(QModelIndex, int, int)
 	def onTreeRowsAboutToBeRemoved(self, ndx, i1, i2):
 		# Get active item's parent index
@@ -303,6 +307,17 @@ class QPProject(QWidget):
 	# Notification that rows were deleted from the tree
 	@pyqtSlot(QModelIndex, int, int)
 	def onTreeRowsRemoved(self, ndx, i1, i2):
+		# Project changed
+		self.onContentChanged()
+	
+	# Notification that rows are about to be moved in the tree
+	@pyqtSlot(QModelIndex, int, int, QModelIndex, int)
+	def onTreeRowsAboutToBeMoved(self, ndx, i1, i2, ndxDest, idest):
+		pass
+	
+	# Notification that rows were moved in the tree
+	@pyqtSlot(QModelIndex, int, int, QModelIndex, int)
+	def onTreeRowsMoved(self, ndx, i1, i2, ndxDest, idest):
 		# Project changed
 		self.onContentChanged()
 	

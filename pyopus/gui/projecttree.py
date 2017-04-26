@@ -227,15 +227,13 @@ class QPTreeModel(QAbstractItemModel):
 		self.endRemoveRows()
 		
 	# Move a child
-	def moveChild(self, parentIndex, sourceNdx, destinationNdx):
+	def moveChild(self, parentIndex, src, dest):
 		parentItem=parentIndex.internalPointer().child(parentIndex.row())
 		
 		if not parentItem.canMoveChildren():
 			return
 		
 		nChildren=parentItem.countChildren()
-		src=sourceNdx.row()
-		dest=destinationNdx.row()
 		
 		if src<0:
 			src=nChildren+src
@@ -248,9 +246,9 @@ class QPTreeModel(QAbstractItemModel):
 		
 		self.beginMoveRows(parentIndex, src, src, parentIndex, dest)
 		parentItem.moveChild(src, dest)
+		
 		self.endMoveRows()
 		
-
 	# TODO: newChildren
 	# def newChildren(self, parentIndex, first, last):
 	# 	self.rowsAboutToBeInserted.emit(parentIndex, first, last)
@@ -372,7 +370,7 @@ class QPTreeView(QTreeView):
 	# Context menu
 	def contextMenuEvent(self, event):
 		# Get selection
-		indexes=readSelectedIndexes()
+		indexes=self.readSelectedIndexes()
 		rows=[ndx.row() for ndx in indexes]
 		rmin=min(rows)
 		rmax=max(rows)
@@ -388,9 +386,10 @@ class QPTreeView(QTreeView):
 		if len(indexes)==1:
 			self.menu.addAction(self.renameAction)
 		if len(indexes)>0:
+			parent=indexes[0].parent()
 			if rmin>0:
 				self.menu.addAction(self.moveUpAction)
-			if rmax<len(indexes)-1:
+			if rmax<self.model().rowCount(parent)-1:
 				self.menu.addAction(self.moveDownAction)
 		self.menu.popup(QCursor.pos())
 	
@@ -480,9 +479,10 @@ class QPTreeView(QTreeView):
 		
 		# List row numbers for deletion
 		rows=[index.row() for index in indexes]
+		rows=sorted(rows)
 		
 		# Delete
-		for row in reversed(sorted(rows)):
+		for row in reversed(rows):
 			path=parentPath.child(row)
 			
 			if not path.canDelete:
@@ -545,9 +545,7 @@ class QPTreeView(QTreeView):
 		
 		# Move
 		for row in rows:
-			src=self.model().index(row, 0, parent)
-			dest=self.model().index(row-1, 0, parent)
-			self.model().moveChild(parent, src, dest)
+			self.model().moveChild(parent, row, row-1)
 		
 		self.updateIndexesOnMove(ndxlist, -1)
 		
@@ -574,10 +572,8 @@ class QPTreeView(QTreeView):
 			return
 		
 		# Move
-		for row in rows:
-			src=self.model().index(row, 0, parent)
-			dest=self.model().index(row+1, 0, parent)
-			self.model().moveChild(parent, src, dest)
+		for row in reversed(rows):
+			self.model().moveChild(parent, row, row+2)
 		
 		self.updateIndexesOnMove(ndxlist, 1)
 		

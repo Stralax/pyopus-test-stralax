@@ -16,6 +16,8 @@ __all__ = [ "QPTreeItem", "QPTreeItemRoot", "QPTreeItemInfo",
 # Some of the icons are from / based on
 #   https://icons8.com
 
+from pprint import pprint
+
 # Base class for tree items
 class QPTreeItem(object):
 	def __init__(self, data, parentItem):
@@ -70,7 +72,7 @@ class QPTreeItem(object):
 			self.data.pop(src)
 		else:
 			self.data.pop(src+1)
-	
+		
 # Root tree item	
 class QPTreeItemRoot(QPTreeItem):
 	def __init__(self, title, data, parentItem):
@@ -122,6 +124,9 @@ class QPTreeItemFiles(QPTreeItem):
 		del self.data[ndx]
 		return True
 	
+	def canMoveChildren(self):
+		return True
+	
 	
 # Heads tree item
 class QPTreeItemSimulators(QPTreeItem):
@@ -163,6 +168,9 @@ class QPTreeItemVariables(QPTreeItem):
 	
 	def deleteChild(self, ndx):
 		del self.data[ndx]
+		return True
+	
+	def canMoveChildren(self):
 		return True
 	
 # Analyses tree item
@@ -208,6 +216,9 @@ class QPTreeItemMeasures(QPTreeItem):
 	
 	def deleteChild(self, ndx):
 		del self.data[ndx]
+		return True
+	
+	def canMoveChildren(self):
 		return True
 	
 # Design parameters tree item
@@ -458,7 +469,10 @@ class QPTreeItemCBDCorners(QPTreeItem):
 	
 	def icon(self):
 		return QIcon(":resources/corners.png")
-
+	
+	def canMoveChildren(self):
+		return True
+	
 # CBD settings tree item
 class QPTreeItemCBDSettings(QPTreeItem):
 	def __init__(self, data, parentItem):
