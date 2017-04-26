@@ -263,6 +263,7 @@ if __name__=='__main__':
 	
 	app = QApplication(sys.argv[1:])
 	
+	
 	w=QPMainWindow()
 	
 	w.log("Welcome to PyOPUS GUI.")

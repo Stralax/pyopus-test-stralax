@@ -264,11 +264,11 @@ class QPTable(QWidget):
 		self.table_view.setModel(model)
 		self.table_view.setSortingEnabled(self.table_model.sortable())
 		
-	def selectedIndexes(self):
+	def readSelectedIndexes(self):
 		ix=self.table_view.selectionModel().selectedIndexes()
 		return [(ndx.row(),ndx.column()) for ndx in ix]
 	
-	def currentIndex(self):
+	def readCurrentIndex(self):
 		ix=self.table_view.selectionModel().currentIndex()
 		if ix.isValid():
 			return ix.row(), ix.column()
@@ -301,7 +301,7 @@ class QPTable(QWidget):
 		ii.sort()
 		return ii
 	
-	def setCurrentIndex(self, index):
+	def writeCurrentIndex(self, index):
 		if index is not None:
 			row, col = index
 			self.table_view.selectionModel().setCurrentIndex(
@@ -309,7 +309,7 @@ class QPTable(QWidget):
 				QItemSelectionModel.NoUpdate
 			)
 	
-	def setSelection(self, indexes):
+	def writeSelection(self, indexes):
 		sm=self.table_view.selectionModel()
 		sm.clear()
 		for index in indexes:
@@ -355,8 +355,8 @@ class QPTable(QWidget):
 		if self.read_only:
 			return
 		
-		selection=self.selectedIndexes()
-		current=self.currentIndex()
+		selection=self.readSelectedIndexes()
+		current=self.readCurrentIndex()
 		ndxs=self.rowIndexes(selection)
 		indexes=selection+[current]
 		
@@ -368,8 +368,8 @@ class QPTable(QWidget):
 				self.table_model.addRow(ndx)
 				self.updateIndexesOnInsertRow(indexes, ndx)
 		
-		self.setSelection(indexes[:-1])
-		self.setCurrentIndex(indexes[-1])
+		self.writeSelection(indexes[:-1])
+		self.writeCurrentIndex(indexes[-1])
 		
 		# Inform the layout the size hint of QTableView has changed
 		self.table_view.computeSizeHint()
@@ -380,8 +380,8 @@ class QPTable(QWidget):
 		if self.read_only:
 			return
 		
-		selection=self.selectedIndexes()
-		current=self.currentIndex()
+		selection=self.readSelectedIndexes()
+		current=self.readCurrentIndex()
 		ndxs=self.rowIndexes(selection)
 		indexes=selection+[current]
 		
@@ -396,8 +396,8 @@ class QPTable(QWidget):
 				self.table_model.addRow(ndx+1)
 				self.updateIndexesOnInsertRow(indexes, ndx+1)
 		
-		self.setSelection(indexes[:-1])
-		self.setCurrentIndex(indexes[-1])
+		self.writeSelection(indexes[:-1])
+		self.writeCurrentIndex(indexes[-1])
 		
 		# Inform the layout the size hint of QTableView has changed
 		self.table_view.computeSizeHint()
@@ -408,7 +408,7 @@ class QPTable(QWidget):
 		if self.read_only:
 			return
 		
-		ndxs=self.selectedIndexes()
+		ndxs=self.readSelectedIndexes()
 		
 		if len(ndxs)>0:
 			self.table_model.clearCells(ndxs)
@@ -422,8 +422,8 @@ class QPTable(QWidget):
 		if self.read_only:
 			return
 		
-		selection=self.selectedIndexes()
-		current=self.currentIndex()
+		selection=self.readSelectedIndexes()
+		current=self.readCurrentIndex()
 		ndxs=self.rowIndexes(selection)
 		indexes=selection+[current]
 		
@@ -431,8 +431,8 @@ class QPTable(QWidget):
 			self.table_model.deleteRow(ndx)
 			self.updateIndexesOnDeleteRow(indexes, ndx)
 		
-		self.setSelection(indexes[:-1])
-		self.setCurrentIndex(indexes[-1])
+		self.writeSelection(indexes[:-1])
+		self.writeCurrentIndex(indexes[-1])
 		
 		# Inform the layout the size hint of QTableView has changed
 		self.table_view.computeSizeHint()
@@ -443,8 +443,8 @@ class QPTable(QWidget):
 		if self.read_only:
 			return
 		
-		selection=self.selectedIndexes()
-		current=self.currentIndex()
+		selection=self.readSelectedIndexes()
+		current=self.readCurrentIndex()
 		ndxs=self.rowIndexes(selection)
 		indexes=selection+[current]
 		
@@ -460,8 +460,8 @@ class QPTable(QWidget):
 			
 		self.updateIndexesOnMoveRows(indexes, -1)
 		
-		self.setSelection(indexes[:-1])
-		self.setCurrentIndex(indexes[-1])
+		self.writeSelection(indexes[:-1])
+		self.writeCurrentIndex(indexes[-1])
 		
 		# Inform the layout the size hint of QTableView has changed
 		self.table_view.computeSizeHint()
@@ -472,8 +472,8 @@ class QPTable(QWidget):
 		if self.read_only:
 			return
 		
-		selection=self.selectedIndexes()
-		current=self.currentIndex()
+		selection=self.readSelectedIndexes()
+		current=self.readCurrentIndex()
 		ndxs=self.rowIndexes(selection)
 		indexes=selection+[current]
 		
@@ -490,8 +490,8 @@ class QPTable(QWidget):
 			
 		self.updateIndexesOnMoveRows(indexes, 1)
 		
-		self.setSelection(indexes[:-1])
-		self.setCurrentIndex(indexes[-1])
+		self.writeSelection(indexes[:-1])
+		self.writeCurrentIndex(indexes[-1])
 		
 		# Inform the layout the size hint of QTableView has changed
 		self.table_view.computeSizeHint()

@@ -54,11 +54,23 @@ class QPTreeItem(object):
 	def canDelete(self):
 		return False
 	
+	# Can move children 
+	def canMoveChildren(self):
+		return False
+	
 	# Default implementation
 	def deleteChild(self, ndx):
 		return False
 		
-
+	# Move child default implementation (assumes list of children)
+	def moveChild(self, src, dest):
+		el=self.data[src]
+		self.data.insert(dest, el)
+		if src<=dest:
+			self.data.pop(src)
+		else:
+			self.data.pop(src+1)
+	
 # Root tree item	
 class QPTreeItemRoot(QPTreeItem):
 	def __init__(self, title, data, parentItem):
@@ -172,6 +184,9 @@ class QPTreeItemAnalyses(QPTreeItem):
 	
 	def deleteChild(self, ndx):
 		del self.data[ndx]
+		return True
+	
+	def canMoveChildren(self):
 		return True
 	
 # Measures tree item

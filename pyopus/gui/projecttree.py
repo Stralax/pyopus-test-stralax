@@ -104,7 +104,14 @@ class QPTreePath(object):
 	def deleteChild(self, ndx):
 		return self.item.deleteChild(ndx)
 	
-
+	# Can we move children around
+	def canMoveChildren(self):
+		return self.item.canMoveChildren()
+	
+	# Move child
+	def moveChild(self, src, dest):
+		return self.item.moveChild(src, dest)
+	
 class QPTreeModel(QAbstractItemModel): 
 	instanceCounter=0
 	
@@ -213,12 +220,36 @@ class QPTreeModel(QAbstractItemModel):
 	# Removing children from the tree
 	def removeChildren(self, parentIndex, first, last):
 		self.beginRemoveRows(parentIndex, first, last)
-		parentPath=parentIndex.internalPointer().child(parentIndex.row())
+		parentItem=parentIndex.internalPointer().child(parentIndex.row())
 		for ndx in range(last, first-1, -1):
-			parentPath.deleteChild(ndx)
+			if parentItem.child(ndx).canDelete():
+				parentItem.deleteChild(ndx)
 		self.endRemoveRows()
 		
-	
+	# Move a child
+	def moveChild(self, parentIndex, sourceNdx, destinationNdx):
+		parentItem=parentIndex.internalPointer().child(parentIndex.row())
+		
+		if not parentItem.canMoveChildren():
+			return
+		
+		nChildren=parentItem.countChildren()
+		src=sourceNdx.row()
+		dest=destinationNdx.row()
+		
+		if src<0:
+			src=nChildren+src
+		if src<0 or src>nChildren:
+			raise Exception("Bad index in moveChild()")
+		if dest<0:
+			dest=nChildren+dest
+		if dest<0 or dest>nChildren:
+			raise Exception("Bad index in moveChild()")
+		
+		self.beginMoveRows(parentIndex, src, src, parentIndex, dest)
+		parentItem.moveChild(src, dest)
+		self.endMoveRows()
+		
 
 	# TODO: newChildren
 	# def newChildren(self, parentIndex, first, last):
@@ -228,14 +259,7 @@ class QPTreeModel(QAbstractItemModel):
 	# 		parentItem.newChild(ndx)
 	# 	self.rowsInserted.emit(parentIndex, first, last)
 	# 
-	# TODO: moveChildren
-	# def moveChildren(self, parentIndex, first, last, destination):
-	# 	self.rowsAboutToBeMoved.emit(parentIndex, first, last, parentIndex, destination)
-	# 	parentItem=parentIndex.internalPointer().child(parentIndex.row())
-	# 	for ndx in range(last, first-1, -1):
-	# 		parentItem.removeChild(ndx)
-	# 	self.rowsMoved.emit(parentIndex, first, last, parentIndex, destination)
-
+	
 class QPTreeView(QTreeView):
 	def __init__(self, parent):
 		QTreeView.__init__(self, parent)
@@ -243,10 +267,6 @@ class QPTreeView(QTreeView):
 		# Create child/sibling after
 		
 		# Create child/sibling before
-		
-		# Move selection up
-		
-		# Move selection down
 		
 		# On single selected
 		# CTRL+ENTER
@@ -307,6 +327,17 @@ class QPTreeView(QTreeView):
 		self.renameAction.triggered.connect(self.onRenameNode)
 		self.renameAction.setShortcutContext(Qt.WidgetWithChildrenShortcut)
 		
+		self.moveUpAction=QAction("Move up", self)
+		self.moveUpAction.setShortcut(QKeySequence("Ctrl+Shift+Up"))
+		self.moveUpAction.setStatusTip("Move selected items up")
+		self.moveUpAction.triggered.connect(self.onMoveUp)
+		self.moveUpAction.setShortcutContext(Qt.WidgetWithChildrenShortcut)
+		
+		self.moveDownAction=QAction("Move down", self)
+		self.moveDownAction.setShortcut(QKeySequence("Ctrl+Shift+Down"))
+		self.moveDownAction.setStatusTip("Move selected items down")
+		self.moveDownAction.triggered.connect(self.onMoveDown)
+		self.moveDownAction.setShortcutContext(Qt.WidgetWithChildrenShortcut)
 		
 		# Add actions to widget
 		self.addAction(self.selectAllAction)
@@ -315,6 +346,8 @@ class QPTreeView(QTreeView):
 		self.addAction(self.expandAction)
 		self.addAction(self.collapseAction)
 		self.addAction(self.renameAction)
+		self.addAction(self.moveUpAction)
+		self.addAction(self.moveDownAction)
 		
 	def setModel(self, model):
 		# Disconnect signals from previous model
@@ -339,9 +372,10 @@ class QPTreeView(QTreeView):
 	# Context menu
 	def contextMenuEvent(self, event):
 		# Get selection
-		selectionModel=self.selectionModel()
-		# Get row indices, assume parent is the same for all selected items
-		indexes=selectionModel.selectedIndexes()
+		indexes=readSelectedIndexes()
+		rows=[ndx.row() for ndx in indexes]
+		rmin=min(rows)
+		rmax=max(rows)
 		
 		self.menu=QMenu(self)
 		
@@ -353,56 +387,100 @@ class QPTreeView(QTreeView):
 		self.menu.addAction(self.collapseAction)
 		if len(indexes)==1:
 			self.menu.addAction(self.renameAction)
-			
+		if len(indexes)>0:
+			if rmin>0:
+				self.menu.addAction(self.moveUpAction)
+			if rmax<len(indexes)-1:
+				self.menu.addAction(self.moveDownAction)
 		self.menu.popup(QCursor.pos())
+	
+	def readSelectedIndexes(self):
+		return [ndx for ndx in self.selectionModel().selectedIndexes()]
+	
+	def readCurrentIndex(self):
+		ix=self.selectionModel().currentIndex()
+		if ix.isValid():
+			return ix
+		else: 
+			return None
+	
+	def updateIndexesOnDelete(self, ndxs, pos):
+		for ii in range(len(ndxs)):
+			if ndxs[ii] is not None:
+				ndx=ndxs[ii]
+				row = ndx.row()
+				if pos<row:
+					ndxs[ii]=self.model().index(row-1, 0, ndx.parent())
+				elif pos==row:
+					ndxs[ii]=None
+	
+	def updateIndexesOnMove(self, ndxs, delta):
+		for ii in range(len(ndxs)):
+			ndx=ndxs[ii]
+			if ndx is not None:
+				ndxs[ii]=self.model().index(ndx.row()+delta, 0, ndx.parent())
+	
+	def writeCurrentIndex(self, index):
+		self.selectionModel().setCurrentIndex(
+			self.model().index(index.row(), 0, index.parent()) if index is not None else QModelIndex(), 
+			QItemSelectionModel.NoUpdate
+		)
+	
+	def writeSelection(self, indexes):
+		sel=QItemSelection()
+		for ndx in indexes:
+			if ndx is not None:
+				sel.select(ndx, ndx)
+		self.selectionModel().select(
+			sel, 
+			QItemSelectionModel.ClearAndSelect
+		)
 	
 	# Select all action handler
 	@pyqtSlot(bool)
 	def onSelectAll(self, checked):
 		# Get selection
-		selectionModel=self.selectionModel()
-		# Get row indices, assume parent is the same for all selected items
-		indexes=selectionModel.selectedIndexes()
+		indexes=self.readSelectedIndexes()
 		# Assume all selected items have the same parent, get the first item
 		if len(indexes)>0:
 			parentIndex=indexes[0].parent()
-			sel=QItemSelection()
+			sel=[]
 			for ii in range(self.model().rowCount(parentIndex)):
 				ndx=self.model().index(ii, 0, parentIndex)
-				sel.select(ndx, ndx)
-			selectionModel.select(sel, QItemSelectionModel.ClearAndSelect)
+				sel.append(ndx)
+			self.writeSelection(sel)
 	
 	# Invert selection action handler
 	@pyqtSlot(bool)
 	def onInvertSelection(self, checked):
 		# Get selection
-		selectionModel=self.selectionModel()
-		# Get row indices, assume parent is the same for all selected items
-		indexes=selectionModel.selectedIndexes()
+		indexes=self.readSelectedIndexes()
 		# Assume all selected items have the same parent, get the first item
 		if len(indexes)>0:
 			rows=set([ndx.row() for ndx in indexes])
 			parentIndex=indexes[0].parent()
-			sel=QItemSelection()
+			sel=[]
 			for ii in range(self.model().rowCount(parentIndex)):
 				if ii in rows:
 					continue
 				ndx=self.model().index(ii, 0, parentIndex)
-				sel.select(ndx, ndx)
-			selectionModel.select(sel, QItemSelectionModel.ClearAndSelect)
+				sel.append(ndx)
+			self.writeSelection(sel)
 	
 	# Delete nodes action handler
 	@pyqtSlot(bool)
 	def onDeleteNodes(self, checked):
 		# Get selection
-		selectionModel=self.selectionModel()
-		# Get row indices, assume parent is the same for all selected items
-		indexes=selectionModel.selectedIndexes()
+		indexes=self.readSelectedIndexes()
+		current=self.readCurrentIndex()
+		ndxlist=indexes+[current]
+		
 		parentIndex=indexes[0].parent()
 		parentPath=indexes[0].internalPointer()
-		rows=[]
-		for index in indexes:
-			rows.append(index.row())
+		
+		# List row numbers for deletion
+		rows=[index.row() for index in indexes]
+		
 		# Delete
 		for row in reversed(sorted(rows)):
 			path=parentPath.child(row)
@@ -412,14 +490,18 @@ class QPTreeView(QTreeView):
 			
 			# Remove items from tree, do it via tree model
 			self.model().removeChildren(parentIndex, row, row)
+			
+			# Update index list
+			self.updateIndexesOnDelete(ndxlist, row)
+		
+		self.writeSelection(ndxlist[:-1])
+		self.writeCurrentIndex(ndxlist[-1])
 	
 	# Expand nodes action handler
 	@pyqtSlot(bool)
 	def onExpandNodes(self, checked):
 		# Get selection
-		selectionModel=self.selectionModel()
-		# Get row indices, assume parent is the same for all selected items
-		indexes=selectionModel.selectedIndexes()
+		indexes=readSelectedIndexes()
 		for index in indexes:
 			if not self.isExpanded(index):
 				self.setExpanded(index, True)
@@ -428,9 +510,7 @@ class QPTreeView(QTreeView):
 	@pyqtSlot(bool)
 	def onCollapseNodes(self, checked):
 		# Get selection
-		selectionModel=self.selectionModel()
-		# Get row indices, assume parent is the same for all selected items
-		indexes=selectionModel.selectedIndexes()
+		indexes=readSelectedIndexes()
 		for index in indexes:
 			if self.isExpanded(index):
 				self.setExpanded(index, False)
@@ -439,11 +519,70 @@ class QPTreeView(QTreeView):
 	@pyqtSlot(bool)
 	def onRenameNode(self, checked):
 		# Get selection
-		selectionModel=self.selectionModel()
-		# Get row indices, assume parent is the same for all selected items
-		indexes=selectionModel.selectedIndexes()
+		indexes=readSelectedIndexes()
 		if len(indexes)==1:
 			self.edit(indexes[0])
+	
+	# Move up action handler
+	@pyqtSlot(bool)
+	def onMoveUp(self, checked):
+		indexes=self.selectedIndexes()
+		current=self.currentIndex()
+		ndxlist=indexes+[current]
+		
+		# List row numbers for moving
+		rows=[ndx.row() for ndx in indexes]
+		rows=sorted(rows)
+		
+		# Check feasibility
+		if len(rows)<=0:
+			return
+		lowestRow=rows[0]
+		if lowestRow<=0:
+			return
+		
+		parent=indexes[0].parent()
+		
+		# Move
+		for row in rows:
+			src=self.model().index(row, 0, parent)
+			dest=self.model().index(row-1, 0, parent)
+			self.model().moveChild(parent, src, dest)
+		
+		self.updateIndexesOnMove(ndxlist, -1)
+		
+		self.writeSelection(ndxlist[:-1])
+		self.writeCurrentIndex(ndxlist[-1])
+	
+	# Move down action handler
+	@pyqtSlot(bool)
+	def onMoveDown(self, checked):
+		indexes=self.selectedIndexes()
+		current=self.currentIndex()
+		ndxlist=indexes+[current]
+		
+		# List row numbers for moving
+		rows=[ndx.row() for ndx in indexes]
+		rows=sorted(rows)
+		
+		# Check feasibility
+		if len(rows)<=0:
+			return
+		parent=indexes[0].parent()
+		highestRow=rows[-1]
+		if highestRow>=self.model().rowCount(parent)-1:
+			return
+		
+		# Move
+		for row in rows:
+			src=self.model().index(row, 0, parent)
+			dest=self.model().index(row+1, 0, parent)
+			self.model().moveChild(parent, src, dest)
+		
+		self.updateIndexesOnMove(ndxlist, 1)
+		
+		self.writeSelection(ndxlist[:-1])
+		self.writeCurrentIndex(ndxlist[-1])
 	
 	# Set current item. By default set it to first item. 
 	def activateItem(self, index=None):
