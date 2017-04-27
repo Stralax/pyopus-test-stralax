@@ -100,6 +100,10 @@ class QPTreePath(object):
 	def canDeleteChildren(self):
 		return self.item.canDeleteChildren()
 	
+	# Can we create children
+	def canCreateChildren(self):
+		return self.item.canCreateChildren()
+	
 	# Rename child
 	def renameChild(self, ndx, name):
 		return self.item.renameChild(ndx, name)
@@ -112,6 +116,12 @@ class QPTreePath(object):
 	def moveChild(self, src, dest):
 		return self.item.moveChild(src, dest)
 	
+	# Create child
+	def createChild(self, ndx):
+		return self.item.createChild(ndx)
+	
+# TODO: enable/disable actions in menu in selection change
+
 class QPTreeModel(QAbstractItemModel): 
 	instanceCounter=0
 	
@@ -250,16 +260,24 @@ class QPTreeModel(QAbstractItemModel):
 		self.beginMoveRows(parentIndex, src, src, parentIndex, dest)
 		parentItem.moveChild(src, dest)
 		self.endMoveRows()
-		
-	# TODO: newChildren
-	# def newChildren(self, parentIndex, first, last):
-	# 	self.rowsAboutToBeInserted.emit(parentIndex, first, last)
-	# 	parentItem=parentIndex.internalPointer().child(parentIndex.row())
-	# 	for ndx in range(first, last+1):
-	# 		parentItem.newChild(ndx)
-	# 	self.rowsInserted.emit(parentIndex, first, last)
-	# 
 	
+	# Create a child
+	def createChild(self, parentIndex, position=-1):
+		parentItem=self.treePath(parentIndex)
+		if not parentItem.canCreateChildren():
+			return
+		
+		nChildren=parentItem.countChildren()
+		
+		if position<0:
+			position=nChildren+position+1
+		if position<0 or position>nChildren:
+			raise Exception("Bad index in createChild()")
+		
+		self.beginInsertRows(parentIndex, position, position)
+		parentItem.createChild(position)
+		self.endInsertRows()
+		
 class QPTreeView(QTreeView):
 	def __init__(self, parent):
 		QTreeView.__init__(self, parent)
@@ -273,10 +291,6 @@ class QPTreeView(QTreeView):
 		# 1) can create child -> new last child
 		# 2) can create sibling -> new sibling after
 		# 3) can create child or sibling -> ask
-		
-		# Child creation expands parent
-		# Item creation activates item, invokes item name editing
-		# On mutiple selected items creation is not allowed
 		
 		# Define actions
 		self.selectAllAction=QAction("Select all siblings", self)
@@ -327,6 +341,24 @@ class QPTreeView(QTreeView):
 		self.moveDownAction.triggered.connect(self.onMoveDown)
 		self.moveDownAction.setShortcutContext(Qt.WidgetWithChildrenShortcut)
 		
+		self.addBeforeAction=QAction("Add item before", self)
+		self.addBeforeAction.setShortcuts([
+			QKeySequence("Ctrl+Shift+Return"), 
+			QKeySequence("Ctrl+Shift+Enter")
+		])
+		self.addBeforeAction.setStatusTip("Add item before")
+		self.addBeforeAction.triggered.connect(self.onAddBefore)
+		self.addBeforeAction.setShortcutContext(Qt.WidgetWithChildrenShortcut)
+		
+		self.addAfterAction=QAction("Add item after", self)
+		self.addAfterAction.setShortcuts([
+			QKeySequence("Ctrl+Return"), 
+			QKeySequence("Ctrl+Enter")
+		])
+		self.addAfterAction.setStatusTip("Add item after")
+		self.addAfterAction.triggered.connect(self.onAddAfter)
+		self.addAfterAction.setShortcutContext(Qt.WidgetWithChildrenShortcut)
+		
 		# Add actions to widget
 		self.addAction(self.selectAllAction)
 		self.addAction(self.invertSelectionAction)
@@ -336,6 +368,8 @@ class QPTreeView(QTreeView):
 		self.addAction(self.renameAction)
 		self.addAction(self.moveUpAction)
 		self.addAction(self.moveDownAction)
+		self.addAction(self.addBeforeAction)
+		self.addAction(self.addAfterAction)
 		
 	def setModel(self, model):
 		# Disconnect signals from previous model
@@ -381,6 +415,9 @@ class QPTreeView(QTreeView):
 				self.menu.addAction(self.moveUpAction)
 			if rmax<self.model().rowCount(parent)-1:
 				self.menu.addAction(self.moveDownAction)
+		self.menu.addAction(self.addBeforeAction)
+		self.menu.addAction(self.addAfterAction)
+		
 		self.menu.popup(QCursor.pos())
 	
 	def readSelectedIndexes(self):
@@ -408,6 +445,14 @@ class QPTreeView(QTreeView):
 			ndx=ndxs[ii]
 			if ndx is not None:
 				ndxs[ii]=self.model().index(ndx.row()+delta, 0, ndx.parent())
+	
+	def updateIndexesOnInsert(self, ndxs, pos):
+		for ii in range(len(ndxs)):
+			if ndxs[ii] is not None:
+				ndx=ndxs[ii]
+				row = ndx.row()
+				if pos<=row:
+					ndxs[ii]=self.model().index(row+1, 0, ndx.parent())
 	
 	def writeCurrentIndex(self, index):
 		self.selectionModel().setCurrentIndex(
@@ -577,6 +622,97 @@ class QPTreeView(QTreeView):
 		
 		self.writeSelection(ndxlist[:-1])
 		self.writeCurrentIndex(ndxlist[-1])
+	
+	def siblingOrChild(self):
+		indexes=self.readSelectedIndexes()
+		
+		# Check feasibility
+		if len(indexes)!=1:
+			return None, None, None, None, None
+		
+		index=indexes[0]
+		itemPath=self.model().treePath(index)
+		
+		pIndex=index.parent()
+		pItemPath=self.model().treePath(pIndex)
+		
+		createSibling=pItemPath.canCreateChildren()
+		createChild=itemPath.canCreateChildren()
+		
+		if not (createSibling or createChild):
+			# Nothing to do
+			return None, None, None, None, None
+		elif createSibling and createChild:
+			# Resolve dilemma
+			mb=QMessageBox(self)
+			mb.setWindowTitle("Create child or sibling?")
+			mb.setText("Do you want to create a child or a sibling?")
+			chb=QPushButton("Child", self)
+			mb.addButton(chb, QMessageBox.AcceptRole)
+			mb.addButton("Sibling", QMessageBox.RejectRole)
+			mb.setDefaultButton(chb)
+			if mb.exec_()==QMessageBox.AcceptRole:
+				createSibling=False
+			else:
+				createChild=False
+		
+		if createChild:
+			return True, index, itemPath, index.row(), itemPath.countChildren()
+		else:
+			return False, pIndex, pItemPath, index.row(), itemPath.countChildren()
+		
+	# Add node before action handler
+	@pyqtSlot(bool)
+	def onAddBefore(self, checked):
+		createChild, parentIndex, parentItemPath, itemRow, nItems = self.siblingOrChild()
+		
+		if createChild is None:
+			return
+		
+		# Deselect everything
+		self.writeSelection([])
+		
+		ndx = 0 if createChild else itemRow
+		self.model().createChild(parentIndex, ndx)
+		newItemIndex=self.model().index(ndx, 0, parentIndex)
+		
+		if createChild:
+			# Expand parent
+			self.setExpanded(parentIndex, True)
+		
+		# Activate 
+		self.writeCurrentIndex(newItemIndex)
+		self.writeSelection([newItemIndex])
+		
+		# Edit
+		self.edit(newItemIndex)
+		
+	# Add node after action handler
+	@pyqtSlot(bool)
+	def onAddAfter(self, checked):
+		createChild, parentIndex, parentItemPath, itemRow, nItems = self.siblingOrChild()
+		
+		if createChild is None:
+			return
+		
+		# Deselect everything
+		self.writeSelection([])
+		
+		ndx = nItems if createChild else itemRow+1
+		self.model().createChild(parentIndex, ndx)
+		newItemIndex=self.model().index(ndx, 0, parentIndex)
+		
+		if createChild:
+			# Expand parent
+			self.setExpanded(parentIndex, True)
+		
+		# Activate 
+		self.writeCurrentIndex(newItemIndex)
+		self.writeSelection([newItemIndex])
+		
+		# Edit
+		self.edit(newItemIndex)
+		
 	
 	# Set current item. By default set it to first item. 
 	def activateItem(self, index=None):

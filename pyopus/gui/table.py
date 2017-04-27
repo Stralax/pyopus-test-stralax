@@ -16,6 +16,7 @@ __all__ = [ 'QPTable', 'QPTableModel' ]
 # TODO: sorting together with tree display
 # TODO: copy/paste
 # TODO: cursor position after remove rows above/below last position 
+# TODO: enable/disable actions in menu on selection change
 
 # A QTableView with a size hint
 # Horizontally and vertically we define a minimum size and a size hint

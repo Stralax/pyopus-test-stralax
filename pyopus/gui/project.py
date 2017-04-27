@@ -123,6 +123,8 @@ class QPProject(QWidget):
 			self.treeModel.rowsRemoved.disconnect()
 			self.treeModel.rowsAboutToBeMoved.disconnect()
 			self.treeModel.rowsMoved.disconnect()
+			self.treeModel.rowsAboutToBeInserted.disconnect()
+			self.treeModel.rowsInserted.disconnect()
 		
 		# Set data and model
 		self.data=data
@@ -147,6 +149,8 @@ class QPProject(QWidget):
 		self.treeModel.rowsRemoved.connect(self.onTreeRowsRemoved)
 		self.treeModel.rowsAboutToBeMoved.connect(self.onTreeRowsAboutToBeMoved)
 		self.treeModel.rowsMoved.connect(self.onTreeRowsMoved)
+		self.treeModel.rowsAboutToBeInserted.connect(self.onTreeRowsAboutToBeInserted)
+		self.treeModel.rowsInserted.connect(self.onTreeRowsInserted)
 	
 	# Force commit of uncommited changes
 	def forceCommit(self):
@@ -317,6 +321,17 @@ class QPProject(QWidget):
 	# Notification that rows were moved in the tree
 	@pyqtSlot(QModelIndex, int, int, QModelIndex, int)
 	def onTreeRowsMoved(self, ndx, i1, i2, ndxDest, idest):
+		# Project changed
+		self.onContentChanged()
+	
+	# Notification that rows are about to be inserted in the tree
+	@pyqtSlot(QModelIndex, int, int)
+	def onTreeRowsAboutToBeInserted(self, ndx, i1, i2):
+		pass
+	
+	# Notification that rows were inbserted in the tree
+	@pyqtSlot(QModelIndex, int, int)
+	def onTreeRowsInserted(self, ndx, i1, i2):
 		# Project changed
 		self.onContentChanged()
 	

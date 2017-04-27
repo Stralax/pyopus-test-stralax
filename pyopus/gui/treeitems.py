@@ -2,6 +2,10 @@ from PyQt5.QtWidgets import *
 from PyQt5.QtGui import *
 from PyQt5.QtCore import *
 
+from copy import deepcopy
+
+from values import blankFile, blankVariable, blankHead, blankAnalysis, blankMeasure, blankCorner
+
 __all__ = [ "QPTreeItem", "QPTreeItemRoot", "QPTreeItemInfo", 
 		    "QPTreeItemSimulators", "QPTreeItemSimulator", "QPTreeItemFiles", "QPTreeItemFile", 
 		    "QPTreeItemVariables", "QPTreeItemVariable", "QPTreeItemAnalyses", "QPTreeItemAnalysis", 
@@ -57,6 +61,10 @@ class QPTreeItem(object):
 	def canMoveChildren(self):
 		return False
 	
+	# Can create children
+	def canCreateChildren(self):
+		return False
+	
 	# Rename child default implementation 
 	# (assumes list of children, name is first element of child list)
 	def renameChild(self, ndx, name):
@@ -76,6 +84,11 @@ class QPTreeItem(object):
 			self.data.pop(src)
 		else:
 			self.data.pop(src+1)
+		return True
+	
+	# Create a child, no default implementation
+	def createChild(self, ndx):
+		pass
 		
 # Root tree item	
 class QPTreeItemRoot(QPTreeItem):
@@ -133,6 +146,13 @@ class QPTreeItemFiles(QPTreeItem):
 	def canDeleteChildren(self):
 		return True
 	
+	def canCreateChildren(self):
+		return True
+	
+	def createChild(self, ndx):
+		self.data.insert(ndx, deepcopy(blankFile))
+		return True
+	
 # Heads tree item
 class QPTreeItemSimulators(QPTreeItem):
 	def __init__(self, data, parentItem):
@@ -157,6 +177,13 @@ class QPTreeItemSimulators(QPTreeItem):
 		return True
 	
 	def canDeleteChildren(self):
+		return True
+	
+	def canCreateChildren(self):
+		return True
+	
+	def createChild(self, ndx):
+		self.data.insert(ndx, deepcopy(blankHead))
 		return True
 	
 # Variables tree item
@@ -185,6 +212,13 @@ class QPTreeItemVariables(QPTreeItem):
 	def canDeleteChildren(self):
 		return True
 	
+	def canCreateChildren(self):
+		return True
+	
+	def createChild(self, ndx):
+		self.data.insert(ndx, deepcopy(blankVariable))
+		return True
+	
 # Analyses tree item
 class QPTreeItemAnalyses(QPTreeItem):
 	def __init__(self, data, parentItem):
@@ -211,6 +245,13 @@ class QPTreeItemAnalyses(QPTreeItem):
 	def canDeleteChildren(self):
 		return True
 	
+	def canCreateChildren(self):
+		return True
+	
+	def createChild(self, ndx):
+		self.data.insert(ndx, deepcopy(blankAnalysis))
+		return True
+	
 # Measures tree item
 class QPTreeItemMeasures(QPTreeItem):
 	def __init__(self, data, parentItem):
@@ -235,6 +276,13 @@ class QPTreeItemMeasures(QPTreeItem):
 		return True
 	
 	def canDeleteChildren(self):
+		return True
+	
+	def canCreateChildren(self):
+		return True
+	
+	def createChild(self, ndx):
+		self.data.insert(ndx, deepcopy(blankMeasure))
 		return True
 	
 # Design parameters tree item
@@ -432,6 +480,13 @@ class QPTreeItemCBDCorners(QPTreeItem):
 		return True
 	
 	def canMoveChildren(self):
+		return True
+	
+	def canCreateChildren(self):
+		return True
+	
+	def createChild(self, ndx):
+		self.data.insert(ndx, deepcopy(blankCorner))
 		return True
 	
 # CBD settings tree item
