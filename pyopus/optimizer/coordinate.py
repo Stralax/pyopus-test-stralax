@@ -142,7 +142,7 @@ class CoordinateSearch(BoxConstrainedOptimizer):
 		
 		# Main loop
 		while not self.stop:
-			if (step<self.minstep).all():
+			if self.minstep is not None and (step<self.minstep).all():
 				if self.debug:
 					DbgMsgOut("CSOPT", "Iteration i="+str(self.niter)+": step small enough, stopping")
 				break;

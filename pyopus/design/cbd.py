@@ -165,7 +165,7 @@ class optReporter(Reporter):
 	def __call__(self, x, ft, opt):
 		if opt.niter==opt.bestIter and not self.quiet:
 			DbgMsgOut("CBD", "iter %d, f=%e" % (opt.niter, opt.f))
-			DbgMsgOut("CBD", formatParameters(paramDict(x, self.aggregator.inputOrder)))
+			DbgMsgOut("CBD", formatParameters(paramDict(x, self.aggregator.inputOrder), self.aggregator.inputOrder))
 			DbgMsgOut("CBD", self.aggregator.formatResults())
 		
 class CornerBasedDesign(object):
@@ -211,6 +211,11 @@ class CornerBasedDesign(object):
 	performance measures, use a dictionay. If a performance measure 
 	is not specified in the dictionary 0.0 is used. 
 	
+	If *exclude* is given it contains the list of names of measures 
+	that will not produce contributions to the aggregate cost function. 
+	These measures will still be compared with their respective goals 
+	and included in the aggregate cost function definition. 
+	
 	Setting *stopWhenAllSatisfied* to ``True`` makes the optimizer 
 	stop as soon as all design requirements (i.e. performance 
 	constraints) are satisfied. Setting it to ``False`` makes the 
@@ -237,6 +242,9 @@ class CornerBasedDesign(object):
 	gradually with multiple optimization runs (which is much faster 
 	for designs with many corners). 
 	
+	*maxiter* is the maximal number of circuit optimizations per 
+	optimization run. 
+	
 	*stepTol* is the step size at which the local optimizer is 
 	stopped. 
 	
@@ -253,6 +261,12 @@ class CornerBasedDesign(object):
 	
 	*optimizerOptions* specifies the option overrides for the 
 	optimizer. 
+	
+	*paramOrder* is a list of parameter names in which the parameters 
+	will be ordered when printed in debug messages. 
+	
+	*measureOrder* is a list of measure names in which the measures 
+	will be ordered when printed in debug messages. 
 	
 	Setting *cleanupAfterJob* to ``False`` leaves the intermediate 
 	files on the disk after a run is finished. 
@@ -276,13 +290,14 @@ class CornerBasedDesign(object):
 	def __init__(
 		self, paramSpec, heads, analyses, measures, corners=None, 
 		fixedParams={}, variables={}, 
-		norms=None, failurePenalty=1e6, tradeoffs=0.0, 
+		norms=None, failurePenalty=1e6, tradeoffs=0.0, exclude=None, 
 		stopWhenAllSatisfied=None, 
 		initial=None, method='local', forwardSolution=True, 
-		incrementalCorners=True, 
+		incrementalCorners=True, maxiter=None, 
 		stepTol=0.001, stepScaling=4.0, 
-		evaluatorOptions={}, aggregatorOptions={}, optimizerOptions={}, debug=0, 
-		cleanupAfterJob=True, spawnerLevel=1
+		evaluatorOptions={}, aggregatorOptions={}, optimizerOptions={}, 
+		paramOrder=None, measureOrder=None, 
+		debug=0, cleanupAfterJob=True, spawnerLevel=1
 	):
 		self.heads=heads
 		self.analyses=analyses
@@ -292,6 +307,7 @@ class CornerBasedDesign(object):
 		self.norms=norms
 		self.failurePenalty=failurePenalty
 		self.tradeoffs=tradeoffs
+		self.exclude=exclude
 		self.stopWhenAllSatisfied=stopWhenAllSatisfied
 		self.paramSpec=paramSpec
 		self.initial=initial
@@ -302,10 +318,13 @@ class CornerBasedDesign(object):
 		self.evaluatorOptions=evaluatorOptions
 		self.aggregatorOptions=aggregatorOptions
 		self.optimizerOptions=optimizerOptions
+		self.maxiter=maxiter
 		self.stepTol=stepTol
 		self.stepScaling=stepScaling
 		self.cleanupAfterJob=cleanupAfterJob
 		self.spawnerLevel=spawnerLevel
+		self.paramOrder=paramOrder
+		self.measureOrder=measureOrder
 		
 		# Process fixed parameters
 		self.fixedParams={}
@@ -328,8 +347,11 @@ class CornerBasedDesign(object):
 					self.fixedParams.update(entry)
 		
 		# Parameter names and counts
-		self.paramNames=self.paramSpec.keys()
-		self.paramNames.sort()
+		if self.paramOrder is not None:
+			self.paramNames=self.paramOrder
+		else:
+			self.paramNames=self.paramSpec.keys()
+			self.paramNames.sort()
 		self.nParam=len(self.paramNames)
 		
 		# Parameter ranges
@@ -354,8 +376,11 @@ class CornerBasedDesign(object):
 		
 		# Aggregator
 		aggDef=[]
-		measureNames=self.measures.keys()
-		measureNames.sort()
+		if self.measureOrder is not None:
+			measureNames=self.measureOrder
+		else:
+			measureNames=self.measures.keys()
+			measureNames.sort()
 		for measureName in measureNames:
 			measure=self.measures[measureName]
 			if 'lower' in measure:
@@ -375,7 +400,7 @@ class CornerBasedDesign(object):
 					'measure': measureName, 
 					'norm': Nabove(measure['lower'], norm, self.failurePenalty), 
 					'shape': Slinear2(1.0, tradeoff), 
-					'reduce': Rworst()
+					'reduce': Rworst() if self.exclude is None or measureName not in self.exclude else Rexcluded()
 				}
 				aggDef.append(entry)
 			if 'upper' in measure:
@@ -395,11 +420,14 @@ class CornerBasedDesign(object):
 					'measure': measureName, 
 					'norm': Nbelow(measure['upper'], norm, self.failurePenalty), 
 					'shape': Slinear2(1.0, tradeoff), 
-					'reduce': Rworst()
+					'reduce': Rworst() if self.exclude is None or measureName not in self.exclude else Rexcluded()
 				}
 				aggDef.append(entry)
-		
-		fullAgg=Aggregator(fullPe, aggDef, self.paramNames, *self.aggregatorOptions)
+			if 'lower' not in measure and 'upper' not in measure:
+				# No requirements, exclude from cost function
+				pass
+			
+		fullAgg=Aggregator(fullPe, aggDef, self.paramNames, **self.aggregatorOptions)
 		
 		# Initial parameters, step size
 		atParam=self.paramInit.copy()
@@ -495,7 +523,7 @@ class CornerBasedDesign(object):
 				cleanupAfterJob=self.cleanupAfterJob, 
 				**self.evaluatorOptions
 			)
-			agg=Aggregator(pe, aggDef, self.paramNames, *self.aggregatorOptions)
+			agg=Aggregator(pe, aggDef, self.paramNames, **self.aggregatorOptions)
 			
 			# Prepare optimizer
 			if self.method in ['local', 'QPMADS']:
@@ -505,7 +533,7 @@ class CornerBasedDesign(object):
 					#'maxStep': 1.0, 'stopStep': 0.01, 
 					'startStep': lastStep, 
 					'stepBase': 4.0, 'meshBase': 16.0, 'initialMeshDensity': 2.0*20, # 16384.0,
-					'maxStep': 1.0, 'stopStep': self.stepTol,
+					'maxStep': 1.0, 
 					'protoset': 2, # minimal=0, maximal=1
 					'unifmat': 5, # 5 = nxn Sobol
 					'generator': 2, # UniMADS
@@ -522,25 +550,66 @@ class CornerBasedDesign(object):
 					'boundStepMirroring': False, 
 					'linearUpdateExtend': False, 
 					'forceRegression': True, 
+					'scaling': scale, 
 					# 'debug': 2, 
-					'maxiter': None, 'hmax': 100.0, 
+					'hmax': 100.0, 
 					'cache': True, 
 				}
 				optimizerDefaults.update(self.optimizerOptions)
+				optimizerDefaults.update({
+					'maxiter': self.maxiter, 
+					'stopStep': self.stepTol,
+				})
 				opt=optimizerClass("QPMADS")(
 					agg, self.paramLo, self.paramHi, 
-					scaling=scale, 
 					**optimizerDefaults
 				)
 			elif self.method in [ 'BoxComplex' ]: 
+				optimizerDefaults={}
+				optimizerDefaults.update(self.optimizerOptions)
+				optimizerDefaults.update({
+					'maxiter': self.maxiter, 
+					'gamma_stop': self.stepTol, 
+					'initial_box': 1.0/self.stepScaling, 
+				})
 				opt=optimizerClass("BoxComplex")(
 					agg, self.paramLo, self.paramHi, 
-					gamma_stop=self.stepTol
+					**optimizerDefaults
+				)
+			elif self.method in [ 'HookeJeeves' ]: 
+				scale=(self.paramHi-self.paramLo)/self.stepScaling
+				optimizerDefaults={}
+				optimizerDefaults.update(self.optimizerOptions)
+				optimizerDefaults.update({
+					'maxiter': self.maxiter, 
+					'minstep': self.stepTol, 
+					'step0': scale, 
+				})
+				opt=optimizerClass("HookeJeeves")(
+					agg, self.paramLo, self.paramHi, 
+					**optimizerDefaults
+				)
+			elif self.method in [ 'DifferentialEvolution' ]: 
+				optimizerDefaults={}
+				optimizerDefaults.update(self.optimizerOptions)
+				# stepTol not used by DE
+				# stepScaling not used by DE
+				optimizerDefaults.update({
+					'maxiter': self.maxiter, 
+				})
+				opt=optimizerClass("DifferentialEvolution")(
+					agg, self.paramLo, self.paramHi, 
+					spawnerLevel=self.spawnerLevel, 
+					**optimizerDefaults
 				)
 			else:
-				optimizerDefaults={
-				}
+				optimizerDefaults={}
 				optimizerDefaults.update(self.optimizerOptions)
+				# stepTol not used by PSADE
+				# stepScaling not used by PSADE
+				optimizerDefaults.update({
+					'maxiter': self.maxiter, 
+				})
 				opt=optimizerClass("ParallelSADE")(
 					agg, self.paramLo, self.paramHi, 
 					spawnerLevel=self.spawnerLevel, 
@@ -597,7 +666,7 @@ class CornerBasedDesign(object):
 		if self.debug:
 			DbgMsgOut("CBD", "Analysis count: %s" % str(self.analysisCount))
 			DbgMsgOut("CBD", "Result:")
-			DbgMsgOut("CBD", formatParameters(self.atParam))
+			DbgMsgOut("CBD", formatParameters(self.atParam, self.paramNames))
 		
 		if not self.incrementalCorners:
 			# Return agg because this is the only aggregator 

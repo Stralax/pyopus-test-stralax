@@ -83,7 +83,7 @@ class HookeJeeves(CoordinateSearch):
 		if self.debug:
 			DbgMsgOut("HJOPT", "Resetting Hooke-Jeeves.")
 		
-		self.step=self.step0
+		self.step=self.step0.copy()
 		self.isSpeculative=False
 		self.xt=array(x0)
 		self.ft=None
@@ -215,7 +215,7 @@ class HookeJeeves(CoordinateSearch):
 					step*=self.stepup
 			
 			# Check step size
-			if (step<self.minstep).all():
+			if self.minstep is not None and (step<self.minstep).all():
 				if self.debug:
 					DbgMsgOut("HJOPT", "Iteration i="+str(self.niter)+": step small enough, stopping")
 				break;

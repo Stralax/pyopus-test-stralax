@@ -168,7 +168,6 @@ class Nbase(object):
 		"""
 		pass
 
-		
 # Normalization for targets of the form value>goal. 
 class Nabove(Nbase):
 	"""

@@ -528,7 +528,7 @@ class SpiceOpus(Simulator):
 		for saveDirective in saveDirectives:
 			# A directive must be a string that evaluates to a list of strings
 			saveList=eval(saveDirective, globals(), evalEnv)
-
+			
 			if type(saveList) is not list: 
 				raise Exception, DbgMsg("SOSI", "Save directives must evaluate to a list of strings.")
 				
