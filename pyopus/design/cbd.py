@@ -373,6 +373,7 @@ class CornerBasedDesign(object):
 			cleanupAfterJob=self.cleanupAfterJob, 
 			**self.evaluatorOptions
 		)
+		pe=None
 		
 		# Aggregator
 		aggDef=[]
@@ -657,7 +658,8 @@ class CornerBasedDesign(object):
 		# Clean up
 		if self.cleanupAfterJob:
 			fullPe.finalize()
-			pe.finalize()
+			if pe is not None:
+				pe.finalize()
 			
 		# Convert parameters to dictionary
 		self.atParam=paramDict(atParam, self.paramNames)
@@ -667,7 +669,9 @@ class CornerBasedDesign(object):
 			DbgMsgOut("CBD", "Analysis count: %s" % str(self.analysisCount))
 			DbgMsgOut("CBD", "Result:")
 			DbgMsgOut("CBD", formatParameters(self.atParam, self.paramNames))
-		
+			DbgMsgOut("CBD", fullAgg.formatResults())
+	
+	
 		if not self.incrementalCorners:
 			# Return agg because this is the only aggregator 
 			# that was used in the single optimzation run with all corners

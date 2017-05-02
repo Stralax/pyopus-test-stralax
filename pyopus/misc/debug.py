@@ -14,6 +14,7 @@ message.
 # Debug message output
 
 from identify import locationID
+import sys
 
 __all__ = [ 'DbgMsg', 'DbgMsgOut' ]
 
@@ -32,7 +33,7 @@ def DbgMsg(subsystem, text):
 	return out
 	
 # Format and print debug message. 
-def DbgMsgOut(subsystem, text):
+def DbgMsgOut(subsystem, text, f=sys.stdout):
 	"""
 	Generates and prints on stdout a debug message with *text* in its body. 
 	The message originates from the given PyOPUS *subsystem*.
@@ -40,4 +41,6 @@ def DbgMsgOut(subsystem, text):
 	prefix="%s %s: " % (locationID(), subsystem)
 	rows=text.split("\n");
 	for row in rows:
-		print(prefix+row)
+		f.write(prefix+row+"\n")
+	f.flush()
+	
