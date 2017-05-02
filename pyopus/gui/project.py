@@ -215,7 +215,7 @@ class QPProject(QWidget):
 		
 			# Get new item
 			self.activeIndex=index
-			self.activePath=index.internalPointer().child(index.row())
+			self.activePath=self.treeModel.treePath(index)
 			
 			# Find root item
 			rootItem=self.treeModel.rootPath.item
@@ -233,7 +233,7 @@ class QPProject(QWidget):
 		# Prepare path to selection
 		selectionPath=[]
 		parent=indices[0].parent()
-		path=parent.internalPointer().child(parent.row())
+		path=self.treeModel.treePath(parent)
 		while path.isValid():
 			selectionPath.insert(0, path.name())
 			path=path.parent()
@@ -241,7 +241,7 @@ class QPProject(QWidget):
 		# Prepare list of item names
 		itemNames=[]
 		for index in indices:
-			itemNames.append(index.internalPointer().child(index.row()).name())
+			itemNames.append(self.treeModel.treePath(index).name())
 			
 		# Prepare selection editor 
 		if type(self.activeEditor) != QPEditSelection:
@@ -288,7 +288,7 @@ class QPProject(QWidget):
 	@pyqtSlot(QModelIndex, QModelIndex, list)
 	def onTreeDataChanged(self, topLeftIndex, bottomRightIndex, roles=[]):
 		for row in range(topLeftIndex.row(), bottomRightIndex.row()+1):
-			path=topLeftIndex.internalPointer().child(row)
+			path=self.treeModel.treePath(topLeftIndex)
 			if path is self.activePath and self.activeEditor is not None:
 				# Update editor
 				self.activeEditor.refreshView()
@@ -310,6 +310,12 @@ class QPProject(QWidget):
 	# Notification that rows were deleted from the tree
 	@pyqtSlot(QModelIndex, int, int)
 	def onTreeRowsRemoved(self, ndx, i1, i2):
+		# Parent index is ndx
+		parentPath=self.treeModel.treePath(ndx)
+		if parentPath is self.activePath and self.activeEditor is not None: 
+			# Update editor if it is showing the parent
+			self.activeEditor.refreshView()
+		
 		# Project changed
 		self.onContentChanged()
 	
@@ -321,6 +327,16 @@ class QPProject(QWidget):
 	# Notification that rows were moved in the tree
 	@pyqtSlot(QModelIndex, int, int, QModelIndex, int)
 	def onTreeRowsMoved(self, ndx, i1, i2, ndxDest, idest):
+		# Parent index ndx or ndxDest
+		srcPath=self.treeModel.treePath(ndx)
+		dstPath=self.treeModel.treePath(ndxDest)
+		if (
+			(srcPath is self.activePath or dstPath is self.activePath) and 
+			self.activeEditor is not None
+		): 
+			# Update editor if it is showing the parent where the change took place
+			self.activeEditor.refreshView()
+		
 		# Project changed
 		self.onContentChanged()
 	
@@ -332,6 +348,12 @@ class QPProject(QWidget):
 	# Notification that rows were inbserted in the tree
 	@pyqtSlot(QModelIndex, int, int)
 	def onTreeRowsInserted(self, ndx, i1, i2):
+		# Parent index is ndx
+		parentPath=self.treeModel.treePath(ndx)
+		if parentPath is self.activePath and self.activeEditor is not None: 
+			# Update editor if it is showing the parent
+			self.activeEditor.refreshView()
+		
 		# Project changed
 		self.onContentChanged()
 	
