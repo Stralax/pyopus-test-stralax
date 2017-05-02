@@ -15,6 +15,7 @@ paramsHeader = [ 'Name', 'Value' ]
 
 modulesHeader = [ 'Label' ]
 
+# TODO: change optimizer, CTRL+S, unfocus combobox, file is still marked as changed
 
 # Model of the head structure excluding data in tables
 class QPCBDSettingsModel(QAbstractTableModel):

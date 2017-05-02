@@ -99,6 +99,4 @@ def runCBD(project, task):
 	)
 		
 	atDesign, aggregator, analysisCount = cbd()
-	print(formatParameters(atDesign, task['optParameterNames']))
-	print(aggregator.formatResults())
 		
