@@ -2,24 +2,70 @@ from PyQt5.QtWidgets import *
 from PyQt5.QtGui import *
 from PyQt5.QtCore import *
 
-from project import *
+from logger import *
+from treeedit import *
 from values import blankProject
+
+from treeitems import QPTreeItemProjectRoot, QPTreeItemTasksRoot
 
 from copy import deepcopy
 import json, os, os.path
+
+class QPTabWidget(QTabWidget):
+	def __init__(self, parent=None):
+		QTabWidget.__init__(self, parent)
+	
+# 	def 
 
 class QPMainWindow(QMainWindow):
 	def __init__(self, parent=None, *args):
 		QMainWindow.__init__(self, parent, *args)
 		self.filename=None
 		
-		# Create project widget 
-		self.project=QPProject()
-		self.setCentralWidget(self.project)
+		# Create splitter 
+		self.splitter=QSplitter(Qt.Vertical, parent=self)
 		
-		self.project.projectChanged.connect(self.handleProjectChange)
-		self.createActions()
+		# Create logger 
+		self.loggerWidget=QPLogger(self)
+			
+		# Create tab widget
+		self.tabWidget=QTabWidget()
+		self.tabWidget.setMovable(True)
+		self.tabWidget.setTabsClosable(True)
+		
+		# Create project widget 
+		self.projectWidget=QPTreeEdit(parent=self)
+		self.projectWidget.setLoggerWidget(self.loggerWidget)
+		self.projectWidget.projectChanged.connect(self.handleProjectChange)
+		
+		# Create tasks widget
+		self.tasksWidget=QPTreeEdit(parent=self)
+		self.tasksWidget.setLoggerWidget(self.loggerWidget)
+		self.tasksWidget.projectChanged.connect(self.handleProjectChange)
+		
+		# Clear project changed flas
 		self.clearProjectChanged()
+		
+		# Populate tabs
+		projI=self.tabWidget.addTab(self.projectWidget, QIcon(":resources/project.png"), "Project")
+		taskI=self.tabWidget.addTab(self.tasksWidget, QIcon(":resources/design.png"), "Design Tasks")
+		self.tabWidget.addTab(QWidget(parent=self), QIcon(":resources/log.png"), "Log")
+		
+		# TODO: load window layout from ini file
+		
+		#  No close button for project and tasks tabs
+		self.tabWidget.tabBar().setTabButton(projI, QTabBar.RightSide, None)
+		self.tabWidget.tabBar().setTabButton(taskI, QTabBar.RightSide, None)
+							  
+		# Populate splitter
+		self.splitter.addWidget(self.tabWidget)
+		self.splitter.addWidget(self.loggerWidget)
+		
+		# Set central widget
+		self.setCentralWidget(self.splitter)
+		
+		# Create actions
+		self.createActions()
 		
 	def createActions(self):
 		self.fileMenu=self.menuBar().addMenu("&File")
@@ -79,7 +125,7 @@ class QPMainWindow(QMainWindow):
 		if self.maybeSave():
 			data=deepcopy(blankProject)
 			self.filename=None
-			self.project.setData(data)
+			self.projectWidget.setRootItem(QPTreeItemProjectRoot("Project", data, None))
 			self.updateTitle()
 			
 			# Project is no longer modified
@@ -123,7 +169,7 @@ class QPMainWindow(QMainWindow):
 	# Save data in file 'name' regardless of the state of the project 
 	def saveFile(self, name):
 		# Force commit the data in the project
-		self.project.forceCommit()
+		self.projectWidget.forceCommit()
 		
 		try:
 			p=os.path.expanduser(name)
@@ -131,7 +177,7 @@ class QPMainWindow(QMainWindow):
 			fpath, fname = os.path.split(p)
 			
 			f=open(p, "w+")
-			f.write(json.dumps(self.project.data, indent=2))
+			f.write(json.dumps(self.projectWidget.data, indent=2))
 			f.close()
 			
 			self.filename=fname
@@ -216,7 +262,8 @@ class QPMainWindow(QMainWindow):
 			
 			# Set data
 			self.filename=fname
-			self.project.setData(data)
+			self.projectWidget.setRootItem(QPTreeItemProjectRoot("Project", data))
+			self.tasksWidget.setRootItem(QPTreeItemTasksRoot(data))
 			self.updateTitle()
 			
 			self.log("Opened file '"+fname+"'.")
@@ -233,6 +280,7 @@ class QPMainWindow(QMainWindow):
 			
 			return True
 		except:
+			raise
 			self.log("Failed to open file '"+name+"'.", isError=True)
 			return False
 	
@@ -252,7 +300,7 @@ class QPMainWindow(QMainWindow):
 		);
 	
 	def log(self, txt, isError=False, asHtml=True):
-		self.project.logger.log(txt, isError, asHtml)
+		self.projectWidget.logger.log(txt, isError, asHtml)
 	
 if __name__=='__main__':
 	import sip 

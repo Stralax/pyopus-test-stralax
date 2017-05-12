@@ -22,5 +22,8 @@
 	<file>statpar.png</file>
 	<file>variable.png</file>
 	<file>variables.png</file>
+	<file>log.png</file>
+	<file>project.png</file>
+	<file>tasks.png</file>
   </qresource>
 </RCC>

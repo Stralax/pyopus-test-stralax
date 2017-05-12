@@ -1,12 +1,12 @@
 from translator import Translator
 
 __all__ = [ 
-	'simulators', 'optimizers', 'varTypes', 'blankFile', 'blankHead', 
+	'simulators', 'optimizers', 'blankFile', 'blankHead', 
 	'blankVariable', 
 	'blankStatParam', 'blankOpParam', 'blankDesignParam', 
 	'blankAnalysis', 'blankSave', 
-	'blankMeasure', 
-	'simulatorTranslator', 'varTypeTranslator', 
+	'blankMeasure', 'blankCorner', 
+	'simulatorTranslator', 
 	'blankProject', 
 ]	
 

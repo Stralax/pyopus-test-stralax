@@ -3,79 +3,24 @@ from PyQt5.QtGui import *
 from PyQt5.QtCore import *
 
 from logger import *
-from projecttree import *
+from tree import *
 from treeitems import *
 
-from editnone import *
-from editselection import *
-from editinfo import *
-from editfiles import *
-from editfile import *
-from editheads import *
-from edithead import *
-from editvars import *
-from editvar import *
-from editanalyses import *
-from editanalysis import *
-from editmeasures import *
-from editmeasure import *
-from editdesignpar import *
-from editoppar import *
-from editstatpar import *
-
-from edittasks import *
-from edittask import *
-
-from editcbdreq import *
-from editcbddesignpar import *
-from editcbdcorner import *
-from editcbdcorners import *
-from editcbdsettings import *
-from editcbdoutput import *
-
-__all__ = [ 'QPProject' ]
-
-
-itemEditorMap={
-	QPTreeItemInfo: QPEditInfo, 
-	QPTreeItemFiles: QPEditFiles, 
-	QPTreeItemFile: QPEditFile, 
-	QPTreeItemSimulators: QPEditHeads,
-	QPTreeItemSimulator: QPEditHead,
-	QPTreeItemVariables: QPEditVariables,
-	QPTreeItemVariable: QPEditVariable,
-	QPTreeItemAnalyses: QPEditAnalyses,
-	QPTreeItemAnalysis: QPEditAnalysis,
-	QPTreeItemMeasures: QPEditMeasures,
-	QPTreeItemMeasure: QPEditMeasure,
-	QPTreeItemDesignPar: QPEditDesignPar,
-	QPTreeItemOpPar: QPEditOpPar, 
-	QPTreeItemStatPar: QPEditStatPar, 
-	
-	QPTreeItemTasks: QPEditTasks,
-	
-	QPTreeItemTaskCBD: QPEditTask,
-	QPTreeItemCBDRequirements: QPEditCBDRequirements,
-	QPTreeItemCBDDesignPar: QPEditCBDDesignPar,
-	QPTreeItemCBDCorner: QPEditCBDCorner,
-	QPTreeItemCBDCorners: QPEditCBDCorners,
-	QPTreeItemCBDSettings: QPEditCBDSettings,
-	QPTreeItemCBDOutput: QPEditCBDOutput, 
-}
-
-DefaultEditorClass=QPEditNone
+__all__ = [ 'QPTreeEdit' ]
 
 # TODO: sorting of table with list of children shows up in tree
 # TODO: create new siblings and children
 
-class QPProject(QWidget):
+class QPTreeEdit(QWidget):
 	def __init__(self, parent=None, *args):
 		QWidget.__init__(self, parent=parent, *args)
-		self.data=None
 		self.treeModel=None
 		self.activeIndex=None
 		self.activePath=None
 		self.activeEditor=None
+		self.logger=None
+		
+		self.setLoggerWidget(None)
 		
 		self.tree=QPTreeView(parent=self)
 		self.tree.setSelectionMode(QAbstractItemView.ExtendedSelection)
@@ -84,17 +29,9 @@ class QPProject(QWidget):
 		self.editorScroller=QScrollArea(parent=self)
 		self.editorScroller.setWidgetResizable(True)
 		
-		self.logger=QPLogger(self)
-		
 		self.splitter=QSplitter(Qt.Horizontal, parent=self)
 		self.splitter.addWidget(self.tree)
-		
-		self.vsplitter=QSplitter(Qt.Vertical, parent=self.splitter)
-		self.vsplitter.addWidget(self.editorScroller)
-		self.vsplitter.addWidget(self.logger)
-		self.vsplitter.setCollapsible(0, False)
-		
-		self.splitter.addWidget(self.vsplitter)
+		self.splitter.addWidget(self.editorScroller)
 		
 		self.splitter.setCollapsible(0, False)
 		self.splitter.setCollapsible(1, False)
@@ -106,7 +43,7 @@ class QPProject(QWidget):
 		
 		self.setLayout(hb)
 		
-		self.setMinimumSize(QSize(640, 600))
+		self.setMinimumSize(QSize(640, 400))
 		
 		# Handle tree selection change
 		self.tree.treeSelectionChanged.connect(self.onSelectionChanged)
@@ -114,8 +51,14 @@ class QPProject(QWidget):
 	# Signal for reporting changes
 	projectChanged=pyqtSignal()
 	
+	def setLoggerWidget(self, logger):
+		if self.logger is None:
+			self.logger=QPDummyLogger()
+		else:
+			self.logger=logger
+		
 	# Set new data structure to display
-	def setData(self, data):
+	def setRootItem(self, rootItem):
 		# Disconnect signals from old model
 		if self.treeModel is not None:
 			self.treeModel.dataChanged.disconnect()
@@ -126,14 +69,12 @@ class QPProject(QWidget):
 			self.treeModel.rowsAboutToBeInserted.disconnect()
 			self.treeModel.rowsInserted.disconnect()
 		
-		# Set data and model
-		self.data=data
-		
 		# Release old model (purge path cache entries)
 		if self.treeModel is not None:
 			self.treeModel.destroy()
 		
-		self.treeModel=QPTreeModel(data, parent=self.tree)
+		# Create model
+		self.treeModel=QPTreeModel(rootItem, parent=self.tree)
 		self.tree.setModel(self.treeModel)
 		self.tree.resizeColumnToContents(0)
 		
@@ -374,8 +315,8 @@ if __name__=='__main__':
 	
 	app = QApplication(sys.argv[1:])
 	
-	p=QPProject()
-	p.setData(sampledata.data)
+	p=QPTreeEdit()
+	p.setRootItem(QPTreeItemProjectRoot("Project", sampledata.data))
 	p.setWindowTitle("Project viewer demo")
 	p.show()
 	p.resize(QSize(800, 600))

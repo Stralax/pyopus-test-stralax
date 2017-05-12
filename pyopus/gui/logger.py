@@ -2,9 +2,17 @@ from PyQt5.QtWidgets import *
 from PyQt5.QtGui import *
 from PyQt5.QtCore import *
 
-__all__ = [ 'QPLogger' ]
+__all__ = [ 'QPLogger', 'QPDummyLogger' ]
 
 
+class QPDummyLogger(object):
+	def __init__(self):
+		pass
+	
+	def log(self, txt, isError=False, asHtml=True):
+		pass
+	
+	
 class QPLogger(QPlainTextEdit):
 	def __init__(self, parent=None):
 		QPlainTextEdit.__init__(self, parent)

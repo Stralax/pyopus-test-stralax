@@ -49,6 +49,7 @@ class QPCBDRequirementsModel(QPTableModel):
 			storeval=True if value==Qt.Checked else False
 			if col==0 and self.mylist[row][0]!=storeval:
 				self.mylist[row][0]=storeval
+				self.dataChanged.emit(index, index)
 			else:
 				return False
 		else:

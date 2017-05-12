@@ -15,8 +15,6 @@ paramsHeader = [ 'Name', 'Value' ]
 
 modulesHeader = [ 'Label' ]
 
-# TODO: change optimizer, CTRL+S, unfocus combobox, file is still marked as changed
-
 # Model of the head structure excluding data in tables
 class QPCBDSettingsModel(QAbstractTableModel):
 	def __init__(self, data, parent=None, *args):
@@ -51,8 +49,11 @@ class QPCBDSettingsModel(QAbstractTableModel):
 	
 	def setData(self, index, value, role):
 		col=index.column()
+		
 		if self.data[self.columnNames[col]]!=value: 
 			self.data[self.columnNames[col]]=value 
+		else:
+			return False
 		
 		self.dataChanged.emit(index, index)
 		return True

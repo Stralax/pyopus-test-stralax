@@ -2,7 +2,7 @@ from PyQt5.QtWidgets import *
 from PyQt5.QtGui import *
 from PyQt5.QtCore import *
 
-from treeitems import QPTreeItemRoot
+from treeitems import QPTreeItemProjectRoot
 
 __all__ = [ "QPTreeModel", "QPTreeView" ]
 		
@@ -120,17 +120,21 @@ class QPTreePath(object):
 	def createChild(self, ndx):
 		return self.item.createChild(ndx)
 	
+	# Child template
+	def childTemplate(self, ndx):
+		return self.item.childTemplate()
+	
 # TODO: enable/disable actions in menu in selection change
 
 class QPTreeModel(QAbstractItemModel): 
 	instanceCounter=0
 	
-	def __init__(self, data, parent=None, *args):
+	def __init__(self, rootItem, parent=None, *args):
 		QAbstractItemModel.__init__(self, parent=parent, *args)
 		self.instanceIndex=self.instanceCounter
 		self.rootPath=QPTreePath(self.instanceCounter, ())
-		self.rootPath.item=QPTreeItemRoot("Project", data, None)
-		self.instanceCounter+=1
+		self.rootPath.item=rootItem
+		QPTreeModel.instanceCounter+=1
 	
 	# Purges cache entries because this model is no longer needed
 	def destroy(self):
@@ -139,13 +143,23 @@ class QPTreeModel(QAbstractItemModel):
 		QPTreePath.purgeCache(self.instanceIndex)
 		#print "after"
 		#QPTreePath.dumpCache()
-		
-	# index.internalPointer() is the path pointing to the object's parent
+	
+	# index.internalPointer() is the corresponding QPTreeItem object
 	# row is the index of the object within its parent
 	def rowCount(self, parent = QModelIndex()):
 		# Receiving an invalid parent means to count the children of root node
 		if parent.column() > 0:
 			return 0
+		
+		if not parent.isValid():
+			# Count children of root
+			return self.rootPath.countChildren()
+		else:
+			# Count children of given parent
+			return parent.internalPointer().countChildren()
+		
+		# ---- REMOVE
+		
 		path=self.treePath(parent)
 		return path.countChildren()
 	
@@ -171,7 +185,16 @@ class QPTreeModel(QAbstractItemModel):
 	
 	def flags(self, index):
 		f=Qt.ItemIsEnabled | Qt.ItemIsSelectable
-		if self.treePath(index).parent().canRenameChildren():
+		
+		# Get QPTreePath of item
+		itemPath=self.treePath(index)
+		
+		# If item is root, stop here
+		if itemPath == self.rootPath:
+			return f
+		
+		# Get parent QPTreePath, check if we can rename its children
+		if itemPath.parent().canRenameChildren():
 			f |= Qt.ItemIsEditable
 		return f
 	
@@ -184,9 +207,42 @@ class QPTreeModel(QAbstractItemModel):
 			return True
 		else:
 			return False
-
-	# Construct index of a child
+	
+	# Index is defined by row, column, and parentPath object of type QPTreePath
+	# which refers to the QPTreePath of the parent
+	# Root's children have indices index(row, 0, QModelIndex())
+	
+	# Construct index of a child positioned in row, column under parent
 	def index(self, row, column, parent):
+		print "index", row, parent, parent.row(), parent.internalPointer(), parent.isValid()
+		
+		# Check if an element with given row, column, and parent exists
+		if not self.hasIndex(row, column, parent):
+			return QModelIndex()
+		# For invalid parent return the index of root element
+		if not parent.isValid():
+			parentPath=self.rootPath
+		else:
+			parentPath=parent.internalPointer()
+		
+		childPath=parentPath.child(row)
+		
+		return self.createIndex(row, column, childPath)
+		
+		# ---- REMOVE
+		
+		# Invalid parent means we must return the root index
+		if not parent.isValid():
+			return self.createIndex(0, 0, None)
+		
+		# Get QPTreePath of parent
+		parentPath=self.treePath(parent)
+		print parentPath
+		# Return index of the root's child
+		return self.createIndex(row, column, parentPath)
+		
+		# ---- REMOVE
+		
 		if not self.hasIndex(row, column, parent):
 			return QModelIndex()
 		
@@ -198,6 +254,39 @@ class QPTreeModel(QAbstractItemModel):
 		
 	# Construct index of a parent
 	def parent(self, index):
+		# This function should never return in index correspinding to the root item
+		# When invalid index is passed, return an invalid index
+		if not index.isValid():
+			return self.createIndex()
+		
+		childPath=index.internalPointer()
+		parentPath=childPath.parent()
+		
+		# If parent is root, return an invalid index
+		if parentPath==self.rootPath:
+			return QModelIndex()
+		
+		return self.createIndex(parentPath.index(), 0, parentPath)
+		
+		# ---- REMOVE
+		# If index refers to the root item, we must rettrn an invalid index
+		# Root item has no parent and therefore its internal pointer is None
+		if index.internalPointer() is None:
+			return QModelIndex()
+		
+		# For an item that is not root, get its parent QPTreePath
+		parentPath=index.internalPointer()
+		
+		# Find the parent's parent
+		parentParentPath=parentPath.parent()
+		
+		# Find the parent's index inside its parent
+		parentIndex=parentPath.index()
+		
+		return self.createIndex(parentIndex, 0, parentParentPath)
+		
+		# ---- REMOVE
+		
 		# Not a valid index
 		if not index.isValid():
 			return QModelIndex()
@@ -217,6 +306,23 @@ class QPTreeModel(QAbstractItemModel):
 	
 	# Return QPTreePath object for index
 	def treePath(self, index):
+		path=index.internalPointer()
+		if path is None:
+			return self.rootPath
+		else:
+			return path
+	
+		# Is it the index of root item
+		if index.internalPointer() is None:
+			# Yes, root item, return root item path
+			return self.rootPath
+		else:
+			# Return item path obtained from parent path and child index
+			return index.internalPointer().child(index.row())
+		
+		# ---- REMOVE
+		
+		# If parent 
 		if not index.isValid():
 			return self.rootPath
 		else:
@@ -396,24 +502,31 @@ class QPTreeView(QTreeView):
 		# Get selection
 		indexes=self.readSelectedIndexes()
 		rows=[ndx.row() for ndx in indexes]
-		rmin=min(rows)
-		rmax=max(rows)
+		nrows=len(rows)
+		
+		if nrows>0:
+			rmin=min(rows)
+			rmax=max(rows)
+		else:
+			rmin=None
+			rmax=None
 		
 		self.menu=QMenu(self)
 		
 		if len(indexes)>0:
 			self.menu.addAction(self.selectAllAction)
 			self.menu.addAction(self.invertSelectionAction)
-		self.menu.addAction(self.deleteAction)
-		self.menu.addAction(self.expandAction)
-		self.menu.addAction(self.collapseAction)
-		if len(indexes)==1:
+		if nrows>0:
+			self.menu.addAction(self.deleteAction)
+			self.menu.addAction(self.expandAction)
+			self.menu.addAction(self.collapseAction)
+		if nrows==1:
 			self.menu.addAction(self.renameAction)
-		if len(indexes)>0:
+		if nrows>0:
 			parent=indexes[0].parent()
-			if rmin>0:
+			if rmin is not None and rmin>0:
 				self.menu.addAction(self.moveUpAction)
-			if rmax<self.model().rowCount(parent)-1:
+			if rmax is not None and rmax<self.model().rowCount(parent)-1:
 				self.menu.addAction(self.moveDownAction)
 		self.menu.addAction(self.addBeforeAction)
 		self.menu.addAction(self.addAfterAction)
@@ -769,19 +882,19 @@ if __name__=='__main__':
 	vl=QVBoxLayout(w)
 	
 	tv=QTreeView()
-	m=QPTreeModel(sampledata.data, "Demo Tree", parent=tv)
+	m=QPTreeModel(QPTreeItemProjectRoot("Project", sampledata.data), parent=tv)
 	tv.setModel(m)
 	
 	@pyqtSlot(bool)
 	def action(checked):
 		pprint(sampledata.data)
-		m.beginLayoutChange()
+		m.beginLayoutChange(QModelIndex())
 		f1=sampledata.data["files"][0]
 		f2=sampledata.data["files"][1]
 		print(f1, f2)
 		sampledata.data["files"][0]=f2
 		sampledata.data["files"][1]=f1
-		m.endLayoutChange()
+		m.endLayoutChange(QModelIndex())
 		pprint(sampledata.data)
 	
 	vl.addWidget(tv)

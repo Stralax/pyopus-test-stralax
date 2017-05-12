@@ -11,7 +11,7 @@ from fstools import fileInfo, formatPassedTime
 from dumptools import dumpProject, getVariables, writeFiles, QPDumpError
 from tasks import taskTitle, taskDumper
 
-import shutil, os, os.path, datetime
+import shutil, os, os.path, datetime, subprocess, sys, signal
 
 __all__ = [ 'QPEditTask' ]
 
@@ -120,6 +120,7 @@ class QPEditTask(QPEditBase):
 		self.setLayout(layout)
 		
 		self.startButton.clicked.connect(self.start)
+		self.stopButton.clicked.connect(self.stop)
 		
 		# Register model/view pairs
 		self.registerModelView(self.model, self.dm)
@@ -183,6 +184,8 @@ class QPEditTask(QPEditBase):
 		
 		# Disable start button
 		self.startButton.setEnabled(False)
+		
+		dumpOK=False
 		
 		try:
 			# Check if subfolder exists
@@ -262,6 +265,8 @@ class QPEditTask(QPEditBase):
 				
 				# Encoding
 				f.write("# -*- coding: UTF-8 -*-\n")
+				f.write("from pyopus.misc.debug import DbgSetup\n")
+				f.write("DbgSetup(True, 1)\n")
 				f.write("\n")
 				
 				# MPI disabled for now
@@ -294,10 +299,10 @@ class QPEditTask(QPEditBase):
 				
 				f.close()
 				
-				self.log("Task '"+name+"' ready.")
+				dumpOK=True
+				
 			except Exception:
 				raise QPDumpError("Failed to write startup script for task '"+name+"'.")
-			
 			
 		except QPDumpError as e:
 			# Enable start button again (we failed)
@@ -307,6 +312,36 @@ class QPEditTask(QPEditBase):
 			self.log("Removing folder '"+name+"'.")
 		
 		# Spawn, wait for process or failure to start
+		if dumpOK:
+			p=subprocess.Popen([sys.executable, '-m', 'pyopus.gui.launcher', name])
+			self.log("Task '"+name+"' started.")
 		
 		# Stop button will be enabled automatically when the run starts
+	
+	@pyqtSlot(bool)
+	def stop(self, checked):
+		name=self.data[0].strip()
+		
+		
+		try:
+			# Read lock file, get PID
+			f=open(os.path.join(name, "lock"), "r")
+			s=f.readline()
+			f.close()
+			
+			pid=int(s)
+			
+		except:
+			self.log("Lock file not found for task '"+name+"'. Terminate task manually.")
+			return
+	
+		try:
+			# Kill task
+			os.kill(pid, signal.SIGTERM)
+			
+			self.log("Task '"+name+"' terminated.")
+	
+		except:
+			self.log("Failed to kill task '"+name+"'. Terminate task and delete lock file manually.")
+			return
 		

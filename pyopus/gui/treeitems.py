@@ -4,9 +4,41 @@ from PyQt5.QtCore import *
 
 from copy import deepcopy
 
-from values import blankFile, blankVariable, blankHead, blankAnalysis, blankMeasure, blankCorner
+# Default values
+from values import *
 
-__all__ = [ "QPTreeItem", "QPTreeItemRoot", "QPTreeItemInfo", 
+# Editors
+from editnone import *
+from editselection import *
+from editinfo import *
+from editfiles import *
+from editfile import *
+from editheads import *
+from edithead import *
+from editvars import *
+from editvar import *
+from editanalyses import *
+from editanalysis import *
+from editmeasures import *
+from editmeasure import *
+from editdesignpar import *
+from editoppar import *
+from editstatpar import *
+
+from edittasks import *
+from edittask import *
+
+from editcbdreq import *
+from editcbddesignpar import *
+from editcbdcorner import *
+from editcbdcorners import *
+from editcbdsettings import *
+from editcbdoutput import *
+
+# Task creators
+from cbdnew import *
+
+__all__ = [ "QPTreeItem", "QPTreeItemProjectRoot", "QPTreeItemTasksRoot", "QPTreeItemInfo", 
 		    "QPTreeItemSimulators", "QPTreeItemSimulator", "QPTreeItemFiles", "QPTreeItemFile", 
 		    "QPTreeItemVariables", "QPTreeItemVariable", "QPTreeItemAnalyses", "QPTreeItemAnalysis", 
 		    "QPTreeItemMeasures", "QPTreeItemMeasure", "QPTreeItemDesignPar", 
@@ -15,7 +47,9 @@ __all__ = [ "QPTreeItem", "QPTreeItemRoot", "QPTreeItemInfo",
 		    "QPTreeItemTaskCBD", "QPTreeItemCBDRequirements", "QPTreeItemCBDDesignPar", 
 		    "QPTreeItemCBDCorners", "QPTreeItemCBDCorner", "QPTreeItemCBDSettings",    
 		    "QPTreeItemCBDOutput", 
+		    "itemEditorMap", "DefaultEditorClass", 
 		    ]
+
 
 # Some of the icons are from / based on
 #   https://icons8.com
@@ -89,10 +123,14 @@ class QPTreeItem(object):
 	# Create a child, no default implementation
 	def createChild(self, ndx):
 		pass
+	
+	# Return child template (by default no template is defined)
+	def childTemplate(self):
+		return None
 		
-# Root tree item	
-class QPTreeItemRoot(QPTreeItem):
-	def __init__(self, title, data, parentItem):
+# Root project tree item	
+class QPTreeItemProjectRoot(QPTreeItem):
+	def __init__(self, title, data, parentItem=None):
 		QPTreeItem.__init__(self, data, parentItem)
 		self.nodeName=title
 	
@@ -107,6 +145,61 @@ class QPTreeItemRoot(QPTreeItem):
 		ChildClass=rootChildren[ndx][1]
 		return ChildClass(childData, self)
 
+# Root tasks tree item	
+class QPTreeItemTasksRoot(QPTreeItem):
+	def __init__(self, data, parentItem=None):
+		QPTreeItem.__init__(self, data, parentItem)
+		
+	def name(self):
+		return "Design tasks"
+	
+	def countChildren(self):
+		return len(self.data['tasks'])
+	
+	def childItem(self, ndx):
+		childData=self.data['tasks'][ndx]
+		return QPTreeItemTaskCBD(childData, self)
+	
+	def canRenameChildren(self):
+		return True
+	
+	def canDeleteChildren(self):
+		return True
+	
+	# Can move children 
+	def canMoveChildren(self):
+		return True
+	
+	def canCreateChildren(self):
+		return True
+	
+	# Override, because we are not editing an immediate child
+	def renameChild(self, ndx, name):
+		self.data['tasks'][ndx][0]=name
+		return True
+	
+	# Override, because we are not editing an immediate child
+	def deleteChild(self, ndx):
+		del self.data['tasks'][ndx]
+		return True
+		
+	# Override, because we are not editing an immediate child
+	def moveChild(self, src, dest):
+		el=self.data['tasks'][src]
+		self.data['tasks'].insert(dest, el)
+		if src<=dest:
+			self.data['tasks'].pop(src)
+		else:
+			self.data['tasks'].pop(src+1)
+		return True
+	
+	def createChild(self, ndx):
+		# Start a wizard, for now only create a new CBD task
+		tmp=newCBDTask(self.data)
+		self.data['tasks'].insert(ndx, tmp)
+		return True
+	
+	
 # Level one items
 	
 # Info tree item
@@ -150,8 +243,11 @@ class QPTreeItemFiles(QPTreeItem):
 		return True
 	
 	def createChild(self, ndx):
-		self.data.insert(ndx, deepcopy(blankFile))
+		self.data.insert(ndx, deepcopy(self.childTemplate()))
 		return True
+	
+	def childTemplate(self):
+		return blankFile
 	
 # Heads tree item
 class QPTreeItemSimulators(QPTreeItem):
@@ -183,8 +279,11 @@ class QPTreeItemSimulators(QPTreeItem):
 		return True
 	
 	def createChild(self, ndx):
-		self.data.insert(ndx, deepcopy(blankHead))
+		self.data.insert(ndx, deepcopy(self.childTemplate()))
 		return True
+	
+	def childTemplate(self):
+		return blankHead
 	
 # Variables tree item
 class QPTreeItemVariables(QPTreeItem):
@@ -216,9 +315,12 @@ class QPTreeItemVariables(QPTreeItem):
 		return True
 	
 	def createChild(self, ndx):
-		self.data.insert(ndx, deepcopy(blankVariable))
+		self.data.insert(ndx, deepcopy(self.childTemplate()))
 		return True
 	
+	def childTemplate(self):
+		return blankVariable
+		
 # Analyses tree item
 class QPTreeItemAnalyses(QPTreeItem):
 	def __init__(self, data, parentItem):
@@ -249,8 +351,11 @@ class QPTreeItemAnalyses(QPTreeItem):
 		return True
 	
 	def createChild(self, ndx):
-		self.data.insert(ndx, deepcopy(blankAnalysis))
+		self.data.insert(ndx, deepcopy(self.childTemplate()))
 		return True
+	
+	def childTemplate(self):
+		return blankAnalysis
 	
 # Measures tree item
 class QPTreeItemMeasures(QPTreeItem):
@@ -282,8 +387,11 @@ class QPTreeItemMeasures(QPTreeItem):
 		return True
 	
 	def createChild(self, ndx):
-		self.data.insert(ndx, deepcopy(blankMeasure))
+		self.data.insert(ndx, deepcopy(self.childTemplate()))
 		return True
+	
+	def childTemplate(self):
+		return blankMeasure
 	
 # Design parameters tree item
 class QPTreeItemDesignPar(QPTreeItem):
@@ -486,8 +594,11 @@ class QPTreeItemCBDCorners(QPTreeItem):
 		return True
 	
 	def createChild(self, ndx):
-		self.data.insert(ndx, deepcopy(blankCorner))
+		self.data.insert(ndx, deepcopy(self.childTemplate()))
 		return True
+	
+	def childTemplate(self):
+		return blankCorner
 	
 # CBD settings tree item
 class QPTreeItemCBDSettings(QPTreeItem):
@@ -530,4 +641,34 @@ cbdChildren=[
 	[ 'settings', QPTreeItemCBDSettings ],
 	[ 'output', QPTreeItemCBDOutput ],
 ]
+
+
+# Map from item type to editor class
+itemEditorMap={
+	QPTreeItemInfo: QPEditInfo, 
+	QPTreeItemFiles: QPEditFiles, 
+	QPTreeItemFile: QPEditFile, 
+	QPTreeItemSimulators: QPEditHeads,
+	QPTreeItemSimulator: QPEditHead,
+	QPTreeItemVariables: QPEditVariables,
+	QPTreeItemVariable: QPEditVariable,
+	QPTreeItemAnalyses: QPEditAnalyses,
+	QPTreeItemAnalysis: QPEditAnalysis,
+	QPTreeItemMeasures: QPEditMeasures,
+	QPTreeItemMeasure: QPEditMeasure,
+	QPTreeItemDesignPar: QPEditDesignPar,
+	QPTreeItemOpPar: QPEditOpPar, 
+	QPTreeItemStatPar: QPEditStatPar, 
 	
+	QPTreeItemTasks: QPEditTasks,
+	
+	QPTreeItemTaskCBD: QPEditTask,
+	QPTreeItemCBDRequirements: QPEditCBDRequirements,
+	QPTreeItemCBDDesignPar: QPEditCBDDesignPar,
+	QPTreeItemCBDCorner: QPEditCBDCorner,
+	QPTreeItemCBDCorners: QPEditCBDCorners,
+	QPTreeItemCBDSettings: QPEditCBDSettings,
+	QPTreeItemCBDOutput: QPEditCBDOutput, 
+}
+
+DefaultEditorClass=QPEditNone
