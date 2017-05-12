@@ -24,7 +24,6 @@ from editdesignpar import *
 from editoppar import *
 from editstatpar import *
 
-from edittasks import *
 from edittask import *
 
 from editcbdreq import *
@@ -41,7 +40,7 @@ __all__ = [ "QPTreeItem", "QPTreeItemProjectRoot", "QPTreeItemTasksRoot", "QPTre
 		    "QPTreeItemSimulators", "QPTreeItemSimulator", "QPTreeItemFiles", "QPTreeItemFile", 
 		    "QPTreeItemVariables", "QPTreeItemVariable", "QPTreeItemAnalyses", "QPTreeItemAnalysis", 
 		    "QPTreeItemMeasures", "QPTreeItemMeasure", "QPTreeItemDesignPar", 
-		    "QPTreeItemOpPar", "QPTreeItemStatPar", "QPTreeItemTasks", 
+		    "QPTreeItemOpPar", "QPTreeItemStatPar", 
 		    
 		    "QPTreeItemTaskCBD", "QPTreeItemCBDRequirements", "QPTreeItemCBDDesignPar", 
 		    "QPTreeItemCBDCorners", "QPTreeItemCBDCorner", "QPTreeItemCBDSettings",    
@@ -137,7 +136,7 @@ class QPTreeItemProjectRoot(QPTreeItem):
 		return self.nodeName
 	
 	def countChildren(self):
-		return len(self.data)
+		return len(rootChildren)
 	
 	def childItem(self, ndx):
 		childData=self.data[rootChildren[ndx][0]]
@@ -425,33 +424,6 @@ class QPTreeItemStatPar(QPTreeItem):
 	def icon(self):
 		return QIcon(":resources/statpar.png")
 	
-# Design tasks tree item
-class QPTreeItemTasks(QPTreeItem):
-	def __init__(self, data, parentItem):
-		QPTreeItem.__init__(self, data, parentItem)
-	
-	def countChildren(self):
-		return len(self.data)
-	
-	def childItem(self, ndx):
-		child=self.data[ndx]
-		childType=child[1]['type']
-		if childType=='cbd':
-			return QPTreeItemTaskCBD(child, self)
-		
-	def name(self):
-		return "Design tasks"
-	
-	def icon(self):
-		return QIcon(":resources/design.png")
-	
-	def canRenameChildren(self):
-		return True
-	
-	def canDeleteChildren(self):
-		return True
-	
-	
 rootChildren=[
 	[ 'info', QPTreeItemInfo ],
 	[ 'files', QPTreeItemFiles ],
@@ -462,7 +434,6 @@ rootChildren=[
 	[ 'designpar', QPTreeItemDesignPar ],
 	[ 'oppar', QPTreeItemOpPar ],
 	[ 'statpar', QPTreeItemStatPar ],
-	[ 'tasks', QPTreeItemTasks ],
 ]
 
 # Level two items
@@ -658,8 +629,6 @@ itemEditorMap={
 	QPTreeItemDesignPar: QPEditDesignPar,
 	QPTreeItemOpPar: QPEditOpPar, 
 	QPTreeItemStatPar: QPEditStatPar, 
-	
-	QPTreeItemTasks: QPEditTasks,
 	
 	QPTreeItemTaskCBD: QPEditTask,
 	QPTreeItemCBDRequirements: QPEditCBDRequirements,
