@@ -9,7 +9,6 @@ from values import *
 
 # Editors
 from editnone import *
-from editselection import *
 from editinfo import *
 from editfiles import *
 from editfile import *

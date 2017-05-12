@@ -158,11 +158,6 @@ class QPTreeModel(QAbstractItemModel):
 			# Count children of given parent
 			return parent.internalPointer().countChildren()
 		
-		# ---- REMOVE
-		
-		path=self.treePath(parent)
-		return path.countChildren()
-	
 	def columnCount(self, parentIndex = QModelIndex()):
 		return 1
 	
@@ -209,124 +204,57 @@ class QPTreeModel(QAbstractItemModel):
 			return False
 	
 	# Index is defined by row, column, and parentPath object of type QPTreePath
-	# which refers to the QPTreePath of the parent
-	# Root's children have indices index(row, 0, QModelIndex())
-	
+	# which refers to the QPTreePath of the item
 	# Construct index of a child positioned in row, column under parent
 	def index(self, row, column, parent):
-		print "index", row, parent, parent.row(), parent.internalPointer(), parent.isValid()
-		
 		# Check if an element with given row, column, and parent exists
 		if not self.hasIndex(row, column, parent):
 			return QModelIndex()
-		# For invalid parent return the index of root element
+		
+		# For invalid parent use the QPTreePath object of root element
 		if not parent.isValid():
 			parentPath=self.rootPath
 		else:
 			parentPath=parent.internalPointer()
 		
+		# Get QPTreePath of child
 		childPath=parentPath.child(row)
 		
+		# Create index of child
 		return self.createIndex(row, column, childPath)
-		
-		# ---- REMOVE
-		
-		# Invalid parent means we must return the root index
-		if not parent.isValid():
-			return self.createIndex(0, 0, None)
-		
-		# Get QPTreePath of parent
-		parentPath=self.treePath(parent)
-		print parentPath
-		# Return index of the root's child
-		return self.createIndex(row, column, parentPath)
-		
-		# ---- REMOVE
-		
-		if not self.hasIndex(row, column, parent):
-			return QModelIndex()
-		
-		# Invalid parent means root
-		parentPath = self.treePath(parent)
-		
-		# Construct child's index
-		return self.createIndex(row, column, parentPath)
 		
 	# Construct index of a parent
 	def parent(self, index):
-		# This function should never return in index correspinding to the root item
+		# This function should never return in index corresponding to the root item
+		# i.e. internalPointer() with QPTreePath pointing to root item
+		# Invalid index should be returned insted
+		
 		# When invalid index is passed, return an invalid index
 		if not index.isValid():
-			return self.createIndex()
+			return QModelIndex()
 		
+		# Get QPTreePath corresponding to index
 		childPath=index.internalPointer()
+		# Get QPTreePath of parent
 		parentPath=childPath.parent()
 		
 		# If parent is root, return an invalid index
 		if parentPath==self.rootPath:
 			return QModelIndex()
 		
+		# Otherwise return the index corresponding to parent
 		return self.createIndex(parentPath.index(), 0, parentPath)
 		
-		# ---- REMOVE
-		# If index refers to the root item, we must rettrn an invalid index
-		# Root item has no parent and therefore its internal pointer is None
-		if index.internalPointer() is None:
-			return QModelIndex()
-		
-		# For an item that is not root, get its parent QPTreePath
-		parentPath=index.internalPointer()
-		
-		# Find the parent's parent
-		parentParentPath=parentPath.parent()
-		
-		# Find the parent's index inside its parent
-		parentIndex=parentPath.index()
-		
-		return self.createIndex(parentIndex, 0, parentParentPath)
-		
-		# ---- REMOVE
-		
-		# Not a valid index
-		if not index.isValid():
-			return QModelIndex()
-		
-		path=self.treePath(index)
-		
-		if not path.isValid():
-			return QModelIndex()
-		
-		parentPath=path.parent()
-		
-		# If parent is not valid, index was the root
-		if not parentPath.isValid():
-			return QModelIndex()
-		
-		return self.createIndex(parentPath.index(), 0, parentPath.parent())
-	
 	# Return QPTreePath object for index
 	def treePath(self, index):
+		# Get QPTreePath stored in the index
 		path=index.internalPointer()
-		if path is None:
+		
+		# If path is None or index is not valid, return root QPTreePath
+		if not index.isValid() or path is None:
 			return self.rootPath
 		else:
 			return path
-	
-		# Is it the index of root item
-		if index.internalPointer() is None:
-			# Yes, root item, return root item path
-			return self.rootPath
-		else:
-			# Return item path obtained from parent path and child index
-			return index.internalPointer().child(index.row())
-		
-		# ---- REMOVE
-		
-		# If parent 
-		if not index.isValid():
-			return self.rootPath
-		else:
-			return index.internalPointer().child(index.row())
 		
 	# Layout change notification from outside, somebody else changed the layout of our data
 	def beginLayoutChange(self, parentIndex):
@@ -623,7 +551,7 @@ class QPTreeView(QTreeView):
 		ndxlist=indexes+[current]
 		
 		parentIndex=indexes[0].parent()
-		parentPath=indexes[0].internalPointer()
+		parentPath=self.model().treePath(parentIndex)
 		if not parentPath.canDeleteChildren():
 			return
 		
@@ -737,12 +665,26 @@ class QPTreeView(QTreeView):
 		self.writeCurrentIndex(ndxlist[-1])
 	
 	def siblingOrChild(self):
+		# Return value is a tuple
+		#   createChild (bool)
+		#   index of the parent where the new item is to be created
+		#   QPTreePath of the parent where the new item is to be created
+		#   row within its parent for the selected item
+		#   number of children of the selected item 
 		indexes=self.readSelectedIndexes()
 		
-		# Check feasibility
-		if len(indexes)!=1:
+		# Check feasibility (exactly zero or one selected item is required)
+		if len(indexes)>1:
 			return None, None, None, None, None
 		
+		# If nothing is selected we are adding children to the root item
+		if len(indexes)==0:
+			# Create a child of the root item
+			index=self.model().parent(QModelIndex())
+			itemPath=self.model().treePath(index)
+			return True, index, itemPath, 0, itemPath.countChildren()
+		
+		# We have exactly one selected item	
 		index=indexes[0]
 		itemPath=self.model().treePath(index)
 		
@@ -779,7 +721,12 @@ class QPTreeView(QTreeView):
 	def onAddBefore(self, checked):
 		createChild, parentIndex, parentItemPath, itemRow, nItems = self.siblingOrChild()
 		
+		# siblingOrChild() did not allow it
 		if createChild is None:
+			return
+		
+		# siblingOrChild() allowed it, but the parent cannot create children
+		if not parentItemPath.canCreateChildren():
 			return
 		
 		# Deselect everything
@@ -805,7 +752,12 @@ class QPTreeView(QTreeView):
 	def onAddAfter(self, checked):
 		createChild, parentIndex, parentItemPath, itemRow, nItems = self.siblingOrChild()
 		
+		# siblingOrChild() did not allow it
 		if createChild is None:
+			return
+		
+		# siblingOrChild() allowed it, but the parent cannot create children
+		if not parentItemPath.canCreateChildren():
 			return
 		
 		# Deselect everything

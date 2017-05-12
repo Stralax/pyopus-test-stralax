@@ -11,6 +11,8 @@ __all__ = [ 'QPTreeEdit' ]
 # TODO: sorting of table with list of children shows up in tree
 # TODO: create new siblings and children
 
+from editselection import *
+
 class QPTreeEdit(QWidget):
 	def __init__(self, parent=None, *args):
 		QWidget.__init__(self, parent=parent, *args)
