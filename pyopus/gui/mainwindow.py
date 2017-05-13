@@ -125,7 +125,9 @@ class QPMainWindow(QMainWindow):
 		if self.maybeSave():
 			data=deepcopy(blankProject)
 			self.filename=None
-			self.projectWidget.setRootItem(QPTreeItemProjectRoot("Project", data, None))
+			self.projectWidget.setRootItem(QPTreeItemProjectRoot("Project", data))
+			self.tasksWidget.setRootItem(QPTreeItemTasksRoot(data))
+			
 			self.updateTitle()
 			
 			# Project is no longer modified
