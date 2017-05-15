@@ -4,9 +4,12 @@ from PyQt5.QtCore import *
 
 from style import styleWidget
 
-from logscan import QPLogIndex
+from logscan import QPLogIndex, QPLogIndexError
 
-import datetime
+import datetime, os
+
+__all__ = [ 'QPLogViewer' ]
+
 
 class QPPlainTextEdit(QPlainTextEdit):
 	def __init__(self, parent=None):
@@ -63,17 +66,33 @@ class QPLogViewer(QWidget):
 	def __init__(self, fileName, parent=None, *args):
 		QWidget.__init__(self, parent, *args)
 		
+		self.fileName=fileName
+		self.realPath=os.path.realpath(fileName)
+		
+		self.waitingMode=True
 		vl=QVBoxLayout(self)
-		self.info=QLabel("", self)
-		self.uuid=QLabel("", self)
-		vl.addWidget(self.info)
-		vl.addWidget(self.uuid)
+		
+		self.logFileWidget=QLineEdit(self)
+		self.logFileWidget.setReadOnly(True)
+		self.logStartWidget=QLineEdit(self)
+		self.logStartWidget.setReadOnly(True)
+		self.logUUIDWidget=QLineEdit(self)
+		self.logUUIDWidget.setReadOnly(True)
+		
+		gl=QGridLayout()
+		vl.addLayout(gl)
+		gl.addWidget(QLabel("File"), 0, 0)
+		gl.addWidget(QLabel("Started"), 1, 0)
+		gl.addWidget(QLabel("UUID"), 2, 0)
+		gl.addWidget(QLabel("Show"), 3, 0)
+		gl.addWidget(self.logFileWidget, 0, 1)
+		gl.addWidget(self.logStartWidget, 1, 1)
+		gl.addWidget(self.logUUIDWidget, 2, 1)
+		
 		
 		hlvis = QHBoxLayout()
-		vl.addLayout(hlvis)
+		gl.addLayout(hlvis, 3, 1)
 		
-		hlvis.addWidget(QLabel("Show", self))
-		hlvis.addSpacing(10)
 		self.showTime=QCheckBox("Time", self)
 		hlvis.addWidget(self.showTime)
 		self.showHost=QCheckBox("Host", self)
@@ -84,6 +103,9 @@ class QPLogViewer(QWidget):
 		hlvis.addWidget(self.showTask)
 		self.showSubsystem=QCheckBox("Subsystem", self)
 		hlvis.addWidget(self.showSubsystem)
+		self.showTail=QCheckBox("Tail", self)
+		hlvis.addWidget(self.showTail)
+		
 		hlvis.addStretch(1)
 		
 		hl = QHBoxLayout()
@@ -112,32 +134,40 @@ class QPLogViewer(QWidget):
 		
 		self.setLayout(vl)
 		
-		self.fileName=fileName
-		self.logIndex=QPLogIndex(self.fileName)
-		nr, statusTxt = self.logIndex.scan()
+		# Waiting mode timer
+		self.timer=QTimer(self)
+		self.timer.timeout.connect(self.checkFile)
 		
-		self.info.setText(
-			'Started '+
-			datetime.datetime.fromtimestamp(
-				self.logIndex.startTime()
-			).strftime("%Y-%m-%d %H:%M:%S")+
-		)
-		self.uuid.setText("UUID: "+self.logIndex.uuid())
-		
-		if nr<0: 
-			nr=1
-		
-		self.vScroll.setMinimum(0)
-		self.vScroll.setMaximum(nr-1)
-		
+		# Filesystem watcher
+		self.fw=QFileSystemWatcher(self)
+		self.fw.fileChanged.connect(self.checkFile)
 		self.showTime.setCheckState(Qt.Checked)
+		self.showTail.setCheckState(Qt.Checked)
 		
 		self.showTime.stateChanged.connect(self.reloadText)
 		self.showHost.stateChanged.connect(self.reloadText)
 		self.showProcess.stateChanged.connect(self.reloadText)
 		self.showTask.stateChanged.connect(self.reloadText)
 		self.showSubsystem.stateChanged.connect(self.reloadText)
-	
+		
+		styleWidget(self.logText, ['monospace']);
+		
+		self.logIndex=QPLogIndex(self.realPath)
+		
+		self.checkFile()
+		
+		self.logFileWidget.setText(self.realPath)
+		
+	def waitingModeEnable(self, flag):
+		if flag:
+			self.fw.removePath(self.realPath)
+			self.waitingMode=True
+			self.timer.start(1000)
+		else:
+			self.timer.stop()
+			self.waitingMode=False
+			self.fw.addPath(self.realPath)
+		
 	@pyqtSlot(int)
 	def memorizeHPos(self, pos):
 		self.hpos=pos
@@ -171,13 +201,66 @@ class QPLogViewer(QWidget):
 			hs.setValue(0)
 			self.hpos=0
 	
+	def scaleSlider(self):
+		nr=self.logIndex.nRows()
+		if nr<0: 
+			nr=1
+		
+		vr=self.logText.visibleRows()
+		sMax=nr-vr
+		if sMax<0:
+			sMax=1
+		self.vScroll.setMinimum(0)
+		self.vScroll.setMaximum(sMax)
+			
+		if self.showTail.checkState() == Qt.Checked:
+			# Move to tail
+			moveTo=self.logIndex.nRows()-vr
+			if moveTo<0:
+				moveTo=0
+			self.vScroll.setValue(moveTo)
+	
 	@pyqtSlot(int, int)
 	def handleResize(self, w, h):
 		self.vScroll.setPageStep(self.logText.visibleRows())
 		self.reloadText()
-	
+		self.scaleSlider()
+		
+	@pyqtSlot()
+	def checkFile(self, dummyPath=None):
+		# Triggers an index update 
+		try:
+			nr, statusTxt = self.logIndex.scan()
+			
+			if self.waitingMode:
+				self.logStartWidget.setText(
+					datetime.datetime.fromtimestamp(
+						self.logIndex.startTime()
+					).strftime("%Y-%m-%d %H:%M:%S")
+				)
+				
+				self.logUUIDWidget.setText(self.logIndex.uuid())
+				self.waitingModeEnable(False)
+				
+			self.reloadText()
+			styleWidget(self.logText, ['monospace']);
+			
+			self.scaleSlider()
+			
+		except QPLogIndexError as e:
+			self.waitingModeEnable(True)
+			
+			self.logText.setPlainText("Failed to open file.")
+			styleWidget(self.logText, ['error'])
+			
+			self.logStartWidget.setText("")
+			self.logUUIDWidget.setText("")
+		
 	@pyqtSlot(int)
 	def reloadText(self, state=0):
+		if self.waitingMode:
+			return
+		
 		nr=self.logText.visibleRows()
 		rl=self.logIndex.rows(self.pos, self.pos+nr-1)
 		w=self.logIndex.widths()

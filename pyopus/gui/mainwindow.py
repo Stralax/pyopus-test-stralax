@@ -2,6 +2,7 @@ from PyQt5.QtWidgets import *
 from PyQt5.QtGui import *
 from PyQt5.QtCore import *
 
+from logview import *
 from logger import *
 from treeedit import *
 from values import blankProject
@@ -49,7 +50,8 @@ class QPMainWindow(QMainWindow):
 		# Populate tabs
 		projI=self.tabWidget.addTab(self.projectWidget, QIcon(":resources/project.png"), "Project")
 		taskI=self.tabWidget.addTab(self.tasksWidget, QIcon(":resources/design.png"), "Design Tasks")
-		self.tabWidget.addTab(QWidget(parent=self), QIcon(":resources/log.png"), "Log")
+		# self.tabWidget.addTab(QWidget(parent=self), QIcon(":resources/log.png"), "Log")
+		self.logTab("corner/corner.log")
 		
 		# TODO: load window layout from ini file
 		
@@ -113,7 +115,36 @@ class QPMainWindow(QMainWindow):
 		self.setWindowModified(False)
 		# Do not disable save. If due to a bug the window modified flag is not set, Ctrl+S won't work. 
 		# self.saveAction.setEnabled(False)
+	
+	def logTab(self, realPath):
+		# Extract file name
+		base, fileName = os.path.split(realPath)
 		
+		# Find tab
+		tabI=self.findLogTab(realPath)
+		
+		if tabI<0:
+			tabI=self.tabWidget.addTab(
+				QPLogViewer(realPath, parent=self), QIcon(":resources/log.png"), fileName
+			)
+		
+		# Activate tab
+		self.tabWidget.setCurrentIndex(tabI)
+		
+	def findLogTab(self, realPath):
+		# Scan all tabs
+		for ii in range(self.tabWidget.count()):
+			w=self.tabWidget.widget(ii)
+			if type(w) is QPLogViewer and w.realPath==realPath:
+				return ii
+		
+		return -1
+	
+	# TODO: log open
+	# TODO: log close
+	# TODO: jump to log
+	# TODO: ini file
+	
 	@pyqtSlot()
 	def handleProjectChange(self):
 		self.setWindowModified(True)

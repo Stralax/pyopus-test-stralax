@@ -17,7 +17,7 @@ if __name__=='__main__':
 	DbgSetup(True, 1)
 	
 	# Open log, line-buffered
-	f=open("log", "w", 1) 
+	f=open(name+".log", "w", 1) 
 	
 	f.write(str(uuid.uuid4())+"\n")
 	DbgMsgOut("LNCH", "Logging started.", f)

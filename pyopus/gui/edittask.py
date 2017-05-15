@@ -75,6 +75,8 @@ class QPEditTask(QPEditBase):
 		
 		self.startButton=QPushButton("Start", self)
 		self.stopButton=QPushButton("Stop", self)
+		self.logButton=QPushButton("View log", self)
+		self.resultsButton=QPushButton("View results", self)
 		
 		# Map data to widgets
 		self.dm=QDataWidgetMapper(self)
@@ -113,6 +115,9 @@ class QPEditTask(QPEditBase):
 		hl=QHBoxLayout()
 		hl.addWidget(self.startButton)
 		hl.addWidget(self.stopButton)
+		hl.addWidget(self.logButton)
+		hl.addWidget(self.resultsButton)
+		hl.addStretch(1)
 		layout.addLayout(hl)
 		
 		# Add a stretch at the bottom so that when member widgets shrink they are ordered at the top
@@ -246,7 +251,7 @@ class QPEditTask(QPEditBase):
 			
 			# Dump common part
 			try:
-				txtCommon, varDict = dumpProject(self.rootData)
+				txtCommon, varDict = dumpProject(self.rootTreePath().data())
 			except QPDumpError as e:
 				raise QPDumpError("Error dumping problem description (common part).\n"+e.message)
 				

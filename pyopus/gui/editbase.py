@@ -20,7 +20,7 @@ class QPEditBase(QWidget):
 	
 	def rootTreePath(self):
 		# Find root tree path
-		p=treePath
+		p=self.treePath
 		while True:
 			np=p.parent()
 			if not np.isValid():

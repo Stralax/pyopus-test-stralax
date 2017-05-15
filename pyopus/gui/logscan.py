@@ -1,11 +1,11 @@
 import os, os.path, math
 
-__all__ = [ "QPLogViewError", "QPLogIndex" ]
+__all__ = [ "QPLogIndexError", "QPLogIndex" ]
 
-class QPLogViewError(Exception):
+class QPLogIndexError(Exception):
 	def __init__(self, message, *args):
 		self.message=message
-		super(QPLogViewError, self).__init__(message, *args)
+		super(QPLogIndexError, self).__init__(message, *args)
 
 
 class QPLogIndex(object):
@@ -16,10 +16,6 @@ class QPLogIndex(object):
 		
 		self.fileName=fileName
 		self.realPath=os.path.realpath(fileName)
-		
-		# Test existence
-		self.openFile()
-		self.closeFile()
 		
 	def blank(self):
 		self.index['rowOffset']=[]
@@ -45,12 +41,12 @@ class QPLogIndex(object):
 			try:
 				self.f=open(self.fileName, "r")
 			except:
-				raise QPLogViewError("Failed to open log file '"+self.fileName+"'.")
+				raise QPLogIndexError("Failed to open log file '"+self.fileName+"'.")
 		else:
 			try:
 				self.f.seek(0, os.SEEK_SET)
 			except:
-				raise QPLogViewError("Failed to seek in log file '"+self.fileName+"'.")
+				raise QPLogIndexError("Failed to seek in log file '"+self.fileName+"'.")
 		
 	def closeFile(self):
 		if self.f is not None:
@@ -61,15 +57,12 @@ class QPLogIndex(object):
 		try:
 			self.f.seek(0, os.SEEK_SET)
 		except:
-			raise QPLogViewError("Failed to seek in log file '"+self.fileName+"'.")
+			raise QPLogIndexError("Failed to seek in log file '"+self.fileName+"'.")
 		s=self.f.readline()
 		if not s:
 			return None
 		else:
 			return s.strip()
-	
-	def getRealPath(self):
-		return self.realPath
 	
 	# Creates/extends log index
 	def scan(self):
@@ -108,7 +101,7 @@ class QPLogIndex(object):
 			try:
 				self.f.seek(0, os.SEEK_SET)
 			except:
-				raise QPLogViewError("Failed to seek in log file '"+self.fileName+"'.")
+				raise QPLogIndexError("Failed to seek in log file '"+self.fileName+"'.")
 			# Skip uuid
 			self.f.readline()
 		else:
@@ -117,7 +110,7 @@ class QPLogIndex(object):
 			try:
 				self.f.seek(pos, os.SEEK_SET)
 			except:
-				raise QPLogViewError("Failed to seek in log file '"+self.fileName+"'.")
+				raise QPLogIndexError("Failed to seek in log file '"+self.fileName+"'.")
 			# Skip it
 			self.f.readline()
 		
@@ -125,7 +118,7 @@ class QPLogIndex(object):
 		try:
 			pos=self.f.tell()
 		except:
-			raise QPLogViewError("Failed to get position in log file '"+self.fileName+"'.")
+			raise QPLogIndexError("Failed to get position in log file '"+self.fileName+"'.")
 		
 		# Read rows while there are any left
 		nr=0
@@ -181,7 +174,7 @@ class QPLogIndex(object):
 			try:
 				pos=self.f.tell()
 			except:
-				raise QPLogViewError("Failed to get position in log file '"+self.fileName+"'.")
+				raise QPLogIndexError("Failed to get position in log file '"+self.fileName+"'.")
 		
 		msg+=""
 		
@@ -217,7 +210,7 @@ class QPLogIndex(object):
 		try:
 			self.openFile()
 		except:
-			raise QPLogViewError("Failed to open log file '"+self.fileName+"'.")
+			raise QPLogIndexError("Failed to open log file '"+self.fileName+"'.")
 		
 		# Prepare index 2 host map 
 		hm={ v: k for k, v in self.index['hostMap'].iteritems()}
@@ -230,7 +223,7 @@ class QPLogIndex(object):
 			try:
 				self.f.seek(self.index['rowOffset'][ii], os.SEEK_SET)
 			except:
-				raise QPLogViewError("Failed to seek in log file '"+self.fileName+"'.")
+				raise QPLogIndexError("Failed to seek in log file '"+self.fileName+"'.")
 			s=self.f.readline().strip()
 			if not s:
 				break
@@ -255,12 +248,12 @@ if __name__ == '__main__':
 	
 	try:
 		index=QPLogIndex(sys.argv[1])
-	except QPLogViewError as e:
+	except QPLogIndexError as e:
 		print "Failed to open log file. "+e.message
 	
 	try:
 		nr, msg = index.scan()
-	except QPLogViewError as e:
+	except QPLogIndexError as e:
 		print "Log scan failed. "+e.message
 		
 	print msg, str(nr)+" row(s) scanned."
@@ -271,7 +264,7 @@ if __name__ == '__main__':
 	
 	try:
 		rlist=index.rows(0, -1, full=False)
-	except QPLogViewError as e:
+	except QPLogIndexError as e:
 		print "Failed to load rows from log file. "+e.message
 		
 	print "\n".join([("%*.1f: %s" % (w[0]+2, r[0], r[-1])) for r in rlist])
