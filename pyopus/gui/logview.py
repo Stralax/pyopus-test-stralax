@@ -26,7 +26,11 @@ class QPPlainTextEdit(QPlainTextEdit):
 		topOffset=self.contentOffset().y()
 		marg=self.contentsMargins()
 		ht=self.height()-topOffset-self.horizontalScrollBar().height()-marg.top()-marg.bottom()
-		h1=self.fontMetrics().lineSpacing()
+		h1=self.fontMetrics().lineSpacing()+1 # +1 pixel extra line spacing
+		
+		# print topOffset, self.fontMetrics().size(0, "1gjh\n2gjh").height()
+		# print self.height()-self.horizontalScrollBar().height(), ht, h1, ht/h1, int(ht/h1)
+		
 		return int(ht/h1)
 		
 	def wheelEvent(self, we):
