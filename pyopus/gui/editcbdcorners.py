@@ -12,12 +12,12 @@ __all__ = [ 'QPEditCBDCorners' ]
 
 
 class QPCornersTableModel(QPTableModel):
-	def __init__(self, data, parent=None, *args):
+	def __init__(self, treePath, parent=None, *args):
 		QPTableModel.__init__(
-			self, data, 
+			self, treePath.data(), 
 			header=[ "Name", "Setups", "Modules", "Parameters" ], #, "Modules", "Parameters"], 
-			editable=[True, False, False, False], 
-			dfl=blankCorner, 
+			editable=[treePath.canRenameChildren(), False, False, False], 
+			dfl=treePath.childTemplate(), 
 			sortingIndices=[], 
 			parent=None, *args
 		)
@@ -68,8 +68,8 @@ class QPCornersTableModel(QPTableModel):
 	
 	
 class QPEditCBDCorners(QPEditGroup):
-	def __init__(self, data=None, parent=None, *args):
-		QPEditGroup.__init__(self, QPCornersTableModel, data=data, parent=parent, *args)
+	def __init__(self, treePath=None, logger=None, parent=None, *args):
+		QPEditGroup.__init__(self, QPCornersTableModel, treePath, logger, parent=parent, *args)
 		
 		self.genButton=QPushButton("Generate corners")
 		
@@ -81,6 +81,9 @@ class QPEditCBDCorners(QPEditGroup):
 		
 		self.tab=QPTable(
 			self.model, 
+			canDelete=treePath.canDeleteChildren(), 
+			canCreate=treePath.canCreateChildren(), 
+			canMove=treePath.canMoveChildren(),
 			buttons=False, parent=self
 		)
 		hl=QHBoxLayout()
@@ -102,7 +105,7 @@ class QPEditCBDCorners(QPEditGroup):
 		
 	@pyqtSlot(bool)
 	def generateCorners(self, checked):
-		w=QPWizardCorners(self.rootData, self)
+		w=QPWizardCorners(self.rootTreePath().data(), self)
 		w.setModal(True)
 		w.exec_()
 		

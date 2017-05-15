@@ -6,12 +6,29 @@ __all__ = [ 'QPEditBase' ]
 
 
 class QPEditBase(QWidget):
-	def __init__(self, data=None, parent=None, *args):
+	def __init__(self, treePath=None, logger=None, parent=None, *args):
 		QWidget.__init__(self, parent=parent, *args)
-		self.data=data
-		self.logger=None
+		# Tree path and data
+		self.treePath=treePath
+		self.data=treePath.data() if treePath is not None else None
+		
+		# Logger
+		self.logger=logger
+		
+		# List fo view widgets
 		self.modelView=[]
 	
+	def rootTreePath(self):
+		# Find root tree path
+		p=treePath
+		while True:
+			np=p.parent()
+			if not np.isValid():
+				break
+			p=np
+		
+		return p
+		
 	def registerModelView(self, model, view):
 		self.modelView.append([model, view])
 		
@@ -72,13 +89,6 @@ class QPEditBase(QWidget):
 	@pyqtSlot(QModelIndex, int, int, QModelIndex, int)
 	def generateContentChangedOnRowsMoved(self, ndx1, s1, s2, ndx2, d):
 		self.contentChanged.emit()
-	
-	
-	def setRootData(self, rootData):
-		self.rootData=rootData
-		
-	def setLogger(self, logger):
-		self.logger=logger
 	
 	def log(self, txt, isError=False, asHtml=True):
 		if self.logger is not None:

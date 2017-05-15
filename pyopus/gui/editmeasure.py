@@ -76,15 +76,15 @@ class QPMeasureModel(QAbstractTableModel):
 
 
 class QPEditMeasure(QPEditBase):
-	def __init__(self, data, parent=None, *args):
-		QPEditBase.__init__(self, data=data, parent=parent, *args)
+	def __init__(self, treePath=None, logger=None, parent=None, *args):
+		QPEditBase.__init__(self, treePath, logger, parent=parent, *args)
 		
 		layout = QVBoxLayout(self)
 		layout.setSpacing(4)
 		# Layout should set the minimum and maximum size of the widget
 		layout.setSizeConstraint(QLayout.SetMinAndMaxSize);
 		
-		self.dependsModel=QPTableModel(data[1]['depends'], dependsHeader, parent=self)
+		self.dependsModel=QPTableModel(self.data[1]['depends'], dependsHeader, parent=self)
 		self.dependsWidget=QPTable(self.dependsModel, parent=self)
 		
 		self.nameBox=QLineEdit(self)
@@ -108,7 +108,7 @@ class QPEditMeasure(QPEditBase):
 				
 		# Map data to widgets
 		self.dm=QDataWidgetMapper(self)
-		self.model=QPMeasureModel(data, parent=self)
+		self.model=QPMeasureModel(self.data, parent=self)
 		self.dm.setModel(self.model)
 		self.dm.addMapping(self.nameBox, 0, "text")
 		self.dm.addMapping(self.analysisBox, 1, "text")

@@ -11,10 +11,10 @@ __all__ = [ 'QPEditCBDDesignPar' ]
 header = [ 'Name', 'Initial', 'Low', 'High' ]
 
 class QPEditCBDDesignPar(QPEditBase):
-	def __init__(self, data, parent=None, *args):
-		QPEditBase.__init__(self, data=data, parent=parent, *args)
+	def __init__(self, treePath=None, logger=None, parent=None, *args):
+		QPEditBase.__init__(self, treePath, logger, parent=parent, *args)
 		
-		self.model=QPTableModel(data, header, parent=self)
+		self.model=QPTableModel(self.data, header, dfl=[], parent=self)
 		self.table=QPTable(self.model, parent=self)
 		
 		layout = QVBoxLayout(self)

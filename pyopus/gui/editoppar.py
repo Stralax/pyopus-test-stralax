@@ -13,10 +13,10 @@ __all__ = [ 'QPEditOpPar' ]
 header = [ 'Name', 'Nominal', 'Low', 'High' ]
 
 class QPEditOpPar(QPEditBase):
-	def __init__(self, data, parent=None, *args):
-		QPEditBase.__init__(self, data=data, parent=parent, *args)
+	def __init__(self, treePath=None, logger=None, parent=None, *args):
+		QPEditBase.__init__(self, treePath, logger, parent=parent, *args)
 		
-		self.model=QPTableModel(data, header, dfl=blankOpParam, parent=self)
+		self.model=QPTableModel(self.data, header, dfl=blankOpParam, parent=self)
 		self.table=QPTable(self.model, parent=self)
 		
 		layout = QVBoxLayout(self)

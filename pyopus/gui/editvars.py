@@ -10,11 +10,12 @@ __all__ = [ 'QPEditVariables' ]
 
 
 class QPVariablesTableModel(QPTableModel):
-	def __init__(self, data, parent=None, *args):
+	def __init__(self, treePath, parent=None, *args):
 		QPTableModel.__init__(
-			self, data, 
+			self, treePath.data(), 
 			header=[ "Variable name", "Value"], 
-			dfl=blankVariable, 
+			editable=[ treePath.canRenameChildren(), True ], 
+			dfl=treePath.childTemplate(), 
 			sortingIndices=[], 
 			parent=None, *args
 		)
@@ -49,8 +50,8 @@ class QPVariablesTableModel(QPTableModel):
 	
 	
 class QPEditVariables(QPEditGroup):
-	def __init__(self, data=None, parent=None, *args):
-		QPEditGroup.__init__(self, QPVariablesTableModel, data=data, parent=parent, *args)
+	def __init__(self, treePath=None, logger=None, parent=None, *args):
+		QPEditGroup.__init__(self, QPVariablesTableModel, treePath, logger, parent=parent, *args)
 		
 		layout = QVBoxLayout(self)
 		
@@ -60,6 +61,9 @@ class QPEditVariables(QPEditGroup):
 		
 		self.tab=QPTable(
 			self.model, 
+			canDelete=treePath.canDeleteChildren(), 
+			canCreate=treePath.canCreateChildren(), 
+			canMove=treePath.canMoveChildren(),
 			buttons=False, parent=self
 		)
 		layout.addWidget(QLabel("Predefined variables", self))

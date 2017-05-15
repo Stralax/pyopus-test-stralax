@@ -60,24 +60,24 @@ class QPCBDCornerModel(QAbstractTableModel):
 
 
 class QPEditCBDCorner(QPEditBase):
-	def __init__(self, data, parent=None, *args):
-		QPEditBase.__init__(self, data=data, parent=parent, *args)
+	def __init__(self, treePath=None, logger=None, parent=None, *args):
+		QPEditBase.__init__(self, treePath, logger, parent=parent, *args)
 		
 		
-		self.hmodel=QPTableModel(data[1]['heads'], headsHeader, parent=self)
+		self.hmodel=QPTableModel(self.data[1]['heads'], headsHeader, dfl=[], parent=self)
 		self.htable=QPTable(self.hmodel, parent=self)
 		
-		self.mmodel=QPTableModel(data[1]['modules'], modulesHeader, parent=self)
+		self.mmodel=QPTableModel(self.data[1]['modules'], modulesHeader, dfl=[], parent=self)
 		self.mtable=QPTable(self.mmodel, parent=self)
 		
-		self.pmodel=QPTableModel(data[1]['params'], paramsHeader, parent=self)
+		self.pmodel=QPTableModel(self.data[1]['params'], paramsHeader, dfl=[], parent=self)
 		self.ptable=QPTable(self.pmodel, parent=self)
 		
 		self.nameBox=QLineEdit(self)
 		
 		# Map data to widgets
 		self.dm=QDataWidgetMapper(self)
-		self.model=QPCBDCornerModel(data, parent=self)
+		self.model=QPCBDCornerModel(self.data, parent=self)
 		self.dm.setModel(self.model)
 		self.dm.addMapping(self.nameBox, 0, "text")
 		self.dm.toFirst()

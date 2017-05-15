@@ -15,10 +15,10 @@ editable = [ True, True, True, False ]
 stretch = [ False, False, False, True ]
 
 class QPEditStatPar(QPEditBase):
-	def __init__(self, data, parent=None, *args):
-		QPEditBase.__init__(self, data=data, parent=parent, *args)
+	def __init__(self, treePath=None, logger=None, parent=None, *args):
+		QPEditBase.__init__(self, treePath, logger, parent=parent, *args)
 		
-		self.model=QPTableModel(data, header, editable=editable, dfl=blankStatParam, parent=self)
+		self.model=QPTableModel(self.data, header, editable=editable, dfl=blankStatParam, parent=self)
 		self.table=QPTable(self.model, stretch=stretch, parent=self)
 		
 		layout = QVBoxLayout(self)

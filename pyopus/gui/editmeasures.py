@@ -10,11 +10,12 @@ __all__ = [ 'QPEditMeasures' ]
 
 
 class QPMeasuresTableModel(QPTableModel):
-	def __init__(self, data, parent=None, *args):
+	def __init__(self, treePath, parent=None, *args):
 		QPTableModel.__init__(
-			self, data, 
+			self, treePath.data(), 
 			header=[ "Measure name", "Analysis", "Expression/script"], 
-			dfl=blankMeasure, 
+			editable=[ treePath.canRenameChildren(), True, True ], 
+			dfl=treePath.childTemplate(), 
 			sortingIndices=[], 
 			parent=None, *args
 		)
@@ -55,8 +56,8 @@ class QPMeasuresTableModel(QPTableModel):
 	
 	
 class QPEditMeasures(QPEditGroup):
-	def __init__(self, data=None, parent=None, *args):
-		QPEditGroup.__init__(self, QPMeasuresTableModel, data=data, parent=parent, *args)
+	def __init__(self, treePath=None, logger=None, parent=None, *args):
+		QPEditGroup.__init__(self, QPMeasuresTableModel, treePath, logger, parent=parent, *args)
 		
 		layout = QVBoxLayout(self)
 		
@@ -66,6 +67,9 @@ class QPEditMeasures(QPEditGroup):
 		
 		self.tab=QPTable(
 			self.model, 
+			canDelete=treePath.canDeleteChildren(), 
+			canCreate=treePath.canCreateChildren(), 
+			canMove=treePath.canMoveChildren(),
 			buttons=False, parent=self
 		)
 		layout.addWidget(QLabel("Measures", self))

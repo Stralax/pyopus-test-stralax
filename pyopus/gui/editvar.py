@@ -55,8 +55,8 @@ class QPVariableModel(QAbstractTableModel):
 		return Qt.ItemIsEnabled | Qt.ItemIsSelectable | Qt.ItemIsEditable
 
 class QPEditVariable(QPEditBase):
-	def __init__(self, data, parent=None, *args):
-		QPEditBase.__init__(self, data=data, parent=parent, *args)
+	def __init__(self, treePath=None, logger=None, parent=None, *args):
+		QPEditBase.__init__(self, treePath, logger, parent=parent, *args)
 		
 		layout = QVBoxLayout(self)
 		layout.setSpacing(4)
@@ -70,7 +70,7 @@ class QPEditVariable(QPEditBase):
 		
 		# Map data to widgets
 		self.dm=QDataWidgetMapper(self)
-		self.model=QPVariableModel(data, parent=self)
+		self.model=QPVariableModel(self.data, parent=self)
 		self.dm.setModel(self.model)
 		self.dm.addMapping(self.nameBox, 0, "text")
 		self.dm.addMapping(self.valueBox, 1, "plainText")

@@ -50,13 +50,13 @@ class QPInfoModel(QAbstractTableModel):
 		return Qt.ItemIsEnabled | Qt.ItemIsSelectable | Qt.ItemIsEditable
 
 class QPEditInfo(QPEditBase):
-	def __init__(self, data=None, parent=None, *args):
-		QPEditBase.__init__(self, data=data, parent=parent, *args)
+	def __init__(self, treePath=None, logger=None, parent=None, *args):
+		QPEditBase.__init__(self, treePath, logger, parent, *args)
 		
 		self.editBox=QPlainTextEdit(self)
 		
 		self.dm=QDataWidgetMapper(self)
-		self.model=QPInfoModel(data, parent=self)
+		self.model=QPInfoModel(self.data, parent=self)
 		self.dm.setModel(self.model)
 		self.dm.addMapping(self.editBox, 0, "plainText")
 		self.dm.toFirst()

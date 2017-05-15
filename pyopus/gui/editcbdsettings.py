@@ -63,16 +63,16 @@ class QPCBDSettingsModel(QAbstractTableModel):
 
 
 class QPEditCBDSettings(QPEditBase):
-	def __init__(self, data, parent=None, *args):
-		QPEditBase.__init__(self, data=data, parent=parent, *args)
+	def __init__(self, treePath=None, logger=None, parent=None, *args):
+		QPEditBase.__init__(self, treePath, logger, parent=parent, *args)
 		
-		self.evSettingsModel=QPTableModel(data['evaluatorsettings'], settingsHeader, parent=self)
+		self.evSettingsModel=QPTableModel(self.data['evaluatorsettings'], settingsHeader, dfl=[], parent=self)
 		self.evSettingsWidget=QPTable(self.evSettingsModel, parent=self)
 		
-		self.agSettingsModel=QPTableModel(data['aggregatorsettings'], settingsHeader, parent=self)
+		self.agSettingsModel=QPTableModel(self.data['aggregatorsettings'], settingsHeader, dfl=[], parent=self)
 		self.agSettingsWidget=QPTable(self.agSettingsModel, parent=self)
 		
-		self.optSettingsModel=QPTableModel(data['optimizersettings'], settingsHeader, parent=self)
+		self.optSettingsModel=QPTableModel(self.data['optimizersettings'], settingsHeader, dfl=[], parent=self)
 		self.optSettingsWidget=QPTable(self.optSettingsModel, parent=self)
 		
 		self.failPenaltyBox=QLineEdit(self)
@@ -95,7 +95,7 @@ class QPEditCBDSettings(QPEditBase):
 		
 		# Map data to widgets
 		self.dm=QDataWidgetMapper(self)
-		self.model=QPCBDSettingsModel(data, parent=self)
+		self.model=QPCBDSettingsModel(self.data, parent=self)
 		self.dm.setModel(self.model)
 		self.dm.addMapping(self.failPenaltyBox, 0, "text")
 		self.dm.addMapping(self.stopSatisfiedCheckbox, 1)

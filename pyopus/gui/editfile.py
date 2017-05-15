@@ -63,10 +63,8 @@ class QPFileModel(QAbstractTableModel):
 		return f
 
 class QPEditFile(QPEditBase):
-	def __init__(self, data=None, parent=None, *args):
-		QPEditBase.__init__(self, data=data, parent=parent, *args)
-		
-		self.data=data
+	def __init__(self, treePath=None, logger=None, parent=None, *args):
+		QPEditBase.__init__(self, treePath, logger, parent=parent, *args)
 		
 		layout = QVBoxLayout(self)
 		layout.setSpacing(4)
@@ -79,15 +77,15 @@ class QPEditFile(QPEditBase):
 		
 		# Prevent editing of external files
 		# Model flags should take care of this but they don't
-		if data[1]['external']:
+		if self.data[1]['external']:
 			self.editBox.setReadOnly(True)
 		
 		# Map data to widgets
 		self.dm=QDataWidgetMapper(self)
-		self.model=QPFileModel(data, parent=self)
+		self.model=QPFileModel(self.data, parent=self)
 		self.dm.setModel(self.model)
 		self.dm.addMapping(self.nameBox, 0, "text")
-		if not data[1]['external']:
+		if not self.data[1]['external']:
 			self.dm.addMapping(self.editBox, 1, "plainText")
 		self.dm.toFirst()
 		
@@ -96,7 +94,7 @@ class QPEditFile(QPEditBase):
 		layout.addWidget(QLabel("Name", self))
 		layout.addWidget(self.nameBox)
 		layout.addSpacing(2*layout.spacing())
-		if data[1]['external']:
+		if self.data[1]['external']:
 			wtxt="Content (external file, read-only)"
 		else:
 			wtxt="Content (editable)"

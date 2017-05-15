@@ -10,11 +10,12 @@ __all__ = [ 'QPEditAnalyses' ]
 
 
 class QPAnalysesTableModel(QPTableModel):
-	def __init__(self, data, parent=None, *args):
+	def __init__(self, treePath, parent=None, *args):
 		QPTableModel.__init__(
-			self, data, 
+			self, treePath.data(), 
 			header=[ "Analysis name", "Setup", "Command"], 
-			dfl=blankAnalysis, 
+			editable=[ treePath.canRenameChildren(), True, True ], 
+			dfl=treePath.childTemplate(), 
 			sortingIndices=[], 
 			parent=None, *args
 		)
@@ -55,8 +56,8 @@ class QPAnalysesTableModel(QPTableModel):
 	
 	
 class QPEditAnalyses(QPEditGroup):
-	def __init__(self, data=None, parent=None, *args):
-		QPEditGroup.__init__(self, QPAnalysesTableModel, data=data, parent=parent, *args)
+	def __init__(self, treePath=None, logger=None, parent=None, *args):
+		QPEditGroup.__init__(self, QPAnalysesTableModel, treePath, logger, parent=parent, *args)
 		
 		layout = QVBoxLayout(self)
 		
@@ -66,6 +67,9 @@ class QPEditAnalyses(QPEditGroup):
 		
 		self.tab=QPTable(
 			self.model, 
+			canDelete=treePath.canDeleteChildren(), 
+			canCreate=treePath.canCreateChildren(), 
+			canMove=treePath.canMoveChildren(),
 			buttons=False, parent=self
 		)
 		layout.addWidget(QLabel("Analyses", self))

@@ -11,12 +11,12 @@ __all__ = [ 'QPEditHeads' ]
 
 
 class QPHeadsTableModel(QPTableModel):
-	def __init__(self, data, parent=None, *args):
+	def __init__(self, treePath, parent=None, *args):
 		QPTableModel.__init__(
-			self, data, 
+			self, treePath.data(), 
 			header=[ "Setup name", "Simulator type", "Defined modules" ], 
-			editable=[ True, True, False ], 
-			dfl=blankHead, 
+			editable=[ treePath.canRenameChildren(), True, False ], 
+			dfl=treePath.childTemplate(), 
 			sortingIndices=[], 
 			parent=None, *args
 		)
@@ -58,8 +58,8 @@ class QPHeadsTableModel(QPTableModel):
 	
 	
 class QPEditHeads(QPEditGroup):
-	def __init__(self, data=None, parent=None, *args):
-		QPEditGroup.__init__(self, QPHeadsTableModel, data=data, parent=parent, *args)
+	def __init__(self, treePath=None, logger=None, parent=None, *args):
+		QPEditGroup.__init__(self, QPHeadsTableModel, treePath, logger, parent=parent, *args)
 		
 		layout = QVBoxLayout(self)
 		
@@ -69,13 +69,16 @@ class QPEditHeads(QPEditGroup):
 		
 		self.tab=QPTable(
 			self.model, 
+			canDelete=treePath.canDeleteChildren(), 
+			canCreate=treePath.canCreateChildren(), 
+			canMove=treePath.canMoveChildren(),
 			stretch=[ False, False, True ], 
 			buttons=False, parent=self
 		)
 		# Collect extra simulator types
 		options=[entry for entry in simulators]
 		simNames=set([entry[1] for entry in simulators])
-		for head in data:
+		for head in self.data:
 			if head[1]["simulator"] not in simNames:
 				options.append([head[1]["simulator"], head[1]["simulator"]])
 		self.tab.setItemDelegateForColumn(

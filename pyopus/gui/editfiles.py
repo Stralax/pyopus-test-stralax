@@ -12,12 +12,12 @@ __all__ = [ 'QPEditFiles' ]
 
 
 class QPFilesTableModel(QPTableModel):
-	def __init__(self, data, parent=None, *args):
+	def __init__(self, treePath, parent=None, *args):
 		QPTableModel.__init__(
-			self, data, 
+			self, treePath.data(), 
 			header=[ "Name", "External", "" ], 
-			editable=[ True, True, False ], 
-			dfl=blankFile, 
+			editable=[ treePath.canRenameChildren(), True, False ], 
+			dfl=treePath.childTemplate(), 
 			sortingIndices=[], 
 			parent=None, *args
 		)
@@ -87,8 +87,8 @@ class QPFilesTableModel(QPTableModel):
 	
 	
 class QPEditFiles(QPEditGroup):
-	def __init__(self, data=None, parent=None, *args):
-		QPEditGroup.__init__(self, QPFilesTableModel, data=data, parent=parent, *args)
+	def __init__(self, treePath=None, logger=None, parent=None, *args):
+		QPEditGroup.__init__(self, QPFilesTableModel, treePath, logger, parent=parent, *args)
 		
 		layout = QVBoxLayout(self)
 		
@@ -98,6 +98,9 @@ class QPEditFiles(QPEditGroup):
 		
 		self.tab=QPTable(
 			self.model, 
+			canDelete=treePath.canDeleteChildren(), 
+			canCreate=treePath.canCreateChildren(), 
+			canMove=treePath.canMoveChildren(),
 			stretch=[ False, False, True ], 
 			buttons=False, parent=self
 		)

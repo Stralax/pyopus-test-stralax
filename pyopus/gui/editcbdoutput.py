@@ -58,8 +58,8 @@ class QPCBDOutputModel(QAbstractTableModel):
 
 
 class QPEditCBDOutput(QPEditBase):
-	def __init__(self, data, parent=None, *args):
-		QPEditBase.__init__(self, data=data, parent=parent, *args)
+	def __init__(self, treePath=None, logger=None, parent=None, *args):
+		QPEditBase.__init__(self, treePath, logger, parent=parent, *args)
 		
 		self.debugSimBox=QLineEdit(self)
 		self.debugEvalBox=QLineEdit(self)
@@ -76,7 +76,7 @@ class QPEditCBDOutput(QPEditBase):
 		
 		# Map data to widgets
 		self.dm=QDataWidgetMapper(self)
-		self.model=QPCBDOutputModel(data, parent=self)
+		self.model=QPCBDOutputModel(self.data, parent=self)
 		self.dm.setModel(self.model)
 		self.dm.addMapping(self.debugSimBox, 0, "text")
 		self.dm.addMapping(self.debugEvalBox, 1, "text")

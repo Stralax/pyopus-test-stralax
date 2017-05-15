@@ -112,19 +112,19 @@ class QPAnalysisModel(QAbstractTableModel):
 		return Qt.ItemIsEnabled | Qt.ItemIsSelectable | Qt.ItemIsEditable
 
 class QPEditAnalysis(QPEditBase):
-	def __init__(self, data, parent=None, *args):
-		QPEditBase.__init__(self, data=data, parent=parent, *args)
+	def __init__(self, treePath=None, logger=None, parent=None, *args):
+		QPEditBase.__init__(self, treePath, logger, parent=parent, *args)
 		
-		optionsModel=QPTableModel(data[1]['options'], optionsHeader, parent=self)
+		optionsModel=QPTableModel(self.data[1]['options'], optionsHeader, dfl=[], parent=self)
 		self.optionsWidget=QPTable(optionsModel, parent=self)
 		
-		modulesModel=QPTableModel(data[1]['modules'], modulesHeader, parent=self)
+		modulesModel=QPTableModel(self.data[1]['modules'], modulesHeader, dfl=[], parent=self)
 		self.modulesWidget=QPTable(modulesModel, parent=self)
 		
-		paramModel=QPTableModel(data[1]['params'], paramHeader, parent=self)
+		paramModel=QPTableModel(self.data[1]['params'], paramHeader, dfl=[], parent=self)
 		self.paramWidget=QPTable(paramModel, parent=self)
 		
-		savesModel=QPSavesTableModel(data[1]['saves'], parent=self)
+		savesModel=QPSavesTableModel(self.data[1]['saves'], parent=self)
 		self.savesWidget=QPTable(savesModel, parent=self)
 		self.savesWidget.setItemDelegateForColumn(
 			0, QPComboBoxDelegate(options=saveTypes, parent=self)
@@ -142,7 +142,7 @@ class QPEditAnalysis(QPEditBase):
 		
 		# Map data to widgets
 		self.dm=QDataWidgetMapper(self)
-		self.model=QPAnalysisModel(data, parent=self)
+		self.model=QPAnalysisModel(self.data, parent=self)
 		self.dm.setModel(self.model)
 		self.dm.addMapping(self.nameBox, 0, "text")
 		self.dm.addMapping(self.headBox, 1, "text")

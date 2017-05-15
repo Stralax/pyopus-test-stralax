@@ -160,15 +160,14 @@ class QPTreeEdit(QWidget):
 			self.activeIndex=index
 			self.activePath=self.treeModel.treePath(index)
 			
-			# Find root item
-			rootItem=self.treeModel.rootPath.item
-			
 			# Prepare new editor
 			EditorClass=itemEditorMap[type(self.activePath.item)] if type(self.activePath.item) in itemEditorMap else DefaultEditorClass
-			self.activeEditor=EditorClass(self.activePath.data(), parent=self)
-			self.activeEditor.setRootData(rootItem.data)
-			self.activeEditor.setLogger(self.logger)
-		
+			self.activeEditor=EditorClass(
+				self.activePath, 
+				self.logger, 
+				parent=self
+			)
+			
 			self.connectEditor()
 	
 	# Display selection editor

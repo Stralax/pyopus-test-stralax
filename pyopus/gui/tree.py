@@ -121,7 +121,7 @@ class QPTreePath(object):
 		return self.item.createChild(ndx)
 	
 	# Child template
-	def childTemplate(self, ndx):
+	def childTemplate(self):
 		return self.item.childTemplate()
 	
 # TODO: enable/disable actions in menu in selection change

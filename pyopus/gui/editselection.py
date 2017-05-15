@@ -7,8 +7,8 @@ from editbase import *
 __all__ = [ 'QPEditSelection' ]
 
 class QPEditSelection(QPEditBase):
-	def __init__(self, data=None, parent=None, *args):
-		QPEditBase.__init__(self, data=data, parent=parent, *args)
+	def __init__(self, treePath=None, logger=None, parent=None, *args):
+		QPEditBase.__init__(self, treePath, logger, parent=parent, *args)
 		
 		layout = QVBoxLayout(self)
 		layout.setSpacing(4)

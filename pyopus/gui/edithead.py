@@ -68,19 +68,19 @@ class QPHeadModel(QAbstractTableModel):
 		return Qt.ItemIsEnabled | Qt.ItemIsSelectable | Qt.ItemIsEditable
 
 class QPEditHead(QPEditBase):
-	def __init__(self, data, parent=None, *args):
-		QPEditBase.__init__(self, data=data, parent=parent, *args)
+	def __init__(self, treePath=None, logger=None, parent=None, *args):
+		QPEditBase.__init__(self, treePath, logger, parent=parent, *args)
 		
-		settingsModel=QPTableModel(data[1]['settings'], settingsHeader, parent=self)
+		settingsModel=QPTableModel(self.data[1]['settings'], settingsHeader, dfl=[], parent=self)
 		self.settingsWidget=QPTable(settingsModel, parent=self)
 		
-		optionsModel=QPTableModel(data[1]['options'], optionsHeader, parent=self)
+		optionsModel=QPTableModel(self.data[1]['options'], optionsHeader, dfl=[], parent=self)
 		self.optionsWidget=QPTable(optionsModel, parent=self)
 		
-		paramModel=QPTableModel(data[1]['params'], paramHeader, parent=self)
+		paramModel=QPTableModel(self.data[1]['params'], paramHeader, dfl=[], parent=self)
 		self.paramWidget=QPTable(paramModel, parent=self)
 		
-		inputsModel=QPTableModel(data[1]['moddefs'], inputsHeader, parent=self)
+		inputsModel=QPTableModel(self.data[1]['moddefs'], inputsHeader, dfl=[], parent=self)
 		self.inputsWidget=QPTable(inputsModel, parent=self)
 		
 		layout = QVBoxLayout(self)
@@ -93,15 +93,15 @@ class QPEditHead(QPEditBase):
 		self.simBox=QPComboBox(self)
 		for s in simulators:
 			self.simBox.addItem(s[0], QVariant(s[1]))
-		if self.simBox.findData(data[1]['simulator'])<0:
-			self.simBox.addItem(data[1]['simulator'], QVariant(data[1]['simulator']))
+		if self.simBox.findData(self.data[1]['simulator'])<0:
+			self.simBox.addItem(self.data[1]['simulator'], QVariant(self.data[1]['simulator']))
 			
 		# self.simBox.setEditable(True)
 		self.simBox.setSizePolicy(QSizePolicy.Maximum, QSizePolicy.Maximum)
 		
 		# Map data to widgets
 		self.dm=QDataWidgetMapper(self)
-		self.model=QPHeadModel(data, parent=self)
+		self.model=QPHeadModel(self.data, parent=self)
 		self.dm.setModel(self.model)
 		self.dm.addMapping(self.nameBox, 0, "text")
 		self.dm.addMapping(self.simBox, 1, "customData")

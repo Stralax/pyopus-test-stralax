@@ -9,10 +9,10 @@ __all__ = [ 'QPEditGroup' ]
 
 	
 class QPEditGroup(QPEditBase):
-	def __init__(self, ModelClass, data=None, parent=None, *args):
-		QPEditBase.__init__(self, data=data, parent=parent, *args)
+	def __init__(self, ModelClass, treePath=None, logger=None, parent=None, *args):
+		QPEditBase.__init__(self, treePath, logger, parent=parent, *args)
 		
-		self.model=ModelClass(self.data, parent=self)
+		self.model=ModelClass(treePath, parent=self)
 		
 		# Connect signals from table model and emit own signals for notifying the outside world
 		self.model.dataChanged.connect(self.handleDataChanged)

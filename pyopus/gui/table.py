@@ -530,7 +530,7 @@ class QPTableModel(QAbstractTableModel):
 		self.mylist = mylist
 		self.header = header
 		self.editable = editable
-		if dfl is None:
+		if type(dfl) in [list, tuple] and len(dfl)==0:
 			dfl=['']*len(header)
 		self.dfl=dfl
 		self.sortingIndices=sortingIndices
@@ -620,6 +620,9 @@ class QPTableModel(QAbstractTableModel):
 		
 	def addRow(self, position=-1):
 		if self.read_only:
+			return
+		
+		if self.dfl is None:
 			return
 		
 		if position<0:

@@ -67,8 +67,8 @@ class QPTaskModel(QAbstractTableModel):
 
 
 class QPEditTask(QPEditBase):
-	def __init__(self, data, parent=None, *args):
-		QPEditBase.__init__(self, data=data, parent=parent, *args)
+	def __init__(self, treePath=None, logger=None, parent=None, *args):
+		QPEditBase.__init__(self, treePath, logger, parent=parent, *args)
 		
 		self.nameBox=QLineEdit(self)
 		self.descriptionBox=QPlainTextEdit(self)
@@ -78,7 +78,7 @@ class QPEditTask(QPEditBase):
 		
 		# Map data to widgets
 		self.dm=QDataWidgetMapper(self)
-		self.model=QPTaskModel(data, parent=self)
+		self.model=QPTaskModel(self.data, parent=self)
 		self.dm.setModel(self.model)
 		self.dm.addMapping(self.nameBox, 0, "text")
 		self.dm.addMapping(self.descriptionBox, 1, "plainText")
@@ -98,7 +98,7 @@ class QPEditTask(QPEditBase):
 		# Layout should set the minimum and maximum size of the widget
 		layout.setSizeConstraint(QLayout.SetMinAndMaxSize);
 		
-		layout.addWidget(QLabel(taskTitle[data[1]['type']], self))
+		layout.addWidget(QLabel(taskTitle[self.data[1]['type']], self))
 		layout.addSpacing(2*layout.spacing())
 		layout.addWidget(QLabel("Task name", self))
 		layout.addWidget(self.nameBox)
@@ -240,7 +240,7 @@ class QPEditTask(QPEditBase):
 				
 			# Copy files
 			try:
-				writeFiles(self.rootData, name)
+				writeFiles(self.rootTreePath().data(), name)
 			except QPDumpError as e:
 				raise QPDumpError("Error copying files/folders.\n"+e.message)
 			
@@ -253,7 +253,7 @@ class QPEditTask(QPEditBase):
 			# Dump task part
 			try:
 				dumper=taskDumper[self.data[1]['type']]
-				txtTask = dumper(self.rootData, self.data, varDict)
+				txtTask = dumper(self.rootTreePath().data(), self.data, varDict)
 			except QPDumpError as e:
 				raise QPDumpError("Error dumping problem description (task part).\n"+e.message)
 			
