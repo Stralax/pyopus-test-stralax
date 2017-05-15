@@ -14,10 +14,18 @@ message.
 # Debug message output
 
 from identify import locationID
-import sys
+import sys, time
 
-__all__ = [ 'DbgMsg', 'DbgMsgOut' ]
+__all__ = [ 'DbgSetup', 'DbgMsg', 'DbgMsgOut' ]
 
+prependTime=False
+timePrecision=1
+
+def DbgSetup(pTime=False, tPrec=1):
+	global prependTime, timePrecision
+	prependTime=pTime
+	timePrecision=tPrec
+	
 # Format a debug message. 
 # Text can be a multiline text. Prefix every line with locationID and subsystem. 
 def DbgMsg(subsystem, text):
@@ -25,7 +33,12 @@ def DbgMsg(subsystem, text):
 	Generates a debug message with *text* in its body. The message originates 
 	from the given PyOPUS *subsystem*.
 	"""
-	prefix="%s %s: " % (locationID(), subsystem)
+	if prependTime:
+		t=time.time()
+		prefix="%.*f %s %s: " % (timePrecision, t, locationID(), subsystem)
+	else:
+		prefix="%s %s: " % (locationID(), subsystem)
+		
 	rows=text.split("\n");
 	out=[]
 	for row in rows:
@@ -38,7 +51,11 @@ def DbgMsgOut(subsystem, text, f=sys.stdout):
 	Generates and prints on stdout a debug message with *text* in its body. 
 	The message originates from the given PyOPUS *subsystem*.
 	"""
-	prefix="%s %s: " % (locationID(), subsystem)
+	if prependTime:
+		t=time.time()
+		prefix="%.*f %s %s: " % (timePrecision, t, locationID(), subsystem)
+	else:
+		prefix="%s %s: " % (locationID(), subsystem)
 	rows=text.split("\n");
 	for row in rows:
 		f.write(prefix+row+"\n")
