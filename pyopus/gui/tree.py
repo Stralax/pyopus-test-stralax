@@ -124,8 +124,6 @@ class QPTreePath(object):
 	def childTemplate(self):
 		return self.item.childTemplate()
 	
-# TODO: enable/disable actions in menu in selection change
-
 class QPTreeModel(QAbstractItemModel): 
 	instanceCounter=0
 	
@@ -430,9 +428,9 @@ class QPTreeView(QTreeView):
 		# Get selection
 		indexes=self.readSelectedIndexes()
 		rows=[ndx.row() for ndx in indexes]
-		nrows=len(rows)
-		
-		if nrows>0:
+		nSelectedRows=len(rows)
+
+		if nSelectedRows>0:
 			rmin=min(rows)
 			rmax=max(rows)
 		else:
@@ -441,23 +439,32 @@ class QPTreeView(QTreeView):
 		
 		self.menu=QMenu(self)
 		
-		if len(indexes)>0:
+		if nSelectedRows>0:
 			self.menu.addAction(self.selectAllAction)
 			self.menu.addAction(self.invertSelectionAction)
-		if nrows>0:
 			self.menu.addAction(self.deleteAction)
 			self.menu.addAction(self.expandAction)
 			self.menu.addAction(self.collapseAction)
-		if nrows==1:
+		if nSelectedRows==1:
 			self.menu.addAction(self.renameAction)
-		if nrows>0:
+		if nSelectedRows>0:
 			parent=indexes[0].parent()
+			nRows=self.model().rowCount(parent)
 			if rmin is not None and rmin>0:
 				self.menu.addAction(self.moveUpAction)
-			if rmax is not None and rmax<self.model().rowCount(parent)-1:
+			if rmax is not None and rmax<nRows-1:
 				self.menu.addAction(self.moveDownAction)
-		self.menu.addAction(self.addBeforeAction)
-		self.menu.addAction(self.addAfterAction)
+		
+		showCreateAction = nSelectedRows==0 and self.model().rootPath.canCreateChildren()
+		if nSelectedRows==1:
+			path=self.model().treePath(indexes[0])
+			parentPath=path.parent()
+			showCreateAction = showCreateAction or path.canCreateChildren()
+			if parentPath.isValid():
+				showCreateAction = showCreateAction or parentPath.canCreateChildren()
+		if showCreateAction:
+			self.menu.addAction(self.addBeforeAction)
+			self.menu.addAction(self.addAfterAction)
 		
 		self.menu.popup(QCursor.pos())
 	

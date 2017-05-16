@@ -1,3 +1,5 @@
+# -*- coding: UTF-8 -*-
+
 from PyQt5.QtWidgets import *
 from PyQt5.QtGui import *
 from PyQt5.QtCore import *
@@ -25,11 +27,17 @@ class QPPlainTextEdit(QPlainTextEdit):
 	def visibleRows(self):
 		topOffset=self.contentOffset().y()
 		marg=self.contentsMargins()
-		ht=self.height()-topOffset-self.horizontalScrollBar().height()-marg.top()-marg.bottom()
-		h1=self.fontMetrics().lineSpacing()+1 # +1 pixel extra line spacing
+		# print topOffset, marg.top(), marg.bottom()
 		
-		# print topOffset, self.fontMetrics().size(0, "1gjh\n2gjh").height()
-		# print self.height()-self.horizontalScrollBar().height(), ht, h1, ht/h1, int(ht/h1)
+		# Compute row-to-row spacing
+		fm=self.fontMetrics()
+		#h1=fm.lineSpacing()+1 # +1 pixel extra line spacing
+		i1=fm.size(0, u"Atfgjpqy12345\nAtfgjpqy12345").height()
+		i2=fm.size(0, u"Atfgjpqy12345\nAtfgjpqy12345\nAtfgjpqy12345").height()
+		h1=i2-i1
+		# print "h1", i1, i2, h1
+		
+		ht=self.height()-topOffset-self.horizontalScrollBar().height() # -marg.top()-marg.bottom()
 		
 		return int(ht/h1)
 		
@@ -171,6 +179,12 @@ class QPLogViewer(QWidget):
 			self.timer.stop()
 			self.waitingMode=False
 			self.fw.addPath(self.realPath)
+	
+	def deactivate(self):
+		if self.waitingMode:
+			self.timer.stop()
+		else:
+			self.fw.removePath(self.realPath)
 		
 	@pyqtSlot(int)
 	def memorizeHPos(self, pos):
@@ -245,68 +259,81 @@ class QPLogViewer(QWidget):
 				
 				self.logUUIDWidget.setText(self.logIndex.uuid())
 				self.waitingModeEnable(False)
-				
-			self.reloadText()
-			styleWidget(self.logText, ['monospace']);
-			
-			self.scaleSlider()
 			
 		except QPLogIndexError as e:
 			self.waitingModeEnable(True)
 			
-			self.logText.setPlainText("Failed to open file.")
+			self.logText.setPlainText("Error occurred while indexing log file.\n"+e.message)
 			styleWidget(self.logText, ['error'])
 			
 			self.logStartWidget.setText("")
 			self.logUUIDWidget.setText("")
 		
+		self.reloadText()
+		self.scaleSlider()
+			
 	@pyqtSlot(int)
 	def reloadText(self, state=0):
 		if self.waitingMode:
 			return
 		
 		nr=self.logText.visibleRows()
-		rl=self.logIndex.rows(self.pos, self.pos+nr-1)
-		w=self.logIndex.widths()
 		
-		showTime=self.showTime.checkState() == Qt.Checked
-		showHost=self.showHost.checkState() == Qt.Checked
-		showProcess=self.showProcess.checkState() == Qt.Checked
-		showTask=self.showTask.checkState() == Qt.Checked
-		showSubsystem=self.showSubsystem.checkState() == Qt.Checked
+		try:
+			rl=self.logIndex.rows(self.pos, self.pos+nr-1)
+			
+			w=self.logIndex.widths()
 		
-		flag=showTime or showHost or showProcess or showTask or showSubsystem
+			showTime=self.showTime.checkState() == Qt.Checked
+			showHost=self.showHost.checkState() == Qt.Checked
+			showProcess=self.showProcess.checkState() == Qt.Checked
+			showTask=self.showTask.checkState() == Qt.Checked
+			showSubsystem=self.showSubsystem.checkState() == Qt.Checked
+			
+			flag=showTime or showHost or showProcess or showTask or showSubsystem
+			
+			ftl=[]
+			for r in rl:
+				rt=""
+				
+				flds=[]
+				if showTime:
+					flds.append("%*.1f" % (w[0]+2, r[0]))
+				if showHost:
+					flds.append("%*s" % (w[1], r[1]))
+				if showProcess:
+					flds.append("0x%*s" % (w[2], r[2]))
+				if showTask:
+					flds.append("0x%*s" % (w[3], r[3]))
+				if showSubsystem:
+					flds.append("%*s" % (w[4], r[4]))
+				
+				rt=" ".join(flds)
+				
+				if flag:
+					rt+=": "
+				
+				rt+=r[-1]
+				
+				ftl.append(rt)
+			
+			txt="\n".join(ftl)
+			
+			hpos=self.hpos
+			self.logText.setPlainText(txt)
+			self.logText.horizontalScrollBar().setValue(hpos)
+			styleWidget(self.logText, ['monospace'])
+			
+		except QPLogIndexError as e:
+			self.waitingModeEnable(True)
+			
+			self.logText.setPlainText("Error occurred while reading log file.\n"+e.message)
+			styleWidget(self.logText, ['error'])
+			
+			self.logStartWidget.setText("")
+			self.logUUIDWidget.setText("")
+			
 		
-		ftl=[]
-		for r in rl:
-			rt=""
-			
-			flds=[]
-			if showTime:
-				flds.append("%*.1f" % (w[0]+2, r[0]))
-			if showHost:
-				flds.append("%*s" % (w[1], r[1]))
-			if showProcess:
-				flds.append("%*s" % (w[2], r[2]))
-			if showTask:
-				flds.append("%*s" % (w[3], r[3]))
-			if showSubsystem:
-				flds.append("%*s" % (w[4], r[4]))
-			
-			rt=" ".join(flds)
-			
-			if flag:
-				rt+=": "
-			
-			rt+=r[-1]
-			
-			ftl.append(rt)
-		
-		txt="\n".join(ftl)
-		
-		hpos=self.hpos
-		self.logText.setPlainText(txt)
-		self.logText.horizontalScrollBar().setValue(hpos)
 		
 	@pyqtSlot(int)
 	def handleScrollValueChanged(self, value):

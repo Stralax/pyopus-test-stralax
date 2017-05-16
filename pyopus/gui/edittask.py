@@ -126,13 +126,23 @@ class QPEditTask(QPEditBase):
 		
 		self.startButton.clicked.connect(self.start)
 		self.stopButton.clicked.connect(self.stop)
+		self.logButton.clicked.connect(self.viewLog)
 		
 		# Register model/view pairs
 		self.registerModelView(self.model, self.dm)
 		
 		# Handle dataChanged() signal from the model to notify parent about name change 
 		self.model.dataChanged.connect(self.onDataChanged)
+	
+	@pyqtSlot(bool)
+	def viewLog(self, checked):
+		# Generate real path of log file
+		name=self.data[0].strip()
+		rp=os.path.realpath(os.path.join(name, name+".log"))
 		
+		# Request log file window
+		self.requestAction.emit("open log", [rp])
+	
 	@pyqtSlot(QModelIndex, QModelIndex, list)
 	def onDataChanged(self, topLeft, bottomRight, roles):
 		# Change in task name
@@ -221,6 +231,9 @@ class QPEditTask(QPEditBase):
 						) == QMessageBox.Yes
 					):
 						confirmed=True
+				
+				if not confirmed:
+					return
 				
 				self.log("\nPreparing folder and files for running task '"+name+"'.")
 				

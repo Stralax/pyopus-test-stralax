@@ -34,15 +34,21 @@ class QPMainWindow(QMainWindow):
 		self.tabWidget.setMovable(True)
 		self.tabWidget.setTabsClosable(True)
 		
+		self.tabWidget.tabCloseRequested.connect(self.handleTabCloseRequest)
+		
 		# Create project widget 
 		self.projectWidget=QPTreeEdit(parent=self)
 		self.projectWidget.setLoggerWidget(self.loggerWidget)
 		self.projectWidget.projectChanged.connect(self.handleProjectChange)
 		
+		self.projectWidget.requestAction.connect(self.handleRequestAction)
+		
 		# Create tasks widget
 		self.tasksWidget=QPTreeEdit(parent=self)
 		self.tasksWidget.setLoggerWidget(self.loggerWidget)
 		self.tasksWidget.projectChanged.connect(self.handleProjectChange)
+		
+		self.tasksWidget.requestAction.connect(self.handleRequestAction)
 		
 		# Clear project changed flas
 		self.clearProjectChanged()
@@ -50,8 +56,6 @@ class QPMainWindow(QMainWindow):
 		# Populate tabs
 		projI=self.tabWidget.addTab(self.projectWidget, QIcon(":resources/project.png"), "Project")
 		taskI=self.tabWidget.addTab(self.tasksWidget, QIcon(":resources/design.png"), "Design Tasks")
-		# self.tabWidget.addTab(QWidget(parent=self), QIcon(":resources/log.png"), "Log")
-		self.logTab("corner/corner.log")
 		
 		# TODO: load window layout from ini file
 		
@@ -116,6 +120,11 @@ class QPMainWindow(QMainWindow):
 		# Do not disable save. If due to a bug the window modified flag is not set, Ctrl+S won't work. 
 		# self.saveAction.setEnabled(False)
 	
+	@pyqtSlot(str, object)
+	def handleRequestAction(self, action, args):
+		if action=="open log":
+			self.logTab(args[0])
+	
 	def logTab(self, realPath):
 		# Extract file name
 		base, fileName = os.path.split(realPath)
@@ -140,9 +149,26 @@ class QPMainWindow(QMainWindow):
 		
 		return -1
 	
-	# TODO: log open
-	# TODO: log close
-	# TODO: jump to log
+	def closeAllTabs(self):
+		for ii in range(self.tabWidget.count()-1,-1,-1):
+			w=self.tabWidget.widget(ii)
+			if not type(w) is QPTreeEdit:
+				self.handleTabCloseRequest(ii)
+	
+	def resetTabs(self):
+		self.closeAllTabs()
+		if self.tabWidget.widget(0) == self.tasksWidget:
+			self.tabWidget.tabBar().moveTab(0, 1)
+		self.tabWidget.setCurrentIndex(0)
+		
+	@pyqtSlot(int)
+	def handleTabCloseRequest(self, ndx):
+		w=self.tabWidget.widget(ndx)
+		if type(w) is QPLogViewer:
+			w.deactivate()
+		self.tabWidget.removeTab(ndx)
+		
+	# TODO: log close all
 	# TODO: ini file
 	
 	@pyqtSlot()
@@ -156,6 +182,9 @@ class QPMainWindow(QMainWindow):
 		if self.maybeSave():
 			data=deepcopy(blankProject)
 			self.filename=None
+			
+			self.resetTabs()
+			
 			self.projectWidget.setRootItem(QPTreeItemProjectRoot("Project", data))
 			self.tasksWidget.setRootItem(QPTreeItemTasksRoot(data))
 			
@@ -261,7 +290,9 @@ class QPMainWindow(QMainWindow):
 			dialog.setAcceptMode(QFileDialog.AcceptOpen);
 			dialog.setDirectory(os.getcwd())
 			dialog.setNameFilters([
+				"All PyOPUS GUI files (*.pog *.log)", 
 				"Project files (*.pog)", 
+				"Log files (*.log)", 
 				"All files (*)"
 			])
 			if (dialog.exec_() != QDialog.Accepted):
@@ -269,7 +300,15 @@ class QPMainWindow(QMainWindow):
 			
 			name=dialog.selectedFiles()[0]
 			if len(name)>0:
-				self.loadFile(name)
+				if name[-4:]==".pog":
+					self.resetTabs()
+					self.loadFile(name)
+				elif name[-4:]==".log":
+					rp=os.path.realpath(name)
+					self.logTab(rp)
+				else:
+					fn=os.path.split(name)[-1]
+					QMessageBox.information(self, "Cannot open file", "Don't know how to open '"+fn+"'.")
 		
 	# Load data from file 'name' regardless of the state of the project
 	def loadFile(self, name, forceLogCWD=False):
@@ -333,7 +372,7 @@ class QPMainWindow(QMainWindow):
 		);
 	
 	def log(self, txt, isError=False, asHtml=True):
-		self.projectWidget.logger.log(txt, isError, asHtml)
+		self.loggerWidget.log(txt, isError, asHtml)
 	
 if __name__=='__main__':
 	import sip 

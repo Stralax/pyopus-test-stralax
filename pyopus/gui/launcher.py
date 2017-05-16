@@ -25,7 +25,7 @@ if __name__=='__main__':
 	
 	p=subprocess.Popen([sys.executable, 'runme.py'], stdout=f, bufsize=1)
 	pid=p.pid
-	DbgMsgOut("LNCH", "Task started on host %s, pid %x" % (gethostname(), pid), f)
+	DbgMsgOut("LNCH", "Task started on host %s, pid 0x%x" % (gethostname(), pid), f)
 	
 	fl=open("lock", "w")
 	fl.write("%d" % pid)
@@ -34,7 +34,16 @@ if __name__=='__main__':
 	
 	# p.communicate()
 	st=p.wait()
-	DbgMsgOut("LNCH", "Task finished with exit status "+str(st), f)
+	
+	# OS dependent
+	if st==0:
+		sttxt="OK"
+	elif st==-15:
+		sttxt="INTERRUPTED"
+	else:
+		sttxt="FAILED"
+		
+	DbgMsgOut("LNCH", "Task finished with exit status %d (%s)" % (st, sttxt), f)
 	
 	os.remove("lock")
 	DbgMsgOut("LNCH", "Lock file removed.", f)

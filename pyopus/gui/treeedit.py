@@ -9,7 +9,6 @@ from treeitems import *
 __all__ = [ 'QPTreeEdit' ]
 
 # TODO: sorting of table with list of children shows up in tree
-# TODO: create new siblings and children
 
 from editselection import *
 
@@ -53,6 +52,9 @@ class QPTreeEdit(QWidget):
 	# Signal for reporting changes
 	projectChanged=pyqtSignal()
 	
+	# Request an action from main window
+	requestAction=pyqtSignal(str, object)
+	
 	def setLoggerWidget(self, logger):
 		if self.logger is None:
 			self.logger=QPDummyLogger()
@@ -94,7 +96,7 @@ class QPTreeEdit(QWidget):
 		self.treeModel.rowsMoved.connect(self.onTreeRowsMoved)
 		self.treeModel.rowsAboutToBeInserted.connect(self.onTreeRowsAboutToBeInserted)
 		self.treeModel.rowsInserted.connect(self.onTreeRowsInserted)
-	
+		
 	# Force commit of uncommited changes
 	def forceCommit(self):
 		if self.activeEditor is not None:
@@ -122,6 +124,7 @@ class QPTreeEdit(QWidget):
 			self.activeEditor.childrenChanged.disconnect()
 			self.activeEditor.structureAboutToBeChanged.disconnect()
 			self.activeEditor.structureChanged.disconnect()
+			self.activeEditor.requestAction.disconnect()
 			
 			# Disable content change monitoring
 			self.activeEditor.contentChanged.disconnect()
@@ -138,10 +141,11 @@ class QPTreeEdit(QWidget):
 		self.activeEditor.childrenChanged.connect(self.onChildrenChanged)
 		self.activeEditor.structureAboutToBeChanged.connect(self.onStructureAboutToBeChanged)
 		self.activeEditor.structureChanged.connect(self.onStructureChanged)
+		self.activeEditor.requestAction.connect(self.onRequestAction)
 		
 		# Enable content change monitoring
 		self.activeEditor.contentChanged.connect(self.onContentChanged)
-	
+		
 	# Display blank editor
 	def setBlankEditor(self):
 		self.disconnectEditor()
@@ -195,6 +199,11 @@ class QPTreeEdit(QWidget):
 		
 		# Display selection
 		self.activeEditor.updateDisplay(selectionPath, itemNames)
+		
+	# On action request from editor
+	# @pyqtSlot(str, object)
+	def onRequestAction(self, action, args):
+		self.requestAction.emit(action, args)
 		
 	# Notifications of changes in the editor that affect the tree
 	# Data edited by current editor has changed (usually the name of the item)

@@ -55,6 +55,9 @@ class QPEditBase(QWidget):
 	
 	# Editor -> tree signals
 	
+	# Emit to request an action in main window (name, argument list)
+	requestAction=pyqtSignal(str, object)
+	
 	# Emit when data that affects the active tree item is changed (usually the label)
 	dataChanged=pyqtSignal()
 	
