@@ -72,8 +72,16 @@ class QPTreeEdit(QWidget):
 			self.treeModel.rowsMoved.disconnect()
 			self.treeModel.rowsAboutToBeInserted.disconnect()
 			self.treeModel.rowsInserted.disconnect()
+			self.treeModel.layoutAboutToBeChanged.disconnect()
+			self.treeModel.layoutChanged.disconnect()
+		
+		self.disconnectEditor()
+		self.activeIndex=None
+		self.activePath=None
+		self.activeEditor=None
 		
 		# Release old model (purge path cache entries)
+		# oldtm=self.treeModel
 		if self.treeModel is not None:
 			self.treeModel.destroy()
 		
@@ -96,6 +104,17 @@ class QPTreeEdit(QWidget):
 		self.treeModel.rowsMoved.connect(self.onTreeRowsMoved)
 		self.treeModel.rowsAboutToBeInserted.connect(self.onTreeRowsAboutToBeInserted)
 		self.treeModel.rowsInserted.connect(self.onTreeRowsInserted)
+		self.treeModel.layoutAboutToBeChanged.connect(self.onLayoutAboutToBeChanged)
+		self.treeModel.layoutChanged.connect(self.onLayoutChanged)
+		
+		# if oldtm is not None:
+		# 	oldtm.rootPath=None
+		# 	import gc
+		# 	gc.collect()
+		# 	print "refs", gc.get_referrers(oldtm)
+	
+	def dataStructure(self):
+		return self.treeModel.dataStructure()
 		
 	# Force commit of uncommited changes
 	def forceCommit(self):
@@ -308,10 +327,21 @@ class QPTreeEdit(QWidget):
 		# Project changed
 		self.onContentChanged()
 	
+	# Notification that layout is about to change
+	@pyqtSlot(list, int)
+	def onLayoutAboutToBeChanged(self, parentList, hint):
+		pass
+	
+	# Notification that layout changed
+	@pyqtSlot(list, int)
+	def onLayoutChanged(self, parentList, hint):
+		self.onContentChanged()
+	
 	# Handle content change in tree and editor
 	@pyqtSlot()
 	def onContentChanged(self):
 		self.projectChanged.emit()
+	
 	
 	
 if __name__=='__main__':

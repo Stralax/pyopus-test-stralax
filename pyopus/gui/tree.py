@@ -3,6 +3,7 @@ from PyQt5.QtGui import *
 from PyQt5.QtCore import *
 
 from treeitems import QPTreeItemProjectRoot
+from clipboard import *
 
 __all__ = [ "QPTreeModel", "QPTreeView" ]
 		
@@ -124,6 +125,23 @@ class QPTreePath(object):
 	def childTemplate(self):
 		return self.item.childTemplate()
 	
+	# Copy children
+	def copyChildren(self, indices):
+		return self.item.copyChildren(indices)
+	
+	# Does pasting overwrite items
+	def pasteOverwrites(self, payload, position=-1):
+		return self.item.pasteOverwrites(payload, position)
+	
+	# Can we paste children here
+	def canPasteChildren(self, payload, position=-1):
+		return self.item.canPasteChildren(payload, position)
+	
+	# Paste children
+	def pasteChildren(self, payload, position=-1):
+		return self.item.pasteChildren(payload, position)
+	
+		
 class QPTreeModel(QAbstractItemModel): 
 	instanceCounter=0
 	
@@ -134,6 +152,9 @@ class QPTreeModel(QAbstractItemModel):
 		self.rootPath.item=rootItem
 		QPTreeModel.instanceCounter+=1
 	
+	def dataStructure(self):
+		return self.rootPath.data()
+		
 	# Purges cache entries because this model is no longer needed
 	def destroy(self):
 		#print "before"
@@ -309,7 +330,29 @@ class QPTreeModel(QAbstractItemModel):
 		self.beginInsertRows(parentIndex, position, position)
 		parentItem.createChild(position)
 		self.endInsertRows()
+	
+	# Paste children
+	def pasteChildren(self, payload, parentIndex, pos=-1):
+		if pos<0:
+			pos+=self.rowCount(parentIndex)+1
+			
+		nItems=len(payload[1])
 		
+		# Paste
+		parentPath=self.treePath(parentIndex)
+		overwrite=parentPath.pasteOverwrites(payload, pos)
+		if overwrite:
+			self.beginLayoutChange(parentIndex)
+		else:
+			self.beginInsertRows(parentIndex, pos, pos+nItems-1)
+		ndxs=parentPath.pasteChildren(payload)
+		if overwrite:
+			self.endLayoutChange(parentIndex)
+		else:
+			self.endInsertRows()
+		
+		return ndxs
+	
 class QPTreeView(QTreeView):
 	def __init__(self, parent):
 		QTreeView.__init__(self, parent)
@@ -391,7 +434,28 @@ class QPTreeView(QTreeView):
 		self.addAfterAction.triggered.connect(self.onAddAfter)
 		self.addAfterAction.setShortcutContext(Qt.WidgetWithChildrenShortcut)
 		
+		self.cutAction=QAction("Cut", self)
+		self.cutAction.setShortcut(QKeySequence("Ctrl+X"))
+		self.cutAction.setStatusTip("Move items to clipboard")
+		self.cutAction.triggered.connect(self.onCut)
+		self.cutAction.setShortcutContext(Qt.WidgetWithChildrenShortcut)
+		
+		self.copyAction=QAction("Copy", self)
+		self.copyAction.setShortcut(QKeySequence("Ctrl+C"))
+		self.copyAction.setStatusTip("Copy items to clipboard")
+		self.copyAction.triggered.connect(self.onCopy)
+		self.copyAction.setShortcutContext(Qt.WidgetWithChildrenShortcut)
+		
+		self.pasteAction=QAction("Paste", self)
+		self.pasteAction.setShortcut(QKeySequence("Ctrl+V"))
+		self.pasteAction.setStatusTip("Paste items from clipboard")
+		self.pasteAction.triggered.connect(self.onPaste)
+		self.pasteAction.setShortcutContext(Qt.WidgetWithChildrenShortcut)
+		
 		# Add actions to widget
+		self.addAction(self.cutAction)
+		self.addAction(self.copyAction)
+		self.addAction(self.pasteAction)
 		self.addAction(self.selectAllAction)
 		self.addAction(self.invertSelectionAction)
 		self.addAction(self.deleteAction)
@@ -439,6 +503,11 @@ class QPTreeView(QTreeView):
 		
 		self.menu=QMenu(self)
 		
+		if nSelectedRows>0:
+			self.menu.addAction(self.cutAction)
+			self.menu.addAction(self.copyAction)
+		if isTreeOnClipboard():
+			self.menu.addAction(self.pasteAction)
 		if nSelectedRows>0:
 			self.menu.addAction(self.selectAllAction)
 			self.menu.addAction(self.invertSelectionAction)
@@ -518,6 +587,73 @@ class QPTreeView(QTreeView):
 			QItemSelectionModel.ClearAndSelect
 		)
 	
+	# Copy action handler
+	@pyqtSlot(bool)
+	def onCopy(self, checked):
+		# Get selection
+		indexes=self.readSelectedIndexes()
+		# Assume all selected items have the same parent, get the first item
+		if len(indexes)>0:
+			parentPath=self.model().treePath(indexes[0].parent())
+			childNdxs=[index.row() for index in indexes]
+			payload=parentPath.copyChildren(childNdxs)
+			treeToClipboard(payload)
+	
+	# Cut action handler
+	@pyqtSlot(bool)
+	def onCut(self, checked):
+		self.onCopy(checked)
+		self.onDeleteNodes(checked)
+	
+	# Paste action handler
+	@pyqtSlot(bool)
+	def onPaste(self, checked):
+		if not isTreeOnClipboard():
+			return
+		
+		payload=treeFromClipboard()
+		
+		# If payload is empty, stop
+		if len(payload[1])<=0:
+			return
+		
+		# Get selection
+		indexes=self.readSelectedIndexes()
+		
+		if len(indexes)==0:
+			# No selection, paste under root
+			parentIndex=self.model().parent(QModelIndex())
+		else:
+			# Assume all indexes have the same parent
+			parentIndex=indexes[0]
+		
+		# Look for suitable parent to paste into
+		while True:
+			# Get parent tree path
+			parentPath=self.model().treePath(parentIndex)
+			
+			# Can we paste here?
+			if not parentPath.canPasteChildren(payload):
+				# We just checked root index as parent, stop now
+				if not parentIndex.isValid():
+					return
+				# No, go to immediate parent
+				parentIndex=parentIndex.parent()
+			else:
+				# Yes, stop searching
+				break
+		
+		# Paste
+		self.writeSelection([])
+		ndxs=self.model().pasteChildren(payload, parentIndex)
+		
+		# Select freshly pasted data
+		sel = [ self.model().index(ii, 0, parentIndex) for ii in ndxs ]
+		# First move current index to first new item, then select all new items so 
+		# handleSelectionChange() won't mess up the selection
+		self.writeCurrentIndex(sel[0])
+		self.writeSelection(sel)
+			
 	# Select all action handler
 	@pyqtSlot(bool)
 	def onSelectAll(self, checked):

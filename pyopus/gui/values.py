@@ -7,8 +7,10 @@ __all__ = [
 	'blankAnalysis', 'blankSave', 
 	'blankMeasure', 'blankCorner', 
 	'simulatorTranslator', 
-	'blankProject', 
+	'blankProject', 'version', 
 ]	
+
+version="1.0"
 
 simulators = [
 	[ 'SPICE OPUS', 		'SpiceOpus' ], 
@@ -53,7 +55,7 @@ blankHead = [ "New setup", {
 	'moddefs': [], 
 }]
 
-blankVariable=[ '', '' ]
+blankVariable=[ 'New variable', '' ]
 
 blankStatParam=[ '', '-10.0', '10.0', 'Normal(0.0,1.0)' ]
 
@@ -94,7 +96,7 @@ blankCorner=[
 	
 blankProject = {
 	'info': {
-		'version': '1.0', 
+		'version': version, 
 		'description': '', 
 	}, 
 	'files': [], 

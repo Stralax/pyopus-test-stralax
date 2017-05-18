@@ -3,6 +3,7 @@ from PyQt5.QtGui import *
 from PyQt5.QtCore import *
 
 from copy import deepcopy
+import inspect
 
 # Default values
 from values import *
@@ -45,7 +46,7 @@ __all__ = [ "QPTreeItem", "QPTreeItemProjectRoot", "QPTreeItemTasksRoot", "QPTre
 		    "QPTreeItemTaskCBD", "QPTreeItemCBDRequirements", "QPTreeItemCBDDesignPar", 
 		    "QPTreeItemCBDCorners", "QPTreeItemCBDCorner", "QPTreeItemCBDSettings",    
 		    "QPTreeItemCBDOutput", 
-		    "itemEditorMap", "DefaultEditorClass", 
+		    "itemEditorMap", "DefaultEditorClass", "name2class"
 		    ]
 
 
@@ -54,13 +55,34 @@ __all__ = [ "QPTreeItem", "QPTreeItemProjectRoot", "QPTreeItemTasksRoot", "QPTre
 
 from pprint import pprint
 
+def buildDictKeysIndex(dictKeys):
+	if dictKeys is None:
+		return None, None, None
+	else:
+		type2index={}
+		type2key={}
+		for ii in range(len(dictKeys)):
+			n, t = dictKeys[ii]
+			type2index[t]=ii
+			type2key[t]=n
+			
+		return dictKeys, type2index, type2key
+	
 # Base class for tree items
 # Contains information what can be done with a node in the tree
 # What can be done in the editor is defined in editor classes
 class QPTreeItem(object):
+	dictKeys, type2index, type2key = buildDictKeysIndex(None)
+	
 	def __init__(self, data, parentItem):
 		self.data=data
 		self.parentItem=parentItem
+		
+		if self.dictKeys is not None:
+			self.type2index = {}
+			for ii in range(len(self.dictKeys)):
+				n, t = self.dictKeys[ii]
+				self.type2index[t]=ii
 	
 	# Default implementation
 	def name(self):
@@ -125,79 +147,53 @@ class QPTreeItem(object):
 	# Return child template (by default no template is defined)
 	def childTemplate(self):
 		return None
+	
+	def copyChildren(self, indices):
+		children=[]
+		for ndx in indices:
+			child=self.childItem(ndx)
+			children.append((type(child).__name__, child.data))
 		
-# Root project tree item	
-class QPTreeItemProjectRoot(QPTreeItem):
-	def __init__(self, title, data, parentItem=None):
-		QPTreeItem.__init__(self, data, parentItem)
-		self.nodeName=title
+		# Return payload (parent type name, [(child type name, data), ...])
+		return (type(self).__name__, children)
 	
-	def name(self):
-		return self.nodeName
-	
-	def countChildren(self):
-		return len(rootChildren)
-	
-	def childItem(self, ndx):
-		childData=self.data[rootChildren[ndx][0]]
-		ChildClass=rootChildren[ndx][1]
-		return ChildClass(childData, self)
-
-# Root tasks tree item	
-class QPTreeItemTasksRoot(QPTreeItem):
-	def __init__(self, data, parentItem=None):
-		QPTreeItem.__init__(self, data, parentItem)
-		
-	def name(self):
-		return "Design tasks"
-	
-	def countChildren(self):
-		return len(self.data['tasks'])
-	
-	def childItem(self, ndx):
-		childData=self.data['tasks'][ndx]
-		return QPTreeItemTaskCBD(childData, self)
-	
-	def canRenameChildren(self):
-		return True
-	
-	def canDeleteChildren(self):
-		return True
-	
-	# Can move children 
-	def canMoveChildren(self):
-		return True
-	
-	def canCreateChildren(self):
-		return True
-	
-	# Override, because we are not editing an immediate child
-	def renameChild(self, ndx, name):
-		self.data['tasks'][ndx][0]=name
-		return True
-	
-	# Override, because we are not editing an immediate child
-	def deleteChild(self, ndx):
-		del self.data['tasks'][ndx]
-		return True
-		
-	# Override, because we are not editing an immediate child
-	def moveChild(self, src, dest):
-		el=self.data['tasks'][src]
-		self.data['tasks'].insert(dest, el)
-		if src<=dest:
-			self.data['tasks'].pop(src)
+	def pasteOverwrites(self, payload, position=-1):
+		if self.dictKeys is not None:
+			return True
 		else:
-			self.data['tasks'].pop(src+1)
-		return True
+			return False
 	
-	def createChild(self, ndx):
-		# Start a wizard, for now only create a new CBD task
-		tmp=newCBDTask(self.data)
-		self.data['tasks'].insert(ndx, tmp)
-		return True
-	
-	
+	def canPasteChildren(self, payload, position=-1):
+		return payload[0] == type(self).__name__
+			
+		
+	# Paste children, position is ignored when pasting in a dictionary. 
+	# The type name is used insted for positioning a child. 
+	def pasteChildren(self, payload, position=-1):
+		if position<0:
+			position=len(self.data)+1
+		
+		# Build a list of pairs (index, data)
+		ndxs=[]
+		if self.dictKeys is not None:
+			# Children in a dict
+			for entry in payload[1]:
+				cls=name2class[entry[0]]
+				ndx=self.type2index[cls]
+				key=self.type2key[cls]
+				value=entry[1]
+				self.data[key]=value
+				ndxs.append(ndx)
+		else: 
+			# Children in a list
+			dataList=[entry[1] for entry in payload[1]]
+		
+			for ii in range(len(dataList)):
+				self.data.insert(position+ii, dataList[ii])
+				ndxs.append(position+ii-1)
+				
+		return ndxs
+			 
 # Level one items
 	
 # Info tree item
@@ -424,18 +420,6 @@ class QPTreeItemStatPar(QPTreeItem):
 	def icon(self):
 		return QIcon(":resources/statpar.png")
 	
-rootChildren=[
-	[ 'info', QPTreeItemInfo ],
-	[ 'files', QPTreeItemFiles ],
-	[ 'variables', QPTreeItemVariables ],
-	[ 'heads', QPTreeItemSimulators ],
-	[ 'analyses', QPTreeItemAnalyses ],
-	[ 'measures', QPTreeItemMeasures ],
-	[ 'designpar', QPTreeItemDesignPar ],
-	[ 'oppar', QPTreeItemOpPar ],
-	[ 'statpar', QPTreeItemStatPar ],
-]
-
 # Level two items
 
 # File tree item
@@ -490,27 +474,6 @@ class QPTreeItemMeasure(QPTreeItem):
 	def icon(self):
 		return QIcon(":resources/measure.png")
 
-
-# CBD task
-class QPTreeItemTaskCBD(QPTreeItem):
-	def __init__(self, data, parentItem):
-		QPTreeItem.__init__(self, data, parentItem)
-	
-	def name(self):
-		return self.data[0]
-	
-	def countChildren(self):
-		return len(cbdChildren)
-	
-	def childItem(self, ndx):
-		childKey=cbdChildren[ndx][0]
-		child=self.data[1][childKey]
-		childClass=cbdChildren[ndx][1]
-		return childClass(child, self)
-	
-	def icon(self):
-		return QIcon(":resources/cbd.png")
-	
 
 # CBD requirements tree item
 class QPTreeItemCBDRequirements(QPTreeItem):
@@ -603,16 +566,121 @@ class QPTreeItemCBDCorner(QPTreeItem):
 	def icon(self):
 		return QIcon(":resources/corner.png")
 
+# CBD task
+class QPTreeItemTaskCBD(QPTreeItem):
+	dictKeys, type2index, type2key = buildDictKeysIndex(
+		[
+			[ 'requirements', QPTreeItemCBDRequirements ],
+			[ 'designpar', QPTreeItemCBDDesignPar ],
+			[ 'corners', QPTreeItemCBDCorners ],
+			[ 'settings', QPTreeItemCBDSettings ],
+			[ 'output', QPTreeItemCBDOutput ],
+		]
+	)
 	
-cbdChildren=[
-	[ 'requirements', QPTreeItemCBDRequirements ],
-	[ 'designpar', QPTreeItemCBDDesignPar ],
-	[ 'corners', QPTreeItemCBDCorners ],
-	[ 'settings', QPTreeItemCBDSettings ],
-	[ 'output', QPTreeItemCBDOutput ],
-]
+	def __init__(self, data, parentItem):
+		QPTreeItem.__init__(self, data, parentItem)
+	
+	def name(self):
+		return self.data[0]
+	
+	def countChildren(self):
+		return len(QPTreeItemTaskCBD.dictKeys)
+	
+	def childItem(self, ndx):
+		childKey=QPTreeItemTaskCBD.dictKeys[ndx][0]
+		child=self.data[1][childKey]
+		childClass=QPTreeItemTaskCBD.dictKeys[ndx][1]
+		return childClass(child, self)
+	
+	def icon(self):
+		return QIcon(":resources/cbd.png")
 
+# Root project tree item	
+class QPTreeItemProjectRoot(QPTreeItem):
+	dictKeys, type2index, type2key = buildDictKeysIndex(
+		[
+			[ 'info', QPTreeItemInfo ],
+			[ 'files', QPTreeItemFiles ],
+			[ 'variables', QPTreeItemVariables ],
+			[ 'heads', QPTreeItemSimulators ],
+			[ 'analyses', QPTreeItemAnalyses ],
+			[ 'measures', QPTreeItemMeasures ],
+			[ 'designpar', QPTreeItemDesignPar ],
+			[ 'oppar', QPTreeItemOpPar ],
+			[ 'statpar', QPTreeItemStatPar ],
+		]
+	)
+	
+	def __init__(self, title, data, parentItem=None):
+		QPTreeItem.__init__(self, data, parentItem)
+		self.nodeName=title
+	
+	def name(self):
+		return self.nodeName
+	
+	def countChildren(self):
+		return len(QPTreeItemProjectRoot.dictKeys)
+	
+	def childItem(self, ndx):
+		childData=self.data[QPTreeItemProjectRoot.dictKeys[ndx][0]]
+		ChildClass=QPTreeItemProjectRoot.dictKeys[ndx][1]
+		return ChildClass(childData, self)
 
+# Root tasks tree item	
+class QPTreeItemTasksRoot(QPTreeItem):
+	def __init__(self, data, parentItem=None):
+		QPTreeItem.__init__(self, data, parentItem)
+		
+	def name(self):
+		return "Design tasks"
+	
+	def countChildren(self):
+		return len(self.data['tasks'])
+	
+	def childItem(self, ndx):
+		childData=self.data['tasks'][ndx]
+		return QPTreeItemTaskCBD(childData, self)
+	
+	def canRenameChildren(self):
+		return True
+	
+	def canDeleteChildren(self):
+		return True
+	
+	# Can move children 
+	def canMoveChildren(self):
+		return True
+	
+	def canCreateChildren(self):
+		return True
+	
+	# Override, because we are not editing an immediate child
+	def renameChild(self, ndx, name):
+		self.data['tasks'][ndx][0]=name
+		return True
+	
+	# Override, because we are not editing an immediate child
+	def deleteChild(self, ndx):
+		del self.data['tasks'][ndx]
+		return True
+		
+	# Override, because we are not editing an immediate child
+	def moveChild(self, src, dest):
+		el=self.data['tasks'][src]
+		self.data['tasks'].insert(dest, el)
+		if src<=dest:
+			self.data['tasks'].pop(src)
+		else:
+			self.data['tasks'].pop(src+1)
+		return True
+	
+	def createChild(self, ndx):
+		# Start a wizard, for now only create a new CBD task
+		tmp=newCBDTask(self.data)
+		self.data['tasks'].insert(ndx, tmp)
+		return True
+	
 # Map from item type to editor class
 itemEditorMap={
 	QPTreeItemInfo: QPEditInfo, 
@@ -640,3 +708,10 @@ itemEditorMap={
 }
 
 DefaultEditorClass=QPEditNone
+
+# Class name to class map 
+name2class={}
+for className in __all__:
+	cls=eval(className)
+	if inspect.isclass(cls) and QPTreeItem in cls.mro():
+		name2class[className]=cls

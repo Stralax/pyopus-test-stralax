@@ -239,7 +239,7 @@ class QPMainWindow(QMainWindow):
 			fpath, fname = os.path.split(p)
 			
 			f=open(p, "w+")
-			f.write(json.dumps(self.projectWidget.data, indent=2))
+			f.write(json.dumps(self.projectWidget.dataStructure(), indent=2))
 			f.close()
 			
 			self.filename=fname
