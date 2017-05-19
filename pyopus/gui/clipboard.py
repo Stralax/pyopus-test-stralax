@@ -8,12 +8,12 @@ import json
 from values import version
 
 __all__ = [ 
-	'isTreeOnClipboard', 
+	'lcTreeItemClassNameOnClipboard', 
 	'treeToClipboard', 
 	'treeFromClipboard' 
 ]
 
-# Tree payload is a tuple
+# Subtree payload (mime type pyopus-gui-subtree-<version>/className) is a tuple
 #  - parent item type name
 #  - list of children data
 #
@@ -34,24 +34,36 @@ __all__ = [
 # If it does not the data on the clipboard is ignored. 
 # Version in an integral part of mime type name. 
 
-def isTreeOnClipboard():
+# Mime types are lowercase
+# This function returns the parent item class name in lowercase without unpacking the data. 
+# Returns None if clipboard does not contain a subtree
+def lcTreeItemClassNameOnClipboard():
 	cb=QGuiApplication.clipboard()
 	md=cb.mimeData(QClipboard.Clipboard)
 	types=set(md.formats())
 	
-	return 'pyopus-gui/subtree-'+version in types
-	
+	prefix='x-pyopus-gui-subtree-'+version.lower()+'/'
+	for t in types:
+		if t.lower().find(prefix)==0:
+			lcname=t.split("/")[1].lower()
+			
+			return lcname
+			
+	# Not a subtree
+	return None
+
 def treeToClipboard(payload):
+	mimeType='x-pyopus-gui-subtree-'+version.lower()+'/'+payload[0].lower()
 	mimeData=QMimeData()
-	mimeData.setData("pyopus-gui/subtree-"+version, QByteArray(json.dumps(payload)))
+	mimeData.setData(mimeType, QByteArray(json.dumps(payload)))
 	
 	cb=QGuiApplication.clipboard()
 	cb.setMimeData(mimeData, QClipboard.Clipboard)
 
-def treeFromClipboard():
+def treeFromClipboard(lcItemClassName):
 	cb=QGuiApplication.clipboard()
 	md=cb.mimeData(QClipboard.Clipboard)
-	byteArray=md.data("pyopus-gui/subtree-"+version)
+	byteArray=md.data('x-pyopus-gui-subtree-'+version.lower()+'/'+lcItemClassName)
 	jsonData=byteArray.data()
 	payload=json.loads(jsonData)
 	return payload

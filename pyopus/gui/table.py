@@ -344,13 +344,16 @@ class QPTable(QWidget):
 			if index is not None:
 				row, col = index
 				sm.select(self.table_model.index(row, col), QItemSelectionModel.Select)
-		
+	
 	def contextMenuEvent(self, event):
 		self.menu=QMenu(self)
 		
-		self.menu.addAction(self.cutAction)
-		self.menu.addAction(self.copyAction)
-		self.menu.addAction(self.pasteAction)
+		if len(self.readSelectedIndexes())>0:
+			self.menu.addAction(self.cutAction)
+			self.menu.addAction(self.copyAction)
+			
+		if self.pastePosition() is not None:
+			self.menu.addAction(self.pasteAction)
 		
 		self.menu.addAction(self.selectAllAction)
 		self.menu.addAction(self.invertSelectionAction)
@@ -536,6 +539,9 @@ class QPTable(QWidget):
 	@pyqtSlot(bool)
 	def onCopy(self, checked):
 		pass
+	
+	def pastePosition(self):
+		return True
 	
 	@pyqtSlot(bool)
 	def onPaste(self, checked):

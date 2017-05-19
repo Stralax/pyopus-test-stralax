@@ -14,7 +14,7 @@ class QPGroupTableModel(QPTableModel):
 		QPTableModel.__init__(self, treePath.data(), *args, **kwargs)
 		self.treePath=treePath
 	
-	def pasteChildren(self, payload, parentPath, pos=-1):
+	def pasteChildren(self, payload, pos=-1):
 		if pos<0:
 			pos+=self.rowCount()+1
 			
@@ -22,14 +22,23 @@ class QPGroupTableModel(QPTableModel):
 		
 		# Paste
 		self.beginInsertRows(QModelIndex(), pos, pos+nItems-1)
-		ndxs=parentPath.pasteChildren(payload, pos)
+		ndxs=self.treePath.pasteChildren(payload, pos)
 		self.endInsertRows()
 		
 		return ndxs
-		
+	
 class QPGroupTable(QPTable):
 	def __init__(self, *args, **kwargs):
 		QPTable.__init__(self, selectionBehavior=QAbstractItemView.SelectRows, *args, **kwargs)
+	
+	def writeRowSelection(self, rowIndexes):
+		sm=self.table_view.selectionModel()
+		sm.clear()
+		for rowIndex in rowIndexes:
+			sm.select(
+				self.table_model.index(rowIndex, 0), 
+				QItemSelectionModel.Select|QItemSelectionModel.Rows
+			)
 	
 	@pyqtSlot(bool)
 	def onCopy(self, checked):
@@ -48,20 +57,15 @@ class QPGroupTable(QPTable):
 		self.onCopy(checked)
 		self.onDeleteSelectedRows(checked)
 	
-	@pyqtSlot(bool)
-	def onPaste(self, checked):
-		parentPath=self.table_model.treePath
+	# Calculate paste position based on mime type (without unpacking data)
+	# Returns position
+	# Returns None when the clipboard content cannot be pasted
+	def pastePosition(self):
+		lcItemClassName=lcTreeItemClassNameOnClipboard()
+		if lcItemClassName is None:
+			return None
 		
-		if not isTreeOnClipboard():
-			return
-		
-		payload=treeFromClipboard()
-		
-		# If payload is empty, stop
-		if len(payload[1])<=0:
-			return
-		
-		# Get selection anmd current index
+		# Get selection and current index
 		current=self.readCurrentIndex()
 		# Get row
 		currentRow=current[0] if current is not None else None 
@@ -81,13 +85,34 @@ class QPGroupTable(QPTable):
 			pasteAt=currentRow+1
 		else: 
 			# Give up
-			return
+			return None
 			
 		# Check subtree compatibility
-		if not parentPath.canPasteChildren(payload, pasteAt):
+		if not self.table_model.treePath.canPasteChildren(lcItemClassName, pasteAt):
+			return None
+		
+		return pasteAt
+		
+	@pyqtSlot(bool)
+	def onPaste(self, checked):
+		lcItemClassName=lcTreeItemClassNameOnClipboard()
+		if lcItemClassName is None:
 			return
 		
-		ndxs=self.table_model.pasteChildren(payload, parentPath, pasteAt)
+		payload=treeFromClipboard(lcItemClassName)
+		
+		# If payload is empty, stop
+		if len(payload[1])<=0:
+			return
+		
+		# Compute paste position
+		pos=self.pastePosition()
+		
+		if pos is None:
+			return
+		
+		# Paste
+		ndxs=self.table_model.pasteChildren(payload, pos)
 		
 		# Update table display
 		self.table_view.computeSizeHint()
@@ -95,7 +120,7 @@ class QPGroupTable(QPTable):
 		
 		# Set selection
 		self.writeCurrentIndex((min(ndxs),0))
-		self.writeSelection([(ii,0) for ii in ndxs])
+		self.writeRowSelection(ndxs)
 		
 
 class QPEditGroup(QPEditBase):

@@ -74,6 +74,7 @@ class QPEditTask(QPEditBase):
 		self.descriptionBox=QPlainTextEdit(self)
 		
 		self.startButton=QPushButton("Start", self)
+		self.startMpiButton=QPushButton("Start (MPI)", self)
 		self.stopButton=QPushButton("Stop", self)
 		self.logButton=QPushButton("View log", self)
 		self.resultsButton=QPushButton("View results", self)
@@ -114,6 +115,7 @@ class QPEditTask(QPEditBase):
 		layout.addSpacing(2*layout.spacing())
 		hl=QHBoxLayout()
 		hl.addWidget(self.startButton)
+		hl.addWidget(self.startMpiButton)
 		hl.addWidget(self.stopButton)
 		hl.addWidget(self.logButton)
 		hl.addWidget(self.resultsButton)
@@ -125,6 +127,7 @@ class QPEditTask(QPEditBase):
 		self.setLayout(layout)
 		
 		self.startButton.clicked.connect(self.start)
+		self.startMpiButton.clicked.connect(self.startMpi)
 		self.stopButton.clicked.connect(self.stop)
 		self.logButton.clicked.connect(self.viewLog)
 		
@@ -171,6 +174,7 @@ class QPEditTask(QPEditBase):
 				
 		if running:
 			self.startButton.setEnabled(False)
+			self.startMpiButton.setEnabled(False)
 			self.stopButton.setEnabled(True)
 			self.runStatus.setText(
 				"Design task running since "+
@@ -178,6 +182,7 @@ class QPEditTask(QPEditBase):
 				"\n (for "+formatPassedTime(info['mtime'])+").")
 		else:
 			self.startButton.setEnabled(True)
+			self.startMpiButton.setEnabled(True)
 			self.stopButton.setEnabled(False)
 			self.runStatus.setText("Design task is not running.\n ")
 		
@@ -194,11 +199,16 @@ class QPEditTask(QPEditBase):
 			
 	
 	@pyqtSlot(bool)
+	def startMpi(self, checked):
+		pass
+	
+	@pyqtSlot(bool)
 	def start(self, checked):
 		name=self.data[0].strip()
 		
 		# Disable start button
 		self.startButton.setEnabled(False)
+		self.startMpiButton.setEnabled(False)
 		
 		dumpOK=False
 		
@@ -325,6 +335,7 @@ class QPEditTask(QPEditBase):
 		except QPDumpError as e:
 			# Enable start button again (we failed)
 			self.startButton.setEnabled(True)
+			self.startMpiButton.setEnabled(True)
 			self.log(e.message, isError=True)
 			shutil.rmtree(name)
 			self.log("Removing folder '"+name+"'.")

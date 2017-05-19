@@ -109,12 +109,12 @@ class QPMainWindow(QMainWindow):
 		
 		self.viewMenu=self.menuBar().addMenu("&View")
 		
-		viewProjectAction=QAction("View project", self)
+		viewProjectAction=QAction("Project", self)
 		viewProjectAction.setStatusTip("View project")
 		viewProjectAction.triggered.connect(self.viewProject)
 		self.viewMenu.addAction(viewProjectAction)
 		
-		viewTasksAction=QAction("View design tasks", self)
+		viewTasksAction=QAction("Design tasks", self)
 		viewTasksAction.setStatusTip("View design tasks")
 		viewTasksAction.triggered.connect(self.viewTasks)
 		self.viewMenu.addAction(viewTasksAction)

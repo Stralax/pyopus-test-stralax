@@ -46,7 +46,7 @@ __all__ = [ "QPTreeItem", "QPTreeItemProjectRoot", "QPTreeItemTasksRoot", "QPTre
 		    "QPTreeItemTaskCBD", "QPTreeItemCBDRequirements", "QPTreeItemCBDDesignPar", 
 		    "QPTreeItemCBDCorners", "QPTreeItemCBDCorner", "QPTreeItemCBDSettings",    
 		    "QPTreeItemCBDOutput", 
-		    "itemEditorMap", "DefaultEditorClass", "name2class"
+		    "itemEditorMap", "DefaultEditorClass", "name2class", "lowercasename2class", 
 		    ]
 
 
@@ -162,14 +162,14 @@ class QPTreeItem(object):
 		# Return payload (parent type name, [(child type name, data), ...])
 		return (type(self).__name__, children)
 	
-	def pasteOverwrites(self, payload, position=-1):
+	def pasteOverwrites(self):
 		if self.dictKeys is not None:
 			return True
 		else:
 			return False
 	
-	def canPasteChildren(self, payload, position=-1):
-		return payload[0] == type(self).__name__
+	def canPasteChildren(self, lcItemClassName, position=-1):
+		return lcItemClassName == type(self).__name__.lower()
 			
 	# Paste children, position is ignored when pasting in a dictionary. 
 	# The type name is used insted for positioning a child. 
@@ -719,6 +719,10 @@ DefaultEditorClass=QPEditNone
 # Class name to class map 
 name2class={}
 for className in __all__:
+	if className.find("QPTreeItem")!=0:
+		continue
 	cls=eval(className)
 	if inspect.isclass(cls) and QPTreeItem in cls.mro():
 		name2class[className]=cls
+
+lowercasename2class = { (k.lower(), v) for k, v in name2class.iteritems() }

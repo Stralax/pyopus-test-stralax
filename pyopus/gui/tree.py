@@ -130,12 +130,12 @@ class QPTreePath(object):
 		return self.item.copyChildren(indices)
 	
 	# Does pasting overwrite items
-	def pasteOverwrites(self, payload, position=-1):
-		return self.item.pasteOverwrites(payload, position)
+	def pasteOverwrites(self):
+		return self.item.pasteOverwrites()
 	
 	# Can we paste children here
-	def canPasteChildren(self, payload, position=-1):
-		return self.item.canPasteChildren(payload, position)
+	def canPasteChildren(self, lcItemClassName, position=-1):
+		return self.item.canPasteChildren(lcItemClassName, position)
 	
 	# Paste children
 	def pasteChildren(self, payload, position=-1):
@@ -337,7 +337,7 @@ class QPTreeModel(QAbstractItemModel):
 		
 		# Paste
 		parentPath=self.treePath(parentIndex)
-		overwrite=parentPath.pasteOverwrites(payload, pos)
+		overwrite=parentPath.pasteOverwrites()
 		if overwrite:
 			self.beginLayoutChange(parentIndex)
 		else:
@@ -503,7 +503,9 @@ class QPTreeView(QTreeView):
 		if nSelectedRows>0:
 			self.menu.addAction(self.cutAction)
 			self.menu.addAction(self.copyAction)
-		if isTreeOnClipboard():
+		
+		parentIndex, pos = self.pastePosition()
+		if parentIndex is not None:
 			self.menu.addAction(self.pasteAction)
 		if nSelectedRows>0:
 			self.menu.addAction(self.selectAllAction)
@@ -602,17 +604,13 @@ class QPTreeView(QTreeView):
 		self.onCopy(checked)
 		self.onDeleteNodes(checked)
 	
-	# Paste action handler
-	@pyqtSlot(bool)
-	def onPaste(self, checked):
-		if not isTreeOnClipboard():
-			return
-		
-		payload=treeFromClipboard()
-		
-		# If payload is empty, stop
-		if len(payload[1])<=0:
-			return
+	# Calculate paste position based on mime type (without unpacking data)
+	# Returns parentIndex, position
+	# Returns None, None when the clipboard content cannot be pasted
+	def pastePosition(self):
+		lcItemClassName=lcTreeItemClassNameOnClipboard()
+		if lcItemClassName is None:
+			return None, None
 		
 		# Get selection
 		indexes=self.readSelectedIndexes()
@@ -622,9 +620,11 @@ class QPTreeView(QTreeView):
 			parentIndex=self.model().parent(QModelIndex())
 			parentPath=self.model().treePath(parentIndex)
 			pasteAt=-1
-			if not parentPath.canPasteChildren(payload, pasteAt):
+			if not parentPath.canPasteChildren(lcItemClassName, pasteAt):
 				# No, cannot paste under root
-				return
+				return None, None
+			else:
+				return parentIndex, pasteAt
 		else:
 			# Assume all selected indexes have the same parent, get first index
 			index=indexes[0]
@@ -633,42 +633,66 @@ class QPTreeView(QTreeView):
 			immediateParent=index.parent()
 			immediateParentPath=self.model().treePath(immediateParent)
 			
+			# Assume we want to paste as sibling after last selected item
+			pasteAt=max([index.row() for index in indexes])+1
+			
 			# Can we paste under immediate parent (as sibling)
 			# Assume pasting at end during check
-			if immediateParentPath.canPasteChildren(payload):
-				# Yes, compute insertion point after last selected item
-				parentIndex=immediateParent
+			if immediateParentPath.canPasteChildren(lcItemClassName, pasteAt):
+				# Paste as sibling, compute insertion point after last selected item
 				# Find selection member with highest row index, paste after that member
-				pasteAt=max([index.row() for index in indexes])+1
+				return immediateParent, pasteAt
 			else:
 				# Cannot paste as sibling
 				if len(indexes)>1:
 					# More than one selected item, cannot paste as child because parent is not unique
-					return
+					return None, None
 				
 				# Look for suitable parent up the tree, start at selected item
 				parentIndex=index
+				# Paste at beginning when pasting as child
+				pasteAt=0
 				while True:
 					# Get current parent's tree path
 					parentPath=self.model().treePath(parentIndex)
 					
 					# Can we paste here?
-					if not parentPath.canPasteChildren(payload):
+					if not parentPath.canPasteChildren(lcItemClassName, pasteAt):
+						# No
 						if not parentIndex.isValid():
-							# We just checked root index as parent, stop now
-							return
+							# We just checked root index as parent, stop now and give up
+							return None, None
 						# Go to next parent
 						parentIndex=parentIndex.parent()
 					else:
 						# Yes, stop searching
-						break
+						return parentIndex, pasteAt
 				
-				# Paste at beginning when pasting as child
-				pasteAt=0
-				
+				# This should never be reached, but just in case 
+				return None, None
+			
+	# Paste action handler
+	@pyqtSlot(bool)
+	def onPaste(self, checked):
+		lcItemClassName=lcTreeItemClassNameOnClipboard()
+		if lcItemClassName is None:
+			return
+		
+		payload=treeFromClipboard(lcItemClassName)
+		
+		# If payload is empty, stop
+		if len(payload[1])<=0:
+			return
+		
+		# Compute paste position
+		parentIndex, pos = self.pastePosition()
+		
+		if parentIndex is None:
+			return
+		
 		# Paste
 		self.writeSelection([])
-		ndxs=self.model().pasteChildren(payload, parentIndex, pasteAt)
+		ndxs=self.model().pasteChildren(payload, parentIndex, pos)
 		
 		# Select freshly pasted data
 		sel = [ self.model().index(ii, 0, parentIndex) for ii in ndxs ]
