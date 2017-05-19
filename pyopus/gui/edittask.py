@@ -204,6 +204,9 @@ class QPEditTask(QPEditBase):
 	
 	@pyqtSlot(bool)
 	def start(self, checked):
+		self.startTask()
+		
+	def startTask(self, processors=None):
 		name=self.data[0].strip()
 		
 		# Disable start button
@@ -298,7 +301,11 @@ class QPEditTask(QPEditBase):
 				f.write("\n")
 				
 				# MPI disabled for now
-				f.write("useMPI=False\n")
+				if processors is None:
+					f.write("useMPI=False\n")
+				else:
+					f.write("useMPI=True\n")
+					
 				f.write("\n")
 				f.write(txtCommon)
 				f.write("\n")
@@ -342,7 +349,8 @@ class QPEditTask(QPEditBase):
 		
 		# Spawn, wait for process or failure to start
 		if dumpOK:
-			p=subprocess.Popen([sys.executable, '-m', 'pyopus.gui.launcher', name])
+			p=subprocess.Popen([sys.executable, '-m', 'pyopus.gui.launcher', name, str(processors)])
+				
 			self.log("Task '"+name+"' started.")
 		
 		# Stop button will be enabled automatically when the run starts

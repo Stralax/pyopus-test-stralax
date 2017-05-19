@@ -101,6 +101,7 @@ class QPLogIndex(object):
 			try:
 				self.f.seek(0, os.SEEK_SET)
 			except:
+				self.closeFile()
 				raise QPLogIndexError("Failed to seek in log file '"+self.fileName+"'.")
 			# Skip uuid
 			self.f.readline()
@@ -110,6 +111,7 @@ class QPLogIndex(object):
 			try:
 				self.f.seek(pos, os.SEEK_SET)
 			except:
+				self.closeFile()
 				raise QPLogIndexError("Failed to seek in log file '"+self.fileName+"'.")
 			# Skip it
 			self.f.readline()
@@ -118,20 +120,29 @@ class QPLogIndex(object):
 		try:
 			pos=self.f.tell()
 		except:
+			self.closeFile()
 			raise QPLogIndexError("Failed to get position in log file '"+self.fileName+"'.")
 		
 		# Read rows while there are any left
 		nr=0
 		while True:
-			s=self.f.readline()
+			try:
+				s=self.f.readline()
+			except:
+				raise QPLogIndexError("Failed to read a line from log file '"+self.fileName+"'.")
+			
 			if not s:
 				break
 			
 			# Parse
-			hdr, txt = s.split(': ', 1)
-			tstamp, hdr, subsys = hdr.split(' ')
-			host, pid, tid = hdr.split('_')
-			
+			try:
+				hdr, txt = s.split(': ', 1)
+				tstamp, hdr, subsys = hdr.split(' ')
+				host, pid, tid = hdr.split('_')
+			except:
+				# Stop scanning because a line is partially written
+				break
+				
 			# Add host
 			if host not in hm:
 				ii=len(hm)
@@ -174,6 +185,7 @@ class QPLogIndex(object):
 			try:
 				pos=self.f.tell()
 			except:
+				self.closeFile()
 				raise QPLogIndexError("Failed to get position in log file '"+self.fileName+"'.")
 		
 		msg+=""

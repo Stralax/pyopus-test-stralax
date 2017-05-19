@@ -13,6 +13,9 @@ import datetime, os
 __all__ = [ 'QPLogViewer' ]
 
 
+# TODO: spacing between editor and scrollbar
+# TODO: frame
+
 class QPPlainTextEdit(QPlainTextEdit):
 	def __init__(self, parent=None):
 		QPlainTextEdit.__init__(self, parent)
