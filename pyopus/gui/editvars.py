@@ -9,10 +9,10 @@ from values import blankVariable
 __all__ = [ 'QPEditVariables' ]
 
 
-class QPVariablesTableModel(QPTableModel):
+class QPVariablesTableModel(QPGroupTableModel):
 	def __init__(self, treePath, parent=None, *args):
-		QPTableModel.__init__(
-			self, treePath.data(), 
+		QPGroupTableModel.__init__(
+			self, treePath, 
 			header=[ "Variable name", "Value"], 
 			editable=[ treePath.canRenameChildren(), True ], 
 			dfl=treePath.childTemplate(), 
@@ -59,12 +59,13 @@ class QPEditVariables(QPEditGroup):
 		# Layout should set the minimum and maximum size of the widget
 		layout.setSizeConstraint(QLayout.SetMinAndMaxSize);
 		
-		self.tab=QPTable(
+		self.tab=QPGroupTable(
 			self.model, 
 			canDelete=treePath.canDeleteChildren(), 
 			canCreate=treePath.canCreateChildren(), 
 			canMove=treePath.canMoveChildren(),
-			buttons=False, parent=self
+			buttons=False, 
+			parent=self
 		)
 		layout.addWidget(QLabel("Predefined variables", self))
 		layout.addWidget(self.tab)

@@ -9,10 +9,10 @@ from values import blankAnalysis
 __all__ = [ 'QPEditAnalyses' ]
 
 
-class QPAnalysesTableModel(QPTableModel):
+class QPAnalysesTableModel(QPGroupTableModel):
 	def __init__(self, treePath, parent=None, *args):
-		QPTableModel.__init__(
-			self, treePath.data(), 
+		QPGroupTableModel.__init__(
+			self, treePath, 
 			header=[ "Analysis name", "Setup", "Command"], 
 			editable=[ treePath.canRenameChildren(), True, True ], 
 			dfl=treePath.childTemplate(), 
@@ -65,12 +65,13 @@ class QPEditAnalyses(QPEditGroup):
 		# Layout should set the minimum and maximum size of the widget
 		layout.setSizeConstraint(QLayout.SetMinAndMaxSize);
 		
-		self.tab=QPTable(
+		self.tab=QPGroupTable(
 			self.model, 
 			canDelete=treePath.canDeleteChildren(), 
 			canCreate=treePath.canCreateChildren(), 
 			canMove=treePath.canMoveChildren(),
-			buttons=False, parent=self
+			buttons=False, 
+			parent=self
 		)
 		layout.addWidget(QLabel("Analyses", self))
 		layout.addWidget(self.tab)

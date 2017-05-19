@@ -113,9 +113,6 @@ class QPTreeEdit(QWidget):
 		# 	gc.collect()
 		# 	print "refs", gc.get_referrers(oldtm)
 	
-	def dataStructure(self):
-		return self.treeModel.dataStructure()
-		
 	# Force commit of uncommited changes
 	def forceCommit(self):
 		if self.activeEditor is not None:

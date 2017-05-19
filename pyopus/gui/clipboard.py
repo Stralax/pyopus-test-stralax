@@ -14,10 +14,14 @@ __all__ = [
 ]
 
 # Tree payload is a tuple
-#   - parent item type name
-#   - list of tuples representing children
-#     - item type name
-#     - data
+#  - parent item type name
+#  - list of children data
+#
+# Children data is 
+#  - a list of data for parents that store their children in a list
+#  - a list of tuples for parents that store their children in a dictionary
+#    - dictionary key
+#    - data
 
 # Table cells payload is a tuple
 #   - QPTable string

@@ -10,10 +10,10 @@ from delegates import QPComboBoxDelegate
 __all__ = [ 'QPEditHeads' ]
 
 
-class QPHeadsTableModel(QPTableModel):
+class QPHeadsTableModel(QPGroupTableModel):
 	def __init__(self, treePath, parent=None, *args):
-		QPTableModel.__init__(
-			self, treePath.data(), 
+		QPGroupTableModel.__init__(
+			self, treePath, 
 			header=[ "Setup name", "Simulator type", "Defined modules" ], 
 			editable=[ treePath.canRenameChildren(), True, False ], 
 			dfl=treePath.childTemplate(), 
@@ -67,13 +67,14 @@ class QPEditHeads(QPEditGroup):
 		# Layout should set the minimum and maximum size of the widget
 		layout.setSizeConstraint(QLayout.SetMinAndMaxSize);
 		
-		self.tab=QPTable(
+		self.tab=QPGroupTable(
 			self.model, 
 			canDelete=treePath.canDeleteChildren(), 
 			canCreate=treePath.canCreateChildren(), 
 			canMove=treePath.canMoveChildren(),
 			stretch=[ False, False, True ], 
-			buttons=False, parent=self
+			buttons=False, 
+			parent=self
 		)
 		# Collect extra simulator types
 		options=[entry for entry in simulators]

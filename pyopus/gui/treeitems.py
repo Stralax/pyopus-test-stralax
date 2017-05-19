@@ -55,35 +55,34 @@ __all__ = [ "QPTreeItem", "QPTreeItemProjectRoot", "QPTreeItemTasksRoot", "QPTre
 
 from pprint import pprint
 
-def buildDictKeysIndex(dictKeys):
+def buildDictKeyIndex(dictKeys):
 	if dictKeys is None:
-		return None, None, None
+		return None, None
 	else:
-		type2index={}
-		type2key={}
+		key2index={}
 		for ii in range(len(dictKeys)):
-			n, t = dictKeys[ii]
-			type2index[t]=ii
-			type2key[t]=n
+			key, itemType = dictKeys[ii]
+			key2index[key]=ii
 			
-		return dictKeys, type2index, type2key
+		return dictKeys, key2index
 	
 # Base class for tree items
 # Contains information what can be done with a node in the tree
 # What can be done in the editor is defined in editor classes
 class QPTreeItem(object):
-	dictKeys, type2index, type2key = buildDictKeysIndex(None)
+	# dictKeys is a list of tuples/lists holding
+	#  - data structure key 
+	#  - item class 
+	# For every child index it provides a structure key and an item class
+	
+	# key2index is a map from data structure key to child index
+	
+	dictKeys, key2index = buildDictKeyIndex(None)
 	
 	def __init__(self, data, parentItem):
 		self.data=data
 		self.parentItem=parentItem
 		
-		if self.dictKeys is not None:
-			self.type2index = {}
-			for ii in range(len(self.dictKeys)):
-				n, t = self.dictKeys[ii]
-				self.type2index[t]=ii
-	
 	# Default implementation
 	def name(self):
 		return "Unnamed"
@@ -150,9 +149,15 @@ class QPTreeItem(object):
 	
 	def copyChildren(self, indices):
 		children=[]
-		for ndx in indices:
-			child=self.childItem(ndx)
-			children.append((type(child).__name__, child.data))
+		if self.dictKeys is not None:
+			for ndx in indices:
+				child=self.childItem(ndx)
+				key=self.dictKeys[ndx][0]
+				children.append((key, child.data))
+		else:
+			for ndx in indices:
+				child=self.childItem(ndx)
+				children.append(child.data)
 		
 		# Return payload (parent type name, [(child type name, data), ...])
 		return (type(self).__name__, children)
@@ -166,31 +171,33 @@ class QPTreeItem(object):
 	def canPasteChildren(self, payload, position=-1):
 		return payload[0] == type(self).__name__
 			
-		
 	# Paste children, position is ignored when pasting in a dictionary. 
 	# The type name is used insted for positioning a child. 
+	# Position specifies the paste position (index assigned to the first pasted entry)
+	# -1 denotes the entry after the current last entry
 	def pasteChildren(self, payload, position=-1):
 		if position<0:
-			position=len(self.data)+1
+			position+=len(self.data)+1
 		
 		# Build a list of pairs (index, data)
 		ndxs=[]
 		if self.dictKeys is not None:
 			# Children in a dict
 			for entry in payload[1]:
-				cls=name2class[entry[0]]
-				ndx=self.type2index[cls]
-				key=self.type2key[cls]
-				value=entry[1]
-				self.data[key]=value
+				key, data = entry
+				ndx=self.key2index[key]
+				cls=self.dictKeys[ndx][1]
+				
+				self.data[key]=data
 				ndxs.append(ndx)
 		else: 
 			# Children in a list
 			dataList=[entry[1] for entry in payload[1]]
 		
-			for ii in range(len(dataList)):
-				self.data.insert(position+ii, dataList[ii])
-				ndxs.append(position+ii-1)
+			for ndx in range(len(payload[1])):
+				data=payload[1][ndx]
+				self.data.insert(position+ndx, data)
+				ndxs.append(position+ndx)
 				
 		return ndxs
 			 
@@ -568,7 +575,7 @@ class QPTreeItemCBDCorner(QPTreeItem):
 
 # CBD task
 class QPTreeItemTaskCBD(QPTreeItem):
-	dictKeys, type2index, type2key = buildDictKeysIndex(
+	dictKeys, key2index = buildDictKeyIndex(
 		[
 			[ 'requirements', QPTreeItemCBDRequirements ],
 			[ 'designpar', QPTreeItemCBDDesignPar ],
@@ -598,7 +605,7 @@ class QPTreeItemTaskCBD(QPTreeItem):
 
 # Root project tree item	
 class QPTreeItemProjectRoot(QPTreeItem):
-	dictKeys, type2index, type2key = buildDictKeysIndex(
+	dictKeys, key2index = buildDictKeyIndex(
 		[
 			[ 'info', QPTreeItemInfo ],
 			[ 'files', QPTreeItemFiles ],

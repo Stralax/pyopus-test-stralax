@@ -22,6 +22,7 @@ class QPMainWindow(QMainWindow):
 	def __init__(self, parent=None, *args):
 		QMainWindow.__init__(self, parent, *args)
 		self.filename=None
+		self.data=None
 		
 		# Create splitter 
 		self.splitter=QSplitter(Qt.Vertical, parent=self)
@@ -80,7 +81,6 @@ class QPMainWindow(QMainWindow):
 		newAction.setShortcuts(QKeySequence.New)
 		newAction.setStatusTip("Create a new project")
 		newAction.triggered.connect(self.newProject)
-		
 		self.fileMenu.addAction(newAction)
 		
 		openAction=QAction("&Open", self)
@@ -105,6 +105,19 @@ class QPMainWindow(QMainWindow):
 		exitAction=QAction("E&xit", self)
 		exitAction.triggered.connect(self.close)
 		self.fileMenu.addAction(exitAction)
+		
+		
+		self.viewMenu=self.menuBar().addMenu("&View")
+		
+		viewProjectAction=QAction("View project", self)
+		viewProjectAction.setStatusTip("View project")
+		viewProjectAction.triggered.connect(self.viewProject)
+		self.viewMenu.addAction(viewProjectAction)
+		
+		viewTasksAction=QAction("View design tasks", self)
+		viewTasksAction.setStatusTip("View design tasks")
+		viewTasksAction.triggered.connect(self.viewTasks)
+		self.viewMenu.addAction(viewTasksAction)
 		
 		
 		self.menuBar().addSeparator()
@@ -178,15 +191,31 @@ class QPMainWindow(QMainWindow):
 		# self.saveAction.setEnabled(True)
 	
 	@pyqtSlot()
+	def viewProject(self):
+		for ii in range(self.tabWidget.count()):
+			w=self.tabWidget.widget(ii)
+			if w is self.projectWidget:
+				self.tabWidget.setCurrentIndex(ii)
+				return
+			
+	@pyqtSlot()
+	def viewTasks(self):
+		for ii in range(self.tabWidget.count()):
+			w=self.tabWidget.widget(ii)
+			if w is self.tasksWidget:
+				self.tabWidget.setCurrentIndex(ii)
+				return
+		
+	@pyqtSlot()
 	def newProject(self):
 		if self.maybeSave():
-			data=deepcopy(blankProject)
+			self.data=deepcopy(blankProject)
 			self.filename=None
 			
 			self.resetTabs()
 			
-			self.projectWidget.setRootItem(QPTreeItemProjectRoot("Project", data))
-			self.tasksWidget.setRootItem(QPTreeItemTasksRoot(data))
+			self.projectWidget.setRootItem(QPTreeItemProjectRoot("Project", self.data))
+			self.tasksWidget.setRootItem(QPTreeItemTasksRoot(self.data))
 			
 			self.updateTitle()
 			
@@ -239,7 +268,7 @@ class QPMainWindow(QMainWindow):
 			fpath, fname = os.path.split(p)
 			
 			f=open(p, "w+")
-			f.write(json.dumps(self.projectWidget.dataStructure(), indent=2))
+			f.write(json.dumps(self.data, indent=2))
 			f.close()
 			
 			self.filename=fname
@@ -318,10 +347,10 @@ class QPMainWindow(QMainWindow):
 			fpath, fname = os.path.split(p)
 			f=open(p, "r")
 			jtxt=f.read()
-			data=json.loads(jtxt)
+			self.data=json.loads(jtxt)
 			
 			try:
-				fv=data['info']['version']
+				fv=self.data['info']['version']
 			except:
 				self.log("Bad file format. Keeping old project.", isError=True)
 				return False
@@ -334,8 +363,8 @@ class QPMainWindow(QMainWindow):
 			
 			# Set data
 			self.filename=fname
-			self.projectWidget.setRootItem(QPTreeItemProjectRoot("Project", data))
-			self.tasksWidget.setRootItem(QPTreeItemTasksRoot(data))
+			self.projectWidget.setRootItem(QPTreeItemProjectRoot("Project", self.data))
+			self.tasksWidget.setRootItem(QPTreeItemTasksRoot(self.data))
 			self.updateTitle()
 			
 			self.log("Opened file '"+fname+"'.")

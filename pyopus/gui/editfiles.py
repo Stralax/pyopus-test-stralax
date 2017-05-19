@@ -11,10 +11,10 @@ from values import blankFile
 __all__ = [ 'QPEditFiles' ]
 
 
-class QPFilesTableModel(QPTableModel):
+class QPFilesTableModel(QPGroupTableModel):
 	def __init__(self, treePath, parent=None, *args):
-		QPTableModel.__init__(
-			self, treePath.data(), 
+		QPGroupTableModel.__init__(
+			self, treePath, 
 			header=[ "Name", "External", "" ], 
 			editable=[ treePath.canRenameChildren(), True, False ], 
 			dfl=treePath.childTemplate(), 
@@ -96,13 +96,14 @@ class QPEditFiles(QPEditGroup):
 		# Layout should set the minimum and maximum size of the widget
 		layout.setSizeConstraint(QLayout.SetMinAndMaxSize);
 		
-		self.tab=QPTable(
+		self.tab=QPGroupTable(
 			self.model, 
 			canDelete=treePath.canDeleteChildren(), 
 			canCreate=treePath.canCreateChildren(), 
 			canMove=treePath.canMoveChildren(),
 			stretch=[ False, False, True ], 
-			buttons=False, parent=self
+			buttons=False, 
+			parent=self
 		)
 		
 		layout.addWidget(QLabel("Files and folders", self))

@@ -152,9 +152,6 @@ class QPTreeModel(QAbstractItemModel):
 		self.rootPath.item=rootItem
 		QPTreeModel.instanceCounter+=1
 	
-	def dataStructure(self):
-		return self.rootPath.data()
-		
 	# Purges cache entries because this model is no longer needed
 	def destroy(self):
 		#print "before"
@@ -345,7 +342,7 @@ class QPTreeModel(QAbstractItemModel):
 			self.beginLayoutChange(parentIndex)
 		else:
 			self.beginInsertRows(parentIndex, pos, pos+nItems-1)
-		ndxs=parentPath.pasteChildren(payload)
+		ndxs=parentPath.pasteChildren(payload, pos)
 		if overwrite:
 			self.endLayoutChange(parentIndex)
 		else:
@@ -369,7 +366,7 @@ class QPTreeView(QTreeView):
 		
 		# Define actions
 		self.selectAllAction=QAction("Select all siblings", self)
-		self.selectAllAction.setShortcut(QKeySequence("Ctrl+A"))
+		self.selectAllAction.setShortcut(QKeySequence.SelectAll)
 		self.selectAllAction.setStatusTip("Select all siblings")
 		self.selectAllAction.triggered.connect(self.onSelectAll)
 		self.selectAllAction.setShortcutContext(Qt.WidgetWithChildrenShortcut)
@@ -381,7 +378,7 @@ class QPTreeView(QTreeView):
 		self.invertSelectionAction.setShortcutContext(Qt.WidgetWithChildrenShortcut)
 		
 		self.deleteAction=QAction("Delete", self)
-		self.deleteAction.setShortcut(QKeySequence("Shift+Delete"))
+		self.deleteAction.setShortcut(QKeySequence("Ctrl+Delete"))
 		self.deleteAction.setStatusTip("Delete selected items")
 		self.deleteAction.triggered.connect(self.onDeleteNodes)
 		self.deleteAction.setShortcutContext(Qt.WidgetWithChildrenShortcut)
@@ -435,19 +432,19 @@ class QPTreeView(QTreeView):
 		self.addAfterAction.setShortcutContext(Qt.WidgetWithChildrenShortcut)
 		
 		self.cutAction=QAction("Cut", self)
-		self.cutAction.setShortcut(QKeySequence("Ctrl+X"))
+		self.cutAction.setShortcut(QKeySequence.Cut)
 		self.cutAction.setStatusTip("Move items to clipboard")
 		self.cutAction.triggered.connect(self.onCut)
 		self.cutAction.setShortcutContext(Qt.WidgetWithChildrenShortcut)
 		
 		self.copyAction=QAction("Copy", self)
-		self.copyAction.setShortcut(QKeySequence("Ctrl+C"))
+		self.copyAction.setShortcut(QKeySequence.Copy)
 		self.copyAction.setStatusTip("Copy items to clipboard")
 		self.copyAction.triggered.connect(self.onCopy)
 		self.copyAction.setShortcutContext(Qt.WidgetWithChildrenShortcut)
 		
 		self.pasteAction=QAction("Paste", self)
-		self.pasteAction.setShortcut(QKeySequence("Ctrl+V"))
+		self.pasteAction.setShortcut(QKeySequence.Paste)
 		self.pasteAction.setStatusTip("Paste items from clipboard")
 		self.pasteAction.triggered.connect(self.onPaste)
 		self.pasteAction.setShortcutContext(Qt.WidgetWithChildrenShortcut)
@@ -621,31 +618,57 @@ class QPTreeView(QTreeView):
 		indexes=self.readSelectedIndexes()
 		
 		if len(indexes)==0:
-			# No selection, paste under root
+			# No selection, paste under root (at last entry if root is a list)
 			parentIndex=self.model().parent(QModelIndex())
-		else:
-			# Assume all indexes have the same parent
-			parentIndex=indexes[0]
-		
-		# Look for suitable parent to paste into
-		while True:
-			# Get parent tree path
 			parentPath=self.model().treePath(parentIndex)
+			pasteAt=-1
+			if not parentPath.canPasteChildren(payload, pasteAt):
+				# No, cannot paste under root
+				return
+		else:
+			# Assume all selected indexes have the same parent, get first index
+			index=indexes[0]
 			
-			# Can we paste here?
-			if not parentPath.canPasteChildren(payload):
-				# We just checked root index as parent, stop now
-				if not parentIndex.isValid():
-					return
-				# No, go to immediate parent
-				parentIndex=parentIndex.parent()
+			# Get immediate parent
+			immediateParent=index.parent()
+			immediateParentPath=self.model().treePath(immediateParent)
+			
+			# Can we paste under immediate parent (as sibling)
+			# Assume pasting at end during check
+			if immediateParentPath.canPasteChildren(payload):
+				# Yes, compute insertion point after last selected item
+				parentIndex=immediateParent
+				# Find selection member with highest row index, paste after that member
+				pasteAt=max([index.row() for index in indexes])+1
 			else:
-				# Yes, stop searching
-				break
-		
+				# Cannot paste as sibling
+				if len(indexes)>1:
+					# More than one selected item, cannot paste as child because parent is not unique
+					return
+				
+				# Look for suitable parent up the tree, start at selected item
+				parentIndex=index
+				while True:
+					# Get current parent's tree path
+					parentPath=self.model().treePath(parentIndex)
+					
+					# Can we paste here?
+					if not parentPath.canPasteChildren(payload):
+						if not parentIndex.isValid():
+							# We just checked root index as parent, stop now
+							return
+						# Go to next parent
+						parentIndex=parentIndex.parent()
+					else:
+						# Yes, stop searching
+						break
+				
+				# Paste at beginning when pasting as child
+				pasteAt=0
+				
 		# Paste
 		self.writeSelection([])
-		ndxs=self.model().pasteChildren(payload, parentIndex)
+		ndxs=self.model().pasteChildren(payload, parentIndex, pasteAt)
 		
 		# Select freshly pasted data
 		sel = [ self.model().index(ii, 0, parentIndex) for ii in ndxs ]
