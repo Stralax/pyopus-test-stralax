@@ -19,6 +19,7 @@ __all__ = [ 'QPLogViewer' ]
 class QPPlainTextEdit(QPlainTextEdit):
 	def __init__(self, parent=None):
 		QPlainTextEdit.__init__(self, parent)
+		self.setFrameStyle(QFrame.NoFrame)
 		
 	def resizeEvent(self, e):
 		# Size is the new size of the text area excluding scrollbars
@@ -34,13 +35,23 @@ class QPPlainTextEdit(QPlainTextEdit):
 		
 		# Compute row-to-row spacing
 		fm=self.fontMetrics()
-		#h1=fm.lineSpacing()+1 # +1 pixel extra line spacing
-		i1=fm.size(0, u"Atfgjpqy12345\nAtfgjpqy12345").height()
-		i2=fm.size(0, u"Atfgjpqy12345\nAtfgjpqy12345\nAtfgjpqy12345").height()
-		h1=i2-i1
-		# print "h1", i1, i2, h1
 		
-		ht=self.height()-topOffset-self.horizontalScrollBar().height() # -marg.top()-marg.bottom()
+		# Line height, method 1
+		#h1=fm.lineSpacing()+1 # +1 pixel extra line spacing
+		#print "h1:", h1
+		
+		# Line height, method 2
+		h1=fm.height() # +1 pixel extra line spacing
+		#print "h1:", h1
+		
+		# Line height, method 3
+		#i1=fm.size(0, u"Atfgjpqy12345\nAtfgjpqy12345").height()
+		#i2=fm.size(0, u"Atfgjpqy12345\nAtfgjpqy12345\nAtfgjpqy12345").height()
+		#h1=i2-i1
+		#print "h1:", i1, i2, h1
+		
+		#print self.height(), "-", topOffset, self.horizontalScrollBar().height(), marg.top(), marg.bottom()
+		ht=self.height()-topOffset-self.horizontalScrollBar().height()-marg.top()-marg.bottom()
 		
 		return int(ht/h1)
 		
@@ -123,9 +134,6 @@ class QPLogViewer(QWidget):
 		
 		hlvis.addStretch(1)
 		
-		hl = QHBoxLayout()
-		vl.addLayout(hl)
-		
 		self.logText=QPPlainTextEdit(self)
 		styleWidget(self.logText, ['monospace'])
 		self.logText.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOn)
@@ -144,8 +152,23 @@ class QPLogViewer(QWidget):
 		self.vScroll.valueChanged.connect(self.handleScrollValueChanged)
 		self.vScroll.setSingleStep(1)
 		
+		self.frm=QFrame(self)
+		vl.addWidget(self.frm)
+		self.frm.setFrameStyle(QFrame.StyledPanel|QFrame.Sunken)
+		
+		# Frame layout
+		hl = QHBoxLayout(self.frm)
+		hl.setContentsMargins(0,0,0,0)
+		hl.setSpacing(0)
 		hl.addWidget(self.logText)
-		hl.addWidget(self.vScroll)
+		
+		# Vertical scrollbar and bottom spacing
+		vls=QVBoxLayout()
+		vls.setSpacing(1)
+		vls.addWidget(self.vScroll)
+		# print self.vScroll.width()
+		# vls.addSpacing(self.logText.horizontalScrollBar().height())
+		hl.addLayout(vls)
 		
 		self.setLayout(vl)
 		
@@ -233,7 +256,7 @@ class QPLogViewer(QWidget):
 			sMax=1
 		self.vScroll.setMinimum(0)
 		self.vScroll.setMaximum(sMax)
-			
+		
 		if self.showTail.checkState() == Qt.Checked:
 			# Move to tail
 			moveTo=self.logIndex.nRows()-vr
