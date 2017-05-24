@@ -1,0 +1,168 @@
+from PyQt5.QtWidgets import *
+from PyQt5.QtGui import *
+from PyQt5.QtCore import *
+
+from fstools import *
+
+import guiglobals
+
+import os, os.path, time, math, json, signal
+
+__all__ = [ 
+	'QPTasksMonitorError', 'QPTasksMonitor' 
+]
+
+
+class QPTasksMonitorError(Exception):
+	def __init__(self, message, *args):
+		self.message=message
+		super(QPTasksMonitorError, self).__init__(message, *args)
+
+class QPTasksMonitor(QObject):
+	def __init__(self, data=None, fullCheck=True, parent=None):
+		QObject.__init__(self, parent)
+		self.fullCheck=True
+		self.status={}
+		self.timerId=None
+		self.setProject(data)
+		self.tasksOnHost={}
+		self.poll()
+	
+	# Cleanup
+	def destroy(self):
+		setCheckPeriod(-1)
+		
+	def setProject(self, data):
+		self.data=data
+		self.status={}
+	
+	def setFullCheck(self, b):
+		self.fullCheck=fullCheck
+		
+	def poll(self, taskNames=None):
+		if taskNames is None:
+			# Construct a list of all task folders
+			if self.fullCheck:
+				# Make a list of subfolders
+				dirs, files = listDir(".")
+				taskNames=dirs
+			else:
+				# Extract tasks from data
+				taskNames=[t[0] for t in self.data['tasks']] if self.data is not None else []
+		
+		# Go through all tasks
+		changes=set()
+		self.tasksOnHost={}
+		for taskName in taskNames:
+			# Check lock file for pid
+			# Text file with PID in decimal form
+			
+			# Assume no pid and no vm layout
+			pid=None
+			vmLayout={}
+			startTime=None
+			
+			p=os.path.join(taskName, "lock")
+			nfo=fileInfo(p)
+				
+			# Read pid from file
+			try:
+				info=fileInfo(p)
+				if info['type']=='file':
+					startTime=info['mtime']
+					with open(p, "r") as f:
+						pid=int(f.readline())
+			except Exception:
+				pass
+			
+			# Check vm layout file
+			if pid is not None:
+				# JSON encoded dictionary with host as key and #processes as value
+				vmp=os.path.join(taskName, "vmlayout")
+				try:
+					with open(vmp, "r") as f:
+						txt=f.read()
+						vmLayout=json.loads(txt)
+				except Exception:
+					pass
+			
+			# Is task in status, detect change
+			if taskName in self.status:
+				s=self.status[taskName]
+				if pid != s['pid'] or vmLayout != s['vmLayout']:
+					changes.add(taskName)
+			else:
+				s={}
+				self.status[taskName]=s
+				changes.add(taskName)
+			
+			# Add collected information 
+			s['startTime']=startTime
+			s['pid']=pid
+			s['vmLayout']=vmLayout
+			
+			# Update tasks on host
+			for host, cpus in vmLayout.iteritems():
+				if host not in self.tasksOnHost:
+					h={}
+					self.tasksOnHost[host]=h
+				else:
+					h=self.tasksOnHost[host]
+				
+				h[taskName]=cpus
+		
+		if len(changes)>0:
+			self.tasksStatusChanged.emit(changes)
+	
+	def setCheckPeriod(self, ms):
+		if ms<0 and self.timerId is not None:
+			self.killTimer(self.timerId)
+		elif ms>0:
+			self.timerId=self.startTimer(ms, Qt.VeryCoarseTimer)
+	
+	def timerEvent(self, te):
+		self.poll()
+		
+	tasksStatusChanged=pyqtSignal(set)
+	
+	def usedCPUCount(self, hosts=None):
+		if hosts is None:
+			hosts=[h[0] for h in guiglobals.hosts]
+			
+		usedSlots=0
+		for host in hosts:
+			# hostLayout() returns {} if no such host is found
+			for taskName, ncpu in guiglobals.tasksMonitor.hostLayout(h[0]).iteritems():
+				usedSlots+=ncpu
+		return usedSlots
+	
+	def isRunning(self, taskName):
+		return True if taskName in self.status and self.status[taskName]['pid'] is not None else False
+	
+	def runningSince(self, taskName):
+		return self.status[taskName]['startTime'] if taskName in self.status else None
+	
+	def killTask(self, taskName):
+		if taskName in self.status:
+			pid=self.status[taskName]['pid']
+			if pid is not None:
+				try:
+					os.kill(pid, signal.SIGTERM)
+				except:
+					raise QPTasksMonitorError("Failed to kill task.")
+	
+	def vmLayout(self, taskName):
+		if taskName in self.status:
+			return self.status[taskName]['vmLayout']
+		else:
+			return {}
+	
+	def allocatedHostNames(self):
+		return self.tasksOnHost.keys()
+	
+	def hostLayout(self, hostName):
+		if hostName in self.tasksOnHost:
+			return self.tasksOnHost[hostName]
+		else:
+			return {}
+	

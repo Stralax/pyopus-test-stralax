@@ -467,8 +467,8 @@ class QPTreeView(QTreeView):
 	def setModel(self, model):
 		# Disconnect signals from previous model
 		if self.selectionModel() is not None:
-			self.selectionModel().selectionChanged.disconnect()
-			self.selectionModel().currentChanged.disconnect()
+			self.selectionModel().selectionChanged.disconnect(self.handleSelectionChange)
+			self.selectionModel().currentChanged.disconnect(self.handleCurrentChange)
 		
 		QTreeView.setModel(self, model)
 		

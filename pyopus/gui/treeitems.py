@@ -34,6 +34,9 @@ from editcbdcorners import *
 from editcbdsettings import *
 from editcbdoutput import *
 
+from editmpi import *
+
+
 # Task creators
 from cbdnew import *
 
@@ -45,7 +48,7 @@ __all__ = [ "QPTreeItem", "QPTreeItemProjectRoot", "QPTreeItemTasksRoot", "QPTre
 		    
 		    "QPTreeItemTaskCBD", "QPTreeItemCBDRequirements", "QPTreeItemCBDDesignPar", 
 		    "QPTreeItemCBDCorners", "QPTreeItemCBDCorner", "QPTreeItemCBDSettings",    
-		    "QPTreeItemCBDOutput", 
+		    "QPTreeItemCBDOutput", "QPTreeItemMPI", 
 		    "itemEditorMap", "DefaultEditorClass", "name2class", "lowercasename2class", 
 		    ]
 
@@ -562,6 +565,17 @@ class QPTreeItemCBDOutput(QPTreeItem):
 	def icon(self):
 		return QIcon(":resources/output.png")
 
+# CBD output tree item
+class QPTreeItemMPI(QPTreeItem):
+	def __init__(self, data, parentItem):
+		QPTreeItem.__init__(self, data, parentItem)
+	
+	def name(self):
+		return "MPI settings"
+	
+	def icon(self):
+		return QIcon(":resources/hosts.png")
+
 # CBD corner tree item
 class QPTreeItemCBDCorner(QPTreeItem):
 	def __init__(self, data, parentItem):
@@ -582,6 +596,7 @@ class QPTreeItemTaskCBD(QPTreeItem):
 			[ 'corners', QPTreeItemCBDCorners ],
 			[ 'settings', QPTreeItemCBDSettings ],
 			[ 'output', QPTreeItemCBDOutput ],
+			[ 'mpi', QPTreeItemMPI ],
 		]
 	)
 	
@@ -712,6 +727,8 @@ itemEditorMap={
 	QPTreeItemCBDCorners: QPEditCBDCorners,
 	QPTreeItemCBDSettings: QPEditCBDSettings,
 	QPTreeItemCBDOutput: QPEditCBDOutput, 
+	
+	QPTreeItemMPI: QPEditMPI, 
 }
 
 DefaultEditorClass=QPEditNone

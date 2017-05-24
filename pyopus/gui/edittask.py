@@ -6,12 +6,16 @@ from delegates import QPComboBox
 from table import *
 from editbase import *
 from values import optimizers
-from fstools import fileInfo, formatPassedTime
+from fstools import *
+from tasksmonitor import *
 
 from dumptools import dumpProject, getVariables, writeFiles, QPDumpError
 from tasks import taskTitle, taskDumper
+from mpidump import *
 
-import shutil, os, os.path, datetime, subprocess, sys, signal
+import guiglobals 
+
+import shutil, os, os.path, datetime, subprocess, sys, signal, json
 
 __all__ = [ 'QPEditTask' ]
 
@@ -87,7 +91,6 @@ class QPEditTask(QPEditBase):
 		self.dm.addMapping(self.descriptionBox, 1, "plainText")
 		self.dm.toFirst()
 		
-		self.resultsStatus=QLabel("")
 		self.runStatus=QLabel("")
 		
 		self.checkProject()
@@ -110,8 +113,6 @@ class QPEditTask(QPEditBase):
 		layout.addWidget(self.descriptionBox)
 		layout.addSpacing(2*layout.spacing())
 		layout.addWidget(self.runStatus)
-		layout.addSpacing(2*layout.spacing())
-		layout.addWidget(self.resultsStatus)
 		layout.addSpacing(2*layout.spacing())
 		hl=QHBoxLayout()
 		hl.addWidget(self.startButton)
@@ -137,6 +138,10 @@ class QPEditTask(QPEditBase):
 		# Handle dataChanged() signal from the model to notify parent about name change 
 		self.model.dataChanged.connect(self.onDataChanged)
 	
+	# Cleanup 
+	def destroy(self):
+		self.timer.stop()
+		
 	@pyqtSlot(bool)
 	def viewLog(self, checked):
 		# Generate real path of log file
@@ -155,63 +160,42 @@ class QPEditTask(QPEditBase):
 	@pyqtSlot()
 	def checkProject(self):
 		name=self.data[0].strip()
-		
-		running=False
-		results=False
-		
-		# Check if task folder exists
-		info=fileInfo(name)
-		if info['type'] == 'dir':
-			# Check if task is running
-			info=fileInfo(os.path.join(name, "lock"))
-			if info['type']=='file':
-				running=True
-			
-			# Check if results are available
-			infor=fileInfo(os.path.join(name, "results.por"))
-			if infor['type']=='file':
-				results=True
-				
-		if running:
-			self.startButton.setEnabled(False)
-			self.startMpiButton.setEnabled(False)
-			self.stopButton.setEnabled(True)
+		if guiglobals.tasksMonitor.isRunning(name):
+			if name not in guiglobals.stopping:
+				self.startButton.setEnabled(False)
+				self.startMpiButton.setEnabled(False)
+				self.stopButton.setEnabled(True)
+			if name in guiglobals.starting:
+				guiglobals.starting.remove(name)
+			runningSince=guiglobals.tasksMonitor.runningSince(name)
 			self.runStatus.setText(
 				"Design task running since "+
-				datetime.datetime.fromtimestamp(info['mtime']).strftime('%Y-%m-%d %H:%M:%S')+
-				"\n (for "+formatPassedTime(info['mtime'])+").")
+				datetime.datetime.fromtimestamp(runningSince).strftime('%Y-%m-%d %H:%M:%S')+
+				"\n (for "+formatPassedTime(runningSince)+").")
 		else:
-			self.startButton.setEnabled(True)
-			self.startMpiButton.setEnabled(True)
-			self.stopButton.setEnabled(False)
+			if name not in guiglobals.starting:
+				self.startButton.setEnabled(True)
+				self.startMpiButton.setEnabled(True)
+				self.stopButton.setEnabled(False)
+			if name in guiglobals.stopping:
+				guiglobals.stopping.remove(name)
 			self.runStatus.setText("Design task is not running.\n ")
-		
-		if results:
-			self.resultsStatus.setText(
-				"Results are available, last update "+
-				datetime.datetime.fromtimestamp(infor['mtime']).strftime('%Y-%m-%d %H:%M:%S')+
-				"\n ("+
-				formatPassedTime(infor['mtime'])+
-				" ago)."
-			)
-		else:
-			self.resultsStatus.setText("No results found.\n ")
 			
-	
 	@pyqtSlot(bool)
 	def startMpi(self, checked):
-		pass
+		self.startTask(True)
 	
 	@pyqtSlot(bool)
 	def start(self, checked):
 		self.startTask()
 		
-	def startTask(self, processors=None):
+	def startTask(self, mpi=False):
 		name=self.data[0].strip()
 		
 		# Disable start button
 		self.startButton.setEnabled(False)
 		self.startMpiButton.setEnabled(False)
+		guiglobals.starting.add(name)
 		
 		dumpOK=False
 		
@@ -288,51 +272,87 @@ class QPEditTask(QPEditBase):
 			except QPDumpError as e:
 				raise QPDumpError("Error dumping problem description (task part).\n"+e.message)
 			
-			# Dump startup script
+			# Prepare MPI part
+			if mpi:
+				# MPI settings from task
+				try:
+					txtMPI = dumpMPI(self.rootTreePath().data(), self.data, varDict)
+				except QPDumpError as e:
+					raise QPDumpError("Error dumping MPI setup (task part).\n"+e.message)
 			
-			# Write to file
+				# Prepare VM layout
+				try:
+					vmLayout=generateVMLayout(self.data)
+				except QPDumpError as e:
+					raise QPDumpError("Error generating tasks layout.\n"+e.message)
+				
+				# Prepare hosts file
+				try:
+					hostsFileTxt=dumpHostsFile(vmLayout)
+				except QPDumpError as e:
+					raise QPDumpError("Failed to generate hosts file.\n"+e.message)
+				
+			# Write to files
+			if mpi:
+				try:
+					with open(os.path.join(name, "vmlayout"), "w") as f:
+						f.write(json.dumps(vmLayout))
+				except Exception:
+					raise
+					raise QPDumpError("Failed to write vmlayout file for task '"+name+"'.")
+				
+				try:
+					with open(os.path.join(name, "hosts"), "w") as f:
+						f.write(hostsFileTxt)
+				except Exception:
+					raise QPDumpError("Failed to write hosts file for task '"+name+"'.")
+			
 			try:
-				f=open(os.path.join(name, "runme.py"), "w")
-				
-				# Encoding
-				f.write("# -*- coding: UTF-8 -*-\n")
-				f.write("from pyopus.misc.debug import DbgSetup\n")
-				f.write("DbgSetup(True, 1)\n")
-				f.write("\n")
-				
-				# MPI disabled for now
-				if processors is None:
-					f.write("useMPI=False\n")
-				else:
-					f.write("useMPI=True\n")
+				with open(os.path.join(name, "runme.py"), "w") as f:
+					# Encoding
+					f.write("# -*- coding: UTF-8 -*-\n")
+					f.write("from pyopus.misc.debug import DbgSetup\n")
+					f.write("DbgSetup(True, 1)\n")
+					f.write("\n")
 					
-				f.write("\n")
-				f.write(txtCommon)
-				f.write("\n")
-				f.write(txtTask)
-				f.write("\n")
-				f.write("if __name__=='__main__':\n")
-				
-				# MPI preamble
-				f.write("  if useMPI:\n")
-				f.write("    from pyopus.parallel.mpi import MPI\n")
-				f.write("    from pyopus.parallel.cooperative import cOS\n")
-				f.write("\n")
-				# TODO: cOS and MPI debug settings
-				f.write("    cOS.setVM(MPI(mirrorMap=projData['mirrormap']))\n")
-				f.write("\n")
-				
-				f.write("  from pyopus.gui.tasks import taskRunner\n\n")
-				
-				f.write("  runner=taskRunner[taskData['type']]\n")
-				f.write("  runner(projData, taskData)\n")
-				f.write("\n")
-				
-				# MPI finalize
-				f.write("  if useMPI:\n")
-				f.write("    cOS.finalize()\n")
-				
-				f.close()
+					# MPI disabled for now
+					if not mpi:
+						f.write("useMPI=False\n")
+					else:
+						f.write("useMPI=True\n")
+						f.write(txtMPI+"\n")
+						
+					f.write("\n")
+					f.write(txtCommon)
+					f.write("\n")
+					f.write(txtTask)
+					f.write("\n")
+					f.write("if __name__=='__main__':\n")
+					
+					# MPI preamble
+					f.write("  if useMPI:\n")
+					f.write("    from pyopus.parallel.mpi import MPI\n")
+					f.write("    from pyopus.parallel.cooperative import cOS\n")
+					f.write("\n")
+					f.write("    cOS.setDebug(mpiData['cosdebug'])\n")
+					f.write("    if mpiData['mirror']:\n")
+					f.write("      cOS.setVM(MPI(mirrorMap=projData['mirrormap'], debug=mpiData['vmdebug']))\n")
+					f.write("    else:\n")
+					f.write("      cOS.setVM(MPI(debug=mpiData['vmdebug']))\n")
+					
+					f.write("\n")
+					
+					f.write("  from pyopus.gui.tasks import taskRunner\n\n")
+					
+					f.write("  runner=taskRunner[taskData['type']]\n")
+					f.write("  runner(projData, taskData)\n")
+					f.write("\n")
+					
+					# MPI finalize
+					f.write("  if useMPI:\n")
+					f.write("    cOS.finalize()\n")
+					
+					f.close()
 				
 				dumpOK=True
 				
@@ -349,8 +369,15 @@ class QPEditTask(QPEditBase):
 		
 		# Spawn, wait for process or failure to start
 		if dumpOK:
-			p=subprocess.Popen([sys.executable, '-m', 'pyopus.gui.launcher', name, str(processors)])
-				
+			if mpi:
+				p=subprocess.Popen([
+						sys.executable, '-m', 'pyopus.gui.launcher', name, 
+						str(self.data[1]['mpi']['processors'])
+				])
+			else:
+				p=subprocess.Popen([
+						sys.executable, '-m', 'pyopus.gui.launcher', name
+				])
 			self.log("Task '"+name+"' started.")
 		
 		# Stop button will be enabled automatically when the run starts
@@ -359,26 +386,13 @@ class QPEditTask(QPEditBase):
 	def stop(self, checked):
 		name=self.data[0].strip()
 		
+		self.stopButton.setEnabled(False)
+		guiglobals.stopping.add(name)
 		
+		guiglobals.tasksMonitor.poll([name])
 		try:
-			# Read lock file, get PID
-			f=open(os.path.join(name, "lock"), "r")
-			s=f.readline()
-			f.close()
-			
-			pid=int(s)
-			
-		except:
-			self.log("Lock file not found for task '"+name+"'. Terminate task manually.")
-			return
-	
-		try:
-			# Kill task
-			os.kill(pid, signal.SIGTERM)
-			
-			self.log("Task '"+name+"' terminated.")
-	
-		except:
+			guiglobals.tasksMonitor.killTask(name)
+		except QPTasksMonitorError as e:
+			self.stopButton.setEnabled(True)
 			self.log("Failed to kill task '"+name+"'. Terminate task and delete lock file manually.")
-			return
 		

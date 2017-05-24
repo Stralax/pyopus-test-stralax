@@ -1,0 +1,104 @@
+from dumptools import QPDumpError, indentStr, processParams, getVariables, formatNameList, readNumeric
+from dumptools import validateLowercaseIdentifier
+
+import guiglobals
+
+__all__ = [ 'dumpMPI', 'generateVMLayout', 'dumpHostsFile' ]
+
+
+def dumpMPI(description, task, localsDict={}, ilevel=0):
+	txt=(indentStr*ilevel)+'mpiData={\n'
+	ilevel+=1
+	
+	# Number of processors
+	s=task[1]['mpi']['processors'].strip()
+	if len(s)<=0:
+		fp=None
+	else:
+		try:
+			fp=readNumeric(s)
+		except Exception as e:
+			raise QPDumpError("Number of processors murst be a number. \n"+e.message)
+		if fp<2:
+			raise QPDumpError("Number of processors must be at least 2.")
+	nproc=fp
+	txt+=(indentStr*ilevel)+"'processors': "+repr(fp)+", \n"
+	
+	# Mirroring
+	b=task[1]['mpi']['mirror']
+	txt+=(indentStr*ilevel)+"'mirror': "+repr(b)+", \n"
+	
+	# MPI debug
+	s=task[1]['mpi']['vmdebug'].strip()
+	if len(s)<=0:
+		fp=None
+	else:
+		try:
+			fp=readNumeric(s)
+		except Exception as e:
+			raise QPDumpError("MPI debug level is not a number. \n"+e.message)
+		if fp<0:
+			raise QPDumpError("MPI debug level must be positive.")
+	txt+=(indentStr*ilevel)+"'vmdebug': "+repr(fp)+", \n"
+	
+	# cOS debug
+	s=task[1]['mpi']['cosdebug'].strip()
+	if len(s)<=0:
+		fp=None
+	else:
+		try:
+			fp=readNumeric(s)
+		except Exception as e:
+			raise QPDumpError("Cooperative OS debug level is not a number. \n"+e.message)
+		if fp<0:
+			raise QPDumpError("Cooperative OS debug level must be positive.")
+	txt+=(indentStr*ilevel)+"'cosdebug': "+repr(fp)+", \n"
+	
+	ilevel-=1
+	txt+=(indentStr*ilevel)+"}\n"
+	
+	return txt
+
+def generateVMLayout(task):
+	vmLayout={}
+	
+	# Assume processors string is validated (dumpMPI() was successfull)
+	nproc = int(task[1]['mpi']['processors'])
+	
+	toAlloc=nproc
+	for h in guiglobals.hosts:
+		name=h[0]
+		cpua=h[1]
+		if name in guiglobals.tasksMonitor.allocatedHostNames():
+			for taskName, tcpu in guiglobals.tasksMonitor.hostLayout(name).iteritems():
+				cpua-=tcpu
+		if cpua>0:
+			if cpua<=toAlloc:
+				vmLayout[name]=cpua
+				toAlloc-=cpua
+			else:
+				vmLayout[name]=toAlloc
+				toAlloc=0
+		
+		if toAlloc==0:
+			break
+	
+	if toAlloc>0:
+		slots=guiglobals.availableCPUcount()
+		usedSlots=guiglobals.tasksMonitor.usedCPUCount()
+		
+		raise QPDumpError(
+			"Too few CPUs in cluster (requred %d, available %d). Add more hosts." 
+			% (nproc, slots-usedSlots)
+		)
+	
+	return vmLayout
+
+def dumpHostsFile(vmLayout):
+	txt="# Generated OpenMPI hosts file\n"
+	for h, slots in vmLayout.iteritems():
+		txt+="%s slots=%d\n" % (h, slots)
+	
+	return txt
+
+	

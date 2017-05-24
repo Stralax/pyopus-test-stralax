@@ -55,6 +55,16 @@ class QPTreeEdit(QWidget):
 	# Request an action from main window
 	requestAction=pyqtSignal(str, object)
 	
+	# Cleanup function
+	def destroy(self):
+		if self.activeEditor is not None:
+			self.disconnectEditor()
+			self.activeEditor.destroy()
+			self.activeEditor=None
+		
+		if self.treeModel is not None:
+			self.treeModel.destroy()
+		
 	def setLoggerWidget(self, logger):
 		if self.logger is None:
 			self.logger=QPDummyLogger()
@@ -65,15 +75,15 @@ class QPTreeEdit(QWidget):
 	def setRootItem(self, rootItem):
 		# Disconnect signals from old model
 		if self.treeModel is not None:
-			self.treeModel.dataChanged.disconnect()
-			self.treeModel.rowsAboutToBeRemoved.disconnect()
-			self.treeModel.rowsRemoved.disconnect()
-			self.treeModel.rowsAboutToBeMoved.disconnect()
-			self.treeModel.rowsMoved.disconnect()
-			self.treeModel.rowsAboutToBeInserted.disconnect()
-			self.treeModel.rowsInserted.disconnect()
-			self.treeModel.layoutAboutToBeChanged.disconnect()
-			self.treeModel.layoutChanged.disconnect()
+			self.treeModel.dataChanged.disconnect(self.onTreeDataChanged)
+			self.treeModel.rowsAboutToBeRemoved.disconnect(self.onTreeRowsAboutToBeRemoved)
+			self.treeModel.rowsRemoved.disconnect(self.onTreeRowsRemoved)
+			self.treeModel.rowsAboutToBeMoved.disconnect(self.onTreeRowsAboutToBeMoved)
+			self.treeModel.rowsMoved.disconnect(self.onTreeRowsMoved)
+			self.treeModel.rowsAboutToBeInserted.disconnect(self.onTreeRowsAboutToBeInserted)
+			self.treeModel.rowsInserted.disconnect(self.onTreeRowsInserted)
+			self.treeModel.layoutAboutToBeChanged.disconnect(self.onLayoutAboutToBeChanged)
+			self.treeModel.layoutChanged.disconnect(self.onLayoutChanged)
 		
 		self.disconnectEditor()
 		self.activeIndex=None
@@ -136,14 +146,14 @@ class QPTreeEdit(QWidget):
 	def disconnectEditor(self):
 		if self.activeEditor is not None:
 			# Disable tree updating from old editor
-			self.activeEditor.dataChanged.disconnect()
-			self.activeEditor.childrenChanged.disconnect()
-			self.activeEditor.structureAboutToBeChanged.disconnect()
-			self.activeEditor.structureChanged.disconnect()
-			self.activeEditor.requestAction.disconnect()
+			self.activeEditor.dataChanged.disconnect(self.onDataChanged)
+			self.activeEditor.childrenChanged.disconnect(self.onChildrenChanged)
+			self.activeEditor.structureAboutToBeChanged.disconnect(self.onStructureAboutToBeChanged)
+			self.activeEditor.structureChanged.disconnect(self.onStructureChanged)
+			self.activeEditor.requestAction.disconnect(self.onRequestAction)
 			
 			# Disable content change monitoring
-			self.activeEditor.contentChanged.disconnect()
+			self.activeEditor.contentChanged.disconnect(self.onContentChanged)
 		
 			# Remove old editor from view
 			self.editorScroller.takeWidget()

@@ -41,7 +41,7 @@ class QPPlainTextEdit(QPlainTextEdit):
 		#print "h1:", h1
 		
 		# Line height, method 2
-		h1=fm.height() # +1 pixel extra line spacing
+		h1=fm.height() 
 		#print "h1:", h1
 		
 		# Line height, method 3
@@ -195,7 +195,14 @@ class QPLogViewer(QWidget):
 		self.checkFile()
 		
 		self.logFileWidget.setText(self.realPath)
-		
+	
+	# Cleanup
+	def destroy(self):
+		if self.waitingMode:
+			self.timer.stop()
+		else:
+			self.fw.removePath(self.realPath)
+	
 	def waitingModeEnable(self, flag):
 		if flag:
 			self.fw.removePath(self.realPath)
@@ -206,12 +213,6 @@ class QPLogViewer(QWidget):
 			self.waitingMode=False
 			self.fw.addPath(self.realPath)
 	
-	def deactivate(self):
-		if self.waitingMode:
-			self.timer.stop()
-		else:
-			self.fw.removePath(self.realPath)
-		
 	@pyqtSlot(int)
 	def memorizeHPos(self, pos):
 		self.hpos=pos

@@ -31,6 +31,12 @@ def newCBDTask(root):
 			'simulatordebug': '0',
 			'taskdebug': '0'
 		}, 
+		'mpi': {
+			'processors': 4,
+			'mirror': True, 
+			'vmdebug': '0', 
+			'cosdebug': '0'  
+        },
 	}]
 	
 	# Copy measures as requirements

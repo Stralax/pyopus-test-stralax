@@ -18,6 +18,10 @@ class QPEditBase(QWidget):
 		# List fo view widgets
 		self.modelView=[]
 	
+	# Cleanup function
+	def destroy(self):
+		pass
+	
 	def rootTreePath(self):
 		# Find root tree path
 		p=self.treePath

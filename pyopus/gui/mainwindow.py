@@ -2,10 +2,15 @@ from PyQt5.QtWidgets import *
 from PyQt5.QtGui import *
 from PyQt5.QtCore import *
 
+from values import version
 from logview import *
 from logger import *
+from hostseditor import *
 from treeedit import *
 from values import blankProject
+from fstools import *
+from tasksmonitor import *
+import guiglobals
 
 from treeitems import QPTreeItemProjectRoot, QPTreeItemTasksRoot
 
@@ -23,6 +28,10 @@ class QPMainWindow(QMainWindow):
 		QMainWindow.__init__(self, parent, *args)
 		self.filename=None
 		self.data=None
+		
+		# Create task monitor
+		guiglobals.tasksMonitor=QPTasksMonitor(self)
+		guiglobals.tasksMonitor.setCheckPeriod(2000)
 		
 		# Create splitter 
 		self.splitter=QSplitter(Qt.Vertical, parent=self)
@@ -74,6 +83,11 @@ class QPMainWindow(QMainWindow):
 		# Create actions
 		self.createActions()
 		
+		# Load GUI config
+		self.readGUIConfig()
+		
+		# self.viewHosts()
+		
 	def createActions(self):
 		self.fileMenu=self.menuBar().addMenu("&File")
 		
@@ -119,6 +133,10 @@ class QPMainWindow(QMainWindow):
 		viewTasksAction.triggered.connect(self.viewTasks)
 		self.viewMenu.addAction(viewTasksAction)
 		
+		viewHostsAction=QAction("MPI hosts", self)
+		viewHostsAction.setStatusTip("View MPI hosts")
+		viewHostsAction.triggered.connect(self.viewHosts)
+		self.viewMenu.addAction(viewHostsAction)
 		
 		self.menuBar().addSeparator()
 		self.helpMenu=self.menuBar().addMenu("&Help")
@@ -127,7 +145,7 @@ class QPMainWindow(QMainWindow):
 		aboutAction.setStatusTip("Show the application's About box")
 		aboutAction.triggered.connect(self.about)
 		self.helpMenu.addAction(aboutAction)
-	
+		
 	def clearProjectChanged(self):
 		self.setWindowModified(False)
 		# Do not disable save. If due to a bug the window modified flag is not set, Ctrl+S won't work. 
@@ -177,12 +195,38 @@ class QPMainWindow(QMainWindow):
 	@pyqtSlot(int)
 	def handleTabCloseRequest(self, ndx):
 		w=self.tabWidget.widget(ndx)
-		if type(w) is QPLogViewer:
-			w.deactivate()
+		w.destroy()
 		self.tabWidget.removeTab(ndx)
-		
+	
 	# TODO: log close all
-	# TODO: ini file
+	
+	# Save GUI config to local folder as pyopusGUI.config
+	def writeGUIConfig(self):
+		try:
+			p=os.path.realpath("pyopusgui.config")
+			with open(p, "w") as f:
+				guidata={
+					'version': version, 
+					'hosts': guiglobals.hosts
+				}
+				f.write(json.dumps(guidata))
+		except:
+			self.log("Failed to save GUI config to %s." % p, isError=True)
+	
+	def readGUIConfig(self):
+		try:
+			p=os.path.realpath("pyopusgui.config")
+			with open(p, "r") as f:
+				txt=f.read()
+				guidata=json.loads(txt)
+				if guidata['version']!=version:
+					self.log("Version mismatch in '%s'. Using defaults." % p, isError=True)
+				else:
+					guiglobals.hosts=guidata['hosts']
+					guiglobals.tasksMonitor.poll()
+					self.log("GUI config loaded from '%s'." % p)
+		except:
+			self.log("Failed to load '%s'. Using defaults." % p)
 	
 	@pyqtSlot()
 	def handleProjectChange(self):
@@ -190,43 +234,73 @@ class QPMainWindow(QMainWindow):
 		# Do not disable save. If due to a bug the window modified flag is not set, Ctrl+S won't work. 
 		# self.saveAction.setEnabled(True)
 	
+	def findWidget(self, widget):
+		for ii in range(self.tabWidget.count()):
+			w=self.tabWidget.widget(ii)
+			if w is widget:
+				return ii
+		return None
+	
+	def findWidgetByType(self, widgetType):
+		for ii in range(self.tabWidget.count()):
+			w=self.tabWidget.widget(ii)
+			if type(w) is widgetType:
+				return ii
+		return None
+	
 	@pyqtSlot()
 	def viewProject(self):
-		for ii in range(self.tabWidget.count()):
-			w=self.tabWidget.widget(ii)
-			if w is self.projectWidget:
-				self.tabWidget.setCurrentIndex(ii)
-				return
-			
+		# This one cannot be closed
+		ii=self.findWidget(self.projectWidget)
+		self.tabWidget.setCurrentIndex(ii)
+				
 	@pyqtSlot()
 	def viewTasks(self):
-		for ii in range(self.tabWidget.count()):
-			w=self.tabWidget.widget(ii)
-			if w is self.tasksWidget:
-				self.tabWidget.setCurrentIndex(ii)
-				return
+		# This one cannot be closed
+		ii=self.findWidget(self.tasksWidget)
+		self.tabWidget.setCurrentIndex(ii)
+		
+	@pyqtSlot()
+	def viewHosts(self):
+		ii=self.findWidgetByType(QPHostsEditor)
+		if ii is None:
+			ii=self.tabWidget.addTab(
+				QPHostsEditor(self),
+				QIcon(":resources/hosts.png"), "MPI hosts"
+			)
+		self.tabWidget.setCurrentIndex(ii)
+	
+	# Assume data is OK, overwrite current project
+	def setProject(self, data, fileName):
+		self.resetTabs()
+		
+		self.data=data
+		self.filename=fileName
+		
+		guiglobals.tasksMonitor.setProject(data)
+		
+		self.projectWidget.setRootItem(QPTreeItemProjectRoot("Project", data))
+		self.tasksWidget.setRootItem(QPTreeItemTasksRoot(data))
+			
+		self.updateTitle()
+		
+		# Project is no longer modified
+		self.clearProjectChanged()
+			
+		# Force poll in tasks monitor
+		guiglobals.tasksMonitor.poll()
 		
 	@pyqtSlot()
 	def newProject(self):
 		if self.maybeSave():
 			self.data=deepcopy(blankProject)
-			self.filename=None
-			
-			self.resetTabs()
-			
-			self.projectWidget.setRootItem(QPTreeItemProjectRoot("Project", self.data))
-			self.tasksWidget.setRootItem(QPTreeItemTasksRoot(self.data))
-			
-			self.updateTitle()
-			
-			# Project is no longer modified
-			self.clearProjectChanged()
-			
-			w.log("Started a new blank project.")
+			self.setProject(self.data, None)
+				
+			self.log("Started a new blank project.")
 			self.logCwd()
 		
 	def logCwd(self):
-		w.log("Current folder is '"+os.getcwd()+"'.")
+		self.log("Current folder is '"+os.getcwd()+"'.")
 		
 	@pyqtSlot()
 	def save(self):
@@ -285,6 +359,9 @@ class QPMainWindow(QMainWindow):
 			# Project is no longer modified
 			self.clearProjectChanged()
 			
+			# Force poll in tasks monitor
+			guiglobals.tasksMonitor.poll()
+			
 			return True
 		except:
 			self.log("Failed to save file '"+name+"'.", isError=True)
@@ -330,7 +407,6 @@ class QPMainWindow(QMainWindow):
 			name=dialog.selectedFiles()[0]
 			if len(name)>0:
 				if name[-4:]==".pog":
-					self.resetTabs()
 					self.loadFile(name)
 				elif name[-4:]==".log":
 					rp=os.path.realpath(name)
@@ -347,51 +423,48 @@ class QPMainWindow(QMainWindow):
 			fpath, fname = os.path.split(p)
 			f=open(p, "r")
 			jtxt=f.read()
-			self.data=json.loads(jtxt)
-			
-			try:
-				fv=self.data['info']['version']
-			except:
-				self.log("Bad file format. Keeping old project.", isError=True)
-				return False
-			
-			# In future versions importing of old project files must be implemented here
-			if fv!="1.0":
-				self.log("Don't know how to read file format "+fv+".", isError=True)
-				self.log("Newer version of the GUI is required for opening '"+fname+"'.", isError=True)
-				return False
-			
-			# Set data
-			self.filename=fname
-			self.projectWidget.setRootItem(QPTreeItemProjectRoot("Project", self.data))
-			self.tasksWidget.setRootItem(QPTreeItemTasksRoot(self.data))
-			self.updateTitle()
-			
-			self.log("Opened file '"+fname+"'.")
-			
-			# Set working folder
-			if fpath!=os.getcwd() or forceLogCWD:
-				os.chdir(fpath)
-			
-			# Display current folder always after open
-			self.logCwd()
-			
-			# Project is no longer modified
-			self.clearProjectChanged()
-			
-			return True
+			data=json.loads(jtxt)
 		except:
 			raise
 			self.log("Failed to open file '"+name+"'.", isError=True)
 			return False
-	
+		
+		try:
+			fv=data['info']['version']
+		except:
+			self.log("Bad file format. Keeping old project.", isError=True)
+			return False
+		
+		# In future versions importing of old project files must be implemented here
+		if fv!="1.0":
+			self.log("Don't know how to read file format "+fv+".", isError=True)
+			self.log("Newer version of the GUI is required for opening '"+fname+"'.", isError=True)
+			return False
+		
+		# Set working folder
+		if fpath!=os.getcwd() or forceLogCWD:
+			os.chdir(fpath)
+			
+		self.setProject(data, fname)
+		
+		self.log("Opened file '"+fname+"'.")
+		
+		# Display current folder always after open
+		self.logCwd()
+		
+		return True
+		
 	@pyqtSlot()
 	def closeEvent(self, e):
 		if self.maybeSave():
+			self.writeGUIConfig()
+			self.closeAllTabs()
+			self.projectWidget.destroy()
+			self.tasksWidget.destroy()
 			e.accept()
 		else:
 			e.ignore()
-	
+		
 	@pyqtSlot()
 	def about(self):
 		QMessageBox.information(
@@ -408,7 +481,7 @@ if __name__=='__main__':
 	import sys
 	import resources
 	
-	sip.setdestroyonexit(True)
+	sip.setdestroyonexit(False)
 	
 	app = QApplication(sys.argv[1:])
 	

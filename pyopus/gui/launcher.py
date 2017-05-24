@@ -3,7 +3,7 @@ from ..misc.debug import DbgMsgOut, DbgSetup
 from pprint import pprint
 import sys, os, subprocess
 from socket import gethostname
-import uuid
+import uuid, json
 
 # Launch a task, collect output in a log
 
@@ -23,9 +23,29 @@ if __name__=='__main__':
 	DbgMsgOut("LNCH", "Logging started.", f)
 	DbgMsgOut("LNCH", "Folder "+cwd, f)
 	
-	p=subprocess.Popen([sys.executable, 'runme.py'], stdout=f, bufsize=1)
+	if len(sys.argv)<=2:
+		p=subprocess.Popen([sys.executable, 'runme.py'], stdout=f, bufsize=1)
+	else:
+		p, executable = os.path.split(sys.executable)
+		p=subprocess.Popen(['mpirun', '-n', sys.argv[2], executable, 'runme.py'], stdout=f, bufsize=1)
+	
 	pid=p.pid
-	DbgMsgOut("LNCH", "Task started on host %s, pid 0x%x" % (gethostname(), pid), f)
+	DbgMsgOut("LNCH", "Task started on host %s, pid 0x%x (%d)" % (gethostname(), pid, pid), f)
+	
+	if len(sys.argv)>2:
+		DbgMsgOut("LNCH", "Running in parallel on %s processors" % (sys.argv[2]), f)
+		
+		with open("vmlayout", "r") as fvm:
+			try:
+				vmLayout=json.loads(fvm.read())
+				ns=max([len(hname) for hname in vmLayout.keys()])
+				DbgMsgOut("LNCH", "Processes allocated to hosts", f)
+				for host in sorted(vmLayout.keys()):
+					ncpu=vmLayout[host]
+					DbgMsgOut("LNCH", "  %*s: %d" % (ns, host, ncpu), f)
+			except:
+				DbgMsgOut("LNCH", "Failed to read vmlayout file. Weird!", f)
+		
 	
 	fl=open("lock", "w")
 	fl.write("%d" % pid)
@@ -39,6 +59,7 @@ if __name__=='__main__':
 	if st==0:
 		sttxt="OK"
 	elif st==-15:
+		# Only for single CPU runs, mpirun from OpenMPI returns 1 on SIGINT
 		sttxt="INTERRUPTED"
 	else:
 		sttxt="FAILED"
