@@ -490,7 +490,7 @@ class QPMainWindow(QMainWindow):
 			"<p align='center'>This is <b>PyOPUS GUI</b>, version 1.0, revision $Revision: 1 $</p>"+
 			"<p align='center'>(c)2017 EDA Lab FE Uni-LJ</p>"
 		);
-	
+	"$Revision: 1 $"
 	def log(self, txt, isError=False, asHtml=True):
 		self.loggerWidget.log(txt, isError, asHtml)
 	
