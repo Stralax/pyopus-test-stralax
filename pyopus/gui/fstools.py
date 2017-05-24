@@ -1,7 +1,8 @@
-import os, os.path, time, math, json, signal
+import os, os.path, time, math, json, signal, sys, subprocess
 
 __all__ = [ 
 	'fileInfo', 'listDir', 'formatPassedTime', 
+	'daemonLaunch'
 ]
 
 
@@ -52,5 +53,6 @@ def formatPassedTime(t):
 	
 	return "%d day(s) %2d:%02d:%02d" % (days, hours, minutes, seconds)
 
-
-		
+def daemonLaunch(cmdLineList):
+	p=subprocess.Popen([sys.executable, '-m', 'pyopus.gui.daemonize']+cmdLineList)
+	p.wait()

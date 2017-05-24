@@ -157,6 +157,10 @@ class QPTasksMonitor(QObject):
 		else:
 			return {}
 	
+	def taskCPUCount(self, taskName):
+		vl=self.vmLayout(taskName)
+		return sum([cpucount for hname, cpucount in vl.iteritems()])
+	
 	def allocatedHostNames(self):
 		return self.tasksOnHost.keys()
 	

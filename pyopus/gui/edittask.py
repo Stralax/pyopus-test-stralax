@@ -168,10 +168,15 @@ class QPEditTask(QPEditBase):
 			if name in guiglobals.starting:
 				guiglobals.starting.remove(name)
 			runningSince=guiglobals.tasksMonitor.runningSince(name)
+			ncpu=guiglobals.tasksMonitor.taskCPUCount(name)
+			if ncpu>0:
+				txt="Design task running with %d parallel process(es).\n" % ncpu
+			else:
+				txt="Design task running in single process mode.\n"
 			self.runStatus.setText(
-				"Design task running since "+
+				txt+"Started "+
 				datetime.datetime.fromtimestamp(runningSince).strftime('%Y-%m-%d %H:%M:%S')+
-				"\n (for "+formatPassedTime(runningSince)+").")
+				", runtime "+formatPassedTime(runningSince)+".")
 		else:
 			if name not in guiglobals.starting:
 				self.startButton.setEnabled(True)
@@ -369,16 +374,15 @@ class QPEditTask(QPEditBase):
 		
 		# Spawn, wait for process or failure to start
 		if dumpOK:
+			argList=[sys.executable, '-m', 'pyopus.gui.launcher', name]
 			if mpi:
-				p=subprocess.Popen([
-						sys.executable, '-m', 'pyopus.gui.launcher', name, 
-						str(self.data[1]['mpi']['processors'])
-				])
+				nprocStr=str(self.data[1]['mpi']['processors']).strip()
+				argList+=[nprocStr]
+			daemonLaunch(argList)
+			if mpi:
+				self.log("Task '"+name+"' started in MPI mode with %s process(es)." % nprocStr)
 			else:
-				p=subprocess.Popen([
-						sys.executable, '-m', 'pyopus.gui.launcher', name
-				])
-			self.log("Task '"+name+"' started.")
+				self.log("Task '"+name+"' started.")
 		
 		# Stop button will be enabled automatically when the run starts
 	

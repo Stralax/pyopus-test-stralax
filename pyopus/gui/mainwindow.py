@@ -138,6 +138,13 @@ class QPMainWindow(QMainWindow):
 		viewHostsAction.triggered.connect(self.viewHosts)
 		self.viewMenu.addAction(viewHostsAction)
 		
+		self.viewMenu.addSeparator()
+		
+		clearLogAction=QAction("Clear GUI messages", self)
+		clearLogAction.setStatusTip("Clear GUI messages")
+		clearLogAction.triggered.connect(self.clearLog)
+		self.viewMenu.addAction(clearLogAction)
+		
 		self.menuBar().addSeparator()
 		self.helpMenu=self.menuBar().addMenu("&Help")
 		
@@ -289,7 +296,11 @@ class QPMainWindow(QMainWindow):
 			
 		# Force poll in tasks monitor
 		guiglobals.tasksMonitor.poll()
-		
+	
+	@pyqtSlot()
+	def clearLog(self):
+		self.loggerWidget.clear()
+	
 	@pyqtSlot()
 	def newProject(self):
 		if self.maybeSave():

@@ -12,7 +12,7 @@ class QPHostsTableModel(QPTableModel):
 	def __init__(self, data, parent=None, *args):
 		QPTableModel.__init__(
 			self, data, 
-			header=[ "Host", "CPUs", "Running design task(s)" ], 
+			header=[ "Host", "CPUs", "Running design task(s) and process counts" ], 
 			editable=[ True, True, False ], 
 			dfl=["", "1"], 
 			sortingIndices=[], 
