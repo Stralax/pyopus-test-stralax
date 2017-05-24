@@ -131,6 +131,7 @@ class QPLogViewer(QWidget):
 		hlvis.addWidget(self.showSubsystem)
 		self.showTail=QCheckBox("Tail", self)
 		hlvis.addWidget(self.showTail)
+		self.showTail.stateChanged.connect(self.tailClicked)
 		
 		hlvis.addStretch(1)
 		
@@ -217,6 +218,12 @@ class QPLogViewer(QWidget):
 			self.waitingMode=False
 			self.fw.addPath(self.realPath)
 	
+	@pyqtSlot(int)
+	def tailClicked(self, state):
+		if state==Qt.Checked:
+			# Move to end 
+			self.vScroll.setValue(self.vScroll.maximum())
+			
 	@pyqtSlot(int)
 	def memorizeHPos(self, pos):
 		self.hpos=pos
