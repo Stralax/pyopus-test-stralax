@@ -400,6 +400,7 @@ class QPEditTask(QPEditBase):
 			guiglobals.tasksMonitor.killTask(name)
 		except QPTasksMonitorError as e:
 			self.stopButton.setEnabled(True)
-			self.log("Failed to terminate task '"+name+"'. Terminate and delete lock file manually.")
+			self.log("Failed to terminate task '"+name+"'. Terminate and delete lock file manually.", isError=True)
 		
 		self.log("Stopping task '"+name+"'.")
+		

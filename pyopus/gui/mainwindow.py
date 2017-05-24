@@ -12,6 +12,8 @@ from fstools import *
 from tasksmonitor import *
 import guiglobals
 
+from ..misc.identify import revision
+
 from treeitems import QPTreeItemProjectRoot, QPTreeItemTasksRoot
 
 from copy import deepcopy
@@ -487,10 +489,11 @@ class QPMainWindow(QMainWindow):
 	def about(self):
 		QMessageBox.information(
 			self, "About PyOPUS GUI",
-			"<p align='center'>This is <b>PyOPUS GUI</b>, version 1.0, revision $Rev: 1 $</p>"+
-			"<p align='center'>(c)2017 EDA Lab FE Uni-LJ</p>"
+			"<p>This is <b>PyOPUS GUI</b></p>"
+			"<p>Version 1.0, revision "+str(revision)+"</p>"+
+			"<p>(c)2017 EDA Lab FE Uni-LJ</p>"
 		);
-	"$Revision: 1 $"
+	
 	def log(self, txt, isError=False, asHtml=True):
 		self.loggerWidget.log(txt, isError, asHtml)
 	
