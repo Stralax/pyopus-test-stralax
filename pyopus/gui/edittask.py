@@ -167,6 +167,7 @@ class QPEditTask(QPEditBase):
 				self.stopButton.setEnabled(True)
 			if name in guiglobals.starting:
 				guiglobals.starting.remove(name)
+				self.log("Task '%s' started." % name)
 			runningSince=guiglobals.tasksMonitor.runningSince(name)
 			ncpu=guiglobals.tasksMonitor.taskCPUCount(name)
 			if ncpu>0:
@@ -184,6 +185,7 @@ class QPEditTask(QPEditBase):
 				self.stopButton.setEnabled(False)
 			if name in guiglobals.stopping:
 				guiglobals.stopping.remove(name)
+				self.log("Task '%s' stopped." % name)
 			self.runStatus.setText("Design task is not running.\n ")
 			
 	@pyqtSlot(bool)
@@ -380,9 +382,9 @@ class QPEditTask(QPEditBase):
 				argList+=[nprocStr]
 			daemonLaunch(argList)
 			if mpi:
-				self.log("Task '"+name+"' started in MPI mode with %s process(es)." % nprocStr)
+				self.log("Task '"+name+"' starting in MPI mode with %s process(es)." % nprocStr)
 			else:
-				self.log("Task '"+name+"' started.")
+				self.log("Task '"+name+"' starting in single process mode.")
 		
 		# Stop button will be enabled automatically when the run starts
 	
@@ -398,5 +400,6 @@ class QPEditTask(QPEditBase):
 			guiglobals.tasksMonitor.killTask(name)
 		except QPTasksMonitorError as e:
 			self.stopButton.setEnabled(True)
-			self.log("Failed to kill task '"+name+"'. Terminate task and delete lock file manually.")
+			self.log("Failed to terminate task '"+name+"'. Terminate and delete lock file manually.")
 		
+		self.log("Stopping task '"+name+"'.")
