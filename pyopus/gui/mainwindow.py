@@ -21,8 +21,7 @@ class QPTabWidget(QTabWidget):
 	def __init__(self, parent=None):
 		QTabWidget.__init__(self, parent)
 	
-# 	def 
-
+	
 class QPMainWindow(QMainWindow):
 	def __init__(self, parent=None, *args):
 		QMainWindow.__init__(self, parent, *args)
@@ -45,6 +44,7 @@ class QPMainWindow(QMainWindow):
 		self.tabWidget.setTabsClosable(True)
 		
 		self.tabWidget.tabCloseRequested.connect(self.handleTabCloseRequest)
+		self.tabWidget.tabBarClicked.connect(self.onTabBarClicked)
 		
 		# Create project widget 
 		self.projectWidget=QPTreeEdit(parent=self)
@@ -152,6 +152,13 @@ class QPMainWindow(QMainWindow):
 		aboutAction.setStatusTip("Show the application's About box")
 		aboutAction.triggered.connect(self.about)
 		self.helpMenu.addAction(aboutAction)
+	
+	@pyqtSlot(int)
+	def onTabBarClicked(self, ndx):
+		# Force commit of current tab before a tab is switched or closed
+		atNdx=self.tabWidget.currentIndex()
+		if atNdx>=0:
+			self.tabWidget.widget(atNdx).forceCommit()
 		
 	def clearProjectChanged(self):
 		self.setWindowModified(False)

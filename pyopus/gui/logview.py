@@ -203,6 +203,10 @@ class QPLogViewer(QWidget):
 		else:
 			self.fw.removePath(self.realPath)
 	
+	# Force commit
+	def forceCommit(self):
+		pass
+	
 	def waitingModeEnable(self, flag):
 		if flag:
 			self.fw.removePath(self.realPath)

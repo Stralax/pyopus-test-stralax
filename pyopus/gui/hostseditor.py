@@ -108,7 +108,10 @@ class QPHostsEditor(QWidget):
 		
 	def destroy(self):
 		guiglobals.tasksMonitor.tasksStatusChanged.disconnect(self.handleTasksStatusChanged)
-		
+	
+	def forceCommit(self):
+		pass
+	
 	@pyqtSlot(set)
 	def handleTasksStatusChanged(self, tasks):
 		self.hModel.refreshTasks()

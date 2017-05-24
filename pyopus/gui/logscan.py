@@ -239,7 +239,10 @@ class QPLogIndex(object):
 			s=self.f.readline().strip()
 			if not s:
 				break
-			pref, s = s.split(": ", 1)
+			
+			parts = s.split(": ", 1)
+			pref=parts[0]
+			s=parts[1] if len(parts)>1 else ''
 			
 			rowInfo = [
 				self.index['time'][ii], 
