@@ -127,7 +127,8 @@ class QPTasksMonitor(QObject):
 	
 	def usedCPUCount(self, hosts=None):
 		if hosts is None:
-			hosts=[h[0] for h in guiglobals.hosts]
+			# hosts are not validated, must remove duplicates
+			hosts=list(set([h[0] for h in guiglobals.hosts]))
 			
 		usedSlots=0
 		for host in hosts:

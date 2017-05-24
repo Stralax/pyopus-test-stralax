@@ -68,10 +68,20 @@ def generateVMLayout(task):
 	toAlloc=nproc
 	for h in guiglobals.hosts:
 		name=h[0]
-		cpua=h[1]
+		
+		# CPU count in hosts table is not validated
+		try:
+			cpua=int(h[1])
+		except:
+			raise QPDumpError("CPU count for host '%s' is not an integer." % name)
+		
+		if cpua<1:
+			raise QPDumpError("CPU count for host '%s' must be greater than zero." % name)
+		
 		if name in guiglobals.tasksMonitor.allocatedHostNames():
 			for taskName, tcpu in guiglobals.tasksMonitor.hostLayout(name).iteritems():
 				cpua-=tcpu
+		
 		if cpua>0:
 			if cpua<=toAlloc:
 				vmLayout[name]=cpua
@@ -79,7 +89,7 @@ def generateVMLayout(task):
 			else:
 				vmLayout[name]=toAlloc
 				toAlloc=0
-		
+			
 		if toAlloc==0:
 			break
 	

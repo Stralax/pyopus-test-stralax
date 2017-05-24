@@ -22,6 +22,7 @@ def availableCPUcount():
 		try:
 			ncpu=int(h[1])
 		except:
+			# Bad CPU count, skip host
 			continue
 		slots+=ncpu
 	
