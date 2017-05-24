@@ -549,7 +549,7 @@ class QPTreeItemCBDSettings(QPTreeItem):
 		QPTreeItem.__init__(self, data, parentItem)
 	
 	def name(self):
-		return "Settings"
+		return "Task settings"
 	
 	def icon(self):
 		return QIcon(":resources/settings.png")
