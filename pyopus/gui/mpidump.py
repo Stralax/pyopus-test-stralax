@@ -67,7 +67,7 @@ def generateVMLayout(task):
 	
 	toAlloc=nproc
 	for h in guiglobals.hosts:
-		name=h[0]
+		name=h[0].strip()
 		
 		# CPU count in hosts table is not validated
 		try:
