@@ -2,6 +2,7 @@ from PyQt5.QtWidgets import *
 from PyQt5.QtGui import *
 from PyQt5.QtCore import *
 
+from style import enableWidget
 from table import *
 from editbase import *
 
@@ -15,13 +16,13 @@ class QPMPIModel(QAbstractTableModel):
 		self.data=data
 	
 	def columnCount(self, parent):
-		return 4
+		return 5
 	
 	def rowCount(self, parent):
 		return 1
 	
 	columnNames=[
-		'processors', 'mirror', 'vmdebug', 'cosdebug'
+		'processors', 'mirror', 'persistent', 'vmdebug', 'cosdebug'
 	]
 	
 	def headerData(self, ii, orientation, role):
@@ -36,13 +37,13 @@ class QPMPIModel(QAbstractTableModel):
 			return None
 		elif role == Qt.DisplayRole or role == Qt.EditRole:
 			col=index.column()
-			if col>=0 and col<=3:
+			if col>=0 and col<=4:
 				return self.data[self.columnNames[col]]
 		return None
 	
 	def setData(self, index, value, role):
 		col=index.column()
-		if col>=0 and col<=3 and self.data[self.columnNames[col]]!=value:
+		if col>=0 and col<=4 and self.data[self.columnNames[col]]!=value:
 			self.data[self.columnNames[col]]=value 
 		else:
 			return False
@@ -62,6 +63,11 @@ class QPEditMPI(QPEditBase):
 		self.debugVMBox=QLineEdit(self)
 		self.debugCOSBox=QLineEdit(self)
 		self.mirrorCheckbox=QCheckBox(self)
+		self.persistentCheckbox=QCheckBox(self)
+		
+		# Disable persistent storage checkbox when mirroring is disabled
+		self.mirrorCheckbox.stateChanged.connect(self.onMirrorChanged)
+		self.mirrorCheckbox.setCheckState(Qt.Checked)
 		
 		# Map data to widgets
 		self.dm=QDataWidgetMapper(self)
@@ -69,12 +75,14 @@ class QPEditMPI(QPEditBase):
 		self.dm.setModel(self.model)
 		self.dm.addMapping(self.processorsBox, 0, "text")
 		self.dm.addMapping(self.mirrorCheckbox, 1)
-		self.dm.addMapping(self.debugVMBox, 2, "text")
-		self.dm.addMapping(self.debugCOSBox, 3, "text")
+		self.dm.addMapping(self.persistentCheckbox, 2)
+		self.dm.addMapping(self.debugVMBox, 3, "text")
+		self.dm.addMapping(self.debugCOSBox, 4, "text")
 		self.dm.toFirst()
 		
 		# QCheckBox and QPComboBox change trigger QDataWidgetMapper submit() immediately
 		self.mirrorCheckbox.stateChanged.connect(self.triggerSubmit)
+		self.persistentCheckbox.stateChanged.connect(self.triggerSubmit)
 		
 		layout = QVBoxLayout(self)
 		layout.setSpacing(4)
@@ -89,11 +97,15 @@ class QPEditMPI(QPEditBase):
 		self.mirrorCheckbox.setText("Mirror files to local storage on hosts")
 		layout.addSpacing(2*layout.spacing())
 		
+		layout.addWidget(self.persistentCheckbox, 0)
+		self.persistentCheckbox.setText("Persistent storage of mirrored data")
+		layout.addSpacing(2*layout.spacing())
+		
 		layout.addWidget(QLabel("MPI debug level", self))
 		layout.addWidget(self.debugVMBox)
 		layout.addSpacing(2*layout.spacing())
 		
-		layout.addWidget(QLabel("Cooperative OS debug level", self))
+		layout.addWidget(QLabel("Cooperative multitasking manager debug level", self))
 		layout.addWidget(self.debugCOSBox)
 		layout.addSpacing(2*layout.spacing())
 		
@@ -103,6 +115,13 @@ class QPEditMPI(QPEditBase):
 		
 		# Register model/view pairs
 		self.registerModelView(self.model, self.dm)
+		
+		# Take care of disabling widgets that need to be disabled
+		self.onMirrorChanged
+	
+	@pyqtSlot(bool)
+	def onMirrorChanged(self, newVal):
+		enableWidget(self.persistentCheckbox, newVal)
 	
 	@pyqtSlot(int)
 	def triggerSubmit(self, i):

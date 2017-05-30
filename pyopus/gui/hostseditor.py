@@ -7,6 +7,7 @@ import guiglobals
 
 __all__ = [ "QPHostsEditor" ]
 
+# TODO: model should validate host name and cpu count, fix it
 
 class QPHostsTableModel(QPTableModel):
 	def __init__(self, data, parent=None, *args):
@@ -39,7 +40,7 @@ class QPHostsTableModel(QPTableModel):
 				return QVariant(self.mylist[row][col])
 			if col==2:
 				txt=""
-				hl=guiglobals.tasksMonitor.hostLayout(self.mylist[row][0])
+				hl=guiglobals.tasksMonitor.hostLayout(self.mylist[row][0].strip())
 				for taskName, ncpu in hl.iteritems():
 					txt+="%s (%d) " % (taskName, ncpu)
 				return QVariant(txt)

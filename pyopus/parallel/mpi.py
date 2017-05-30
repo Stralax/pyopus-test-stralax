@@ -792,6 +792,9 @@ if base.firstVM is None:
 
 updateWorkerInfo()
 
+# A set holding vmIndex values for which the initial mirror-cleanup was performed
+firstSpawnDone=set()
+
 # Infinite loop for worker, nothing special for spawner. 
 myRank=mpi.COMM_WORLD.Get_rank()
 if myRank>0:
@@ -814,6 +817,15 @@ if myRank>0:
 		if tag==MPIMSGTAG_SPAWN:
 			(mpi_vm, functionDesc, args, kwargs, sendBack, taskNumber)=msg
 			
+			if mpi_vm.vmIndex not in firstSpawnDone:
+				# This is the first time this vm index is spawning
+				firstSpawnDone.add(mpi_vm.vmIndex)
+				
+				# If we are mirroring and using persistent storage
+				# remove existing local storage from previous runs with the same pid/vmIndex
+				if mpi_vm.mirrorList is not None and mpi_vm.persistentStorage:
+					mpi_vm.cleanupEnvironment(mpi_vm.localStoragePath(), forceCleanup=True)
+				
 			if workerDebug:
 				DbgMsgOut("MPIWORKER", "Spawn request received, spawning MPI task id=%d:%d on %s." % (myRank, taskNumber, MPI.host))
 				# Flush stdout so parent will receive it. 

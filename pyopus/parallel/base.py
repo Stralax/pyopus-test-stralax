@@ -291,7 +291,7 @@ class VirtualMachine(object):
 	copy operations which require the source to be on a mounted network 
 	filesystem. 
 	
-	If *persistentLocalStorage* is enabled the local storage folders are 
+	If *persistentStorage* is enabled the local storage folders are 
 	not deleted after a spawned task is completed. Furthermore, if a local 
 	storage folder already exists for the given PID/VM index combination 
 	no mirroring is performed and that folder is used as local storage. 
@@ -299,7 +299,7 @@ class VirtualMachine(object):
 	Persistent local storage makes spawning a task much faster as mirroring 
 	takes place ony when the first task is spawned under some PID/VM index. 
 	
-	If you enable *persistentLocalStorage*, make sure you clear local storage 
+	If you enable *persistentStorage*, make sure you clear local storage 
 	at system startup so that old local storage folders from previous runs 
 	are not mistakenly used in subsequent runs. PID wraparound can also be 
 	a problem, albeit this is very unlikely to occur. 
@@ -584,7 +584,36 @@ class VirtualMachine(object):
 		
 		return os.path.join(ParallelMirroredStorage[index], relPath) 
 	
-	def createLocalStorage(self, subpath):
+	def localStoragePath(self):
+		if ParallelLocalStorage is None:
+			raise Exception, DbgMsg("VM", "PARALLEL_LOCAL_STORAGE is not set.")
+		
+		# Construct subpath 
+		subpath="%x_vm%x" % (os.getpid(), self.vmIndex)
+		
+		# Build storage directory name
+		taskStorage=os.path.join(ParallelLocalStorage, "pyopus-"+username, subpath)
+		
+		# Folder must not exist before creation
+		# If itt exists, modify the folder name
+		# But do this only if persistent storage is not enabled
+		if not self.persistentStorage:
+			# Change name if it already exists, add numeric suffix (hex). 
+			counter=0
+			taskStorageRenamed=taskStorage
+			while os.path.lexists(taskStorageRenamed): 
+				# Directory exists, try another one (add numeric suffix)
+				counter+=1
+				taskStorageRenamed=taskStorage+("_%x" % counter)
+			
+			if counter>0:
+				taskStorage=taskStorageRenamed
+				if self.debug:
+					DbgMsgOut("VM", ("Local storage directory already exists, adding suffix _%x." % (counter)))
+		
+		return taskStorage
+	
+	def createLocalStorage(self):
 		"""
 		Creates a local storage directory subtree given by *subpath* under 
 		``PARALLEL_LOCAL_STORAGE/pyopus-<username>``. 
@@ -595,25 +624,10 @@ class VirtualMachine(object):
 		Returns the path to the created local storage directory and a flag that 
 		is ``True`` if the storage folder was created. 
 		"""
-		if ParallelLocalStorage is None:
-			raise Exception, DbgMsg("VM", "PARALLEL_LOCAL_STORAGE is not set.")
 		
 		# Build storage directory name
-		taskStorage=os.path.join(ParallelLocalStorage, "pyopus-"+username, subpath)
-		
-		# Folder must not exist before creation
-		# If itt exists, modify the folder name
-		# But do this only if persistent storage is not enabled
-		if not self.persistentStorage:
-			# Change name if it already exists, add numeric suffix (hex). 
-			counter=1
-			while os.path.lexists(taskStorage): 
-				# Directory exists, try another one (add numeric suffix)
-				taskStorage=os.path.join(ParallelLocalStorage, subpath+("_%x" % counter))
-				counter+=1
-				
-			if self.debug:
-				DbgMsgOut("VM", ("Local storage exists, added suffix %x." % (counter-1)))
+		# taskStorage=os.path.join(ParallelLocalStorage, "pyopus-"+username, subpath)
+		taskStorage=self.localStoragePath()
 		
 		created=False
 		try:	
@@ -696,10 +710,10 @@ class VirtualMachine(object):
 		if self.debug:
 			DbgMsgOut("VM", "Creating local storage.")
 			
-		taskStorage, created = self.createLocalStorage("%x_vm%x" % (os.getpid(), self.vmIndex))
+		taskStorage, created = self.createLocalStorage()
 		
 		if self.debug:
-			DbgMsgOut("VM", "Local storage created in '"+taskStorage+"'.")
+			DbgMsgOut("VM", "Using local storage in '"+taskStorage+"'.")
 		
 		# Change working directory to local storage
 		os.chdir(taskStorage)
@@ -751,7 +765,7 @@ class VirtualMachine(object):
 			
 		return taskStorage
 	
-	def cleanupEnvironment(self, taskStorage):
+	def cleanupEnvironment(self, taskStorage, forceCleanup=False):
 		"""
 		Removes the working environment prepared for a remote task. 
 		
@@ -764,11 +778,14 @@ class VirtualMachine(object):
 			return
 		
 		# Do nothing if local storage is persistent
-		if self.persistentStorage:
+		if self.persistentStorage and not forceCleanup:
 			return
 		
 		if self.debug: 
-			DbgMsgOut("VM", "Removing '"+taskStorage+"'.")
+			if forceCleanup:
+				DbgMsgOut("VM", "Forcing removal of '"+taskStorage+"'.")
+			else:
+				DbgMsgOut("VM", "Removing '"+taskStorage+"'.")
 			
 		# Go to ParallelLocalStorage so we are not in our own way. 
 		os.chdir(ParallelLocalStorage)

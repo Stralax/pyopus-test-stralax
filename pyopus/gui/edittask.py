@@ -343,7 +343,7 @@ class QPEditTask(QPEditBase):
 					f.write("\n")
 					f.write("    cOS.setDebug(mpiData['cosdebug'])\n")
 					f.write("    if mpiData['mirror']:\n")
-					f.write("      cOS.setVM(MPI(mirrorMap=projData['mirrormap'], debug=mpiData['vmdebug']))\n")
+					f.write("      cOS.setVM(MPI(mirrorMap=projData['mirrormap'], persistentStorage=mpiData['persistent'], debug=mpiData['vmdebug']))\n")
 					f.write("    else:\n")
 					f.write("      cOS.setVM(MPI(debug=mpiData['vmdebug']))\n")
 					

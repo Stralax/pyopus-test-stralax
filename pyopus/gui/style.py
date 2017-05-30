@@ -1,3 +1,7 @@
+from PyQt5.QtWidgets import *
+from PyQt5.QtGui import *
+from PyQt5.QtCore import *
+
 
 __all__ = [ 'styleWidget', 'enableWidget' ]
 
@@ -12,7 +16,8 @@ def styleWidget(w, nameList):
 	w.setStyleSheet(" ".join([ styles[s] for s in nameList ]))
 
 def enableWidget(w, flag=True, baselineStyle=[]):
-	w.setReadOnly(not flag)
+	# w.setReadOnly(not flag)
+	w.setEnabled(flag)
 	styleWidget(w, baselineStyle if flag else baselineStyle+['disabled'])
 	
 	

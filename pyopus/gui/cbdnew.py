@@ -34,6 +34,7 @@ def newCBDTask(root):
 		'mpi': {
 			'processors': 4,
 			'mirror': True, 
+			'persistent': True, 
 			'vmdebug': '0', 
 			'cosdebug': '0'  
         },

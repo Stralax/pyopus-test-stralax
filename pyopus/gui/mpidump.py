@@ -28,6 +28,10 @@ def dumpMPI(description, task, localsDict={}, ilevel=0):
 	b=task[1]['mpi']['mirror']
 	txt+=(indentStr*ilevel)+"'mirror': "+repr(b)+", \n"
 	
+	# Persistent storage
+	b=task[1]['mpi']['persistent']
+	txt+=(indentStr*ilevel)+"'persistent': "+repr(b)+", \n"
+	
 	# MPI debug
 	s=task[1]['mpi']['vmdebug'].strip()
 	if len(s)<=0:
