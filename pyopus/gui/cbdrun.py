@@ -1,13 +1,24 @@
 from pyopus.gui.dumptools import unicode2utf8
 from pyopus.design.cbd import CornerBasedDesign
 from pyopus.evaluator.aggregate import formatParameters
+from pyopus.misc.sqlite import *
 
 __all__ = [ 'runCBD' ]
 
-def runCBD(project, task):
+def runCBD(project, task, sqldb):
 	# Convert unicode strings to utf-8
 	project=unicode2utf8(project)
 	task=unicode2utf8(task)
+	
+	#
+	# Prepare database
+	#
+	sqldb.reset()
+	
+	#
+	# Write task entry
+	#
+	taskEntryId=sqldb.newRecord(task['name'], SQLDataTask(project, task))
 	
 	#
 	# Prepare data (project part)
@@ -95,7 +106,9 @@ def runCBD(project, task):
 		evaluatorOptions=evaluatorSettings, 
 		aggregatorOptions=aggregatorSettings, 
 		optimizerOptions=optimizerSettings, 
-		debug=task['output']['taskdebug'] if task['output']['taskdebug'] is not None else 0
+		debug=task['output']['taskdebug'] if task['output']['taskdebug'] is not None else 0, 
+		saveAll=task['output']['saveallresults'], 
+		sqldb=sqldb, parentId=taskEntryId
 	)
 		
 	atDesign, aggregator, analysisCount = cbd()

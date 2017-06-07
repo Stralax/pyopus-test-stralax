@@ -237,6 +237,8 @@ class QPEditTask(QPEditBase):
 						confirmed=True
 				
 				if not confirmed:
+					self.startButton.setEnabled(True)
+					self.startMpiButton.setEnabled(True)
 					return
 				
 				self.log("\nPreparing folder and files for running task '"+name+"'.")
@@ -318,7 +320,7 @@ class QPEditTask(QPEditBase):
 				with open(os.path.join(name, "runme.py"), "w") as f:
 					# Encoding
 					f.write("# -*- coding: UTF-8 -*-\n")
-					f.write("from pyopus.misc.debug import DbgSetup\n")
+					f.write("from pyopus.misc.debug import DbgSetup, DbgMsgOut\n")
 					f.write("DbgSetup(True, 1)\n")
 					f.write("\n")
 					
@@ -336,6 +338,11 @@ class QPEditTask(QPEditBase):
 					f.write("\n")
 					f.write("if __name__=='__main__':\n")
 					
+					# Random seed 0 for default random generator
+					f.write("  import numpy as np\n")
+					f.write("  np.random.seed(0)\n")
+					f.write("\n")
+					
 					# MPI preamble
 					f.write("  if useMPI:\n")
 					f.write("    from pyopus.parallel.mpi import MPI\n")
@@ -343,16 +350,29 @@ class QPEditTask(QPEditBase):
 					f.write("\n")
 					f.write("    cOS.setDebug(mpiData['cosdebug'])\n")
 					f.write("    if mpiData['mirror']:\n")
-					f.write("      cOS.setVM(MPI(mirrorMap=projData['mirrormap'], persistentStorage=mpiData['persistent'], debug=mpiData['vmdebug']))\n")
+					f.write("      vm=MPI(mirrorMap=projData['mirrormap'], persistentStorage=mpiData['persistent'], debug=mpiData['vmdebug'])\n")
 					f.write("    else:\n")
-					f.write("      cOS.setVM(MPI(debug=mpiData['vmdebug']))\n")
-					
+					f.write("      vm=MPI(debug=mpiData['vmdebug'])\n")
+					f.write("    cOS.setVM(vm)\n")
+					f.write("\n")
+					f.write("    DbgMsgOut('VM', 'Process IDs:')\n")
+					f.write("    hosts=MPI.vmStatus['hosts']\n")
+					f.write("    slots=MPI.vmStatus['slots']\n")
+					f.write("    for host in hosts.keys():\n")
+					f.write("      DbgMsgOut('VM', '  '+host)\n")
+					f.write("      for slot in hosts[host]['slots']:\n")
+					f.write("        DbgMsgOut('VM', '    slot %d: pid=0x%x (%d)' % (slot, slots[slot]['pid'], slots[slot]['pid']))\n")
 					f.write("\n")
 					
-					f.write("  from pyopus.gui.tasks import taskRunner\n\n")
+					# SQLite database
+					f.write("  from pyopus.misc.sqlite import SQLiteDatabase\n")
+					f.write("  sqld=SQLiteDatabase(taskData['name']+'.sqlite')\n")
+					f.write("\n")
 					
+					# Start task
+					f.write("  from pyopus.gui.tasks import taskRunner\n\n")
 					f.write("  runner=taskRunner[taskData['type']]\n")
-					f.write("  runner(projData, taskData)\n")
+					f.write("  runner(projData, taskData, sqld)\n")
 					f.write("\n")
 					
 					# MPI finalize

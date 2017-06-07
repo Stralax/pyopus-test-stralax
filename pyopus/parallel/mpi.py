@@ -25,6 +25,7 @@ if base.firstVM is not None:
 import sys, os, shutil
 from time import time
 from ..misc.env import environ
+from ..misc import identify
 
 __all__ = [ 'MPIHostID', 'MPITaskID', 'MPI' ] 
 
@@ -747,7 +748,9 @@ def updateSpawnerInfo():
 		'slots': { 
 			0: {
 				'host': MPI.host, 
-				'taskNumber': 0
+				'taskNumber': 0, 
+				'pid': identify.pid
+				
 			} 
 		} , 
 		'usedSlots': set([0]), 
@@ -765,14 +768,15 @@ def updateSpawnerInfo():
 		st=mpi.Status()
 		msg=comm.recv(source=mpi.ANY_SOURCE, tag=MPIMSGTAG_NCPU, status=st)
 		src=st.Get_source()
-		(ncpu, hostname)=msg
+		(ncpu, hostname, pid)=msg
 		# hosts
 		if hostname not in MPI.vmStatus['hosts']:
 			MPI.vmStatus['hosts'][hostname]={'slots': set(), 'freeSlots': set(), 'ncpu': ncpu}
 		MPI.vmStatus['hosts'][hostname]['freeSlots'].add(src)
 		MPI.vmStatus['hosts'][hostname]['slots'].add(src)
 		# slots
-		MPI.vmStatus['slots'][src]={ 'host': hostname, 'taskNumber': -1 }
+		# MPI.vmStatus['slots'][src]={ 'host': hostname, 'taskNumber': -1 }
+		MPI.vmStatus['slots'][src]={ 'host': hostname, 'taskNumber': -1, 'pid': pid }
 		# Slot to host conversion
 		MPI.vmStatus['slot2host'][src]=hostname
 		count+=1
@@ -899,7 +903,7 @@ if myRank>0:
 				# Flush stdout so parent will receive it. 
 				sys.stdout.flush()
 				
-			comm.send((getNumberOfCores(), MPI.host), dest=src, tag=MPIMSGTAG_NCPU)
+			comm.send((getNumberOfCores(), MPI.host, identify.pid), dest=src, tag=MPIMSGTAG_NCPU)
 			
 		elif tag==MPIMSGTAG_EXIT:
 			if workerDebug:

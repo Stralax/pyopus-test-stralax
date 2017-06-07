@@ -26,5 +26,6 @@
 	<file>project.png</file>
 	<file>tasks.png</file>
 	<file>hosts.png</file>
+	<file>gui.png</file>
   </qresource>
 </RCC>

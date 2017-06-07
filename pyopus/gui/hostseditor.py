@@ -7,13 +7,12 @@ import guiglobals
 
 __all__ = [ "QPHostsEditor" ]
 
-# TODO: model should validate host name and cpu count, fix it
 
 class QPHostsTableModel(QPTableModel):
 	def __init__(self, data, parent=None, *args):
 		QPTableModel.__init__(
 			self, data, 
-			header=[ "Host", "CPUs", "Running design task(s) and process counts" ], 
+			header=[ "Host", "CPUs", "Running design task(s) with process counts" ], 
 			editable=[ True, True, False ], 
 			dfl=["", "1"], 
 			sortingIndices=[], 
@@ -40,7 +39,7 @@ class QPHostsTableModel(QPTableModel):
 				return QVariant(self.mylist[row][col])
 			if col==2:
 				txt=""
-				hl=guiglobals.tasksMonitor.hostLayout(self.mylist[row][0].strip())
+				hl=guiglobals.tasksMonitor.hostLayout(self.mylist[row][0])
 				for taskName, ncpu in hl.iteritems():
 					txt+="%s (%d) " % (taskName, ncpu)
 				return QVariant(txt)

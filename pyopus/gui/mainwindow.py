@@ -445,7 +445,6 @@ class QPMainWindow(QMainWindow):
 			jtxt=f.read()
 			data=json.loads(jtxt)
 		except:
-			raise
 			self.log("Failed to open file '"+name+"'.", isError=True)
 			return False
 		
@@ -508,6 +507,7 @@ if __name__=='__main__':
 	
 	
 	w=QPMainWindow()
+	w.setWindowIcon(QIcon(":resources/gui.png"))
 	
 	w.log("Welcome to PyOPUS GUI.")
 	w.log("Using file format version 1.0.")

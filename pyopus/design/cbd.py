@@ -14,6 +14,9 @@ from ..misc.debug import DbgMsgOut, DbgMsg
 from ..evaluator.performance import PerformanceEvaluator, updateAnalysisCount
 from ..evaluator.aggregate import *
 from ..evaluator.auxfunc import listParamDesc, paramDict, paramList, dictParamDesc
+from ..misc.sqlite import *
+
+import time
 import numpy as np
 import itertools
 from copy import deepcopy
@@ -154,20 +157,46 @@ def generateCorners(specs, heads, prefix='c', enumStart=1):
 	
 	return cornerDict, nameList
 	
-class optReporter(Reporter):
-	def __init__(self, aggregator):
+class OptReporter(Reporter):
+	def __init__(self, aggregator, saveAll=False):
 		Reporter.__init__(self)
 		self.aggregator=aggregator
+		self.saveAll=saveAll
 		
 	def reset(self):
 		Reporter.reset(self)
 		
 	def __call__(self, x, ft, opt):
-		if opt.niter==opt.bestIter and not self.quiet:
+		if (self.saveAll or opt.niter==opt.bestIter) and not self.quiet:
 			DbgMsgOut("CBD", "iter %d, f=%e" % (opt.niter, opt.f))
 			DbgMsgOut("CBD", formatParameters(paramDict(x, self.aggregator.inputOrder), self.aggregator.inputOrder))
 			DbgMsgOut("CBD", self.aggregator.formatResults())
+
+class SQLDumper(Reporter):
+	def __init__(self, aggregator, evaluator, sqldb, parentId=None, saveAll=False):
+		Reporter.__init__(self)
+		self.aggregator=aggregator
+		self.evaluator=evaluator
+		self.sqldb=sqldb
+		self.parentId=parentId
+		self.saveAll=saveAll
 		
+	def reset(self):
+		Reporter.reset(self)
+		
+	def __call__(self, x, ft, opt):
+		if (self.saveAll or opt.niter==opt.bestIter) and not self.quiet:
+			self.sqldb.newRecord(
+				name="Iteration %d" % opt.niter, 
+				payload=SQLDataOptIter(
+					self.aggregator.results, 
+					self.evaluator.results, 
+					None
+				), 
+				parent=self.parentId
+			)
+		
+	
 class CornerBasedDesign(object):
 	"""
 	*paramSpec* is the design parameter specification dictionary 
@@ -276,6 +305,15 @@ class CornerBasedDesign(object):
 	It is also passed to the optimization algorithm, if the algorithm 
 	supports this parameter. 
 	
+	If *saveAll* is set to ``True`` results of every optimization 
+	iteration are stored in the results database and printed in the 
+	debug output. 
+	
+	*sqldb* is the SQLiteDatabase object for writing the results. 
+	
+	*parentId* is the sqlite record id of the parent. If ``None`` the 
+	parent is the root database entry. 
+	
 	This is a callable object with no arguments. The return value 
 	is a tuple comprising a dictionary with the final values of the 
 	design parameters, the :class:`~pyopus.evaluator.aggregate.Aggregator` 
@@ -297,7 +335,8 @@ class CornerBasedDesign(object):
 		stepTol=0.001, stepScaling=4.0, 
 		evaluatorOptions={}, aggregatorOptions={}, optimizerOptions={}, 
 		paramOrder=None, measureOrder=None, 
-		debug=0, cleanupAfterJob=True, spawnerLevel=1
+		debug=0, cleanupAfterJob=True, spawnerLevel=1, 
+		saveAll=False, sqldb=None, parentId=None
 	):
 		self.heads=heads
 		self.analyses=analyses
@@ -325,6 +364,9 @@ class CornerBasedDesign(object):
 		self.spawnerLevel=spawnerLevel
 		self.paramOrder=paramOrder
 		self.measureOrder=measureOrder
+		self.saveAll=saveAll
+		self.sqldb=sqldb
+		self.parentId=parentId
 		
 		# Process fixed parameters
 		self.fixedParams={}
@@ -365,6 +407,9 @@ class CornerBasedDesign(object):
 			self.paramInit=np.array(paramList(initial, self.paramNames))
 	
 	def __call__(self):
+		# Start timing 
+		startTime=time.time()
+		
 		# Evaluator
 		fullPe=PerformanceEvaluator(
 			self.heads, self.analyses, self.measures, self.corners, 
@@ -447,6 +492,9 @@ class CornerBasedDesign(object):
 		
 		atPass=1
 		while True:
+			# List of added worst corners when corners are built incrementally
+			addedCornerList={ mName: [] for mName in measures.keys() }
+			
 			# Build relevant corner list incrementally
 			if self.incrementalCorners:
 				# Evaluate all corners at current point
@@ -455,6 +503,18 @@ class CornerBasedDesign(object):
 				
 				# Evaluate all corners
 				fullAgg(atParam)
+				
+				# Dump to sql 
+				if self.sqldb is not None:
+					passId=self.sqldb.newRecord(
+						name="Pass %d verification" % atPass, 
+						payload=SQLDataOptIter(
+							fullAgg.results, 
+							fullPe.results, 
+							None
+						), 
+						parent=self.parentId
+					)
 				
 				# Colect results
 				res=fullAgg.results
@@ -489,6 +549,7 @@ class CornerBasedDesign(object):
 						measure['corners']=[]
 					if worstCorner not in measure['corners']:
 						measure['corners'].append(worstCorner)
+						addedCornerList[measureName].append(worstCorner)
 						cornerAdded=True
 					if self.debug:
 						DbgMsgOut("CBD", "  %s: %s" % (measureName, str(measure['corners'])))
@@ -500,6 +561,7 @@ class CornerBasedDesign(object):
 								dep['corners']=[]
 							if worstCorner not in dep['corners']:
 								dep['corners'].append(worstCorner)
+								addedCornerList[depName].append(worstCorner)
 								cornerAdded=True
 							if self.debug:
 								DbgMsgOut("CBD", "  dep %s: %s" % (depName, str(dep['corners'])))
@@ -509,6 +571,24 @@ class CornerBasedDesign(object):
 					if self.debug:
 						DbgMsgOut("CBD", "Corners unchanged, stopping")
 					break
+			
+			if self.sqldb is not None:
+				# Prepare lists of corners for all measures
+				measureCorners={}
+				for mName in measures.keys():
+					if 'corners' in measures[mName]:
+						# Measure corners are specified
+						measureCorners[mName]=measures[mName]['corners']
+					else:
+						# No corners specified for measure, use all
+						measureCorners[mName]=self.corners.keys()
+				
+				# Write to database
+				optId=self.sqldb.newRecord(
+					name="Pass %d optimization" % atPass, 
+					payload=SQLDataCorners(measureCorners, addedCornerList), 
+					parent=self.parentId
+				)
 			
 			if self.incrementalCorners:
 				if self.debug:
@@ -622,7 +702,12 @@ class CornerBasedDesign(object):
 			
 			# Install reporter 
 			if self.debug:
-				opt.installPlugin(optReporter(agg))
+				opt.installPlugin(OptReporter(agg, saveAll=self.saveAll))
+			
+			if self.sqldb is not None:
+				opt.installPlugin(
+					SQLDumper(agg, pe, self.sqldb, optId, saveAll=self.saveAll)
+				)
 			
 			# Install annotator for sending analysis count to the spawning host
 			opt.installPlugin(AnCountAnnotator(pe))
@@ -670,7 +755,14 @@ class CornerBasedDesign(object):
 			DbgMsgOut("CBD", "Result:")
 			DbgMsgOut("CBD", formatParameters(self.atParam, self.paramNames))
 			DbgMsgOut("CBD", fullAgg.formatResults())
-	
+		
+		if self.sqldb is not None:
+			# Write conclusion
+			self.sqldb.newRecord(
+				name="Task summary", 
+				payload=SQLDataConclusion(self.analysisCount, time.time()-startTime), 
+				parent=self.parentId
+			)
 	
 		if not self.incrementalCorners:
 			# Return agg because this is the only aggregator 

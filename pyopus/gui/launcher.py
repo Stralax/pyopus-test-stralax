@@ -23,14 +23,16 @@ if __name__=='__main__':
 	DbgMsgOut("LNCH", "Logging started.", f)
 	DbgMsgOut("LNCH", "Folder "+cwd, f)
 	
+	_, executable = os.path.split(sys.executable)
 	if len(sys.argv)<=2:
 		p=subprocess.Popen([sys.executable, 'runme.py'], stdout=f, bufsize=1)
+		executable="python"
 	else:
-		p, executable = os.path.split(sys.executable)
 		p=subprocess.Popen(['mpirun', '-n', sys.argv[2], executable, 'runme.py'], stdout=f, bufsize=1)
+		executable="mpirun"
 	
 	pid=p.pid
-	DbgMsgOut("LNCH", "Task started on host %s, pid 0x%x (%d)" % (gethostname(), pid, pid), f)
+	DbgMsgOut("LNCH", "Task (%s) started on host %s, pid=0x%x (%d)" % (executable, gethostname(), pid, pid), f)
 	
 	if len(sys.argv)>2:
 		DbgMsgOut("LNCH", "Running in parallel on %s processors" % (sys.argv[2]), f)
