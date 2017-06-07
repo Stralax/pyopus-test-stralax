@@ -10,16 +10,14 @@ def runCBD(project, task, sqldb):
 	project=unicode2utf8(project)
 	task=unicode2utf8(task)
 	
-	#
 	# Prepare database
-	#
-	sqldb.reset()
+	taskEntryId=None
+	if sqldb is not None:
+		sqldb.reset()
 	
-	#
-	# Write task entry
-	#
-	taskEntryId=sqldb.newRecord(task['name'], SQLDataTask(project, task))
-	
+		# Write task entry
+		taskEntryId=sqldb.newRecord(task['name'], SQLDataTask(project, task))
+		
 	#
 	# Prepare data (project part)
 	#
@@ -112,4 +110,4 @@ def runCBD(project, task, sqldb):
 	)
 		
 	atDesign, aggregator, analysisCount = cbd()
-		
+	

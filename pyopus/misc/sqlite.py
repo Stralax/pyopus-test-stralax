@@ -130,7 +130,7 @@ class SQLiteDatabase(object):
 					CREATE TABLE data(
 						id INTEGER PRIMARY KEY, 
 						parent INTEGER, 
-						timestamp INTEGER, 
+						timestamp TIMESTAMP, 
 						name TEXT, 
 						type INTEGER, 
 						data BLOB
