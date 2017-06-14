@@ -31,45 +31,395 @@
 import sqlite3 as lite
 import cPickle as pickle
 import time
+import numpy as np
+from pyopus.evaluator.aggregate import *
 
 from debug import DbgMsgOut
 
 __all__ = [ 
-	'SQLiteDatabase', 'SQLDataRoot', 'SQLDataTask', 
+	'SQLiteRecord', 'SQLiteDatabase', 
+	'SQLDataRoot', 'SQLDataTask', 'SQLDataTaskCBD', 
 	'SQLDataFolder', 'SQLDataCorners', 'SQLDataOptIter', 
 	'SQLDataOptIter', 'SQLDataConclusion'
-] 
+]
 
-class SQLDataRoot(object):
+class QPSQLiteError(Exception):
+	def __init__(self, message, *args):
+		self.message=message
+		super(QPSQLiteError, self).__init__(message, *args)
+
+
+class SQLData(object):
 	def __init__(self):
 		pass
 	
-class SQLDataTask(object):
+	def typeString(self):
+		return type(self).__name__[7:]
+	
+	def textAspects(self):
+		return [ ]
+	
+	def getAuxiliaryData(self, sqldb, recordId):
+		aux={}
+		return aux
+	
+	def formatStr(self, aspect, auxData):
+		return None
+	
+
+class SQLDataRoot(SQLData):
+	def __init__(self):
+		SQLData.__init__(self)
+		
+	
+class SQLDataTask(SQLData):
 	def __init__(self, project, task):
+		SQLData.__init__(self)
 		self.project=project
 		self.task=task
-	
-class SQLDataFolder(object):
-	def __init__(self):
-		pass
+		
 
-class SQLDataCorners(object):
+class SQLDataTaskCBD(SQLData):
+	# First child of a CBD task
+	def __init__(self, aggregatorSetup):
+		SQLData.__init__(self)
+		self.aggregatorSetup=aggregatorSetup
+		
+		
+class SQLDataFolder(SQLData):
+	def __init__(self):
+		SQLData.__init__(self)
+		
+
+class SQLDataCorners(SQLData):
 	def __init__(self, measureCorners, addedCorners):
+		SQLData.__init__(self)
 		self.measureCorners=measureCorners
 		self.addedCorners=addedCorners
 	
-class SQLDataOptIter(object):
-	def __init__(self, aggregatorData, evaluatorData, waveformData=None):
+	def getAuxiliaryData(self, sqldb, recordId):
+		aux={}
+		
+		# Get task record
+		taskRec=sqldb.getAncestorByType(recordId, SQLDataTask)
+		aux['project']=taskRec.payload.project
+		aux['task']=taskRec.payload.task
+		
+		return aux
+	
+	def textAspects(self):
+		return [ "corners" ]
+	
+	
+	def formatStr(self, aspect, auxData):
+		task=auxData['task']
+		
+		if aspect=="corners":
+			reqLen=max([len(s) for s in task['requirementNames']])
+			
+			txt=""
+			for name in task['requirementNames']:
+				txt1="%-*s : " % (reqLen, name)
+				if len(self.measureCorners[name])>0:
+					txt1+=" ".join([c for c in self.measureCorners[name]])
+				else:
+					txt1+="no corners"
+				txt2="%-*s + " % (reqLen, "")
+				if len(self.addedCorners[name]):
+					txt2+=" ".join([c for c in self.addedCorners[name]])
+				else:
+					txt2+="no corners added"
+				txt+=txt1+"\n"+txt2+"\n"
+				
+			return txt
+		
+		else:
+			return None
+
+
+class SQLDataOptIter(SQLData):
+	def __init__(self, parameters, aggregatorData, evaluatorData, waveformData=None):
+		SQLData.__init__(self)
+		self.parameters=parameters
 		self.aggregatorData=aggregatorData
 		self.evaluatorData=evaluatorData
 		self.waveformData=waveformData
+	
+	def getAuxiliaryData(self, sqldb, recordId):
+		aux={}
+		
+		# Get task record
+		taskRec=sqldb.getAncestorByType(recordId, SQLDataTask)
+		aux['project']=taskRec.payload.project
+		aux['task']=taskRec.payload.task
+		
+		# Get first child of task record (task setup record)
+		tsrRec=sqldb.getFirstChild(taskRec.recordId)
+		aux['aggregatorSetup']=tsrRec.payload.aggregatorSetup
+		
+		return aux
+	
+	def textAspects(self):
+		return [ "parameters", "evaluator", "cost function" ]
+	
+	def boundText(self, task, name, ev):
+		if ev is None:
+			return "Failed"
+		
+		if (
+			name in task['requirements']['lower'] and
+			ev<task['requirements']['lower'][name]
+		):
+				return "Low"
+		if (
+			name in task['requirements']['upper'] and
+			ev>task['requirements']['upper'][name]
+		):
+			return "High"
+		
+		return ""
+	
+	def formatStr(self, aspect, auxData):
+		project=auxData['project']
+		task=auxData['task']
+		aggregatorSetup=auxData['aggregatorSetup']
+		
+		# Length of parameter, measure, and corner names
+		parLen=max([len(s) for s in task['parameterNames']])
+		reqLen=max([len(s) for s in task['requirementNames']])
+		cLen=max([len(s) for s in task['cornerNames']])
+		
+		# Length of component names
+		cnLen=0
+		for m in project['componentNames'].keys():
+			if project['componentNames'][m] is not None:
+				for cn in project['componentNames'][m]:
+					cn1=len(cn)
+					if cn1>cnLen:
+						cnLen=cn1
+						
+		# Length of default component names (indices)
+		for measureName, row in self.evaluatorData.iteritems():
+			for ev in row.values():
+				if project['measures'][measureName]['vector']:
+					if type(ev) is np.ndarray:
+						cn1=int(np.ceil(np.log10(ev.shape[0])))
+					else:
+						cn1=1
+					if cn1>cnLen:
+						cnLen=cn1
+		
+		if aspect=="parameters":
+			txt=""
+			for name in task['parameterNames']:
+				txt1="%-*s = %e\n" % (parLen, name, self.parameters[name])
+				txt+=txt1
+			
+			return txt
+			
+		elif aspect=="evaluator":
+			txt=""
+			# Evaluator results
+			for name in task['requirementNames']:
+				firstName=True
+				if name not in self.evaluatorData:
+					continue
+				evMeas=self.evaluatorData[name]
+				for cName in task['cornerNames']:
+					firstCorner=True
+					if cName not in evMeas:
+						continue
+					
+					ev=evMeas[cName]
+					
+					# Prefix with name and corner
+					txt1="%-*s: %-*s" % ( 
+						reqLen, name if firstName else "", 
+						cLen, cName if firstCorner else ""
+					)
+					
+					if ev is None:
+						# No result
+						txt+=txt1+(" "*(cnLen+2))+" = "+(" "*(14))+" "+self.boundText(task, name, ev)+"\n"
+					elif project['measures'][name]['vector']:
+						# Vector by definition
+						if type(ev) is np.ndarray:
+							# Vector is ndarray
+							for ii in range(len(ev)):
+								# Prefix (again, skip name and corner when not needed)
+								txt1="%-*s: %-*s" % ( 
+									reqLen, name if firstName else "", 
+									cLen, cName if firstCorner else ""
+								)
+								
+								# Component name
+								lst=project['componentNames'][name]
+								if lst is not None and len(lst)>ii:
+									compName="%-*s" % (cnLen, lst[ii])
+								else:
+									compName="%-*d" % (cnLen, ii)
+								
+								# Value
+								valTxt="%14e" % ev[ii] if ev[ii] is not None else " "*14
+								
+								# Put together
+								txt+=txt1+("[%s]" % compName)+" = "+valTxt+" "+self.boundText(task, name, ev[ii])+"\n"
+								
+								firstName=False
+								firstCorner=False
+							
+						else:
+							# Vector is not ndarray (is scalar)
+							lst=project['componentNames'][name]
+							if lst is not None and len(lst)>0:
+								compName="%-*s" % (cnLen, lst[0])
+							else:
+								compName="%-*d" % (cnLen, ii)
+							
+							valTxt="%14e" % ev if ev is not None else " "*14
+							txt+=txt1+("[%s]" % compName)+" = "+valTxt+" "+self.boundText(task, name, ev)+"\n"
+					else:
+						# Scalar by definition
+						valTxt="%14e" % ev
+						txt+=txt1+(" "*(cnLen+2))+" = "+valTxt+" "+self.boundText(task, name, ev)+"\n"
+					
+					firstName=False
+					firstCorner=False
+					
+			return txt
+		
+		elif aspect=="cost function":
+			txt=""
+			names=task['requirementNames']
+			cost=0.0
+			for ii in range(len(aggregatorSetup)):
+				name=aggregatorSetup[ii]['measure']
+				norm=aggregatorSetup[ii]['norm']
+				reduction=aggregatorSetup[ii]['reduce']
+				data=self.aggregatorData[ii]
+				goal=norm.goal
+				
+				typeChar=">" if type(norm)is Nabove else "<"
+				txt1="%*s %s %e" % (reqLen, name, typeChar, goal)
+				
+				contrib=data['contribution']
+				cost+=contrib
+				
+				if data['worst'] is None:
+					statusText=reduction.flagFailure()
+					failedCount=len(data['worst_corner_vector'])
+					worst="in %d corner(s)" % (failedCount, )
+					cornerList=[task['cornerNames'][ci] for ci in data['worst_corner_vector']]
+					cornerList=cornerList[:3]
+					cornerText=" ".join(cornerList)
+				else:
+					statusText=reduction.flagSuccess(data['fulfilled'])
+					worst="worst=%e" % data['worst']
+					cornerText=task['cornerNames'][data['worst_corner']]
+				
+				txt1+=" %s %-20s cf=%-14e %s" % (statusText, worst, contrib, cornerText)
+				txt+=txt1+"\n"
+			
+			txt+="\n%s = %e\n" % ("sum cf", cost)
+			
+			return txt
+		
+		else:
+			return None
+		
 
-class SQLDataConclusion(object):
+class SQLDataConclusion(SQLData):
 	def __init__(self, analysisCount, time):
+		SQLData.__init__(self)
 		self.analysisCount=analysisCount
 		self.time=time
+	
+	def textAspects(self):
+		return [ "summary" ]
+	
+	def formatStr(self, aspect, auxData):
+		if aspect=="summary":
+			anLen=max([ len(a) for a in self.analysisCount.keys() ])
+			
+			txt="Analysis counts\n"
+			
+			for name in self.analysisCount.keys():
+				txt+="%-*s : %d\n" % (anLen, name, self.analysisCount[name])
+				
+			txt+="\nTask took %d seconds\n" % (self.time)
+			
+			return txt
+		
+		else:
+			return None
 
+		
+class SQLiteRecord(object):
+	def __init__(self, recordId=None, parent=None, timestamp=None, name=None, typename=None, payload=None):
+		self.auxData=None
+		
+		if type(recordId) is str:
+			raise Exception("bum")
+		
+		self.recordId=recordId
+		self.parent=parent
+		self.timestamp=timestamp
+		self.name=name 
+		if typename is None:
+			self.typename=type(payload).__name__
+		else:
+			self.typename=typename
+		self.payload=payload
+		
+	def getAuxiliaryData(self, sqldb):
+		self.auxData=self.payload.getAuxiliaryData(sqldb, self.recordId)
+		
+	def textAspects(self):
+		return self.payload.textAspects()
+	
+	def formatHead(self):
+		dateStr=datetime.datetime.fromtimestamp(self.timestamp).strftime('%Y-%m-%d %H:%M:%S')
+		
+		tstr=self.payload.typeString() if self.payload is not None else self.typename
+		
+		txt ="Id      : %d\n" % self.recordId
+		txt+="Parent  : %d\n" % self.parent
+		txt+="Name    : %s\n" % self.name
+		txt+="Type    : %s\n" % tstr
+		txt+="Time    : %.2f (%s)\n" % (self.timestamp, dateStr)
+		
+		return txt
+	
+	def formatStr(self, aspect=None, sqldb=None):
+		aspects=self.textAspects()
+		
+		# Default aspect
+		if aspect is None and len(aspects)>0:
+			aspect=aspects[0]
+		
+		# Auxiliary data
+		if self.auxData is None:
+			if sqldb is None:
+				raise QPSQLiteError("Cannot load auxiliary data (no database specified).")
+			self.getAuxiliaryData(sqldb)
+		
+		if aspect is not None:
+			txtpl=self.payload.formatStr(aspect, self.auxData)
+		else:
+			txtpl=None
+		
+		txt=""
+		if txtpl is not None:
+			txt1="Content (%s)" % aspect
+			txt+=txt1+"\n"
+			txt+=("-"*len(txt1))+"\n"
+			txt+=txtpl
+		else:
+			txt+="No text found for given aspect."
+		
+		return txt
 
+	
 class SQLiteDatabase(object):
 	def __init__(self, fpath):
 		self.fpath=fpath
@@ -171,15 +521,152 @@ class SQLiteDatabase(object):
 		
 		return self.rootTypeId, self.rootId
 	
-	# Add a record
-	def newRecord(self, name, payload, parent=None):
-		# Epoch time
-		t=time.time()
-		tname=type(payload).__name__
+	def getAncestorByType(self, recordId, ancestorType):
+		with self.openDb() as con:
+			cur=con.cursor()
+			
+			atId=recordId
+			
+			while True:
+				cur.execute(
+					"SELECT data.parent, data.timestamp, data.name, payloads.typename, data.data "
+					"FROM data, payloads WHERE data.type=payloads.id AND data.id=?", 
+					(atId, )
+				)
+				row=cur.fetchone()
+				if row is None:
+					return None
+				
+				if row[3]==ancestorType.__name__:
+					# Found it
+					return SQLiteRecord(
+						atId, parent=row[0], timestamp=row[1], name=row[2], 
+						typename=row[3], 
+						payload=pickle.loads(row[4].encode("utf-8"))
+					)
+				else:
+					# Go to parent
+					atId=row[0]
+					
+				if atId<0:
+					return None
+	
+	def getFirstChild(self, recordId):
+		with self.openDb() as con:
+			cur=con.cursor()
+			
+			cur.execute(
+				"SELECT data.id, data.parent, data.timestamp, data.name, payloads.typename, data.data "
+				"FROM data, payloads WHERE data.type=payloads.id AND data.parent=? "
+				"ORDER BY data.id ASC LIMIT 1", 
+				(recordId, )
+			)
+			row=cur.fetchone()
+			
+			if row is None:
+				return None
+			else:
+				return SQLiteRecord(
+					recordId=row[0], parent=row[1], timestamp=row[2], name=row[3], 
+					typename=row[4], 
+					payload=pickle.loads(row[5].encode("utf-8"))
+				)
+			
+	# Get a record
+	def get(self, recordId, getPayload=True):
+		with self.openDb() as con:
+			cur=con.cursor()
+			
+			if getPayload:
+				cur.execute(
+					"SELECT data.parent, data.timestamp, data.name, payloads.typename, data.data "
+					"FROM data, payloads WHERE data.id=? AND data.type=payloads.id", 
+					(recordId, )
+				)
+				
+				row=cur.fetchone()
+				if row is None:
+					return None
+				else:
+					return SQLiteRecord(
+						recordId=recordId, parent=row[0], 
+						timestamp=row[1], name=row[2], 
+						typename=row[3], 
+						payload=pickle.loads(row[4].encode("utf-8"))
+					)
+			else:
+				cur.execute(
+					"SELECT data.parent, data.timestamp, data.name, payloads.typename "
+					"FROM data, payloads WHERE data.id=? AND data.type=payloads.id", 
+					(recordId, )
+				)
+				
+				row=cur.fetchone()
+				if row is None:
+					return None
+				else:
+					return SQLiteRecord(
+						recordId=recordId, parent=row[0], 
+						timestamp=row[1], name=row[2], 
+						typename=row[3], payload=None
+					)
+	
+	# Get children with child counts. Does not fetch payloads. 
+	def getChildren(self, recordId):
+		with self.openDb() as con:
+			cur=con.cursor()
+			
+			cur.execute(
+				"SELECT dp.id, dp.name, payloads.typename, "
+				"  (SELECT COUNT(id) FROM data dc WHERE dc.parent=dp.id)"
+				"FROM data dp, payloads "
+				"WHERE dp.type=payloads.id "
+				"AND dp.parent=?", 
+				(recordId, )
+			)
+			
+			ids=[]
+			names=[]
+			types=[]
+			childCounts=[]
+			
+			while True:
+				row=cur.fetchone()
+				if row is None:
+					break
+				
+				ids.append(row[0])
+				names.append(row[1])
+				types.append(row[2])
+				childCounts.append(row[3])
+				
+			return ids, names, types, childCounts
+		
+	def lastId(self):
+		with self.openDb() as con:
+			cur=con.cursor()
+			
+			cur.execute(
+				"SELECT max(id) FROM data"
+			)
+			
+			row=cur.fetchone()
+			if row is None:
+				return 1
+			else:
+				return row[0]
+			
+	# Commit a record
+	def commit(self, record):
+		# Add a record
+		if record.timestamp is None:
+			record.timestamp=time.time()
+			
+		tname=type(record.payload).__name__
 		
 		# Default parent is root
-		if parent is None:
-			_, parent = self.root()
+		if record.parent is None:
+			_, record.parent = self.root()
 		
 		with self.openDb() as con:
 			cur=con.cursor()
@@ -190,20 +677,108 @@ class SQLiteDatabase(object):
 			# Add entry
 			cur.execute(
 				"INSERT INTO data (parent, timestamp, name, type, data) VALUES (?,?,?,(SELECT rowid FROM payloads WHERE typename=?),?)", 
-				(parent, t, name, tname, lite.Binary(pickle.dumps(payload)))
+				(record.parent, record.timestamp, record.name, tname, pickle.dumps(record.payload))
 			)
 			
-			return cur.lastrowid
-	
+			record.recordId=cur.lastrowid
+			
+			return record.recordId
+
+			
 	
 if __name__ == '__main__':
-	# Root type is registered automatically
-	s=SQLiteDatabase("testdb.sqlite")
+	import sys, math, datetime
 	
-	ii=s.reset()
-	rootTypeId, rootId = s.root()
+	# <dbfile> tree [<id>]
+	# <dbfile> aspects <id>
+	# <dbfile> print <id> [<aspect>|all]
 	
-	print "root", ii
-	print "root type=", rootTypeId, "root=", rootId
-	print "inserted id", s.newRecord("test", SQLDataFolder())
+	nArgs=len(sys.argv)
+	
+	def dumpChildren(sqldb, recId, level=0, idLen=6):
+		ids, names, types, childCounts = sqldb.getChildren(recId)
+		
+		indent=" "*(level*2)
+		for ii in range(len(ids)):
+			txt="%-*d: %s%s" % (idLen, ids[ii], indent, names[ii])
+			if childCounts[ii]>0:
+				txt+=" (%s, nchild=%d)" % (types[ii][7:], childCounts[ii])
+			else:
+				txt+=" (%s)" % (types[ii][7:])
+			print txt
+			if childCounts[ii]>0:
+				dumpChildren(sqldb, ids[ii], level+1, idLen)
+			
+	try:
+		if nArgs>1:
+			dbfile=sys.argv[1]
+		else:
+			raise QPSQLiteError("Need database file.")
+		
+		if nArgs>2:
+			action=sys.argv[2]
+		else:
+			raise QPSQLiteError("Need action.")
+		
+		if nArgs>3:
+			recId=int(sys.argv[3])
+		else:
+			recId=None
+
+		if action in ["aspects", "print"] and recId is None:
+			raise QPSQLiteError("Need record id.")
+		
+		sqldb=SQLiteDatabase(dbfile)
+		
+		if action=="aspects":
+			rec=sqldb.get(recId)
+			if rec is None:
+				raise QPSQLiteError("Record not found.")
+			print "\n".join(rec.payload.textAspects())
+		
+		elif action=="print":
+			rec=sqldb.get(recId)
+			if rec is None:
+				raise QPSQLiteError("Record not found.")
+			
+			aspects=rec.payload.textAspects()
+			if len(sys.argv)>4:
+				aspect=sys.argv[4]
+			else:
+				aspect=aspects[0] if len(aspects)>0 else None
+			
+			print rec.formatHead()
+			
+			if aspect=="all":
+				for aspect in aspects:
+					print rec.formatStr(aspect, sqldb) 
+			else:
+				print rec.formatStr(aspect, sqldb)
+		elif action=="tree":
+			if recId is None:
+				_, recId = sqldb.root()
+				txt="Children of root record"
+			else:
+				txt="Children of record %d" % recId
+			
+			rec=sqldb.get(recId, getPayload=False)
+			if rec is None:
+				raise QPSQLiteError("Record not found.")
+			
+			lastId=sqldb.lastId()
+			idLen=int(math.ceil(math.log10(lastId+1)))+1
+			
+			print txt
+			print "-"*len(txt)
+			
+			dumpChildren(sqldb, recId, 0, idLen)
+			
+		else:
+			raise QPSQLiteError("Unknown action '"+action+"'.")
+	
+	except QPSQLiteError as e:
+		print "Failed:", e.message
+		sys.exit(1)
+	
+	sys.exit(0)
 	

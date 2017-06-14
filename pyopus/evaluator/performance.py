@@ -1135,6 +1135,9 @@ class PerformanceEvaluator:
 			conflict=set(inputParams1.keys()).intersection(self.fixedParameters)
 			raise Exception, DbgMsg("PE", "Input parameters "+str(list(conflict))+" conflict with parameters specified at construction.")
 		
+		# Store parameters
+		self.inputParams=inputParams
+		
 		# Reset temporary results storage
 		results={}
 		analysisCount={}

@@ -221,6 +221,8 @@ def dumpRequirements(description, task, localsDict={}, ilevel=0):
 			raise QPDumpError("Norm is not greater than zero for requirement '"+name+"'.")
 		if tradeoff is not None and tradeoff<0:
 			raise QPDumpError("Tradeoff is not positive for requirement '"+name+"'.")
+		if lo is None and hi is None and includeMeasure:
+			raise QPDumpError("Requirement '"+name+"' is to be optimized, but no lower or upper bound is specified.")
 		
 		# Write
 		if lo is not None:

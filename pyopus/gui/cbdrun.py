@@ -16,7 +16,9 @@ def runCBD(project, task, sqldb):
 		sqldb.reset()
 	
 		# Write task entry
-		taskEntryId=sqldb.newRecord(task['name'], SQLDataTask(project, task))
+		taskEntryId=sqldb.commit(SQLiteRecord(
+			name=task['name'], payload=SQLDataTask(project, task)
+		))
 		
 	#
 	# Prepare data (project part)

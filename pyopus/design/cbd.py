@@ -186,15 +186,16 @@ class SQLDumper(Reporter):
 		
 	def __call__(self, x, ft, opt):
 		if (self.saveAll or opt.niter==opt.bestIter) and not self.quiet:
-			self.sqldb.newRecord(
+			self.sqldb.commit(SQLiteRecord(
 				name="Iteration %d" % opt.niter, 
 				payload=SQLDataOptIter(
+					self.evaluator.inputParams, 
 					self.aggregator.results, 
 					self.evaluator.results, 
 					None
 				), 
 				parent=self.parentId
-			)
+			))
 		
 	
 class CornerBasedDesign(object):
@@ -472,6 +473,16 @@ class CornerBasedDesign(object):
 			if 'lower' not in measure and 'upper' not in measure:
 				# No requirements, exclude from cost function
 				pass
+		
+		if self.sqldb is not None:
+			cbdId=self.sqldb.commit(SQLiteRecord(
+				name="Aggregator setup", 
+				payload=SQLDataTaskCBD(
+					aggDef, 
+				), 
+				parent=self.parentId
+			))
+				
 			
 		fullAgg=Aggregator(fullPe, aggDef, self.paramNames, **self.aggregatorOptions)
 		
@@ -506,15 +517,16 @@ class CornerBasedDesign(object):
 				
 				# Dump to sql 
 				if self.sqldb is not None:
-					passId=self.sqldb.newRecord(
+					passId=self.sqldb.commit(SQLiteRecord(
 						name="Pass %d verification" % atPass, 
 						payload=SQLDataOptIter(
+							fullPe.inputParams, 
 							fullAgg.results, 
 							fullPe.results, 
 							None
 						), 
 						parent=self.parentId
-					)
+					))
 				
 				# Colect results
 				res=fullAgg.results
@@ -584,11 +596,11 @@ class CornerBasedDesign(object):
 						measureCorners[mName]=self.corners.keys()
 				
 				# Write to database
-				optId=self.sqldb.newRecord(
+				optId=self.sqldb.commit(SQLiteRecord(
 					name="Pass %d optimization" % atPass, 
 					payload=SQLDataCorners(measureCorners, addedCornerList), 
 					parent=self.parentId
-				)
+				))
 			
 			if self.incrementalCorners:
 				if self.debug:
@@ -758,11 +770,11 @@ class CornerBasedDesign(object):
 		
 		if self.sqldb is not None:
 			# Write conclusion
-			self.sqldb.newRecord(
+			self.sqldb.commit(SQLiteRecord(
 				name="Task summary", 
 				payload=SQLDataConclusion(self.analysisCount, time.time()-startTime), 
 				parent=self.parentId
-			)
+			))
 	
 		if not self.incrementalCorners:
 			# Return agg because this is the only aggregator 
