@@ -30,7 +30,7 @@
 
 import sqlite3 as lite
 import cPickle as pickle
-import time
+import time, uuid, cStringIO
 import numpy as np
 from pyopus.evaluator.aggregate import *
 
@@ -70,7 +70,17 @@ class SQLData(object):
 class SQLDataRoot(SQLData):
 	def __init__(self):
 		SQLData.__init__(self)
-		
+		self.uuid=str(uuid.uuid4())
+	
+	def textAspects(self):
+		return [ "uuid" ]
+	
+	def formatStr(self, aspect, auxData):
+		if aspect=='uuid':
+			return self.uuid
+		else: 
+			return None
+	
 	
 class SQLDataTask(SQLData):
 	def __init__(self, project, task):
@@ -415,7 +425,10 @@ class SQLiteRecord(object):
 			txt+=("-"*len(txt1))+"\n"
 			txt+=txtpl
 		else:
-			txt+="No text found for given aspect."
+			if len(aspects)>0:
+				txt+="No text found for given aspect."
+			else:
+				txt+="No text aspects available."
 		
 		return txt
 
@@ -425,6 +438,7 @@ class SQLiteDatabase(object):
 		self.fpath=fpath
 		self.rootId=None
 		self.rootTypeId=None
+		self.uuid=None
 		self.processedPayloadTypes={}
 		
 	def openDb(self):
@@ -513,12 +527,14 @@ class SQLiteDatabase(object):
 			with self.openDb() as con:
 				cur=con.cursor()
 				cur.execute("""
-					SELECT payloads.id, data.id FROM payloads, data 
+					SELECT payloads.id, data.id, data.data FROM payloads, data 
 					WHERE payloads.typename=? AND data.type=payloads.id
 				""", (SQLDataRoot.__name__,))
 				row=cur.fetchone()
-				self.rootTypeId, self.rootId = row
-		
+				self.rootTypeId, self.rootId = row[0], row[1]
+				obj=pickle.load(cStringIO.StringIO(row[2]))
+				self.uuid=obj.uuid
+				
 		return self.rootTypeId, self.rootId
 	
 	def getAncestorByType(self, recordId, ancestorType):
@@ -539,10 +555,11 @@ class SQLiteDatabase(object):
 				
 				if row[3]==ancestorType.__name__:
 					# Found it
+					obj=pickle.load(cStringIO.StringIO(row[4]))
 					return SQLiteRecord(
 						atId, parent=row[0], timestamp=row[1], name=row[2], 
 						typename=row[3], 
-						payload=pickle.loads(row[4].encode("utf-8"))
+						payload=obj
 					)
 				else:
 					# Go to parent
@@ -566,10 +583,11 @@ class SQLiteDatabase(object):
 			if row is None:
 				return None
 			else:
+				obj=pickle.load(cStringIO.StringIO(row[5]))
 				return SQLiteRecord(
 					recordId=row[0], parent=row[1], timestamp=row[2], name=row[3], 
 					typename=row[4], 
-					payload=pickle.loads(row[5].encode("utf-8"))
+					payload=obj
 				)
 			
 	# Get a record
@@ -588,11 +606,12 @@ class SQLiteDatabase(object):
 				if row is None:
 					return None
 				else:
+					obj=pickle.load(cStringIO.StringIO(row[4]))
 					return SQLiteRecord(
 						recordId=recordId, parent=row[0], 
 						timestamp=row[1], name=row[2], 
 						typename=row[3], 
-						payload=pickle.loads(row[4].encode("utf-8"))
+						payload=obj
 					)
 			else:
 				cur.execute(
@@ -720,6 +739,16 @@ if __name__ == '__main__':
 		else:
 			raise QPSQLiteError("Need action.")
 		
+		if action not in ["tree", "aspects", "print"]:
+			print "Possible database viewer invocations (argument lists)"
+			print "  Print tree under item <id>."
+			print "    "+sys.argv[0]+" <dbfile> tree [<id>]"
+			print "  Print available text apects for item <id>."
+			print "    "+sys.argv[0]+" <dbfile> aspects <id>"
+			print "  Print aspect <aspect> of item <id>. Use 'all' to print all aspects."
+			print "    "+sys.argv[0]+" <dbfile> print <id> [<aspect>|all]"
+			sys.exit(1)
+		
 		if nArgs>3:
 			recId=int(sys.argv[3])
 		else:
@@ -734,7 +763,9 @@ if __name__ == '__main__':
 			rec=sqldb.get(recId)
 			if rec is None:
 				raise QPSQLiteError("Record not found.")
-			print "\n".join(rec.payload.textAspects())
+			aspects=rec.payload.textAspects()
+			if len(aspects)>0:
+				print "\n".join(aspects)
 		
 		elif action=="print":
 			rec=sqldb.get(recId)
@@ -750,8 +781,12 @@ if __name__ == '__main__':
 			print rec.formatHead()
 			
 			if aspect=="all":
-				for aspect in aspects:
-					print rec.formatStr(aspect, sqldb) 
+				n=len(aspects)
+				for ii in range(n):
+					aspect=aspects[ii]
+					print rec.formatStr(aspect, sqldb), 
+					if ii<n-1:
+						print 
 			else:
 				print rec.formatStr(aspect, sqldb)
 		elif action=="tree":
