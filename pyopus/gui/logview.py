@@ -313,6 +313,8 @@ class QPLogViewer(QWidget):
 					self.waitingModeEnable(False)
 			
 		except QPLogIndexError as e:
+			nr=0
+			
 			self.waitingModeEnable(True)
 			
 			self.logText.setPlainText("Error occurred while indexing log file.\n"+e.message)
@@ -321,8 +323,9 @@ class QPLogViewer(QWidget):
 			self.logStartWidget.setText("")
 			self.logUUIDWidget.setText("")
 		
-		self.reloadText()
-		self.scaleSlider()
+		if nr>0:
+			self.reloadText()
+			self.scaleSlider()
 			
 	@pyqtSlot(int)
 	def reloadText(self, state=0):
