@@ -15,7 +15,7 @@ from mpidump import *
 
 import guiglobals 
 
-import shutil, os, os.path, datetime, subprocess, sys, signal, json
+import shutil, os, os.path, datetime, subprocess, sys, signal, json, platform
 
 __all__ = [ 'QPEditTask' ]
 
@@ -73,6 +73,12 @@ class QPTaskModel(QAbstractTableModel):
 class QPEditTask(QPEditBase):
 	def __init__(self, treePath=None, logger=None, parent=None, *args):
 		QPEditBase.__init__(self, treePath, logger, parent=parent, *args)
+		
+		if platform.platform().startswith('Windows'):
+			# Under Windows MPI is not supported
+			self.mpiSupported=False
+		else:
+			self.mpiSupported=True
 		
 		self.nameBox=QLineEdit(self)
 		self.descriptionBox=QPlainTextEdit(self)
@@ -181,7 +187,7 @@ class QPEditTask(QPEditBase):
 		else:
 			if name not in guiglobals.starting:
 				self.startButton.setEnabled(True)
-				self.startMpiButton.setEnabled(True)
+				self.startMpiButton.setEnabled(self.mpiSupported)
 				self.stopButton.setEnabled(False)
 			if name in guiglobals.stopping:
 				guiglobals.stopping.remove(name)
@@ -238,7 +244,7 @@ class QPEditTask(QPEditBase):
 				
 				if not confirmed:
 					self.startButton.setEnabled(True)
-					self.startMpiButton.setEnabled(True)
+					self.startMpiButton.setEnabled(self.mpiSupported)
 					return
 				
 				self.log("\nPreparing folder and files for running task '"+name+"'.")
@@ -389,7 +395,7 @@ class QPEditTask(QPEditBase):
 		except QPDumpError as e:
 			# Enable start button again (we failed)
 			self.startButton.setEnabled(True)
-			self.startMpiButton.setEnabled(True)
+			self.startMpiButton.setEnabled(self.mpiSupported)
 			self.log(e.message, isError=True)
 			shutil.rmtree(name)
 			self.log("Removing folder '"+name+"'.")

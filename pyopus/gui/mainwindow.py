@@ -1,3 +1,6 @@
+# Under windows 7, copy /Python27/Lib/site-packages/PyQt5/libEGL.dll to /Windows/System32
+# Without this the gui won't start
+
 from PyQt5.QtWidgets import *
 from PyQt5.QtGui import *
 from PyQt5.QtCore import *

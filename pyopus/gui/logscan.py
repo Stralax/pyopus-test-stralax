@@ -39,7 +39,10 @@ class QPLogIndex(object):
 	def openFile(self):
 		if self.f is None:
 			try:
-				self.f=open(self.fileName, "r")
+				# Under Windows logs must be opened as binary files 
+				# so that tell() will report correct positions for logs
+				# with Unix-style line endings. 
+				self.f=open(self.fileName, "rb")
 			except:
 				raise QPLogIndexError("Failed to open log file '"+self.fileName+"'.")
 		else:
