@@ -58,7 +58,7 @@ def newCBDTask(root):
 	
 	tmp=[]
 	for row in root['oppar']:
-		tmp.append([row[0], row[3]])
+		tmp.append([row[0], row[1]])
 	
 	for row in root['statpar']:
 		tmp.append([row[0], "0.0"])
