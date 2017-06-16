@@ -18,7 +18,7 @@ default scale vector. In that case the scale is also a vector in the same plot.
 Which vector is the (non-default) scale of a given vector is specified by a 
 separate scales dictionary. 
 """
-import _rawfile
+from . import _rawfile
 from numpy import array
 from time import strftime
 

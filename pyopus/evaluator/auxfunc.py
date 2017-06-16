@@ -170,9 +170,9 @@ def reduceMeasures(measureList, measures):
 				for depMeasureName in dependsOnMeasures: 
 					# Dependency may not be a measure with no analysis
 					if 'analysis' not in measures[depMeasureName]:
-						raise Exception, DbgMsgOut("MI", "Dependent measures can't depend on dependent measures.")
+						raise Exception(DbgMsgOut("MI", "Dependent measures can't depend on dependent measures."))
 					if measures[depMeasureName]['analysis'] is None:
-						raise Exception, DbgMsgOut("MI", "Dependent measures can't depend on dependent measures.")
+						raise Exception(DbgMsgOut("MI", "Dependent measures can't depend on dependent measures."))
 						
 					# Add dependency 
 					if depMeasureName not in result:

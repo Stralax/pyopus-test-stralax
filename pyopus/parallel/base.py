@@ -458,13 +458,13 @@ class VirtualMachine(object):
 		
 		Works only if called by a spawner task. 
 		"""
-		raise Exception, DbgMsg("VM", "Spawning not implemented.")
+		raise Exception(DbgMsg("VM", "Spawning not implemented."))
 	
 	def checkForIncoming(self):
 		"""
 		Returns ``True`` if there is a message waiting to be received. 
 		"""
-		raise Exception, DbgMsg("VM", "Message check not implemented.")
+		raise Exception(DbgMsg("VM", "Message check not implemented."))
 		
 	def receiveMessage(self, timeout=-1.0):
 		"""
@@ -481,14 +481,14 @@ class VirtualMachine(object):
 		
 		In case of an error the return value is ``None``. 
 		"""
-		raise Exception, DbgMsg("VM", "Reception of messages not implemented.")
+		raise Exception(DbgMsg("VM", "Reception of messages not implemented."))
 	
 	def sendMessage(self, destination, message):
 		"""
 		Sends *message* (a Python object) to a task with :class:`TaskID` 
 		*destination*. Returns ``True`` on success. 
 		"""
-		raise Exception, DbgMsg("VM", "Sending of messages not implemented.")
+		raise Exception(DbgMsg("VM", "Sending of messages not implemented."))
 	
 	@staticmethod
 	def finalize():
@@ -570,7 +570,7 @@ class VirtualMachine(object):
 				return (index, suffix)
 		
 		# Failed to translate
-		raise Exception, DbgMsg("VM", "'"+path+"' not in PARALLEL_MIRRORED_STORAGE.")
+		raise Exception(DbgMsg("VM", "'"+path+"' not in PARALLEL_MIRRORED_STORAGE."))
 		
 	def translateToActualPath(self, index, relPath):
 		"""
@@ -580,13 +580,13 @@ class VirtualMachine(object):
 		This is the inverse of the :meth:`translateToAbstractPath` method. 
 		"""
 		if index>=len(ParallelMirroredStorage):
-			raise Exception, DbgMsg("VM", "PARALLEL_MIRRORED_STORAGE should have at least "+str(index+1)+" members.")
+			raise Exception(DbgMsg("VM", "PARALLEL_MIRRORED_STORAGE should have at least "+str(index+1)+" members."))
 		
 		return os.path.join(ParallelMirroredStorage[index], relPath) 
 	
 	def localStoragePath(self):
 		if ParallelLocalStorage is None:
-			raise Exception, DbgMsg("VM", "PARALLEL_LOCAL_STORAGE is not set.")
+			raise Exception(DbgMsg("VM", "PARALLEL_LOCAL_STORAGE is not set."))
 		
 		# Construct subpath 
 		subpath="%x_vm%x" % (os.getpid(), self.vmIndex)
@@ -638,7 +638,7 @@ class VirtualMachine(object):
 				created=True
 				
 		except:
-			raise Exception, DbgMsg("VM", "Failed to create local storage in '"+taskStorage+"'")
+			raise Exception(DbgMsg("VM", "Failed to create local storage in '"+taskStorage+"'"))
 			
 		return taskStorage, created
 	
@@ -751,7 +751,7 @@ class VirtualMachine(object):
 						if not os.path.exists(target): 
 							os.makedirs(target)
 						if not os.path.isdir(target):
-							raise Exceptin, DbgMsg("VM", "Mirroring destination exists, but is not a directory.") 
+							raise Exception(DbgMsg("VM", "Mirroring destination exists, but is not a directory."))
 						# Copy file. 
 						shutil.copy(source, target)
 		

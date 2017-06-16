@@ -1,7 +1,6 @@
 CC=gcc
 CCOPTS=-fPIC -DLINUX
-INCLUDES=-I/usr/include/python2.7 \
-	-I/usr/lib/python2.7/dist-packages/numpy/core/include/numpy/
+INCLUDES=-I/usr/include/python3.4
 LINKER=ld
 LINKOPTS=-shared
 LINKLIBS=

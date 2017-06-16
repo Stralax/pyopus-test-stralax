@@ -26,7 +26,7 @@
 # Imports
 import os
 from numpy import array, zeros, arange
-from cPickle import dump
+from pickle import dump
 from pyopus.problems import glbc
 from pyopus.parallel.cooperative import cOS 
 from pyopus.parallel.mpi import MPI

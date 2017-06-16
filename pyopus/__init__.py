@@ -64,5 +64,5 @@ that enables the programmer to visualize the simulation results after an
 optimization run or even during an optimization run. 
 """
 
-from misc.identify import revision, locationID 
+from .misc.identify import revision, locationID 
 # print("PyOpus library R%d @ %s, (c)2008-2015 Arpad Buermen" % (revision, locationID()))

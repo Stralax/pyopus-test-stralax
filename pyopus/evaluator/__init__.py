@@ -16,6 +16,6 @@ Everything from the :mod:`performance` and :mod:`aggregate` submodules of this
 module is imported to the main :mod:`evaluator` module. 
 """
 
-from performance import *
-from aggregate import *
+from .performance import *
+from .aggregate import *
 

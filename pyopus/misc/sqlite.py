@@ -29,7 +29,7 @@
 #   Conclusion
 
 import sqlite3 as lite
-import cPickle as pickle
+import pickle as pickle
 import time, uuid, cStringIO
 import numpy as np
 from pyopus.evaluator.aggregate import *

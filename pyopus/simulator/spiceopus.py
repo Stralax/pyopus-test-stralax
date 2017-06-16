@@ -70,8 +70,8 @@ plots in SPICE OPUS.
 # profile shows that 4.24s per 100iter are spent for cost evaluation
 
 import subprocess
-from base import Simulator
-from rawfile import raw_read
+from .base import Simulator
+from .rawfile import raw_read
 import os
 import platform
 from ..misc.env import environ
@@ -301,7 +301,7 @@ def an_dc(start, stop, sweep, points, name, parameter, index=None):
 			if parameter=='temperature':
 				devStr='@@@temp'
 			else:
-				raise Exception, DbgMsg("SOSI", "Bad sweep parameter.")
+				raise Exception(DbgMsg("SOSI", "Bad sweep parameter."))
 		else:
 			devStr='@'+str(name)+'['+str(parameter)+']'
 	else:
@@ -314,7 +314,7 @@ def an_dc(start, stop, sweep, points, name, parameter, index=None):
 	elif sweep == 'oct':
 		return 'dc '+devStr+' '+str(start)+' '+str(stop)+' oct '+str(points)
 	else:
-		raise Exception, DbgMsg("SOSI", "Bad sweep type.")
+		raise Exception(DbgMsg("SOSI", "Bad sweep type."))
 
 def an_ac(start, stop, sweep, points):
 	"""
@@ -337,7 +337,7 @@ def an_ac(start, stop, sweep, points):
 	elif sweep == 'oct':
 		return 'ac oct '+str(points)+' '+str(start)+' '+str(stop)
 	else:
-		raise Exception, DbgMsg("SOSI", "Bad sweep type.")
+		raise Exception(DbgMsg("SOSI", "Bad sweep type."))
 		
 def an_tran(step, stop, start=0.0, maxStep=None, uic=False):
 	"""
@@ -401,7 +401,7 @@ def an_noise(start, stop, sweep, points, input, outp, outn=None, ptsSum=1):
 	elif sweep=='oct':
 		anstr='noise '+outspec+" "+str(input)+' oct '+str(points)+" "+str(start)+" "+str(stop)+" "+str(ptsSum)
 	else:
-		raise Exception, DbgMsg("SOSI", "Bad sweep type.")
+		raise Exception(DbgMsg("SOSI", "Bad sweep type."))
 	
 	return anstr+"\nsetplot previous"
 
@@ -530,11 +530,11 @@ class SpiceOpus(Simulator):
 			saveList=eval(saveDirective, globals(), evalEnv)
 			
 			if type(saveList) is not list: 
-				raise Exception, DbgMsg("SOSI", "Save directives must evaluate to a list of strings.")
+				raise Exception(DbgMsg("SOSI", "Save directives must evaluate to a list of strings."))
 				
 			for save in saveList:
 				if type(save) is not str:
-					raise Exception, DbgMsg("SOSI", "Save directives must evaluate to a list of strings.")
+					raise Exception(DbgMsg("SOSI", "Save directives must evaluate to a list of strings."))
 			
 			compiledList+=saveList
 			
@@ -606,7 +606,7 @@ class SpiceOpus(Simulator):
 
 		# Write representative options (as .option directives)
 		if 'options' in repJob:
-			for (option, value) in repJob['options'].iteritems():
+			for (option, value) in repJob['options'].items():
 				if value is True:
 					f.write('.option '+option+'\n')
 				else:
@@ -622,7 +622,7 @@ class SpiceOpus(Simulator):
 		# Case: job parameters get overriden by input parameters - unimplemented
 
 		# Write representative parameters, handle temperature as simulator option. 
-		for (param, value) in params.iteritems():
+		for (param, value) in params.items():
 			if param!="temperature":
 				f.write('.param '+param+'='+str(value)+'\n')
 			else:
@@ -676,7 +676,7 @@ class SpiceOpus(Simulator):
 			
 			# Write options for analysis
 			if 'options' in job:
-				for (option, value) in job['options'].iteritems():
+				for (option, value) in job['options'].items():
 					if value is True:
 						f.write('set '+option+'\n')
 					elif value is False:
@@ -765,12 +765,13 @@ class SpiceOpus(Simulator):
 			# Start simulator
 			p=subprocess.Popen(
 					[self.binary, '-c']+self.cmdline+[fileName], 
-					universal_newlines=True, 
+					# universal_newlines=True, # Does not work with python3
 					stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.PIPE
 				)
 			
 			# Send quit command
-			p.stdin.write('set noaskquit\nquit\n')
+			p.stdin.write(bytes('set noaskquit\nquit\n', 'utf-8'))
+			p.stdin.flush()
 			# Collect output
 			self.messages=p.stdout.read()
 			
@@ -916,7 +917,7 @@ class SpiceOpus(Simulator):
 		for job in self.jobList:
 			for option in job['options'].keys():
 				if option.lower()=='temp':
-					raise Exception, DbgMsg("SOSI", "TEMP option is not allowed. Use temperature parameter.")
+					raise Exception(DbgMsg("SOSI", "TEMP option is not allowed. Use temperature parameter."))
 			if 'temperature' in job['params']: 
 				job['options']['temp']=job['params']['temperature']
 				del job['params']['temperature']
@@ -1034,7 +1035,7 @@ class SpiceOpus(Simulator):
 			elif reference=='output':
 				spec=self.activeResult[resIndex][0]['onoise_spectrum']
 			else:
-				raise Exception, "Bad noise reference."
+				raise Exception("Bad noise reference.")
 		else:
 			# Partial spectrum
 			if reference=='input':
@@ -1042,7 +1043,7 @@ class SpiceOpus(Simulator):
 			elif reference=='output':
 				A=1.0
 			else:
-				raise Exception, "Bad noise reference."
+				raise Exception("Bad noise reference.")
 			
 			spec=self.activeResult[resIndex][0]["onoise_"+str(name)+"_"+str(contrb)]*A
 	

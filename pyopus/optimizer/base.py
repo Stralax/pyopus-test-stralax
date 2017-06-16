@@ -18,7 +18,7 @@ an optional call to :meth:`check` and a call to :meth:`run`.
 """
 
 from ..misc.debug import DbgMsgOut, DbgMsg
-from cache import Cache
+from .cache import Cache
 
 import numpy as np
 from numpy import sqrt, isinf, Inf, where, zeros, array, concatenate
@@ -318,10 +318,10 @@ def BCEvaluator(x, xlo, xhi, f, annGrp, extremeBarrierBox, nanBarrier):
 			return Inf
 	else:
 		if violatedLo:
-			raise Exception, DbgMsg("BCOPT", "Point violates lower bound.")
+			raise Exception(DbgMsg("BCOPT", "Point violates lower bound."))
 		
 		if violatedHi:
-			raise Exception, DbgMsg("BCOPT", "Point violates upper bound.")
+			raise Exception(DbgMsg("BCOPT", "Point violates upper bound."))
 		
 	fval=f(x)
 		
@@ -357,10 +357,10 @@ def CEvaluator(x, xlo, xhi, f, fc, c, annGrp, extremeBarrierBox, nanBarrier):
 			return fval, cval, None
 	else:
 		if violatedLo:
-			raise Exception, DbgMsg("COPT", "Point violates lower bound.")
+			raise Exception(DbgMsg("COPT", "Point violates lower bound."))
 		
 		if violatedHi:
-			raise Exception, DbgMsg("COPT", "Point violates upper bound.")
+			raise Exception(DbgMsg("COPT", "Point violates upper bound."))
 		
 		
 	# Do we have fc
@@ -485,10 +485,10 @@ class Optimizer(object):
 		if something is wrong. 
 		"""
 		if (self.fun is None):
-			raise Exception, DbgMsg("OPT", "Cost function not defined.")
+			raise Exception(DbgMsg("OPT", "Cost function not defined."))
 		
 		if self.maxiter is not None and self.maxiter<1:
-			raise Exception, DbgMsg("OPT", "Maximum number of iterations must be at least 1.")
+			raise Exception(DbgMsg("OPT", "Maximum number of iterations must be at least 1."))
 
 	def installPlugin(self, plugin):
 		"""
@@ -658,7 +658,7 @@ class Optimizer(object):
 		self.ndim=x0.shape[0]
 		
 		if x0.ndim!=1:
-			raise Exception, DbgMsg("OPT", "Initial point must be a vector.")
+			raise Exception(DbgMsg("OPT", "Initial point must be a vector."))
 			
 		# Store initial point
 		self.x=x0.copy()
@@ -723,15 +723,15 @@ class BoxConstrainedOptimizer(Optimizer):
 		# Check bounds
 		if self.xlo is not None:
 			if (self.xlo.ndim!=1 or self.xhi.ndim!=1): 
-				raise Exception, DbgMsg("OPT", "Bounds must be one-dimensional vectors.")
+				raise Exception(DbgMsg("OPT", "Bounds must be one-dimensional vectors."))
 		
 		if self.xhi is not None:
 			if (self.xlo.shape[0]!=self.xhi.shape[0]):
-				raise Exception, DbgMsg("OPT", "Bounds must match in length.")
+				raise Exception(DbgMsg("OPT", "Bounds must match in length."))
 		
 		if (self.xlo is not None) and (self.xhi is not None):
 			if (self.xlo>=self.xhi).any():
-				raise Exception, DbgMsg("OPT", "Lower bound must be below upper bound.")
+				raise Exception(DbgMsg("OPT", "Lower bound must be below upper bound."))
 		
 		# Unconstraint checks
 		Optimizer.check(self)
@@ -804,10 +804,10 @@ class BoxConstrainedOptimizer(Optimizer):
 		
 		# Check initial point against bounds
 		if (x0<self.xlo).any():
-			raise Exception, DbgMsg("BCOPT", "Initial point violates lower bound.")
+			raise Exception(DbgMsg("BCOPT", "Initial point violates lower bound."))
 		
 		if (x0>self.xhi).any():
-			raise Exception, DbgMsg("BCOPT", "Initial point violates upper bound.")
+			raise Exception(DbgMsg("BCOPT", "Initial point violates upper bound."))
 		
 		# Normalization (defaults to low-high range)
 		self.normScale=self.xhi-self.xlo
@@ -949,7 +949,7 @@ class ConstrainedOptimizer(BoxConstrainedOptimizer):
 		self.fc=fc
 		
 		if fc is not None and (function is not None or constraints is not None): 
-			raise Exception, DbgMsg("COPT", "When fc is given, function and constraints must be None.")
+			raise Exception(DbgMsg("COPT", "When fc is given, function and constraints must be None."))
 		
 		# Constraint bounds
 		self.clo=clo
@@ -966,13 +966,13 @@ class ConstrainedOptimizer(BoxConstrainedOptimizer):
 		# Nonlinear constraint checks
 		if self.constraints is not None:
 			if (self.clo.ndim!=1 or self.chi.ndim!=1): 
-				raise Exception, DbgMsg("COPT", "Constraint bounds must be one-dimensional vectors.")
+				raise Exception(DbgMsg("COPT", "Constraint bounds must be one-dimensional vectors."))
 			
 			if (self.clo.shape[0]!=self.chi.shape[0]):
-				raise Exception, DbgMsg("COPT", "Constraint bounds must match in length.")
+				raise Exception(DbgMsg("COPT", "Constraint bounds must match in length."))
 			
 			if (self.clo>self.chi).any():
-				raise Exception, DbgMsg("COPT", "Lower constraint bound must not be greater than upper constraint bound.")
+				raise Exception(DbgMsg("COPT", "Lower constraint bound must not be greater than upper constraint bound."))
 		
 	def reset(self, x0):
 		"""
@@ -997,7 +997,7 @@ class ConstrainedOptimizer(BoxConstrainedOptimizer):
 			(self.constraints is not None or self.fc is not None) and 
 			self.clo is None and self.chi is None
 		):
-			raise Exception, DbgMsg("COPT", "Cannot deduce the number of constraints")
+			raise Exception(DbgMsg("COPT", "Cannot deduce the number of constraints"))
 		
 		if (self.constraints is not None or self.fc is not None):
 			if self.clo is None:
@@ -1024,7 +1024,7 @@ class ConstrainedOptimizer(BoxConstrainedOptimizer):
 		"""
 		The use of this function is not allowed in constrained optimization.
 		"""
-		raise DbgMsg("COPT", "fun() is not allowed. Use funcon().")
+		raise Exception(DbgMsg("COPT", "fun() is not allowed. Use funcon()."))
 	
 	def getEvaluator(self, x):
 		"""

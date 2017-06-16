@@ -65,7 +65,7 @@ def dB2gain(db, unit='db20'):
 	elif unit=='db10':
 		return 10.0**(db/10.0)
 	else:
-		raise Exception, "Bad magnitude unit."
+		raise Exception("Bad magnitude unit.")
 
 		
 def gain2dB(x, unit='db20'):
@@ -86,7 +86,7 @@ def gain2dB(x, unit='db20'):
 	elif unit=='db10':
 		return 10.0*log10(x)
 	else:
-		raise Exception, "Bad magnitude unit."
+		raise Exception("Bad magnitude unit.")
 
 		
 #------------------------------------------------------------------------------
@@ -114,7 +114,7 @@ def XatI(x, i):
 		return array([])
 	
 	if array(i<0).any() or array(i>xLen-1).any():
-		raise Exception, "Index out of range."
+		raise Exception("Index out of range.")
 	
 	# Interpolate
 	i1=floor(ia).astype(int)
@@ -154,7 +154,7 @@ def IatXval(x, val, slope='any'):
 	val=array(val)
 	
 	if val.size!=1:
-		raise Exception, "Value must be a scalar."
+		raise Exception("Value must be a scalar.")
 	
 	if (val<xa.min()) or (val>xa.max()):
 		return array([], float)
@@ -175,7 +175,7 @@ def IatXval(x, val, slope='any'):
 	elif slope=='any':
 		edge=anyEdge
 	else:
-		raise Exception, "Bad edge type."
+		raise Exception("Bad edge type.")
 	
 	# Get candidate intervals
 	candidates=where(edge)[0]
@@ -235,7 +235,7 @@ def filterI(i, direction='right', start=None, includeStart=False):
 			else:
 				start=0
 		else:
-			raise Exception, "Bad direction."
+			raise Exception("Bad direction.")
 	
 	if direction=='right':
 		if includeStart:
@@ -248,7 +248,7 @@ def filterI(i, direction='right', start=None, includeStart=False):
 		else:
 			selector=i<start
 	else:
-		raise Exception, "Bad direction."
+		raise Exception("Bad direction.")
 	
 	return i[where(selector)[0]]
 
@@ -275,13 +275,13 @@ def XatIrange(x, i1, i2=None):
 	xLen=x.size
 	
 	if (i1<0) or (i1>xLen-1):
-		raise Exception, "Bad fractional index (i1)."
+		raise Exception("Bad fractional index (i1).")
 	
 	if i2 is None:
 		return XatI(x, i1)
 	
 	if (i2<i1) or (i2<0) or (i2>xLen-1):
-		raise Exception, "Bad fractional index range."
+		raise Exception("Bad fractional index range.")
 	
 	if i1==i2:
 		return XatI(x, i1)
@@ -470,7 +470,7 @@ def DCswingAtGain(output, input, relLevel, type='out'):
 	"""
 	# Check
 	if (relLevel<=0) or (relLevel>=1):
-		raise Exception, "Bad relative level."
+		raise Exception("Bad relative level.")
 	
 	# Get gain (absolute)
 	A=abs(dYdX(output, input))
@@ -486,17 +486,17 @@ def DCswingAtGain(output, input, relLevel, type='out'):
 	crossI=IatXval(A, Alev)
 	
 	if crossI.size<=0:
-		raise Exception, "No crossings with specified level found."
+		raise Exception("No crossings with specified level found.")
 	
 	# Extract crossings to left and to right
 	Ileft=filterI(crossI, 'left', maxI.min())
 	Iright=filterI(crossI, 'right', maxI.max())
 	
 	if Ileft.size<=0:
-		raise Exception, "No crossing to the left from the maximum found."
+		raise Exception("No crossing to the left from the maximum found.")
 	
 	if Iright.size<=0:
-		raise Exception, "No crossing to the right from the maximum found."
+		raise Exception("No crossing to the right from the maximum found.")
 	
 	# max(), min() will raise an exception if no crossing is found
 	i1=Ileft.max()
@@ -508,7 +508,7 @@ def DCswingAtGain(output, input, relLevel, type='out'):
 	elif type=='in':
 		vec=input
 	else:
-		raise Exception, "Bad output type."
+		raise Exception("Bad output type.")
 
 	return abs(XatI(vec, i2)-XatI(vec, i1))
 
@@ -528,7 +528,7 @@ def ACcircle(unit='deg'):
 	elif unit=='rad':
 		return 2*pi
 	else:
-		raise Exception, "Bad angle unit."
+		raise Exception("Bad angle unit.")
 
 		
 def ACtf(output, input):
@@ -559,7 +559,7 @@ def ACmag(tf, unit='db'):
 	elif unit=='abs':
 		return mag
 	else:
-		raise Exception, "Bad magnitude unit."
+		raise Exception("Bad magnitude unit.")
 
 
 def ACphase(tf, unit='deg', unwrapTol=0.5):
@@ -586,7 +586,7 @@ def ACphase(tf, unit='deg', unwrapTol=0.5):
 	elif unit=='rad':
 		return ph
 	else:
-		raise Exception, "Bad phase unit."
+		raise Exception("Bad phase unit.")
 
 		
 def ACgain(tf, unit='db'):
@@ -649,7 +649,7 @@ def ACbandwidth(tf, scl, filter='lp', levelType='db', level=-3.0):
 	crossMaxI=IatXval(mag, ref).min()
 	
 	if crossI.size<=0:
-		raise Exception, "No crossings with specified level found."
+		raise Exception("No crossings with specified level found.")
 		
 	# Make scale real
 	scl=abs(scl)
@@ -661,7 +661,7 @@ def ACbandwidth(tf, scl, filter='lp', levelType='db', level=-3.0):
 		bwI=filterI(crossI, 'right', crossMaxI)
 		
 		if bwI.size<=0:
-			raise Exception, "No crossing to the right from the maximum found."
+			raise Exception("No crossing to the right from the maximum found.")
 		
 		bwI=bwI.min()
 		
@@ -672,7 +672,7 @@ def ACbandwidth(tf, scl, filter='lp', levelType='db', level=-3.0):
 		bwI=filterI(crossI, 'left', crossMaxI).max()
 		
 		if bwI.size<=0:
-			raise Exception, "No crossing to the left from the maximum found."
+			raise Exception("No crossing to the left from the maximum found.")
 		
 		bwI=bwI.max()
 			
@@ -684,17 +684,17 @@ def ACbandwidth(tf, scl, filter='lp', levelType='db', level=-3.0):
 		bwI2=filterI(crossI, 'right', crossMaxI).min()
 		
 		if bwI1.size<=0:
-			raise Exception, "No crossing to the left from the maximum found."
+			raise Exception("No crossing to the left from the maximum found.")
 		
 		if bwI2.size<=0:
-			raise Exception, "No crossing to the right from the maximum found."
+			raise Exception("No crossing to the right from the maximum found.")
 		
 		bwI1=bwI1.max()
 		bwI2=bwI2.man()
 		
 		bw=XatI(scl, bwI2)-XatI(scl, bwI1)
 	else:
-		raise Exception, "Bad filter type."
+		raise Exception("Bad filter type.")
 	
 	return bw
 
@@ -718,7 +718,7 @@ def ACugbw(tf, scl):
 	crossI=IatXval(mag, 0.0)
 	
 	if crossI.size<=0:
-		raise Exception, "No crossing with 0dB level found."
+		raise Exception("No crossing with 0dB level found.")
 		
 	crossI=crossI.min()
 	
@@ -754,7 +754,7 @@ def ACphaseMargin(tf, unit='deg', unwrapTol=0.5):
 	crossI=IatXval(mag, 0.0)
 	
 	if crossI.size<=0:
-		raise Exception, "No crossing with 0dB level found."
+		raise Exception("No crossing with 0dB level found.")
 		
 	crossI=crossI.min()
 	
@@ -796,7 +796,7 @@ def ACgainMargin(tf, unit='db', unwrapTol=0.5):
 	crossI=IatXval(ph, -180.0)
 	
 	if crossI.size<=0:
-		raise Exception, "No crossing with -180 degrees level found."
+		raise Exception("No crossing with -180 degrees level found.")
 	
 	crossI=crossI.min()
 	
@@ -829,7 +829,7 @@ def _refLevel(sig, scl, t1=None, t2=None):
 	else:
 		i1=IatXval(scl, t1, 'rising')
 		if i1.size<=0:
-			raise Exception, "Start point not found."
+			raise Exception("Start point not found.")
 		i1=i1[0]
 	
 	if t2 is None:
@@ -837,11 +837,11 @@ def _refLevel(sig, scl, t1=None, t2=None):
 	else:
 		i2=IatXval(scl, t2, 'rising')
 		if i2.size<=0:
-			raise Exception, "End point not found."
+			raise Exception("End point not found.")
 		i2=i2[0]
 			
 	if i1>=i2:
-		raise Exception, "Start point after end point."
+		raise Exception("Start point after end point.")
 	
 	# Get reference levels
 	s1=XatI(sig, i1)
@@ -905,10 +905,10 @@ def Tdelay(sig1, sig2, scl,
 	elif lev1type=='rel':
 		crossI1=IatXval(partsig1, s11+(s12-s11)*lev1, edge1)
 	else:
-		raise Exception, "Bad level type for first signal."
+		raise Exception("Bad level type for first signal.")
 	
 	if skip1>=crossI1.size:
-		raise Exception, "No such crossing for first signal."
+		raise Exception("No such crossing for first signal.")
 	
 	# Get level crossing for signal 2
 	if lev2type=='abs':
@@ -916,10 +916,10 @@ def Tdelay(sig1, sig2, scl,
 	elif lev2type=='rel':
 		crossI2=IatXval(partsig2, s21+(s22-s21)*lev2, edge2)
 	else:
-		raise Exception, "Bad level type for first signal."
+		raise Exception("Bad level type for first signal.")
 	
 	if skip2>=crossI2.size:
-		raise Exception, "No such crossing for second signal."
+		raise Exception("No such crossing for second signal.")
 	
 	crossI1=crossI1[skip1]
 	crossI2=crossI2[skip2]
@@ -975,17 +975,17 @@ def Tshoot(measureType, sig, scl,
 		else:
 			delta=0
 	else:
-		raise Exception, "Bad measurement type."
+		raise Exception("Bad measurement type.")
 	
 	if outputType=='abs':
 		return delta
 	elif outputType=='rel':
 		span=abs(s2-s1)
 		if span==0.0:
-			raise Exception, "Can't get relative value on flat signal."
+			raise Exception("Can't get relative value on flat signal.")
 		return delta/span
 	else:
-		raise Exception, "Bad output type."
+		raise Exception("Bad output type.")
 
 		
 def Tovershoot(sig, scl, 
@@ -1045,20 +1045,20 @@ def TedgeTime(edgeType, sig, scl,
 	elif lev1type=='rel':
 		sc1=s1+(s2-s1)*lev1
 	else:
-		raise Exception, "Bad level type for first point."
+		raise Exception("Bad level type for first point.")
 	
 	if lev2type=='abs':
 		sc2=lev2
 	elif lev1type=='rel':
 		sc2=s1+(s2-s1)*lev2
 	else:
-		raise Exception, "Bad level type for second point."
+		raise Exception("Bad level type for second point.")
 	
 	# Get level crossings
 	crossI1=IatXval(partsig, sc1, edgeType)
 	
 	if crossI1.size<=0:
-		raise Exception, "First point not found."
+		raise Exception("First point not found.")
 	
 	# Use first crossing
 	crossI1=crossI1.min()
@@ -1068,7 +1068,7 @@ def TedgeTime(edgeType, sig, scl,
 	crossI2=filterI(crossI2, 'right', crossI1, includeStart=True)
 
 	if crossI2.size<=0:
-		raise Exception, "Second point not found."
+		raise Exception("Second point not found.")
 	
 	# Use first crossing that remains unfiltered
 	crossI2=crossI2.min()
@@ -1127,7 +1127,7 @@ def TslewRate(edgeType, sig, scl,
 	dt=TedgeTime(edgeType, sig, scl, lev1type, lev1, lev2type, lev2, t1, t2)
 	
 	if dt==0:
-		raise Exception, "Can't evaluate slew rate if edge time is zero." 
+		raise Exception("Can't evaluate slew rate if edge time is zero.")
 	
 	# Get slew rate
 	return abs(sigDelta)/dt
@@ -1169,7 +1169,7 @@ def TsettlingTime(sig, scl,
 	elif tolType=='rel':
 		tolInt=tol*abs(sigDelta)
 	else:
-		raise Exception, "Bad tolerance type."
+		raise Exception("Bad tolerance type.")
 	
 	# Get absolute deviation from settled value
 	sigdev=abs(partsig-s2)
@@ -1178,7 +1178,7 @@ def TsettlingTime(sig, scl,
 	crossI=IatXval(sigdev, tolInt, 'any')
 	
 	if crossI.size<=0:
-		raise Exception, "No crossing with tolerance level found."
+		raise Exception("No crossing with tolerance level found.")
 	
 	# Take last crossing
 	cross=crossI[-1]
@@ -1187,7 +1187,7 @@ def TsettlingTime(sig, scl,
 	delta=XatI(partscl, cross)-partscl[0]
 	
 	if delta<0:
-		raise Exception, "This is weird. Negative settling time."
+		raise Exception("This is weird. Negative settling time.")
 	
 	return delta
 

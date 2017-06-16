@@ -26,4 +26,4 @@ elif system()=='Linux':
 	import os, pwd
 	username=pwd.getpwuid( os.getuid() )[0]
 else:
-	raise Exception, DbgMsg("USERNAME", "Unsupported OS/platform: "+system())
+	raise Exception(DbgMsg("USERNAME", "Unsupported OS/platform: "+system()))

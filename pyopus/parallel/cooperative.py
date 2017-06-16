@@ -538,7 +538,7 @@ class Scheduler(object):
 				localTask=self.ready.pop(0)
 				
 				if localTask.status is not Task.Srunning and localTask.status is not Task.Screated:
-					raise Exception, DbgMsg("COS", "A local task that is not running was scheduled.")
+					raise Exception(DbgMsg("COS", "A local task that is not running was scheduled."))
 				
 				# Switch to local task
 				identify.tid=localTask.tid
@@ -779,7 +779,7 @@ class OpusOS(object):
 		"""
 		# Prime the collector
 		if collector is not None:
-			collector.next()
+			next(collector)
 		
 		# Prepare results list
 		# Collect results in a list
@@ -791,7 +791,8 @@ class OpusOS(object):
 		while True:
 			# Get next job
 			try:
-				job=jobList.next()
+				# job=jobList.next()
+				job=next(jobList)
 				
 				# Get parts
 				f=job[0]
@@ -816,7 +817,7 @@ class OpusOS(object):
 			# - there are no free slots (with joined tasks) in the VM
 			block=(job is None) or (OpusOS.slots()<2) or (OpusOS.freeSlots()-OpusOS.finishedTasks()<=0)
 			jr=OpusOS.Join(block=block)
-			for tid, retval in jr.iteritems():
+			for tid, retval in jr.items():
 				# Extract job
 				jj,jjob=jobs[tid]
 				del jobs[tid]

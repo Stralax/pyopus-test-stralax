@@ -15,7 +15,7 @@ environment on standard output.
 
 If this module is run (with ``python env.py``) it dumps the environment in 
 form of a hex dumped (:func:`binascii.b2a_hex`) pickled dictionary 
-(:func:`cPickle.dumps`) to standard output and exits. 
+(:func:`pickle.dumps`) to standard output and exits. 
 """
 
 import sys
@@ -23,7 +23,7 @@ import os
 from binascii import a2b_hex, b2a_hex
 from platform import system
 from subprocess import Popen, PIPE
-from cPickle import dumps, loads
+from pickle import dumps, loads
 
 __all__ = [ 'environ' ]
 
@@ -42,24 +42,25 @@ suffix="---- End of environemnt ----"
 def dumpEnv():
 	"""
 	Dumps the string from ``prefix``, the :func:`binascii.b2a_hex` encoded and 
-	pickled (:func:`cPickle.dumps`) dictionary :attr:`os.environ`, and the 
+	pickled (:func:`pickle.dumps`) dictionary :attr:`os.environ`, and the 
 	string from ``suffix``. 
 	"""
-	print prefix
-	print b2a_hex(dumps(os.environ))
-	print suffix
+	envDict={ k:v for k, v in os.environ.items() }
+	print(prefix)
+	print(b2a_hex(dumps(envDict)).decode("utf-8"))
+	print(suffix)
 
 # Extract environment from string
 def extractEnv(txt):
 	"""
 	Extracts environment from string. The environment is found between 
 	``prefix`` and ``suffix``. The environment is decoded using 
-	:func:`binascii.a2b_hex` and unpickled with :func:``cPickle.loads`. 
+	:func:`binascii.a2b_hex` and unpickled with :func:``pickle.loads`. 
 	"""
 	# Find prefix and suffix
 	start=txt.rfind(prefix)+len(prefix)
 	end=txt.rfind(suffix)
-	return loads(a2b_hex(txt[start+1:end-1]))
+	return loads(a2b_hex(bytes(txt[start+1:end-1], "utf-8")))
 
 # Collect environment (Unix/Windows)
 def init():

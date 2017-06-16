@@ -4,7 +4,7 @@
 #  python an.py
 
 from numpy import array, zeros, arange
-from cPickle import dump, load
+from pickle import dump, load
 import pyopus.wxmplplot as pyopl
 from pprint import pprint
 

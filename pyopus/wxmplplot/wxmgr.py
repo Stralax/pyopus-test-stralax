@@ -22,7 +22,7 @@ the corresponding command handler.
 
 import threading
 import Queue
-import cPickle
+import pickle
 import traceback
 import time
 

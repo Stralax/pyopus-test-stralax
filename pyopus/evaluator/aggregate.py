@@ -42,7 +42,7 @@ are ordered according to a given **ordering of input parameters**.
 
 from ..optimizer.base import Reporter, Stopper, Plugin, CostCollector, Annotator
 from ..misc.debug import DbgMsgOut, DbgMsg
-from auxfunc import paramList, paramDict
+from .auxfunc import paramList, paramDict
 from numpy import concatenate, array, ndarray, where, zeros, sum, abs, array, ndarray
 import sys
 
@@ -274,7 +274,7 @@ class Nbetween(Nbase):
 		self.goalHigh=array(goalHigh)
 		
 		if (self.goal>self.goalHigh).any():
-			raise Exception, DbgMsg("AG", "Lower bound is above upper bound.")
+			raise Exception(DbgMsg("AG", "Lower bound is above upper bound."))
 			
 		if norm is None:
 			if self.goal.size==1:
@@ -635,15 +635,15 @@ class Aggregator:
 		for contribution in definition:
 			name=contribution['measure']
 			if 'norm' in contribution and type(contribution['norm']) not in normalizations:
-				raise Exception, DbgMsg("AG", "Bad normalization for contribution %d (%s)" % (ii, name))
+				raise Exception(DbgMsg("AG", "Bad normalization for contribution %d (%s)" % (ii, name)))
 			if 'shape' in contribution:
 				if type(contribution['shape']) not in shapers:
-					raise Exception, DbgMsg("AG", "Bad shaper for contribution %d (%s)" % (ii, name))
+					raise Exception(DbgMsg("AG", "Bad shaper for contribution %d (%s)" % (ii, name)))
 			else:
 				contribution['shape']=Slinear2(1.0, 0.0)
 			if 'reduce' in contribution:
 				if type(contribution['reduce']) not in reductions:
-					raise Exception, DbgMsg("AG", "Bad reduction for contribution %d (%s)" % (ii, name))
+					raise Exception(DbgMsg("AG", "Bad reduction for contribution %d (%s)" % (ii, name)))
 			else:
 				contribution['reduce']=Rworst()
 			ii+=1

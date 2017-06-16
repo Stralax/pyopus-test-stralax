@@ -117,7 +117,7 @@ if __name__=='__main__':
 	print("")
 	# Set input parameters
 	sim.setInputParameters(inParams)
-
+	
 	# Go through all job groups, write file, run it and collect results
 	for i in range(ngroups):
 		# Delete old loaded results (free memory). 

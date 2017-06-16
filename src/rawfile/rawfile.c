@@ -6,40 +6,49 @@
    are disabled. Such a Release version can be debugged. 
  */
 
-#define NPY_NO_DEPRECATED_API NPY_1_8_API_VERSION
+#define NPY_NO_DEPRECATED_API NPY_1_7_API_VERSION
 
 #include "Python.h"
-#include "arrayobject.h"
+#include "numpy/arrayobject.h"
 #include "rawfile.h"
-#include <math.h>
+#include <math.h> 
 #include <stdio.h>
 
 /* Debug file */
 #define df stdout
 
 /* Methods table */
-static PyMethodDef _rawfile_methods[] = {
-	{"raw_write", raw_write, METH_VARARGS},
-	{"raw_read", raw_read, METH_VARARGS},
-	{NULL, NULL}     // Marks the end of this structure
+static PyMethodDef module_methods[] = {
+	{"raw_write", raw_write, METH_VARARGS, "Write SPICE3 raw file.\n"},
+	{"raw_read", raw_read, METH_VARARGS, "Read SPICE3 raw file.\n"}, 
+	{NULL, NULL, 0, NULL}     // Marks the end of this structure
 };
+
+static struct PyModuleDef module = {
+    PyModuleDef_HEAD_INIT,
+    "_rawfile", /* name of module */
+    "SPICE3 raw file import/export module.\n", /* module documentation, may be NULL */
+    /* TODO: in future set this to 0 so that this module will work with sub-interpreters */
+    -1,   /* size of per-interpreter state of the module, or -1 if the module keeps state in global variables. */
+    module_methods,
+    NULL, /* Slots for multi phase initialization */
+    NULL, /* Traversal function for GC */
+    NULL, /* Clear function for clearing the module */
+    NULL, /* Function for deallocating the module */
+};
+
 
 /* Module initialization 
    Module name must be _rawfile in compile and link */
-__declspec(dllexport) void init_rawfile()  {
-	(void) Py_InitModule("_rawfile", _rawfile_methods);
-	import_array();  // Must be present for NumPy.  Called first after above line.
+PyMODINIT_FUNC PyInit__rawfile()  {
+	PyObject *m=PyModule_Create(&module);
+	
+	/* For using NumPy */
+	import_array(); 
+	
+	return m;
 }
 
-__declspec(dllexport) void init_rawfile_amd64()  {
-	(void) Py_InitModule("_rawfile_amd64", _rawfile_methods);
-	import_array();  // Must be present for NumPy.  Called first after above line.
-}
-
-__declspec(dllexport) void init_rawfile_i386()  {
-	(void) Py_InitModule("_rawfile_i386", _rawfile_methods);
-	import_array();  // Must be present for NumPy.  Called first after above line.
-}
 
 /* Structure for fast vector access */
 struct FastArray {
@@ -55,12 +64,12 @@ __inline npy_intp validateKeyData(PyObject *key, PyObject *value, const char **k
 	PyArrayObject *numarray;
 
 	// Check if key is a string 
-	if (!PyString_Check(key)) 
+	if (!PyUnicode_Check(key)) 
 		// Skip it if key is not a string
 		return 0;
 	
-// Check if key has zero length
-	*keyString=PyString_AsString(key); 
+	// Check if key has zero length
+	*keyString=PyUnicode_AsUTF8(key); 
 	if (strlen(*keyString)<=0) 
 		// Skip it if key has zero length
 		return 0;
@@ -133,6 +142,8 @@ static PyObject *raw_write(PyObject *self, PyObject *args) {
 	double dd, di, zero=0.0;
 
 	// Retrieve filename, vectors, default scale, scales, title, date, plotname, binary, append, padding, ascii precision
+	// Parsing with s specifier accepts a unicode string and returns char * which is UTF-8 encoded unicode
+	// Returned objects need not be freed
 	if (!PyArg_ParseTuple(args, "sOsOsssO!O!O!ii", 
 			&fileName, 
 			&data, 
@@ -316,17 +327,17 @@ static PyObject *raw_write(PyObject *self, PyObject *args) {
 			}
 			
 			// Vector is valid, check if we already dumped it (default vector)
-			if (didDflVec && !strcmp(PyString_AsString(key), PyString_AsString(dflVecKey))) {
+			if (didDflVec && !strcmp(PyUnicode_AsUTF8(key), PyUnicode_AsUTF8(dflVecKey))) {
 				continue;
 			}
 				
 			// Dump it
-			fprintf(f, "\t%d\t%s\t%s", i, PyString_AsString(key), "notype");
+			fprintf(f, "\t%d\t%s\t%s", i, PyUnicode_AsUTF8(key), "notype");
 			
 			// Check if this vector has a scale vector (scales dictionary)
-			scaleObj=PyDict_GetItemString(scales, PyString_AsString(key));
-			if (scaleObj && PyString_Check(scaleObj)) {
-				scaleName=PyString_AsString(scaleObj);
+			scaleObj=PyDict_GetItem(scales, key);
+			if (scaleObj && PyUnicode_Check(scaleObj)) {
+				scaleName=PyUnicode_AsUTF8(scaleObj);
 				if (strlen(scaleName)>0) {
 					// Dump scale vector name
 					fprintf(f, " scale=%s", scaleName);
@@ -462,7 +473,7 @@ static PyObject *raw_write(PyObject *self, PyObject *args) {
 	}
 
 	// Form a Pythonm integer from status and return it
-	return PyInt_FromLong(!status);
+	return PyLong_FromLong(!status);
 }
 
 /* Reads a line from file and resizes the buffer if the line doesn't fit.
@@ -883,7 +894,7 @@ static PyObject *raw_read(PyObject *self, PyObject *args) {
 				break;
 			}
 			skipSpaces(&p);
-			plotTitle=PyString_FromString(p);
+			plotTitle=PyUnicode_InternFromString(p);
 		} else if (matchPrefix("date:", &p, 1)) {
 			// Plot date
 			if (plotDate) {
@@ -895,7 +906,7 @@ static PyObject *raw_read(PyObject *self, PyObject *args) {
 				break;
 			}
 			skipSpaces(&p);
-			plotDate=PyString_FromString(p);
+			plotDate=PyUnicode_InternFromString(p);
 		} else if (matchPrefix("plotname:", &p, 1)) {
 			// Plot name
 			if (plotName) {
@@ -907,7 +918,7 @@ static PyObject *raw_read(PyObject *self, PyObject *args) {
 				break;
 			}
 			skipSpaces(&p);
-			plotName=PyString_FromString(p);
+			plotName=PyUnicode_InternFromString(p);
 		} else if (matchPrefix("flags:", &p, 1)) {
 			// Plot flags
 			if (haveFlags) {
@@ -1154,7 +1165,7 @@ static PyObject *raw_read(PyObject *self, PyObject *args) {
 						*p4=0;
 						// p3 and p4 mark the beginning and the end of scale name
 						// Create Python string with scale name
-						tmpStr=PyString_FromString(p3);
+						tmpStr=PyUnicode_InternFromString(p3);
 						if (!tmpStr) {
 							// Out of memory
 							status=1;
@@ -1254,7 +1265,7 @@ static PyObject *raw_read(PyObject *self, PyObject *args) {
 
 				// If this is the first vector, note that it is the default scale
 				if (i==0) {
-					dflScale=PyString_FromString(p1);
+					dflScale=PyUnicode_InternFromString(p1);
 					if (!dflScale) {
 						// Out of memory
 						status=1;
@@ -1434,9 +1445,9 @@ static PyObject *raw_read(PyObject *self, PyObject *args) {
 			if (!status) {
 				// No title, use empty string
 				if (!plotTitle)
-					plotTitle=PyString_FromString("");
+					plotTitle=PyUnicode_InternFromString("");
 				if (!plotDate)
-					plotDate=PyString_FromString("");
+					plotDate=PyUnicode_InternFromString("");
 			  
 				tuple=PyTuple_Pack(6, data, dflScale, scales, plotTitle, plotDate, plotName);
 				if (!tuple) {
