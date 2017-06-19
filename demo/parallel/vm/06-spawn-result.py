@@ -49,6 +49,9 @@ if __name__=='__main__':
 			(srcID, msg)=recv
 			# Process received result
 			if type(msg) is MsgTaskExit:
+				for idd in list(running):
+					print("R", idd, idd==srcID)
+				print("src", srcID)
 				running.remove(srcID)
 			elif type(msg) is MsgTaskResult:
 				results[srcID]=msg.returnValue

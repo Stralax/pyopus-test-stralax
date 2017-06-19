@@ -28,7 +28,7 @@ if __name__=='__main__':
 	taskIDs=vm.spawnFunction(funclib.hello, kwargs={'vm': vm}, count=2)
 	print("Spawned: ")
 	for task in taskIDs:
-		print "  ", str(task)
+		print("  ", str(task))
 	print("Free slots: "+str(vm.freeSlots())+"\n")
 	
 	print("----\n"+vm.formatSpawnerConfig()+"----")

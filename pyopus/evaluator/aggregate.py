@@ -64,7 +64,7 @@ def formatParameters(param, inputOrder=None, nParamName=15, nNumber=15, nSig=6):
 	output=''
 	
 	if inputOrder is None:
-		inputOrder=param.keys()
+		inputOrder=list(param.keys())
 		inputOrder.sort()
 	
 	first=True
@@ -596,7 +596,7 @@ class Aggregator:
 		self.perfEval=perfEval
 		
 		# List of names of all defined corners
-		self.cornerList=perfEval.corners.keys()
+		self.cornerList=list(perfEval.corners.keys())
 		
 		# Dictionary for converting corner name to global corner index
 		cornerName2index={}

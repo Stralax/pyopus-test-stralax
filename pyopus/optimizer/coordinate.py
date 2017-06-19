@@ -21,7 +21,7 @@ minimization. SIAM Journal on Optimization, vol. 9, pp. 1082-1099, 1999.
 """
 
 from ..misc.debug import DbgMsgOut, DbgMsg
-from base import BoxConstrainedOptimizer
+from .base import BoxConstrainedOptimizer
 from numpy import max, abs, array
 
 __all__ = [ 'CoordinateSearch' ] 
@@ -85,13 +85,13 @@ class CoordinateSearch(BoxConstrainedOptimizer):
 		BoxConstrainedOptimizer.check(self)
 		
 		if self.step0 is not None and (self.step0<=0).any():
-			raise Exception, DbgMsg("CSOPT", "Initial step must be greater than 0.")
+			raise Exception(DbgMsg("CSOPT", "Initial step must be greater than 0."))
 		
 		if (self.stepup<1):
-			raise Exception, DbgMsg("CSOPT", "Step increase must be greater or equal 1.")
+			raise Exception(DbgMsg("CSOPT", "Step increase must be greater or equal 1."))
 			
 		if (self.stepdn>=1) or (self.stepdn<=0):
-			raise Exception, DbgMsg("CSOPT", "Step decrease must be between 0 and 1.")
+			raise Exception(DbgMsg("CSOPT", "Step decrease must be between 0 and 1."))
 			
 	def reset(self, x0):
 		"""

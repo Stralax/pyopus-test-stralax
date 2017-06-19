@@ -25,4 +25,4 @@ instead of more complicated::
 	
 	from pyopus.wxmplplot import plotitf as pyopl
 """
-from plotitf import *
+from .plotitf import *

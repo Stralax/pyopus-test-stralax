@@ -152,14 +152,14 @@ if __name__=='__main__':
 		'vgs_drv': {
 			'analysis': 'op', 
 			'corners': [ 'nominal', 'worst_power', 'worst_speed', 'worst_one', 'worst_zero' ], 
-			'expression': "array(map(m.Poverdrive(p, 'vgs', p, 'vth'), ipath(saveInst, 'x1', 'm0')))", 
+			'expression': "array(list(map(m.Poverdrive(p, 'vgs', p, 'vth'), ipath(saveInst, 'x1', 'm0'))))", 
 			'vector': True
 		}, 
 		# Vds overdrive (Vds-Vdsat) for mn2, mn3, and mn1. 
 		'vds_drv': {
 			'analysis': 'op', 
 			'corners': [ 'nominal', 'worst_power', 'worst_speed', 'worst_one', 'worst_zero' ], 
-			'expression': "array(map(m.Poverdrive(p, 'vds', p, 'vdsat'), ipath(saveInst, 'x1', 'm0')))", 
+			'expression': "array(list(map(m.Poverdrive(p, 'vds', p, 'vdsat'), ipath(saveInst, 'x1', 'm0'))))", 
 			'vector': True
 		}, 
 		# DC swing where differential gain is above 50% of maximal gain
@@ -234,7 +234,7 @@ if __name__=='__main__':
 	# End parameters
 
 	# Parameter order
-	inOrder=params.keys()
+	inOrder=list(params.keys())
 	inOrder.sort()
 	# End parameter order
 

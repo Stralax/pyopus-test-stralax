@@ -4,9 +4,9 @@
 	
 **Manager for Matplotlib plot windows**
 
-The graphical part (wxPython + matplotlib) is running in a thread and the 
+The graphical part (PyQt + matplotlib) is running in a thread and the 
 part that issues the plotting commands (defined in the 
-:mod:`~pyopus.wxmplplot.plotitf` module) runs in the main thread (or process). 
+:mod:`~pyopus.plotting.plotitf` module) runs in the main thread (or process). 
 
 The main thread uses a :class:`GUIControl` object for sending and receiving 
 messages from the graphical thread. The messages are sent yo the GUI using
@@ -21,7 +21,7 @@ the corresponding command handler.
 """
 
 import threading
-import Queue
+import queue
 import pickle
 import traceback
 import time
@@ -31,7 +31,7 @@ from matplotlib.lines import Line2D
 try:
 	from mpl_toolkits.mplot3d import Axes3D
 except:
-	print "Failed to import Axes3D. 3D plotting is not available."
+	print("Failed to import Axes3D. 3D plotting is not available.")
 
 import wx 
 from wxmplitf import *
@@ -626,7 +626,7 @@ class GUIControl(object):
 	"""
 	def __init__(self, redirect=False):
 		self.redirect=redirect
-		self.queueFromGUI=Queue.Queue(-1)
+		self.queueFromGUI=queue.Queue(-1)
 		self.controlThread=None
 		self.lock=threading.Lock()
 		self.locked=False
@@ -694,7 +694,7 @@ class GUIControl(object):
 				raise
 			except:
 				# Everything else is an error
-				raise Exception, "Matplotlib GUI thread is not running."
+				raise Exception("Matplotlib GUI thread is not running.")
 			
 			# print "  awaiting response"
 			response=self.queueFromGUI.get(True)
@@ -712,7 +712,7 @@ class GUIControl(object):
 			raise
 		except:
 			# Everything else is an error
-			raise Exception, "Matplotlib GUI thread is not running."
+			raise Exception("Matplotlib GUI thread is not running.")
 	
 		return retval
 		
@@ -724,7 +724,7 @@ class GUIControl(object):
 			raise
 		except:
 			# Everything else is an error
-			raise Exception, "Matplotlib GUI thread is not running."
+			raise Exception("Matplotlib GUI thread is not running.")
 	
 	def StopGUI(self):
 		"""

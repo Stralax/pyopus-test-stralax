@@ -24,6 +24,7 @@ from binascii import a2b_hex, b2a_hex
 from platform import system
 from subprocess import Popen, PIPE
 from pickle import dumps, loads
+import json
 
 __all__ = [ 'environ' ]
 
@@ -47,7 +48,8 @@ def dumpEnv():
 	"""
 	envDict={ k:v for k, v in os.environ.items() }
 	print(prefix)
-	print(b2a_hex(dumps(envDict)).decode("utf-8"))
+	# print(b2a_hex(dumps(envDict)).decode("utf-8"))
+	print(json.dumps(envDict))
 	print(suffix)
 
 # Extract environment from string
@@ -60,7 +62,8 @@ def extractEnv(txt):
 	# Find prefix and suffix
 	start=txt.rfind(prefix)+len(prefix)
 	end=txt.rfind(suffix)
-	return loads(a2b_hex(bytes(txt[start+1:end-1], "utf-8")))
+	# return loads(a2b_hex(bytes(txt[start+1:end-1], "utf-8")))
+	return json.loads(txt[start+1:end-1])
 
 # Collect environment (Unix/Windows)
 def init():

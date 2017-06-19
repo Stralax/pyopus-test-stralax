@@ -10,17 +10,17 @@ MPI library is not available on the computer and an arror is raised.
 
 # MPI launcher module
 from ..misc.debug import DbgMsgOut, DbgMsg
-import base
-from base import VirtualMachine, HostID, TaskID, MsgTaskExit, MsgTaskResult, getNumberOfCores
+from . import base
+from .base import VirtualMachine, HostID, TaskID, MsgTaskExit, MsgTaskResult, getNumberOfCores
 
 # Try importing MPI support. If it fails, raise our own exception. 
 try:
 	from mpi4py import MPI as mpi
 except ImportError:
-	raise Exception, DbgMsg("MPI", "Failed to import mpi4py module. MPI not supported.")
+	raise Exception(DbgMsg("MPI", "Failed to import mpi4py module. MPI not supported."))
 
 if base.firstVM is not None:
-	raise Exception, DbgMsg("MPI", "MPI does not coexist with other VM types.")
+	raise Exception(DbgMsg("MPI", "MPI does not coexist with other VM types."))
 	
 import sys, os, shutil
 from time import time
@@ -53,14 +53,12 @@ class MPIHostID(HostID):
 	def __init__(self, name):
 		self.name=name
 	
-	def __cmp__(self, other):
-		if self.name==other.name:
-			return 0
-		elif self.name<other.name:
-			return -1
-		else:
-			return 1
-
+	def __eq__(self, other):
+		return self.name==other.name
+			
+	def __ne__(self, other):
+		return self.name!=other.name
+		
 	def __hash__(self):
 		return self.name.hash()
 		
@@ -107,14 +105,12 @@ class MPITaskID(TaskID):
 		self.rank=rank
 		self.number=number
 		
-	def __cmp__(self, other):
-		if self.rank==other.rank and self.number==other.number:
-			return 0
-		elif self.number<other.number:
-			return -1
-		else:
-			return 1
-
+	def __eq__(self, other):
+		return self.rank==other.rank and self.number==other.number
+		
+	def __ne__(self, other):
+		return self.rank!=other.rank or self.number!=other.number
+	
 	def __hash__(self):
 		return self.rank+self.number
 	
@@ -208,7 +204,7 @@ class MPI(VirtualMachine):
 		Calls mpi.COMM_WORLD.Get_size(). 
 		"""
 		if MPI.vmStatus is None:
-			raise Exception, DbgMsg("MPI", "Task not configured as spawner.")
+			raise Exception(DbgMsg("MPI", "Task not configured as spawner."))
 			
 		return mpi.COMM_WORLD.Get_size()
 	
@@ -221,7 +217,7 @@ class MPI(VirtualMachine):
 		Works only on the spawner. 
 		"""
 		if MPI.vmStatus is None:
-			raise Exception, DbgMsg("MPI", "Task not configured as spawner.")
+			raise Exception(DbgMsg("MPI", "Task not configured as spawner."))
 			
 		return mpi.COMM_WORLD.Get_size()-len(MPI.vmStatus['usedSlots'])
 	
@@ -234,7 +230,7 @@ class MPI(VirtualMachine):
 		Works only on the spawner. 
 		"""
 		if MPI.vmStatus is None:
-			raise Exception, DbgMsg("MPI", "Task not configured as spawner.")
+			raise Exception(DbgMsg("MPI", "Task not configured as spawner."))
 		
 		lst=[]
 		for name in MPI.vmStatus['hosts'].keys():
@@ -279,7 +275,7 @@ class MPI(VirtualMachine):
 		string. Works only if called by a spawner task.  
 		"""
 		if MPI.vmStatus is None:
-			raise Exception, DbgMsg("MPI", "Task not configured as spawner.")
+			raise Exception(DbgMsg("MPI", "Task not configured as spawner."))
 			
 		hosts=MPI.vmStatus['hosts']
 		slots=MPI.vmStatus['slots']
@@ -342,7 +338,7 @@ class MPI(VirtualMachine):
 		information. 
 		"""
 		if MPI.vmStatus is None:
-			raise Exception, DbgMsg("MPI", "Task not configured as spawner.")
+			raise Exception(DbgMsg("MPI", "Task not configured as spawner."))
 		
 		# Get a list of free slots on specified hosts/all hosts
 		slotlist=[]
@@ -587,7 +583,7 @@ def receiveMPIMessage(timeout=-1.0, msgTag=-1, fromRank=-1):
 			rcvd=True
 
 	except KeyboardInterrupt:
-		raise KeyboardInterrupt
+		raise
 	except:
 		return None
 	
@@ -734,7 +730,7 @@ def updateSpawnerInfo():
 	comm=mpi.COMM_WORLD
 	
 	if comm.Get_rank()!=0:
-		raise Exception, DbgMsg("MPI", "Task not configured as spawner.")
+		raise Exception(DbgMsg("MPI", "Task not configured as spawner."))
 	
 	# Handle spawner slot
 	MPI.vmStatus={ 

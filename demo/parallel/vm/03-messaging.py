@@ -36,8 +36,8 @@ if __name__=='__main__':
 		
 	taskID=taskIDs[0]
 	
-	print "Task layout:"
-	print vm.formatSpawnerConfig()
+	print("Task layout:")
+	print(vm.formatSpawnerConfig())
 	
 	print("Measuring message delivery time and data throughput to "+str(hostID)+".")
 	print("Bounce back task: "+str(taskID))

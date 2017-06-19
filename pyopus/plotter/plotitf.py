@@ -73,7 +73,7 @@ An example will explain more than ten paragraphs of text::
    the program is to close the Control Window (or kill the interpreter). 
 """
 
-from wxmgr import GUIControl
+from .wxmgr import GUIControl
 import os
 
 __all__ = [ 'init', 'shutdown', 

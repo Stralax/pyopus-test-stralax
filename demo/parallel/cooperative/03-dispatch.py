@@ -15,7 +15,7 @@ if __name__=='__main__':
 	
 	# This generator produces 100 jobs which are tuples of the form
 	#   (function, args)
-	jobGen=((jobProcessor, [value]) for value in xrange(100))
+	jobGen=((jobProcessor, [value]) for value in range(100))
 	
 	# Dispatch jobs and collect results
 	results=cOS.dispatch(jobList=jobGen, remote=True)

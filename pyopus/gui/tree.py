@@ -14,7 +14,6 @@ class QPTreePath(object):
 	cache={}
 	
 	def __new__(cls, cacheBin, path=None):
-		# h=path.__hash__()
 		if (cacheBin, path) in QPTreePath.cache:
 			return QPTreePath.cache[(cacheBin, path)]
 		else:

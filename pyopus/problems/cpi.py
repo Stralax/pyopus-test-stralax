@@ -122,7 +122,7 @@ class CPI(object):
 		return itf
 		
 	def cpi(self):
-		raise Exception, DbgMsg("CPI", "Common problem interface is not supported by this problem.")
+		raise Exception(DbgMsg("CPI", "Common problem interface is not supported by this problem."))
 	
 class MemberWrapper(object):
 	"""

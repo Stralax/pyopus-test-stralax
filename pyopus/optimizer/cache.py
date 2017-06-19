@@ -25,6 +25,12 @@ class HashableWrapper(object):
 		Compares two objects. 
 		"""
 		return (self.arr == other.arr).all()
+	
+	def __ne__(self, other):
+		"""
+		Compares two objects. 
+		"""
+		return (self.arr != other.arr).any()
 
 	def __hash__(self):
 		"""

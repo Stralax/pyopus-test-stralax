@@ -18,7 +18,7 @@ if __name__=='__main__':
 	# Print some status information and local storage layout. 
 	print("\nSpawning task.")
 	taskIDs=vm.spawnFunction(funclib.helloLs, kwargs={'vm': vm}, count=1)
-	print taskIDs
+	print(taskIDs)
 	print("Spawned: "+str(taskIDs[0]))
 	print("Collecting stdout ...")
 	

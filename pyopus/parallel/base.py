@@ -123,8 +123,8 @@ class TaskID(object):
 	"""
 	Basic task identifier class that is used for identifying a task in a 
 	virtual machine. :class:`TaskID` objects must support comparison 
-	(:func:`__cmp__`), hashing (:func:`__hash__`), 	and conversion to a string 
-	(:func:`__str__`). 	
+	(:func:`__eq__` and :func:`__ne__`), hashing (:func:`__hash__`), and 
+	conversion to a string (:func:`__str__`). 	
 	"""
 	@staticmethod
 	def bad():
@@ -137,17 +137,15 @@ class TaskID(object):
 	def __init__(self):
 		pass
 	
-	def __cmp__(self, other):
-		if type(self)==type(other):
-			return 0
-		elif type(self)<type(other):
-			return -1
-		else:
-			return 1
-	
 	def __hash__(self):
 		return 0
-		
+	
+	def __eq__(self, other):
+		return type(self)==type(other)
+	
+	def __ne__(self, other):
+		return type(self)!=type(other)
+	
 	def __str__(self):
 		return "NOTASK"
 	
@@ -163,8 +161,8 @@ class HostID(object):
 	"""
 	Basic host identifier class that is used for identifying a host in a 
 	virtual machine. :class:`HostID` objects must support comparison 
-	(:func:`__cmp__`), hashing (:func:`__hash__`), and conversion to a string 
-	(:func:`__str__`). 	
+	(:func:`__eq__` and :func:`__ne__`), hashing (:func:`__hash__`), and 
+	conversion to a string (:func:`__str__`). 	
 	"""
 	@staticmethod
 	def bad():
@@ -177,17 +175,15 @@ class HostID(object):
 	def __init__(self):
 		pass
 	
-	def __cmp__(self, other):
-		if type(self)==type(other):
-			return 0
-		elif type(self)<type(other):
-			return -1
-		else:
-			return 1
-	
 	def __hash__(self):
 		return 0
-		
+	
+	def __eq__(self, other):
+		return type(self)==type(other)
+	
+	def __ne__(self, other):
+		return type(self)!=type(other)
+	
 	def __str__(self):
 		return "NOHOST"
 		
@@ -339,7 +335,7 @@ class VirtualMachine(object):
 			# Start with empty list
 			self.mirrorList=[]
 			# Go through all entries in mirrorMap 
-			for (masterObject, target) in mirrorMap.iteritems():
+			for (masterObject, target) in mirrorMap.items():
 				(index, suffix)=self.translateToAbstractPath(masterObject)
 				
 				# Append to self.mirrorList

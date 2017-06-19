@@ -57,7 +57,7 @@ if __name__=='__main__':
 			# Spawn a global search task
 			tid=cOS.Spawn(jobProcessor, args=[job], remote=True, block=True)
 			
-			print "Spawned task", tid, "for job", job
+			print("Spawned task", tid, "for job", job)
 			
 			# Store the job
 			running[tid]={
@@ -71,7 +71,7 @@ if __name__=='__main__':
 		# Join jobs. Note that Join always joins one job at a time. 
 		tid,result = cOS.Join(block=True).popitem()
 		
-		print "Received", result, "from", tid
+		print("Received", result, "from", tid)
 		
 		# Get status and remove it from the dictionary of running jobs
 		status=running[tid]
@@ -90,7 +90,7 @@ if __name__=='__main__':
 		if result>=stopAtResult and not stop:
 			stop=True
 			
-			print "Spawning no more tasks"
+			print("Spawning no more tasks")
 			
 	print("Results: "+str(results))
 
