@@ -99,7 +99,7 @@ if __name__=='__main__':
 	}
 
 	# Create simulator
-	sim=simulatorClass("SpiceOpus")(debug=1)
+	sim=simulatorClass("SpiceOpus")(debug=10)
 
 	# Set job list and optimize it
 	sim.setJobList(jobList)
