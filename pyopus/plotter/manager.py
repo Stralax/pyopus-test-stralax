@@ -1,12 +1,12 @@
 """
-.. inheritance-diagram:: pyopus.wxmplplot.wxmgr
+.. inheritance-diagram:: pyopus.plotter.wxmgr
     :parts: 1
 	
 **Manager for Matplotlib plot windows**
 
 The graphical part (PyQt + matplotlib) is running in a thread and the 
 part that issues the plotting commands (defined in the 
-:mod:`~pyopus.plotting.plotitf` module) runs in the main thread (or process). 
+:mod:`~pyopus.plotter.plotitf` module) runs in the main thread (or process). 
 
 The main thread uses a :class:`GUIControl` object for sending and receiving 
 messages from the graphical thread. The messages are sent yo the GUI using
@@ -16,7 +16,7 @@ application is running. The main window of the application is a
 :class:`ControlEvent` events to the :class:`ControlApp`.
 
 The :class:`ControlEvent` handler in :class:`ControlApp` calls the 
-:meth:`ControlWindow.InterpretCommand` method that dispatches the message to 
+:meth:`ControlWindow.interpretCommand` method that dispatches the message to 
 the corresponding command handler. 
 """
 
@@ -33,72 +33,54 @@ try:
 except:
 	print("Failed to import Axes3D. 3D plotting is not available.")
 
-import wx 
-from wxmplitf import *
+from PyQt5.QtWidgets import *
+from PyQt5.QtGui import *
+from PyQt5.QtCore import *
 
-__all__ = [ 'GUIentry', 'GUIControl', 'ControlApp', 'ControlWindow', 
-		'ControlEvent', 'EVT_CONTROL', 'EVT_CONTROL_ID', 'CONTROL_MSG' ]
+from ..gui.style import styleWidget
+
+from .plotwidget import *
+
+__all__ = [ 'QPController' ]
 
 #
-# MessageCanvas providing a main window for messages
+# QPControlWindow providing a main window for messages
 #
 
-class ControlWindow(wx.Frame):
+class QPControlWindow(QMainWindow):
 	"""
 	This is the main GUI ControlWindow and command dispatcher. 
 	
 	*parent* is the parent window. *title* is the window title. 
 	
 	*lock* is the :class:`Lock` object that prevents other threads from 
-	messing up Matplotlib objects while wxPython events are processed. 
+	messing up Matplotlib objects while Qt events are processed. 
 	"""
-	def __init__(self, parent, title, lock):
-		wx.Frame.__init__(self, parent, -1, title, pos=(150, 150), size=(600, 300))
+	def __init__(self, parent=None, title="Plot manager", queue=None, lock=None):
+		QMainWindow.__init__(self, parent)
 		
-		# Store the lock
+		self.setWindowTitle(title)
+		
+		# Store the lock and queue
 		self.lock=lock
+		self.queue=queue
 		
-		# Create the menubar
-		menuBar = wx.MenuBar()
-
 		# And a menu 
-		menu = wx.Menu()
+		self.createActions()
 		
-		# Add an item to the menu, using \tKeyName automatically
-		# creates an accelerator, the third param is some help text
-		# that will show up in the statusbar
-		IDnewWin=menu.Append(-1, "&New plot\tCtrl-N", "New plot window")
-		IDcloseAll=menu.Append(-1, "Close all plots", "Close all plot windows")
-		menu.Append(wx.ID_EXIT, "E&xit\tAlt-X", "Exit")
-
-		# Bind the menu event to an event handler
-		self.Bind(wx.EVT_MENU, self.OnNewPlot, IDnewWin)
-		self.Bind(wx.EVT_MENU, self.OnCloseAll, IDcloseAll)
-		self.Bind(wx.EVT_MENU, self.OnExit, id=wx.ID_EXIT)
-
-		# Put the menu on the menubar
-		menuBar.Append(menu, "&File")
-		self.SetMenuBar(menuBar)
-
 		# Create staus bar
-		self.CreateStatusBar()
+		self.statusBar()
 		
-		# Now create the Panel to put the other controls on.
-		panel = wx.Panel(self)
-
+		# Create display for messages
+		self.messages=QPlainTextEdit(self)
+		self.messages.setReadOnly(True)
+		styleWidget(self.messages, ["monospace"])
+		
+		self.setCentralWidget(self.messages)
+		
 		# Create message frame
-		self.messages = wx.TextCtrl(panel, -1, style=wx.TE_MULTILINE|wx.TE_RICH2) 
-		self.messages.SetFont(wx.Font(8, wx.SWISS, wx.NORMAL, wx.NORMAL))
-		self.messages.SetSize(self.messages.GetBestSize())
-		self.messages.SetEditable(False)
-		self.OutputMessage("Control window ready.\n")
+		self.outputMessage("Control window ready.\n")
 
-		# Use a sizer to layout the controls
-		sizer = wx.BoxSizer(wx.VERTICAL)
-		sizer.Add(self.messages, 1, wx.EXPAND)
-		panel.SetSizer(sizer)
-		panel.Layout()
-		
 		# Plot window storage
 		self.plotWindows={}
 		self.plotTagIndex={}
@@ -107,8 +89,35 @@ class ControlWindow(wx.Frame):
 		self.plot_cmdtab={}
 		self.InitInterpreter()
 		
-		wx.EVT_WINDOW_DESTROY(self, self.OnDestroy)
-		wx.EVT_CLOSE(self, self.OnClose)
+		self.resize(400,200)
+		
+	def createActions(self):
+		self.fileMenu=self.menuBar().addMenu("&File")
+		
+		newAction=QAction("&New plot", self)
+		newAction.setShortcuts(QKeySequence("CTRL+N"))
+		newAction.setStatusTip("Open new plot window")
+		newAction.triggered.connect(self.onNewPlot)
+		self.fileMenu.addAction(newAction)
+		
+		closeAction=QAction("&Close all plots", self)
+		closeAction.setStatusTip("Close all plot windows")
+		closeAction.triggered.connect(self.onCloseAll)
+		self.fileMenu.addAction(closeAction)
+		
+		exitAction=QAction("E&xit", self)
+		exitAction.setStatusTip("Exit")
+		exitAction.triggered.connect(self.onExit)
+		self.fileMenu.addAction(exitAction)
+		
+	def outputMessage(self, msg, colour=(0,0,0)):
+		"""
+		Displays a message given by *msg* in the control window. 
+		The message colour is specified by *colour*. 
+		"""
+		prefix="<font color='#%02x%02x%02x'>" % (colour)
+		suffix="</font>"
+		self.messages.appendHtml(prefix+msg.replace("\n","<br />")+suffix)
 		
 	def InitInterpreter(self):
 		"""
@@ -122,7 +131,7 @@ class ControlWindow(wx.Frame):
 		*kwargs* dictionary of keyword arguments. 
 		
 		Every plot window is actually a 
-		:class:`~pyopus.wxmplplot.wxmplitf.PlotFrame` object displaying a 
+		:class:`~pyopus.plotter.plotwidget.QPPlotWindow` object displaying a 
 		Matplotlib :class:`Figure`. Every plot window is associated with a tag 
 		at its creation. A tag is a hashable object (usually a string). 
 		If not tag is specified at creation a tag is assigned automatically. 
@@ -152,26 +161,26 @@ class ControlWindow(wx.Frame):
 		
 		"""
 		self.plot_cmdtab={
-			'exit':				self.ExitInterpreter, 
-			'updatercparams':	self.UpdateRCParams, 
-			'new':				self.NewPlotWindow, 
-			'close':			self.ClosePlotWindow, 
-			'closeall':			self.CloseAllPlotWindows, 
-			'setwindowtitle':	self.SetPlotWindowTitle, 
-			'show':				self.ShowPlotWindow,
-			'raise':			self.RaisePlotWindow, 
-			'savefigure':		self.SaveFigure, 
+			'exit':				self.exitInterpreter, 
+			'updatercparams':	self.updateRCParams, 
+			'new':				self.newPlotWindow, 
+			'close':			self.closePlotWindow, 
+			'closeall':			self.closeAllPlotWindows, 
+			'setwindowtitle':	self.setPlotWindowTitle, 
+			'show':				self.showPlotWindow,
+			'raise':			self.raisePlotWindow, 
+			'savefigure':		self.saveFigure, 
 		}
 		
-	def ExitInterpreter(self):
+	def exitInterpreter(self):
 		"""
 		Handles the ``['plot', 'exit']`` command.
 		
 		Exits the interpreter (thread or process).
 		"""
-		self.Close()
+		self.close()
 	
-	def UpdateRCParams(self, dict):
+	def updateRCParams(self, dict):
 		"""
 		Handles the ``['plot', 'updatercparams']`` command.
 		
@@ -186,7 +195,7 @@ class ControlWindow(wx.Frame):
 		
 		return retval
 		
-	def NewPlotWindow(self, windowTitle="Untitled", show=True, inFront=True, **kwargs):
+	def newPlotWindow(self, windowTitle="Untitled", show=True, inFront=True, **kwargs):
 		"""
 		Handles the ``['plot', 'new']`` command.
 		
@@ -205,25 +214,33 @@ class ControlWindow(wx.Frame):
 		"""
 		
 		# Pass the lock to the PlotFrame (plot window). 
-		window=PlotFrame(self, -1, windowTitle, lock=self.lock, **kwargs)
-		tag=window.get_figure()
+		window=QPPlotWindow(None, title=windowTitle, lock=self.lock, **kwargs)
+		tag=window.getFigure()
 		
 		self.plotTagIndex[window]=tag
 		self.plotWindows[tag]={}
 		self.plotWindows[tag]['obj']=window
-				
-		window.Connect(window.GetId(), -1, wx.wxEVT_CLOSE_WINDOW, self.OnChildClosed)
-		EVT_CLOSEALL(window, window.GetId(), self.OnCloseAll)
+		
+		# Connection must be queued because just before the window is closed a signal
+		# is emitted that triggers the deletion of the window from manager's structures. 
+		# Then the garbage collector deletes the window object. Unfortunately if 
+		# DirectConnection is used we return from the slot that did the deletion to the 
+		# place where the signal was emitted. Now Qt tries to do the final steps of 
+		# closing a window but the window is gone already which results in a crash. 
+		# This does not happen with a QueuedConnection because deletion is performed after 
+		# Qt does its window closing stuff. 
+		window.windowClosing.connect(self.onChildClosed, Qt.QueuedConnection)
+		window.closeAllRequest.connect(self.onCloseAll, Qt.QueuedConnection)
 		
 		if show:
-			window.Show(True)
+			window.show()
 		
 		if inFront:
-			window.Raise()
+			window.raise_()
 		
 		return tag
 		
-	def ClosePlotWindow(self, tag=None):
+	def closePlotWindow(self, tag=None):
 		"""
 		Handles the ``['plot', 'close']`` command.
 		
@@ -232,24 +249,24 @@ class ControlWindow(wx.Frame):
 		Returns ``True`` on success.
 		"""
 		if tag in self.plotWindows:
-			self.plotWindows[tag]['obj'].Close()
+			self.plotWindows[tag]['obj'].close()
 			return True
 		else:
 			return False
 			
-	def CloseAllPlotWindows(self):
+	def closeAllPlotWindows(self):
 		"""
 		Handles the ``['plot', 'closeall']`` command.
 		
 		Closes all plot windows.
 		"""
-		tags=self.plotWindows.keys()
+		tags=list(self.plotWindows.keys())
 		for tag in tags:
-			self.plotWindows[tag]['obj'].Close()
+			self.plotWindows[tag]['obj'].close()
 		
 		return True
 	
-	def SetPlotWindowTitle(self, tag, title):
+	def setPlotWindowTitle(self, tag, title):
 		"""
 		Handles the ``['plot', 'setwindowtitle']`` command.
 		
@@ -262,11 +279,11 @@ class ControlWindow(wx.Frame):
 		else:
 			return False
 		
-		window.SetTitle(title)
+		window.setWindowTitle(title)
 		
 		return True
 	
-	def ShowPlotWindow(self, tag, on=True):
+	def showPlotWindow(self, tag, on=True):
 		"""
 		Handles the ``['plot', 'show']`` command.
 		
@@ -279,11 +296,14 @@ class ControlWindow(wx.Frame):
 		else:
 			return False
 		
-		window.Show(on)
+		if on:
+			window.show()
+		else:
+			window.hide()
 		
 		return True
 	
-	def RaisePlotWindow(self, tag):
+	def raisePlotWindow(self, tag):
 		"""
 		Handles the ``['plot', 'raise']`` command.
 		
@@ -296,11 +316,11 @@ class ControlWindow(wx.Frame):
 		else:
 			return False
 		
-		window.Raise()
+		window.raise_()
 		
 		return True
 		
-	def SaveFigure(self, tag, fileName):
+	def saveFigure(self, tag, fileName):
 		"""
 		Handles the ``['plot', 'savefigure']`` command.
 		
@@ -308,8 +328,8 @@ class ControlWindow(wx.Frame):
 		name given by *fileName*. File type is determined from the extension 
 		in the *fileName*. 
 		
-		See the :meth:`FigureCanvasWxAgg.print_figure` method. The available 
-		file types are listed in the :attr:`FigureCanvasWxAgg.filetypes` 
+		See the :meth:`FigureCanvasQTAgg.print_figure` method. The available 
+		file types are listed in the :attr:`FigureCanvasQTAgg.filetypes` 
 		dictionary. 
 		
 		Returns ``True`` on success. 
@@ -320,8 +340,8 @@ class ControlWindow(wx.Frame):
 		else:
 			return False
 		
-		# Get panel (PlotPanel)
-		fig=window.get_panel()
+		# Get canvas
+		fig=window.getCanvas()
 		
 		# Save to file
 		fig.print_figure(fileName)
@@ -337,7 +357,7 @@ class ControlWindow(wx.Frame):
 		else:
 			return False
 		
-	def FigureDraw(self, tag):
+	def figureDraw(self, tag):
 		"""
 		Redraws the figure *tag* immediately. 
 		
@@ -356,7 +376,7 @@ class ControlWindow(wx.Frame):
 		
 		Returns ``True`` on success.
 		
-		This should not be called directly. Call ClosePlotWindow() instead.
+		This should not be called directly. Call closePlotWindow() instead.
 		"""
 		if window in self.plotTagIndex:
 			tag=self.plotTagIndex[window]
@@ -371,25 +391,7 @@ class ControlWindow(wx.Frame):
 		else:
 			return False
 				
-	def OutputMessage(self, msg, colour=(0,0,0), bgcolour=(255,255,255), fontfamily=wx.FONTFAMILY_SWISS):
-		"""
-		Displays a message given by *msg* in the control window. The message 
-		colour and background colour are specified with the *colour* and 
-		*bgcolour* arguments (tuples of RGB values between 0 and 255). 
-		
-		*fontfamily* specifies the font family for the message. 
-		"""
-		self.messages.SetInsertionPointEnd()
-		style=self.messages.GetDefaultStyle()
-		style.SetTextColour(wx.Colour(*colour))
-		style.SetBackgroundColour(wx.Colour(*bgcolour))
-		wxfont=style.GetFont()
-		wxfont.SetFamily(fontfamily)
-		style.SetFont(wxfont)
-		self.messages.AppendText(msg)
-		self.messages.SetModified(True)
-			
-	def InterpretCommand(self, command, args=[], kwargs={}):
+	def interpretCommand(self, command, args=[], kwargs={}):
 		"""
 		Interprets the command given by the *command* list of strings. The 
 		first string is the command family and the second string is the 
@@ -420,179 +422,64 @@ class ControlWindow(wx.Frame):
 			# Figure commands
 			if command[1] in self.plot_cmdtab:
 				try:
-					# self.OutputMessage("Command: '"+str(command)+" "+str(args)+str(kwargs)+"'\n")
+					# self.outputMessage("Command: '"+str(command)+" "+str(args)+str(kwargs)+"'\n")
 					response=self.plot_cmdtab[command[1]](*args, **kwargs)
-					# self.OutputMessage("Response: '"+str(response)+"'\n")
+					# self.outputMessage("Response: '"+str(response)+"'\n")
 				except:
-					self.OutputMessage('Exception in '+str(command)+'\n', bgcolour=(255,200,200), colour=(0,0,0))
-					self.OutputMessage(traceback.format_exc(), colour=(180,0,0))
+					self.outputMessage('Exception in '+str(command)+'\n', colour=(0,0,0))
+					self.outputMessage(traceback.format_exc(), colour=(180,0,0))
 					response=None
 			else:
-				self.OutputMessage("Unknown command [1]: '"+str(command)+"'\n")
+				self.outputMessage("Unknown command [1]: '"+str(command)+"'\n")
 		else:
-			self.OutputMessage("Unknown command [0]: '"+str(command)+"'\n")
+			self.outputMessage("Unknown command [0]: '"+str(command)+"'\n")
 		
 		return response
 	
-	def OnNewPlot(self, evt):
+	@pyqtSlot()
+	def onNewPlot(self):
 		"""
 		Event handler for the menu option 'New plot'.
 		"""
 
-		self.NewPlotWindow()
+		self.newPlotWindow()
 	
-	def OnCloseAll(self, evt):
+	@pyqtSlot()
+	def onCloseAll(self):
 		"""
 		Event handler for the menu option 'Close all plots'.
 		"""
-
-		keys=self.CloseAllPlotWindows()
-		
-	def OnExit(self, evt):
-		"""
-		Event handler for the menu option 'Exit'.
-		"""
-		self.Close()
+		keys=self.closeAllPlotWindows()
 	
-	def OnDestroy(self, evt):
-		"""
-		Event handler for EVT_WINDOW_DESTROY.
-		"""
-		pass
-	
-	def OnClose(self, evt):
-		"""
-		Event handler for EVT_CLOSE
-		"""
-		self.OnCloseAll(None)
-		self.Destroy()
-		
-	def OnChildClosed(self, evt):
+	@pyqtSlot(QWidget)
+	def onChildClosed(self, w):
 		"""
 		Called when a child (plot window) receives a close event.
 		"""
-		
 		# Remove it from the list
-		self._RemovePlotWindow(evt.GetEventObject())
+		self._RemovePlotWindow(w)
 		
-		evt.Skip()
-
-
-#
-# ControlApp providing a matplotlib canvas in a top-level wxPython window
-#
-
-class ControlApp(wx.App):
-	"""
-	This is the GUI control application that will run in the GUI thread. 
+	@pyqtSlot()
+	def onExit(self):
+		"""
+		Event handler for the menu option 'Exit'.
+		"""
+		self.close()
 	
-	The commands are posted as :class:`ControlEvent` events. Responses are sent 
-	back through the *responseQueue*. 
+	@pyqtSlot(object)
+	def processMessage(self, message):
+		response=self.interpretCommand(message['cmd'], message['args'], message['kwargs'])
+		self.queue.put(response)
+		
+	def closeEvent(self, e):
+		self.onCloseAll()
+		e.accept()
 	
-	Any additional arguments are passed to the constructor of :class:`wx.App`. 
-	"""
-
-	def __init__(self, title="GUI Control App", responseQueue=None, lock=None, **kwds):
-		self.controlWindow=None
-		self.responseQueue=responseQueue
-		self.lock=lock
-		
-		wx.App.__init__(self, **kwds)
-	
-	def ControlWindow(self):
-		"""
-		Returns the :class:`ControlWindow` object. 
-		"""
-		return self.controlWindow
-	
-	def OnInit(self):
-		"""
-		Called automatically when the control GUI application starts. 
-		
-		Initializes the main GUI control window and makes it the top window. 
-		Associates the :meth:`OnControlEvent` method with :class:`ControlEvent` 
-		events. 
-		"""
-		# Pass the lock to the ControlWindow so it can pass it on to the 
-		# PlotFrame objects (plot windows). 
-		self.controlWindow=controlWindow=ControlWindow(None, "GUI Control Window", lock=self.lock)
-		
-		EVT_CONTROL(self, CONTROL_MSG, self.OnControlEvent)
-		
-		self.SetTopWindow(controlWindow)
-		
-		controlWindow.Raise()
-		controlWindow.Show(True)
-		
-		return True
-		
-	def ProcessMessage(self, message): 
-		"""
-		This is the function that is invoked for every command that is sent to 
-		the GUI. It posts a :class:`ControlEvent` event to :class:`ControlApp`. 
-		"""
-		wx.PostEvent(self, ControlEvent(CONTROL_MSG, message))
-		
-	def OnControlEvent(self, evt):
-		"""
-		Handles a :class:`ControlEvent` event. 
-		
-		For every event it calls the :meth:`InterpretCommand` method of the 
-		:class:`ControlWindow` object. If response is requested the return 
-		value of the :meth:`InterpretCommand` method is sent back by 
-		pickling it and putting it in the *responseQueue*. 
-		"""
-		response=self.controlWindow.InterpretCommand(evt.message['cmd'], evt.message['args'], evt.message['kwargs'])
-		
-		if self.responseQueue: 
-			self.responseQueue.put(response, True)
-
-				
-#
-# This is the EVT_CONTROL event. 
-#
-
-EVT_CONTROL_ID = wx.NewId()
-"The wxPyhton identifier of a :class:`ControlEvent` event."
-
-CONTROL_MSG = wx.NewId()
-"The wxPyhton identifier of a message sender carried by a :class:`ControlEvent` event."
-
-def EVT_CONTROL(win, id, func):
-	"""
-	Register to receive :class:`ControlEvent` events from a 
-	:class:`ControlApp`.
-	The events originating from *win* are to be handled by function *func*. 
-	
-	*id* is the identifier to be associated with the event. 
-	"""
-	win.Connect(id, -1, EVT_CONTROL_ID, func)
-
-class ControlEvent(wx.PyCommandEvent):
-	"""
-	Control event for the ControlApp's main window. 
-	
-	The event carries a *message*. 
-	
-	*id* is the identifier associated with the event. 
-	"""
-	def __init__(self, id, message):
-		wx.PyCommandEvent.__init__(self, EVT_CONTROL_ID, id)
-		
-		self.message=message
-		
-	def Clone(self):
-		"""
-		Creates a clone of the :class:`ControlEvent` object. 
-		"""
-		return ControlEvent(self.GetId(), self.message)
-
-
 #
 # This are the GUIcontrol classes.  
 #
 
-def GUIentry(app, queue, lock, redirect):
+def GUIentry(args, queue, lock):
 	"""
 	Entry point of the GUI thread. 
 	
@@ -605,108 +492,111 @@ def GUIentry(app, queue, lock, redirect):
 	window that pops up when needed. *redirect* is passed to the constructor of 
 	:class:`wx.App`. 
 	"""
+	app=QApplication(args)
+		
+	w=QPControlWindow(None, queue=queue, lock=lock)
+	w.show()
+	w.raise_()
 	
-	# Send the ControlApp object to the main thread. 
-	queue.put(app, True)
+	# Send the QPControlWindow object to the main thread
+	# so that we can connect to its slots
+	queue.put(w, True)
 	
 	# Enter GUI main loop. 
-	app.MainLoop()
-
-	# This is reached after main loop finishes
-
-class GUIControl(object):
-	"""
-	This object is used in the main thread (or process) for sending the plot 
-	commands to the graphical thread. It can also collect the value returned 
-	by the functions called by the graphical thread for every command sent. 
+	#while True:
+	#	app.processEvents()
+	app.exec_()
 	
-	If *redirect* is ``True`` all output from ``stdout`` and ``stderr`` is 
-	redirected to a window that pops up when needed. *redirect* is passed to 
-	the constructor of :class:`wx.App`. 
+	# This is reached after main loop finishes
+	
+	
+
+#
+# ControlApp running in a separate thread with its own event loop that handles the plot windows
+#
+
+class QPController(QObject):
 	"""
-	def __init__(self, redirect=False):
-		self.redirect=redirect
-		self.queueFromGUI=queue.Queue(-1)
-		self.controlThread=None
+	This is the controller responsible for sending commands to the GUI 
+	and collection responses. 
+	"""
+	messagePoster=pyqtSignal(object)
+	
+	def __init__(self, args=[]):
+		QObject.__init__(self)
+		
+		self.controlWindow=None
+		self.responseQueue=queue.Queue(-1)
 		self.lock=threading.Lock()
 		self.locked=False
-		self.controlApp=None
-		
-	def CheckIfAlive(self):
+		self.guiThread=None
+		self.controlWindow=None
+
+	def startGUI(self):
+		self.guiThread=threading.Thread(
+			target=GUIentry, args=[[], self.responseQueue, self.lock]
+		)
+		# self.guiThread.daemon=True
+		self.guiThread.start()
+		# Get the control app from the GUI (wait for thread to start)
+		self.controlWindow=self.responseQueue.get(True)
+		self.messagePoster.connect(self.controlWindow.processMessage, Qt.QueuedConnection)
+
+	def checkIfAlive(self):
 		"""
 		Returns ``True`` if the graphical thread (or process) is running. 
 		"""
-		if self.controlThread is not None: 
-			if self.controlThread.isAlive():
+		if self.guiThread is not None: 
+			if self.guiThread.isAlive():
 				return True
 			else: 
-				self.controlThread=None
+				self.guiThread=None
+				self.messagePoster.disconnect()
 				return False
 		else:
 			return False
-		
-	def StartGUI(self):
+
+	def stopGUI(self):
 		"""
-		Starts the graphical thread. The thread entry point is the 
-		:func:`GUIentry` function. 
+		Stops the graphical thread by sending it the ``['plot', 'exit']`` 
+		command. 
 		"""
-		if not self.CheckIfAlive():
-			# When wxApp is created the thread where this takes place is
-			# noted as the main thread. In OnExit() assertions are made 
-			# that check if it is run in the main thread. Because OnExit() 
-			# is called from thme main thread, wxApp must be created there, 
-			# i.e. before MainLoop() is started in a separate thread. 
-			self.controlApp=ControlApp(
-						responseQueue=self.queueFromGUI, 
-						lock=self.lock, 
-						redirect=self.redirect
-					)
-			self.controlThread=threading.Thread(
-				target=GUIentry, args=[self.controlApp, self.queueFromGUI, self.lock, self.redirect]
-			)
-			self.controlThread.setDaemon(True)
-			# self.controlThread.daemon=True
-			self.controlThread.start()
-			# Get the control app from the GUI (wait for thread to start)
-			self.controlApp=self.queueFromGUI.get(True)
-			
-			# We pass control to the rest of the program here. GUI thread is running now. 
-			
+		self.postMessage({
+				'cmd':['plot', 'exit'], 
+				'args': [], 
+				'kwargs': {}
+			}
+		)
 	
-	def SendMessage(self, message):
+	def join(self):
 		"""
-		Sends a *message* (Python object) to the graphical thread. 
+		Waits for the GUI thread to finish. 
 		
-		Collects the return value of the executed graphical command and 
-		returns it. 
-		
-		Returns ``None`` if talkback is disabled. This is also the case if 
-		the graphical thread is not running. 
+		:obj:`KeyboardInterrupt` and :obj:`SystemExit` are caught and the GUI 
+		is stopped upon which the exception is re-raised. 
 		"""
-		if self.CheckIfAlive():
-			# print "sending command", message['cmd']
-			
-			# Send the message to the GUI
-			try:
-				wx.CallAfter(self.controlApp.ProcessMessage, message)
-			except (KeyboardInterrupt, SystemExit):
-				# Re-reaise these two exceptions
-				raise
-			except:
-				# Everything else is an error
-				raise Exception("Matplotlib GUI thread is not running.")
-			
-			# print "  awaiting response"
-			response=self.queueFromGUI.get(True)
-			# print "    got it"
-			
+		try:
+			while self.guiThread.is_alive():
+				self.guiThread.join(timeout=0.1)
+		except (KeyboardInterrupt, SystemExit):
+			self.stopGUI()
+			raise
+	
+	def postMessage(self, message): 
+		"""
+		This is the function that is invoked for every command that is sent to 
+		the GUI. It posts a :class:`ControlEvent` event to :class:`ControlApp`. 
+		"""
+		if self.checkIfAlive():
+			self.messagePoster.emit(message)
+			response=self.responseQueue.get()
 			return response
 		else:
 			return None
-			
-	def FigureAlive(self, tag):
+		
+	def figureAlive(self, tag):
 		try:
-			retval=self.controlApp.ControlWindow().FigureAlive(tag)
+			retval=self.controlWindow.FigureAlive(tag)
 		except (KeyboardInterrupt, SystemExit):
 			# Re-reaise these two exceptions
 			raise
@@ -716,29 +606,18 @@ class GUIControl(object):
 	
 		return retval
 		
-	def FigureDraw(self, tag):
+	def figureDraw(self, tag):
 		try:
-			self.controlApp.ControlWindow().FigureDraw(tag)
+			self.controlWindow.figureDraw(tag)
 		except (KeyboardInterrupt, SystemExit):
 			# Re-reaise these two exceptions
 			raise
 		except:
 			# Everything else is an error
+			raise
 			raise Exception("Matplotlib GUI thread is not running.")
 	
-	def StopGUI(self):
-		"""
-		Stops the graphical thread by sending it the ``['plot', 'exit']`` 
-		command. 
-		"""
-		self.SendMessage({
-				'cmd':['plot', 'exit'], 
-				'args': [], 
-				'kwargs': {}
-			}
-		)
-		
-	def Lock(self):
+	def lockGUI(self):
 		"""
 		Marks the beginning of a section of code where Matplotlib API calls are 
 		made. Locking prevents these calls from interfering with the wxPython
@@ -749,7 +628,7 @@ class GUIControl(object):
 			self.locked=True
 			self.lock.acquire(True)
 	
-	def UnLock(self):
+	def unlockGUI(self):
 		"""
 		Marks the end of a section of code where Matplotlib API calls are made. 
 		It reenables the wxPython event loop.  
@@ -758,17 +637,256 @@ class GUIControl(object):
 			self.lock.release()
 			self.locked=False
 			
-	def Join(self):
-		"""
-		Waits for the GUI thread to finish. 
+	
+				
+## #
+## # This is the EVT_CONTROL event. 
+## #
+## 
+## EVT_CONTROL_ID = wx.NewId()
+## "The wxPyhton identifier of a :class:`ControlEvent` event."
+## 
+## CONTROL_MSG = wx.NewId()
+## "The wxPyhton identifier of a message sender carried by a :class:`ControlEvent` event."
+## 
+## def EVT_CONTROL(win, id, func):
+## 	"""
+## 	Register to receive :class:`ControlEvent` events from a 
+## 	:class:`ControlApp`.
+## 	The events originating from *win* are to be handled by function *func*. 
+## 	
+## 	*id* is the identifier to be associated with the event. 
+## 	"""
+## 	win.Connect(id, -1, EVT_CONTROL_ID, func)
+## 
+## class ControlEvent(wx.PyCommandEvent):
+## 	"""
+## 	Control event for the ControlApp's main window. 
+## 	
+## 	The event carries a *message*. 
+## 	
+## 	*id* is the identifier associated with the event. 
+## 	"""
+## 	def __init__(self, id, message):
+## 		wx.PyCommandEvent.__init__(self, EVT_CONTROL_ID, id)
+## 		
+## 		self.message=message
+## 		
+## 	def Clone(self):
+## 		"""
+## 		Creates a clone of the :class:`ControlEvent` object. 
+## 		"""
+## 		return ControlEvent(self.GetId(), self.message)
+## 
+## 
+## #
+## # This are the GUIcontrol classes.  
+## #
+## 
+## def GUIentry(app, queue, lock, redirect):
+## 	"""
+## 	Entry point of the GUI thread. 
+## 	
+## 	This function creates a :class:`ControlApp` object and starts the GUI 
+## 	application's main loop. *queueFromGUI* is the queue that is used for 
+## 	returning values from the GUI. Commands are sent to the GUI by posting 
+## 	events to the ControlApp object.
+## 	
+## 	If set to ``True`` *redirect* redirects ``stdout`` and ``stderr`` to a 
+## 	window that pops up when needed. *redirect* is passed to the constructor of 
+## 	:class:`wx.App`. 
+## 	"""
+## 	
+## 	# Send the ControlApp object to the main thread. 
+## 	queue.put(app, True)
+## 	
+## 	# Enter GUI main loop. 
+## 	app.MainLoop()
+## 
+## 	# This is reached after main loop finishes
+## 
+## class GUIControl(object):
+## 	"""
+## 	This object is used in the main thread (or process) for sending the plot 
+## 	commands to the graphical thread. It can also collect the value returned 
+## 	by the functions called by the graphical thread for every command sent. 
+## 	
+## 	If *redirect* is ``True`` all output from ``stdout`` and ``stderr`` is 
+## 	redirected to a window that pops up when needed. *redirect* is passed to 
+## 	the constructor of :class:`wx.App`. 
+## 	"""
+## 	def __init__(self, redirect=False):
+## 		self.redirect=redirect
+## 		self.queueFromGUI=queue.Queue(-1)
+## 		self.controlThread=None
+## 		self.lock=threading.Lock()
+## 		self.locked=False
+## 		self.controlApp=None
+## 		
+## 	def CheckIfAlive(self):
+## 		"""
+## 		Returns ``True`` if the graphical thread (or process) is running. 
+## 		"""
+## 		if self.controlThread is not None: 
+## 			if self.controlThread.isAlive():
+## 				return True
+## 			else: 
+## 				self.controlThread=None
+## 				return False
+## 		else:
+## 			return False
+## 		
+## 	def StartGUI(self):
+## 		"""
+## 		Starts the graphical thread. The thread entry point is the 
+## 		:func:`GUIentry` function. 
+## 		"""
+## 		if not self.CheckIfAlive():
+## 			# When wxApp is created the thread where this takes place is
+## 			# noted as the main thread. In OnExit() assertions are made 
+## 			# that check if it is run in the main thread. Because OnExit() 
+## 			# is called from thme main thread, wxApp must be created there, 
+## 			# i.e. before MainLoop() is started in a separate thread. 
+## 			self.controlApp=ControlApp(
+## 						responseQueue=self.queueFromGUI, 
+## 						lock=self.lock, 
+## 						redirect=self.redirect
+## 					)
+## 			self.controlThread=threading.Thread(
+## 				target=GUIentry, args=[self.controlApp, self.queueFromGUI, self.lock, self.redirect]
+## 			)
+## 			self.controlThread.setDaemon(True)
+## 			# self.controlThread.daemon=True
+## 			self.controlThread.start()
+## 			# Get the control app from the GUI (wait for thread to start)
+## 			self.controlApp=self.queueFromGUI.get(True)
+## 			
+## 			# We pass control to the rest of the program here. GUI thread is running now. 
+## 			
+## 	
+## 	def SendMessage(self, message):
+## 		"""
+## 		Sends a *message* (Python object) to the graphical thread. 
+## 		
+## 		Collects the return value of the executed graphical command and 
+## 		returns it. 
+## 		
+## 		Returns ``None`` if talkback is disabled. This is also the case if 
+## 		the graphical thread is not running. 
+## 		"""
+## 		if self.CheckIfAlive():
+## 			# print "sending command", message['cmd']
+## 			
+## 			# Send the message to the GUI
+## 			try:
+## 				wx.CallAfter(self.controlApp.ProcessMessage, message)
+## 			except (KeyboardInterrupt, SystemExit):
+## 				# Re-reaise these two exceptions
+## 				raise
+## 			except:
+## 				# Everything else is an error
+## 				raise Exception("Matplotlib GUI thread is not running.")
+## 			
+## 			# print "  awaiting response"
+## 			response=self.queueFromGUI.get(True)
+## 			# print "    got it"
+## 			
+## 			return response
+## 		else:
+## 			return None
+## 			
+## 	def FigureAlive(self, tag):
+## 		try:
+## 			retval=self.controlApp.ControlWindow().FigureAlive(tag)
+## 		except (KeyboardInterrupt, SystemExit):
+## 			# Re-reaise these two exceptions
+## 			raise
+## 		except:
+## 			# Everything else is an error
+## 			raise Exception("Matplotlib GUI thread is not running.")
+## 	
+## 		return retval
+## 		
+## 	def FigureDraw(self, tag):
+## 		try:
+## 			self.controlApp.ControlWindow().FigureDraw(tag)
+## 		except (KeyboardInterrupt, SystemExit):
+## 			# Re-reaise these two exceptions
+## 			raise
+## 		except:
+## 			# Everything else is an error
+## 			raise Exception("Matplotlib GUI thread is not running.")
+## 	
+## 	def StopGUI(self):
+## 		"""
+## 		Stops the graphical thread by sending it the ``['plot', 'exit']`` 
+## 		command. 
+## 		"""
+## 		self.SendMessage({
+## 				'cmd':['plot', 'exit'], 
+## 				'args': [], 
+## 				'kwargs': {}
+## 			}
+## 		)
+## 		
+## 	def Lock(self):
+## 		"""
+## 		Marks the beginning of a section of code where Matplotlib API calls are 
+## 		made. Locking prevents these calls from interfering with the wxPython
+## 		event loop and crashing the application. 
+## 		"""
+## 		# Lock if not already locked
+## 		if not self.locked:
+## 			self.locked=True
+## 			self.lock.acquire(True)
+## 	
+## 	def UnLock(self):
+## 		"""
+## 		Marks the end of a section of code where Matplotlib API calls are made. 
+## 		It reenables the wxPython event loop.  
+## 		"""
+## 		if self.locked:
+## 			self.lock.release()
+## 			self.locked=False
+## 			
+## 	def Join(self):
+## 		"""
+## 		Waits for the GUI thread to finish. 
+## 		
+## 		:obj:`KeyboardInterrupt` and :obj:`SystemExit` are caught and the GUI 
+## 		is stopped upon which the exception is re-raised. 
+## 		"""
+## 		try:
+## 			while self.controlThread.is_alive():
+## 				self.controlThread.join(timeout=0.1)
+## 		except (KeyboardInterrupt, SystemExit):
+## 			self.StopGUI()
+## 			raise
+## 			
+
+if __name__=='__main__':
+	import sip 
+	import sys
+	
+	sip.setdestroyonexit(False)
+	
+	if 0:
+		app = QApplication(sys.argv[1:])
 		
-		:obj:`KeyboardInterrupt` and :obj:`SystemExit` are caught and the GUI 
-		is stopped upon which the exception is re-raised. 
-		"""
-		try:
-			while self.controlThread.is_alive():
-				self.controlThread.join(timeout=0.1)
-		except (KeyboardInterrupt, SystemExit):
-			self.StopGUI()
-			raise
-			
+		w=QPControlWindow()
+		
+		w.show()
+		app.exec_()
+		
+	c=QPController()
+	c.startGUI()
+	
+	ret=c.postMessage({
+			'cmd':['plot', 'new'], 
+			'args': [], 
+			'kwargs': {}
+		})
+	print(ret)
+	
+	c.join()
+	

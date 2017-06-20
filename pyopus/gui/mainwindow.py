@@ -476,7 +476,6 @@ class QPMainWindow(QMainWindow):
 		
 		return True
 		
-	@pyqtSlot()
 	def closeEvent(self, e):
 		if self.maybeSave():
 			self.writeGUIConfig()

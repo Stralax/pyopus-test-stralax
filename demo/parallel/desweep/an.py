@@ -5,7 +5,7 @@
 
 from numpy import array, zeros, arange
 from pickle import dump, load
-import pyopus.wxmplplot as pyopl
+import pyopus.plotter as pyopl
 from pprint import pprint
 
 if __name__=='__main__':
@@ -40,6 +40,8 @@ if __name__=='__main__':
 		ax.set_ylabel('f')
 		ax.set_title('Progress of differential evolution')
 		ax.grid()
+		pyopl.draw(f1)
+
 	pyopl.lock(False)
 	
 	# Wait for the plot window to close

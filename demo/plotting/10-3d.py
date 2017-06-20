@@ -1,4 +1,4 @@
-import pyopus.wxmplplot as pyopl
+import pyopus.plotter as pyopl
 from numpy import arange, sin, cos, exp, pi, e, linspace, outer, ones, size
 
 if __name__ == '__main__':

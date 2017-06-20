@@ -1,22 +1,19 @@
 """
-.. inheritance-diagram:: pyopus.wxmplplot.wxmplitf
+.. inheritance-diagram:: pyopus.plotter.plotwidget
     :parts: 1
 	
-**wxPython canvas for displaying Matplotlib plots**
+**PyQt canvas for displaying Matplotlib plots**
 
-This module provides a wxPython canvas for Matplotlib to render its plots on. 
+This module provides a PyQt canvas for Matplotlib to render its plots on. 
 The canvas supports zooming and displays cursor position in axes coordinates 
 as the cursor moves across the canvas. 
 
-A plot window is an object of the :class:`PlotFrame` class. The canvas itself 
+A plot window is an object of the :class:`QWidget` class. The canvas itself 
 is an object of the :class:`PlotPanel` class. 
 
 The module also provides print preview, printing, and saving of the plots to 
 raster (e.g. PNG) or vector files (e.g. Postscript). 
 """
-
-# Bugs: annotations, when zoomed outside visible area, cause Python to crash.
-#       This is a bug in matplotlib 0.98. Hope it gets fixed. 
 
 from PyQt5.QtWidgets import *
 from PyQt5.QtGui import *
@@ -38,9 +35,10 @@ from matplotlib.figure import Figure
 
 __version__ = '1.0'
 
-## __all__ = [
+__all__ = [ 'QPPlotWindow', 'QPFigureCanvas' ]
+
 ## 	'PlotFrame', 'PlotPanel', 
-## 	'AxesLimits', 'DestructableViewMixin', 'Painter', 
+## 	'AxesLimits',
 ## 	'FigurePrinter', 'FigurePrintout' ]
 
 
@@ -126,17 +124,17 @@ class AxesLimits(object):
 			return False
 		else:
 			# Pop history
-			xrange, yrange = hist.pop()
+			xr, yr = hist.pop()
 			
 			# Is entry a range
-			if xrange is None and yrange is None:
+			if xr is None and yr is None:
 				# Autoscale if both are None
 				axes.autoscale_view()
 				return True
-			elif xrange is not None and yrange is not None:
+			elif xr is not None and yr is not None:
 				# Set limits if both are not None
-				axes.set_xlim(*xrange)
-				axes.set_ylim(*yrange)
+				axes.set_xlim(*xr)
+				axes.set_ylim(*yr)
 				return True
 			else:
 				# One is None and the other isn't, nothing to do
@@ -697,12 +695,15 @@ class QPOverlay(QWidget):
 		self.pos0=None
 		self.pos=None
 		
-		self.enableCrosshair=enableCrosshair
-		self.enableRubberband=enableRubberband
-	
-	def enableCrosshair(self, state):
-		self.enableCrosshair=state
+		self.crosshairEnabled=enableCrosshair
+		self.rubberbandEnabled=enableRubberband
 		
+	def showCrosshair(self, state):
+		self.crosshairEnabled=state
+	
+	def showRubberband(self, state):
+		self.rubberbandEnabled=state
+	
 	def setCrosshair(self, pos):
 		self.crosshair=pos
 		self.repaint()
@@ -717,13 +718,7 @@ class QPOverlay(QWidget):
 		painter.begin(self)
 		painter.setRenderHint(QPainter.Antialiasing)
 		
-		if self.enableCrosshair and self.crosshair is not None:
-			x, y = self.crosshair
-			y = self.height()-1-y
-			painter.drawLine(0, y, self.width(), y)
-			painter.drawLine(x, 0, x, self.height())
-		
-		if self.enableRubberband and self.pos0 is not None and self.pos is not None:
+		if self.rubberbandEnabled and self.pos0 is not None and self.pos is not None:
 			x0, y0 = self.pos0
 			x, y = self.pos
 			
@@ -737,7 +732,13 @@ class QPOverlay(QWidget):
 			h=abs(y-y0)
 			
 			painter.fillRect(xo, yo, w, h, QColor(0, 0, 128, 32))
-			
+		
+		if self.crosshairEnabled and self.crosshair is not None:
+			x, y = self.crosshair
+			y = self.height()-1-y
+			painter.drawLine(0, y, self.width(), y)
+			painter.drawLine(x, 0, x, self.height())
+		
 		painter.setPen(QPen(Qt.NoPen))   
 		
 	def keyPressEvent(self, event):
@@ -809,7 +810,7 @@ class QPFigureCanvas(FigureCanvas):
 		FigureCanvas.__init__(self, self.figureObject)
 		self.setParent(parent)
 		
-		self.overlay=QPOverlay(self)
+		self.overlay=QPOverlay(self, enableCrosshair=showCrosshair, enableRubberband=showRubberband)
 		
 		FigureCanvas.setSizePolicy(
 			self,
@@ -825,9 +826,6 @@ class QPFigureCanvas(FigureCanvas):
 
 		self.figureObject.set_edgecolor('black')
 		self.figureObject.set_facecolor('white')
-		
-		self.overlay.setCrosshair(showCrosshair)
-		self.overlay.setRubberband(showRubberband)
 		
 		# Turn on repaint
 		self.repaintEnabled=True
@@ -1166,18 +1164,18 @@ class QPFigureCanvas(FigureCanvas):
 		"""
 		return self.figureObject
 		
-	def enableCrosshair(self, state):
+	def showCrosshair(self, state):
 		"""
 		Enable or disable drawing crosshairs through the mouse cursor when it
 		is inside a matplotlib axes.
 		"""
-		self.crosshair=state
+		self.crosshair=overlay.showCrosshair(state)
 	
-	def enableRubberband(self, state):
+	def showRubberband(self, state):
 		"""
 		Enable or disable drawing a rubberband. 
 		"""
-		self.rubberband=state
+		self.rubberband=self.overlay.showRubberband(state)
 
 	def enablePointEvents(self, state):
 		"""
@@ -1252,12 +1250,12 @@ class QPPlotWindow(QMainWindow):
 ## 	
 ## 	All remaining arguments are passed to the :class:`PlotPanel` constructor. 
 ## 	"""
-	def __init__(self, parent=None, title="Plot window", lock=None, *args, **kwargs):
+	def __init__(self, parent=None, title="Plot window", lock=None, **kwargs):
 		QMainWindow.__init__(self, parent)
 		
 		# We are the PlotPanel's parent, id is chosen automatically
 		# kwargs go to PlotPanel
-		self.canvasWidget = QPFigureCanvas(self, parent, *args, **kwargs)
+		self.canvasWidget = QPFigureCanvas(parent, **kwargs)
 
 		# Push a new event handler that wraps ProcesEvent and inserts a lock 
 		# thereby preventing other threads from accessing Matplotlib objects 
@@ -1265,8 +1263,8 @@ class QPPlotWindow(QMainWindow):
 		## self.peh=ProtectedEvtHandler(lock, self.panel)
 		## self.panel.SetEventHandler(self.peh)
 		
-		# Get the canvas size and print it
-		print(self.canvasWidget.size())
+		# Get the canvas size and print it (to check it)
+		# print(self.canvasWidget.size())
 		
 		self.setWindowTitle(title)
 		
@@ -1280,7 +1278,7 @@ class QPPlotWindow(QMainWindow):
 
 		self.createActions()
 		
-		
+	windowClosing=pyqtSignal(QWidget)
 	closeAllRequest=pyqtSignal()
 	
 	def createStatusBar(self):
@@ -1309,19 +1307,19 @@ class QPPlotWindow(QMainWindow):
 		closeAction=QAction("&Close window", self)
 		closeAction.setShortcuts(QKeySequence("CTRL+W"))
 		closeAction.setStatusTip("Close window")
-		closeAction.triggered.connect(self.close)
+		closeAction.triggered.connect(self.onClose)
 		self.fileMenu.addAction(closeAction)
 		
 		closeAllAction=QAction("&Close all windows", self)
 		closeAllAction.setStatusTip("Close all windows")
-		# closeAllAction.triggered.connect(self.savePlot)
+		closeAllAction.triggered.connect(self.onCloseAll)
 		self.fileMenu.addAction(closeAllAction)
 		
 		
 		self.helpMenu=self.menuBar().addMenu("&Help")
 		
 		aboutAction=QAction("About", self)
-		aboutAction.setStatusTip("Close all windows")
+		aboutAction.setStatusTip("About this window")
 		aboutAction.triggered.connect(self.onAbout)
 		self.helpMenu.addAction(aboutAction)
 		
@@ -1337,10 +1335,18 @@ class QPPlotWindow(QMainWindow):
 			'Press I for object identification.'
 			'</p>'
 		)
-		
+	
+	@pyqtSlot()
+	def onClose(self):
+		self.close()
+	
 	@pyqtSlot()
 	def onCloseAll(self):
 		self.closeAllRequest.emit()
+	
+	def closeEvent(self, e):
+		self.windowClosing.emit(self)
+		e.accept()
 		
 ## 
 ## 	def OnMenuFileSave(self, evt):
@@ -1407,12 +1413,13 @@ class QPPlotWindow(QMainWindow):
 		"""
 		return self.canvasWidget
 
-## 	def draw(self):
-## 		"""
-## 		Draw the associated :class:`Figure` onto the screen. 
-## 		Shortcut to the PlotPanel's :meth:`forceDraw` method. 
-## 		"""
-## 		self.panel.forceDraw()
+	def draw(self):
+		"""
+		Draw the associated :class:`Figure` onto the screen. 
+		Shortcut to the PlotPanel's :meth:`forceDraw` method. 
+		"""
+		self.canvasWidget.draw()
+
 
 if __name__ == '__main__':
 	import sip 
