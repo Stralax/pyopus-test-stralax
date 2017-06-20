@@ -26,8 +26,7 @@ class QPTreePath(object):
 	
 	@classmethod
 	def purgeCache(cls, cacheBin):
-		cacheKeys=cls.cache.keys()
-		for b, path in cacheKeys:
+		for b, path in cls.cache.keys():
 			 if b==cacheBin:
 				 del cls.cache[(b, path)]
 	

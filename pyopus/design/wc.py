@@ -381,7 +381,7 @@ class WorstCase(object):
 			else:
 				lst=[fixedParams]
 			for entry in lst:
-				nameList=entry.keys()
+				nameList=list(entry.keys())
 				if len(nameList)>0 and type(entry[nameList[0]]) is dict:
 					# Extract init
 					self.fixedParams.update(
@@ -394,10 +394,10 @@ class WorstCase(object):
 					self.fixedParams.update(entry)
 		
 		# Parameter names and counts
-		self.opNames=self.opParamDesc.keys()
+		self.opNames=list(self.opParamDesc.keys())
 		self.opNames.sort()
 		self.nOp=len(self.opNames)
-		self.statNames=self.statParamDesc.keys()
+		self.statNames=list(self.statParamDesc.keys())
 		self.statNames.sort()
 		self.nStat=len(self.statNames)
 		
@@ -413,7 +413,7 @@ class WorstCase(object):
 	def jobGenerator(self, wcSpecs=None):
 		# Prepare jobs
 		if wcSpecs is None:
-			wcSpecs=self.measures.keys()
+			wcSpecs=list(self.measures.keys())
 		
 		isList=False
 		try:

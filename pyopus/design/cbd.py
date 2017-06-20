@@ -377,7 +377,7 @@ class CornerBasedDesign(object):
 			else:
 				lst=[fixedParams]
 			for entry in lst:
-				nameList=entry.keys()
+				nameList=list(entry.keys())
 				if len(nameList)>0 and type(entry[nameList[0]]) is dict:
 					# Extract init
 					self.fixedParams.update(
@@ -393,7 +393,7 @@ class CornerBasedDesign(object):
 		if self.paramOrder is not None:
 			self.paramNames=self.paramOrder
 		else:
-			self.paramNames=self.paramSpec.keys()
+			self.paramNames=list(self.paramSpec.keys())
 			self.paramNames.sort()
 		self.nParam=len(self.paramNames)
 		
@@ -426,7 +426,7 @@ class CornerBasedDesign(object):
 		if self.measureOrder is not None:
 			measureNames=self.measureOrder
 		else:
-			measureNames=self.measures.keys()
+			measureNames=list(self.measures.keys())
 			measureNames.sort()
 		for measureName in measureNames:
 			measure=self.measures[measureName]
@@ -495,7 +495,7 @@ class CornerBasedDesign(object):
 		
 		# Set up empty corner lists if incrementalCorners is enabled
 		if self.incrementalCorners:
-			for measureName, measure in measures.iteritems():
+			for measureName, measure in measures.items():
 				measure['corners']=[]
 			
 		# Set up analysis counters
@@ -593,7 +593,7 @@ class CornerBasedDesign(object):
 						measureCorners[mName]=measures[mName]['corners']
 					else:
 						# No corners specified for measure, use all
-						measureCorners[mName]=self.corners.keys()
+						measureCorners[mName]=list(self.corners.keys())
 				
 				# Write to database
 				optId=self.sqldb.commit(SQLiteRecord(

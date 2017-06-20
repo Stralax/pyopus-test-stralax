@@ -742,4 +742,4 @@ for className in __all__:
 	if inspect.isclass(cls) and QPTreeItem in cls.mro():
 		name2class[className]=cls
 
-lowercasename2class = { (k.lower(), v) for k, v in name2class.iteritems() }
+lowercasename2class = { (k.lower(), v) for k, v in name2class.items() }

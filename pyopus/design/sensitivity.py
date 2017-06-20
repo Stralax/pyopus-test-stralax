@@ -167,9 +167,9 @@ class Sensitivity(object):
 				
 				# Get corner names
 				if plusPerf is not None:
-					cornerNames=plusPerf[measureName].keys()
+					cornerNames=list(plusPerf[measureName].keys())
 				else:
-					cornerNames=minusPerf[measureName].keys()
+					cornerNames=list(minusPerf[measureName].keys())
 				
 				# Go through all corners
 				for cornerName in cornerNames:

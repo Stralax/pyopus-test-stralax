@@ -12,14 +12,14 @@ import numpy as np
 
 if __name__=='__main__':
 	# Prepare statistical parameters dictionary with nominal values (0)
-	nominalStat=paramDict(np.zeros(len(statParams)), statParams.keys())
+	nominalStat=paramDict(np.zeros(len(statParams)), list(statParams.keys()))
 	
 	# Prepare operating parameters dictionary with nominal values
-	names=opParams.keys()
+	names=list(opParams.keys())
 	nominalOp=paramDict(listParamDesc(opParams, names, "init"), names)
 	
 	# Prepare nominal design parameters dictionaries
-	names=designParams.keys()
+	names=list(designParams.keys())
 	nominalDesign=paramDict(listParamDesc(designParams, names, "init"), names)
 	
 	# Prepare one corner, module 'tm', nominal op parameters

@@ -28,11 +28,11 @@ if __name__=='__main__':
 	}
 	
 	# Add 'wcd' module to all analyses (we have no corners)
-	for name,an in analyses.iteritems():
+	for name,an in analyses.items():
 		an['modules'].append('wcd')
 		
 	# Worst case performances (skip area, transistor op conditions, and auxiliary measures)
-	wcList=measures.keys()
+	wcList=list(measures.keys())
 	wcList.sort()
 	wcList.remove('area')
 	wcList.remove('vgs_drv')

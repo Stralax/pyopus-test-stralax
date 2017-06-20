@@ -935,7 +935,7 @@ def decodeAndCompileProblem(problemName, destination=None, sifParams=None, sifOp
 	
 	# Handle params
 	if sifParams is not None:
-		for (key, value) in sifParams.iteritems():
+		for (key, value) in sifParams.items():
 			if type(key) is not str:
 				raise Exception, "sifParams keys must be strings"
 			args+=['-param', key+"="+str(value)]
@@ -1048,7 +1048,7 @@ def compileAndInstallInterface(problemName, objFileList, destination=None, sifPa
 	# Convert sifParams to a string
 	sifParamsStr=""
 	if sifParams is not None:
-		for (key, value) in sifParams.iteritems():
+		for (key, value) in sifParams.items():
 			sifParamsStr+="%s=%s " % (str(key), str(value))
 	
 	# Convert sifOptions to a string

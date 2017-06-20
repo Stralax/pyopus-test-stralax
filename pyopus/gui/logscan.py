@@ -228,10 +228,10 @@ class QPLogIndex(object):
 			raise QPLogIndexError("Failed to open log file '"+self.fileName+"'.")
 		
 		# Prepare index 2 host map 
-		hm={ v: k for k, v in self.index['hostMap'].iteritems()}
+		hm={ v: k for k, v in self.index['hostMap'].items()}
 		
 		# Prepare index 2 subsystem map 
-		sm={v: k for k, v in self.index['subsystemMap'].iteritems()}
+		sm={v: k for k, v in self.index['subsystemMap'].items()}
 		
 		lst=[]
 		for ii in range(start, stop+1):

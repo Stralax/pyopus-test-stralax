@@ -13,10 +13,10 @@ import numpy as np
 
 if __name__=='__main__':
 	# Prepare statistical parameters dictionary with nominal values (0)
-	nominalStat=paramDict(np.zeros(len(statParams)), statParams.keys())
+	nominalStat=paramDict(np.zeros(len(statParams)), list(statParams.keys()))
 	
 	# Prepare nominal design parameters dictionaries
-	names=designParams.keys()
+	names=list(designParams.keys())
 	nominalDesign=paramDict(listParamDesc(designParams, names, "init"), names)
 	loDesign=paramDict(listParamDesc(designParams, names, "lo"), names)
 	

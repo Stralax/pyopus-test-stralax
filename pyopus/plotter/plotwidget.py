@@ -1374,7 +1374,7 @@ class QPPlotWindow(QMainWindow):
 ## 		"""
 ## 		# Build list of supported formats
 ## 		wildcards=''
-## 		for extension, description in FigureCanvasWxAgg.filetypes.iteritems():
+## 		for extension, description in FigureCanvasWxAgg.filetypes.items():
 ## 			if len(wildcards)>0:
 ## 				wildcards+='|'
 ## 			wildcards+=description+' (*.'+extension+')|*.'+extension

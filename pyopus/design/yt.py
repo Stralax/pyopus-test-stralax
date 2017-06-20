@@ -182,7 +182,7 @@ class YieldTargeting(object):
 		if wcSpecs is not None:
 			self.wcSpecs=wcSpecs
 		else:
-			self.wcSpecs=self.measures.keys()
+			self.wcSpecs=list(self.measures.keys())
 			
 		self.spawnerLevel=spawnerLevel
 		self.cornerTol=cornerTol
@@ -196,7 +196,7 @@ class YieldTargeting(object):
 			else:
 				lst=[fixedParams]
 			for entry in lst:
-				nameList=entry.keys()
+				nameList=list(entry.keys())
 				if len(nameList)>0 and type(entry[nameList[0]]) is dict:
 					# Extract init
 					self.fixedParams.update(
@@ -209,15 +209,15 @@ class YieldTargeting(object):
 					self.fixedParams.update(entry)
 		
 		# Parameter names and counts
-		self.paramNames=self.paramSpec.keys()
+		self.paramNames=list(self.paramSpec.keys())
 		self.paramNames.sort()
 		self.nParam=len(self.paramNames)
 		
-		self.opNames=self.opParamSpec.keys()
+		self.opNames=list(self.opParamSpec.keys())
 		self.opNames.sort()
 		self.nOp=len(self.opNames)
 		
-		self.statNames=self.statParamSpec.keys()
+		self.statNames=list(self.statParamSpec.keys())
 		self.statNames.sort()
 		self.nStat=len(self.statNames)
 		
@@ -278,7 +278,7 @@ class YieldTargeting(object):
 		
 		# Prepare wc specs if none specified
 		if self.wcSpecs is None:
-			wcSpecs=self.measures.keys()
+			wcSpecs=list(self.measures.keys())
 		
 		# Nominal corner
 		p={}
@@ -454,7 +454,7 @@ class YieldTargeting(object):
 				corners={}
 			measures=deepcopy(self.measures)
 			
-			for key, cornerList in cornerLists.iteritems():
+			for key, cornerList in cornerLists.items():
 				wcName, wcType = key
 				ii=0
 				for cornerParams in cornerList:

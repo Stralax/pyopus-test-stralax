@@ -223,7 +223,7 @@ def listParamDesc(inputDict, nameList, propName=None, indices=None):
 	else:
 		# Prepare set of property names
 		propSet=set([])
-		for key, value in inputDict.iteritems():
+		for key, value in inputDict.items():
 			propSet=propSet.union(set(value.keys()))
 		
 		# Prepare output dictionary
@@ -267,7 +267,7 @@ def dictParamDesc(inputList, nameList, indices=None):
 	for ii in ndx:
 		name=nameList[ii]
 		output[name]={}
-		for prop,propList in inputList.iteritems():
+		for prop,propList in inputList.items():
 			val=propList[ii]
 			if val is not None:
 				output[name][prop]=val 

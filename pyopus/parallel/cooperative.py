@@ -142,7 +142,7 @@ class Join(SysCall):
 			# A finished child exists
 			if len(task.finishedChildren)>0:
 				# Get the oldest child
-				# childTid=task.finishedChildren.keys()[0]
+				# childTid=list(task.finishedChildren.keys())[0]
 				childTid=min(task.finishedChildren.keys())
 				finishedChild=task.finishedChildren[childTid]
 		else:		

@@ -306,7 +306,7 @@ class WorstCaseDistance(WorstCase):
 	def jobGenerator(self, wcSpecs=None):
 		# Prepare jobs
 		if wcSpecs is None:
-			wcSpecs=self.measures.keys()
+			wcSpecs=list(self.measures.keys())
 		
 		ii=0
 		for wcSpec in wcSpecs:

@@ -42,7 +42,7 @@ if __name__=='__main__':
 				vmLayout=json.loads(fvm.read())
 				ns=max([len(hname) for hname in vmLayout.keys()])
 				DbgMsgOut("LNCH", "Processes allocated to hosts", f)
-				for host in sorted(vmLayout.keys()):
+				for host in sorted(list(vmLayout.keys())):
 					ncpu=vmLayout[host]
 					DbgMsgOut("LNCH", "  %*s: %d" % (ns, host, ncpu), f)
 			except:

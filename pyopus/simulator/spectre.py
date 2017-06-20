@@ -223,7 +223,7 @@ def an_parameterString(params):
 		return ""
 	
 	anStr=" "
-	for (key,value) in params.iteritems():
+	for (key,value) in params.items():
 		anStr+=" "+str(key)+"="+str(value)
 	return anStr
 
@@ -671,7 +671,7 @@ class Spectre(Simulator):
 		
 		# Write representative options (as .option directives)
 		if 'options' in repJob:
-			for (option, value) in repJob['options'].iteritems():
+			for (option, value) in repJob['options'].items():
 				if value is True:
 					strValue='1'
 				elif value is False:
@@ -691,7 +691,7 @@ class Spectre(Simulator):
 		# Case: job parameters get overriden by input parameters - unimplemented
 
 		# Write representative parameters, handle temperature as simulator option. 
-		for (param, value) in params.iteritems():
+		for (param, value) in params.items():
 			if value is True:
 				strValue='1'
 			elif value is False:
@@ -772,7 +772,7 @@ class Spectre(Simulator):
 			
 			# Write options for analysis
 			if 'options' in job:
-				for (option, value) in job['options'].iteritems():
+				for (option, value) in job['options'].items():
 					if value is True:
 						strValue='1'
 					elif value is False:
@@ -784,7 +784,7 @@ class Spectre(Simulator):
 					dirNdx+=1
 			
 			# Write parameter values
-			for (param, value) in analysisParams.iteritems():
+			for (param, value) in analysisParams.items():
 				if value is True:
 					strValue='1'
 				elif value is False:

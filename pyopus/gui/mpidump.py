@@ -83,7 +83,7 @@ def generateVMLayout(task):
 			raise QPDumpError("CPU count for host '%s' must be greater than zero." % name)
 		
 		if name in guiglobals.tasksMonitor.allocatedHostNames():
-			for taskName, tcpu in guiglobals.tasksMonitor.hostLayout(name).iteritems():
+			for taskName, tcpu in guiglobals.tasksMonitor.hostLayout(name).items():
 				cpua-=tcpu
 		
 		if cpua>0:
@@ -110,7 +110,7 @@ def generateVMLayout(task):
 
 def dumpHostsFile(vmLayout):
 	txt="# Generated OpenMPI hosts file\n"
-	for h, slots in vmLayout.iteritems():
+	for h, slots in vmLayout.items():
 		txt+="%s slots=%d\n" % (h, slots)
 	
 	return txt

@@ -2093,7 +2093,7 @@ class QPMADS(ConstrainedOptimizer):
 		else:
 			# No, up to n/2 successfull updates from the history
 			ii=0
-			keys=self.pointSet.keys()
+			keys=list(self.pointSet.keys())
 			keys.sort()
 			keys.reverse()
 			for age in keys:
@@ -2287,7 +2287,7 @@ class QPMADS(ConstrainedOptimizer):
 		return g, H, J
 		
 	def lookupPoint(self, x0):
-		for age, point in self.pointSet.iteritems():
+		for age, point in self.pointSet.items():
 			x,f,c=point
 			# if np.abs((x-x0)/self.scaling).max()<self.step*1e-14:
 			# if np.abs((x-x0)/self.scaling).max()<=self.mesh:
@@ -2328,7 +2328,7 @@ class QPMADS(ConstrainedOptimizer):
 		if 0 and len(self.pointSet)>self.maxPoints:
 			# Remove all points with distance from current best point greater than rho*step 
 			# Start with oldest points
-			ages=self.pointSet.keys()
+			ages=list(self.pointSet.keys())
 			ages.sort()
 			todelete=[]
 			for age in ages:
@@ -2345,7 +2345,7 @@ class QPMADS(ConstrainedOptimizer):
 		# Purge excessive points, age criterion
 		if len(self.pointSet)>self.maxPoints:
 			# Remove oldest points, order with oldest last so we pop them first
-			ages=self.pointSet.keys()
+			ages=list(self.pointSet.keys())
 			ages.sort()
 			ages.reverse()
 			todelete=[]

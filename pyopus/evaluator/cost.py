@@ -82,7 +82,7 @@ def formatParameters(param, inputOrder=None, nParamName=15, nNumber=15, nSig=6):
 	output=''
 	
 	if inputOrder is None:
-		inputOrder=param.keys()
+		inputOrder=list(param.keys())
 		
 	for paramName in inputOrder:
 		output += '%*s: %*.*e\n' % (nParamName, paramName, nNumber, nSig, param[paramName])

@@ -1213,7 +1213,7 @@ class Poverdrive:
 	following way:: 
 	
 		obj=m.Poverdrive(p, 'vgs', p, 'vth')
-		retval=map(obj, ['mn2', 'mn3', 'mn9'])
+		retval=list(map(obj, ['mn2', 'mn3', 'mn9']))
 		__result=np.array(retval)
 		
 	
@@ -1239,7 +1239,7 @@ class Poverdrive:
 	The previous measurement script could also be written as a measurement 
 	expression::
 	
-		np.array(map(m.Poverdrive(p, 'vgs', p, 'vth'), ['mn2', 'mn3', 'mn9']))
+		np.array(list(map(m.Poverdrive(p, 'vgs', p, 'vth'), ['mn2', 'mn3', 'mn9'])))
 		
 	Note that during measurement evaluation 
 	(when a :class:`~pyopus.evaluator.performance.PerformanceEvaluator` object 

@@ -40,7 +40,7 @@ class QPHostsTableModel(QPTableModel):
 			if col==2:
 				txt=""
 				hl=guiglobals.tasksMonitor.hostLayout(self.mylist[row][0])
-				for taskName, ncpu in hl.iteritems():
+				for taskName, ncpu in hl.items():
 					txt+="%s (%d) " % (taskName, ncpu)
 				return QVariant(txt)
 			else:

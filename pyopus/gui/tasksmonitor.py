@@ -102,7 +102,7 @@ class QPTasksMonitor(QObject):
 			s['vmLayout']=vmLayout
 			
 			# Update tasks on host
-			for host, cpus in vmLayout.iteritems():
+			for host, cpus in vmLayout.items():
 				if host not in self.tasksOnHost:
 					h={}
 					self.tasksOnHost[host]=h
@@ -133,7 +133,7 @@ class QPTasksMonitor(QObject):
 		usedSlots=0
 		for host in hosts:
 			# hostLayout() returns {} if no such host is found
-			for taskName, ncpu in guiglobals.tasksMonitor.hostLayout(h[0]).iteritems():
+			for taskName, ncpu in guiglobals.tasksMonitor.hostLayout(h[0]).items():
 				usedSlots+=ncpu
 		return usedSlots
 	
@@ -160,10 +160,10 @@ class QPTasksMonitor(QObject):
 	
 	def taskCPUCount(self, taskName):
 		vl=self.vmLayout(taskName)
-		return sum([cpucount for hname, cpucount in vl.iteritems()])
+		return sum([cpucount for hname, cpucount in vl.items()])
 	
 	def allocatedHostNames(self):
-		return self.tasksOnHost.keys()
+		return list(self.tasksOnHost.keys())
 	
 	def hostLayout(self, hostName):
 		if hostName in self.tasksOnHost:

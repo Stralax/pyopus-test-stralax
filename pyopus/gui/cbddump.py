@@ -576,28 +576,28 @@ def dumpCBD(description, task, varDict={}, ilevel=0):
 	
 	txt+=(indentStr*ilevel)+"taskData['type']="+repr(task[1]['type'])+"\n\n"
 	
-	workDict={ name: val for (name, val) in varDict.iteritems() }
+	workDict={ name: val for (name, val) in varDict.items() }
 	txt1, names = dumpRequirements(description, task, workDict, ilevel)
 	txt+=(indentStr*ilevel)+"taskData['requirements']="+txt1
 	txt+=(indentStr*ilevel)+"taskData['requirementNames']="+formatNameList(names)+"\n\n"
 	
-	workDict={ name: val for (name, val) in varDict.iteritems() }
+	workDict={ name: val for (name, val) in varDict.items() }
 	txt1, names, optNames, fixedNames = dumpParameters(description, task, workDict, ilevel)
 	txt+=(indentStr*ilevel)+"taskData['parameters']="+txt1
 	txt+=(indentStr*ilevel)+"taskData['parameterNames']="+formatNameList(names)+"\n"
 	txt+=(indentStr*ilevel)+"taskData['optParameterNames']="+formatNameList(optNames)+"\n"
 	txt+=(indentStr*ilevel)+"taskData['fixedParameterNames']="+formatNameList(fixedNames)+"\n\n"
 	
-	workDict={ name: val for (name, val) in varDict.iteritems() }
+	workDict={ name: val for (name, val) in varDict.items() }
 	txt1, names = dumpCorners(description, task, workDict, ilevel)
 	txt+=(indentStr*ilevel)+"taskData['corners']="+txt1
 	txt+=(indentStr*ilevel)+"taskData['cornerNames']="+formatNameList(names)+"\n\n"
 	
-	workDict={ name: val for (name, val) in varDict.iteritems() }
+	workDict={ name: val for (name, val) in varDict.items() }
 	txt1 = dumpSettings(description, task, workDict, ilevel)
 	txt+=(indentStr*ilevel)+"taskData['settings']="+txt1+"\n"
 	
-	workDict={ name: val for (name, val) in varDict.iteritems() }
+	workDict={ name: val for (name, val) in varDict.items() }
 	txt1 = dumpOutput(description, task, workDict, ilevel)
 	txt+=(indentStr*ilevel)+"taskData['output']="+txt1
 

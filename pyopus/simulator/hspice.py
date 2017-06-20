@@ -649,7 +649,7 @@ class HSpice(Simulator):
 			
 			# Write options
 			if 'options' in job:
-				for (option, value) in job['options'].iteritems():
+				for (option, value) in job['options'].items():
 					if value is True:
 						f.write('.options '+str(option)+'=1\n')
 					elif value is False:
@@ -661,7 +661,7 @@ class HSpice(Simulator):
 			f.write('.options post=1\n')
 			
 			# Write parameters
-			for (name, value) in analysisParams.iteritems():
+			for (name, value) in analysisParams.items():
 				if name=='temperature':
 					f.write('.temp '+str(value)+'\n')
 				else:

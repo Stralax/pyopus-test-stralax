@@ -393,3 +393,4 @@ if __name__=='__main__':
 	# Wait for windows to close
 	# If we don't do this the program crashes immediately after the windows appear
 	plt.join()
+	

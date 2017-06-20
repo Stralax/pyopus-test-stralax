@@ -209,7 +209,7 @@ class SQLDataOptIter(SQLData):
 						cnLen=cn1
 						
 		# Length of default component names (indices)
-		for measureName, row in self.evaluatorData.iteritems():
+		for measureName, row in self.evaluatorData.items():
 			for ev in row.values():
 				if project['measures'][measureName]['vector']:
 					if type(ev) is np.ndarray:

@@ -19,7 +19,7 @@ def unicode2utf8(s):
 	if type(s) in [list, tuple, set]:
 		return type(s)([unicode2utf8(e) for e in s])
 	elif type(s) is dict:
-		return { unicode2utf8(k): unicode2utf8(v) for k, v in s.iteritems() }
+		return { unicode2utf8(k): unicode2utf8(v) for k, v in s.items() }
 	elif type(s) is unicode:
 		return s.encode("utf-8")
 	else:
@@ -935,12 +935,12 @@ def dumpProject(description, ilevel=0):
 	txt+=(indentStr*ilevel)+"projData['variableNames']="+formatNameList(names)+"\n\n"
 	varDict=getVariables(description)
 	
-	workDict={ name: val for (name, val) in varDict.iteritems() }
+	workDict={ name: val for (name, val) in varDict.items() }
 	txt1, names = dumpHeads(description, workDict, ilevel)
 	txt+=(indentStr*ilevel)+"projData['heads']="+txt1
 	txt+=(indentStr*ilevel)+"projData['headNames']="+formatNameList(names)+"\n\n"
 	
-	workDict={ name: val for (name, val) in varDict.iteritems() }
+	workDict={ name: val for (name, val) in varDict.items() }
 	txt1, names = dumpAnalyses(description, workDict, ilevel)
 	txt+=(indentStr*ilevel)+"projData['analyses']="+txt1
 	txt+=(indentStr*ilevel)+"projData['analysisNames']="+formatNameList(names)+"\n\n"
@@ -949,7 +949,7 @@ def dumpProject(description, ilevel=0):
 	txt+=(indentStr*ilevel)+"projData['measures']="+txt1
 	txt+=(indentStr*ilevel)+"projData['measureNames']="+formatNameList(names)+"\n"
 	
-	workDict={ name: val for (name, val) in varDict.iteritems() }
+	workDict={ name: val for (name, val) in varDict.items() }
 	cnames=getComponentNames(description, workDict)
 	txt+=(indentStr*ilevel)+"projData['componentNames']="+repr(cnames)+"\n\n"
 	
@@ -981,7 +981,7 @@ if __name__=='__main__':
 		txt, varDict = dumpProject(data)
 		print txt
 		
-		workDict={ name: val for (name, val) in varDict.iteritems() }
+		workDict={ name: val for (name, val) in varDict.items() }
 		cnames=getComponentNames(data, workDict)
 		
 		print "# Evaluated variables dictionary: ", repr(varDict)

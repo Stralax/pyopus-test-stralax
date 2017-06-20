@@ -323,7 +323,7 @@ class PerformanceEvaluator:
 			# Construct default corner with no modules and no params
 			self.corners={
 				'default': {
-					'heads': self.heads.keys(), 
+					'heads': list(self.heads.keys()), 
 					'modules': [], 
 					'params': {}
 				}
@@ -794,7 +794,7 @@ class PerformanceEvaluator:
 		if activeMeasures is not None:
 			self.activeMeasures=activeMeasures
 		else:
-			self.activeMeasures=self.measures.keys()
+			self.activeMeasures=list(self.measures.keys())
 		
 		# Compile
 		if self.debug:
@@ -1294,7 +1294,7 @@ class PerformanceEvaluator:
 			if 'corners' in measure:
 				cornerNames=measure['corners']
 			else:
-				cornerNames=self.corners.keys()
+				cornerNames=list(self.corners.keys())
 			for cornerName in cornerNames: 
 				# Do we have a result entry
 				if measureName not in self.results:

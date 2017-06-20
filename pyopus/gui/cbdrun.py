@@ -76,7 +76,7 @@ def runCBD(project, task, sqldb):
 	
 	# Handle debug overrides
 	if task['output']['simulatordebug'] is not None:
-		for headName, head in heads.iteritems():
+		for headName, head in heads.items():
 			head['settings']['debug']=task['output']['simulatordebug']
 	if task['output']['evaluatordebug'] is not None:
 			evaluatorSettings['debug']=task['output']['evaluatordebug']
