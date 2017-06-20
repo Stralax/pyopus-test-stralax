@@ -33,8 +33,8 @@ One result group always contains only one plot. See
 """
 
 import subprocess
-from base import Simulator
-from rawfile import raw_read
+from .base import Simulator
+from .rawfile import raw_read
 import os
 import platform
 from ..misc.env import environ
@@ -209,7 +209,7 @@ def save_property(devices, params, indices=None):
 			for param in inputParams:
 				compiledList.append(name+':'+param)
 	else:
-		raise Exception, DbgMsg("SPSI", "Device properties do not have indices in SPECTRE.")
+		raise Exception(DbgMsg("SPSI", "Device properties do not have indices in SPECTRE."))
 	
 	return compiledList
 
@@ -269,7 +269,7 @@ def an_dc(start=None, stop=None, sweep=None, points=None, name=None, parameter=N
 	Passes any additional arguments to the dc simulator directive. 
 	"""
 	if index is not None:
-		raise Exception, DbgMsg("SPSI", "Device properties do not have indices in SPECTRE.")
+		raise Exception(DbgMsg("SPSI", "Device properties do not have indices in SPECTRE."))
 	
 	if (
 		parameter is not None and 
@@ -283,7 +283,7 @@ def an_dc(start=None, stop=None, sweep=None, points=None, name=None, parameter=N
 		elif sweep=='dec':
 			sweepName='dec'
 		else:
-			raise Exception, DbgMsg("SPSI", "SPECTRE supports only 'lin' and 'dec' sweep in a PyOPUS common sweep.")
+			raise Exception(DbgMsg("SPSI", "SPECTRE supports only 'lin' and 'dec' sweep in a PyOPUS common sweep."))
 
 		# Check if we are sweeping a parameter
 		if name is None:
@@ -342,7 +342,7 @@ def an_ac(start=None, stop=None, sweep=None, points=None, **kwargs):
 		elif sweep=='dec':
 			sweepName='dec'
 		else:
-			raise Exception, DbgMsg("SPSI", "SPECTRE supports only 'lin' and 'dec' in a PyOPUS common sweep")
+			raise Exception(DbgMsg("SPSI", "SPECTRE supports only 'lin' and 'dec' in a PyOPUS common sweep"))
 		
 		anStr=(
 			'ac start='+str(start)+' stop='+str(stop)+
@@ -423,10 +423,10 @@ def an_noise(start=None, stop=None, sweep=None, points=None, input=None, outp=No
 		elif sweep=='dec':
 			sweepName='dec'
 		else:
-			raise Exception, DbgMsg("SPSI", "SPECTRE supports only 'lin' and 'dec' in a PyOPUS common sweep")
+			raise Exception(DbgMsg("SPSI", "SPECTRE supports only 'lin' and 'dec' in a PyOPUS common sweep"))
 		
 		if outp is None:
-			raise Exception, DbgMsg("SPSI", "Need at least outp for noise analysis")
+			raise Exception(DbgMsg("SPSI", "Need at least outp for noise analysis"))
 		
 		if outn is None:
 			anStr=str(outp)+" noise"
@@ -577,11 +577,11 @@ class Spectre(Simulator):
 			saveList=eval(saveDirective, globals(), evalEnv)
 
 			if type(saveList) is not list: 
-				raise Exception, DbgMsg("SPSI", "Save directives must evaluate to a list of strings.")
+				raise Exception(DbgMsg("SPSI", "Save directives must evaluate to a list of strings."))
 				
 			for save in saveList:
 				if type(save) is not str:
-					raise Exception, DbgMsg("SPSI", "Save directives must evaluate to a list of strings.")
+					raise Exception(DbgMsg("SPSI", "Save directives must evaluate to a list of strings."))
 			
 			compiledList+=saveList
 			
@@ -847,12 +847,12 @@ class Spectre(Simulator):
 			# Start simulator
 			p=subprocess.Popen(
 					[self.binary]+self.cmdline+[fileName], 
-					universal_newlines=True, 
+					# universal_newlines=True, 
 					stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.PIPE
 				)
 			
 			# Collect output
-			self.messages=p.stdout.read()
+			self.messages=p.stdout.read().decode("utf-8")
 			
 			if self.debug>2:
 				DbgMsgOut("SPSI", self.messages)
@@ -878,6 +878,7 @@ class Spectre(Simulator):
 			
 			raise KeyboardInterrupt
 		except:
+			raise
 			spawnOK=False
 		
 		if not spawnOK and self.debug>0:
@@ -1100,7 +1101,7 @@ class Spectre(Simulator):
 		if index is None:
 			return self.activeResult[resIndex][0][name+':'+parameter]
 		else:
-			raise Exception, DbgMsg("SPSI", "Device properties do not have indices in SPECTRE.")
+			raise Exception(DbgMsg("SPSI", "Device properties do not have indices in SPECTRE."))
 			
 	
 	def res_noise(self, reference, name=None, contrib=None, resIndex=0):
@@ -1128,7 +1129,7 @@ class Spectre(Simulator):
 			elif reference=='gain':
 				spec=self.activeResult[resIndex][0]['gain']
 			else:
-				raise Exception, "Bad noise reference."
+				raise Exception("Bad noise reference.")
 		else:
 			# Partial spectrum
 			if reference=='input':
@@ -1137,7 +1138,7 @@ class Spectre(Simulator):
 			elif reference=='output':
 				A=1.0
 			else:
-				raise Exception, "Bad noise reference."
+				raise Exception("Bad noise reference.")
 			
 			spec=self.activeResult[resIndex][0][str(name)+"."+str(contrib)]/A
 	

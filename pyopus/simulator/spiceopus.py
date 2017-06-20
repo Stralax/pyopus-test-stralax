@@ -773,7 +773,7 @@ class SpiceOpus(Simulator):
 			p.stdin.write(bytes('set noaskquit\nquit\n', 'utf-8'))
 			p.stdin.flush()
 			# Collect output
-			self.messages=p.stdout.read()
+			self.messages=p.stdout.read().decode("utf-8")
 			
 			if self.debug>2:
 				DbgMsgOut("SOSI", self.messages)
