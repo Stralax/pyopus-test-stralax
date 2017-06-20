@@ -706,12 +706,12 @@ class QPOverlay(QWidget):
 	
 	def setCrosshair(self, pos):
 		self.crosshair=pos
-		self.repaint()
+		self.update()
 	
 	def setRubberband(self, pos0=None, pos=None):
 		self.pos0=pos0
 		self.pos=pos
-		self.repaint()
+		self.update()
 		
 	def paintEvent(self, event):
 		painter = QPainter()
@@ -782,13 +782,15 @@ class QPFigureCanvas(FigureCanvas):
 	Pressing the ``I`` key identifies the nearest curve. 
 	"""
 	def __init__(
-		self, parent=None,  
+		self, parent=None, lock=None, 
 		showCrosshair=True, showRubberband=True, 
 		pointEvents=True, selectionEvents=True, 
 		zooming=True, 
 		figpx=None, figsize=None, dpi=None
 	):
-					
+		self.guiLock=lock
+		self.lockedInEventHandler=0
+		
 		# If no figsize is given, use figure.figsize from matplotlibrc
 		if figsize is None:
 			figsize=rcParams['figure.figsize']
@@ -852,7 +854,24 @@ class QPFigureCanvas(FigureCanvas):
 		# Connect wx event handlers
 		# topwin is a PlotFrame object - the toplevel window of a figure
 		## topwin.Connect(self.GetId(), self.GetId(), wx.wxEVT_ACTIVATE, self.OnActivate)
-
+	
+	# Override main event handler so that we can lock the gui before events are handled
+	def event(self, e):
+		# print("Enter event", e, type(e))
+		if self.guiLock is not None:
+			# Events are invoked recursively. We may lock only when we start to handle first event. 
+			if self.lockedInEventHandler==0:
+				self.guiLock.acquire()
+			self.lockedInEventHandler+=1
+		retval=super(QPFigureCanvas, self).event(e)
+		if self.guiLock is not None:
+			# Events are invoked recursively. We may unlock only when we finish handling first event. 
+			if self.lockedInEventHandler==1:
+				self.guiLock.release()
+			self.lockedInEventHandler-=1
+		# print("Leave event", e)
+		return retval
+			
 	def resizeEvent(self, e):
 		self.overlay.resize(e.size())
 		super(QPFigureCanvas, self).resizeEvent(e)
@@ -1255,7 +1274,7 @@ class QPPlotWindow(QMainWindow):
 		
 		# We are the PlotPanel's parent, id is chosen automatically
 		# kwargs go to PlotPanel
-		self.canvasWidget = QPFigureCanvas(parent, **kwargs)
+		self.canvasWidget = QPFigureCanvas(parent, lock=lock, **kwargs)
 
 		# Push a new event handler that wraps ProcesEvent and inserts a lock 
 		# thereby preventing other threads from accessing Matplotlib objects 
@@ -1416,7 +1435,7 @@ class QPPlotWindow(QMainWindow):
 	def draw(self):
 		"""
 		Draw the associated :class:`Figure` onto the screen. 
-		Shortcut to the PlotPanel's :meth:`forceDraw` method. 
+		Shortcut to the QPFigureCanvas's :meth:`draw` method. 
 		"""
 		self.canvasWidget.draw()
 

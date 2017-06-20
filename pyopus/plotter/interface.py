@@ -7,7 +7,7 @@ intervention is needed (like calling some refresh function from time-to time).
 
 An example will explain more than ten paragraphs of text::
 
-	import pyopus.wxmplplot as pyopl
+	import pyopus.plotter as pyopl
 	from numpy import arange, sin, cos, exp, pi, e
 
 	# Initialize gui thread, clean up. 
@@ -27,10 +27,8 @@ An example will explain more than ten paragraphs of text::
 	# Lock the main GUI event loop. This implicitly disables repainting. 
 	pyopl.lock(True)
 	
-	# If the window is closed the C++ part of the panel object is deleted, 
-	# but the wxPython wrapper is still around. Accessing any attribute then 
-	# results in an exception. To check if the C++ part is still there, simply 
-	# use an 'if' statement. 
+	# If the window is closed accessing any attribute results in an exception.
+	# To check if the window is still there, simply use an 'if' statement. 
 	if pyopl.alive(fig):
 		ax=fig.add_axes((0.12,0.12,0.76,0.76))
 		#ax=fig.gca()
@@ -115,7 +113,7 @@ def shutdown():
 	"""
 	Exits the graphical thread. Equivalent to closing the Control window. 
 	
-	The GUI must not be locked when this function is called. See :func:`Lock`. 
+	The GUI must not be locked when this function is called. See :func:`lock`. 
 	"""
 	global GUIctl 
 	
@@ -147,7 +145,7 @@ def join():
 	windows don't close immediately after the main thread is finished. 
 	The waiting can be interrupted by a keyboard interrupt. 
 	
-	The GUI must not be locked when this function is called. See :func:`Lock`. 
+	The GUI must not be locked when this function is called. See :func:`lock`. 
 	"""
 	GUIctl.join()
 	
@@ -158,7 +156,7 @@ def updateRCParams(*args, **kwargs):
 	Updates the rcParams structure of Matplotlib with the dictionary given by 
 	*dict*. Returns ``True`` on success. 
 	
-	The GUI must not be locked when this function is called. See :func:`Lock`. 
+	The GUI must not be locked when this function is called. See :func:`lock`. 
 	"""
 	return GUIctl.postMessage({
 			'cmd':['plot', 'updatercparams'], 
@@ -191,13 +189,13 @@ def figure(*args, **kwargs):
 	*figsize*. 
 	
 	All remaining arguments are passed to the constructor of the 
-	:class:`pyopus.wxmplitf.PlotFrame` object which passes them on to the 
-	constructor of the :class:`pyopus.wxmplitf.Plotpanel` object. 
+	:class:`pyopus.plotter.plotwidget.QPPlotWindow` object which passes them on 
+	to the constructor of the :class:`pyopus.plotter.QPFigureCanvas` object. 
 	
 	Returns the tag of the newly created plot window which is actuaaly the 
 	Matplotlib :class:`Figure` object corresponding to the plot window. 
 	
-	The GUI must not be locked when this function is called. See :func:`Lock`. 
+	The GUI must not be locked when this function is called. See :func:`lock`. 
 	"""
 	return GUIctl.postMessage({
 			'cmd':['plot', 'new'], 
@@ -210,7 +208,7 @@ def alive(fig):
 	"""
 	Returns ``True`` if the figure *fig* is alive (window is not closed). 
 	
-	The GUI must be locked when this function is called. See :func:`Lock`. 
+	The GUI must be locked when this function is called. See :func:`lock`. 
 	"""
 	return GUIctl.figureAlive(fig)
 
@@ -218,7 +216,7 @@ def draw(fig):
 	"""
 	Redraws figure *fig*. Does nothing if figure is not alive. 
 	
-	The GUI must be locked when this function is called. See :func:`Lock`. 
+	The GUI must be locked when this function is called. See :func:`lock`. 
 	"""
 	return GUIctl.figureDraw(fig)
 
@@ -230,7 +228,7 @@ def close(fig=None):
 	
 	Returns ``True`` on success. 
 	
-	The GUI must not be locked when this function is called. See :func:`Lock`. 
+	The GUI must not be locked when this function is called. See :func:`lock`. 
 	"""
 	if fig is None:
 		return GUIctl.postMessage({
@@ -253,7 +251,7 @@ def title(fig, title):
 	
 	This title appears in the title bar of the plot window. 
 	
-	The GUI must not be locked when this function is called. See :func:`Lock`. 
+	The GUI must not be locked when this function is called. See :func:`lock`. 
 	"""
 	return GUIctl.postMessage({
 			'cmd':['plot', 'setwindowtitle'], 
@@ -269,7 +267,7 @@ def showFigure(fig, on=True):
 	
 	Returns ``True`` on success. 
 	
-	The GUI must not be locked when this function is called. See :func:`Lock`. 
+	The GUI must not be locked when this function is called. See :func:`lock`. 
 	"""
 	return GUIctl.postMessage({
 			'cmd':['plot', 'show'], 
@@ -284,7 +282,7 @@ def raiseFigure(fig):
 	
 	Returns ``True`` on success. 
 	
-	The GUI must not be locked when this function is called. See :func:`Lock`. 
+	The GUI must not be locked when this function is called. See :func:`lock`. 
 	"""
 	return GUIctl.postMessage({
 			'cmd':['plot', 'raise'], 
@@ -298,13 +296,13 @@ def saveFigure(fig, fileName):
 	Saves the contents of a plot window corresponding to figure *fig* to a file 
 	named *fileName*. 
 	
-	See the :meth:`FigureCanvasWxAgg.print_figure` method. The available 
-	file types are listed in the :attr:`FigureCanvasWxAgg.filetypes` 
+	See the :meth:`FigureCanvasQTAgg.print_figure` method. The available 
+	file types are listed in the :attr:`FigureCanvasQTAgg.filetypes` 
 	dictionary. 
 		
 	Returns ``True`` on success. 
 	
-	The GUI must not be locked when this function is called. See :func:`Lock`. 
+	The GUI must not be locked when this function is called. See :func:`lock`. 
 	"""
 	# Send full path (gui process may not have the same working directory). 
 	return GUIctl.postMessage({
@@ -343,6 +341,8 @@ if __name__=='__main__':
 		fig.suptitle("Figure title")
 		# Paint the changes on the screen. 
 		draw(fig)
+	else:
+		print("Window is closed")
 		
 	lock(False)
 	

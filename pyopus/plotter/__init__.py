@@ -1,28 +1,23 @@
 """
-**Threaded plotting support based on Matplotlib and wxPython**
+**Threaded plotting support based on Matplotlib and PyQt5**
 
-This module is based on wxMpl by Ken McIvor
-
-http://agni.phys.iit.edu/~kmcivor/wxmpl/
+This module uses PyQt5. 
 
 It provides the basic plot window managemet that is performed in a separate 
 thread so that MATLAB style plotting is possible in Python. The rendering is 
-performed by Matplotlib on a wxPython canvas. 
+performed by Matplotlib on a PyQt canvas. 
 
-This module is independent of PyOPUS, meaning that it can be taken as is 
-and used as a module in some other package. 
-
-Because this module depends on Matplotlib and wxPython its members are not 
+Because this module depends on Matplotlib and PyQt5 its members are not 
 imported into the main PyOPUS module. 
 
-All members of the :mod:`~pyopus.wxmplplot.plotitf` module are imported 
-into the :mod:`~pyopus.wxmplplot` module. This way you can import the plotting 
+All members of the :mod:`~pyopus.plotter.interface` module are imported 
+into the :mod:`~pyopus.plotter` module. This way you can import the plotting 
 interface as::
 
-	from pyopus import wxmplplot as pyopl
+	from pyopus import plotter as pyopl
 	
 instead of more complicated::
 	
-	from pyopus.wxmplplot import plotitf as pyopl
+	from pyopus.plotter import interface as pyopl
 """
 from .interface import *
