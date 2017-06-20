@@ -533,14 +533,15 @@ class QPController(QObject):
 		self.controlWindow=None
 
 	def startGUI(self):
-		self.guiThread=threading.Thread(
-			target=GUIentry, args=[[], self.responseQueue, self.lock]
-		)
-		# self.guiThread.daemon=True
-		self.guiThread.start()
-		# Get the control app from the GUI (wait for thread to start)
-		self.controlWindow=self.responseQueue.get(True)
-		self.messagePoster.connect(self.controlWindow.processMessage, Qt.QueuedConnection)
+		if not self.checkIfAlive():
+			self.guiThread=threading.Thread(
+				target=GUIentry, args=[[], self.responseQueue, self.lock]
+			)
+			# self.guiThread.daemon=True
+			self.guiThread.start()
+			# Get the control app from the GUI (wait for thread to start)
+			self.controlWindow=self.responseQueue.get(True)
+			self.messagePoster.connect(self.controlWindow.processMessage, Qt.QueuedConnection)
 
 	def checkIfAlive(self):
 		"""
@@ -625,7 +626,7 @@ class QPController(QObject):
 		"""
 		# Lock if not already locked
 		if not self.locked:
-			print("Locking GUI")
+			# print("Locking GUI")
 			self.locked=True
 			self.lock.acquire(True)
 	
@@ -635,7 +636,7 @@ class QPController(QObject):
 		It reenables the wxPython event loop.  
 		"""
 		if self.locked:
-			print("Unlocking GUI")
+			# print("Unlocking GUI")
 			self.lock.release()
 			self.locked=False
 			

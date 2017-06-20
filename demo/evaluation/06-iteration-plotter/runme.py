@@ -5,9 +5,9 @@ from pyopus.evaluator.performance import PerformanceEvaluator, updateAnalysisCou
 from pyopus.evaluator.aggregate import *
 from pyopus.evaluator.auxfunc import listParamDesc
 from pyopus.optimizer import optimizerClass
-from pyopus.visual.wxmplplotter import WxMplPlotter
-from pyopus.visual.plotter import IterationPlotter
-from pyopus.wxmplplot import plotitf as plt
+from pyopus.plotter.evalplotter import EvalPlotter
+from pyopus.plotter.optplugin import IterationPlotter
+import pyopus.plotter as plt
 # End imports
 
 if __name__=='__main__':
@@ -154,14 +154,14 @@ if __name__=='__main__':
 		'vgs_drv': {
 			'analysis': 'op', 
 			'corners': [ 'nominal', 'worst_power', 'worst_speed', 'worst_one', 'worst_zero' ], 
-			'expression': "array(map(m.Poverdrive(p, 'vgs', p, 'vth'), ipath(saveInst, 'x1', 'm0')))", 
+			'expression': "array(list(map(m.Poverdrive(p, 'vgs', p, 'vth'), ipath(saveInst, 'x1', 'm0'))))", 
 			'vector': True
 		}, 
 		# Vds overdrive (Vds-Vdsat) for mn2, mn3, and mn1. 
 		'vds_drv': {
 			'analysis': 'op', 
 			'corners': [ 'nominal', 'worst_power', 'worst_speed', 'worst_one', 'worst_zero' ], 
-			'expression': "array(map(m.Poverdrive(p, 'vds', p, 'vdsat'), ipath(saveInst, 'x1', 'm0')))", 
+			'expression': "array(list(map(m.Poverdrive(p, 'vds', p, 'vdsat'), ipath(saveInst, 'x1', 'm0'))))", 
 			'vector': True
 		}, 
 		'swing': {
@@ -259,7 +259,7 @@ if __name__=='__main__':
 	}
 
 	# Order in which input parameters are printed.
-	inOrder=costInput.keys()
+	inOrder=list(costInput.keys())
 	inOrder.sort()
 	
 	costDefinition = [
@@ -453,7 +453,7 @@ if __name__=='__main__':
 	opt.installPlugin(ce.getStopWhenAllSatisfied())
 
 	# Plotter
-	plotter=WxMplPlotter(visualisation, pe)
+	plotter=EvalPlotter(visualisation, pe)
 
 	# Create and install iteration plotter plugin 
 	opt.installPlugin(IterationPlotter(plotter))
@@ -467,7 +467,8 @@ if __name__=='__main__':
 		
 	# Final evaluation at xresult. 
 	cf=ce(xresult)
-		
+	plotter("Final result")
+	
 	# Print results. 
 	print("\n\nFinal cost: "+str(cf)+", found in iter "+str(iterresult)+", total "+str(opt.niter)+" iteration(s)")
 	print(ce.formatParameters())

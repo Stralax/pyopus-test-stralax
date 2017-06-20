@@ -7,8 +7,6 @@
 
 from ..optimizer.base import Reporter
 
-import re
-import sys
 
 __all__ = [ 'IterationPlotter' ] 
 

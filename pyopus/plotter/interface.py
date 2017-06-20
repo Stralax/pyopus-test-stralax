@@ -97,6 +97,7 @@ def init():
 	global GUIctl
 	
 	if GUIctl is None:
+		print("new controller")
 		GUIctl=QPController()
 		
 	GUIctl.startGUI()

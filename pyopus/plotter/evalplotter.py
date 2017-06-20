@@ -1,9 +1,9 @@
 """
-.. inheritance-diagram:: pyopus.visual.wxmplplotter
+.. inheritance-diagram:: pyopus.plotter.evalplotter
     :parts: 1
 	
-**A wxPython and Matplotlib based simulation results plotter
-(PyOPUS subsystem name: WxMplPL)**
+**A PyQt and Matplotlib based simulation results plotter
+(PyOPUS subsystem name: EvalPl)**
 
 This plotter takes the simulation results from a 
 :class:`~pyopus.evaluator.performance.PerformanceEvaluator` object. 
@@ -46,8 +46,8 @@ for every key is a dictionary describing a graph with the following members:
   If ``dpi`` is not specified the default Matplotlib value is used. 
   
   The contents of the ``shape`` dictionary are passed to the constructor of 
-  the :class:`~pyopus.wxmplplot.wxmplitf.PlotFrame` object that corresponds to 
-  the plot window. 
+  the :class:`~pyopus.plotter.plotwidget.QPFigureCanvas` object that 
+  corresponds to the plot window. 
 
 * ``axes`` - a dictionary with axes name for key decribing the axes that 
   reside in the plot window
@@ -133,14 +133,14 @@ dictionaries with the following members:
 """
 
 from ..misc.debug import *
-import pyopus.wxmplplot as pyopl
+from . import interface as pyopl
 
 import re 
 import sys 
 
-__all__ = [ 'WxMplPlotter' ] 
+__all__ = [ 'EvalPlotter' ] 
 
-class WxMplPlotter(object):
+class EvalPlotter(object):
 	"""
 	A class that plots the peformance measures from the 
 	*perforamnceEvaluator* object. 
@@ -183,7 +183,7 @@ class WxMplPlotter(object):
 		self.compiledCornerNames={}
 		
 		if self.debug:
-			DbgMsgOut("WxMplPL", "Compiling.")
+			DbgMsgOut("EvalPl", "Compiling.")
 		self._compile()
 	
 	def performanceEvaluator(self):
@@ -200,11 +200,11 @@ class WxMplPlotter(object):
 		"""
 		# Prepare a list of traces for every (plot, axes) pair
 		self.tracesOnAxes={}
-		for (graphName, graph) in self.setup['graphs'].iteritems():
-			for (axesName, axes) in graph['axes'].iteritems():
+		for (graphName, graph) in self.setup['graphs'].items():
+			for (axesName, axes) in graph['axes'].items():
 				key=(graphName, axesName)
 				self.tracesOnAxes[key]=[]
-		for (traceName, trace) in self.setup['traces'].iteritems(): 
+		for (traceName, trace) in self.setup['traces'].items(): 
 			graph=trace['graph']
 			axes=trace['axes']
 			key=(graph, axes)
@@ -229,7 +229,7 @@ class WxMplPlotter(object):
 		# Get the complete list of corners for a particular trace. 
 		# Use x-axis vector for extracting the corners list. 
 		self.compiledCornerNames={}
-		for (traceName, trace) in self.setup['traces'].iteritems():
+		for (traceName, trace) in self.setup['traces'].items():
 			xresult=trace['xresult']
 			
 			# Get complete set of corner
@@ -311,14 +311,14 @@ class WxMplPlotter(object):
 			if createPlots: 
 				# Check if figures were created and are alive, add missing figures to a list
 				graphsToCreate=[]
-				for (graphName, graph) in self.setup['graphs'].iteritems():
+				for (graphName, graph) in self.setup['graphs'].items():
 					if graphName not in self.figure:
 						if self.debug:
-							DbgMsgOut("WxMplPL", "Added missing graph (not in figure list) '"+graphName+"'.")
+							DbgMsgOut("EvalPl", "Added missing graph (not in figure list) '"+graphName+"'.")
 						graphsToCreate.append(graphName)
 					elif not pyopl.alive(self.figure[graphName]): 
 						if self.debug:
-							DbgMsgOut("WxMplPL", "Added missing graph (not in on screen) '"+graphName+"'.")
+							DbgMsgOut("EvalPl", "Added missing graph (not on screen) '"+graphName+"'.")
 						graphsToCreate.append(graphName)
 				
 				# Unlock GUI
@@ -327,7 +327,7 @@ class WxMplPlotter(object):
 				# OK, now create figures and store the tags
 				for graphName in graphsToCreate:
 					if self.debug:
-						DbgMsgOut("WxMplPL", "  Creating figure for '"+graphName+"'")
+						DbgMsgOut("EvalPl", "  Creating figure for '"+graphName+"'")
 					graph=self.setup['graphs'][graphName]
 					
 					fig=pyopl.figure(**(graph['shape']))
@@ -340,7 +340,7 @@ class WxMplPlotter(object):
 				# Add axes to created graphs
 				for graphName in graphsToCreate:
 					if self.debug:
-						DbgMsgOut("WxMplPL", "  Creating axes for '"+graphName+"'")
+						DbgMsgOut("EvalPl", "  Creating axes for '"+graphName+"'")
 					
 					# Get graph data
 					graph=self.setup['graphs'][graphName]
@@ -351,14 +351,14 @@ class WxMplPlotter(object):
 					# Check if it is alive
 					if not pyopl.alive(fig):
 						if self.debug:
-							DbgMsgOut("WxMplPL", "    Figure not alive, skipped.")
+							DbgMsgOut("EvalPl", "    Figure not alive, skipped.")
 						continue
 					
 					# Create axes
 					axesDict={}
-					for (axName, ax) in graph['axes'].iteritems():
+					for (axName, ax) in graph['axes'].items():
 						if self.debug:
-							DbgMsgOut("WxMplPL", "    '"+axName+"'")
+							DbgMsgOut("EvalPl", "    '"+axName+"'")
 						opt=ax.get('options', {})
 						# Handle polar axes
 						if ax.get('gridtype', None)=='polar':
@@ -376,9 +376,9 @@ class WxMplPlotter(object):
 					self.plotAxes[graphName]=axesDict
 
 			# Go through all graphs
-			for (graphName, graph) in self.setup['graphs'].iteritems():
+			for (graphName, graph) in self.setup['graphs'].items():
 				if self.debug:
-					DbgMsgOut("WxMplPL", "Refreshing graph '"+graphName+"'")
+					DbgMsgOut("EvalPl", "Refreshing graph '"+graphName+"'")
 				
 				# Get figure
 				fig=self.figure[graphName]
@@ -386,13 +386,13 @@ class WxMplPlotter(object):
 				# Check if it is alive
 				if not pyopl.alive(fig):
 					if self.debug:
-						DbgMsgOut("WxMplPL", "  Figure not alive, skipped.")
+						DbgMsgOut("EvalPl", "  Figure not alive, skipped.")
 					continue
 				
 				# Go through axes and add data.
-				for (axName, axobj) in self.plotAxes[graphName].iteritems(): 
+				for (axName, axobj) in self.plotAxes[graphName].items(): 
 					if self.debug:
-						DbgMsgOut("WxMplPL", "  Refreshing axes '"+axName+"'")
+						DbgMsgOut("EvalPl", "  Refreshing axes '"+axName+"'")
 					
 					# Get axes data 
 					ax=graph['axes'][axName]
@@ -403,7 +403,7 @@ class WxMplPlotter(object):
 					# Go through all traces on these axes
 					for traceName in self.tracesOnAxes[(graphName, axName)]: 
 						if self.debug:
-							DbgMsgOut("WxMplPL", "    Refreshing trace '"+traceName+"'")
+							DbgMsgOut("EvalPl", "    Refreshing trace '"+traceName+"'")
 							
 						trace=self.setup['traces'][traceName]
 						xresult=trace['xresult']
@@ -412,7 +412,7 @@ class WxMplPlotter(object):
 						# Go through all corners
 						for cornerName in self.compiledCornerNames[traceName]: 
 							if self.debug:
-								DbgMsgOut("WxMplPL", "      in corner '"+cornerName+"'")
+								DbgMsgOut("EvalPl", "      in corner '"+cornerName+"'")
 								
 							# Get xresult and yresult
 							if xresult in self.pe.results and cornerName in self.pe.results[xresult]: 
@@ -436,7 +436,7 @@ class WxMplPlotter(object):
 								axobj.plot(x, y, **style)
 					
 					if self.debug:
-						DbgMsgOut("WxMplPL", "  Finalizing axes settings for '"+axName+"'")
+						DbgMsgOut("EvalPl", "  Finalizing axes settings for '"+axName+"'")
 						
 					# Handle log scale
 					if ax.get('gridtype', None)=='polar':
@@ -520,7 +520,7 @@ class WxMplPlotter(object):
 				# TODO: xlimits and ylimits on polar axes
 				
 				if self.debug:
-					DbgMsgOut("WxMplPL", "Finalizing graph '"+graphName+"'.")
+					DbgMsgOut("EvalPl", "Finalizing graph '"+graphName+"'.")
 					
 				# Set plot and window title
 				if len(prefixText)>0:
