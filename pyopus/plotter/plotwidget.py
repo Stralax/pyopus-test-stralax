@@ -716,9 +716,13 @@ class QPOverlay(QWidget):
 	def paintEvent(self, event):
 		painter = QPainter()
 		painter.begin(self)
-		painter.setRenderHint(QPainter.Antialiasing)
+		painter.setRenderHint(QPainter.NonCosmeticDefaultPen, False)
+		painter.setRenderHint(QPainter.Antialiasing, False)
 		
 		if self.rubberbandEnabled and self.pos0 is not None and self.pos is not None:
+			p=painter.pen()
+			p.setWidth(0)
+			painter.setPen(p)
 			x0, y0 = self.pos0
 			x, y = self.pos
 			
@@ -734,6 +738,9 @@ class QPOverlay(QWidget):
 			painter.fillRect(xo, yo, w, h, QColor(0, 0, 128, 32))
 		
 		if self.crosshairEnabled and self.crosshair is not None:
+			p=painter.pen()
+			p.setWidth(0)
+			painter.setPen(p)
 			x, y = self.crosshair
 			y = self.height()-1-y
 			painter.drawLine(0, y, self.width(), y)
