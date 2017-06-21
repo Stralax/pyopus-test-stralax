@@ -4,9 +4,8 @@ from PyQt5.QtWidgets import *
 from PyQt5.QtGui import *
 from PyQt5.QtCore import *
 
-from style import styleWidget
-
-from logscan import QPLogIndex, QPLogIndexError
+from .style import styleWidget
+from .logscan import QPLogIndex, QPLogIndexError
 
 import datetime, os, platform
 

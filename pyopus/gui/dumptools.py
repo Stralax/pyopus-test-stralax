@@ -1,29 +1,19 @@
 import ast, string, re, traceback, sys, shutil, os.path
-from fstools import fileInfo
+
+from .fstools import fileInfo
 
 # TODO: detect empty projects
 
 __all__ = [ 
 	"validateIndentifier", "validateLowercaseIdentifier", "validateAlphanumeric", "isNumber", 
 	"readNumeric", "QPDumpError", "writeFiles", "dumpProject", "indentStr" , "getVariables", 
-	"formatNameList", "unicode2utf8" 
+	"formatNameList" 
 ]
 
 class QPDumpError(Exception):
 	def __init__(self, message, *args):
 		self.message=message
 		super(QPDumpError, self).__init__(message, *args)
-
-# Decode parts of list/tuple/set/dict structure that are unicode to utf-8 strings
-def unicode2utf8(s):
-	if type(s) in [list, tuple, set]:
-		return type(s)([unicode2utf8(e) for e in s])
-	elif type(s) is dict:
-		return { unicode2utf8(k): unicode2utf8(v) for k, v in s.items() }
-	elif type(s) is unicode:
-		return s.encode("utf-8")
-	else:
-		return s
 
 # Check if a string is a boolean	
 def isBoolean(txt):
@@ -125,7 +115,7 @@ def compileCode(txt, name, isEval=True):
 	except Exception as e:
 		exc_type, exc_value, exc_traceback = sys.exc_info()
 		tback="".join(traceback.format_exception(exc_type, exc_value, exc_traceback, 0))
-		raise QPDumpError(e.message+"\n"+tback)
+		raise QPDumpError(str(e)+"\n"+tback)
 
 # Run expression/script
 def runCode(c, name, globalsDict={}, localsDict={}, isEval=True):
@@ -133,7 +123,7 @@ def runCode(c, name, globalsDict={}, localsDict={}, isEval=True):
 		val=eval(c, globalsDict, localsDict)
 		return val
 	except Exception as e:
-		raise QPDumpError("Evaluation failed: "+e.message)
+		raise QPDumpError("Evaluation failed: "+str(e))
 	
 # Extract value from a string, automatically detect type  (list, number, boolean, string, expression)
 #   1) #literal_string representing a Python expression
@@ -179,7 +169,7 @@ def processParams(paramTab, item, localsDict={}, ilevel=0):
 		nameIndices[name]=ii
 		
 		# Extract value
-		valstr=unicode2utf8(row[1].strip())
+		valstr=row[1].strip()
 		
 		if len(valstr)<=0:
 			raise QPDumpError(item+" name '"+name+"' is not defined. See row "+str(ii+1)+".")
@@ -326,7 +316,7 @@ def getVariables(description):
 
 # A hash prefixed string specified a variable expression whose result is the list of object names
 def dumpSave(saveRow):
-	saveTxt=unicode2utf8(saveRow[1].strip())
+	saveTxt=saveRow[1].strip()
 	
 	if saveRow[0]=='default':
 		if len(saveTxt)>0:
@@ -912,9 +902,9 @@ def writeFiles(description, destination):
 					raise QPDumpError("Failed to copy '"+name+"' to '"+destination+"'.")
 			else:
 				try:
-					f=open(os.path.join(destination, name), 'w')
-					f.write(p[1]['content'])
-					f.close()
+					with open(os.path.join(destination, name), 'w') as f:
+						f.write(p[1]['content'])
+						f.close()
 				except Exception as e:
 					raise QPDumpError("Failed to write '"+name+"' to folder '"+destination+"'.")
 			
@@ -979,16 +969,16 @@ if __name__=='__main__':
 	
 	try:
 		txt, varDict = dumpProject(data)
-		print txt
+		print(txt)
 		
 		workDict={ name: val for (name, val) in varDict.items() }
 		cnames=getComponentNames(data, workDict)
 		
-		print "# Evaluated variables dictionary: ", repr(varDict)
-		print "# Component names: ", repr(cnames)
+		print("# Evaluated variables dictionary: ", repr(varDict))
+		print("# Component names: ", repr(cnames))
 		
 	except QPDumpError as e:
-		print "Error dumping problem description.\n"+e.message
+		print("Error dumping problem description.\n"+e.message)
 		sys.exit(0)
 
 

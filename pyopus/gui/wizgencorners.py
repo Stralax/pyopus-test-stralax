@@ -2,10 +2,10 @@ from PyQt5.QtWidgets import *
 from PyQt5.QtGui import *
 from PyQt5.QtCore import *
 
-from style import enableWidget
-from table import *
-from delegates import QPComboBox
-from dumptools import validateIdentifier, validateAlphanumeric, readNumeric, QPDumpError
+from .style import enableWidget
+from .table import *
+from .delegates import QPComboBox
+from .dumptools import validateIdentifier, validateAlphanumeric, readNumeric, QPDumpError
 
 from ..design.cbd import generateCorners
 
@@ -543,7 +543,8 @@ if __name__ == '__main__':
 	if corners is not None:
 		pprint(corners)
 	else:
-		print "Failed"
+		print("Failed")
+		
 	
 	
 	

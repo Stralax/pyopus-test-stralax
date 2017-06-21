@@ -815,6 +815,6 @@ if __name__=='__main__':
 		enumStart=1
 	)
 		
-	print names
+	print(names)
 	from pprint import pprint
 	pprint(corners)

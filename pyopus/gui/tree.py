@@ -2,8 +2,8 @@ from PyQt5.QtWidgets import *
 from PyQt5.QtGui import *
 from PyQt5.QtCore import *
 
-from treeitems import QPTreeItemProjectRoot
-from clipboard import *
+from .treeitems import QPTreeItemProjectRoot
+from .clipboard import *
 
 __all__ = [ "QPTreeModel", "QPTreeView" ]
 		
@@ -26,7 +26,8 @@ class QPTreePath(object):
 	
 	@classmethod
 	def purgeCache(cls, cacheBin):
-		for b, path in cls.cache.keys():
+		ckeys=list(cls.cache.keys())
+		for b, path in ckeys:
 			 if b==cacheBin:
 				 del cls.cache[(b, path)]
 	

@@ -1,5 +1,5 @@
-from dumptools import QPDumpError, indentStr, processParams, getVariables, formatNameList, readNumeric
-from dumptools import validateLowercaseIdentifier
+from .dumptools import QPDumpError, indentStr, processParams, getVariables, formatNameList, readNumeric
+from .dumptools import validateLowercaseIdentifier
 
 __all__ = [ 'dumpCBD' ]
 
@@ -390,7 +390,7 @@ def dumpSettings(description, task, localsDict={}, ilevel=0):
 	try:
 		fp=readNumeric(s)
 	except Exception as e:
-		raise QPDumpError("Failure penalty must be a number. \n"+e.message)
+		raise QPDumpError("Failure penalty must be a number. \n"+str(e))
 	if fp<=0:
 		raise QPDumpError("Failure penalty must be positive.")
 	txt+=(indentStr*ilevel)+"'failurepenalty': "+repr(fp)+", \n"
@@ -419,7 +419,7 @@ def dumpSettings(description, task, localsDict={}, ilevel=0):
 		try:
 			fp=readNumeric(s)
 		except Exception as e:
-			raise QPDumpError("Maximal number of iterations is not a number. \n"+e.message)
+			raise QPDumpError("Maximal number of iterations is not a number. \n"+str(e))
 		if fp<0:
 			raise QPDumpError("Maximal number of iterations must be positive.")
 	txt+=(indentStr*ilevel)+"'maxiter': "+repr(fp)+", \n"
@@ -432,7 +432,7 @@ def dumpSettings(description, task, localsDict={}, ilevel=0):
 		try:
 			fp=readNumeric(s)
 		except Exception as e:
-			raise QPDumpError("Optimizer stoping tolerance is not a number. \n"+e.message)
+			raise QPDumpError("Optimizer stoping tolerance is not a number. \n"+str(e))
 		if fp<0:
 			raise QPDumpError("Optimizer stoping tolerance must be positive.")
 	txt+=(indentStr*ilevel)+"'stoptol': "+repr(fp)+", \n"
@@ -445,7 +445,7 @@ def dumpSettings(description, task, localsDict={}, ilevel=0):
 		try:
 			fp=readNumeric(s)
 		except Exception as e:
-			raise QPDumpError("Initial step is not a number. \n"+e.message)
+			raise QPDumpError("Initial step is not a number. \n"+str(e))
 		if fp==0:
 			raise QPDumpError("Initial step must be nonzero.")
 	txt+=(indentStr*ilevel)+"'initialstep': "+repr(fp)+", \n"
@@ -455,7 +455,7 @@ def dumpSettings(description, task, localsDict={}, ilevel=0):
 	try:
 		fp=readNumeric(s)
 	except Exception as e:
-		raise QPDumpError("Tradeoff multiplier must be a number. \n"+e.message)
+		raise QPDumpError("Tradeoff multiplier must be a number. \n"+str(e))
 	if fp<0:
 		raise QPDumpError("Tradeoff multiplier must be positive.")
 	txt+=(indentStr*ilevel)+"'tradeoffmultiplier': "+repr(fp)+", \n"
@@ -513,7 +513,7 @@ def dumpOutput(description, task, localsDict={}, ilevel=0):
 		try:
 			fp=readNumeric(s)
 		except Exception as e:
-			raise QPDumpError("Evaluator debug level is not a number. \n"+e.message)
+			raise QPDumpError("Evaluator debug level is not a number. \n"+str(e))
 		if fp<0:
 			raise QPDumpError("Evaluator debug level must be positive.")
 	txt+=(indentStr*ilevel)+"'evaluatordebug': "+repr(fp)+", \n"
@@ -526,7 +526,7 @@ def dumpOutput(description, task, localsDict={}, ilevel=0):
 		try:
 			fp=readNumeric(s)
 		except Exception as e:
-			raise QPDumpError("Aggregator debug level is not a number. \n"+e.message)
+			raise QPDumpError("Aggregator debug level is not a number. \n"+str(e))
 		if fp<0:
 			raise QPDumpError("Aggregator debug level must be positive.")
 	txt+=(indentStr*ilevel)+"'aggregatordebug': "+repr(fp)+", \n"
@@ -539,7 +539,7 @@ def dumpOutput(description, task, localsDict={}, ilevel=0):
 		try:
 			fp=readNumeric(s)
 		except Exception as e:
-			raise QPDumpError("Optimizer debug level is not a number. \n"+e.message)
+			raise QPDumpError("Optimizer debug level is not a number. \n"+str(e))
 		if fp<0:
 			raise QPDumpError("Optimizer debug level must be positive.")
 	txt+=(indentStr*ilevel)+"'optimizerdebug': "+repr(fp)+", \n"
@@ -552,7 +552,7 @@ def dumpOutput(description, task, localsDict={}, ilevel=0):
 		try:
 			fp=readNumeric(s)
 		except Exception as e:
-			raise QPDumpError("Task debug level is not a number. \n"+e.message)
+			raise QPDumpError("Task debug level is not a number. \n"+str(e))
 		if fp<0:
 			raise QPDumpError("Task debug level must be positive.")
 	txt+=(indentStr*ilevel)+"'taskdebug': "+repr(fp)+", \n"
@@ -609,7 +609,7 @@ if __name__ == '__main__':
 	
 	try:
 		varDict=getVariables(data)
-		print dumpCBD(data, data['tasks'][0], varDict)
+		print(dumpCBD(data, data['tasks'][0], varDict))
 	except QPDumpError as e:
 		raise QPDumpError("Error dumping task '"+data['tasks'][0][0]+"'.\n"+e.message)
 	

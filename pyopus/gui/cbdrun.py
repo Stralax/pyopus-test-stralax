@@ -1,4 +1,3 @@
-from pyopus.gui.dumptools import unicode2utf8
 from pyopus.design.cbd import CornerBasedDesign
 from pyopus.evaluator.aggregate import formatParameters
 from pyopus.misc.sqlite import *
@@ -7,8 +6,8 @@ __all__ = [ 'runCBD' ]
 
 def runCBD(project, task, sqldb):
 	# Convert unicode strings to utf-8
-	project=unicode2utf8(project)
-	task=unicode2utf8(task)
+	project=project
+	task=task
 	
 	# Prepare database
 	taskEntryId=None

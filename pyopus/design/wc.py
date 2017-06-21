@@ -572,7 +572,7 @@ class WorstCase(object):
 		
 		if norm==0.0:
 			norm=1.0
-		# print "norm", norm
+		# print("norm", norm)
 		
 		# Construct worst corner (starting point for op param optimization)
 		if self.debug:
@@ -927,7 +927,7 @@ class WorstCase(object):
 		
 		# Initial worst performance
 		atWorstCase=result['nominal_wcop']
-		# print "initial", atWorstCase, atOpx
+		# print("initial", atWorstCase, atOpx)
 		
 		atPass=0
 		inNdxStat=[]
@@ -939,7 +939,7 @@ class WorstCase(object):
 			
 			# Confirm op parameters
 			if self.alternating and atPass>0:
-				# print "before", atWorstCase, atOpx
+				# print("before", atWorstCase, atOpx)
 			
 				# Start with small step
 				#result1, newAtOpx, anCount, nev = cOS.dispatchSingle(
@@ -953,7 +953,7 @@ class WorstCase(object):
 				)
 				updateAnalysisCount(analysisCount, anCount)
 				nevals.append(nev)
-				# print "after", atWorstCase, atOpx
+				# print("after", atWorstCase, atOpx)
 				
 				# Get new worst case
 				newWorstCase=result1['nominal_wcop']
@@ -967,8 +967,8 @@ class WorstCase(object):
 					atWorstCase=newWorstCase
 				
 				if self.debug:
-					# print atOpx
-					# print newAtOpx
+					# print(atOpx)
+					# print(newAtOpx)
 					if opChanged:
 						DbgMsgOut("WC", "  OP parameters changed")
 					else:
@@ -1114,11 +1114,11 @@ class WorstCase(object):
 				result['status']="FAILED"
 				break
 			
-			# print wcName, atPass, ":", nevals, " ..", np.array(nevals).sum()
+			# print(wcName, atPass, ":", nevals, " ..", np.array(nevals).sum())
 			
 		result['passes']=atPass
 		result['evals']=np.array(nevals).sum()
-		# print nevals
+		# print(nevals)
 		
 		return result, analysisCount
 	

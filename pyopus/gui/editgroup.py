@@ -2,9 +2,9 @@ from PyQt5.QtWidgets import *
 from PyQt5.QtGui import *
 from PyQt5.QtCore import *
 
-from editbase import *
-from table import *
-from clipboard import *
+from .editbase import *
+from .table import *
+from .clipboard import *
 
 __all__ = [ 'QPGroupTableModel', 'QPGroupTable', 'QPEditGroup' ]
 

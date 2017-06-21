@@ -605,8 +605,8 @@ class WorstCaseDistance(WorstCase):
 					atWorstCase=newWorstCase
 				
 				if self.debug:
-					# print atOpx
-					# print newAtOpx
+					# print(atOpx)
+					# print(newAtOpx)
 					if opChanged:
 						DbgMsgOut("WCD", "  OP parameters changed")
 					else:
@@ -753,7 +753,7 @@ class WorstCaseDistance(WorstCase):
 				result['status']="FAILED"
 				break
 			
-			# print wcName, atPass, ":", nevals, " ..", np.array(nevals).sum()
+			# print(wcName, atPass, ":", nevals, " ..", np.array(nevals).sum())
 			
 		result['name']=wcName
 		result['target']=target

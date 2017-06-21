@@ -5,19 +5,19 @@ from PyQt5.QtWidgets import *
 from PyQt5.QtGui import *
 from PyQt5.QtCore import *
 
-from values import version
-from logview import *
-from logger import *
-from hostseditor import *
-from treeedit import *
-from values import blankProject
-from fstools import *
-from tasksmonitor import *
-import guiglobals
+from .values import version
+from .logview import *
+from .logger import *
+from .hostseditor import *
+from .treeedit import *
+from .values import blankProject
+from .fstools import *
+from .tasksmonitor import *
+from . import guiglobals
 
 from ..misc.identify import revision
 
-from treeitems import QPTreeItemProjectRoot, QPTreeItemTasksRoot
+from .treeitems import QPTreeItemProjectRoot, QPTreeItemTasksRoot
 
 from copy import deepcopy
 import json, os, os.path
@@ -501,7 +501,7 @@ class QPMainWindow(QMainWindow):
 if __name__=='__main__':
 	import sip 
 	import sys
-	import resources
+	from . import resources
 	
 	sip.setdestroyonexit(False)
 	

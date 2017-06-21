@@ -2,9 +2,9 @@ from PyQt5.QtWidgets import *
 from PyQt5.QtGui import *
 from PyQt5.QtCore import *
 
-from style import styleWidget
-from fstools import fileInfo, listDir
-from editbase import *
+from .style import styleWidget
+from .fstools import fileInfo, listDir
+from .editbase import *
 
 __all__ = [ 'QPEditFile' ]
 

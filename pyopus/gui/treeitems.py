@@ -6,39 +6,40 @@ from copy import deepcopy
 import inspect
 
 # Default values
-from values import *
+from .values import *
 
 # Editors
-from editnone import *
-from editinfo import *
-from editfiles import *
-from editfile import *
-from editheads import *
-from edithead import *
-from editvars import *
-from editvar import *
-from editanalyses import *
-from editanalysis import *
-from editmeasures import *
-from editmeasure import *
-from editdesignpar import *
-from editoppar import *
-from editstatpar import *
+from .editnone import *
+from .editinfo import *
+from .editfiles import *
+from .editfile import *
+from .editheads import *
+from .edithead import *
+from .editvars import *
+from .editvar import *
+from .editanalyses import *
+from .editanalysis import *
+from .editmeasures import *
+from .editmeasure import *
+from .editdesignpar import *
+from .editoppar import *
+from .editstatpar import *
 
-from edittask import *
+from .edittask import *
 
-from editcbdreq import *
-from editcbddesignpar import *
-from editcbdcorner import *
-from editcbdcorners import *
-from editcbdsettings import *
-from editcbdoutput import *
+from .editcbdreq import *
+from .editcbddesignpar import *
+from .editcbdcorner import *
+from .editcbdcorners import *
+from .editcbdsettings import *
+from .editcbdoutput import *
 
-from editmpi import *
+from .editmpi import *
 
 
 # Task creators
-from cbdnew import *
+from .cbdnew import *
+
 
 __all__ = [ "QPTreeItem", "QPTreeItemProjectRoot", "QPTreeItemTasksRoot", "QPTreeItemInfo", 
 		    "QPTreeItemSimulators", "QPTreeItemSimulator", "QPTreeItemFiles", "QPTreeItemFile", 

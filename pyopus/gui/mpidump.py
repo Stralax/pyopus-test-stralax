@@ -1,7 +1,6 @@
-from dumptools import QPDumpError, indentStr, processParams, getVariables, formatNameList, readNumeric
-from dumptools import validateLowercaseIdentifier
-
-import guiglobals
+from .dumptools import QPDumpError, indentStr, processParams, getVariables, formatNameList, readNumeric
+from .dumptools import validateLowercaseIdentifier
+from . import guiglobals
 
 __all__ = [ 'dumpMPI', 'generateVMLayout', 'dumpHostsFile' ]
 
@@ -18,7 +17,7 @@ def dumpMPI(description, task, localsDict={}, ilevel=0):
 		try:
 			fp=readNumeric(s)
 		except Exception as e:
-			raise QPDumpError("Number of processors murst be a number. \n"+e.message)
+			raise QPDumpError("Number of processors murst be a number. \n"+str(e))
 		if fp<2:
 			raise QPDumpError("Number of processors must be at least 2.")
 	nproc=fp
@@ -40,7 +39,7 @@ def dumpMPI(description, task, localsDict={}, ilevel=0):
 		try:
 			fp=readNumeric(s)
 		except Exception as e:
-			raise QPDumpError("MPI debug level is not a number. \n"+e.message)
+			raise QPDumpError("MPI debug level is not a number. \n"+str(e))
 		if fp<0:
 			raise QPDumpError("MPI debug level must be positive.")
 	txt+=(indentStr*ilevel)+"'vmdebug': "+repr(fp)+", \n"
@@ -53,7 +52,7 @@ def dumpMPI(description, task, localsDict={}, ilevel=0):
 		try:
 			fp=readNumeric(s)
 		except Exception as e:
-			raise QPDumpError("Cooperative OS debug level is not a number. \n"+e.message)
+			raise QPDumpError("Cooperative OS debug level is not a number. \n"+str(e))
 		if fp<0:
 			raise QPDumpError("Cooperative OS debug level must be positive.")
 	txt+=(indentStr*ilevel)+"'cosdebug': "+repr(fp)+", \n"

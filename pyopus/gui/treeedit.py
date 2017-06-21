@@ -2,15 +2,15 @@ from PyQt5.QtWidgets import *
 from PyQt5.QtGui import *
 from PyQt5.QtCore import *
 
-from logger import *
-from tree import *
-from treeitems import *
+from .logger import *
+from .tree import *
+from .treeitems import *
 
 __all__ = [ 'QPTreeEdit' ]
 
 # TODO: sorting of table with list of children shows up in tree
 
-from editselection import *
+from .editselection import *
 
 class QPTreeEdit(QWidget):
 	def __init__(self, parent=None, *args):

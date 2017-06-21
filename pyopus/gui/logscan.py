@@ -267,14 +267,14 @@ if __name__ == '__main__':
 	try:
 		index=QPLogIndex(sys.argv[1])
 	except QPLogIndexError as e:
-		print "Failed to open log file. "+e.message
+		print("Failed to open log file. "+e.message)
 	
 	try:
 		nr, msg = index.scan()
 	except QPLogIndexError as e:
-		print "Log scan failed. "+e.message
+		print("Log scan failed. "+e.message)
 		
-	print msg, str(nr)+" row(s) scanned."
+	print(msg, str(nr)+" row(s) scanned.")
 	
 	# pprint(index.index)
 	
@@ -283,7 +283,7 @@ if __name__ == '__main__':
 	try:
 		rlist=index.rows(0, -1, full=False)
 	except QPLogIndexError as e:
-		print "Failed to load rows from log file. "+e.message
+		print("Failed to load rows from log file. "+e.message)
 		
-	print "\n".join([("%*.1f: %s" % (w[0]+2, r[0], r[-1])) for r in rlist])
+	print("\n".join([("%*.1f: %s" % (w[0]+2, r[0], r[-1])) for r in rlist]))
 	

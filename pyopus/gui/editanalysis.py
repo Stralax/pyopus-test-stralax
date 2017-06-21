@@ -2,12 +2,11 @@ from PyQt5.QtWidgets import *
 from PyQt5.QtGui import *
 from PyQt5.QtCore import *
 
-from delegates import QPComboBox
-from table import *
-from editbase import *
-from delegates import QPComboBoxDelegate
-
-from values import saveTypes, saveTypeTranslator, blankSave
+from .delegates import QPComboBox
+from .table import *
+from .editbase import *
+from .delegates import QPComboBoxDelegate
+from .values import saveTypes, saveTypeTranslator, blankSave
 
 __all__ = [ 'QPEditAnalysis' ]
 

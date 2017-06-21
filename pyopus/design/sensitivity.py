@@ -237,10 +237,10 @@ class Sensitivity(object):
 		vminus=vnom-delta
 		
 		if (vnom>vhi).any() or (vnom<vlo).any():
-			raise Exception, DbgMsg("SENS", "Initial point violates bounds")
+			raise Exception(DbgMsg("SENS", "Initial point violates bounds"))
 		
 		if ((vplus>vhi)&(vminus<vlo)).any():
-			raise Exception, DbgMsg("SENS", "Perturbation too large")
+			raise Exception(DbgMsg("SENS", "Perturbation too large"))
 		
 		useDiffType=np.zeros(len(self.paramNames))-1
 		if self.diffType==0:

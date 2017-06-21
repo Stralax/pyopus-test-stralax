@@ -2,10 +2,10 @@ from PyQt5.QtWidgets import *
 from PyQt5.QtGui import *
 from PyQt5.QtCore import *
 
-from delegates import QPComboBox
-from table import *
-from editbase import *
-from values import optimizers
+from .delegates import QPComboBox
+from .table import *
+from .editbase import *
+from .values import optimizers
 
 __all__ = [ 'QPEditCBDSettings' ]
 

@@ -2,18 +2,16 @@ from PyQt5.QtWidgets import *
 from PyQt5.QtGui import *
 from PyQt5.QtCore import *
 
-from delegates import QPComboBox
-from table import *
-from editbase import *
-from values import optimizers
-from fstools import *
-from tasksmonitor import *
-
-from dumptools import dumpProject, getVariables, writeFiles, QPDumpError
-from tasks import taskTitle, taskDumper
-from mpidump import *
-
-import guiglobals 
+from .delegates import QPComboBox
+from .table import *
+from .editbase import *
+from .values import optimizers
+from .fstools import *
+from .tasksmonitor import *
+from .dumptools import dumpProject, getVariables, writeFiles, QPDumpError
+from .tasks import taskTitle, taskDumper
+from .mpidump import *
+from . import guiglobals 
 
 import shutil, os, os.path, datetime, subprocess, sys, signal, json, platform
 

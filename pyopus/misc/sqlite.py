@@ -30,13 +30,15 @@
 
 import sqlite3 as lite
 import pickle as pickle
-import time, uuid, cStringIO
+import time, uuid
+from io import StringIO
 import numpy as np
-from pyopus.evaluator.aggregate import *
+from ..evaluator.aggregate import *
 
-from debug import DbgMsgOut
+from .debug import DbgMsgOut
 
 __all__ = [ 
+	'QPSQliteError', 
 	'SQLiteRecord', 'SQLiteDatabase', 
 	'SQLDataRoot', 'SQLDataTask', 'SQLDataTaskCBD', 
 	'SQLDataFolder', 'SQLDataCorners', 'SQLDataOptIter', 
@@ -45,7 +47,6 @@ __all__ = [
 
 class QPSQLiteError(Exception):
 	def __init__(self, message, *args):
-		self.message=message
 		super(QPSQLiteError, self).__init__(message, *args)
 
 
@@ -532,7 +533,7 @@ class SQLiteDatabase(object):
 				""", (SQLDataRoot.__name__,))
 				row=cur.fetchone()
 				self.rootTypeId, self.rootId = row[0], row[1]
-				obj=pickle.load(cStringIO.StringIO(row[2]))
+				obj=pickle.load(StringIO.StringIO(row[2]))
 				self.uuid=obj.uuid
 				
 		return self.rootTypeId, self.rootId
@@ -555,7 +556,7 @@ class SQLiteDatabase(object):
 				
 				if row[3]==ancestorType.__name__:
 					# Found it
-					obj=pickle.load(cStringIO.StringIO(row[4]))
+					obj=pickle.load(StringIO.StringIO(row[4]))
 					return SQLiteRecord(
 						atId, parent=row[0], timestamp=row[1], name=row[2], 
 						typename=row[3], 
@@ -583,7 +584,7 @@ class SQLiteDatabase(object):
 			if row is None:
 				return None
 			else:
-				obj=pickle.load(cStringIO.StringIO(row[5]))
+				obj=pickle.load(StringIO.StringIO(row[5]))
 				return SQLiteRecord(
 					recordId=row[0], parent=row[1], timestamp=row[2], name=row[3], 
 					typename=row[4], 
@@ -606,7 +607,7 @@ class SQLiteDatabase(object):
 				if row is None:
 					return None
 				else:
-					obj=pickle.load(cStringIO.StringIO(row[4]))
+					obj=pickle.load(StringIO.StringIO(row[4]))
 					return SQLiteRecord(
 						recordId=recordId, parent=row[0], 
 						timestamp=row[1], name=row[2], 
@@ -724,7 +725,7 @@ if __name__ == '__main__':
 				txt+=" (%s, nchild=%d)" % (types[ii][7:], childCounts[ii])
 			else:
 				txt+=" (%s)" % (types[ii][7:])
-			print txt
+			print(txt)
 			if childCounts[ii]>0:
 				dumpChildren(sqldb, ids[ii], level+1, idLen)
 			
@@ -740,13 +741,13 @@ if __name__ == '__main__':
 			raise QPSQLiteError("Need action.")
 		
 		if action not in ["tree", "aspects", "print"]:
-			print "Possible database viewer invocations (argument lists)"
-			print "  Print tree under item <id>."
-			print "    "+sys.argv[0]+" <dbfile> tree [<id>]"
-			print "  Print available text apects for item <id>."
-			print "    "+sys.argv[0]+" <dbfile> aspects <id>"
-			print "  Print aspect <aspect> of item <id>. Use 'all' to print all aspects."
-			print "    "+sys.argv[0]+" <dbfile> print <id> [<aspect>|all]"
+			print("Possible database viewer invocations (argument lists)")
+			print("  Print tree under item <id>.")
+			print("    "+sys.argv[0]+" <dbfile> tree [<id>]")
+			print("  Print available text apects for item <id>.")
+			print("    "+sys.argv[0]+" <dbfile> aspects <id>")
+			print("  Print aspect <aspect> of item <id>. Use 'all' to print all aspects.")
+			print("    "+sys.argv[0]+" <dbfile> print <id> [<aspect>|all]")
 			sys.exit(1)
 		
 		if nArgs>3:
@@ -765,7 +766,7 @@ if __name__ == '__main__':
 				raise QPSQLiteError("Record not found.")
 			aspects=rec.payload.textAspects()
 			if len(aspects)>0:
-				print "\n".join(aspects)
+				print("\n".join(aspects))
 		
 		elif action=="print":
 			rec=sqldb.get(recId)
@@ -778,17 +779,17 @@ if __name__ == '__main__':
 			else:
 				aspect=aspects[0] if len(aspects)>0 else None
 			
-			print rec.formatHead()
+			print(rec.formatHead())
 			
 			if aspect=="all":
 				n=len(aspects)
 				for ii in range(n):
 					aspect=aspects[ii]
-					print rec.formatStr(aspect, sqldb), 
+					print(rec.formatStr(aspect, sqldb), end='')
 					if ii<n-1:
 						print 
 			else:
-				print rec.formatStr(aspect, sqldb)
+				print(rec.formatStr(aspect, sqldb))
 		elif action=="tree":
 			if recId is None:
 				_, recId = sqldb.root()
@@ -803,8 +804,8 @@ if __name__ == '__main__':
 			lastId=sqldb.lastId()
 			idLen=int(math.ceil(math.log10(lastId+1)))+1
 			
-			print txt
-			print "-"*len(txt)
+			print(txt)
+			print("-"*len(txt))
 			
 			dumpChildren(sqldb, recId, 0, idLen)
 			
@@ -812,7 +813,7 @@ if __name__ == '__main__':
 			raise QPSQLiteError("Unknown action '"+action+"'.")
 	
 	except QPSQLiteError as e:
-		print "Failed:", e.message
+		print("Failed:", str(e))
 		sys.exit(1)
 	
 	sys.exit(0)

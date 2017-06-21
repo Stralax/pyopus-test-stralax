@@ -2,9 +2,8 @@ from PyQt5.QtWidgets import *
 from PyQt5.QtGui import *
 from PyQt5.QtCore import *
 
-from fstools import *
-
-import guiglobals
+from .fstools import *
+from . import guiglobals
 
 import os, os.path, time, math, json, signal
 
@@ -15,7 +14,6 @@ __all__ = [
 
 class QPTasksMonitorError(Exception):
 	def __init__(self, message, *args):
-		self.message=message
 		super(QPTasksMonitorError, self).__init__(message, *args)
 
 class QPTasksMonitor(QObject):

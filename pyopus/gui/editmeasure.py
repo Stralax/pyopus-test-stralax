@@ -2,13 +2,12 @@ from PyQt5.QtWidgets import *
 from PyQt5.QtGui import *
 from PyQt5.QtCore import *
 
-from style import enableWidget, styleWidget
-from delegates import QPComboBox
-from table import *
-from editbase import *
-from delegates import QPComboBoxDelegate
-
-from values import blankSave
+from .style import enableWidget, styleWidget
+from .delegates import QPComboBox
+from .table import *
+from .editbase import *
+from .delegates import QPComboBoxDelegate
+from .values import blankSave
 
 __all__ = [ 'QPEditMeasure' ]
 

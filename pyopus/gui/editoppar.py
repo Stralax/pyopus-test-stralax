@@ -2,10 +2,9 @@ from PyQt5.QtWidgets import *
 from PyQt5.QtGui import *
 from PyQt5.QtCore import *
 
-from table import *
-from editbase import *
-
-from values import blankOpParam
+from .table import *
+from .editbase import *
+from .values import blankOpParam
 
 
 __all__ = [ 'QPEditOpPar' ]
