@@ -60,7 +60,7 @@ from numpy.lib.polynomial import poly1d
 from scipy.special import chebyt
 # from scipy.linalg import hilbert  # Not supported in Debian Squeeze
 import numpy as np
-from cpi import CPI, MemberWrapper
+from .cpi import CPI, MemberWrapper
 
 try:
 	from ..misc.debug import DbgMsg
@@ -231,7 +231,7 @@ class Rosenbrock(MGH):
 		self.xh=array([  0.5, 100.0])
 	
 		if self.n!=2 or self.m!=2:
-			raise Exception, DbgMsg("MGH", "Bad n or m.")
+			raise Exception(DbgMsg("MGH", "Bad n or m."))
 	
 	def __call__(self, x, gradient=False):
 		self.fi[0]=10.0*(x[1]-x[0]**2)
@@ -263,7 +263,7 @@ class FreudensteinAndRoth(MGH):
 		self.xh=array([20.0,  -0.9])
 	
 		if self.n!=2 or self.m!=2:
-			raise Exception, DbgMsg("MGH", "Bad n or m.")
+			raise Exception(DbgMsg("MGH", "Bad n or m."))
 		
 	def __call__(self, x, gradient=False):
 		self.fi[0]=-13.0+x[0]+((5.0-x[1])*x[1]-2.0)*x[1]
@@ -294,7 +294,7 @@ class PowellBadlyScaled(MGH):
 		self.xh=array([1.0, 9.0])
 	
 		if self.n!=2 or self.m!=2:
-			raise Exception, DbgMsg("MGH", "Bad n or m.")
+			raise Exception(DbgMsg("MGH", "Bad n or m."))
 	
 	def __call__(self, x, gradient=False):
 		self.fi[0]=10000*x[0]*x[1]-1.0
@@ -324,7 +324,7 @@ class BrownBadlyScaled(MGH):
 		self.xh=array([1e6, 100.0])
 	
 		if self.n!=2 or self.m!=3:
-			raise Exception, DbgMsg("MGH", "Bad n or m.")
+			raise Exception(DbgMsg("MGH", "Bad n or m."))
 				  
 	def __call__(self, x, gradient=False):
 		self.fi[0]=x[0]-1e6
@@ -358,7 +358,7 @@ class Beale(MGH):
 		self.xh=array([10.0, 100.0])
 		
 		if self.n!=2 or self.m!=3:
-			raise Exception, DbgMsg("MGH", "Bad n or m.")
+			raise Exception(DbgMsg("MGH", "Bad n or m."))
 				  
 	def __call__(self, x, gradient=False):
 		self.fi[0]=1.5-x[0]*(1.0-x[1])
@@ -392,7 +392,7 @@ class JennrichAndSampson(MGH):
 		self.xh=array([10.0, 20.0])
 		
 		if self.n!=2 or self.m<self.n:
-			raise Exception, DbgMsg("MGH", "Bad n or m.")
+			raise Exception(DbgMsg("MGH", "Bad n or m."))
 
 	def __call__(self, x, gradient=False):
 		for i in range(0, self.m):
@@ -420,7 +420,7 @@ class HelicalValley(MGH):
 		self.xh=array([   0.8,  1.0,  1.0])
 		
 		if self.n!=3 or self.m!=3:
-			raise Exception, DbgMsg("MGH", "Bad n or m.")
+			raise Exception(DbgMsg("MGH", "Bad n or m."))
 
 	def __call__(self, x, gradient=False):
 		if x[0]>0.0:
@@ -465,7 +465,7 @@ class Bard(MGH):
 		self.xh=array([50.0, 100.0, 50.0])
 		
 		if self.n!=3 or self.m!=15:
-			raise Exception, DbgMsg("MGH", "Bad n or m.")
+			raise Exception(DbgMsg("MGH", "Bad n or m."))
 
 	def __call__(self, x, gradient=False):
 		for i in range(0, self.m):
@@ -505,7 +505,7 @@ class Gaussian(MGH):
 		self.xh=array([4.2,   2.0,  0.1])
 	
 		if self.n!=3 or self.m!=15:
-			raise Exception, DbgMsg("MGH", "Bad n or m.")
+			raise Exception(DbgMsg("MGH", "Bad n or m."))
 	
 	def __call__(self, x, gradient=False):
 		for i in range(0, self.m):
@@ -541,7 +541,7 @@ class Meyer(MGH):
 		self.xh=array([2.0,   3e5, 3e4])
 	
 		if self.n!=3 or self.m!=16:
-			raise Exception, DbgMsg("MGH", "Bad n or m.")
+			raise Exception(DbgMsg("MGH", "Bad n or m."))
 	
 	def __call__(self, x, gradient=False):
 		for i in range(0, self.m):
@@ -583,11 +583,11 @@ class GulfResearchAndDevelopement(MGH):
 		self.xh=array([10.0, 10.0, 10.0])
 
 		if self.n!=3 or self.m>100 or self.m<self.n:
-			raise Exception, DbgMsg("MGH", "Bad n or m.")
+			raise Exception(DbgMsg("MGH", "Bad n or m."))
 	
 	def __call__(self, x, gradient=False):
 		#if x[0] == 0.0:
-		#	raise Warning, DbgMsg("MGH", "+++ singularity in gulf function evaluation")
+		#	raise Warning(DbgMsg("MGH", "+++ singularity in gulf function evaluation"))
 		
 		ti=arange(1.0, self.m+1)/100.0
 		yi=25.0+(-50.0*log(ti))**(2.0/3.0)
@@ -620,7 +620,7 @@ class Box3D(MGH):
 		self.xh=array([2.0, 9.5, 20.0])
 		
 		if self.n!=3 or self.m<self.n:
-			raise Exception, DbgMsg("MGH", "Bad n or m.")
+			raise Exception(DbgMsg("MGH", "Bad n or m."))
 	
 	def __call__(self, x, gradient=False):
 		for i in range(0, self.m):
@@ -651,7 +651,7 @@ class PowellSingular(MGH):
 		self.xh=array([100.0,  20.0,  1.0, 50.0])
 		
 		if self.n!=4 or self.m!=4:
-			raise Exception, DbgMsg("MGH", "Bad n or m.")
+			raise Exception(DbgMsg("MGH", "Bad n or m."))
 	
 	def __call__(self, x, gradient=False):
 		self.fi[0]=x[0]+10*x[1]
@@ -697,7 +697,7 @@ class Wood(MGH):
 		self.xh=array([   0.0,   10.0,  100.0,  100.0])
 		
 		if self.n!=4 or self.m!=6:
-			raise Exception, DbgMsg("MGH", "Bad n or m.")
+			raise Exception(DbgMsg("MGH", "Bad n or m."))
 	
 	def __call__(self, x, gradient=False):
 		self.fi[0]=10.0*(x[1]-x[0]**2)
@@ -761,7 +761,7 @@ class KowalikAndOsborne(MGH):
 		self.xh=array([10.0, 12.0, 13.0, 12.0])
 		
 		if self.n!=4 or self.m!=11:
-			raise Exception, DbgMsg("MGH", "Bad n or m.")
+			raise Exception(DbgMsg("MGH", "Bad n or m."))
 	
 	def __call__(self, x, gradient=False):
 		for i in range(0, self.m):
@@ -797,7 +797,7 @@ class BrownAndDennis(MGH):
 		self.xh=array([100.0, 15.0,    0.0,   0.2])
 		
 		if self.n!=4 or self.m<self.n:
-			raise Exception, DbgMsg("MGH", "Bad n or m.")
+			raise Exception(DbgMsg("MGH", "Bad n or m."))
 	
 	def __call__(self, x, gradient=False):
 		for i in range(0, self.m):
@@ -844,7 +844,7 @@ class Osborne1(MGH):
 		self.xh=array([50.0, 1.9,  -0.1, 10.0, 10.0])
 		
 		if self.n!=5 or self.m!=33:
-			raise Exception, DbgMsg("MGH", "Bad n or m.")
+			raise Exception(DbgMsg("MGH", "Bad n or m."))
 	
 	def __call__(self, x, gradient=False):
 		ti=10.0*arange(0, self.m)
@@ -893,7 +893,7 @@ class BiggsEXP6(MGH):
 		self.xh=array([2.0, 8.0, 1.0, 7.0, 5.0, 5.0])
 		
 		if self.n!=6 or self.m<self.n:
-			raise Exception, DbgMsg("MGH", "Bad n or m.")
+			raise Exception(DbgMsg("MGH", "Bad n or m."))
 	
 	def __call__(self, x, gradient=False):
 		for i in range(0, self.m):
@@ -946,7 +946,7 @@ class Osborne2(MGH):
 		self.xh=array([150.0, 100.0, 100.0, 100.0, 100.0, 500.0, 500.0, 500.0, 100.0, 10.00, 10.0])
 		
 		if self.n!=11 or self.m!=65:
-			raise Exception, DbgMsg("MGH", "Bad n or m.")
+			raise Exception(DbgMsg("MGH", "Bad n or m."))
 	
 	def __call__(self, x, gradient=False):
 		ti=arange(0.0, self.m)/10.0
@@ -1024,7 +1024,7 @@ class Watson(MGH):
 	def __init__(self, n=6, m=31):
 		MGH.__init__(self, n, m)
 		if self.n<2 or self.n>31 or self.m!=31:
-			raise Exception, DbgMsg("MGH", "Bad n or m.")
+			raise Exception(DbgMsg("MGH", "Bad n or m."))
 		
 		self.initial=zeros(self.n)
 		
@@ -1088,7 +1088,7 @@ class ExtendedRosenbrock(MGH):
 			m=n
 		MGH.__init__(self, n, m)
 		if self.n<2 or self.m!=self.n or (self.n % 2)!=0: 
-			raise Exception, DbgMsg("MGH", "Bad n or m.")
+			raise Exception(DbgMsg("MGH", "Bad n or m."))
 		
 		self.initial=ones(self.n)
 		self.initial[0:self.n:2]=-1.2
@@ -1101,12 +1101,12 @@ class ExtendedRosenbrock(MGH):
 		self.xh[1:self.n:2]=100.0
 	
 	def __call__(self, x, gradient=False):
-		for i in range(0, self.m/2):
+		for i in range(0, self.m//2):
 			self.fi[2*i]=10*(x[2*i+1]-x[2*i]**2)
 			self.fi[2*i+1]=1.0-x[2*i]
 		
 		if gradient:
-			for i in range(0, self.m/2):
+			for i in range(0, self.m//2):
 				self.J[2*i, 2*i]  =-20*x[2*i]
 				self.J[2*i, 2*i+1]=10.0
 				self.J[2*i+1, 2*i]=-1.0
@@ -1125,7 +1125,7 @@ class ExtendedPowellSingular(MGH):
 			m=n
 		MGH.__init__(self, n, m)
 		if self.n<4 or self.m!=self.n or (self.n % 4)!=0: 
-			raise Exception, DbgMsg("MGH", "Bad n or m.")
+			raise Exception(DbgMsg("MGH", "Bad n or m."))
 		
 		self.initial=ones(self.n)
 		self.initial[0:self.n:4]=3.0
@@ -1144,14 +1144,14 @@ class ExtendedPowellSingular(MGH):
 		self.xh[3:self.n:4]= 50.0
 		
 	def __call__(self, x, gradient=False):
-		for i in range(0, self.m/4):
+		for i in range(0, self.m//4):
 			self.fi[4*i]=x[4*i]+10*x[4*i+1]
 			self.fi[4*i+1]=sqrt(5.0)*(x[4*i+2]-x[4*i+3])
 			self.fi[4*i+2]=(x[4*i+1]-2*(x[4*i+2]))**2
 			self.fi[4*i+3]=sqrt(10.0)*(x[4*i]-x[4*i+3])**2
 			
 		if gradient:
-			for i in range(0, self.m/4):
+			for i in range(0, self.m//4):
 				self.J[4*i, 4*i]  =1.0
 				self.J[4*i, 4*i+1]=10.0
 				self.J[4*i, 4*i+2]=0.0
@@ -1187,7 +1187,7 @@ class PenaltyI(MGH):
 			m=n+1
 		MGH.__init__(self, n, m)
 		if self.m!=(self.n+1): 
-			raise Exception, DbgMsg("MGH", "Bad n or m.")
+			raise Exception(DbgMsg("MGH", "Bad n or m."))
 		
 		self.initial=arange(1.0, self.n+1)
 		
@@ -1218,7 +1218,7 @@ class PenaltyII(MGH):
 			m=2*n
 		MGH.__init__(self, n, m)
 		if self.m!=(2*self.n): 
-			raise Exception, DbgMsg("MGH", "Bad n or m.")
+			raise Exception(DbgMsg("MGH", "Bad n or m."))
 		
 		self.initial=ones(self.n)*0.5
 		
@@ -1271,7 +1271,7 @@ class VariablyDimensioned(MGH):
 			m=n+2
 		MGH.__init__(self, n, m)
 		if self.m!=(self.n+2): 
-			raise Exception, DbgMsg("MGH", "Bad n or m.")
+			raise Exception(DbgMsg("MGH", "Bad n or m."))
 			
 		self.initial=1.0-1.0*arange(1,self.n+1)/self.n
 		
@@ -1309,7 +1309,7 @@ class Trigonometric(MGH):
 			m=n
 		MGH.__init__(self, n, m)
 		if self.m!=self.n: 
-			raise Exception, DbgMsg("MGH", "Bad n or m.")
+			raise Exception(DbgMsg("MGH", "Bad n or m."))
 		
 		self.initial=1.0*ones(self.n)/self.n
 		
@@ -1340,7 +1340,7 @@ class BrownAlmostLinear(MGH):
 			m=n
 		MGH.__init__(self, n, m)
 		if self.m!=self.n: 
-			raise Exception, DbgMsg("MGH", "Bad n or m.")
+			raise Exception(DbgMsg("MGH", "Bad n or m."))
 		
 		self.initial=ones(self.n)*0.5
 		
@@ -1383,7 +1383,7 @@ class DiscreteBoundaryValue(MGH):
 			m=n
 		MGH.__init__(self, n, m)
 		if self.m!=self.n: 
-			raise Exception, DbgMsg("MGH", "Bad n or m.")
+			raise Exception(DbgMsg("MGH", "Bad n or m."))
 		
 		self.initial=arange(1, self.n+1)/(self.n+1.0)*(arange(1, self.n+1)/(self.n+1.0)-1.0)
 	
@@ -1421,7 +1421,7 @@ class DiscreteIntegralEquation(MGH):
 			m=n
 		MGH.__init__(self, n, m)
 		if self.m!=self.n: 
-			raise Exception, DbgMsg("MGH", "Bad n or m.")
+			raise Exception(DbgMsg("MGH", "Bad n or m."))
 		
 		self.initial=arange(1, self.n+1)/(self.n+1.0)*(arange(1, self.n+1)/(self.n+1.0)-1.0)
 	
@@ -1465,7 +1465,7 @@ class BroydenTridiagonal(MGH):
 			m=n
 		MGH.__init__(self, n, m)
 		if self.m!=self.n: 
-			raise Exception, DbgMsg("MGH", "Bad n or m.")
+			raise Exception(DbgMsg("MGH", "Bad n or m."))
 		
 		self.initial=ones(self.n)*(-1.0)
 	
@@ -1500,7 +1500,7 @@ class BroydenBanded(MGH):
 			m=n
 		MGH.__init__(self, n, m)
 		if self.m!=self.n: 
-			raise Exception, DbgMsg("MGH", "Bad n or m.")
+			raise Exception(DbgMsg("MGH", "Bad n or m."))
 		
 		self.initial=ones(self.n)*(-1.0)
 	
@@ -1544,7 +1544,7 @@ class LinearFullRank(MGH):
 			m=n
 		MGH.__init__(self, n, m)
 		if self.m<self.n: 
-			raise Exception, DbgMsg("MGH", "Bad n or m.")
+			raise Exception(DbgMsg("MGH", "Bad n or m."))
 		
 		self.initial=ones(self.n)
 		
@@ -1580,7 +1580,7 @@ class LinearRank1(MGH):
 			m=n
 		MGH.__init__(self, n, m)
 		if self.m<self.n: 
-			raise Exception, DbgMsg("MGH", "Bad n or m.")
+			raise Exception(DbgMsg("MGH", "Bad n or m."))
 		
 		self.initial=ones(self.n)
 		
@@ -1616,7 +1616,7 @@ class LinearRank1ZeroColumnsAndRows(MGH):
 			m=n
 		MGH.__init__(self, n, m)
 		if self.m<self.n: 
-			raise Exception, DbgMsg("MGH", "Bad n or m.")
+			raise Exception(DbgMsg("MGH", "Bad n or m."))
 		
 		self.initial=ones(self.n)
 		
@@ -1654,7 +1654,7 @@ class Chebyquad(MGH):
 			m=n
 		MGH.__init__(self, n, m)
 		if self.m<self.n: 
-			raise Exception, DbgMsg("MGH", "Bad n or m.")
+			raise Exception(DbgMsg("MGH", "Bad n or m."))
 		
 		# chebyt objects are not picklable, poly1d are 
 		self.T=[]
@@ -1707,7 +1707,7 @@ class Quadratic(MGH):
 			m=n
 		MGH.__init__(self, n, m)
 		if self.m!=self.n: 
-			raise Exception, DbgMsg("MGH", "Bad n or m.")
+			raise Exception(DbgMsg("MGH", "Bad n or m."))
 			
 		self.initial=ones(self.n)
 		self.initial[0]=2.0
@@ -1744,7 +1744,7 @@ class McKinnon(MGH):
 			m=n
 		MGH.__init__(self, n, m)
 		if self.m!=1 or self.n!=2: 
-			raise Exception, DbgMsg("MGH", "Bad n or m.")
+			raise Exception(DbgMsg("MGH", "Bad n or m."))
 			
 		self.initial=zeros(self.n)
 		
@@ -1755,7 +1755,7 @@ class McKinnon(MGH):
 		self.J=None
 	
 	def __call__(self, x, gradient=False):
-		raise Exception, DbgMsg("MGH", "This class is not callable.")
+		raise Exception(DbgMsg("MGH", "This class is not callable."))
 		
 	def f(self, x):
 		y1=6.0*60.0*abs(x[0])**2+x[1]+x[1]**2
@@ -1809,9 +1809,9 @@ class GaoHanAlmostQuadratic(MGH):
 		self.epsilon=epsilon
 		self.sigma=sigma
 		if self.n<1: 
-			raise Exception, DbgMsg("MGH", "Bad n.")
+			raise Exception(DbgMsg("MGH", "Bad n."))
 		if self.epsilon<0 or self.sigma<0: 
-			raise Exception, DbgMsg("MGH", "Bad sigma or epsilon.")
+			raise Exception(DbgMsg("MGH", "Bad sigma or epsilon."))
 			
 		self.initial=zeros(self.n)+1.0
 		
@@ -1827,7 +1827,7 @@ class GaoHanAlmostQuadratic(MGH):
 		self.J=None
 	
 	def __call__(self, x, gradient=False):
-		raise Exception, DbgMsg("MGH", "This class is not callable.")
+		raise Exception(DbgMsg("MGH", "This class is not callable."))
 		
 	def f(self, x):
 		return (
@@ -1865,7 +1865,7 @@ class HilbertQuadratic(MGH):
 			m=n
 		MGH.__init__(self, n, m)
 		if self.n<1: 
-			raise Exception, DbgMsg("MGH", "Bad n.")
+			raise Exception(DbgMsg("MGH", "Bad n."))
 			
 		self.initial=zeros(self.n)+1.0
 		
@@ -1883,7 +1883,7 @@ class HilbertQuadratic(MGH):
 		self.J=None
 	
 	def __call__(self, x, gradient=False):
-		raise Exception, DbgMsg("MGH", "This class is not callable.")
+		raise Exception(DbgMsg("MGH", "This class is not callable."))
 		
 	def f(self, x):
 		return 0.5*float(dot(x.reshape(1,self.n), dot(self.D, x.reshape(self.n,1))))
@@ -1916,7 +1916,7 @@ class Dixon(MGH):
 		self.xh=5.0*ones(10)
 		
 		if self.n!=10 or self.m!=11:
-			raise Exception, DbgMsg("MGH", "Bad n or m.")
+			raise Exception(DbgMsg("MGH", "Bad n or m."))
 	
 	def __call__(self, x, gradient=False):
 		self.fi[0]=1-x[0]

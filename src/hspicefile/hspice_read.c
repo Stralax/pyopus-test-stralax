@@ -11,38 +11,44 @@
 // version of Python libraries and interpreter. We use Release version instead where
 // optimizations are disabled. Such a Release version can be debugged.
 
-#define NPY_NO_DEPRECATED_API NPY_1_8_API_VERSION
+#define NPY_NO_DEPRECATED_API NPY_1_7_API_VERSION
 
 #include "Python.h"
-#include "arrayobject.h"
+#include "numpy/arrayobject.h"
 #include "hspice_read.h"
 
 // Methods table
-static PyMethodDef _hspice_read_methods[] =
+static PyMethodDef module_methods[] =
 {
-	{"hspice_read", HSpiceRead, METH_VARARGS},
-	{NULL, NULL}	// Marks the end of this structure.
+	{"hspice_read", HSpiceRead, METH_VARARGS, "Read hspice plot file.\n"},
+	{NULL, NULL, 0, NULL}	// Marks the end of this structure.
 };
 
-// Module initialization
-// Module name must be _hspice_read in compile and link.
-__declspec(dllexport) void init_hspice_read()
-{
-	(void) Py_InitModule("_hspice_read", _hspice_read_methods);
-	import_array();  // Must be present for NumPy. Called first after above line.
+static struct PyModuleDef module = {
+    PyModuleDef_HEAD_INIT,
+    "_hspice_read", /* name of module */
+    "HSPICE plot file import module.\n", /* module documentation, may be NULL */
+    /* TODO: in future set this to 0 so that this module will work with sub-interpreters */
+    -1,   /* size of per-interpreter state of the module, or -1 if the module keeps state in global variables. */
+    module_methods,
+    NULL, /* Slots for multi phase initialization */
+    NULL, /* Traversal function for GC */
+    NULL, /* Clear function for clearing the module */
+    NULL, /* Function for deallocating the module */
+};
+
+
+/* Module initialization 
+   Module name must be _hspice_read in compile and link */
+PyMODINIT_FUNC PyInit__hspice_read()  {
+	PyObject *m=PyModule_Create(&module);
+	
+	/* For using NumPy */
+	import_array(); 
+	
+	return m;
 }
 
-__declspec(dllexport) void init_hspice_read_amd64()
-{
-	(void) Py_InitModule("_hspice_read_amd64", _hspice_read_methods);
-	import_array();  // Must be present for NumPy. Called first after above line.
-}
-
-__declspec(dllexport) void init_hspice_read_i386()
-{
-	(void) Py_InitModule("_hspice_read_i386", _hspice_read_methods);
-	import_array();  // Must be present for NumPy. Called first after above line.
-}
 
 #define debugFile						stdout
 
@@ -267,7 +273,7 @@ int getSweepInfo(int debugMode, PyObject **sweep, char *buf, int *sweepSize,
 			fprintf(debugFile, "HSpiceRead: failed to extract sweep name.\n");
 		return 1;
 	}
-	*sweep = PyString_FromString(sweepName);
+	*sweep = PyUnicode_InternFromString(sweepName);
 	if(*sweep == NULL)
 	{
 		if(debugMode)
@@ -558,7 +564,7 @@ static PyObject *HSpiceRead(PyObject *self, PyObject *args)
 	}
 
 	buf[dateEndPosition] = 0;
-	date = PyString_FromString(&buf[dateStartPosition]);	// Get creation date.
+	date = PyUnicode_InternFromString(&buf[dateStartPosition]);	// Get creation date.
 	if(date == NULL)
 	{
 		if(debugMode)
@@ -568,7 +574,7 @@ static PyObject *HSpiceRead(PyObject *self, PyObject *args)
 
 	while(buf[i] == ' ') i--;
 	buf[i + 1] = 0;
-	title = PyString_FromString(&buf[titleStartPosition]);	// Get title.
+	title = PyUnicode_InternFromString(&buf[titleStartPosition]);	// Get title.
 	if(title == NULL)
 	{
 		if(debugMode)
@@ -605,7 +611,7 @@ static PyObject *HSpiceRead(PyObject *self, PyObject *args)
 		goto failed;
 	}
 
-	scale = PyString_FromString(token);	// Get independent variable name.
+	scale = PyUnicode_InternFromString(token);	// Get independent variable name.
 	if(scale == NULL)
 	{
 		if(debugMode) fprintf(debugFile,

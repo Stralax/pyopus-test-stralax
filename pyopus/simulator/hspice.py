@@ -55,8 +55,8 @@ directive results are currently not supported.
 
 from ..misc.debug import DbgMsgOut, DbgMsg
 import subprocess
-from base import Simulator
-from hspicefile import hspice_read
+from .base import Simulator
+from .hspicefile import hspice_read
 import os
 import platform
 from sys import exc_info
@@ -226,7 +226,7 @@ def save_property(devices, params, indices=None):
 			for param in inputParams:
 				compiledList.append(name+':'+param)
 	else:
-		raise Exception, "HSPICE does not support properties with indices."
+		raise Exception("HSPICE does not support properties with indices.")
 	
 	return compiledList
 
@@ -281,12 +281,12 @@ def an_dc(start, stop, sweep, points, name, parameter, index=None):
 				devstr=str(parameter)
 		else:
 			if name[0].lower()!='v' and name[0].lower()!='i':
-				raise Exception, "HSPICE can't sweep elements other than independent sources"
+				raise Exception("HSPICE can't sweep elements other than independent sources")
 			if parameter is not None and parameter.lower()!='dc':
-				raise Exception, "HSPICE can sweep only the dc parameter of independent sources"
+				raise Exception("HSPICE can sweep only the dc parameter of independent sources")
 			devStr=str(name)
 	else:
-		raise Exception, "HSPICE does not support vector parameter sweep"
+		raise Exception("HSPICE does not support vector parameter sweep")
 	
 	if sweep == 'lin':
 		anstr='.dc '+devStr+' lin '+str(points)+' '+str(start)+' '+str(stop)
@@ -295,7 +295,7 @@ def an_dc(start, stop, sweep, points, name, parameter, index=None):
 	elif sweep == 'oct':
 		anstr='.dc '+devStr+' oct '+str(points)+' '+str(start)+' '+str(stop)
 	else:
-		raise Exception, "Bad sweep type."
+		raise Exception("Bad sweep type.")
 	
 	return ('dc', 'sw', anstr)
 
@@ -318,7 +318,7 @@ def an_ac(start, stop, sweep, points):
 	elif sweep == 'oct':
 		anstr='.ac oct '+str(points)+' '+str(start)+' '+str(stop)
 	else:
-		raise Exception, "Bad sweep type."
+		raise Exception("Bad sweep type.")
 	
 	return ('ac', 'ac', anstr)
 
@@ -381,7 +381,7 @@ def an_noise(start, stop, sweep, points, input, outp, outn=None, ptsSum=1):
 	elif sweep=='oct':
 		anstr='.ac '+' oct '+str(points)+" "+str(start)+" "+str(stop)
 	else:
-		raise Exception, "Bad sweep type."
+		raise Exception("Bad sweep type.")
 	
 	return ('noise', 'ac', anstr+'\n.noise '+outspec+' '+input)
 
@@ -506,11 +506,11 @@ class HSpice(Simulator):
 			saveList=eval(saveDirective, globals(), evalEnv)
 
 			if type(saveList) is not list: 
-				raise Exception, "Save directives must evaluate to a list of strings."
+				raise Exception("Save directives must evaluate to a list of strings.")
 				
 			for save in saveList:
 				if type(save) is not str:
-					raise Exception, "Save directives must evaluate to a list of strings."
+					raise Exception("Save directives must evaluate to a list of strings.")
 			
 			compiledList+=saveList
 			
@@ -588,7 +588,7 @@ class HSpice(Simulator):
 		# Because the user is always presented with only one job group, 
 		# raise exception if i is not 0. 
 		if i!=0:
-			raise Exception, DbgMsg("HSSI", "Bad job group index (not 0).")
+			raise Exception(DbgMsg("HSSI", "Bad job group index (not 0)."))
 		
 		# Write analysis file
 		analysisFileName=self.simulatorID+'_analysis.lib'
@@ -830,7 +830,7 @@ class HSpice(Simulator):
 		Simulator input files are left untouched. 
 		""" 
 		if i!=0:
-			raise Exception, DbgMsg("HSSI", "Bad job group index (not 0).")
+			raise Exception(DbgMsg("HSSI", "Bad job group index (not 0)."))
 		
 		if self.debug>0:
 			DbgMsgOut("HSSI", "Cleaning up.")
@@ -876,23 +876,23 @@ class HSpice(Simulator):
 			else:
 				p=subprocess.Popen(
 					[self.binary]+self.cmdline+['-i', fileName, '-o', fileName[:-3]], 
-					universal_newlines=True, 
+					# universal_newlines=True, 
 					stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.PIPE
 				)
 				
 				# Collect output
-				self.messages=p.stdout.read()
+				self.messages=p.stdout.read().decode("utf-8")
 			
 			# Now wait for the process to finish. If we don't wait p might get garbage-collected before the
 			# actual process finishes which can result in a crash of the interpreter. 
 			retcode=p.wait()
 			
-			# In windows nothing goes to stdout so we must read the .lis file
-			if platform.system()=='Windows':
+			# Nothing goes to stdout so we must read the .lis file
+			if 1 or platform.system()=='Windows':
 				# We read the .lis file only in debug mode
 				if self.debug>1:
 					f=open(fileName[:-3]+'.lis', 'r')
-					self.messages=f.read()
+					self.messages=f.read() # No decoding, file is opened as text by default
 					f.close()
 				else:
 					self.messages=''
@@ -960,7 +960,7 @@ class HSpice(Simulator):
 		"""
 		# raise exception if i is not 0. 
 		if i!=0:
-			raise Exception, DbgMsg("HSSI", "Bad job group index (not 0).")
+			raise Exception(DbgMsg("HSSI", "Bad job group index (not 0)."))
 		
 		# Topology must always be written despite the fact that it does not change 
 		# because the user might have cleaned up the files from the last job 
@@ -1038,7 +1038,7 @@ class HSpice(Simulator):
 		# Because the user is always presented with only one job group, 
 		# raise exception if i is not 0. 
 		if i!=0:
-			raise Exception, DbgMsg("HSSI", "Bad job group index (not 0).")
+			raise Exception(DbgMsg("HSSI", "Bad job group index (not 0)."))
 		
 		return self.flatJobSequence
 
@@ -1170,7 +1170,7 @@ class HSpice(Simulator):
 		if index is None:
 			return self.activeResult[resIndex][0][2][0][parameter+'('+name]
 		else:
-			raise Exception, "HSPICE does not support properties with indices"
+			raise Exception("HSPICE does not support properties with indices")
 	
 	def res_noise(self, reference, name=None, contrib=None, resIndex=0):
 		"""
@@ -1193,7 +1193,7 @@ class HSpice(Simulator):
 			elif reference=='output':
 				spec=self.activeResult[resIndex][0][2][0]['outnoise']
 			else:
-				raise Exception, "Bad noise reference."
+				raise Exception("Bad noise reference.")
 		else:
 			# Partial spectrum
 			if reference=='input':
@@ -1201,7 +1201,7 @@ class HSpice(Simulator):
 			elif reference=='output':
 				A=1.0
 			else:
-				raise Exception, "Bad noise reference."
+				raise Exception("Bad noise reference.")
 			
 			spec=self.activeResult[resIndex][0][2][0][str(contrib)+'('+str(name)]*A
 	

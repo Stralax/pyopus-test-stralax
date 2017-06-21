@@ -37,11 +37,11 @@ itf_c_source=r"""
 	 cscifg		... obsolete
 */
 
-#define NPY_NO_DEPRECATED_API NPY_1_8_API_VERSION
+#define NPY_NO_DEPRECATED_API NPY_1_7_API_VERSION
  
 #include "Python.h"
 #include "cuter.h"
-#include "arrayobject.h"
+#include "numpy/arrayobject.h"
 #include <math.h>
 #include <stdio.h>
 
@@ -312,7 +312,7 @@ static PyObject *cuter__dims(PyObject *self, PyObject *args) {
 		fprintf(df, "PyCUTEr:   n = %-d, m = %-d\n", CUTEr_nvar, CUTEr_ncon);
 #endif
 
-	return decRefTuple(PyTuple_Pack(2, PyInt_FromLong((long)CUTEr_nvar), PyInt_FromLong((long)CUTEr_ncon))); 
+	return decRefTuple(PyTuple_Pack(2, PyLong_FromLong((long)CUTEr_nvar), PyLong_FromLong((long)CUTEr_ncon))); 
 }
 
 
@@ -513,16 +513,16 @@ static PyObject *cuter__setup(PyObject *self, PyObject *args) {
 	fprintf(df, "PyCUTEr: Building structure\n");
 #endif
 	dict=PyDict_New();
-	PyDict_SetItemString(dict, "n", PyInt_FromLong((long)CUTEr_nvar)); 
-	PyDict_SetItemString(dict, "m", PyInt_FromLong((long)CUTEr_ncon)); 
-	PyDict_SetItemString(dict, "nnzh", PyInt_FromLong((long)CUTEr_nnzh)); 
+	PyDict_SetItemString(dict, "n", PyLong_FromLong((long)CUTEr_nvar)); 
+	PyDict_SetItemString(dict, "m", PyLong_FromLong((long)CUTEr_ncon)); 
+	PyDict_SetItemString(dict, "nnzh", PyLong_FromLong((long)CUTEr_nnzh)); 
 	PyDict_SetItemString(dict, "x", (PyObject *)Mx); 
 	PyDict_SetItemString(dict, "bl", (PyObject *)Mbl); 
 	PyDict_SetItemString(dict, "bu", (PyObject *)Mbu); 
-	PyDict_SetItemString(dict, "name", PyString_FromString(CUTEr_probName)); 
+	PyDict_SetItemString(dict, "name", PyUnicode_FromString(CUTEr_probName)); 
 	PyDict_SetItemString(dict, "vartype", (PyObject *)Mvt); 
 	if (CUTEr_ncon > 0) {
-		PyDict_SetItemString(dict, "nnzj", PyInt_FromLong((long)CUTEr_nnzj)); 
+		PyDict_SetItemString(dict, "nnzj", PyLong_FromLong((long)CUTEr_nnzj)); 
 		PyDict_SetItemString(dict, "v", (PyObject*)Mv); 
 		PyDict_SetItemString(dict, "cl", (PyObject*)Mcl); 
 		PyDict_SetItemString(dict, "cu", (PyObject*)Mcu); 
@@ -588,7 +588,7 @@ static PyObject *cuter__varnames(PyObject *self, PyObject *args) {
 			ptr++;
 		}
 		trim_string(Fvname, STR_LEN-1);
-		PyList_Append(list, PyString_FromString(Fvname)); 
+		PyList_Append(list, PyUnicode_FromString(Fvname)); 
 	}
 	
 	free(Fvnames); 
@@ -653,7 +653,7 @@ static PyObject *cuter__connames(PyObject *self, PyObject *args) {
 				ptr++;
 			}
 			trim_string(Fcname, STR_LEN-1);
-			PyList_Append(list, PyString_FromString(Fcname)); 
+			PyList_Append(list, PyUnicode_FromString(Fcname)); 
 		}
 	
 		free(Fcnames); 
@@ -2061,14 +2061,14 @@ static PyObject *cuter_report(PyObject *self, PyObject *args) {
 		UREPRT(calls, time); 
 		
 	dict=PyDict_New();
-	PyDict_SetItemString(dict, "f", PyInt_FromLong((long)(calls[0]))); 
-	PyDict_SetItemString(dict, "g", PyInt_FromLong((long)(calls[1]))); 
-	PyDict_SetItemString(dict, "H", PyInt_FromLong((long)(calls[2]))); 
-	PyDict_SetItemString(dict, "Hprod", PyInt_FromLong((long)(calls[3]))); 
+	PyDict_SetItemString(dict, "f", PyLong_FromLong((long)(calls[0]))); 
+	PyDict_SetItemString(dict, "g", PyLong_FromLong((long)(calls[1]))); 
+	PyDict_SetItemString(dict, "H", PyLong_FromLong((long)(calls[2]))); 
+	PyDict_SetItemString(dict, "Hprod", PyLong_FromLong((long)(calls[3]))); 
 	if (CUTEr_ncon>0) {
-		PyDict_SetItemString(dict, "c", PyInt_FromLong((long)(calls[4]))); 
-		PyDict_SetItemString(dict, "cg", PyInt_FromLong((long)(calls[5]))); 
-		PyDict_SetItemString(dict, "cH", PyInt_FromLong((long)(calls[6]))); 
+		PyDict_SetItemString(dict, "c", PyLong_FromLong((long)(calls[4]))); 
+		PyDict_SetItemString(dict, "cg", PyLong_FromLong((long)(calls[5]))); 
+		PyDict_SetItemString(dict, "cH", PyLong_FromLong((long)(calls[6]))); 
 	}
 	PyDict_SetItemString(dict, "tsetup", PyFloat_FromDouble((long)(time[0]))); 
 	PyDict_SetItemString(dict, "trun", PyFloat_FromDouble((long)(time[1]))); 
@@ -2077,7 +2077,7 @@ static PyObject *cuter_report(PyObject *self, PyObject *args) {
 }
 
 /* Methods table */
-static PyMethodDef _methods[] = {
+static PyMethodDef module_methods[] = {
 	{"_dims", cuter__dims, METH_VARARGS, cuter__dims_doc},
 	{"_setup", cuter__setup, METH_VARARGS, cuter__setup_doc},
 	{"_varnames", cuter__varnames, METH_VARARGS, cuter__varnames_doc},
@@ -2097,15 +2097,38 @@ static PyMethodDef _methods[] = {
 	{"_isphess", cuter__isphess, METH_VARARGS, cuter__isphess_doc},
 	{"_gradsphess", cuter__gradsphess, METH_VARARGS, cuter__gradsphess_doc},
 	{"report", cuter_report, METH_VARARGS, cuter_report_doc}, 
-	{NULL, NULL}     /* Marks the end of this structure */
+	{NULL, NULL, 0, NULL}     /* Marks the end of this structure */
+};
+
+static struct PyModuleDef module = {
+    PyModuleDef_HEAD_INIT,
+    "_pycuteritf", /* name of module */
+    "Interface to a CUTEr function.\n", /* module documentation, may be NULL */
+    /* TODO: in future set this to 0 so that this module will work with sub-interpreters */
+    -1,   /* size of per-interpreter state of the module, or -1 if the module keeps state in global variables. */
+    module_methods,
+    NULL, /* Slots for multi phase initialization */
+    NULL, /* Traversal function for GC */
+    NULL, /* Clear function for clearing the module */
+    NULL, /* Function for deallocating the module */
 };
 
 /* Module initialization 
-   Module name must be _rawfile in compile and link */
-__declspec(dllexport) void init_pycuteritf(void)  {
-	(void) Py_InitModule("_pycuteritf", _methods);
-	import_array();  /* Must be present for NumPy.  Called first after above line. */
+   Module name must be _pycuteritf in compile and link */
+
+/* Prototype */
+PyMODINIT_FUNC PyInit__pycuteritf(void);
+
+/* Definition */
+PyMODINIT_FUNC PyInit__pycuteritf() {
+	PyObject *m=PyModule_Create(&module);
+	
+	/* For using NumPy */
+	import_array(); 
+	
+	return m;
 }
+
 
 #ifdef __cplusplus
 }

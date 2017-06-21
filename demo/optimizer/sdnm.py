@@ -151,15 +151,16 @@ if __name__=='__main__':
 	print("\n")
 	for i in range(0, len(mysuite)):
 		prob=mysuite[i][0]
-		print "%2d: %30s (%2d): ni=%6d f=%16.8e gradient: %9.1e -> %9.1e : r=%9.1e" % (
-			i, 
-			prob.name[:30], 
-			prob.initial.size, 
-			results[i]['i'], 
-			results[i]['f'], 
-			results[i]['gi'], 
-			results[i]['ge'], 
-			results[i]['gi']/results[i]['ge'], 
+		print(
+			"%2d: %30s (%2d): ni=%6d f=%16.8e gradient: %9.1e -> %9.1e : r=%9.1e" % (
+				i, 
+				prob.name[:30], 
+				prob.initial.size, 
+				results[i]['i'], 
+				results[i]['f'], 
+				results[i]['gi'], 
+				results[i]['ge'], 
+				results[i]['gi']/results[i]['ge'], 
+			)
 		)
-
 		

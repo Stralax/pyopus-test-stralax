@@ -31,10 +31,10 @@ generation from function value history.
         Algorithms. SIAM Journal on Optimization, vol. 20, pp.172-191, 2009. 
 """
 
-from cpi import CPI, MemberWrapper
+from .cpi import CPI, MemberWrapper
 import numpy as np
 try:
-	import _mwbm
+	from . import _mwbm
 except:
 	print("Failed to import _mwbm module. MWBM problems will not be available.")
 
@@ -329,7 +329,7 @@ def dataProfile(hist, evalNorm, tau=0.1, fmin=None, iProblem=None, iLimit=None, 
 	n0=len(hist[0])
 	for solver in hist:
 		if len(solver)!=n0:
-			raise Exception, DbgMsg("MWBM", "All solvers must have the same number of problems.")
+			raise Exception(DbgMsg("MWBM", "All solvers must have the same number of problems."))
 	
 	if iLimit is not None:
 		maxI=evalNorm/evalNorm*iLimit
@@ -352,7 +352,7 @@ def dataProfile(hist, evalNorm, tau=0.1, fmin=None, iProblem=None, iLimit=None, 
 					if flow is None or fmin1<flow:
 						flow=fmin1
 			if flow is None:
-				raise Exception, DbgMsg("MWBM", ("Cannot determine lowest function value for function %d." % ii))
+				raise Exception(DbgMsg("MWBM", ("Cannot determine lowest function value for function %d." % ii)))
 			
 			fmin[ii]=flow
 	

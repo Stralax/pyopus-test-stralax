@@ -27,9 +27,10 @@ so make sure you don't switch functions frequently.
            Zhengzhou University, Zhengzhou China, Technical Report, Nanyang 
            Technological University, Singapore, 2013. 
 """
-import _cec13, os
+from . import _cec13
+import os
 import numpy as np
-from cpi import CPI, MemberWrapper
+from .cpi import CPI, MemberWrapper
 try:
 	from ..misc.debug import DbgMsg
 except:
@@ -98,20 +99,20 @@ class CEC13(CPI):
 	
 	def __init__(self, name=None, number=None, n=10):
 		if number is None and name is None:
-			raise Exception, DbgMsg("CEC13", "Must specify name or number.")
+			raise Exception(DbgMsg("CEC13", "Must specify name or number."))
 			
 		if number is not None and name is not None:
-			raise Exception, DbgMsg("CEC13", "Name and number cannot be specified at the same time.")
+			raise Exception(DbgMsg("CEC13", "Name and number cannot be specified at the same time."))
 		
 		if number is not None:
 			self.number=number
 			if number<0 or number>27:
-				raise Exception, DbgMsg("CEC13", "Bad problem number.")
+				raise Exception(DbgMsg("CEC13", "Bad problem number."))
 			self.name=self.names[number]
 		
 		if name is not None:
 			if name not in self.functionNumber:
-				raise Exception, DbgMsg("CEC13", "Function not found.")
+				raise Exception(DbgMsg("CEC13", "Function not found."))
 			self.number=self.functionNumber[name]
 			self.name=name
 		
@@ -138,7 +139,7 @@ class CEC13(CPI):
 		elif len(x.shape)==2:
 			return _cec13.cec13eval(self.number, x.ravel(), x.shape[1], x.shape[0])
 		else:
-			raise Exception, DbgMsg("CEC13", "Input vector must be a 1D or 2D array.")
+			raise Exception(DbgMsg("CEC13", "Input vector must be a 1D or 2D array."))
 			
 	def cpi(self):
 		"""

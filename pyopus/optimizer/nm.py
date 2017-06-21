@@ -18,7 +18,7 @@ counterexample available showing how the algorithm can fail. See [mck]_.
 
 from ..misc.debug import DbgMsgOut, DbgMsg
 
-from base import Optimizer
+from .base import Optimizer
 
 from numpy import array, abs, lexsort, zeros, where
 
@@ -93,31 +93,31 @@ class NelderMead(Optimizer):
 		Optimizer.check(self)
 		
 		if self.expand<=1.0:
-			raise Exception, DbgMsg("NMOPT", "Expansion coefficient should be gerater than 1.")
+			raise Exception(DbgMsg("NMOPT", "Expansion coefficient should be gerater than 1."))
 		
 		if self.reflect>self.expand:
-			raise Exception, DbgMsg("NMOPT", "Reflection coefficient should be smaller than expansion coefficient.")
+			raise Exception(DbgMsg("NMOPT", "Reflection coefficient should be smaller than expansion coefficient."))
 		
 		if self.reflect<=0.0:
-			raise Exception, DbgMsg("NMOPT", "Reflection coefficient should be greater than 0.")
+			raise Exception(DbgMsg("NMOPT", "Reflection coefficient should be greater than 0."))
 		
 		if (self.outerContract<=0.0) or (self.outerContract>=self.reflect):
-			raise Exception, DbgMsg("NMOPT", "Outer contraction coefficient should be between 0 and reflection coefficient.")
+			raise Exception(DbgMsg("NMOPT", "Outer contraction coefficient should be between 0 and reflection coefficient."))
 			
 		if (self.innerContract>=0.0) or (self.innerContract<=-1.0):
-			raise Exception, DbgMsg("NMOPT", "Inner contraction coefficient must be from (-1,0).")
+			raise Exception(DbgMsg("NMOPT", "Inner contraction coefficient must be from (-1,0)."))
 
 		if (self.shrink<=0.0) or (self.shrink>=1.0):
-			raise Exception, DbgMsg("NMOPT", "Shrink coefficient must be from (0,1).")
+			raise Exception(DbgMsg("NMOPT", "Shrink coefficient must be from (0,1)."))
 			
 		if self.reltol<0:
-			raise Exception, DbgMsg("NMOPT", "Negative relative tolerance.")
+			raise Exception(DbgMsg("NMOPT", "Negative relative tolerance."))
 		
 		if self.ftol<0:
-			raise Exception, DbgMsg("NMOPT", "Negative f tolerance.")
+			raise Exception(DbgMsg("NMOPT", "Negative f tolerance."))
 		
 		if (self.xtol<0).any():
-			raise Exception, DbgMsg("NMOPT", "Negative x tolerance.")
+			raise Exception(DbgMsg("NMOPT", "Negative x tolerance."))
 
 	def _setSimplex(self, sim):
 		"""
@@ -125,10 +125,10 @@ class NelderMead(Optimizer):
 		"""
 		self.npts=sim.shape[0]
 		if sim.ndim!=2:
-			raise Exception, DbgMsg("NMOPT", "Simplex must be a 2-dimensional array.")
+			raise Exception(DbgMsg("NMOPT", "Simplex must be a 2-dimensional array."))
 		
 		if sim.shape[0]!=sim.shape[1]+1:
-			raise Exception, DbgMsg("NMOPT", "Simplex must have dimension+1 points.")
+			raise Exception(DbgMsg("NMOPT", "Simplex must have dimension+1 points."))
 		
 		self.simplexf=None
 		self.simplex=sim

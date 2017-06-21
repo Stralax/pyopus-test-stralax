@@ -5,7 +5,7 @@
 from pyopus.optimizer.psade import ParallelSADE
 from pyopus.problems import glbc
 from pyopus.optimizer.base import Reporter, CostCollector, RandomDelay
-import pyopus.wxmplplot as pyopl
+import pyopus.plotter as pyopl
 from numpy import array, zeros, arange
 from numpy.random import seed
 from pyopus.parallel.cooperative import cOS
@@ -43,6 +43,7 @@ if __name__=='__main__':
 		ax.set_ylabel('f')
 		ax.set_title('Progress of parallel SADE')
 		ax.grid()
+		pyopl.draw(f1)
 	pyopl.lock(False)
 	
 	print("x=%s f=%e" % (str(opt.x), opt.f))

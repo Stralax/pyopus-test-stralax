@@ -1,5 +1,5 @@
 """
-.. inheritance-diagram:: pyopus.optimizer.filter
+.. inheritance-diagram:: pyopus.optimizer.optfilter
     :parts: 1
 
 **Filter support for constrained optimization

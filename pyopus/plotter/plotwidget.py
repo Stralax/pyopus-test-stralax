@@ -716,7 +716,6 @@ class QPOverlay(QWidget):
 	def paintEvent(self, event):
 		painter = QPainter()
 		painter.begin(self)
-		painter.setRenderHint(QPainter.NonCosmeticDefaultPen, False)
 		painter.setRenderHint(QPainter.Antialiasing, False)
 		
 		if self.rubberbandEnabled and self.pos0 is not None and self.pos is not None:
@@ -1102,8 +1101,8 @@ class QPFigureCanvas(FigureCanvas):
 		if event.key=='i':
 			# Identification
 			# Hide tooltip
-			pos=self.mapFromGlobal(QCursor.pos())
-			QToolTip.showText(pos, "", self)
+			cp=QCursor.pos()
+			QToolTip.showText(cp, "", self)
 			if event.inaxes is not None:
 				# Set picker width to 8 for all children
 				self.enablePicking(event.inaxes, 8)
@@ -1120,8 +1119,8 @@ class QPFigureCanvas(FigureCanvas):
 		
 		# Ignore artists without labels
 		if type(label)==str and len(label)>0:
-			pos=self.mapFromGlobal(QCursor.pos())
-			QToolTip.showText(pos, "hello", self, QRect(), 1500)
+			cp=QCursor.pos()
+			QToolTip.showText(cp, label, self, QRect(), 1500)
 			
 	#
 	# wxPython event handling 

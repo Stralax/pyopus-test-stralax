@@ -59,8 +59,10 @@ class DifferentialEvolution(BoxConstrainedOptimizer):
 		
 		if maxGen is not None:
 			# maxGen puts a limit on maxiter
-			# maxIter=max(maxIter, (maxGen+1)*populationSize)
-			maxiter=max(maxiter, (maxGen+1)*populationSize)
+			if maxiter is None:
+				maxiter=(maxGen+1)*populationSize
+			else:
+				maxiter=max(maxiter, (maxGen+1)*populationSize)
 			
 		BoxConstrainedOptimizer.__init__(self, function, xlo, xhi, debug, fstop, maxiter)
 		

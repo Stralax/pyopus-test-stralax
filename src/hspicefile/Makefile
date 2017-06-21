@@ -1,9 +1,7 @@
 CC=gcc
-INCLUDES=-I/usr/include/python2.7 \
-	-I/usr/lib/python2.7/dist-packages/numpy/core/include/numpy/ \
-	-I../libf2c
 CCOPTS=-fPIC -DLINUX
-LINKER=gcc
+INCLUDES=-I/usr/include/python3.4
+LINKER=ld
 LINKOPTS=-shared
 LINKLIBS=-lm
 LIBNAME=_hspice_read

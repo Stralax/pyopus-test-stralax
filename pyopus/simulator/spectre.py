@@ -878,8 +878,7 @@ class Spectre(Simulator):
 			
 			raise KeyboardInterrupt
 		except:
-			raise
-			spawnOK=False
+			#spawnOK=False
 		
 		if not spawnOK and self.debug>0:
 			DbgMsgOut("SPSI", "  run FAILED")

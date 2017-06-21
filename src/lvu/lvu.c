@@ -6,10 +6,10 @@
    are disabled. Such a Release version can be debugged. 
  */
 
-#define NPY_NO_DEPRECATED_API NPY_1_8_API_VERSION
+#define NPY_NO_DEPRECATED_API NPY_1_7_API_VERSION
 
 #include "Python.h"
-#include "arrayobject.h"
+#include "numpy/arrayobject.h"
 #include <math.h>
 #include <stdio.h>
 #include "f2c.h"
@@ -193,27 +193,35 @@ static PyObject *tffu28_wrap(PyObject *self, PyObject *args) {
 
 
 /* Methods table */
-static PyMethodDef _lvu_methods[] = {
+static PyMethodDef module_methods[] = {
 	{"tiud28", tiud28_wrap, METH_VARARGS, tiud28_doc},
 	{"tffu28", tffu28_wrap, METH_VARARGS, tffu28_doc},
-	{NULL, NULL}     // Marks the end of this structure
+	{NULL, NULL, 0, NULL}     // Marks the end of this structure
 };
 
+static struct PyModuleDef module = {
+    PyModuleDef_HEAD_INIT,
+    "_lvns", /* name of module */
+    "Luksan-Vlcek unconstrained test functions.\n", /* module documentation, may be NULL */
+    /* TODO: in future set this to 0 so that this module will work with sub-interpreters */
+    -1,   /* size of per-interpreter state of the module, or -1 if the module keeps state in global variables. */
+    module_methods,
+    NULL, /* Slots for multi phase initialization */
+    NULL, /* Traversal function for GC */
+    NULL, /* Clear function for clearing the module */
+    NULL, /* Function for deallocating the module */
+};
+
+
 /* Module initialization 
-   Module name must be _rawfile in compile and link */
-__declspec(dllexport) void init_lvu()  {
-	(void) Py_InitModule("_lvu", _lvu_methods);
-	import_array();  // Must be present for NumPy.  Called first after above line.
-}
-
-__declspec(dllexport) void init_lvu_amd64()  {
-	(void) Py_InitModule("_lvu_amd64", _lvu_methods);
-	import_array();  // Must be present for NumPy.  Called first after above line.
-}
-
-__declspec(dllexport) void init_lvu_i386()  {
-	(void) Py_InitModule("_lvu_i386", _lvu_methods);
-	import_array();  // Must be present for NumPy.  Called first after above line.
+   Module name must be _lvu in compile and link */
+PyMODINIT_FUNC PyInit__lvu()  {
+	PyObject *m=PyModule_Create(&module);
+	
+	/* For using NumPy */
+	import_array(); 
+	
+	return m;
 }
 
 #ifdef __cplusplus

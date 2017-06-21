@@ -12,7 +12,7 @@ See the :mod:`pyopus.simulator.rawfile` module for the explanation of the
 default scale array. 
 """
 
-import _hspice_read
+from . import _hspice_read
 from numpy import array
 from time import strftime
 

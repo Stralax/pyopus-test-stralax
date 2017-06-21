@@ -98,7 +98,7 @@ void GeneralizedHalton::seed(PyObject* inScrambling /*= NULL*/){
 			
 			for(unsigned long j = 0; j < PRIMES[i]; ++j){
                 lNumber = PySequence_GetItem(lDSeq, j);
-                mPermutations[i][j] = PyInt_AsLong(lNumber);
+                mPermutations[i][j] = PyLong_AsLong(lNumber);
                 Py_DECREF(lNumber);
                 lNumber = NULL;
 			}
@@ -179,7 +179,7 @@ Halton::Halton(unsigned long inDim){
 	for(unsigned long i = 0; i < inDim; ++i){
 		PyObject* lDScr = PyList_New(PRIMES[i]);
 		for(unsigned long j = 0; j < PRIMES[i]; ++j){
-			PyList_SetItem(lDScr, j, PyInt_FromLong(j));
+			PyList_SetItem(lDScr, j, PyLong_FromLong(j));
 		}
 		PyList_SetItem(lScrambling, i, lDScr);
 	}

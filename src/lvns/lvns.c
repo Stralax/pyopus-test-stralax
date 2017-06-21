@@ -6,10 +6,10 @@
    are disabled. Such a Release version can be debugged. 
  */
 
-#define NPY_NO_DEPRECATED_API NPY_1_8_API_VERSION
+#define NPY_NO_DEPRECATED_API NPY_1_7_API_VERSION
 
 #include "Python.h"
-#include "arrayobject.h"
+#include "numpy/arrayobject.h"
 #include <math.h>
 #include <stdio.h>
 #include "f2c.h"
@@ -118,15 +118,15 @@ static PyObject *tiud06_wrap(PyObject *self, PyObject *args) {
 	PyDict_SetItemString(dict, "xmax", tmpo);
 	Py_XDECREF(tmpo);
 	
-	tmpo=PyInt_FromLong((long)objtype);
+	tmpo=PyLong_FromLong((long)objtype);
 	PyDict_SetItemString(dict, "type", tmpo); 
 	Py_XDECREF(tmpo);
 	
-	tmpo=PyInt_FromLong((long)n);
+	tmpo=PyLong_FromLong((long)n);
 	PyDict_SetItemString(dict, "n", tmpo);
 	Py_XDECREF(tmpo);
 	
-	tmpo=PyInt_FromLong((long)m);
+	tmpo=PyLong_FromLong((long)m);
 	PyDict_SetItemString(dict, "m", tmpo); 
 	Py_XDECREF(tmpo);
 	
@@ -311,7 +311,7 @@ static PyObject *tiud19_wrap(PyObject *self, PyObject *args) {
 	PyDict_SetItemString(dict, "xmax", tmpo);
 	Py_XDECREF(tmpo);
 	
-	tmpo=PyInt_FromLong((long)n);
+	tmpo=PyLong_FromLong((long)n);
 	PyDict_SetItemString(dict, "n", tmpo);
 	Py_XDECREF(tmpo);
 	
@@ -538,10 +538,10 @@ static PyObject *eild22_wrap(PyObject *self, PyObject *args) {
 	*/
 	
 	PyDict_SetItemString(dict, "xmax", PyFloat_FromDouble((double)xmax));
-	PyDict_SetItemString(dict, "type", PyInt_FromLong((long)objtype));
-	PyDict_SetItemString(dict, "n", PyInt_FromLong((long)n));
-	PyDict_SetItemString(dict, "m", PyInt_FromLong((long)m));
-	PyDict_SetItemString(dict, "nc", PyInt_FromLong((long)nc));
+	PyDict_SetItemString(dict, "type", PyLong_FromLong((long)objtype));
+	PyDict_SetItemString(dict, "n", PyLong_FromLong((long)n));
+	PyDict_SetItemString(dict, "m", PyLong_FromLong((long)m));
+	PyDict_SetItemString(dict, "nc", PyLong_FromLong((long)nc));
 	PyDict_SetItemString(dict, "x0", (PyObject *)Mx0); 
 	PyDict_SetItemString(dict, "bt", (PyObject *)Mbt); 
 	PyDict_SetItemString(dict, "xl", (PyObject *)Mxl); 
@@ -650,31 +650,39 @@ static PyObject *tafu22_wrap(PyObject *self, PyObject *args) {
 
 
 /* Methods table */
-static PyMethodDef _lvns_methods[] = {
+static PyMethodDef module_methods[] = {
 	{"tiud06", tiud06_wrap, METH_VARARGS, tiud06_doc},
 	{"tafu06", tafu06_wrap, METH_VARARGS, tafu06_doc},
 	{"tiud19", tiud19_wrap, METH_VARARGS, tiud19_doc},
 	{"tffu19", tffu19_wrap, METH_VARARGS, tffu19_doc},
 	{"eild22", eild22_wrap, METH_VARARGS, eild22_doc},
 	{"tafu22", tafu22_wrap, METH_VARARGS, tafu22_doc},
-	{NULL, NULL}     // Marks the end of this structure
+	{NULL, NULL, 0, NULL}     // Marks the end of this structure
 };
 
+static struct PyModuleDef module = {
+    PyModuleDef_HEAD_INIT,
+    "_lvns", /* name of module */
+    "Luksan-Vlcek nonsmooth test functions.\n", /* module documentation, may be NULL */
+    /* TODO: in future set this to 0 so that this module will work with sub-interpreters */
+    -1,   /* size of per-interpreter state of the module, or -1 if the module keeps state in global variables. */
+    module_methods,
+    NULL, /* Slots for multi phase initialization */
+    NULL, /* Traversal function for GC */
+    NULL, /* Clear function for clearing the module */
+    NULL, /* Function for deallocating the module */
+};
+
+
 /* Module initialization 
-   Module name must be _rawfile in compile and link */
-__declspec(dllexport) void init_lvns()  {
-	(void) Py_InitModule("_lvns", _lvns_methods);
-	import_array();  // Must be present for NumPy.  Called first after above line.
-}
-
-__declspec(dllexport) void init_lvns_amd64()  {
-	(void) Py_InitModule("_lvns_amd64", _lvns_methods);
-	import_array();  // Must be present for NumPy.  Called first after above line.
-}
-
-__declspec(dllexport) void init_lvns_i386()  {
-	(void) Py_InitModule("_lvns_i386", _lvns_methods);
-	import_array();  // Must be present for NumPy.  Called first after above line.
+   Module name must be _lvns in compile and link */
+PyMODINIT_FUNC PyInit__lvns()  {
+	PyObject *m=PyModule_Create(&module);
+	
+	/* For using NumPy */
+	import_array(); 
+	
+	return m;
 }
 
 #ifdef __cplusplus

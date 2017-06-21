@@ -16,7 +16,7 @@ The code is a modification (efficiency reasons) of the code published at
 http://web.maths.unsw.edu.au/~fkuo/sobol/
 """
 
-import _sobol
+from . import _sobol
 import numpy as np
 import copy
 

@@ -20,8 +20,8 @@ The algorithm was published in
 """
 
 from ..misc.debug import DbgMsgOut, DbgMsg
-from base import Optimizer
-from nm import NelderMead
+from .base import Optimizer
+from .nm import NelderMead
 
 from numpy import abs, argsort, where, round, sign, diag, sqrt, log, array, zeros, dot
 from numpy.linalg import qr, det
@@ -88,19 +88,19 @@ class SANelderMead(NelderMead):
 		NelderMead.check(self)
 		
 		if self.lam<=0:
-			raise Exception, DbgMsg("SANMOPT", "lambda should be positive.")
+			raise Exception(DbgMsg("SANMOPT", "lambda should be positive."))
 			
 		if self.Lam<=0:
-			raise Exception, DbgMsg("SANMOPT", "Lambda should be positive.")
+			raise Exception(DbgMsg("SANMOPT", "Lambda should be positive."))
 			
 		if self.lam>self.Lam:
-			raise Exception, DbgMsg("SANMOPT", "Lambda should be greater or equal lambda.")
+			raise Exception(DbgMsg("SANMOPT", "Lambda should be greater or equal lambda."))
 		
 		if self.c<0:
-			raise Exception, DbgMsg("SANMOPT", "c should be greater or equal zero.")
+			raise Exception(DbgMsg("SANMOPT", "c should be greater or equal zero."))
 		
 		if self.tau_r<0 or self.tau_a<0:
-			raise Exception, DbgMsg("SANMOPT", "Relative and absolute grid continuity bounds should be positive.")
+			raise Exception(DbgMsg("SANMOPT", "Relative and absolute grid continuity bounds should be positive."))
 
 	def buildGrid(self, density=10.0):
 		"""
@@ -586,7 +586,7 @@ class SANelderMead(NelderMead):
 						# self._plotSimplex()
 						
 						# if f0!=self.simplexf[0] or (x0!=self.simplex[0,:]).any():
-						# 	raise Exception, "x0, f0 not matching."
+						# 	raise Exception("x0, f0 not matching.")
 						
 						# Stopping condition
 						if (self.checkFtol() and self.checkXtol()) or self.stop:
@@ -629,7 +629,7 @@ class SANelderMead(NelderMead):
 		vdet=abs(det(v))
 		DbgMsgOut("SANMOPT", " logDet="+str(exp(self.logDet))+"  vdet="+str(vdet))
 		if (1.0-exp(self.logDet)/vdet)>1e-3:
-			raise Exception, DbgMsG("SANMOPT", "Simplex determinat consistency broken. Relative error: %e" % (1.0-exp(self.logDet)/vdet))
+			raise Exception(DbgMsG("SANMOPT", "Simplex determinat consistency broken. Relative error: %e" % (1.0-exp(self.logDet)/vdet)))
 			
 	def _plotSimplex(self):
 		"""

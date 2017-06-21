@@ -21,14 +21,14 @@ University of Canterbury, 2000.
 """
 
 from ..misc.debug import DbgMsgOut, DbgMsg
-from base import Optimizer
-from nm import NelderMead
+from .base import Optimizer
+from .nm import NelderMead
 
 from numpy import abs, argsort, lexsort, where, round, sign, diag, sqrt, log, array, zeros, dot, ones, pi, e
 from numpy.linalg import qr, det
 from scipy.misc import factorial
 
-import matplotlib.pyplot as pl
+# import matplotlib.pyplot as pl
 
 __all__ = [ 'SDNelderMead' ]
 
@@ -92,16 +92,16 @@ class SDNelderMead(NelderMead):
 		NelderMead.check(self)
 		
 		if self.K0<=0:
-			raise Exception, DbgMsg("SDNMOPT", "K0 should be positive.")
+			raise Exception(DbgMsg("SDNMOPT", "K0 should be positive."))
 			
 		if self.N0<=0:
-			raise Exception, DbgMsg("SDNMOPT", "N0 should be positive.")
+			raise Exception(DbgMsg("SDNMOPT", "N0 should be positive."))
 			
 		if self.nu<=1:
-			raise Exception, DbgMsg("SDNMOPT", "nu should be greater than 1.")
+			raise Exception(DbgMsg("SDNMOPT", "nu should be greater than 1."))
 		
 		if self.tau<=0:
-			raise Exception, DbgMsg("SDNMOPT", "tau should be positive.")
+			raise Exception(DbgMsg("SDNMOPT", "tau should be positive."))
 	
 	def logFactorial(self, n):
 		"""
@@ -552,7 +552,7 @@ class SDNelderMead(NelderMead):
 			
 			if ff!=f and self.debug:
 				DbgMsgOut("SDNMOPT", "Simplex consistency broken for member #"+str(i))
-				raise Exception, ""
+				raise Exception("")
 	
 	def _plotSimplex(self):
 		"""

@@ -19,13 +19,13 @@ except:
 		return x+": "+y
 		
 try:
-	import cutermgr as pcm
+	from . import cutermgr as pcm
 	available=True
 except:
 	available=False
-	raise Exception, DbgMsgOut("CUTER", "CUTEr is not available. Install CUTEr.")
+	raise Exception(DbgMsgOut("CUTER", "CUTEr is not available. Install CUTEr."))
 
-from cpi import CPI, MemberWrapper
+from .cpi import CPI, MemberWrapper
 
 __all__ = [ 'CUTEr' ]
 

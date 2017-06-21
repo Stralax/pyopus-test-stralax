@@ -408,7 +408,7 @@ class VirtualMachine(object):
 		if ismethod(func):
 			# Handles instance methods and classmethods 
 			# Get self, pack it together with method name
-			return (func.im_self, func.__name__)
+			return (func.__self__, func.__name__)
 		else:
 			# Plain function, just return the function
 			return func
