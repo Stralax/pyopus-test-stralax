@@ -887,9 +887,8 @@ def prepareCache(cachedName):
 	initfile=os.path.join(pycuterDir, '__init__.py')
 	if not os.path.isfile(initfile):
 		# Create it
-		f=open(initfile, 'w+')
-		f.write("#PyCUTEr cache initialization file\n")
-		f.close()
+		with open(initfile, 'w+') as f:
+			f.write("#PyCUTEr cache initialization file\n")
 	
 	# Remove old entry
 	clearCache(cachedName)
@@ -1036,14 +1035,12 @@ def compileAndInstallInterface(problemName, objFileList, destination=None, sifPa
 	
 	# Prepare C source of the interface
 	modulePath=os.path.split(__file__)[0]
-	f=open('cuteritf.c', 'w')
-	f.write(itf_c_source)
-	f.close()
+	with open('cuteritf.c', 'w') as f:
+		f.write(itf_c_source)
 	
 	# Prepare a setup script file 
-	f=open('setup.py', 'w+')
-	f.write(setupScript % (setupScriptLinux))
-	f.close()
+	with open('setup.py', 'w+') as f:
+		f.write(setupScript % (setupScriptLinux))
 	
 	# Convert sifParams to a string
 	sifParamsStr=""
@@ -1076,16 +1073,15 @@ def compileAndInstallInterface(problemName, objFileList, destination=None, sifPa
 		shutil.copy(f, ".")
 	
 	# Create __init__.py
-	f=open('__init__.py', 'w+')
-	f.write(initScript % (
-			problemName, 
-			str(bool(efirst)), str(bool(lfirst)), str(bool(nvfirst)), 
-			sifParamsStr, sifOptionsStr, 
-			str(bool(efirst)), str(bool(lfirst)), str(bool(nvfirst)), 
-			str(sifParams), str(sifOptions)
+	with open('__init__.py', 'w+') as f:
+		f.write(initScript % (
+				problemName, 
+				str(bool(efirst)), str(bool(lfirst)), str(bool(nvfirst)), 
+				sifParamsStr, sifOptionsStr, 
+				str(bool(efirst)), str(bool(lfirst)), str(bool(nvfirst)), 
+				str(sifParams), str(sifOptions)
+			)
 		)
-	)
-	f.close()
 	
 	# Go back to original work directory
 	os.chdir(fromDir)
@@ -1223,30 +1219,27 @@ def updateClassifications(verbose=False):
 		problemName=problemName[:-4]
 		
 		# Open and scan
-		fh=open(fileName, 'r')
-		
-		while True:
-			line=fh.readline()
-			if not line:
-				break
-			# Match
-			m=p.match(line)
-			if m:
-				# Found a match
-				cf=line[m.end():].strip()
-				
-				# Report
-				if verbose:
-					print("%8s: %s" % (problemName, cf))
+		with open(fileName, 'r') as fh:
+			while True:
+				line=fh.readline()
+				if not line:
+					break
+				# Match
+				m=p.match(line)
+				if m:
+					# Found a match
+					cf=line[m.end():].strip()
 					
-				# Process
-				classification[problemName]=cf
-				
-				# Done with file
-				break
-		# Close file
-		fh.close()
-	
+					# Report
+					if verbose:
+						print("%8s: %s" % (problemName, cf))
+						
+					# Process
+					classification[problemName]=cf
+					
+					# Done with file
+					break
+		
 def problemProperties(problemName):
 	"""
 	Returns problem properties (uses the CUTEr problem classification string). 

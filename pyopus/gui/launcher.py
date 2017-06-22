@@ -16,60 +16,62 @@ if __name__=='__main__':
 	# Set debug output format (print time, one decimal place)
 	DbgSetup(True, 1)
 	
+	# Create lock.started file to indicate the task has started
+	with open("lock.started", "w") as fl:
+		fl.write(" ")
+	
 	# Open log, line-buffered
-	f=open(name+".log", "w", 1) 
-	
-	f.write(str(uuid.uuid4())+"\n")
-	DbgMsgOut("LNCH", "Logging started.", f)
-	DbgMsgOut("LNCH", "Folder "+cwd, f)
-	
-	_, executable = os.path.split(sys.executable)
-	if len(sys.argv)<=2:
-		p=subprocess.Popen([sys.executable, 'runme.py'], stdout=f, bufsize=1)
-		executable="python"
-	else:
-		p=subprocess.Popen(['mpirun', '-n', sys.argv[2], executable, 'runme.py'], stdout=f, bufsize=1)
-		executable="mpirun"
-	
-	pid=p.pid
-	DbgMsgOut("LNCH", "Task (%s) started on host %s, pid=0x%x (%d)" % (executable, gethostname(), pid, pid), f)
-	
-	if len(sys.argv)>2:
-		DbgMsgOut("LNCH", "Running in parallel on %s processors" % (sys.argv[2]), f)
+	with open(name+".log", "w", 1) as f:
+		f.write(str(uuid.uuid4())+"\n")
+		DbgMsgOut("LNCH", "Logging started.", f)
+		DbgMsgOut("LNCH", "Folder "+cwd, f)
 		
-		with open("vmlayout", "r") as fvm:
-			try:
-				vmLayout=json.loads(fvm.read())
-				ns=max([len(hname) for hname in vmLayout.keys()])
-				DbgMsgOut("LNCH", "Processes allocated to hosts", f)
-				for host in sorted(list(vmLayout.keys())):
-					ncpu=vmLayout[host]
-					DbgMsgOut("LNCH", "  %*s: %d" % (ns, host, ncpu), f)
-			except:
-				DbgMsgOut("LNCH", "Failed to read vmlayout file. Weird!", f)
+		_, executable = os.path.split(sys.executable)
+		if len(sys.argv)<=2:
+			p=subprocess.Popen([sys.executable, 'runme.py'], stdout=f, bufsize=1)
+			executable="python"
+		else:
+			p=subprocess.Popen(['mpirun', '-n', sys.argv[2], executable, 'runme.py'], stdout=f, bufsize=1)
+			executable="mpirun"
 		
-	
-	fl=open("lock", "w")
-	fl.write("%d" % pid)
-	fl.close()
-	DbgMsgOut("LNCH", "Lock file created.", f)
-	
-	# p.communicate()
-	st=p.wait()
-	
-	# OS dependent
-	if st==0:
-		sttxt="OK"
-	elif st==-15:
-		# Only for single CPU runs, mpirun from OpenMPI returns 1 on SIGINT
-		sttxt="INTERRUPTED"
-	else:
-		sttxt="FAILED"
+		pid=p.pid
+		DbgMsgOut("LNCH", "Task (%s) started on host %s, pid=0x%x (%d)" % (executable, gethostname(), pid, pid), f)
 		
-	DbgMsgOut("LNCH", "Task finished with exit status %d (%s)" % (st, sttxt), f)
-	
-	os.remove("lock")
-	DbgMsgOut("LNCH", "Lock file removed.", f)
-	
-	f.close()
+		if len(sys.argv)>2:
+			DbgMsgOut("LNCH", "Running in parallel on %s processors" % (sys.argv[2]), f)
+			
+			with open("vmlayout", "r") as fvm:
+				try:
+					vmLayout=json.loads(fvm.read())
+					ns=max([len(hname) for hname in vmLayout.keys()])
+					DbgMsgOut("LNCH", "Processes allocated to hosts", f)
+					for host in sorted(list(vmLayout.keys())):
+						ncpu=vmLayout[host]
+						DbgMsgOut("LNCH", "  %*s: %d" % (ns, host, ncpu), f)
+				except:
+					DbgMsgOut("LNCH", "Failed to read vmlayout file. Weird!", f)
+			
+		
+		with open("lock", "w") as fl:
+			fl.write("%d" % pid)
+			
+		DbgMsgOut("LNCH", "Lock file created.", f)
+		
+		# p.communicate()
+		st=p.wait()
+		
+		# OS dependent
+		if st==0:
+			sttxt="OK"
+		elif st==-15:
+			# Only for single CPU runs, mpirun from OpenMPI returns 1 on SIGINT
+			sttxt="INTERRUPTED"
+		else:
+			sttxt="FAILED"
+			
+		DbgMsgOut("LNCH", "Task finished with exit status %d (%s)" % (st, sttxt), f)
+		
+		os.remove("lock")
+		DbgMsgOut("LNCH", "Lock file removed.", f)
+		
 	

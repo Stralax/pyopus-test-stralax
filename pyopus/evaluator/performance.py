@@ -897,7 +897,7 @@ class PerformanceEvaluator:
 						measureValue=None
 				
 				# Check if it is empty
-				if measureValue.size==0:
+				if measureValue is not None and measureValue.size==0: # TODO fix crash
 					# It is empty, this is bad
 					if debug:
 						print("PE:         Measurement produced an empty array.")

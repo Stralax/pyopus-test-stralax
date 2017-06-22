@@ -9,7 +9,7 @@ Statistical parameters are assumed to be independent with
 zero mean and standard deviation equal to 1. 
 """ 
 
-from wc import WorstCase
+from .wc import WorstCase
 from ..optimizer import optimizerClass
 from ..optimizer.base import Plugin, Reporter
 from ..misc.debug import DbgMsgOut, DbgMsg

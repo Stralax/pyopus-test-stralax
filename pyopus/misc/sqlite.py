@@ -38,7 +38,7 @@ from ..evaluator.aggregate import *
 from .debug import DbgMsgOut
 
 __all__ = [ 
-	'QPSQliteError', 
+	'QPSQLiteError', 
 	'SQLiteRecord', 'SQLiteDatabase', 
 	'SQLDataRoot', 'SQLDataTask', 'SQLDataTaskCBD', 
 	'SQLDataFolder', 'SQLDataCorners', 'SQLDataOptIter', 

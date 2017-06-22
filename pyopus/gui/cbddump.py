@@ -60,7 +60,7 @@ def dumpCorners(description, task, localsDict={}, ilevel=0):
 			txt+=(indentStr*ilevel)+"}, \n"
 			
 		except QPDumpError as e:
-			raise QPDumpError("In definition of corner '"+name+"' (row "+str(ii+1)+"). \n"+e.message)
+			raise QPDumpError("In definition of corner '"+name+"' (row "+str(ii+1)+"). \n"+str(e))
 	
 	ilevel-=1
 	txt+=(indentStr*ilevel)+"}\n"
@@ -183,7 +183,7 @@ def dumpRequirements(description, task, localsDict={}, ilevel=0):
 			try:
 				lo=readNumeric(s)
 			except Exception as e:
-				raise QPDumpError("Lower bound for requirement '"+name+"' is not a number. \n"+e.message)
+				raise QPDumpError("Lower bound for requirement '"+name+"' is not a number. \n"+str(e))
 		else:
 			lo=None
 		
@@ -192,7 +192,7 @@ def dumpRequirements(description, task, localsDict={}, ilevel=0):
 			try:
 				hi=readNumeric(s)
 			except Exception as e:
-				raise QPDumpError("Upper bound for requirement '"+name+"' is not a number. \n"+e.message)
+				raise QPDumpError("Upper bound for requirement '"+name+"' is not a number. \n"+str(e))
 		else:
 			hi=None
 		
@@ -201,7 +201,7 @@ def dumpRequirements(description, task, localsDict={}, ilevel=0):
 			try:
 				norm=readNumeric(s)
 			except Exception as e:
-				raise QPDumpError("Norm for requirement '"+name+"' is not a number. \n"+e.message)
+				raise QPDumpError("Norm for requirement '"+name+"' is not a number. \n"+str(e))
 		else:
 			norm=None
 		
@@ -210,7 +210,7 @@ def dumpRequirements(description, task, localsDict={}, ilevel=0):
 			try:
 				tradeoff=readNumeric(s)
 			except Exception as e:
-				raise QPDumpError("Tradeoff for requirement '"+name+"' is not a number. \n"+e.message)
+				raise QPDumpError("Tradeoff for requirement '"+name+"' is not a number. \n"+str(e))
 		else:
 			tradeoff=None
 			
@@ -375,7 +375,7 @@ def dumpParameters(description, task, localsDict={}, ilevel=0):
 			txt+=(indentStr*ilevel)+"}, \n"
 		
 		except QPDumpError as e:
-			raise QPDumpError("In definition of design parameter '"+name+"' (row "+str(ii+1)+"). \n"+e.message)
+			raise QPDumpError("In definition of design parameter '"+name+"' (row "+str(ii+1)+"). \n"+str(e))
 	
 	ilevel-=1
 	txt+=(indentStr*ilevel)+"}\n"
@@ -500,7 +500,7 @@ def dumpOutput(description, task, localsDict={}, ilevel=0):
 		try:
 			fp=readNumeric(s)
 		except Exception as e:
-			raise QPDumpError("Simulator debug level is not a number. \n"+e.message)
+			raise QPDumpError("Simulator debug level is not a number. \n"+str(e))
 		if fp<0:
 			raise QPDumpError("Simulator debug level must be positive.")
 	txt+=(indentStr*ilevel)+"'simulatordebug': "+repr(fp)+", \n"
@@ -611,6 +611,6 @@ if __name__ == '__main__':
 		varDict=getVariables(data)
 		print(dumpCBD(data, data['tasks'][0], varDict))
 	except QPDumpError as e:
-		raise QPDumpError("Error dumping task '"+data['tasks'][0][0]+"'.\n"+e.message)
+		raise QPDumpError("Error dumping task '"+data['tasks'][0][0]+"'.\n"+str(e))
 	
 	

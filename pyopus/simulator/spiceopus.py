@@ -593,136 +593,133 @@ class SpiceOpus(Simulator):
 		if self.debug>0:
 			DbgMsgOut("SOSI", "Writing job group '"+str(i)+"' to file '"+fileName+"'")
 			
-		f=open(fileName, 'w')
-		
-		# First line
-		f.write('* Simulator input file for job group '+str(i)+'\n\n')
-		
-		# Job group
-		jobGroup=self.jobGroup(i)
-		
-		# Representative job
-		repJob=self.jobList[jobGroup[0]]
+		with open(fileName, 'w') as f:
+			# First line
+			f.write('* Simulator input file for job group '+str(i)+'\n\n')
+			
+			# Job group
+			jobGroup=self.jobGroup(i)
+			
+			# Representative job
+			repJob=self.jobList[jobGroup[0]]
 
-		# Write representative options (as .option directives)
-		if 'options' in repJob:
-			for (option, value) in repJob['options'].items():
-				if value is True:
-					f.write('.option '+option+'\n')
-				else:
-					f.write('.option '+option+'='+str(value)+'\n')
+			# Write representative options (as .option directives)
+			if 'options' in repJob:
+				for (option, value) in repJob['options'].items():
+					if value is True:
+						f.write('.option '+option+'\n')
+					else:
+						f.write('.option '+option+'='+str(value)+'\n')
 
-		# Prepare representative parameters dictionary. 
-		# Case: input parameters get overriden by job parameters - default
-		params={}
-		params.update(self.inputParameters)
-		if 'params' in repJob:
-			params.update(repJob['params'])
-			
-		# Case: job parameters get overriden by input parameters - unimplemented
-
-		# Write representative parameters, handle temperature as simulator option. 
-		for (param, value) in params.items():
-			if param!="temperature":
-				f.write('.param '+param+'='+str(value)+'\n')
-			else:
-				f.write('.option temp='+str(value)+'\n')
-				
-		# Include definitions
-		for definition in repJob['definitions']:
-			if 'section' in definition:
-				f.write('.lib \''+definition['file']+'\' '+definition['section']+'\n')
-			else:
-				f.write('.include \''+definition['file']+'\'\n')
-		
-		# Control block
-		f.write('\n');
-		f.write('.control\n')
-		f.write('unset *\n')
-		f.write('delete all\n\n')
-		f.write('set filetype=binary\n\n')
-		
-		# Handle analyses
-		for j in jobGroup:
-			# Get job
-			job=self.jobList[j]
-			
-			# Get job name
-			if self.debug>0:
-				DbgMsgOut("SOSI", "  job '"+job['name']+"'")
-			
-			# Prepare evaluation environment for analysis command
-			evalEnv={}
-			evalEnv.update(job['variables'])
-			evalEnv.update(self.analysisLocals)
-			
-			# Prepare analysis params - used for evauating analysis expression. 
+			# Prepare representative parameters dictionary. 
 			# Case: input parameters get overriden by job parameters - default
-			analysisParams={}
-			analysisParams.update(self.inputParameters)
-			if 'params' in job:
-				analysisParams.update(job['params'])
+			params={}
+			params.update(self.inputParameters)
+			if 'params' in repJob:
+				params.update(repJob['params'])
 				
 			# Case: job parameters get overriden by input parameters - unimplemented
-			
-			# Analysis commands start here
-			f.write('* '+job['name']+'\n')
-			
-			# Delete old results and save directives. 
-			# Do not unset old options. 
-			# f.write('unset *\n')
-			f.write('destroy all\n')
-			f.write('delete all\n')
-			
-			# Write options for analysis
-			if 'options' in job:
-				for (option, value) in job['options'].items():
-					if value is True:
-						f.write('set '+option+'\n')
-					elif value is False:
-						f.write('unset '+option+'\n')
-					else:
-						f.write('set '+option+'='+str(value)+'\n')
-			
-			# Handle temperature parameter
-			# Because job parameters 
-			if 'temperature' in job['params']:
-				f.write('set temp='+str(job['params']['temperature'])+'\n')
-				
-			# Write saves for analysis
-			if 'saves' in job:
-				saves=self._createSaves(job['saves'], job['variables'])
-				
-				count=0
-				for save in saves:
-					if count == 0:
-						f.write('save ')
-					f.write(save+' ')
-					count+=1
-					if count == 10:
-						count=0
-						f.write('\n')
-				f.write('\n')
-			
-			# Prepare parameters dictionary for local namespace
-			self.analysisLocals['param'].clear()
-			self.analysisLocals['param'].update(analysisParams)
-			
-			# Write analysis
-			f.write('echo Running '+str(job['name'])+'\n')
-			f.write(eval(job['command'], globals(), evalEnv)+'\n')
-			f.write('if $(#plots) gt 1\n  set filetype=binary\n  write '+self.simulatorID+'_job'+str(j)+'_'+job['name']+'.raw\nelse\n echo '+str(job['name'])+' analysis failed.\nend\n\n')
-			
-		# Write quit - no need for it... it is sent to simulator's stdin
-		# f.write('set noaskquit\nquit\n')
 
-		# End control block
-		f.write('.endc\n')
-		
-		# End netlist
-		f.write('.end\n')
-		
-		f.close()
+			# Write representative parameters, handle temperature as simulator option. 
+			for (param, value) in params.items():
+				if param!="temperature":
+					f.write('.param '+param+'='+str(value)+'\n')
+				else:
+					f.write('.option temp='+str(value)+'\n')
+					
+			# Include definitions
+			for definition in repJob['definitions']:
+				if 'section' in definition:
+					f.write('.lib \''+definition['file']+'\' '+definition['section']+'\n')
+				else:
+					f.write('.include \''+definition['file']+'\'\n')
+			
+			# Control block
+			f.write('\n');
+			f.write('.control\n')
+			f.write('unset *\n')
+			f.write('delete all\n\n')
+			f.write('set filetype=binary\n\n')
+			
+			# Handle analyses
+			for j in jobGroup:
+				# Get job
+				job=self.jobList[j]
+				
+				# Get job name
+				if self.debug>0:
+					DbgMsgOut("SOSI", "  job '"+job['name']+"'")
+				
+				# Prepare evaluation environment for analysis command
+				evalEnv={}
+				evalEnv.update(job['variables'])
+				evalEnv.update(self.analysisLocals)
+				
+				# Prepare analysis params - used for evauating analysis expression. 
+				# Case: input parameters get overriden by job parameters - default
+				analysisParams={}
+				analysisParams.update(self.inputParameters)
+				if 'params' in job:
+					analysisParams.update(job['params'])
+					
+				# Case: job parameters get overriden by input parameters - unimplemented
+				
+				# Analysis commands start here
+				f.write('* '+job['name']+'\n')
+				
+				# Delete old results and save directives. 
+				# Do not unset old options. 
+				# f.write('unset *\n')
+				f.write('destroy all\n')
+				f.write('delete all\n')
+				
+				# Write options for analysis
+				if 'options' in job:
+					for (option, value) in job['options'].items():
+						if value is True:
+							f.write('set '+option+'\n')
+						elif value is False:
+							f.write('unset '+option+'\n')
+						else:
+							f.write('set '+option+'='+str(value)+'\n')
+				
+				# Handle temperature parameter
+				# Because job parameters 
+				if 'temperature' in job['params']:
+					f.write('set temp='+str(job['params']['temperature'])+'\n')
+					
+				# Write saves for analysis
+				if 'saves' in job:
+					saves=self._createSaves(job['saves'], job['variables'])
+					
+					count=0
+					for save in saves:
+						if count == 0:
+							f.write('save ')
+						f.write(save+' ')
+						count+=1
+						if count == 10:
+							count=0
+							f.write('\n')
+					f.write('\n')
+				
+				# Prepare parameters dictionary for local namespace
+				self.analysisLocals['param'].clear()
+				self.analysisLocals['param'].update(analysisParams)
+				
+				# Write analysis
+				f.write('echo Running '+str(job['name'])+'\n')
+				f.write(eval(job['command'], globals(), evalEnv)+'\n')
+				f.write('if $(#plots) gt 1\n  set filetype=binary\n  write '+self.simulatorID+'_job'+str(j)+'_'+job['name']+'.raw\nelse\n echo '+str(job['name'])+' analysis failed.\nend\n\n')
+				
+			# Write quit - no need for it... it is sent to simulator's stdin
+			# f.write('set noaskquit\nquit\n')
+
+			# End control block
+			f.write('.endc\n')
+			
+			# End netlist
+			f.write('.end\n')
 		
 		return fileName
 		

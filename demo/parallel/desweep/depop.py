@@ -87,9 +87,9 @@ def resultsCollector(finalF):
 			))
 			
 			if writeFhist:
-				fp=open("fhist_f%d_p%d_r%d.pck" % (funcIndicesList[atFunc], popSizeList[atPopSize], atRun), "wb")
-				dump(fHistory, fp, protocol=-1)
-				fp.close()
+				with open("fhist_f%d_p%d_r%d.pck" % (funcIndicesList[atFunc], popSizeList[atPopSize], atRun), "wb") as fp:
+					dump(fHistory, fp, protocol=-1)
+				
 			
 			finalF[atFunc][atPopSize][atRun]=fBest
 	except GeneratorExit:
@@ -125,8 +125,7 @@ if __name__=='__main__':
 		'populationSizes': popSizeList, 
 		'finalF': finalF
 	}
-	fp=open("fsummary.pck", "wb")
-	dump(summary, fp, protocol=-1)
-	fp.close()
+	with open("fsummary.pck", "wb") as fp:
+		dump(summary, fp, protocol=-1)
 	
 	cOS.finalize()

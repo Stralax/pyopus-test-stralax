@@ -639,152 +639,58 @@ class Spectre(Simulator):
 		if self.debug>0:
 			DbgMsgOut("SPSI", "Writing job group '"+str(i)+"' to file '"+fileName+"'")
 			
-		f=open(fileName, 'w')
-		
-		# First line
-		f.write('// Simulator input file for job group '+str(i)+'\n\n')
-		f.write('simulator lang=spectre\n')
-		
-		# Dummy devices to avoid a bug in rawfile output where the last
-		# operating poijnt analysis has 0 points if it is run as a
-		# dc analysis without any parameters and there are save diretives
-		# present. Operating point is performed as a 1 point sweep of 
-		# this dummy device. 
-		f.write('idummy__ (dummy_node__ 0) isource dc=0\n')
-		f.write('rdummy__ (dummy_node__ 0) resistor r=1k\n\n')
-		
-		# Job group
-		jobGroup=self.jobGroup(i)
-		
-		# Representative job
-		repJob=self.jobList[jobGroup[0]]
-		
-		# Directive index counter
-		dirNdx=0
+		with open(fileName, 'w') as f:
+			# First line
+			f.write('// Simulator input file for job group '+str(i)+'\n\n')
+			f.write('simulator lang=spectre\n')
+			
+			# Dummy devices to avoid a bug in rawfile output where the last
+			# operating poijnt analysis has 0 points if it is run as a
+			# dc analysis without any parameters and there are save diretives
+			# present. Operating point is performed as a 1 point sweep of 
+			# this dummy device. 
+			f.write('idummy__ (dummy_node__ 0) isource dc=0\n')
+			f.write('rdummy__ (dummy_node__ 0) resistor r=1k\n\n')
+			
+			# Job group
+			jobGroup=self.jobGroup(i)
+			
+			# Representative job
+			repJob=self.jobList[jobGroup[0]]
+			
+			# Directive index counter
+			dirNdx=0
 
-		# Include definitions
-		for definition in repJob['definitions']:
-			if 'section' in definition:
-				f.write('include \"'+definition['file']+'\" section='+definition['section']+'\n')
-			else:
-				f.write('include \"'+definition['file']+'\"\n')
-		
-		# Write representative options (as .option directives)
-		if 'options' in repJob:
-			for (option, value) in repJob['options'].items():
-				if value is True:
-					strValue='1'
-				elif value is False:
-					strValue='0'
+			# Include definitions
+			for definition in repJob['definitions']:
+				if 'section' in definition:
+					f.write('include \"'+definition['file']+'\" section='+definition['section']+'\n')
 				else:
-					strValue=str(value)
-				f.write('dir'+str(dirNdx)+' options '+option+'='+strValue+'\n')
-				dirNdx+=1
-				
-		# Prepare representative parameters dictionary. 
-		# Case: input parameters get overriden by job parameters - default
-		params={}
-		params.update(self.inputParameters)
-		if 'params' in repJob:
-			params.update(repJob['params'])
+					f.write('include \"'+definition['file']+'\"\n')
 			
-		# Case: job parameters get overriden by input parameters - unimplemented
-
-		# Write representative parameters, handle temperature as simulator option. 
-		for (param, value) in params.items():
-			if value is True:
-				strValue='1'
-			elif value is False:
-				strValue='0'
-			else:
-				strValue=str(value)
-				
-			if param!="temperature":
-				f.write('parameters '+param+'='+strValue+'\n')
-			else:
-				f.write('dir'+str(dirNdx)+' options temp='+strValue+'\n')
-				dirNdx+=1
-			
-		# Analyses
-		f.write('\n');
-		f.write('// output settings\n')
-		f.write('setFmt options rawfmt=nutbin\n')
-		f.write('\n');
-		
-		# Merge saves from all jobs
-		allSaves=[]
-		for j in jobGroup:
-			job=self.jobList[j]
-			allSaves.extend(self._createSaves(job['saves'], job['variables']))
-			# Keep unique saves
-			allSaves=list(set(allSaves))
-		
-		# Dump saves
-		f.write('// save directives\n')
-		count=0
-		haveAll=False
-		for save in allSaves:
-			if save=='--all--':
-				haveAll=True
-				continue
-			if count == 0: 
-				f.write('save ')
-			f.write(save+' ')
-			count+=1
-			if count == 10:
-				count=0
-				f.write('\n')
-		f.write('\n')
-		if not haveAll and len(allSaves)>0:
-			f.write('setSave options save=selected\n')
-		else:
-			f.write('setSave options save=all\n')
-		f.write('\n')
-		
-		f.write('// analyses begin here\n')
-		f.write('\n');
-		
-		# Handle analyses
-		for j in jobGroup:
-			# Get job
-			job=self.jobList[j]
-			
-			# Get job name
-			if self.debug>0:
-				DbgMsgOut("SPSI", "  job '"+job['name']+"'")
-			
-			# Prepare evaluation environment for analysis command
-			evalEnv={}
-			evalEnv.update(job['variables'])
-			evalEnv.update(self.analysisLocals)
-			
-			# Prepare analysis params - used for evauating analysis expression. 
-			# Case: input parameters get overriden by job parameters - default
-			analysisParams={}
-			analysisParams.update(self.inputParameters)
-			if 'params' in job:
-				analysisParams.update(job['params'])
-				
-			# Case: job parameters get overriden by input parameters - unimplemented
-			
-			# Analysis commands start here
-			f.write('// '+job['name']+'\n')
-			
-			# Write options for analysis
-			if 'options' in job:
-				for (option, value) in job['options'].items():
+			# Write representative options (as .option directives)
+			if 'options' in repJob:
+				for (option, value) in repJob['options'].items():
 					if value is True:
 						strValue='1'
 					elif value is False:
 						strValue='0'
 					else:
 						strValue=str(value)
-					
-					f.write('dir'+str(dirNdx)+' set '+option+'='+strValue+'\n')
+					f.write('dir'+str(dirNdx)+' options '+option+'='+strValue+'\n')
 					dirNdx+=1
-			
-			# Write parameter values
-			for (param, value) in analysisParams.items():
+					
+			# Prepare representative parameters dictionary. 
+			# Case: input parameters get overriden by job parameters - default
+			params={}
+			params.update(self.inputParameters)
+			if 'params' in repJob:
+				params.update(repJob['params'])
+				
+			# Case: job parameters get overriden by input parameters - unimplemented
+
+			# Write representative parameters, handle temperature as simulator option. 
+			for (param, value) in params.items():
 				if value is True:
 					strValue='1'
 				elif value is False:
@@ -793,20 +699,111 @@ class Spectre(Simulator):
 					strValue=str(value)
 					
 				if param!="temperature":
-					f.write('dir'+str(dirNdx)+' alter param='+param+' value='+strValue+'\n')
+					f.write('parameters '+param+'='+strValue+'\n')
 				else:
-					f.write('dir'+str(dirNdx)+' alter param=temp value='+strValue+'\n')
-				dirNdx+=1
+					f.write('dir'+str(dirNdx)+' options temp='+strValue+'\n')
+					dirNdx+=1
+				
+			# Analyses
+			f.write('\n');
+			f.write('// output settings\n')
+			f.write('setFmt options rawfmt=nutbin\n')
+			f.write('\n');
+			
+			# Merge saves from all jobs
+			allSaves=[]
+			for j in jobGroup:
+				job=self.jobList[j]
+				allSaves.extend(self._createSaves(job['saves'], job['variables']))
+				# Keep unique saves
+				allSaves=list(set(allSaves))
+			
+			# Dump saves
+			f.write('// save directives\n')
+			count=0
+			haveAll=False
+			for save in allSaves:
+				if save=='--all--':
+					haveAll=True
+					continue
+				if count == 0: 
+					f.write('save ')
+				f.write(save+' ')
+				count+=1
+				if count == 10:
+					count=0
+					f.write('\n')
+			f.write('\n')
+			if not haveAll and len(allSaves)>0:
+				f.write('setSave options save=selected\n')
+			else:
+				f.write('setSave options save=all\n')
+			f.write('\n')
+			
+			f.write('// analyses begin here\n')
+			f.write('\n');
+			
+			# Handle analyses
+			for j in jobGroup:
+				# Get job
+				job=self.jobList[j]
+				
+				# Get job name
+				if self.debug>0:
+					DbgMsgOut("SPSI", "  job '"+job['name']+"'")
+				
+				# Prepare evaluation environment for analysis command
+				evalEnv={}
+				evalEnv.update(job['variables'])
+				evalEnv.update(self.analysisLocals)
+				
+				# Prepare analysis params - used for evauating analysis expression. 
+				# Case: input parameters get overriden by job parameters - default
+				analysisParams={}
+				analysisParams.update(self.inputParameters)
+				if 'params' in job:
+					analysisParams.update(job['params'])
 					
-			# Prepare parameters dictionary for local namespace
-			self.analysisLocals['param'].clear()
-			self.analysisLocals['param'].update(analysisParams)
-			
-			# Write analysis
-			anStr=eval(job['command'], globals(), evalEnv)
-			f.write('job'+str(j)+' '+anStr+'\n')
-			
-		f.close()
+				# Case: job parameters get overriden by input parameters - unimplemented
+				
+				# Analysis commands start here
+				f.write('// '+job['name']+'\n')
+				
+				# Write options for analysis
+				if 'options' in job:
+					for (option, value) in job['options'].items():
+						if value is True:
+							strValue='1'
+						elif value is False:
+							strValue='0'
+						else:
+							strValue=str(value)
+						
+						f.write('dir'+str(dirNdx)+' set '+option+'='+strValue+'\n')
+						dirNdx+=1
+				
+				# Write parameter values
+				for (param, value) in analysisParams.items():
+					if value is True:
+						strValue='1'
+					elif value is False:
+						strValue='0'
+					else:
+						strValue=str(value)
+						
+					if param!="temperature":
+						f.write('dir'+str(dirNdx)+' alter param='+param+' value='+strValue+'\n')
+					else:
+						f.write('dir'+str(dirNdx)+' alter param=temp value='+strValue+'\n')
+					dirNdx+=1
+						
+				# Prepare parameters dictionary for local namespace
+				self.analysisLocals['param'].clear()
+				self.analysisLocals['param'].update(analysisParams)
+				
+				# Write analysis
+				anStr=eval(job['command'], globals(), evalEnv)
+				f.write('job'+str(j)+' '+anStr+'\n')
 		
 		return fileName
 		

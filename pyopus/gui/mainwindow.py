@@ -36,6 +36,8 @@ class QPMainWindow(QMainWindow):
 		# Create task monitor
 		guiglobals.tasksMonitor=QPTasksMonitor(self)
 		guiglobals.tasksMonitor.setCheckPeriod(2000)
+		guiglobals.tasksMonitor.taskStarted.connect(self.onTaskStarted)
+		guiglobals.tasksMonitor.taskStopped.connect(self.onTaskStopped)
 		
 		# Create splitter 
 		self.splitter=QSplitter(Qt.Vertical, parent=self)
@@ -158,6 +160,14 @@ class QPMainWindow(QMainWindow):
 		aboutAction.triggered.connect(self.about)
 		self.helpMenu.addAction(aboutAction)
 	
+	@pyqtSlot(str)
+	def onTaskStarted(self, name):
+		self.log("Task '%s' started." % name)
+	
+	@pyqtSlot(str)
+	def onTaskStopped(self, name):
+		self.log("Task '%s' stopped." % name)
+		
 	@pyqtSlot(int)
 	def onTabBarClicked(self, ndx):
 		# Force commit of current tab before a tab is switched or closed
@@ -364,9 +374,8 @@ class QPMainWindow(QMainWindow):
 			p=os.path.abspath(p)
 			fpath, fname = os.path.split(p)
 			
-			f=open(p, "w+")
-			f.write(json.dumps(self.data, indent=2))
-			f.close()
+			with open(p, "w+") as f:
+				f.write(json.dumps(self.data, indent=2))
 			
 			self.filename=fname
 			self.updateTitle()
@@ -444,8 +453,8 @@ class QPMainWindow(QMainWindow):
 			p=os.path.expanduser(name)
 			p=os.path.abspath(p)
 			fpath, fname = os.path.split(p)
-			f=open(p, "r")
-			jtxt=f.read()
+			with open(p, "r") as f:
+				jtxt=f.read()
 			data=json.loads(jtxt)
 		except:
 			self.log("Failed to open file '"+name+"'.", isError=True)

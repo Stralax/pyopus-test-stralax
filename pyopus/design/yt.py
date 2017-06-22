@@ -17,8 +17,8 @@ from ..optimizer.base import Reporter, Annotator
 from ..misc.debug import DbgMsgOut, DbgMsg
 from ..evaluator.performance import updateAnalysisCount
 from ..evaluator.aggregate import formatParameters
-from cbd import CornerBasedDesign
-from wc import WorstCase
+from .cbd import CornerBasedDesign
+from .wc import WorstCase
 from ..evaluator.auxfunc import listParamDesc, paramDict, paramList, dictParamDesc
 import numpy as np
 import itertools
@@ -290,7 +290,9 @@ class YieldTargeting(object):
 		)
 		nom_corner={
 			'_nominal': {
-				'params': p
+				'params': p, 
+				'modules': [], 
+				'heads': list(self.heads.keys())
 			}
 		}
 		
@@ -460,7 +462,13 @@ class YieldTargeting(object):
 				for cornerParams in cornerList:
 					typeStr='l' if wcType=='lower' else 'u'
 					cornerName="_"+wcName+"_"+typeStr+str(ii)
-					corners.update({cornerName: { 'params': cornerParams }})
+					corners.update({
+						cornerName: { 
+							'params': cornerParams, 
+							'modules': [], 
+							'heads': list(self.heads.keys())
+						}
+					})
 					if 'corners' not in measures[wcName]:
 						measures[wcName]['corners']=[]
 					measures[wcName]['corners'].append(cornerName)

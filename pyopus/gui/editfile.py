@@ -150,10 +150,9 @@ class QPEditFile(QPEditBase):
 		else:
 			# File
 			try:
-				f=open(self.data[0], 'r')
-				txt=f.read()
+				with open(self.data[0], 'r') as f:
+					txt=f.read()
 				self.editBox.setPlainText(txt)
-				f.close()
 				styleWidget(self.editBox, ['monospace'])
 			except Exception:
 				self.editBox.setStyle

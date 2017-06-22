@@ -11,7 +11,7 @@ assumed to be independent with zero mean and standard deviation equal to 1.
 from ..optimizer import optimizerClass
 from ..optimizer.base import Plugin, Reporter
 from ..misc.debug import DbgMsgOut, DbgMsg
-from sensitivity import Sensitivity
+from .sensitivity import Sensitivity
 from ..evaluator.performance import PerformanceEvaluator, updateAnalysisCount
 from ..evaluator.aggregate import *
 from ..evaluator.auxfunc import listParamDesc, paramDict, paramList, dictParamDesc

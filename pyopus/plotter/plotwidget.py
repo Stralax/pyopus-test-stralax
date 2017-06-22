@@ -11,8 +11,8 @@ as the cursor moves across the canvas.
 A plot window is an object of the :class:`QWidget` class. The canvas itself 
 is an object of the :class:`PlotPanel` class. 
 
-The module also provides print preview, printing, and saving of the plots to 
-raster (e.g. PNG) or vector files (e.g. Postscript). 
+The module also provides saving of the plots to raster (e.g. PNG) or vector 
+files (e.g. Postscript). 
 """
 
 from PyQt5.QtWidgets import *
@@ -22,9 +22,6 @@ from PyQt5.QtCore import *
 import sys
 import os.path
 import weakref
-
-# Import dialogs
-## import page_setup_xrc
 
 import matplotlib
 matplotlib.use('Qt5Agg')
@@ -36,11 +33,6 @@ from matplotlib.figure import Figure
 __version__ = '1.0'
 
 __all__ = [ 'QPPlotWindow', 'QPFigureCanvas' ]
-
-## 	'PlotFrame', 'PlotPanel', 
-## 	'AxesLimits',
-## 	'FigurePrinter', 'FigurePrintout' ]
-
 
 class AxesLimits(object):
 	"""
@@ -140,544 +132,6 @@ class AxesLimits(object):
 				# One is None and the other isn't, nothing to do
 				return False
 
-## #
-## # Printing Framework
-## #
-## 
-## # TODO: Map print quality settings onto PostScript resolutions automatically.
-## #	   For now, it's set to something reasonable to work around the fact that
-## #	   it defaults to `72' rather than `720' under wxPython 2.4.2.4
-## # wx.PostScriptDC_SetResolution(300)
-## 
-## class FigurePrinter(DestructableViewMixin):
-## 	"""
-## 	Provides a simplified interface to the wxPython printing framework that's
-## 	designed for printing Matplotlib figures.
-## 	"""
-## 
-## 	# Collect paper sizes
-## 	PAPER_ID={}
-## 	PAPER_NAME={}
-## 	for name in dir(wx):
-## 		id=getattr(wx, name)
-## 		if type(id) is int and name.find("PAPER_")==0:
-## 			paper_name=name[6:]
-## 			PAPER_ID[paper_name]=id
-## 			PAPER_NAME[id]=paper_name
-## 	
-## 	# Default margins in mm
-## 	marginL = 5
-## 	marginT = 5
-## 	marginR = 5
-## 	marginB = 5
-## 	
-## 	# Default scaling and aspect ratio handling
-## 	scaleFigure=True
-## 	keepAspect=True
-## 	
-## 	# Default print data
-## 	pData=wx.PrintData()
-## 	pData.SetPaperId(wx.PAPER_A4)
-## 	pData.SetOrientation(wx.PORTRAIT)
-## 
-## 	def __init__(self, view):
-## 		"""
-## 		Create a new :class:`FigurePrinter` associated with the wxPython widget
-## 		*view*. 
-## 		"""
-## 		self.view = view
-## 		
-## 		# Create default print data
-## 		if FigurePrinter.pData is None:
-## 			FigurePrinter.pData = wx.PrintData()
-## 			
-## 			# Set the paper size and orientation
-## 			FigurePrinter.pData.SetPaperId(self.paperSize)
-## 			FigurePrinter.pData.SetOrientation(self.paperOrientation)
-## 		
-## 	def pageSetup(self):
-## 		"""
-## 		Opens a page setup dialog. Collects settings and stores them as static 
-## 		members in the :class:`FigurePrinter` class so they become persistent 
-## 		across plot windows. 
-## 		"""
-## 		
-## 		# Create dialog
-## 		res=page_setup_xrc.get_resources()
-## 		dlg=res.LoadDialog(self.view, "page_setup")
-## 		dlg.FindWindowByName('ID_OK').SetId(wx.ID_OK)
-## 		dlg.FindWindowByName('ID_CANCEL').SetId(wx.ID_CANCEL)
-## 		
-## 		# Fill dialog
-## 		paper_selector=dlg.FindWindowByName('paper_size')
-## 		names=self.PAPER_ID.keys()
-## 		names.sort()
-## 		for name in names: 
-## 			paper_selector.Append(name)
-## 		paper_selector.SetStringSelection(self.PAPER_NAME[self.pData.GetPaperId()])
-## 		
-## 		if self.pData.GetOrientation() == wx.PORTRAIT:
-## 			dlg.FindWindowByName('portrait').SetValue(True)
-## 			dlg.FindWindowByName('landscape').SetValue(False)
-## 		else: 
-## 			dlg.FindWindowByName('portrait').SetValue(False)
-## 			dlg.FindWindowByName('landscape').SetValue(True)
-## 		
-## 		dlg.FindWindowByName('left').SetValue(self.marginL)
-## 		dlg.FindWindowByName('right').SetValue(self.marginR)
-## 		dlg.FindWindowByName('top').SetValue(self.marginT)
-## 		dlg.FindWindowByName('bottom').SetValue(self.marginB)
-## 		
-## 		dlg.FindWindowByName('scale_to_page').SetValue(self.scaleFigure)
-## 		dlg.FindWindowByName('keep_aspect').SetValue(self.keepAspect)
-## 		
-## 		# Run dialog
-## 		if dlg.ShowModal() == wx.ID_OK:
-## 			# Collect data
-## 			FigurePrinter.pData.SetPaperId(self.PAPER_ID[paper_selector.GetStringSelection()])
-## 			
-## 			if dlg.FindWindowByName('portrait').GetValue():
-## 				FigurePrinter.pData.SetOrientation(wx.PORTRAIT)
-## 			else:
-## 				FigurePrinter.pData.SetOrientation(wx.LANDSCAPE)
-## 				
-## 			FigurePrinter.marginL=dlg.FindWindowByName('left').GetValue()
-## 			FigurePrinter.marginR=dlg.FindWindowByName('right').GetValue()
-## 			FigurePrinter.marginT=dlg.FindWindowByName('top').GetValue()
-## 			FigurePrinter.marginB=dlg.FindWindowByName('bottom').GetValue()
-## 			
-## 			FigurePrinter.scaleFigure=dlg.FindWindowByName('scale_to_page').GetValue()
-## 			FigurePrinter.keepAspect=dlg.FindWindowByName('keep_aspect').GetValue()
-## 			
-## 		dlg.Destroy()
-## 		
-## 	def previewFigure(self, figure, title=None):
-## 		"""
-## 		Open a "Print Preview" window for the matplotlib *figure*.  The
-## 		keyword argument *title* provides the printing framework with a title
-## 		for the print job.
-## 		"""
-## 		# Make a copy of print data in print dialog data
-## 		data = wx.PrintDialogData(wx.PrintData(self.pData))
-## 		printout1 = FigurePrintout(figure, "Matplotlib Figure", 
-## 						(self.marginL, self.marginT), (self.marginR, self.marginB), 
-## 						scaleFigure=self.scaleFigure, keepAspect=self.keepAspect
-## 					)
-## 		printout2 = None #TextDocPrintout(text, "title", self.margins)
-## 		preview = wx.PrintPreview(printout1, printout2, data)
-## 		if not preview.Ok():
-## 			wx.MessageBox("Unable to create PrintPreview!", "Error")
-## 		else:
-## 			# Create the preview frame
-## 			frame = wx.PreviewFrame(preview, self.view, "Matplotlib Figure Print Preview")
-## 			
-## 			# Initialize frame so that the dimensions get calculated
-## 			frame.Initialize()
-## 			
-## 			# Get the canvas showing the preview
-## 			canvas=preview.GetCanvas()
-## 			# Get the actual size of the canvas
-## 			canvasVirtualSize=wx.Size(*(canvas.GetVirtualSize())) # virtual size is a tuple, convert to wxSize
-## 			# Calculate overhead between frame and canvas size
-## 			overhead=frame.GetSize()-canvas.GetSize()
-## 			# Calculate window size so that the whole canvas is showed
-## 			newSize=canvasVirtualSize+overhead+wx.Size(20,20)
-## 			# Limit it to screen size
-## 			newSize.DecTo(wx.ScreenDC().GetSize())
-## 			# Resize frame
-## 			frame.SetSize(newSize)
-## 		
-## 			frame.Show()
-## 		
-## 	def printFigure(self, figure, title=None):
-## 		"""
-## 		Open a "Print" dialog to print the matplotlib chart *figure*.  The
-## 		keyword argument *title* provides the printing framework with a title
-## 		for the print job.
-## 		"""
-## 		# Make a copy of print data in print dialog data
-## 		data = wx.PrintDialogData(wx.PrintData(self.pData))
-## 		printer = wx.Printer(data)
-## 		printout = FigurePrintout(figure, "title", 
-## 						(self.marginL, self.marginT), (self.marginR, self.marginB), 
-## 						scaleFigure=self.scaleFigure, keepAspect=self.keepAspect
-## 					)
-## 		useSetupDialog = True
-## 		if not printer.Print(self.view, printout, useSetupDialog) and printer.GetLastError() == wx.PRINTER_ERROR:
-## 			wx.MessageBox(
-## 				"There was a problem printing.\n"
-## 				"Perhaps your current printer is not set correctly?",
-## 				"Printing Error", wx.OK
-## 			)
-## 		else:
-## 			data = printer.GetPrintDialogData()
-## 			
-## 			# Copy PrintData
-## 			FigurePrinter.pData = wx.PrintData(data.GetPrintData()) 
-## 			
-## 			# Collect paper size and orientation
-## 			FigurePrinter.paperSize=self.pData.GetPaperId()
-## 			FigurePrinter.paperOrientation=self.pData.GetOrientation()
-## 		
-## 		printout.Destroy()
-## 		
-## 
-## class FigurePrintout(wx.Printout):
-## 	"""
-## 	Render a matplotlib :class:`Figure` object *figure* to a page or file using 
-## 	wxPython's printing framework. *title* is used for the print job title. 
-## 	
-## 	*marginTL* and *marginBR* specify the top-left and the bottom-right 
-## 	margins in the form of tuples with two members (i.e. (*left*, *top*) and 
-## 	(*right*, *bottom*)). The margins are in millimeters. 
-## 	
-## 	If *scaleFigure* is ``True`` the figure is scaled to the paper size. 
-## 	If *keepAspect* is not ``True`` the aspect ration of the figure can be 
-## 	broken when the figure is scaled to the paper size. 
-## 	
-## 	The figure is rendered as a raster image. The DPI setting of the printer 
-## 	is used for image rasterization. 
-## 	
-## 	Use the :meth:`print_figure` method of the :class:`PlotPanel` class 
-## 	(inherited from its base class) for saving vector images in a vector 
-## 	format (i.e. Postscript). 
-## 	"""
-## 
-## 	def __init__(self, figure, title=None, marginTL=(5,5), marginBR=(5,5), scaleFigure=True, keepAspect=True):
-## 		self.figure = figure
-## 		
-## 		# Store margins in inches
-## 		self.mLeft=marginTL[0]/25.4
-## 		self.mTop=marginTL[1]/25.4
-## 		self.mRight=marginBR[0]/25.4
-## 		self.mBottom=marginBR[1]/25.4
-## 		
-## 		# Figure scaling
-## 		self.scaleFigure=scaleFigure
-## 		self.keepAspect=keepAspect
-## 
-## 		figTitle = figure.gca().title.get_text()
-## 		if not figTitle:
-## 			figTitle = title or 'Matplotlib Figure'
-## 
-## 		wx.Printout.__init__(self, figTitle)
-## 
-## 	def GetPageInfo(self):
-## 		"""
-## 		Overrides wx.Printout.GetPageInfo() to provide the printing framework
-## 		with the number of pages in this print job.
-## 		"""
-## 		return (1, 1, 1, 1)
-## 
-## 	def OnPrintPage(self, pageNumber):
-## 		"""
-## 		Overrides wx.Printout.OnPrintPage to render the matplotlib figure to
-## 		a printing device context.
-## 		"""
-## 
-## 		# Device context to draw the page
-## 		dc = self.GetDC()
-## 
-## 		# PPI_P: Pixels Per Inch of the Printer
-## 		wPPI_P, hPPI_P = [float(x) for x in self.GetPPIPrinter()]
-## 		
-## 		# PPI: Pixels Per Inch of the DC
-## 		if self.IsPreview():
-## 			wPPI, hPPI = [float(x) for x in self.GetPPIScreen()]
-## 		else:
-## 			wPPI, hPPI = wPPI_P, hPPI_P
-## 
-## 		# Pg_Px: Size of the page (pixels)
-## 		wPg_Px,  hPg_Px  = [float(x) for x in self.GetPageSizePixels()]
-## 
-## 		# Dev_Px: Size of the DC (pixels)
-## 		wDev_Px, hDev_Px = [float(x) for x in self.GetDC().GetSize()]
-## 
-## 		# Pg: Size of the page (inches)
-## 		wPg = wPg_Px / wPPI_P
-## 		hPg = hPg_Px / hPPI_P
-## 
-## 		# Area: printable area within the margins (inches)
-## 		wArea = wPg - self.mLeft - self.mRight
-## 		hArea = hPg - self.mTop - self.mBottom
-## 		
-## 		# If area is below 10% of page size, set it to 10%
-## 		if wArea<0.1*wPg:
-## 			wArea=0.1*wPg
-## 		if hArea<0.1*hPg:
-## 			hArea=0.1*hPg
-## 
-## 		# Get figure dimensions
-## 		wFig=self.figure.get_figwidth()
-## 		hFig=self.figure.get_figheight()
-## 		
-## 		# Figure aspect ratio
-## 		aspectFig=wFig/hFig
-## 		
-## 		# Scale figure to paper size (if needed)
-## 		if self.scaleFigure:
-## 			if self.keepAspect:
-## 				# Keep aspect ratio
-## 				# Try wFig=wArea
-## 				wFig=wArea
-## 				hFig=wArea/aspectFig
-## 				if hFig>hArea:
-## 					# Try hFig=hArea
-## 					hFig=hArea
-## 					wFig=hArea*aspectFig
-## 			else:
-## 				# Fit to page
-## 				wFig=wArea
-## 				hFig=hArea
-## 		else:
-## 			# No scaling, keep original size (if possible)
-## 			if self.keepAspect:
-## 				# Must keep aspect ratio
-## 				if wFig>wArea:
-## 					# Scale down width
-## 					sf=wArea*1.0/wFig
-## 					wFig=wArea
-## 					hFig=hFig*sf
-## 				if hFig>hArea: 
-## 					# Scale down height
-## 					sf=hArea*1.0/hFig
-## 					wFig=wFig*sf
-## 					hFig=hArea
-## 			else:
-## 				# No need to keep aspect ratio
-## 				if wFig>wArea:
-## 					# Clip width
-## 					wFig=wArea
-## 				if hFig>hArea:
-## 					# Clip height
-## 					hFig=hArea
-## 
-## 		# scale factor = device size / page size (equals 1.0 for real printing)
-## 		wS = (wDev_Px/wPPI)/wPg
-## 		hS = (hDev_Px/hPPI)/hPg
-## 
-## 		# Fig_Dx: scaled printing size of the figure (device pixels)
-## 		# M_Dx: scaled minimum margins (device pixels)
-## 		wFig_Dx = int(wS * wPPI * wFig)
-## 		hFig_Dx = int(hS * hPPI * hFig)
-## 		wM_Dx = int(wS * wPPI * self.mLeft)
-## 		hM_Dx = int(hS * hPPI * self.mTop)
-## 
-## 		# Render figure on bitmap using PPI of the DC
-## 		image = self.render_figure_as_image(wFig, hFig, (wPPI + hPPI)/2.0)
-## 
-## 		# Rescale if this is the preview
-## 		if self.IsPreview():
-## 			image = image.Scale(wFig_Dx, hFig_Dx)
-## 		
-## 		# Draw bitmap
-## 		self.GetDC().DrawBitmap(image.ConvertToBitmap(), wM_Dx, hM_Dx, False)
-## 
-## 		return True
-## 
-## 	# This renders an image and returns it as wxImage
-## 	def render_figure_as_image(self, wFig, hFig, dpi):
-## 		"""
-## 		Renders a Matplotlib figure using the Agg backend and stores the result
-## 		in a class:`wx.Image`.  The arguments *wFig* and *hFig* are the width 
-## 		and the height of the figure, and *dpi* is the dots-per-inch to render 
-## 		at.
-## 		"""
-## 		figure = self.figure
-## 
-## 		# Set new DPI, width, and height in inches
-## 		old_dpi = figure.get_dpi()
-## 		figure.set_dpi(dpi)
-## 		old_width = figure.get_figwidth()
-## 		figure.set_figwidth(wFig)
-## 		old_height = figure.get_figheight()
-## 		figure.set_figheight(hFig)
-## 		old_frameon = figure.get_frameon()
-## 		figure.set_frameon(False)
-## 
-## 		# Width and height in pixels
-## 		wFig_Px = int(figure.bbox.width)
-## 		hFig_Px = int(figure.bbox.height)
-## 
-## 		# Get renderer and use it to draw the figure
-## 		# agg = RendererAgg(wFig_Px, hFig_Px, Value(dpi))
-## 		agg = RendererAgg(wFig_Px, hFig_Px, dpi)
-## 		figure.draw(agg)
-## 
-## 		# reset back to old DPI, width and height in inches
-## 		figure.set_dpi(old_dpi)
-## 		figure.set_figwidth(old_width)
-## 		figure.set_figheight(old_height)
-## 		figure.set_frameon(old_frameon)
-## 
-## 		# Create an empty image and set it to rendered image
-## 		image = wx.EmptyImage(wFig_Px, hFig_Px)
-## 		image.SetData(agg.tostring_rgb())
-## 		return image
-## 
-## 
-## #
-## # wxPython event interface for the PlotPanel and PlotFrame
-## #
-## 
-## EVT_POINT_ID = wx.NewId()
-## "The wxPython identifier of a :class:`PointEvent` event."
-## 
-## def EVT_POINT(win, id, func):
-## 	"""
-## 	Register to receive wxPython :class:`PointEvent` events from a 
-## 	:class:`PlotPanel` or :class:`PlotFrame`. 
-## 	The events originating from *win* are to be handled by function *func*. 
-## 	
-## 	*id* is the identifier to be associated with the event. 
-## 	"""
-## 	win.Connect(id, -1, EVT_POINT_ID, func)
-## 
-## 
-## class PointEvent(wx.PyCommandEvent):
-## 	"""
-## 	wxPython event emitted when a left-click-release occurs in a Matplotlib
-## 	axes of a window without an area selection.
-## 
-## 	The :attr:`axes` member holds the :class:`Axes` object on which the 
-## 	click occurred. :attr:`xdata` and :attr:`ydata` are the axes 
-## 	coordinates of the click. 
-## 	
-## 	*id* is the identifier to be associated with the event. 
-## 	"""
-## 	def __init__(self, id, axes, xdata, ydata):
-## 		wx.PyCommandEvent.__init__(self, EVT_POINT_ID, id)
-## 		self.axes = axes
-## 		self.xdata = xdata
-## 		self.ydata = ydata
-## 
-## 	def Clone(self):
-## 		"""
-## 		Creates a clone of the :class:`PointEvent` object. 
-## 		"""
-## 		return PointEvent(self.GetId(), self.axes, self.xdata, self.ydata)
-## 
-## 
-## EVT_SELECTION_ID = wx.NewId()
-## "The wxPython identifier of a :class:`SelectionEvent` event."
-## 
-## def EVT_SELECTION(win, id, func):
-## 	"""
-## 	Register to receive wxPython :class:`SelectionEvent` events from a 
-## 	:class:`PlotPanel` or :class:`PlotFrame`. 
-## 	The events originating from *win* are to be handled by function *func*. 
-## 	
-## 	*id* is the identifier to be associated with the event. 
-## 	"""
-## 	win.Connect(id, -1, EVT_SELECTION_ID, func)
-## 
-## 
-## class SelectionEvent(wx.PyCommandEvent):
-## 	"""
-## 	wxPython event emitted when an area selection occurs in a Matplotlib axes
-## 	of a window for which zooming has been enabled.  The selection is
-## 	described by a rectangle from (*x1*, *y1*) to (*x2*, *y2*), of which only
-## 	one point is required to be inside the axes.
-## 
-## 	The :attr:`axes` member holds the :class:`Axes` object on which the 
-## 	selection occurred. :attr:`x1data`, :attr:`y1data`, 
-## 	:attr:`x2data`, and :attr:`y2data` are the axes coordinates of
-## 	the selection. 
-## 	
-## 	*id* is the identifier to be associated with the event. 
-## 	"""
-## 	def __init__(self, id, axes, x1data, y1data, x2data, y2data):
-## 		wx.PyCommandEvent.__init__(self, EVT_SELECTION_ID, id)
-## 		self.axes = axes
-## 		self.x1data = x1data
-## 		self.y1data = y1data
-## 		self.x2data = x2data
-## 		self.y2data = y2data
-## 
-## 	def Clone(self):
-## 		"""
-## 		Creates a clone of the :class:`SelectionEvent` object. 
-## 		"""
-## 		return SelectionEvent(self.GetId(), self.axes, self.x1data, self.y1data, self.x2data, self.y2data)
-## 
-## 
-## #
-## # wxPython event interface for the PlotPanel and PlotFrame
-## #
-## 
-## EVT_COORDINATES_ID = wx.NewId()
-## "The wxPython identifier of a :class:`CoordinatesEvent` event."
-## 
-## def EVT_COORDINATES(win, id, func):
-## 	"""
-## 	Register to receive wxPython :class:`CoordinatesEvent` events from a 
-## 	:class:`PlotPanel` or :class:`PlotFrame`. 
-## 	The events originating from *win* are to be handled by function *func*. 
-## 	
-## 	*id* is the identifier to be associated with the event. 
-## 	"""
-## 	win.Connect(id, -1, EVT_COORDINATES_ID, func)
-## 
-## 
-## class CoordinatesEvent(wx.PyCommandEvent):
-## 	"""
-## 	wxPython event emitted when cursor moves over axes. 
-## 	
-## 	The :attr:`cotype` member is a string describing the type of 
-## 	coordinates given by :attr:`c1` and :attr:`c2` members. 
-## 	:attr:`str` holds the formatted coordinates. 
-## 	"""
-## 	def __init__(self, identifier, cotype, c1, c2, string):
-## 		"""
-## 		Create a new C{CoordinatesEvent}. 
-## 		"""
-## 		wx.PyCommandEvent.__init__(self, EVT_COORDINATES_ID, identifier)
-## 		self.cotype = cotype
-## 		self.c1 = c1
-## 		self.c2 = c2
-## 		self.string = string
-## 
-## 	def Clone(self):
-## 		"""
-## 		Creates a clone of the :class:`CoordinatesEvent` object. 
-## 		"""
-## 		return CoordinatesEvent(self.GetId(), self.cotype, self.c1, self.c2, self.string)
-## 
-## 		
-## #
-## # wxPython close all event
-## #
-## 
-## EVT_CLOSEALL_ID = wx.NewId()
-## "The wxPython identifier of a :class:`CloseAll` event."
-## 
-## def EVT_CLOSEALL(win, id, func):
-## 	"""
-## 	Register to receive wxPython :class:`CloseAllEvent` events from a 
-## 	:class:`PlotPanel` or :class:`PlotFrame`.  
-## 	The events originating from *win* are to be handled by function *func*. 
-## 	
-## 	*id* is the identifier to be associated with the event. 
-## 	"""
-## 	win.Connect(id, -1, EVT_CLOSEALL_ID, func)
-## 
-## 
-## class CloseAllEvent(wx.PyCommandEvent):
-## 	"""
-## 	wxPython event emitted when all plot windows should be closed. 
-## 	"""
-## 	def __init__(self, id):
-## 		"""
-## 		Create a new C{CloseAllEvent}. 
-## 		"""
-## 		wx.PyCommandEvent.__init__(self, EVT_CLOSEALL_ID, id)
-## 
-## 	def Clone(self):
-## 		"""
-## 		Creates a clone of the :class:`CloseAllEvent` object. 
-## 		"""
-## 		return CoordinatesEvent(self.GetId())
-
 
 class QPOverlay(QWidget):
 	"""
@@ -699,21 +153,49 @@ class QPOverlay(QWidget):
 		self.rubberbandEnabled=enableRubberband
 		
 	def showCrosshair(self, state):
+		"""
+		Enable/disable crosshair. 
+		"""
 		self.crosshairEnabled=state
 	
 	def showRubberband(self, state):
+		"""
+		Enable/disable rubberband. 
+		"""
 		self.rubberbandEnabled=state
 	
 	def setCrosshair(self, pos):
+		"""
+		Set crosshair position *pos* (a tuple holding x,y coordinates). 
+		It is assumed y coordinate is inverted (increasing from bottom 
+		to top of the widget). 
+		
+		Ip *pos* is set to ``None`` crosshair is not displayed. 
+		
+		Calling this function schedules an update of the overlay. 
+		"""
 		self.crosshair=pos
 		self.update()
 	
 	def setRubberband(self, pos0=None, pos=None):
+		"""
+		Set rubberband to be a rectangle between *pos0* and *pos*. 
+		Both positions are tuples holding x,y coordinates. 
+		It is assumed y coordinate is inverted (increasing from bottom 
+		to top of the widget). 
+		
+		Ip *pos0* or *pos* is set to ``None`` rubberband is not displayed. 
+		
+		Calling this function schedules an update of the overlay. 
+		"""
 		self.pos0=pos0
 		self.pos=pos
 		self.update()
 		
 	def paintEvent(self, event):
+		"""
+		Repaints the overlay. 
+		"""
 		painter = QPainter()
 		painter.begin(self)
 		painter.setRenderHint(QPainter.Antialiasing, False)
@@ -748,7 +230,10 @@ class QPOverlay(QWidget):
 		painter.setPen(QPen(Qt.NoPen))   
 		
 	def keyPressEvent(self, event):
-		# Make sure keypress events are sent to the parent
+		"""
+		Key press event handler. Ignores the events so they get sent to
+		the parent widget (the one that is under the overlay). 
+		"""
 		event.ignore()
 		
 
@@ -760,22 +245,26 @@ class QPFigureCanvas(FigureCanvas):
 	"""
 	A Matplotlib canvas suitable for embedding in PyQt5 applications. 
 	
-	Setting *crosshairs* and *rubberband* to ``True`` enables the 
-	corresponding facilities of the canvas. 
+	For *parent* see PyQt documentation. 
+	
+	*lock* is a :class:`threading.Lock` object for preventing other threads 
+	from accessing gui data while the gui thread uses them. 
+	
+	Setting *showCrosshair* and *showRubberband* to ``True`` enables 
+	the corresponding facilities of the canvas. 
 	
 	By setting *point* and *selection* to ``True`` the canvas emits 
-	:class:`PointEvent` and :class:`SelectionEvent` events. 
+	:class:`PointEvent` (:class:`SelectionEvent`) events whenever 
+	crosshair position (rubberband) is changed. 
 	
-	Setting *zoom* to ``True`` enables zooming. 
+	Setting *zooming* to ``True`` enables zooming. 
 	
 	*figsize* is a tuple specifying the figure width and height in inches. 
 	Together with *dpi* they define the size of the figure in pixels. 
 	
 	*figpx* is a tuple with the horizontal and vertical size of the figure 
-	in pixels. If it is given it overrides the *figsize* setting. *dpi* is used 
-	for obtaining the figure size in inches. 
-	
-	For *parent* see PyQt documentation. 
+	in pixels. If it is given it overrides the *figsize* setting. *dpi* is 
+	used for obtaining the figure size in inches. 
 	
 	If neither *figsize* nor *figpx* are given the settings from matplotlibrc 
 	are used. The same holds for *dpi*. 
@@ -785,7 +274,7 @@ class QPFigureCanvas(FigureCanvas):
 	
 	Right-clicking zooms out to the previous view. 
 	
-	Pressing the ``I`` key identifies the nearest curve. 
+	Pressing the ``I`` key identifies the nearest curve and shows a tooltip. 
 	"""
 	def __init__(
 		self, parent=None, lock=None, 
@@ -853,14 +342,6 @@ class QPFigureCanvas(FigureCanvas):
 		self.figureObject.canvas.mpl_connect('pick_event', self.on_pick_event)
 		self.figureObject.canvas.mpl_connect('key_press_event', self.on_key_press_event)
 		
-		# find the toplevel parent window and register an activation event
-		# handler that is keyed to the id of this PlotPanel
-		## topwin = self._get_toplevel_parent()
-		
-		# Connect wx event handlers
-		# topwin is a PlotFrame object - the toplevel window of a figure
-		## topwin.Connect(self.GetId(), self.GetId(), wx.wxEVT_ACTIVATE, self.OnActivate)
-	
 	# Override main event handler so that we can lock the gui before events are handled
 	def event(self, e):
 		# print("Enter event", e, type(e))
@@ -882,26 +363,26 @@ class QPFigureCanvas(FigureCanvas):
 		self.overlay.resize(e.size())
 		super(QPFigureCanvas, self).resizeEvent(e)
 		
-		
+	"""
+	Signal that gets emitted every time crosshair moves. 
+	"""
 	newCoordinates=pyqtSignal(list)
 	
+	"""
+	Signal that gets emitted every time rubberband is changed 
+	"""
 	newSelection=pyqtSignal(list)
-	
-	## def _get_toplevel_parent(self):
-	## 	"""
-	## 	Returns the first toplevel parent of this window.
-	## 	"""
-	## 	topwin = self.GetParent()
-	## 	while not isinstance(topwin, (wx.Frame, wx.Dialog)):
-	## 		topwin = topwin.GetParent()
-	## 	return topwin	   
 	
 	def _to_data_coords(self, axes, x, y):
 		"""
-		Takes Qt coordinates with y reversed and converts them to 
-		axes coordinates. Returns a tuple of two values. 
-		"""
+		Takes Qt coordinates and converts them to 
+		axes coordinates. Returns a tuple of two values or
+		``None, None`` if conversion fails. 
 		
+		Coordinates outside axes are also converted which makes 
+		it possible to handle rubberbands outside axes and zoom 
+		to extents with one corner outside axes. 
+		"""
 		# No axes, nothing to do
 		if axes is None:
 			return (None, None)
@@ -920,8 +401,8 @@ class QPFigureCanvas(FigureCanvas):
 	
 	def emitCoordinates(self, event):
 		"""
-		Extracts coordinate information and generates a coordinate 
-		event that updates the coordinate display. 
+		Extracts coordinate information and emits a ``newCoordinates``
+		signal. 
 		"""
 		axes=event.inaxes
 		x = event.x
@@ -950,8 +431,8 @@ class QPFigureCanvas(FigureCanvas):
 	def on_motion_notify_event(self, event):
 		"""
 		A handler for matplotlib ``motion_notify_event`` events. 
-		Invoked every time mouse moves across the canvas and on 
-		when a mouse button is released.  
+		Invoked every time mouse moves across the canvas or when  
+		a mouse button is released.  
 		"""
 		self.overlay.setFocus()
 		axes=event.inaxes
@@ -1090,6 +571,9 @@ class QPFigureCanvas(FigureCanvas):
 			self.setCursor(Qt.BlankCursor)
 	
 	def enablePicking(self, axes, width=8):
+		"""
+		Enables picking for all artists under given axes. 
+		"""
 		for artist in axes.get_children():
 			artist.set_picker(width)
 		
@@ -1097,6 +581,9 @@ class QPFigureCanvas(FigureCanvas):
 		"""
 		A handler for matplotlib ``key_press_event`` events. 
 		Invoked every time a key is pressed. 
+		
+		If ``I`` is pressed pickign is enabled for all artists and 
+		a pick event is generated at cursor position. 
 		"""
 		if event.key=='i':
 			# Identification
@@ -1123,94 +610,38 @@ class QPFigureCanvas(FigureCanvas):
 			QToolTip.showText(cp, label, self, QRect(), 1500)
 			
 	#
-	# wxPython event handling 
-	#
-	
-##	def OnActivate(self, evt):
-##		"""
-##		Handles the wxPython window activation event.
-##		"""
-##		
-##		active=evt.GetActive()
-##		if not active:
-##			# On deactivation make cursor normal
-##			self.cursor.setNormal()
-##		
-##		evt.Skip()
-##
-##	def OnEraseBackground(self, evt):
-##		"""
-##		Overrides the wxPython backround repainting event to reduce flicker.
-##		"""
-##		pass
-##
-##	def OnDestroy(self, evt):
-##		"""
-##		Handles the wxPython window destruction event.
-##		"""
-##		
-##		if self.GetId() == evt.GetEventObject().GetId():
-##			objects = [self.cursor, self.rubberband, self.crosshairs]
-##			for obj in objects:
-##				obj.destroy()
-##
-##			# unregister the activation event handler for this PlotPanel
-##			topwin = self._get_toplevel_parent()
-##			topwin.Disconnect(-1, self.GetId(), wx.wxEVT_ACTIVATE)
-##
-##	#
-##	# Force drawing 
-##	#
-##	
-##	def forceDraw(self):
-##		"""
-##		Forces the drawing of the associated :class:`Figure` onto the canvas. 
-##		"""
-##		if self.repaintEnabled:
-##			dc = wx.ClientDC(self)
-##			ch=self.crosshairs.clear(dc)
-##			rb=self.rubberband.clear(dc)
-##			del dc
-##			
-##			self.draw()
-##			
-##			dc = wx.ClientDC(self)
-##			self.crosshairs.redraw(dc, ch)
-##			self.rubberband.redraw(dc, rb)
-##			del dc
-	
-	#
 	# Getters and setters
 	#
 	
 	def getFigure(self):
 		"""
-		Returns the figure associated with this canvas.
+		Returns the MatPlotLib :class:`Figure` associated with 
+		this canvas.
 		"""
 		return self.figureObject
 		
 	def showCrosshair(self, state):
 		"""
-		Enable or disable drawing crosshairs through the mouse cursor when it
-		is inside a matplotlib axes.
+		Enable or disable drawing crosshair when mouse cursor moves 
+		inside a matplotlib axes.
 		"""
 		self.crosshair=overlay.showCrosshair(state)
 	
 	def showRubberband(self, state):
 		"""
-		Enable or disable drawing a rubberband. 
+		Enable or disable rubberband drawing. 
 		"""
 		self.rubberband=self.overlay.showRubberband(state)
 
-	def enablePointEvents(self, state):
+	def enableCoordinatesEvents(self, state):
 		"""
-		Enable or disable point events.
+		Enable or disable emitting ``newCoordinates`` signal. 
 		"""
 		self.pointEvents = state
 		
 	def enableSelectionEvents(self, state):
 		"""
-		Enable or disable selection events. 
+		Enable or disable ``newSelection`` signal. 
 		"""
 		self.selectionEvents = state
 
@@ -1227,70 +658,32 @@ class QPFigureCanvas(FigureCanvas):
 		"""
 		self.repaintEnabled=state
 
-#
-# A class derived from PyEvtHandler that overrides the EventHandler
-#
-
-## class ProtectedEvtHandler(wx.PyEvtHandler):
-## 	"""
-## 	An event handler object that wraps the EventHandler of a wxPython object 
-## 	and inserts a :class:`Lock` that prevents other threads from accessing 
-## 	Matplotlib objects while wxPython events are handled. 
-## 	
-## 	*lock* is the :class:`Lock` object. 
-## 	
-## 	*obj* is the wxPython object whose events are going to be intercepted. 
-## 	"""
-## 	def __init__(self, lock, obj):
-## 		wx.PyEvtHandler.__init__(self)
-## 		self.lock=lock
-## 		self.obj=obj
-## 		
-## 	def ProcessEvent(self, evt):
-## 		"""
-## 		Wrapper for the EventHandler. 
-## 		"""
-## 		if self.lock:
-## 			self.lock.acquire()
-## 		retval=self.obj.ProcessEvent(evt)
-## 		if self.lock:
-## 			self.lock.release()
-## 		return retval
-
 		
 #
 # Matplotlib canvas in a top-level PyQt window
 #
 
 class QPPlotWindow(QMainWindow):
-## 	"""
-## 	A matplotlib canvas embedded in a PyQt window.
-## 
-## 	*title* is the title of the window. See PyQt documentation for *parent* 
-## 	and *id*. 
-## 	
-## 	*lock* is a :class:`Lock` object that prevents other threads from accessing 
-## 	Matplotlib objects while PyQt events are handled. It is passed to the 
-## 	:class:`PlotPanel`. 
-## 	
-## 	All remaining arguments are passed to the :class:`PlotPanel` constructor. 
-## 	"""
+	"""
+	A matplotlib canvas embedded in a PyQt window.
+	
+	For *parent* see PyQt documentation. 
+	
+	*title* is the title of the window. See PyQt documentation for *parent* 
+	and *id*. 
+	
+	*lock* is a :class:`threading.Lock` object that prevents other threads 
+	from accessing Matplotlib objects while PyQt events are handled. It is 
+	passed to the :class:`QPFigureCanvas` object. 
+	
+	All remaining arguments are passed to the :class:`QPFigureCanvas` 
+	constructor. 
+	"""
 	def __init__(self, parent=None, title="Plot window", lock=None, **kwargs):
 		QMainWindow.__init__(self, parent)
 		
-		# We are the PlotPanel's parent, id is chosen automatically
-		# kwargs go to PlotPanel
 		self.canvasWidget = QPFigureCanvas(parent, lock=lock, **kwargs)
 
-		# Push a new event handler that wraps ProcesEvent and inserts a lock 
-		# thereby preventing other threads from accessing Matplotlib objects 
-		# while wxPython events are processed. 
-		## self.peh=ProtectedEvtHandler(lock, self.panel)
-		## self.panel.SetEventHandler(self.peh)
-		
-		# Get the canvas size and print it (to check it)
-		# print(self.canvasWidget.size())
-		
 		self.setWindowTitle(title)
 		
 		self.createStatusBar()
@@ -1299,33 +692,44 @@ class QPPlotWindow(QMainWindow):
 		
 		self.canvasWidget.newCoordinates.connect(self.updateCoordinates)
 		
-		## self.printer = FigurePrinter(self)
-
 		self.createActions()
 		
+	"""
+	This signal is emitted whenever the window is about to close. 
+	"""
 	windowClosing=pyqtSignal(QWidget)
+	
+	"""
+	This signal is emitted when the user requests closing 
+	of all plot windows. 
+	"""
 	closeAllRequest=pyqtSignal()
 	
 	def createStatusBar(self):
+		"""
+		Creates a statu sbar at the bottom of the window. 
+		"""
 		return self.statusBar()
 	
 	@pyqtSlot(list)
 	def updateCoordinates(self, data):
+		"""
+		Updates the coordinates display in status bar. 
+		"""
 		axtxt, x, y, txt = data
 		self.statusBar().showMessage("%s: %s" % (axtxt, txt))
 	
 	def createActions(self):
+		"""
+		Creates menu actions. 
+		"""
 		self.fileMenu=self.menuBar().addMenu("&File")
 		
 		newAction=QAction("&Save as...", self)
 		newAction.setShortcuts(QKeySequence("CTRL+S"))
 		newAction.setStatusTip("Save plot to a file")
-		# newAction.triggered.connect(self.savePlot)
+		newAction.triggered.connect(self.onFileSave)
 		self.fileMenu.addAction(newAction)
-		
-		# Page setup
-		# Print preview
-		# Print
 		
 		self.fileMenu.addSeparator()
 		
@@ -1350,6 +754,9 @@ class QPPlotWindow(QMainWindow):
 		
 	@pyqtSlot()
 	def onAbout(self):
+		"""
+		Handles the Help/About option. 
+		"""
 		QMessageBox.information(
 			self, 'About PyOPUS plot window',
 			'<p>This is <b>PyOPUS plot window</b></p>'
@@ -1363,85 +770,76 @@ class QPPlotWindow(QMainWindow):
 	
 	@pyqtSlot()
 	def onClose(self):
+		"""
+		Handles the File/Close option. 
+		"""
 		self.close()
 	
 	@pyqtSlot()
 	def onCloseAll(self):
+		"""
+		Handles the File/Close all windows option. 
+		"""
 		self.closeAllRequest.emit()
 	
 	def closeEvent(self, e):
+		"""
+		Just before the window is closed this handler is invoked. 
+		It emits a ``windowClosing`` signal. 
+		"""
 		self.windowClosing.emit(self)
 		e.accept()
 		
-## 
-## 	def OnMenuFileSave(self, evt):
-## 		"""
-## 		Handles File->Save menu events.
-## 		"""
-## 		# Build list of supported formats
-## 		wildcards=''
-## 		for extension, description in FigureCanvasWxAgg.filetypes.items():
-## 			if len(wildcards)>0:
-## 				wildcards+='|'
-## 			wildcards+=description+' (*.'+extension+')|*.'+extension
-## 		
-## 		fileName = wx.FileSelector('Save Plot', default_extension='png',
-## 			wildcard=wildcards, 
-## 			parent=self, flags=wx.SAVE|wx.OVERWRITE_PROMPT)
-## 
-## 		if not fileName:
-## 			return
-## 
-## 		path, ext = os.path.splitext(fileName)
-## 		ext = ext[1:].lower()
-## 
-## 		# figpx (figsize*dpi) is used for raster images
-## 		# figsize and dpi are used for postscript and pdf
-## 		try:
-## 			self.panel.print_figure(fileName)
-## 		except IOError, e:
-## 			if e.strerror:
-## 				err = e.strerror
-## 			else:
-## 				err = e
-## 
-## 			wx.MessageBox('Could not save file: %s' % err, 'Error - plotit', parent=self, style=wx.OK|wx.ICON_ERROR)
-## 
-## 	def OnMenuFilePageSetup(self, evt):
-## 		"""
-## 		Handles File->Page Setup menu events
-## 		"""
-## 		self.printer.pageSetup()
-## 
-## 	def OnMenuFilePrintPreview(self, evt):
-## 		"""
-## 		Handles File->Print Preview menu events
-## 		"""
-## 		self.printer.previewFigure(self.get_figure())
-## 
-## 	def OnMenuFilePrint(self, evt):
-## 		"""
-## 		Handles File->Print menu events
-## 		"""
-## 		self.printer.printFigure(self.get_figure())
-## 
+	@pyqtSlot()
+	def onFileSave(self):
+		"""
+		Handles File/Save option. 
+		"""
+		# Build list of supported formats
+		filters=[
+			description+' (*.'+extension+')'
+			for extension, description in FigureCanvas.filetypes.items()
+		]
+		
+		dialog=QFileDialog(self)
+		dialog.setWindowModality(Qt.WindowModal);
+		dialog.setAcceptMode(QFileDialog.AcceptSave);
+		dialog.setDirectory(os.getcwd())
+		dialog.setNameFilters(filters)
+		
+		if (dialog.exec_() != QDialog.Accepted):
+			return
+		
+		fileName=dialog.selectedFiles()[0]
+		
+		# figpx (figsize*dpi) is used for raster images
+		# figsize and dpi are used for postscript and pdf
+		try:
+			self.getCanvas().print_figure(fileName)
+		except IOError as e:
+			QMessageBox.critical(
+				self, "Error", 
+				"Failed to save plot as '"+fileName+"'.\n"+str(e)
+			)
 
 	def getFigure(self):
 		"""
-		Returns the figure associated with this canvas.
+		Returns the MatPlotLib :class:`Figure` associated with this 
+		canvas.
 		"""
 		return self.canvasWidget.getFigure()
 	
 	def getCanvas(self):
 		"""
-		Returns the canvas object associated with this window. 
+		Returns the :class:`QPFigureCanvas` object associated with 
+		this window. 
 		"""
 		return self.canvasWidget
 
 	def draw(self):
 		"""
 		Draw the associated :class:`Figure` onto the screen. 
-		Shortcut to the QPFigureCanvas's :meth:`draw` method. 
+		Shortcut to the :meth:`QPFigureCanvas.draw` method. 
 		"""
 		self.canvasWidget.draw()
 

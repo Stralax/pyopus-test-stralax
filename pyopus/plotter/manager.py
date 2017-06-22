@@ -1,23 +1,23 @@
 """
-.. inheritance-diagram:: pyopus.plotter.wxmgr
+.. inheritance-diagram:: pyopus.plotter.manager
     :parts: 1
 	
 **Manager for Matplotlib plot windows**
 
-The graphical part (PyQt + matplotlib) is running in a thread and the 
+The graphical part (PyQt + MatPlotLib) is running in a thread and the 
 part that issues the plotting commands (defined in the 
-:mod:`~pyopus.plotter.plotitf` module) runs in the main thread (or process). 
+:mod:`~pyopus.plotter.interface` module) runs in the main thread (or process). 
 
-The main thread uses a :class:`GUIControl` object for sending and receiving 
-messages from the graphical thread. The messages are sent yo the GUI using
-a :class:`Queue` object. On the graphical thread's side a :class:`ControlApp` 
-application is running. The main window of the application is a 
-:class:`ControlWindow` object. Commands to the GUI are sent by posting 
-:class:`ControlEvent` events to the :class:`ControlApp`.
+The main thread uses a :class:`QPController` object for sending and receiving 
+messages from the graphical thread. The messages are sent to the GUI by 
+emitting a ``messagePoster`` signal from a :class:`QPController`. 
+A :class:`queue.Queue` object is used for sending the response back to the 
+main thread. On the graphical thread's side a :class:`QPControlWindow` widget 
+is handling the received commands. 
 
-The :class:`ControlEvent` handler in :class:`ControlApp` calls the 
-:meth:`ControlWindow.interpretCommand` method that dispatches the message to 
-the corresponding command handler. 
+The ``processMessage`` slot in :class:`QPControlWindow` calls the 
+:meth:`QPControlWindow.interpretCommand` method that dispatches the received 
+message to the corresponding command handler. 
 """
 
 import threading
@@ -53,8 +53,11 @@ class QPControlWindow(QMainWindow):
 	
 	*parent* is the parent window. *title* is the window title. 
 	
-	*lock* is the :class:`Lock` object that prevents other threads from 
-	messing up Matplotlib objects while Qt events are processed. 
+	*queue* is a :class:`queue.Queue` object for sending responses back to 
+	the main thread. 
+	
+	*lock* is a :class:`threading.Lock` object that prevents other threads 
+	from messing up MatPlotLib objects while Qt events are processed. 
 	"""
 	def __init__(self, parent=None, title="Plot manager", queue=None, lock=None):
 		QMainWindow.__init__(self, parent)
@@ -92,6 +95,9 @@ class QPControlWindow(QMainWindow):
 		self.resize(400,200)
 		
 	def createActions(self):
+		"""
+		Create menu actions. 
+		"""
 		self.fileMenu=self.menuBar().addMenu("&File")
 		
 		newAction=QAction("&New plot", self)
@@ -123,28 +129,17 @@ class QPControlWindow(QMainWindow):
 		"""
 		Initializes the interpreter command tables. 
 		
-		Every command is a list of strings. The first string specifies the 
-		command group and the second string the command. Currently only one 
-		command group is available (``plot``). 
+		Every command is a list with the command string, the positional 
+		arguments, and the keyword arguments. 
 		
 		Every command is passed an *args* tuple of positional arguments and a 
 		*kwargs* dictionary of keyword arguments. 
 		
 		Every plot window is actually a 
 		:class:`~pyopus.plotter.plotwidget.QPPlotWindow` object displaying a 
-		Matplotlib :class:`Figure`. Every plot window is associated with a tag 
-		at its creation. A tag is a hashable object (usually a string). 
-		If not tag is specified at creation a tag is assigned automatically. 
-		
-		Every Matplotlib :class:`Figure` can have multiple :class:`Axes`. 
-		Every axes represent a part of the figure where plotting takes place 
-		within the coordinate system of the :class:`Axes`. Every axes in a 
-		figure are associated with a numeric tag in a similar way as every plot 
-		window has its tag. Axes tags are unique because they cannot be 
-		assigned by the user. 
-		
-		Tags should be unique. If a duplicate figure tag occurs that older 
-		figure with that tag becomes inaccessible. 
+		Matplotlib :class:`Figure`. Every plot window is associated with a 
+		hashable tag at its creation (currently the corresponding 
+		:class:`Figure` object is used as tag). 
 		
 		The ``plot`` command group has the following commands:
 		
@@ -174,7 +169,7 @@ class QPControlWindow(QMainWindow):
 		
 	def exitInterpreter(self):
 		"""
-		Handles the ``['plot', 'exit']`` command.
+		Handles the ``exit`` command.
 		
 		Exits the interpreter (thread or process).
 		"""
@@ -182,7 +177,7 @@ class QPControlWindow(QMainWindow):
 	
 	def updateRCParams(self, dict):
 		"""
-		Handles the ``['plot', 'updatercparams']`` command.
+		Handles the ``updatercparams`` command.
 		
 		Update the rcParams structure of Matplotlib with the given dictionary.
 		Returns ``True`` on success. 
@@ -197,7 +192,7 @@ class QPControlWindow(QMainWindow):
 		
 	def newPlotWindow(self, windowTitle="Untitled", show=True, inFront=True, **kwargs):
 		"""
-		Handles the ``['plot', 'new']`` command.
+		Handles the ``'new`` command.
 		
 		*windowTitle* is the title string for the plot window. 
 		
@@ -208,12 +203,11 @@ class QPControlWindow(QMainWindow):
 		windows. 
 		
 		All remaining arguments are passed on to the constructor of the 
-		:class:`~pyopus.wxmplplot.wxmplitf.PlotFrame` object. 
+		:class:`~pyopus.plotter.plotwidget.QPFigureCanvas` object. 
 		
 		Returns the plot window's :class:`Figure` object or ``None`` on failure.
 		"""
-		
-		# Pass the lock to the PlotFrame (plot window). 
+		# Pass the lock to the QPPlotWindow (plot window). 
 		window=QPPlotWindow(None, title=windowTitle, lock=self.lock, **kwargs)
 		tag=window.getFigure()
 		
@@ -242,7 +236,7 @@ class QPControlWindow(QMainWindow):
 		
 	def closePlotWindow(self, tag=None):
 		"""
-		Handles the ``['plot', 'close']`` command.
+		Handles the ``close`` command.
 		
 		Closes a plot window with given *tag*. 
 		
@@ -256,7 +250,7 @@ class QPControlWindow(QMainWindow):
 			
 	def closeAllPlotWindows(self):
 		"""
-		Handles the ``['plot', 'closeall']`` command.
+		Handles the ``closeall`` command.
 		
 		Closes all plot windows.
 		"""
@@ -268,7 +262,7 @@ class QPControlWindow(QMainWindow):
 	
 	def setPlotWindowTitle(self, tag, title):
 		"""
-		Handles the ``['plot', 'setwindowtitle']`` command.
+		Handles the ``setwindowtitle`` command.
 		
 		Sets the window title of the active plot window. 
 		
@@ -285,7 +279,7 @@ class QPControlWindow(QMainWindow):
 	
 	def showPlotWindow(self, tag, on=True):
 		"""
-		Handles the ``['plot', 'show']`` command.
+		Handles the ``show`` command.
 		
 		Shows (*on* set to ``True``) or hides a plot window. 
 		
@@ -305,7 +299,7 @@ class QPControlWindow(QMainWindow):
 	
 	def raisePlotWindow(self, tag):
 		"""
-		Handles the ``['plot', 'raise']`` command.
+		Handles the ``raise`` command.
 		
 		Raises a plot window with given *tag*. 
 		
@@ -322,14 +316,14 @@ class QPControlWindow(QMainWindow):
 		
 	def saveFigure(self, tag, fileName):
 		"""
-		Handles the ``['plot', 'savefigure']`` command.
+		Handles the ``savefigure`` command.
 		
 		Saves the contents of a plot window with given *tag* to a file with a 
 		name given by *fileName*. File type is determined from the extension 
 		in the *fileName*. 
 		
-		See the :meth:`FigureCanvasQTAgg.print_figure` method. The available 
-		file types are listed in the :attr:`FigureCanvasQTAgg.filetypes` 
+		See the :meth:`FigureCanvas.print_figure` method. The available 
+		file types are listed in the :attr:`FigureCanvas.filetypes` 
 		dictionary. 
 		
 		Returns ``True`` on success. 
@@ -408,11 +402,9 @@ class QPControlWindow(QMainWindow):
 		
 		The return value of the command handler is returned. 
 		
-		This method is invoked by the :class:`ControlApp` on every 
-		:class:`ControlEvent`. The contents of the event specify the command, 
-		the arguments and a talkback flag which is ``True`` if the return value 
-		of the command handler should be sent back to the main thread 
-		(process). 
+		This method is invoked by the :class:`QPControlWindow` on every 
+		message received from a :class:`QPController` object. The contents of 
+		the message specify the command and the arguments (args and kwargs). 
 		"""
 		response=None
 		
@@ -439,22 +431,21 @@ class QPControlWindow(QMainWindow):
 	@pyqtSlot()
 	def onNewPlot(self):
 		"""
-		Event handler for the menu option 'New plot'.
+		Handles the File/New plot option. 
 		"""
-
 		self.newPlotWindow()
 	
 	@pyqtSlot()
 	def onCloseAll(self):
 		"""
-		Event handler for the menu option 'Close all plots'.
+		Handles the File/Close all plots option. 
 		"""
 		keys=self.closeAllPlotWindows()
 	
 	@pyqtSlot(QWidget)
 	def onChildClosed(self, w):
 		"""
-		Called when a child (plot window) receives a close event.
+		Called when a child (plot window) is about to close. 
 		"""
 		# Remove it from the list
 		self._RemovePlotWindow(w)
@@ -462,12 +453,17 @@ class QPControlWindow(QMainWindow):
 	@pyqtSlot()
 	def onExit(self):
 		"""
-		Event handler for the menu option 'Exit'.
+		Handles the File/Exit option. 
 		"""
 		self.close()
 	
 	@pyqtSlot(object)
 	def processMessage(self, message):
+		"""
+		Handles incoming messages (signals conencted to this slot). 
+		
+		A message is a list containing the command, args, and kwargs. 
+		"""
 		response=self.interpretCommand(message['cmd'], message['args'], message['kwargs'])
 		self.queue.put(response)
 		
@@ -483,14 +479,15 @@ def GUIentry(args, queue, lock):
 	"""
 	Entry point of the GUI thread. 
 	
-	This function creates a :class:`ControlApp` object and starts the GUI 
-	application's main loop. *queueFromGUI* is the queue that is used for 
-	returning values from the GUI. Commands are sent to the GUI by posting 
-	events to the ControlApp object.
+	This function creates a :class:`QPControlWindow` object and starts the 
+	GUI application's main loop. *queue* is the queue that is used for 
+	returning values from the GUI. Commands are sent to the GUI by emitting
+	signals from a :class:`QPController` object whose ``messagePoster`` 
+	signal is connected to the ``processMessage`` slot of the 
+	:class:`QPControlWindow` object. 
 	
-	If set to ``True`` *redirect* redirects ``stdout`` and ``stderr`` to a 
-	window that pops up when needed. *redirect* is passed to the constructor of 
-	:class:`wx.App`. 
+	*lock* is a :class:`threading.Lock` object for preventing the main thread 
+	from messing with gui data while gui events are handled. 
 	"""
 	app=QApplication(args)
 		
@@ -519,6 +516,9 @@ class QPController(QObject):
 	"""
 	This is the controller responsible for sending commands to the GUI 
 	and collection responses. 
+	
+	*args* are passed to the :func:`GUIentry` function which forwards 
+	them as command line arguments to the :class:`QApplication` object. 
 	"""
 	messagePoster=pyqtSignal(object)
 	
@@ -533,6 +533,9 @@ class QPController(QObject):
 		self.controlWindow=None
 
 	def startGUI(self):
+		"""
+		Starts the GUI thread. 
+		"""
 		if not self.checkIfAlive():
 			self.guiThread=threading.Thread(
 				target=GUIentry, args=[[], self.responseQueue, self.lock]
@@ -545,7 +548,7 @@ class QPController(QObject):
 
 	def checkIfAlive(self):
 		"""
-		Returns ``True`` if the graphical thread (or process) is running. 
+		Returns ``True`` if the GUI thread is running. 
 		"""
 		if self.guiThread is not None: 
 			if self.guiThread.isAlive():
@@ -559,8 +562,7 @@ class QPController(QObject):
 
 	def stopGUI(self):
 		"""
-		Stops the graphical thread by sending it the ``['plot', 'exit']`` 
-		command. 
+		Stops the GUI thread by sending it the ``exit`` command. 
 		"""
 		self.postMessage({
 				'cmd':['plot', 'exit'], 
@@ -585,8 +587,8 @@ class QPController(QObject):
 	
 	def postMessage(self, message): 
 		"""
-		This is the function that is invoked for every command that is sent to 
-		the GUI. It posts a :class:`ControlEvent` event to :class:`ControlApp`. 
+		This is the function that is invoked for every command that is sent 
+		to the GUI. It emits a ``messagePoster`` signal. 
 		"""
 		if self.checkIfAlive():
 			self.messagePoster.emit(message)
@@ -596,6 +598,9 @@ class QPController(QObject):
 			return None
 		
 	def figureAlive(self, tag):
+		"""
+		Checks if the window of the given :class:`Figure` is still open. 
+		"""
 		try:
 			retval=self.controlWindow.FigureAlive(tag)
 		except (KeyboardInterrupt, SystemExit):
@@ -608,6 +613,9 @@ class QPController(QObject):
 		return retval
 		
 	def figureDraw(self, tag):
+		"""
+		Forces redrawing of the given :class:`Figure`. 
+		"""
 		try:
 			self.controlWindow.figureDraw(tag)
 		except (KeyboardInterrupt, SystemExit):
@@ -621,7 +629,7 @@ class QPController(QObject):
 	def lockGUI(self):
 		"""
 		Marks the beginning of a section of code where Matplotlib API calls are 
-		made. Locking prevents these calls from interfering with the wxPython
+		made. Locking prevents these calls from interfering with the PyQt
 		event loop and crashing the application. 
 		"""
 		# Lock if not already locked
@@ -633,7 +641,7 @@ class QPController(QObject):
 	def unlockGUI(self):
 		"""
 		Marks the end of a section of code where Matplotlib API calls are made. 
-		It reenables the wxPython event loop.  
+		It reenables the PyQt event loop.  
 		"""
 		if self.locked:
 			# print("Unlocking GUI")

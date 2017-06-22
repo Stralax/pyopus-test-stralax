@@ -447,7 +447,7 @@ class PreviewPage(QWizardPage):
 				try:
 					paramParsed=readNumeric(paramValue)
 				except QPDumpError as e:
-					raise QPCornerGenError("Failed to parse value '"+paramValue+"' for parameter '"+paramName+"'. \n"+e.message)
+					raise QPCornerGenError("Failed to parse value '"+paramValue+"' for parameter '"+paramName+"'. \n"+str(e))
 				
 				if paramName not in params:
 					paramOrder.append(paramName)
@@ -472,7 +472,7 @@ class PreviewPage(QWizardPage):
 			try:
 				start=int(self.field("start"))
 			except Exception as e:
-				raise QPCornerGenError("Bad initial value for enumeration.\n"+e.message)
+				raise QPCornerGenError("Bad initial value for enumeration.\n"+str(e))
 			
 			
 			# Generate corners
@@ -516,7 +516,7 @@ class PreviewPage(QWizardPage):
 			self.corners=corners
 			
 		except QPCornerGenError as e:
-			txt=e.message
+			txt=str(e)
 		
 		self.reportBox.setPlainText(txt)
 		if self.ok:

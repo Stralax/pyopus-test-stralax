@@ -15,15 +15,13 @@ if __name__=='__main__':
 	runindex=0   # Run index (starting with 0)
 		
 	# Load the summary and print it
-	f=open("fsummary.pck", "rb")
-	summary=load(f)
-	f.close()
+	with open("fsummary.pck", "rb") as f:
+		summary=load(f)
 	pprint(summary)
 	
 	# Read the history from a file
-	f=open("fhist_f%d_p%d_r%d.pck" % (findex, popsize, runindex), "rb")
-	fhist=load(f)
-	f.close()
+	with open("fhist_f%d_p%d_r%d.pck" % (findex, popsize, runindex), "rb") as f:
+		fhist=load(f)
 	
 	# Initialize plotting
 	pyopl.init()

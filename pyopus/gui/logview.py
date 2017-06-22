@@ -316,7 +316,7 @@ class QPLogViewer(QWidget):
 			
 			self.waitingModeEnable(True)
 			
-			self.logText.setPlainText("Error occurred while indexing log file.\n"+e.message)
+			self.logText.setPlainText("Error occurred while indexing log file.\n"+str(e))
 			styleWidget(self.logText, ['error'])
 			
 			self.logStartWidget.setText("")
@@ -382,7 +382,7 @@ class QPLogViewer(QWidget):
 		except QPLogIndexError as e:
 			self.waitingModeEnable(True)
 			
-			self.logText.setPlainText("Error occurred while reading log file.\n"+e.message)
+			self.logText.setPlainText("Error occurred while reading log file.\n"+str(e))
 			styleWidget(self.logText, ['error'])
 			
 			self.logStartWidget.setText("")

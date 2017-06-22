@@ -87,11 +87,11 @@ GUIctl=None
 
 def init():
 	"""
-	Initializes the graphical thread and pops up the Control window. Closing 
+	Initializes the GUI thread and pops up the Control window. Closing 
 	the control window closes all plots and exits the graphical thread. To 
 	use graphics again a new call to :func:`init` is needed. 
 	
-	If the graphical therad is already running calling :func:`init` has no 
+	If the graphical thread is already running calling :func:`init` has no 
 	effect. 
 	"""
 	global GUIctl
@@ -129,8 +129,10 @@ def lock(state=True):
 	matplotlib :class:`Figure` objects without interfering with the repainting 
 	of the plot window. 
 	
-	If *state* is ``False`` the main event loop is unlocked and can procees. 
-	Multiple calls with *state* set to ``True`` (or ``False``) are equovalent 
+	If *state* is ``False`` the main event loop is unlocked and can proceed 
+	with handling GUI events. 
+	
+	Multiple calls with *state* set to ``True`` (or ``False``) are equivalent 
 	to a single call. 
 	"""
 	if state is True:
@@ -191,9 +193,10 @@ def figure(*args, **kwargs):
 	
 	All remaining arguments are passed to the constructor of the 
 	:class:`pyopus.plotter.plotwidget.QPPlotWindow` object which passes them on 
-	to the constructor of the :class:`pyopus.plotter.QPFigureCanvas` object. 
+	to the constructor of the :class:`pyopus.plotter.plotwidget.QPFigureCanvas` 
+	object. 
 	
-	Returns the tag of the newly created plot window which is actuaaly the 
+	Returns the tag of the newly created plot window which is actually the 
 	Matplotlib :class:`Figure` object corresponding to the plot window. 
 	
 	The GUI must not be locked when this function is called. See :func:`lock`. 
@@ -297,8 +300,8 @@ def saveFigure(fig, fileName):
 	Saves the contents of a plot window corresponding to figure *fig* to a file 
 	named *fileName*. 
 	
-	See the :meth:`FigureCanvasQTAgg.print_figure` method. The available 
-	file types are listed in the :attr:`FigureCanvasQTAgg.filetypes` 
+	See the :meth:`FigureCanvas.print_figure` method. The available 
+	file types are listed in the :attr:`FigureCanvas.filetypes` 
 	dictionary. 
 		
 	Returns ``True`` on success. 

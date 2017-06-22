@@ -596,172 +596,167 @@ class HSpice(Simulator):
 		if self.debug>0:
 			DbgMsgOut("HSSI", "Writing analyses to '"+analysisFileName+"'.") 
 		
-		f=open(analysisFileName, 'w')
-		f.write('* HSPICE analysis library\n\n')
-		
-		# Prepare file ending counter
-		anCodeCount={}
-		
-		# Prepare file ending list for jobs. 
-		self.jobIndex2fileEnding=[""]*len(self.jobList)
-		
-		# Traverse all jobs in flas job sequence. 
-		for jobIndex in self.flatJobSequence: 
-			# Get job. 
-			job=self.jobList[jobIndex]
+		with open(analysisFileName, 'w') as f:
+			f.write('* HSPICE analysis library\n\n')
 			
-			if self.debug>0:
-				DbgMsgOut("HSSI", "  '"+str(job['name'])+"'")
+			# Prepare file ending counter
+			anCodeCount={}
 			
-			# Prepare evaluation environment for analysis command
-			evalEnv={}
-			evalEnv.update(job['variables'])
-			evalEnv.update(self.analysisLocals)
+			# Prepare file ending list for jobs. 
+			self.jobIndex2fileEnding=[""]*len(self.jobList)
 			
-			# Prepare analysis params - used for evauating analysis expression. 
-			# Case: input parameters get overriden by job parameters - default
-			analysisParams={}
-			analysisParams.update(self.inputParameters)
-			if 'params' in job:
-				analysisParams.update(job['params'])
+			# Traverse all jobs in flas job sequence. 
+			for jobIndex in self.flatJobSequence: 
+				# Get job. 
+				job=self.jobList[jobIndex]
 				
-			# Case: job parameters get overriden by input parameters - unimplemented
-			
-			# Prepare parameters dictionary for local namespace
-			self.analysisLocals['param'].clear()
-			self.analysisLocals['param'].update(analysisParams)
-			
-			# Evaluate analysis statement
-			(anType, anCode, anCommand)=eval(job['command'], globals(), evalEnv)
-			
-			# File ending
-			if anCode not in anCodeCount:
-				anCodeCount[anCode]=0
-			else:
-				anCodeCount[anCode]+=1
-			fileEnding=anCode+str(anCodeCount[anCode])
-			
-			# Store file ending
-			self.jobIndex2fileEnding[jobIndex]=fileEnding 
-						
-			f.write('* Analysis: '+job['name']+'\n')
-			f.write('.lib an'+fileEnding+'\n')
-			
-			# Write options
-			if 'options' in job:
-				for (option, value) in job['options'].items():
-					if value is True:
-						f.write('.options '+str(option)+'=1\n')
-					elif value is False:
-						f.write('.options '+str(option)+'=0\n')
+				if self.debug>0:
+					DbgMsgOut("HSSI", "  '"+str(job['name'])+"'")
+				
+				# Prepare evaluation environment for analysis command
+				evalEnv={}
+				evalEnv.update(job['variables'])
+				evalEnv.update(self.analysisLocals)
+				
+				# Prepare analysis params - used for evauating analysis expression. 
+				# Case: input parameters get overriden by job parameters - default
+				analysisParams={}
+				analysisParams.update(self.inputParameters)
+				if 'params' in job:
+					analysisParams.update(job['params'])
+					
+				# Case: job parameters get overriden by input parameters - unimplemented
+				
+				# Prepare parameters dictionary for local namespace
+				self.analysisLocals['param'].clear()
+				self.analysisLocals['param'].update(analysisParams)
+				
+				# Evaluate analysis statement
+				(anType, anCode, anCommand)=eval(job['command'], globals(), evalEnv)
+				
+				# File ending
+				if anCode not in anCodeCount:
+					anCodeCount[anCode]=0
+				else:
+					anCodeCount[anCode]+=1
+				fileEnding=anCode+str(anCodeCount[anCode])
+				
+				# Store file ending
+				self.jobIndex2fileEnding[jobIndex]=fileEnding 
+							
+				f.write('* Analysis: '+job['name']+'\n')
+				f.write('.lib an'+fileEnding+'\n')
+				
+				# Write options
+				if 'options' in job:
+					for (option, value) in job['options'].items():
+						if value is True:
+							f.write('.options '+str(option)+'=1\n')
+						elif value is False:
+							f.write('.options '+str(option)+'=0\n')
+						else:
+							f.write('.options '+str(option)+'='+str(value)+'\n')
+				
+				# Force writing the results to binary files
+				f.write('.options post=1\n')
+				
+				# Write parameters
+				for (name, value) in analysisParams.items():
+					if name=='temperature':
+						f.write('.temp '+str(value)+'\n')
 					else:
-						f.write('.options '+str(option)+'='+str(value)+'\n')
-			
-			# Force writing the results to binary files
-			f.write('.options post=1\n')
-			
-			# Write parameters
-			for (name, value) in analysisParams.items():
-				if name=='temperature':
-					f.write('.temp '+str(value)+'\n')
-				else:
-					f.write('.param '+name+'='+str(value)+'\n')
-			
-			# Generate saves 
-			if 'saves' in job:
-				savesList=self._createSaves(job['saves'], job['variables'])
-		
-			# Write saves
-			# Assume that 'all' is first in compiled saves list
-			if len(savesList)>0: 
-				# Force storing only saves if 'all' is missing
-				if savesList[0]!='all' and anType!='ac': 
-					# Save only those quantities that are listed under .probe
-					# This can't be done for AC analysis because probe saves only real values
-					f.write('.options probe=1\n')
-					saves=savesList
-				elif anType=='ac':
-					# In case of AC analysis ignore saves, save everything
-					saves=[]
-				else:
-					# Skip 'all'
-					saves=savesList[1:]
+						f.write('.param '+name+'='+str(value)+'\n')
 				
-				# Are there any saves left
-				if len(saves)>0:
-					# Write 8 saves at a time
-					count=0
-					for save in saves:
-						if count == 0:
-							f.write('.probe '+anType)
-						f.write(' '+save)
-						count+=1
-						if count == 8:
-							count=0
-							f.write('\n')
-					f.write('\n')
+				# Generate saves 
+				if 'saves' in job:
+					savesList=self._createSaves(job['saves'], job['variables'])
 			
-			# Write analysis
-			f.write(anCommand+'\n')
-			
-			f.write('.endl an'+fileEnding+'\n\n')
-			
-		f.close()
-
+				# Write saves
+				# Assume that 'all' is first in compiled saves list
+				if len(savesList)>0: 
+					# Force storing only saves if 'all' is missing
+					if savesList[0]!='all' and anType!='ac': 
+						# Save only those quantities that are listed under .probe
+						# This can't be done for AC analysis because probe saves only real values
+						f.write('.options probe=1\n')
+						saves=savesList
+					elif anType=='ac':
+						# In case of AC analysis ignore saves, save everything
+						saves=[]
+					else:
+						# Skip 'all'
+						saves=savesList[1:]
+					
+					# Are there any saves left
+					if len(saves)>0:
+						# Write 8 saves at a time
+						count=0
+						for save in saves:
+							if count == 0:
+								f.write('.probe '+anType)
+							f.write(' '+save)
+							count+=1
+							if count == 8:
+								count=0
+								f.write('\n')
+						f.write('\n')
+				
+				# Write analysis
+				f.write(anCommand+'\n')
+				
+				f.write('.endl an'+fileEnding+'\n\n')
+				
 		# Write main file
 		fileName=self.simulatorID+'.sp'
 		
 		if self.debug>0:
 			DbgMsgOut("HSSI", "Writing top level file to '"+fileName+"'.")
 		
-		f=open(fileName, 'w')
-		
-		# First line
-		f.write('* HSPICE simulator input file.\n\n')
-		
-		# Add dummy parameter for operating point calculation
-		f.write('.param dummy___=0\n\n')
-		
-		# Add analyses
-		first=True
-		for jobIndex in self.flatJobSequence:
-			# Get job. 
-			job=self.jobList[jobIndex]
+		with open(fileName, 'w') as f:
+			# First line
+			f.write('* HSPICE simulator input file.\n\n')
 			
-			if self.debug>0:
-				DbgMsgOut("HSSI", "  '"+str(job['name'])+"'")
+			# Add dummy parameter for operating point calculation
+			f.write('.param dummy___=0\n\n')
 			
-			# Set alter or title
-			f.write('* Analysis: '+job['name']+'\n')
-			if first:
-				f.write('.title '+job['name']+'\n')
+			# Add analyses
+			first=True
+			for jobIndex in self.flatJobSequence:
+				# Get job. 
+				job=self.jobList[jobIndex]
 				
-			else:
-				f.write('.alter '+job['name']+'\n')
-			
-			# Write topology
-			if first or self.jobIndex2topologyIndex[jobIndex]!=topologyIndex:
+				if self.debug>0:
+					DbgMsgOut("HSSI", "  '"+str(job['name'])+"'")
+				
+				# Set alter or title
+				f.write('* Analysis: '+job['name']+'\n')
+				if first:
+					f.write('.title '+job['name']+'\n')
+					
+				else:
+					f.write('.alter '+job['name']+'\n')
+				
+				# Write topology
+				if first or self.jobIndex2topologyIndex[jobIndex]!=topologyIndex:
+					if not first:
+						# For any topology change, delete the old topology
+						f.write('.del lib \''+self.simulatorID+'_topology.lib\' top'+str(topologyIndex)+'\n')
+					topologyIndex=self.jobIndex2topologyIndex[jobIndex]
+					f.write('.lib \''+self.simulatorID+'_topology.lib\' top'+str(topologyIndex)+'\n')
+				
+				# Write analysis
 				if not first:
-					# For any topology change, delete the old topology
-					f.write('.del lib \''+self.simulatorID+'_topology.lib\' top'+str(topologyIndex)+'\n')
-				topologyIndex=self.jobIndex2topologyIndex[jobIndex]
-				f.write('.lib \''+self.simulatorID+'_topology.lib\' top'+str(topologyIndex)+'\n')
+					f.write('.del lib \''+self.simulatorID+'_analysis.lib\' an'+fileEnding+'\n')
+				fileEnding=self.jobIndex2fileEnding[jobIndex]
+				f.write('.lib \''+self.simulatorID+'_analysis.lib\' an'+fileEnding+'\n\n')
+				
+				# Handled first analysis
+				if first:
+					first=False
 			
-			# Write analysis
-			if not first:
-				f.write('.del lib \''+self.simulatorID+'_analysis.lib\' an'+fileEnding+'\n')
-			fileEnding=self.jobIndex2fileEnding[jobIndex]
-			f.write('.lib \''+self.simulatorID+'_analysis.lib\' an'+fileEnding+'\n\n')
-			
-			# Handled first analysis
-			if first:
-				first=False
+			# Write .end
+			f.write('.end\n')
 		
-		# Write .end
-		f.write('.end\n')
-		
-		f.close()
-
 		return fileName
 
 	def writeTopology(self):
@@ -788,38 +783,36 @@ class HSpice(Simulator):
 		if self.debug>0:
 			DbgMsgOut("HSSI", "Writing topology file to '"+fileName+"'.")
 		
-		f=open(fileName, 'w')
-		f.write('* HSPICE topology library\n\n')
-		
-		# Prepare topology index list for jobs. 
-		self.jobIndex2topologyIndex=[0]*len(self.jobList)
-		
-		# Traverse all job groups
-		topologyIndex=0
-		for jobGroup in self.jobSequence:
-			# Get representative job (first in job group)
-			jobIndex=jobGroup[0]
-			job=self.jobList[jobIndex] 
+		with open(fileName, 'w') as f:
+			f.write('* HSPICE topology library\n\n')
 			
-			f.write('.lib top'+str(topologyIndex)+'\n')
+			# Prepare topology index list for jobs. 
+			self.jobIndex2topologyIndex=[0]*len(self.jobList)
 			
-			# Go through all definitions
-			for definition in job['definitions']:
-				if 'section' in definition:
-					f.write('.lib \''+definition['file']+'\' '+definition['section']+'\n')
-				else:
-					f.write('.include \''+definition['file']+'\'\n')
-			
-			# Store topology index for all jobs in this group. 
-			for jobIndex in jobGroup:
-				self.jobIndex2topologyIndex[jobIndex]=topologyIndex
-			
-			f.write('.endl top'+str(topologyIndex)+'\n\n')
-			
-			# Next topology index
-			topologyIndex+=1
-		
-		f.close()
+			# Traverse all job groups
+			topologyIndex=0
+			for jobGroup in self.jobSequence:
+				# Get representative job (first in job group)
+				jobIndex=jobGroup[0]
+				job=self.jobList[jobIndex] 
+				
+				f.write('.lib top'+str(topologyIndex)+'\n')
+				
+				# Go through all definitions
+				for definition in job['definitions']:
+					if 'section' in definition:
+						f.write('.lib \''+definition['file']+'\' '+definition['section']+'\n')
+					else:
+						f.write('.include \''+definition['file']+'\'\n')
+				
+				# Store topology index for all jobs in this group. 
+				for jobIndex in jobGroup:
+					self.jobIndex2topologyIndex[jobIndex]=topologyIndex
+				
+				f.write('.endl top'+str(topologyIndex)+'\n\n')
+				
+				# Next topology index
+				topologyIndex+=1
 		
 	def cleanupResults(self, i): 
 		"""
@@ -891,9 +884,8 @@ class HSpice(Simulator):
 			if 1 or platform.system()=='Windows':
 				# We read the .lis file only in debug mode
 				if self.debug>1:
-					f=open(fileName[:-3]+'.lis', 'r')
-					self.messages=f.read() # No decoding, file is opened as text by default
-					f.close()
+					with open(fileName[:-3]+'.lis', 'r') as f:
+						self.messages=f.read() # No decoding, file is opened as text by default
 				else:
 					self.messages=''
 			

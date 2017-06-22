@@ -24,7 +24,13 @@ class QPTasksMonitor(QObject):
 		self.timerId=None
 		self.setProject(data)
 		self.tasksOnHost={}
+		self.starting=set()
+		self.stopping=set()
 		self.poll()
+	
+	taskStarted=pyqtSignal(str)
+	
+	taskStopped=pyqtSignal(str)
 	
 	# Cleanup
 	def destroy(self):
@@ -36,7 +42,19 @@ class QPTasksMonitor(QObject):
 	
 	def setFullCheck(self, b):
 		self.fullCheck=fullCheck
-		
+	
+	def addToStarting(self, taskName):
+		self.starting.add(taskName)
+	
+	def addToStopping(self, taskName):
+		self.stopping.add(taskName)
+	
+	def canStop(self, taskName):
+		return self.isRunning(taskName) and taskName not in self.stopping
+	
+	def canStart(self, taskName):
+		return not self.isRunning(taskName) and taskName not in self.starting
+	
 	def poll(self, taskNames=None):
 		if taskNames is None:
 			# Construct a list of all task folders
@@ -52,6 +70,19 @@ class QPTasksMonitor(QObject):
 		changes=set()
 		self.tasksOnHost={}
 		for taskName in taskNames:
+			# Check lock.started file
+			p=os.path.join(taskName, "lock.started")
+			try:
+				info=fileInfo(p)
+				if info['type']=='file':
+					# Task started, remove from starting tasks
+					if taskName in self.starting:
+						self.starting.remove(taskName)
+						self.taskStarted.emit(taskName)
+						
+			except Exception:
+				pass
+			
 			# Check lock file for pid
 			# Text file with PID in decimal form
 			
@@ -61,7 +92,6 @@ class QPTasksMonitor(QObject):
 			startTime=None
 			
 			p=os.path.join(taskName, "lock")
-			nfo=fileInfo(p)
 				
 			# Read pid from file
 			try:
@@ -69,10 +99,22 @@ class QPTasksMonitor(QObject):
 				if info['type']=='file':
 					startTime=info['mtime']
 					with open(p, "r") as f:
-						pid=int(f.readline())
+						strPid=f.readline()
+						pid=int(strPid) if strPid is not None else None
 			except Exception:
 				pass
 			
+			if pid is not None: 
+				# If pid is not None remove from starting tasks 
+				if taskName in self.starting:
+					self.starting.remove(taskName)
+					self.taskStarted.emit(taskName)
+			else:
+				# If pid is None, remove from stopping tasks
+				if taskName in self.stopping:
+					self.stopping.remove(taskName)
+					self.taskStopped.emit(taskName)
+					
 			# Check vm layout file
 			if pid is not None:
 				# JSON encoded dictionary with host as key and #processes as value
