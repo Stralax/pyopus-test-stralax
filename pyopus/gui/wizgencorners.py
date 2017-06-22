@@ -16,7 +16,6 @@ __all__ = [ "QPWizardCorners" ]
 
 class QPCornerGenError(Exception):
 	def __init__(self, message, *args):
-		self.message=message
 		super(QPCornerGenError, self).__init__(message, *args)
 
 class QPWizardCorners(QWizard):

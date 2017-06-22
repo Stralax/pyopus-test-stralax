@@ -34,20 +34,21 @@ import time, uuid
 from io import StringIO
 import numpy as np
 from ..evaluator.aggregate import *
+from .. import PyOpusError
 
 from .debug import DbgMsgOut
 
 __all__ = [ 
-	'QPSQLiteError', 
+	'PyOpusSqliteError', 
 	'SQLiteRecord', 'SQLiteDatabase', 
 	'SQLDataRoot', 'SQLDataTask', 'SQLDataTaskCBD', 
 	'SQLDataFolder', 'SQLDataCorners', 'SQLDataOptIter', 
 	'SQLDataOptIter', 'SQLDataConclusion'
 ]
 
-class QPSQLiteError(Exception):
+class PyOpusSqliteError(PyOpusError):
 	def __init__(self, message, *args):
-		super(QPSQLiteError, self).__init__(message, *args)
+		super(PyOpusSqliteError, self).__init__(message, *args)
 
 
 class SQLData(object):
@@ -370,7 +371,7 @@ class SQLiteRecord(object):
 		self.auxData=None
 		
 		if type(recordId) is str:
-			raise Exception("bum")
+			raise PyOpusError("bum")
 		
 		self.recordId=recordId
 		self.parent=parent
@@ -411,7 +412,7 @@ class SQLiteRecord(object):
 		# Auxiliary data
 		if self.auxData is None:
 			if sqldb is None:
-				raise QPSQLiteError("Cannot load auxiliary data (no database specified).")
+				raise PyOpusSqliteError("Cannot load auxiliary data (no database specified).")
 			self.getAuxiliaryData(sqldb)
 		
 		if aspect is not None:
@@ -733,12 +734,12 @@ if __name__ == '__main__':
 		if nArgs>1:
 			dbfile=sys.argv[1]
 		else:
-			raise QPSQLiteError("Need database file.")
+			raise PyOpusSqliteError("Need database file.")
 		
 		if nArgs>2:
 			action=sys.argv[2]
 		else:
-			raise QPSQLiteError("Need action.")
+			raise PyOpusSqliteError("Need action.")
 		
 		if action not in ["tree", "aspects", "print"]:
 			print("Possible database viewer invocations (argument lists)")
@@ -756,14 +757,14 @@ if __name__ == '__main__':
 			recId=None
 
 		if action in ["aspects", "print"] and recId is None:
-			raise QPSQLiteError("Need record id.")
+			raise PyOpusSqliteError("Need record id.")
 		
 		sqldb=SQLiteDatabase(dbfile)
 		
 		if action=="aspects":
 			rec=sqldb.get(recId)
 			if rec is None:
-				raise QPSQLiteError("Record not found.")
+				raise PyOpusSqliteError("Record not found.")
 			aspects=rec.payload.textAspects()
 			if len(aspects)>0:
 				print("\n".join(aspects))
@@ -771,7 +772,7 @@ if __name__ == '__main__':
 		elif action=="print":
 			rec=sqldb.get(recId)
 			if rec is None:
-				raise QPSQLiteError("Record not found.")
+				raise PyOpusSqliteError("Record not found.")
 			
 			aspects=rec.payload.textAspects()
 			if len(sys.argv)>4:
@@ -799,7 +800,7 @@ if __name__ == '__main__':
 			
 			rec=sqldb.get(recId, getPayload=False)
 			if rec is None:
-				raise QPSQLiteError("Record not found.")
+				raise PyOpusSqliteError("Record not found.")
 			
 			lastId=sqldb.lastId()
 			idLen=int(math.ceil(math.log10(lastId+1)))+1
@@ -810,9 +811,9 @@ if __name__ == '__main__':
 			dumpChildren(sqldb, recId, 0, idLen)
 			
 		else:
-			raise QPSQLiteError("Unknown action '"+action+"'.")
+			raise PyOpusSqliteError("Unknown action '"+action+"'.")
 	
-	except QPSQLiteError as e:
+	except PyOpusSqliteError as e:
 		print("Failed:", str(e))
 		sys.exit(1)
 	

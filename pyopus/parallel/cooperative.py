@@ -27,6 +27,7 @@ from greenlet import greenlet
 from pyopus.parallel.base import MsgTaskResult, MsgTaskExit
 from ..misc import identify
 from ..misc.debug import DbgMsg, DbgMsgOut
+from .. import PyOpusError
 
 __all__ = [ 'cOS', 'Task', 'SysCall', 'Spawn', 'Yield', 'Join', 'Scheduler', 'OpusOS' ]
 
@@ -38,7 +39,7 @@ class SysCall(object):
 	Base class for COS system calls.
 	"""
 	def handle(self, sched, task):
-		raise Exception("COS: This is an abstract class.")
+		raise PyOpusError("COS: This is an abstract class.")
 
 # Spawn a child task
 class Spawn(SysCall):
@@ -276,7 +277,7 @@ class Task(object):
 		"""
 		# Is the task running
 		if self.greenlet is None:
-			raise Exception("COS: Cannot switch to remote task tid=%d." % self.tid)
+			raise PyOpusError("COS: Cannot switch to remote task tid=%d." % self.tid)
 		if self.status==Task.Screated:
 			# Send arguments (task startup)
 			self.status=Task.Srunning
@@ -299,7 +300,7 @@ class Task(object):
 		by this object. 
 		"""
 		if self.greenlet is None:
-			raise Exception("COS: Cannot switch to a remote task.")
+			raise PyOpusError("COS: Cannot switch to a remote task.")
 		self.greenlet.throw(exception, value)
 
 
@@ -370,7 +371,7 @@ class Scheduler(object):
 		Setting a VM object on remote task has no effect. 
 		"""
 		if len(self.remoteTasks)>0:
-			raise Exception("COS: Remote tasks running. Cannot replace VM.")
+			raise PyOpusError("COS: Remote tasks running. Cannot replace VM.")
 		
 		if vm is not None and vm.parentTaskID().valid():
 			# Valid parent task, this is a slave
@@ -424,9 +425,9 @@ class Scheduler(object):
 		Schedules a local *task* for execution.  
 		"""
 		if task.greenlet is None:
-			raise Exception("Trying to schedule remote task tid=%d." % task.tid)
+			raise PyOpusError("Trying to schedule remote task tid=%d." % task.tid)
 		if task.status is not Task.Srunning and task.status is not Task.Screated:
-			raise Exception("Trying to schedule task tid=%d that is not running." % task.tid)
+			raise PyOpusError("Trying to schedule task tid=%d that is not running." % task.tid)
 		self.ready.append(task)
 		if self.debug>0:
 			DbgMsgOut("COS", "Task tid=%d scheduled." % (task.tid))
@@ -441,7 +442,7 @@ class Scheduler(object):
 		# Enqueue main task, receives tid=1
 		mainTaskGreenlet=greenlet.getcurrent().parent
 		if not mainTaskGreenlet:
-			raise Exception("COS: Scheduler must run in a separate greenlet.")
+			raise PyOpusError("COS: Scheduler must run in a separate greenlet.")
 		mainTask=Task(parent=None, greenlet=mainTaskGreenlet, name="_main", args=None, kwargs=None)
 		self.tasks[mainTask.tid]=mainTask
 		self.schedule(mainTask)
@@ -538,7 +539,7 @@ class Scheduler(object):
 				localTask=self.ready.pop(0)
 				
 				if localTask.status is not Task.Srunning and localTask.status is not Task.Screated:
-					raise Exception(DbgMsg("COS", "A local task that is not running was scheduled."))
+					raise PyOpusError(DbgMsg("COS", "A local task that is not running was scheduled."))
 				
 				# Switch to local task
 				identify.tid=localTask.tid
@@ -628,7 +629,7 @@ class OpusOS(object):
 		
 	def _createScheduler(self, vm):
 		if OpusOS.scheduler is not None:
-			raise Exception("COS: There can be only one OpusOS object.")
+			raise PyOpusError("COS: There can be only one OpusOS object.")
 		# Create scheduler
 		OpusOS.scheduler=Scheduler(vm)
 		# Create scheduler greenlet

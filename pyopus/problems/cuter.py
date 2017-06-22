@@ -17,15 +17,16 @@ try:
 except:
 	def DbgMsg(x, y):
 		return x+": "+y
+
+from .cpi import CPI, MemberWrapper, TestFunctionError
 		
 try:
 	from . import cutermgr as pcm
 	available=True
 except:
 	available=False
-	raise Exception(DbgMsgOut("CUTER", "CUTEr is not available. Install CUTEr."))
+	raise TestFunctionError(DbgMsgOut("CUTER", "CUTEr is not available. Install CUTEr."))
 
-from .cpi import CPI, MemberWrapper
 
 __all__ = [ 'CUTEr' ]
 

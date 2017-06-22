@@ -4,7 +4,6 @@ __all__ = [ "QPLogIndexError", "QPLogIndex" ]
 
 class QPLogIndexError(Exception):
 	def __init__(self, message, *args):
-		self.message=message
 		super(QPLogIndexError, self).__init__(message, *args)
 
 

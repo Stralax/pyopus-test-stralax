@@ -421,6 +421,8 @@ from os import environ, getcwd
 import subprocess
 from glob import glob
 from .cuteritf import itf_c_source
+from .cpi import TestFunctionError
+
 from glob import iglob
 
 __all__ = [ 'clearCache', 'prepareProblem', 'importProblem', 'isCached', 
@@ -430,31 +432,31 @@ __all__ = [ 'clearCache', 'prepareProblem', 'importProblem', 'isCached',
 # Verify if the CUTEr setup is sane
 #
 if platform.system()!='Linux':
-	raise Exception("Only Linux is supported at this time.")
+	raise TestFunctionError("Only Linux is supported at this time.")
 	
 if not 'SIFDEC' in os.environ:
-	raise Exception("The SIFDEC environmental variable is not set.")
+	raise TestFunctionError("The SIFDEC environmental variable is not set.")
 
 if not 'MYSIFDEC' in os.environ:
-	raise Exception("The MYSIFDEC environmental variable is not set.")
+	raise TestFunctionError("The MYSIFDEC environmental variable is not set.")
 
 if not 'CUTER' in os.environ:
-	raise Exception("The CUTER environmental variable is not set.")
+	raise TestFunctionError("The CUTER environmental variable is not set.")
 
 if not 'MYCUTER' in os.environ:
-	raise Exception("The MYCUTER environmental variable is not set.")
+	raise TestFunctionError("The MYCUTER environmental variable is not set.")
 
 if not 'MASTSIF' in os.environ:
-	raise Exception("The MASTSIF environmental variable is not set.")
+	raise TestFunctionError("The MASTSIF environmental variable is not set.")
 
 if not 'PYCUTER_CACHE' in os.environ:
 	print("Warning: the PYCUTER_CACHE environmental variable is not set.\nCurrent folder will be used for caching.")
 
 if not os.path.isfile(os.path.join(os.environ['MYCUTER'], 'double', 'lib', 'libcuter.a')):
-	raise Exception("libcuter.a is not available. Is CUTEr installed?")
+	raise TestFunctionError("libcuter.a is not available. Is CUTEr installed?")
 
 if not os.environ['PYCUTER_CACHE'] in sys.path:
-	raise Exception("$PYCUTER_CACHE is not in PYTHONPATH.")
+	raise TestFunctionError("$PYCUTER_CACHE is not in PYTHONPATH.")
 	
 	
 #
@@ -936,14 +938,14 @@ def decodeAndCompileProblem(problemName, destination=None, sifParams=None, sifOp
 	if sifParams is not None:
 		for (key, value) in sifParams.items():
 			if type(key) is not str:
-				raise Exception("sifParams keys must be strings")
+				raise TestFunctionError("sifParams keys must be strings")
 			args+=['-param', key+"="+str(value)]
 	
 	# Handle options
 	if sifOptions is not None: 
 		for opt in sifOptions:
 			if type(opt) is not str:
-				raise Exception("sifOptions must consist of strings")
+				raise TestFunctionError("sifOptions must consist of strings")
 			args+=[str(opt)]
 	
 	# Call sifdecode (assume it is in PATH)
@@ -984,7 +986,7 @@ def decodeAndCompileProblem(problemName, destination=None, sifParams=None, sifOp
 				print(s, end='')  
 			print()
 		if subprocess.call(cmd)!=0:
-			raise Exception("gfortran call failed for "+filename)
+			raise TestFunctionError("gfortran call failed for "+filename)
 		
 	# Collect list of all object files (.o)
 	objFileList=glob('*.o')
@@ -1062,11 +1064,11 @@ def compileAndInstallInterface(problemName, objFileList, destination=None, sifPa
 	
 	# Call 'python setup.py build'
 	if subprocess.call([sys.executable, 'setup.py']+quietopt+['build'])!=0:
-		raise Exception("Failed to build the Python interface module")
+		raise TestFunctionError("Failed to build the Python interface module")
 	
 	# Call 'python setup.py install --install-lib ./binary'
 	if subprocess.call([sys.executable, 'setup.py']+quietopt+['install', '--install-lib', './binary'])!=0:
-		raise Exception("Failed to install the Python interface module")
+		raise TestFunctionError("Failed to install the Python interface module")
 	
 	# Copy module from ./binary to ./
 	for f in glob('binary/*.so'):

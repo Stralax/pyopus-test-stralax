@@ -22,7 +22,7 @@ FORTRAN code :)
 from . import _lvns
 import os
 import numpy as np
-from .cpi import CPI, MemberWrapper
+from .cpi import CPI, MemberWrapper, TestFunctionError
 try:
 	from ..misc.debug import DbgMsg
 except:
@@ -136,20 +136,20 @@ class UMM(CPI):
 	
 	def __init__(self, name=None, number=None):
 		if number is None and name is None:
-			raise Exception(DbgMsg("LVNS", "Must specify name or number."))
+			raise TestFunctionError(DbgMsg("LVNS", "Must specify name or number."))
 			
 		if number is not None and name is not None:
-			raise Exception(DbgMsg("LVNS", "Name and number cannot be specified at the same time."))
+			raise TestFunctionError(DbgMsg("LVNS", "Name and number cannot be specified at the same time."))
 		
 		if number is not None:
 			self.number=number
 			if number<0 or number>24:
-				raise Exception(DbgMsg("LVNS", "Bad problem number."))
+				raise TestFunctionError(DbgMsg("LVNS", "Bad problem number."))
 			self.name=self.names[number]
 		
 		if name is not None:
 			if name not in self.functionNumber:
-				raise Exception(DbgMsg("LVNS", "Function not found."))
+				raise TestFunctionError(DbgMsg("LVNS", "Function not found."))
 			self.number=self.functionNumber[name]
 			self.name=name
 			
@@ -312,20 +312,20 @@ class UNS(CPI):
 		
 	def __init__(self, name=None, number=None):
 		if number is None and name is None:
-			raise Exception(DbgMsg("LVNS", "Must specify name or number."))
+			raise TestFunctionError(DbgMsg("LVNS", "Must specify name or number."))
 			
 		if number is not None and name is not None:
-			raise Exception(DbgMsg("LVNS", "Name and number cannot be specified at the same time."))
+			raise TestFunctionError(DbgMsg("LVNS", "Name and number cannot be specified at the same time."))
 		
 		if number is not None:
 			self.number=number
 			if number<0 or number>24:
-				raise Exception(DbgMsg("LVNS", "Bad problem number."))
+				raise TestFunctionError(DbgMsg("LVNS", "Bad problem number."))
 			self.name=self.names[number]
 		
 		if name is not None:
 			if name not in self.functionNumber:
-				raise Exception(DbgMsg("LVNS", "Function not found."))
+				raise TestFunctionError(DbgMsg("LVNS", "Function not found."))
 			self.number=self.functionNumber[name]
 			self.name=name
 		
@@ -466,20 +466,20 @@ class LCMM(CPI):
 		
 	def __init__(self, name=None, number=None):
 		if number is None and name is None:
-			raise Exception(DbgMsg("LVNS", "Must specify name or number."))
+			raise TestFunctionError(DbgMsg("LVNS", "Must specify name or number."))
 			
 		if number is not None and name is not None:
-			raise Exception(DbgMsg("LVNS", "Name and number cannot be specified at the same time."))
+			raise TestFunctionError(DbgMsg("LVNS", "Name and number cannot be specified at the same time."))
 		
 		if number is not None:
 			self.number=number
 			if number<0 or number>14:
-				raise Exception(DbgMsg("LVNS", "Bad problem number."))
+				raise TestFunctionError(DbgMsg("LVNS", "Bad problem number."))
 			self.name=self.names[number]
 		
 		if name is not None:
 			if name not in self.functionNumber:
-				raise Exception(DbgMsg("LVNS", "Function not found."))
+				raise TestFunctionError(DbgMsg("LVNS", "Function not found."))
 			self.number=self.functionNumber[name]
 			self.name=name
 		

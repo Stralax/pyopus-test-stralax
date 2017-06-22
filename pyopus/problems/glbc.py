@@ -46,7 +46,7 @@ and used as a module in some other package. It depends only on the cpi module.
 import numpy as np
 from numpy import array, zeros, ones, sin, cos, exp, pi, sum, prod, floor, arange, sqrt	
 from numpy.random import rand
-from .cpi import CPI, MemberWrapper
+from .cpi import CPI, MemberWrapper, TestFunctionError
 
 try:
 	from ..misc.debug import DbgMsg
@@ -185,7 +185,7 @@ class Quadratic(GlobalProblem):
 	def __init__(self, n=30):
 		GlobalProblem.__init__(self, n)
 		if self.n<1:
-			raise Exception(DbgMsg("GLBC", "Bad n."))
+			raise TestFunctionError(DbgMsg("GLBC", "Bad n."))
 		
 		self.xl=-ones(self.n)*100.0
 		self.xh=ones(self.n)*100.0
@@ -209,7 +209,7 @@ class SchwefelA(GlobalProblem):
 	def __init__(self, n=30):
 		GlobalProblem.__init__(self, n)
 		if self.n<1:
-			raise Exception(DbgMsg("GLBC", "Bad n."))
+			raise TestFunctionError(DbgMsg("GLBC", "Bad n."))
 		
 		self.xl=-ones(self.n)*10.0
 		self.xh=ones(self.n)*10.0
@@ -233,7 +233,7 @@ class SchwefelB(GlobalProblem):
 	def __init__(self, n=30):
 		GlobalProblem.__init__(self, n)
 		if self.n<1:
-			raise Exception(DbgMsg("GLBC", "Bad n."))
+			raise TestFunctionError(DbgMsg("GLBC", "Bad n."))
 		
 		self.xl=-ones(self.n)*100.0
 		self.xh=ones(self.n)*100.0
@@ -258,7 +258,7 @@ class SchwefelC(GlobalProblem):
 	def __init__(self, n=30):
 		GlobalProblem.__init__(self, n)
 		if self.n<1:
-			raise Exception(DbgMsg("GLBC", "Bad n."))
+			raise TestFunctionError(DbgMsg("GLBC", "Bad n."))
 		
 		self.xl=-ones(self.n)*100.0
 		self.xh=ones(self.n)*100.0
@@ -282,7 +282,7 @@ class Rosenbrock(GlobalProblem):
 	def __init__(self, n=30, yang=False, hedar=False):
 		GlobalProblem.__init__(self, n)
 		if self.n<2:
-			raise Exception(DbgMsg("GLBC", "Bad n."))
+			raise TestFunctionError(DbgMsg("GLBC", "Bad n."))
 		
 		if yang:
 			self.xl=-ones(self.n)*5.0
@@ -313,7 +313,7 @@ class Step(GlobalProblem):
 	def __init__(self, n=30):
 		GlobalProblem.__init__(self, n)
 		if self.n<1:
-			raise Exception(DbgMsg("GLBC", "Bad n."))
+			raise TestFunctionError(DbgMsg("GLBC", "Bad n."))
 		
 		self.xl=-ones(self.n)*100.0
 		self.xh=ones(self.n)*100.0
@@ -337,7 +337,7 @@ class QuarticNoisy(GlobalProblem):
 	def __init__(self, n=30):
 		GlobalProblem.__init__(self, n)
 		if self.n<1:
-			raise Exception(DbgMsg("GLBC", "Bad n."))
+			raise TestFunctionError(DbgMsg("GLBC", "Bad n."))
 		
 		self.xl=-ones(self.n)*1.28
 		self.xh=ones(self.n)*1.28
@@ -361,7 +361,7 @@ class SchwefelD(GlobalProblem):
 	def __init__(self, n=30):
 		GlobalProblem.__init__(self, n)
 		if self.n<1:
-			raise Exception(DbgMsg("GLBC", "Bad n."))
+			raise TestFunctionError(DbgMsg("GLBC", "Bad n."))
 		
 		self.xl=-ones(self.n)*500.0
 		self.xh=ones(self.n)*500.0
@@ -386,7 +386,7 @@ class Rastrigin(GlobalProblem):
 	def __init__(self, n=30):
 		GlobalProblem.__init__(self, n)
 		if self.n<1:
-			raise Exception(DbgMsg("GLBC", "Bad n."))
+			raise TestFunctionError(DbgMsg("GLBC", "Bad n."))
 		
 		self.xl=-ones(self.n)*5.12
 		self.xh=ones(self.n)*5.12
@@ -410,7 +410,7 @@ class Ackley(GlobalProblem):
 	def __init__(self, n=30, yang=False):
 		GlobalProblem.__init__(self, n)
 		if self.n<1:
-			raise Exception(DbgMsg("GLBC", "Bad n."))
+			raise TestFunctionError(DbgMsg("GLBC", "Bad n."))
 		
 		if yang:
 			self.xl=-ones(self.n)*32.768
@@ -438,7 +438,7 @@ class Griewank(GlobalProblem):
 	def __init__(self, n=30):
 		GlobalProblem.__init__(self, n)
 		if self.n<1:
-			raise Exception(DbgMsg("GLBC", "Bad n."))
+			raise TestFunctionError(DbgMsg("GLBC", "Bad n."))
 		
 		self.xl=-ones(self.n)*600.0
 		self.xh=ones(self.n)*600.0
@@ -462,7 +462,7 @@ class Penalty1(GlobalProblem):
 	def __init__(self, n=30):
 		GlobalProblem.__init__(self, n)
 		if self.n<1:
-			raise Exception(DbgMsg("GLBC", "Bad n."))
+			raise TestFunctionError(DbgMsg("GLBC", "Bad n."))
 		
 		self.xl=-ones(self.n)*50.0
 		self.xh=ones(self.n)*50.0
@@ -494,7 +494,7 @@ class Penalty2(GlobalProblem):
 	def __init__(self, n=30):
 		GlobalProblem.__init__(self, n)
 		if self.n<1:
-			raise Exception(DbgMsg("GLBC", "Bad n."))
+			raise TestFunctionError(DbgMsg("GLBC", "Bad n."))
 		
 		self.xl=-ones(self.n)*50.0
 		self.xh=ones(self.n)*50.0
@@ -526,7 +526,7 @@ class ShekelFoxholes(GlobalProblem):
 	def __init__(self, n=2):
 		GlobalProblem.__init__(self, n)
 		if self.n!=2:
-			raise Exception(DbgMsg("GLBC", "Bad n."))
+			raise TestFunctionError(DbgMsg("GLBC", "Bad n."))
 		
 		self.a=array([
 				[-32,-16,  0, 16, 32,-32,-16,  0, 16, 32,-32,-16, 0,16,32,-32,-16, 0,16,32,-32,-16, 0,16,32],
@@ -558,7 +558,7 @@ class Kowalik(GlobalProblem):
 	def __init__(self, n=4):
 		GlobalProblem.__init__(self, n)
 		if self.n!=4:
-			raise Exception(DbgMsg("GLBC", "Bad n."))
+			raise TestFunctionError(DbgMsg("GLBC", "Bad n."))
 		
 		self.a=array([0.1957,0.1947, 0.1735, 0.1600, 0.0844, 0.0627, 0.0456, 0.0342, 0.0323, 0.0235, 0.0246]);
 		self.b=1.0/array([0.25,0.5,1.0,2.0, 4.0,6.0,8.0,10.0,12.0,14.0,16.0])
@@ -589,7 +589,7 @@ class SixHump(GlobalProblem):
 	def __init__(self, n=2, yang=False):
 		GlobalProblem.__init__(self, n)
 		if self.n!=2:
-			raise Exception(DbgMsg("GLBC", "Bad n."))
+			raise TestFunctionError(DbgMsg("GLBC", "Bad n."))
 			
 		if yang:
 			self.xl=np.array([-3.0,-2.0])
@@ -618,7 +618,7 @@ class Branin(GlobalProblem):
 	def __init__(self, n=2):
 		GlobalProblem.__init__(self, n)
 		if self.n!=2:
-			raise Exception(DbgMsg("GLBC", "Bad n."))
+			raise TestFunctionError(DbgMsg("GLBC", "Bad n."))
 			
 		self.xl=array([-5.0, 0])
 		self.xh=array([10.0, 15.0])
@@ -643,7 +643,7 @@ class GoldsteinPrice(GlobalProblem):
 	def __init__(self, n=2):
 		GlobalProblem.__init__(self, n)
 		if self.n!=2:
-			raise Exception(DbgMsg("GLBC", "Bad n."))
+			raise TestFunctionError(DbgMsg("GLBC", "Bad n."))
 			
 		self.xl=array([-2.0, -2.0])
 		self.xh=array([2.0, 2.0])
@@ -671,7 +671,7 @@ class Hartman(GlobalProblem):
 	def __init__(self, n=3):
 		GlobalProblem.__init__(self, n)
 		if self.n!=3 and n!=6:
-			raise Exception(DbgMsg("GLBC", "Bad n."))
+			raise TestFunctionError(DbgMsg("GLBC", "Bad n."))
 			
 		self.xl=zeros(self.n)
 		self.xh=ones(self.n)
@@ -732,10 +732,10 @@ class Shekel(GlobalProblem):
 		self.m=m
 		
 		if self.n!=4:
-			raise Exception(DbgMsg("GLBC", "Bad n."))
+			raise TestFunctionError(DbgMsg("GLBC", "Bad n."))
 		
 		if self.m!=5 and self.m!=7 and self.m!=10:
-			raise Exception(DbgMsg("GLBC", "Bad m."))
+			raise TestFunctionError(DbgMsg("GLBC", "Bad m."))
 		
 		self.xl=zeros(self.n)
 		self.xh=ones(self.n)*10.0
@@ -803,7 +803,7 @@ class Bohachevsky(GlobalProblem):
 		GlobalProblem.__init__(self, 2)
 		
 		if j!=1 and j!=2 and j!=3:
-			raise Exception(DbgMsg("GLBC", "Bad j."))
+			raise TestFunctionError(DbgMsg("GLBC", "Bad j."))
 		
 		self.j=j
 		self.name="Bohachevsky_%d" % (j)
@@ -880,7 +880,7 @@ class DixonPrice(GlobalProblem):
 		GlobalProblem.__init__(self, n)
 		
 		if self.n<2:
-			raise Exception(DbgMsg("GLBC", "Bad n."))
+			raise TestFunctionError(DbgMsg("GLBC", "Bad n."))
 		
 		self.xl=-ones(self.n)*10.0
 		self.xh=ones(self.n)*10.0
@@ -941,7 +941,7 @@ class Levy(GlobalProblem):
 		GlobalProblem.__init__(self, n)
 		
 		if self.n<2:
-			raise Exception(DbgMsg("GLBC", "Bad n."))
+			raise TestFunctionError(DbgMsg("GLBC", "Bad n."))
 		
 		self.xl=-ones(self.n)*10.0
 		self.xh=ones(self.n)*10.0
@@ -993,7 +993,7 @@ class Michalewicz(GlobalProblem):
 		GlobalProblem.__init__(self, n)
 		
 		if self.n<1:
-			raise Exception(DbgMsg("GLBC", "Bad n."))
+			raise TestFunctionError(DbgMsg("GLBC", "Bad n."))
 		
 		self.xl=np.zeros(self.n)
 		self.xh=np.ones(self.n)*np.pi
@@ -1026,7 +1026,7 @@ class Perm(GlobalProblem):
 		GlobalProblem.__init__(self, n)
 		
 		if self.n<1:
-			raise Exception(DbgMsg("GLBC", "Bad n."))
+			raise TestFunctionError(DbgMsg("GLBC", "Bad n."))
 		
 		self.xl=-np.ones(self.n)*n
 		self.xh=np.ones(self.n)*n
@@ -1055,7 +1055,7 @@ class Perm0(GlobalProblem):
 		GlobalProblem.__init__(self, n)
 		
 		if self.n<1:
-			raise Exception(DbgMsg("GLBC", "Bad n."))
+			raise TestFunctionError(DbgMsg("GLBC", "Bad n."))
 		
 		if yang:
 			self.xl=-np.ones(self.n)
@@ -1088,7 +1088,7 @@ class Powell(GlobalProblem):
 		GlobalProblem.__init__(self, n)
 		
 		if self.n<4 or self.n%4!=0:
-			raise Exception(DbgMsg("GLBC", "Bad n."))
+			raise TestFunctionError(DbgMsg("GLBC", "Bad n."))
 		
 		self.xl=-np.ones(self.n)*4
 		self.xh=np.ones(self.n)*5
@@ -1120,15 +1120,15 @@ class PowerSum(GlobalProblem):
 		GlobalProblem.__init__(self, n)
 		
 		if self.n<1:
-			raise Exception(DbgMsg("GLBC", "Bad n."))
+			raise TestFunctionError(DbgMsg("GLBC", "Bad n."))
 		
 		if b is None:
 			if self.n==4:
 				self.b=np.array([8.0,18,44,114])
 			else:
-				raise Exception(DbgMsg("GLBC", "Need vector b of length n."))
+				raise TestFunctionError(DbgMsg("GLBC", "Need vector b of length n."))
 		elif len(b.shape)!=1 or b.shape[0]!=n:
-			raise Exception(DbgMsg("GLBC", "Vector b must have n components."))
+			raise TestFunctionError(DbgMsg("GLBC", "Vector b must have n components."))
 		else:
 			self.b=b
 		
@@ -1163,7 +1163,7 @@ class Schwefel(GlobalProblem):
 	def __init__(self, n=30, yang=False):
 		GlobalProblem.__init__(self, n)
 		if self.n<1:
-			raise Exception(DbgMsg("GLBC", "Bad n."))
+			raise TestFunctionError(DbgMsg("GLBC", "Bad n."))
 		self.yang=yang
 		
 		self.xl=-ones(self.n)*500.0
@@ -1195,7 +1195,7 @@ class Shubert(GlobalProblem):
 		self.m=m
 		
 		if m<1:
-			raise Exception(DbgMsg("GLBC", "Bad m."))
+			raise TestFunctionError(DbgMsg("GLBC", "Bad m."))
 		
 		self.xl=-ones(self.n)*10.0
 		self.xh=ones(self.n)*10.0
@@ -1221,7 +1221,7 @@ class Sphere(GlobalProblem):
 	def __init__(self, n=30):
 		GlobalProblem.__init__(self, n)
 		if self.n<1:
-			raise Exception(DbgMsg("GLBC", "Bad n."))
+			raise TestFunctionError(DbgMsg("GLBC", "Bad n."))
 		
 		self.xl=-ones(self.n)*5.12
 		self.xh=ones(self.n)*5.12
@@ -1243,7 +1243,7 @@ class SumSquares(GlobalProblem):
 	def __init__(self, n=30, yang=False):
 		GlobalProblem.__init__(self, n)
 		if self.n<1:
-			raise Exception(DbgMsg("GLBC", "Bad n."))
+			raise TestFunctionError(DbgMsg("GLBC", "Bad n."))
 		
 		if yang:
 			self.xl=-ones(self.n)*5.12
@@ -1269,7 +1269,7 @@ class DifferentPowerSum(GlobalProblem):
 	def __init__(self, n=30):
 		GlobalProblem.__init__(self, n)
 		if self.n<1:
-			raise Exception(DbgMsg("GLBC", "Bad n."))
+			raise TestFunctionError(DbgMsg("GLBC", "Bad n."))
 		
 		self.xl=-ones(self.n)*1.0
 		self.xh=ones(self.n)*1.0
@@ -1291,7 +1291,7 @@ class Trid(GlobalProblem):
 	def __init__(self, n=10):
 		GlobalProblem.__init__(self, n)
 		if self.n<1:
-			raise Exception(DbgMsg("GLBC", "Bad n."))
+			raise TestFunctionError(DbgMsg("GLBC", "Bad n."))
 		
 		self.xl=-ones(self.n)*self.n**2
 		self.xh=ones(self.n)*self.n**2
@@ -1318,11 +1318,11 @@ class Zakharov(GlobalProblem):
 	def __init__(self, n=10, K=2):
 		GlobalProblem.__init__(self, n)
 		if self.n<1:
-			raise Exception(DbgMsg("GLBC", "Bad n."))
+			raise TestFunctionError(DbgMsg("GLBC", "Bad n."))
 		self.K=K
 		
 		if self.K<2:
-			raise Exception(DbgMsg("GLBC", "Bad K."))
+			raise TestFunctionError(DbgMsg("GLBC", "Bad K."))
 		
 		self.xl=-ones(self.n)*5.0
 		self.xh=ones(self.n)*10.0
@@ -1346,7 +1346,7 @@ class Yang1(GlobalProblem):
 	def __init__(self, n=10):
 		GlobalProblem.__init__(self, n)
 		if self.n<1:
-			raise Exception(DbgMsg("GLBC", "Bad n."))
+			raise TestFunctionError(DbgMsg("GLBC", "Bad n."))
 		
 		self.xl=-ones(self.n)*2*np.pi
 		self.xh=ones(self.n)*2*np.pi
@@ -1368,7 +1368,7 @@ class Yang1(GlobalProblem):
 	def __init__(self, n=10):
 		GlobalProblem.__init__(self, n)
 		if self.n<1:
-			raise Exception(DbgMsg("GLBC", "Bad n."))
+			raise TestFunctionError(DbgMsg("GLBC", "Bad n."))
 		
 		self.xl=-ones(self.n)*2*np.pi
 		self.xh=ones(self.n)*2*np.pi
@@ -1390,7 +1390,7 @@ class Yang2(GlobalProblem):
 	def __init__(self, n=10):
 		GlobalProblem.__init__(self, n)
 		if self.n<1:
-			raise Exception(DbgMsg("GLBC", "Bad n."))
+			raise TestFunctionError(DbgMsg("GLBC", "Bad n."))
 		
 		self.xl=-ones(self.n)*2*np.pi
 		self.xh=ones(self.n)*2*np.pi
@@ -1412,7 +1412,7 @@ class Yang3(GlobalProblem):
 	def __init__(self, n=10):
 		GlobalProblem.__init__(self, n)
 		if self.n<1:
-			raise Exception(DbgMsg("GLBC", "Bad n."))
+			raise TestFunctionError(DbgMsg("GLBC", "Bad n."))
 			
 		self.xl=-ones(self.n)*10.0
 		self.xh=ones(self.n)*10.0

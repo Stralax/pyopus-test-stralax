@@ -114,6 +114,7 @@ Selected parameters can be extracted by specifying the *indices* parameter::
 """
 
 from ..misc.debug import DbgMsgOut, DbgMsg
+from .. import PyOpusError
 from numpy import array, ndarray
 
 __all__ = [ 'dictParamDesc', 'listParamDesc', 'paramList', 'paramDict' ]
@@ -170,9 +171,9 @@ def reduceMeasures(measureList, measures):
 				for depMeasureName in dependsOnMeasures: 
 					# Dependency may not be a measure with no analysis
 					if 'analysis' not in measures[depMeasureName]:
-						raise Exception(DbgMsgOut("MI", "Dependent measures can't depend on dependent measures."))
+						raise PyOpusError(DbgMsgOut("MI", "Dependent measures can't depend on dependent measures."))
 					if measures[depMeasureName]['analysis'] is None:
-						raise Exception(DbgMsgOut("MI", "Dependent measures can't depend on dependent measures."))
+						raise PyOpusError(DbgMsgOut("MI", "Dependent measures can't depend on dependent measures."))
 						
 					# Add dependency 
 					if depMeasureName not in result:

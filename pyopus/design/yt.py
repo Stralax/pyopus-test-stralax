@@ -23,6 +23,7 @@ from ..evaluator.auxfunc import listParamDesc, paramDict, paramList, dictParamDe
 import numpy as np
 import itertools
 from copy import deepcopy
+from .. import PyOpusError
 
 __all__ = [ 'YieldTargeting' ] 
 
@@ -314,7 +315,7 @@ class YieldTargeting(object):
 				if type(wcSpec) is tuple:
 					wcName=wcSpec[0]
 					if wcSpes[1] not in measures[wcName]:
-						raise Exception(DbgMsg("YT", "Measure %s has no %s specification." % (wcName, wcSpec[1])))
+						raise PyOpusError(DbgMsg("YT", "Measure %s has no %s specification." % (wcName, wcSpec[1])))
 				else:
 					wcName=wcSpec
 				if 'corners' not in measures[wcName]:

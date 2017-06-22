@@ -57,7 +57,17 @@ import numpy as np
 from copy import deepcopy
 from pprint import pprint
 
-__all__ = [ 'CPI', 'MemberWrapper', 'rotateProblem' ]
+__all__ = [ 'CPI', 'TestFunctionError', 'MemberWrapper', 'rotateProblem' ]
+
+try:
+	from .. import PyOpusError
+	ExceptionBaseClass=PyOpusError
+except:
+	ExceptionBaseClass=Exception
+
+class TestFunctionError(ExceptionBaseClass):
+	def __init__(self, message, *args):
+		super(TestFunctionError, self).__init__(message, *args)
 
 			
 class CPI(object):
@@ -122,7 +132,7 @@ class CPI(object):
 		return itf
 		
 	def cpi(self):
-		raise Exception(DbgMsg("CPI", "Common problem interface is not supported by this problem."))
+		raise TestFunctionError(DbgMsg("CPI", "Common problem interface is not supported by this problem."))
 	
 class MemberWrapper(object):
 	"""

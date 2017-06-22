@@ -76,6 +76,7 @@ import os
 import platform
 from ..misc.env import environ
 from ..misc.debug import DbgMsgOut, DbgMsg
+from .. import PyOpusError
 
 __all__ = [ 'ipath', 'save_all', 'save_voltage', 'save_current', 'save_property', 
 			'an_op', 'an_dc', 'an_ac', 'an_tran', 'an_noise', 'SpiceOpus' ] 
@@ -301,7 +302,7 @@ def an_dc(start, stop, sweep, points, name, parameter, index=None):
 			if parameter=='temperature':
 				devStr='@@@temp'
 			else:
-				raise Exception(DbgMsg("SOSI", "Bad sweep parameter."))
+				raise PyOpusError(DbgMsg("SOSI", "Bad sweep parameter."))
 		else:
 			devStr='@'+str(name)+'['+str(parameter)+']'
 	else:
@@ -314,7 +315,7 @@ def an_dc(start, stop, sweep, points, name, parameter, index=None):
 	elif sweep == 'oct':
 		return 'dc '+devStr+' '+str(start)+' '+str(stop)+' oct '+str(points)
 	else:
-		raise Exception(DbgMsg("SOSI", "Bad sweep type."))
+		raise PyOpusError(DbgMsg("SOSI", "Bad sweep type."))
 
 def an_ac(start, stop, sweep, points):
 	"""
@@ -337,7 +338,7 @@ def an_ac(start, stop, sweep, points):
 	elif sweep == 'oct':
 		return 'ac oct '+str(points)+' '+str(start)+' '+str(stop)
 	else:
-		raise Exception(DbgMsg("SOSI", "Bad sweep type."))
+		raise PyOpusError(DbgMsg("SOSI", "Bad sweep type."))
 		
 def an_tran(step, stop, start=0.0, maxStep=None, uic=False):
 	"""
@@ -401,7 +402,7 @@ def an_noise(start, stop, sweep, points, input, outp, outn=None, ptsSum=1):
 	elif sweep=='oct':
 		anstr='noise '+outspec+" "+str(input)+' oct '+str(points)+" "+str(start)+" "+str(stop)+" "+str(ptsSum)
 	else:
-		raise Exception(DbgMsg("SOSI", "Bad sweep type."))
+		raise PyOpusError(DbgMsg("SOSI", "Bad sweep type."))
 	
 	return anstr+"\nsetplot previous"
 
@@ -530,11 +531,11 @@ class SpiceOpus(Simulator):
 			saveList=eval(saveDirective, globals(), evalEnv)
 			
 			if type(saveList) is not list: 
-				raise Exception(DbgMsg("SOSI", "Save directives must evaluate to a list of strings."))
+				raise PyOpusError(DbgMsg("SOSI", "Save directives must evaluate to a list of strings."))
 				
 			for save in saveList:
 				if type(save) is not str:
-					raise Exception(DbgMsg("SOSI", "Save directives must evaluate to a list of strings."))
+					raise PyOpusError(DbgMsg("SOSI", "Save directives must evaluate to a list of strings."))
 			
 			compiledList+=saveList
 			
@@ -914,7 +915,7 @@ class SpiceOpus(Simulator):
 		for job in self.jobList:
 			for option in job['options'].keys():
 				if option.lower()=='temp':
-					raise Exception(DbgMsg("SOSI", "TEMP option is not allowed. Use temperature parameter."))
+					raise PyOpusError(DbgMsg("SOSI", "TEMP option is not allowed. Use temperature parameter."))
 			if 'temperature' in job['params']: 
 				job['options']['temp']=job['params']['temperature']
 				del job['params']['temperature']
@@ -1032,7 +1033,7 @@ class SpiceOpus(Simulator):
 			elif reference=='output':
 				spec=self.activeResult[resIndex][0]['onoise_spectrum']
 			else:
-				raise Exception("Bad noise reference.")
+				raise PyOpusError("Bad noise reference.")
 		else:
 			# Partial spectrum
 			if reference=='input':
@@ -1040,7 +1041,7 @@ class SpiceOpus(Simulator):
 			elif reference=='output':
 				A=1.0
 			else:
-				raise Exception("Bad noise reference.")
+				raise PyOpusError("Bad noise reference.")
 			
 			spec=self.activeResult[resIndex][0]["onoise_"+str(name)+"_"+str(contrb)]*A
 	

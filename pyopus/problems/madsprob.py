@@ -56,7 +56,7 @@ References:
 	   optimization. TR 1151 ICS, AS CR, 2011. 
 """
 
-from .cpi import CPI, MemberWrapper
+from .cpi import CPI, MemberWrapper, TestFunctionError
 import numpy as np
 from . import mgh
 
@@ -652,7 +652,7 @@ class UFO7_26(MADSPROB):
 				self.ci[k]=2*x[j1-1]**2+x[j1]**2+x[j1+1]**2+2*x[j1-1]-x[j1]-x[j1+2]-5.0
 		
 		if gradient:
-			raise Exception(DbgMsg("MADSPROB", "Gradient not implemented."))
+			raise TestFunctionError(DbgMsg("MADSPROB", "Gradient not implemented."))
 	
 	def cpi(self):
 		"""
@@ -709,7 +709,7 @@ class UFO7_29(MADSPROB):
 			)
 			
 		if gradient:
-			raise Exception(DbgMsg("MADSPROB", "Gradient not implemented."))
+			raise TestFunctionError(DbgMsg("MADSPROB", "Gradient not implemented."))
 	
 	def cpi(self):
 		"""

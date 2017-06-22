@@ -62,6 +62,7 @@ ordered according to a given **ordering of input parameters**.
 
 from ..optimizer.base import Reporter, Stopper, Plugin, Annotator
 from ..misc.debug import DbgMsgOut, DbgMsg
+from .. import PyOpusError
 from auxfunc import paramList, paramDict
 from numpy import concatenate, array, ndarray, where, zeros, sum, abs
 import sys
@@ -100,7 +101,7 @@ def parameterDictionary(inputOrder, parameterVector):
 	elif type(parameterVector) is list: 
 		pv=parameterVector
 	else:
-		raise Exception, DbgMsgOut("CE", "Parameter vector is not a vector.")
+		raise PyOpusError, DbgMsgOut("CE", "Parameter vector is not a vector.")
 	
 	params={}
 	for index in range(0, len(pv)):
@@ -339,7 +340,7 @@ class MNbetween(MNbase):
 		self.goalHigh=array(goalHigh)
 		
 		if (self.goal>self.goalHigh).any():
-			raise Exception, DbgMsg("CE", "Lower bound is above upper bound.")
+			raise PyOpusError, DbgMsg("CE", "Lower bound is above upper bound.")
 			
 		if norm is None:
 			if self.goal.size==1:

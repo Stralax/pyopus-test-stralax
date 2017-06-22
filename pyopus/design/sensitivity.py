@@ -12,6 +12,7 @@ from ..misc.debug import DbgMsgOut, DbgMsg
 from ..evaluator.performance import PerformanceEvaluator, updateAnalysisCount
 from ..evaluator.auxfunc import listParamDesc, paramDict
 from ..parallel.cooperative import cOS
+from .. import PyOpusError
 import numpy as np
 
 
@@ -237,10 +238,10 @@ class Sensitivity(object):
 		vminus=vnom-delta
 		
 		if (vnom>vhi).any() or (vnom<vlo).any():
-			raise Exception(DbgMsg("SENS", "Initial point violates bounds"))
+			raise PyOpusError(DbgMsg("SENS", "Initial point violates bounds"))
 		
 		if ((vplus>vhi)&(vminus<vlo)).any():
-			raise Exception(DbgMsg("SENS", "Perturbation too large"))
+			raise PyOpusError(DbgMsg("SENS", "Perturbation too large"))
 		
 		useDiffType=np.zeros(len(self.paramNames))-1
 		if self.diffType==0:

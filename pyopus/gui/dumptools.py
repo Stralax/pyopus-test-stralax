@@ -12,7 +12,6 @@ __all__ = [
 
 class QPDumpError(Exception):
 	def __init__(self, message, *args):
-		self.message=message
 		super(QPDumpError, self).__init__(message, *args)
 
 # Check if a string is a boolean	

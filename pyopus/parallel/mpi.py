@@ -17,15 +17,16 @@ from .base import VirtualMachine, HostID, TaskID, MsgTaskExit, MsgTaskResult, ge
 try:
 	from mpi4py import MPI as mpi
 except ImportError:
-	raise Exception(DbgMsg("MPI", "Failed to import mpi4py module. MPI not supported."))
+	raise PyOpusError(DbgMsg("MPI", "Failed to import mpi4py module. MPI not supported."))
 
 if base.firstVM is not None:
-	raise Exception(DbgMsg("MPI", "MPI does not coexist with other VM types."))
+	raise PyOpusError(DbgMsg("MPI", "MPI does not coexist with other VM types."))
 	
 import sys, os, shutil
 from time import time
 from ..misc.env import environ
 from ..misc import identify
+from .. import PyOpusError
 
 __all__ = [ 'MPIHostID', 'MPITaskID', 'MPI' ] 
 
@@ -204,7 +205,7 @@ class MPI(VirtualMachine):
 		Calls mpi.COMM_WORLD.Get_size(). 
 		"""
 		if MPI.vmStatus is None:
-			raise Exception(DbgMsg("MPI", "Task not configured as spawner."))
+			raise PyOpusError(DbgMsg("MPI", "Task not configured as spawner."))
 			
 		return mpi.COMM_WORLD.Get_size()
 	
@@ -217,7 +218,7 @@ class MPI(VirtualMachine):
 		Works only on the spawner. 
 		"""
 		if MPI.vmStatus is None:
-			raise Exception(DbgMsg("MPI", "Task not configured as spawner."))
+			raise PyOpusError(DbgMsg("MPI", "Task not configured as spawner."))
 			
 		return mpi.COMM_WORLD.Get_size()-len(MPI.vmStatus['usedSlots'])
 	
@@ -230,7 +231,7 @@ class MPI(VirtualMachine):
 		Works only on the spawner. 
 		"""
 		if MPI.vmStatus is None:
-			raise Exception(DbgMsg("MPI", "Task not configured as spawner."))
+			raise PyOpusError(DbgMsg("MPI", "Task not configured as spawner."))
 		
 		lst=[]
 		for name in MPI.vmStatus['hosts'].keys():
@@ -275,7 +276,7 @@ class MPI(VirtualMachine):
 		string. Works only if called by a spawner task.  
 		"""
 		if MPI.vmStatus is None:
-			raise Exception(DbgMsg("MPI", "Task not configured as spawner."))
+			raise PyOpusError(DbgMsg("MPI", "Task not configured as spawner."))
 			
 		hosts=MPI.vmStatus['hosts']
 		slots=MPI.vmStatus['slots']
@@ -338,7 +339,7 @@ class MPI(VirtualMachine):
 		information. 
 		"""
 		if MPI.vmStatus is None:
-			raise Exception(DbgMsg("MPI", "Task not configured as spawner."))
+			raise PyOpusError(DbgMsg("MPI", "Task not configured as spawner."))
 		
 		# Get a list of free slots on specified hosts/all hosts
 		slotlist=[]
@@ -730,7 +731,7 @@ def updateSpawnerInfo():
 	comm=mpi.COMM_WORLD
 	
 	if comm.Get_rank()!=0:
-		raise Exception(DbgMsg("MPI", "Task not configured as spawner."))
+		raise PyOpusError(DbgMsg("MPI", "Task not configured as spawner."))
 	
 	# Handle spawner slot
 	MPI.vmStatus={ 

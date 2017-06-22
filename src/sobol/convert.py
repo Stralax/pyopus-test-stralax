@@ -4,7 +4,7 @@ import sys
 
 # Read
 if len(sys.argv)<2:
-	raise Exception, "Need file name."
+	raise IndexError, "Need file name."
 	
 f=file(sys.argv[1], 'r')
 first=True

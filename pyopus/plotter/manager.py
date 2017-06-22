@@ -38,6 +38,7 @@ from PyQt5.QtGui import *
 from PyQt5.QtCore import *
 
 from ..gui.style import styleWidget
+from .. import PyOpusError
 
 from .plotwidget import *
 
@@ -608,7 +609,7 @@ class QPController(QObject):
 			raise
 		except:
 			# Everything else is an error
-			raise Exception("Matplotlib GUI thread is not running.")
+			raise PyOpusError("Matplotlib GUI thread is not running.")
 	
 		return retval
 		
@@ -624,7 +625,7 @@ class QPController(QObject):
 		except:
 			# Everything else is an error
 			raise
-			raise Exception("Matplotlib GUI thread is not running.")
+			raise PyOpusError("Matplotlib GUI thread is not running.")
 	
 	def lockGUI(self):
 		"""

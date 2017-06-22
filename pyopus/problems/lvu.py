@@ -21,7 +21,7 @@ the FORTRAN code :)
 from . import _lvu
 import os
 import numpy as np
-from .cpi import CPI, MemberWrapper
+from .cpi import CPI, MemberWrapper, TestFunctionError
 try:
 	from ..misc.debug import DbgMsg
 except:
@@ -156,20 +156,20 @@ class LVU(CPI):
 	
 	def __init__(self, name=None, number=None, n=10):
 		if number is None and name is None:
-			raise Exception(DbgMsg("LVU", "Must specify name or number."))
+			raise TestFunctionError(DbgMsg("LVU", "Must specify name or number."))
 			
 		if number is not None and name is not None:
-			raise Exception(DbgMsg("LVU", "Name and number cannot be specified at the same time."))
+			raise TestFunctionError(DbgMsg("LVU", "Name and number cannot be specified at the same time."))
 		
 		if number is not None:
 			self.number=number
 			if number<0 or number>91:
-				raise Exception(DbgMsg("LVU", "Bad problem number."))
+				raise TestFunctionError(DbgMsg("LVU", "Bad problem number."))
 			self.name=self.names[number]
 		
 		if name is not None:
 			if name not in self.functionNumber:
-				raise Exception(DbgMsg("LVU", "Function not found."))
+				raise TestFunctionError(DbgMsg("LVU", "Function not found."))
 			self.number=self.functionNumber[name]
 			self.name=name
 		
@@ -184,7 +184,7 @@ class LVU(CPI):
 		Returns the value of the function at *x*. 
 		"""
 		if len(x.shape)>1 or x.shape[0]!=self.n:
-			raise Exception(DbgMsg("LVU", "Bad x."))
+			raise TestFunctionError(DbgMsg("LVU", "Bad x."))
 		
 		return _lvu.tffu28(self.number, x)
 		
