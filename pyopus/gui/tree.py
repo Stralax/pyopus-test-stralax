@@ -4,6 +4,7 @@ from PyQt5.QtCore import *
 
 from .treeitems import QPTreeItemProjectRoot
 from .clipboard import *
+from .. import PyOpusError
 
 __all__ = [ "QPTreeModel", "QPTreeView" ]
 		
@@ -300,11 +301,11 @@ class QPTreeModel(QAbstractItemModel):
 		if src<0:
 			src=nChildren+src
 		if src<0 or src>nChildren:
-			raise IndexError("Bad index in moveChild()")
+			raise PyOpusError("Bad index in moveChild()")
 		if dest<0:
 			dest=nChildren+dest
 		if dest<0 or dest>nChildren:
-			raise IndexError("Bad index in moveChild()")
+			raise PyOpusError("Bad index in moveChild()")
 		
 		self.beginMoveRows(parentIndex, src, src, parentIndex, dest)
 		parentItem.moveChild(src, dest)
@@ -321,7 +322,7 @@ class QPTreeModel(QAbstractItemModel):
 		if position<0:
 			position=nChildren+position+1
 		if position<0 or position>nChildren:
-			raise IndexError("Bad index in createChild()")
+			raise PyOpusError("Bad index in createChild()")
 		
 		self.beginInsertRows(parentIndex, position, position)
 		parentItem.createChild(position)

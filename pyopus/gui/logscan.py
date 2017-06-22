@@ -1,8 +1,9 @@
+from .. import PyOpusError
 import os, os.path, math
 
 __all__ = [ "QPLogIndexError", "QPLogIndex" ]
 
-class QPLogIndexError(Exception):
+class QPLogIndexError(PyOpusError):
 	def __init__(self, message, *args):
 		super(QPLogIndexError, self).__init__(message, *args)
 

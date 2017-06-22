@@ -4,6 +4,7 @@ from PyQt5.QtCore import *
 
 from .fstools import *
 from . import guiglobals
+from .. import PyOpusError
 
 import os, os.path, time, math, json, signal
 
@@ -12,7 +13,7 @@ __all__ = [
 ]
 
 
-class QPTasksMonitorError(Exception):
+class QPTasksMonitorError(PyOpusError):
 	def __init__(self, message, *args):
 		super(QPTasksMonitorError, self).__init__(message, *args)
 

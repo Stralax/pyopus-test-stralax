@@ -8,13 +8,14 @@ from .delegates import QPComboBox
 from .dumptools import validateIdentifier, validateAlphanumeric, readNumeric, QPDumpError
 
 from ..design.cbd import generateCorners
+from .. import PyOpusError
 
 import itertools
 
 __all__ = [ "QPWizardCorners" ]
 
 
-class QPCornerGenError(Exception):
+class QPCornerGenError(PyOpusError):
 	def __init__(self, message, *args):
 		super(QPCornerGenError, self).__init__(message, *args)
 

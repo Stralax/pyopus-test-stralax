@@ -1,6 +1,7 @@
 import ast, string, re, traceback, sys, shutil, os.path
 
 from .fstools import fileInfo
+from .. import PyOpusError
 
 # TODO: detect empty projects
 
@@ -10,7 +11,7 @@ __all__ = [
 	"formatNameList" 
 ]
 
-class QPDumpError(Exception):
+class QPDumpError(PyOpusError):
 	def __init__(self, message, *args):
 		super(QPDumpError, self).__init__(message, *args)
 
