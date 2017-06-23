@@ -392,7 +392,7 @@ accessible as ``pycuter.NAME`` because ``$PYCUTER_CACHE`` is also listed in
 :func:`prepareProblem` which specifies that ``$PYCUTER_CACHE/pycuter`` 
 is a Python module. Every problem has its own subdirectory in 
 ``$PYCUTER_CACHE/pycuter``. In that subdirectory problem decoding (with sifdecode) 
-and compilation (with gfortran and Python distutils) take place. 
+and compilation (with gfortran and Python setuptools) take place. 
 :func:`prepareProblem` also generates an ``__init__.py`` file for every problem 
 which takes care of initialization when the problem interface is imported.
 
@@ -416,7 +416,7 @@ This module does not depend on PyOPUS. It depends only on the
 :mod:`~pyopus.problems.cuteritf` module. 
 """
 
-import os, shutil, sys, platform, itertools, re
+import os, shutil, sys, platform, itertools, re, fnmatch
 from os import environ, getcwd
 import subprocess
 from glob import glob
@@ -470,8 +470,7 @@ setupScript="""#!/usr/bin/env python
 # Do not edit. This is a computer-generated file. 
 #
 
-from distutils.core import setup, Extension
-from distutils.sysconfig import get_python_inc
+from setuptools import setup, Extension
 import os
 from subprocess import call
 from glob import glob
@@ -487,7 +486,7 @@ from glob import glob
 #
 
 # Settings
-setup(name='PyCuter automatic test function interface builder',
+setup(name='PyCuter_function',
 	version='1.0',
 	description='Builds a CUTEr test function interface for Python.',
 	long_description='Builds a CUTEr test function interface for Python.', 
@@ -515,7 +514,7 @@ setup(name='PyCuter automatic test function interface builder',
 #
 setupScriptLinux="""
 define_macros=[('LINUX', None)]
-include_dirs=[os.path.join(get_python_inc(plat_specific=1), 'numpy')]
+include_dirs=[]
 objFileList=glob('*.o')
 objFileList.append(os.path.join(os.environ['MYCUTER'], 'double', 'lib', 'libcuter.a'))
 libraries=['gfortran', 'lapack', 'blas']
@@ -1000,7 +999,7 @@ def compileAndInstallInterface(problemName, objFileList, destination=None, sifPa
 								efirst=False, lfirst=False, nvfirst=False, quiet=True):
 	"""
 	Compiles and installs the binary interface module. 
-	Uses distutils to achieve this. 
+	Uses setuptools to achieve this. 
 	Assumes :func:`decodeAndCompile` successfully completed its task. 
 	This function is OS dependent. Currently works only for Linux. 
 	
@@ -1066,13 +1065,17 @@ def compileAndInstallInterface(problemName, objFileList, destination=None, sifPa
 	if subprocess.call([sys.executable, 'setup.py']+quietopt+['build'])!=0:
 		raise TestFunctionError("Failed to build the Python interface module")
 	
-	# Call 'python setup.py install --install-lib ./binary'
-	if subprocess.call([sys.executable, 'setup.py']+quietopt+['install', '--install-lib', './binary'])!=0:
-		raise TestFunctionError("Failed to install the Python interface module")
+	# Find binary module
+	matches = []
+	for root, dirnames, filenames in os.walk('build'):
+		for filename in fnmatch.filter(filenames, '_pycuteritf*.so'):
+			matches.append(os.path.join(root, filename))
 	
-	# Copy module from ./binary to ./
-	for f in glob('binary/*.so'):
-		shutil.copy(f, ".")
+	if len(matches)<=0:
+		raise TestFunctionError("Failed to find the Python interface module _pycuteritf*.so")
+	
+	# Copy it
+	shutil.copy(matches[0], ".")
 	
 	# Create __init__.py
 	with open('__init__.py', 'w+') as f:
