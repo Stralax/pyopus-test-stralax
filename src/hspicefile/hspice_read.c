@@ -469,7 +469,7 @@ int readTable(FILE *f, int debugMode, const char *fileName, PyObject *sweep,
 	for(j = 0; j < numOfVectors; j++) Py_XDECREF(tmpArray[j]);
 	if(num)
 	{
-		if(debugMode) if(i = -1) fprintf(debugFile,
+		if(debugMode) if(i == -1) fprintf(debugFile,
 										 "HSpiceRead: failed to insert vector %s into dictionary.\n",
 										 scale);
 					  else fprintf(debugFile,

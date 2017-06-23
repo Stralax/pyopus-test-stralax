@@ -783,7 +783,6 @@ static PyObject *raw_read(PyObject *self, PyObject *args) {
 	npy_uintp lineBufSize=0, bytesRead;
 	char *lineBuf1=NULL;
 	npy_uintp lineBufSize1=0, bytesRead1;
-	char *firstTitle=NULL, *firstDate=NULL;
 	PyObject *plotTitle=NULL, *plotDate=NULL, *plotName=NULL;
 	PyObject *tmpStr=NULL, *tmpArray=NULL, *data=NULL, *scales=NULL, *dflScale=NULL;
 	PyArrayObject *numarray=NULL;

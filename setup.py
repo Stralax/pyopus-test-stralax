@@ -1,40 +1,38 @@
 #!/usr/bin/env python
 # -*- coding: UTF-8 -*-
-from distutils.core import setup, Extension
-import distutils.sysconfig
-from distutils.sysconfig import get_python_inc, PREFIX
+from setuptools import setup, Extension
 from platform import system
 import os, sys
 
 # Detect platform, set up include directories and preprocessor macros, modify options (disable warnings)
 if system()=='Windows':
 	define_macros=[('WINDOWS', None)]
-	include_dirs=[os.path.join(PREFIX, 'Lib', 'site-packages', 'numpy', 'core', 'include', 'numpy')]
+	# include_dirs=[os.path.join(PREFIX, 'Lib', 'site-packages', 'numpy', 'core', 'include', 'numpy')]
 	f2clib=["vcf2c"]
 	cxxlib=[]
 else:
 	define_macros=[('LINUX', None)]
-	include_dirs=[os.path.join(get_python_inc(plat_specific=1), 'numpy')]
+	# include_dirs=[os.path.join(get_python_inc(plat_specific=1), 'numpy')]
 	f2clib=["f2c"]
 	cxxlib=["stdc++"]
 	
-	# Get rid of warnings and other options
-	cfg_vars = distutils.sysconfig.get_config_vars()
-	for key, value in cfg_vars.items():
-		if type(value) == str:
-			processedValue = value
-			
-			processedValue = processedValue.replace("-Wstrict-prototypes", "")
-			processedValue = processedValue.replace("-Wall", "")
-			processedValue = processedValue.replace("-Werror=format-security", "")
-			processedValue = processedValue.replace("-Wformat", "")
-			processedValue = processedValue.replace("-Wunused-result", "")
-			processedValue = processedValue.replace("-D_FORTIFY_SOURCE=2", "")
-			
-			cfg_vars[key] = processedValue
-			
-			#if value!=processedValue:
-			#	print key, ":", value
+# 	# Get rid of warnings and other options
+# 	cfg_vars = distutils.sysconfig.get_config_vars()
+# 	for key, value in cfg_vars.items():
+# 		if type(value) == str:
+# 			processedValue = value
+# 			
+# 			processedValue = processedValue.replace("-Wstrict-prototypes", "")
+# 			processedValue = processedValue.replace("-Wall", "")
+# 			processedValue = processedValue.replace("-Werror=format-security", "")
+# 			processedValue = processedValue.replace("-Wformat", "")
+# 			processedValue = processedValue.replace("-Wunused-result", "")
+# 			processedValue = processedValue.replace("-D_FORTIFY_SOURCE=2", "")
+# 			
+# 			cfg_vars[key] = processedValue
+# 			
+# 			#if value!=processedValue:
+# 			#	print key, ":", value
 
 
 # Build libf2c
@@ -65,25 +63,25 @@ ext_modules=[
 	Extension(
 		'pyopus.simulator._rawfile', 
 		['src/rawfile/rawfile.c'], 
-		include_dirs=include_dirs, 
+		# include_dirs=include_dirs, 
 		define_macros=define_macros
 	), 
 	Extension(
 		'pyopus.simulator._hspice_read', 
 		['src/hspicefile/hspice_read.c'], 
-		include_dirs=include_dirs, 
+		# include_dirs=include_dirs, 
 		define_macros=define_macros
 	), 
 	Extension( 
 		'pyopus.misc._ghalton', 
 		["src/ghalton/Halton_wrap.cpp", "src/ghalton/Halton.cpp"], 
-		include_dirs=include_dirs, 
+		# include_dirs=include_dirs, 
 		define_macros=define_macros
 	),
 	Extension( 
 		'pyopus.misc._sobol', 
 		["src/sobol/sobol.c"], 
-		include_dirs=include_dirs, 
+		# include_dirs=include_dirs, 
 		define_macros=define_macros, 
 		libraries = cxxlib, 
 	),
@@ -108,7 +106,7 @@ ext_modules=[
 		 "src/mads/styrene/stream.cpp", 
 		 "src/mads/styrene/thermolib.cpp"
 		], 
-		include_dirs=include_dirs, 
+		# include_dirs=include_dirs, 
 		define_macros=define_macros, 
 		libraries = cxxlib, 
 	),
@@ -117,7 +115,7 @@ ext_modules=[
 		["src/cec13/test_func.cpp", 
 		 "src/cec13/cec13.cpp",
 		], 
-		include_dirs=include_dirs, 
+		# include_dirs=include_dirs, 
 		define_macros=define_macros, 
 		libraries = cxxlib, 
 	), 
@@ -135,7 +133,7 @@ if libf2cOK:
 		Extension( 
 			'pyopus.problems._mwbm', 
 			["src/mwbm/mwbm.c", "src/mwbm/dfovec.c", "src/mwbm/dfoxs.c"], 
-			include_dirs=include_dirs, 
+			# include_dirs=include_dirs, 
 			define_macros=define_macros, 
 			libraries = f2clib,
 			library_dirs = [os.path.join("src", "libf2c")],
@@ -143,7 +141,7 @@ if libf2cOK:
 		Extension( 
 			'pyopus.problems._lvu', 
 			["src/lvu/lvu.c", "src/lvu/test28.c"], 
-			include_dirs=include_dirs, 
+			# include_dirs=include_dirs, 
 			define_macros=define_macros, 
 			libraries = f2clib,
 			library_dirs = [os.path.join("src", "libf2c")],
@@ -151,7 +149,7 @@ if libf2cOK:
 		Extension( 
 			'pyopus.problems._lvns', 
 			["src/lvns/lvns.c", "src/lvns/lvlcmm.c", "src/lvns/lvumm.c", "src/lvns/lvuns.c"], 
-			include_dirs=include_dirs, 
+			# include_dirs=include_dirs, 
 			define_macros=define_macros, 
 			libraries = f2clib,
 			library_dirs = [os.path.join("src", "libf2c")],
@@ -159,7 +157,7 @@ if libf2cOK:
 		Extension( 
 			'pyopus.problems._karmitsa', 
 			["src/karmitsa/karmitsa.c", "src/karmitsa/tnsboc.c", "src/karmitsa/tnsiec.c", "src/karmitsa/tnsunc.c"], 
-			include_dirs=include_dirs, 
+			# include_dirs=include_dirs, 
 			define_macros=define_macros, 
 			libraries = f2clib,
 			library_dirs = [os.path.join("src", "libf2c")],
@@ -171,7 +169,7 @@ else:
 
 # Settings
 setup(name='PyOPUS',
-	version='0.8',
+	version='0.9',
 	description='A simulation-based design optimization library',
 	long_description=\
 """
@@ -213,6 +211,9 @@ corners. Finally, automated design for achieving a parametric yield target is
 also available. Most of these procedures can take advantage of parallel 
 computing which significantly speeds up the process. 
 
+This version of PyOPUS introduces a GUI for setting up and running circuit 
+design tasks. The GUI can also be used for viewing results. 
+
 Parallel computing is supported through the use of the MPI library. A 
 cluster of computers is represented by a VirtualMachine object which
 provides a simple interface to the underlying MPI library. Parallel programs 
@@ -229,14 +230,13 @@ introduced on multiple levels of the program (i.e. parallel performance
 evaluation across multiple corners, parallel optimization algorithms, evaluation 
 of multiple worst case performances in parallel, ...). 
 
-PyOPUS provides a plotting mechanism based on MatPlotLib and wxPython with 
+PyOPUS provides a plotting mechanism based on MatPlotLib and PyQt5 with 
 an interface and capabilities similar to those available in MATLAB.
 The plots are handled by a separate thread so you can write your programs
 just like you are were used to in MATLAB. Professional quality plots can be 
 easily exported to a large number of raster and vector formats for inclusion 
-in your documents. The plotting capability is used in the ``pyopus.visual`` module 
-that enables the programmer to visualize the simulation results after an 
-optimization run or even during an optimization run. 
+in your documents. The plotting capability can also be used for visualizing
+simulation results after an optimization run or even during an optimization run. 
 """, 
 	author='Árpád Bűrmen',
 	author_email='arpadb@fides.fe.uni-lj.si',
@@ -252,8 +252,7 @@ optimization run or even during an optimization run.
 		'pyopus.parallel', 
 		'pyopus.problems', 
 		'pyopus.simulator', 
-		'pyopus.visual', 
-		'pyopus.wxmplplot'
+		'pyopus.plotter'
 	],
 	ext_modules=ext_modules
 )

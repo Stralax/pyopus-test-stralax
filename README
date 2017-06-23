@@ -12,7 +12,6 @@ Gregor Cijan (cost collector)
 Credits 
 =======
 PyOpus uses code from the following packages
-- wxMpl by Ken McIvor
 - FORTRAN test problems implemented by
   - Napsu Karmitsa
   - Ladislav Lukšan and Jan Vlček

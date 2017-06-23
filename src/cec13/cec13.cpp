@@ -45,13 +45,6 @@ static char initmod_doc[]=
 static PyObject *initmod(PyObject *self, PyObject *args) {
 	char *str;
 	
-	int i_problem, i_n; 
-	int n, problem, err, i;
-	double fmin=0., *xmin;
-	PyObject *dict, *tmpo; 
-	PyArrayObject *Mxmin;
-	npy_intp dims[1];
-	
 #ifdef PYDEBUG
 	fprintf(df, "cec13: checking arguments\n");
 #endif
@@ -91,7 +84,7 @@ static char cec13init_doc[]=
 static PyObject *cec13init(PyObject *self, PyObject *args) {
 	int i_problem, i_n; 
 	int n, problem, err, i;
-	double fmin=0., *xmin;
+	double *xmin;
 	PyObject *dict, *tmpo; 
 	PyArrayObject *Mxmin;
 	npy_intp dims[1];
@@ -166,7 +159,7 @@ static char cec13eval_doc[]=
 "f   -- 1-dimensional array of length 1 or length m\n";
 
 static PyObject *cec13eval(PyObject *self, PyObject *args) {
-	int i_problem, i; 
+	int i_problem; 
 	int n, m, problem, err;
 	double *f, *x; 
 	PyArrayObject *Mx, *Mf; 

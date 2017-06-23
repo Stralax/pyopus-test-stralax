@@ -66,12 +66,12 @@ if __name__=='__main__':
 		statParams, opParams, atDesign, 
 		variables=variables, debug=2, 
 		wcOptions={ 'debug': 0 }, 
-		nSamples=10000, 
+		nSamples=10, #000, 
 		spawnerLevel=1
 	)
 	results, anCount = mc(wcList)
-	print mc.formatResults() 
-	print anCount
+	print(mc.formatResults())
+	print(anCount)
 	
 	# Verify yield with worst case distances
 	# wcd=WorstCaseDistance(

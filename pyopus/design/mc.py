@@ -17,7 +17,7 @@ variance one.
 Can also be used for estimating the worst case performance. 
 """ 
 
-from wc import WorstCase
+from .wc import WorstCase
 from ..evaluator.performance import updateAnalysisCount
 from ..evaluator.auxfunc import paramDict, paramList
 from ..misc.debug import DbgMsgOut, DbgMsg
