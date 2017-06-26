@@ -20,8 +20,7 @@ Contents:
    optimizer.rst
    problems.rst
    design.rst
-   wxmplplot.rst
-   visual.rst
+   plotter.rst
    misc.rst
    tutorial.rst
 
