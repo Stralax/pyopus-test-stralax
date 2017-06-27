@@ -47,7 +47,7 @@ def resultsCollector(resultStorage, stopAtResult=None):
 			# Set stop flag if stopAt specified and result reaches stopFlag
 			# This stops the job generator
 			if stopAtResult is not None and result>=stopAtResult and stopFlag is False:
-				print "Result", stopAtResult, "reached, stopping generator."
+				print("Result", stopAtResult, "reached, stopping generator.")
 				stopFlag=True
 			
 	except GeneratorExit:
@@ -68,4 +68,4 @@ def dynJobGenerator(start, step=1):
 		yield (jobProcessor, [ii])
 		ii+=step
 	
-	print "Generator finished."
+	print("Generator finished.")

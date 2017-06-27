@@ -2,13 +2,12 @@ from PyQt5.QtWidgets import *
 from PyQt5.QtGui import *
 from PyQt5.QtCore import *
 
-from style import enableWidget, styleWidget
-from delegates import QPComboBox
-from table import *
-from editbase import *
-from delegates import QPComboBoxDelegate
-
-from values import blankSave
+from .style import enableWidget, styleWidget
+from .delegates import QPComboBox
+from .table import *
+from .editbase import *
+from .delegates import QPComboBoxDelegate
+from .values import blankSave
 
 __all__ = [ 'QPEditMeasure' ]
 
@@ -110,11 +109,11 @@ class QPEditMeasure(QPEditBase):
 		self.dm=QDataWidgetMapper(self)
 		self.model=QPMeasureModel(self.data, parent=self)
 		self.dm.setModel(self.model)
-		self.dm.addMapping(self.nameBox, 0, "text")
-		self.dm.addMapping(self.analysisBox, 1, "text")
+		self.dm.addMapping(self.nameBox, 0, b"text")
+		self.dm.addMapping(self.analysisBox, 1, b"text")
 		self.dm.addMapping(self.vectorCheckbox, 2)
-		self.dm.addMapping(self.vecnamesBox, 3, "plainText")
-		self.dm.addMapping(self.expressionBox, 4, "plainText")
+		self.dm.addMapping(self.vecnamesBox, 3, b"plainText")
+		self.dm.addMapping(self.expressionBox, 4, b"plainText")
 		self.dm.toFirst()
 		
 		# QCheckBox and QPComboBox change trigger QDataWidgetMapper submit() immediately
@@ -154,7 +153,7 @@ class QPEditMeasure(QPEditBase):
 	def triggerSubmit(self, i):
 		self.dm.submit()
 	
-	@pyqtSlot(QModelIndex, QModelIndex, list)
+	# @pyqtSlot(QModelIndex, QModelIndex, list) # Requires QVector instead of list. Just do not specify types. 
 	def onDataChanged(self, topLeft, bottomRight, roles):
 		# Change in measure name
 		if topLeft.column()<=0 and bottomRight.column()>=0:
@@ -164,7 +163,7 @@ class QPEditMeasure(QPEditBase):
 	def onSimulatorChanged(self, txt):
 		enableWidget(self.dependsWidget, len(txt)==0)
 		
-	@pyqtSlot(bool)
+	@pyqtSlot(int)
 	def onTypeChanged(self, newVal):
 		enableWidget(self.vecnamesBox, newVal==Qt.Checked, ['monospace'])
 		

@@ -2,11 +2,10 @@ from PyQt5.QtWidgets import *
 from PyQt5.QtGui import *
 from PyQt5.QtCore import *
 
-from delegates import QPComboBox
-from table import *
-from editbase import *
-
-from values import simulators
+from .delegates import QPComboBox
+from .table import *
+from .editbase import *
+from .values import simulators
 
 
 __all__ = [ 'QPEditHead' ]
@@ -103,8 +102,8 @@ class QPEditHead(QPEditBase):
 		self.dm=QDataWidgetMapper(self)
 		self.model=QPHeadModel(self.data, parent=self)
 		self.dm.setModel(self.model)
-		self.dm.addMapping(self.nameBox, 0, "text")
-		self.dm.addMapping(self.simBox, 1, "customData")
+		self.dm.addMapping(self.nameBox, 0, b"text")
+		self.dm.addMapping(self.simBox, 1, b"customData")
 		self.dm.toFirst()
 		
 		# QCheckBox and QPComboBox change trigger QDataWidgetMapper submit() immediately
@@ -146,7 +145,7 @@ class QPEditHead(QPEditBase):
 	def triggerSubmit(self, i):
 		self.dm.submit()
 	
-	@pyqtSlot(QModelIndex, QModelIndex, list)
+	# @pyqtSlot(QModelIndex, QModelIndex, list) # Requires QVector instead of list. Just do not specify types. 
 	def onDataChanged(self, topLeft, bottomRight, roles):
 		# Change in head name
 		if topLeft.column()<=0 and bottomRight.column()>=0:

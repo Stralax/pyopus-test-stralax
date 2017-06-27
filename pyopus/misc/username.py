@@ -8,6 +8,7 @@ The username is stored in the *username* variable when this module is
 imported. 
 """
 
+from .. import PyOpusError
 from platform import system
 
 __all__ = [ 'username' ]
@@ -26,4 +27,4 @@ elif system()=='Linux':
 	import os, pwd
 	username=pwd.getpwuid( os.getuid() )[0]
 else:
-	raise Exception, DbgMsg("USERNAME", "Unsupported OS/platform: "+system())
+	raise PyOpusError(DbgMsg("USERNAME", "Unsupported OS/platform: "+system()))

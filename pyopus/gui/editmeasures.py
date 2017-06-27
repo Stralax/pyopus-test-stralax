@@ -2,9 +2,9 @@ from PyQt5.QtWidgets import *
 from PyQt5.QtGui import *
 from PyQt5.QtCore import *
 
-from editgroup import *
-from table import *
-from values import blankMeasure
+from .editgroup import *
+from .table import *
+from .values import blankMeasure
 
 __all__ = [ 'QPEditMeasures' ]
 

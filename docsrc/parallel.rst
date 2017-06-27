@@ -9,6 +9,4 @@
    parallel.base.rst
    parallel.mpi.rst
    parallel.cooperative.rst
-   parallel.evtdrvms.rst
-   parallel.jobdispatch.rst
 

@@ -2,9 +2,9 @@ from PyQt5.QtWidgets import *
 from PyQt5.QtGui import *
 from PyQt5.QtCore import *
 
-from editgroup import *
-from table import *
-from values import blankAnalysis
+from .editgroup import *
+from .table import *
+from .values import blankAnalysis
 
 __all__ = [ 'QPEditAnalyses' ]
 

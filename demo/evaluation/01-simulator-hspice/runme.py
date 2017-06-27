@@ -99,7 +99,7 @@ if __name__=='__main__':
 	}
 
 	# Create simulator, load HSpice class on demand. 
-	sim=simulatorClass("HSpice")(debug=1)
+	sim=simulatorClass("HSpice")(debug=10)
 
 	# Set job list and optimize it
 	sim.setJobList(jobList)
@@ -142,4 +142,4 @@ if __name__=='__main__':
 				print("Job %d (%s): no results" % (j, name))
 		print("")
 
-	# sim.cleanup()
+	sim.cleanup()

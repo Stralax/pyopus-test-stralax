@@ -2,9 +2,9 @@ from PyQt5.QtWidgets import *
 from PyQt5.QtGui import *
 from PyQt5.QtCore import *
 
-from style import styleWidget
-from fstools import fileInfo, listDir
-from editbase import *
+from .style import styleWidget
+from .fstools import fileInfo, listDir
+from .editbase import *
 
 __all__ = [ 'QPEditFile' ]
 
@@ -84,9 +84,9 @@ class QPEditFile(QPEditBase):
 		self.dm=QDataWidgetMapper(self)
 		self.model=QPFileModel(self.data, parent=self)
 		self.dm.setModel(self.model)
-		self.dm.addMapping(self.nameBox, 0, "text")
+		self.dm.addMapping(self.nameBox, 0, b"text")
 		if not self.data[1]['external']:
-			self.dm.addMapping(self.editBox, 1, "plainText")
+			self.dm.addMapping(self.editBox, 1, b"plainText")
 		self.dm.toFirst()
 		
 		self.loadFile()
@@ -110,7 +110,7 @@ class QPEditFile(QPEditBase):
 		# and verify external file
 		self.model.dataChanged.connect(self.onDataChanged)
 	
-	@pyqtSlot(QModelIndex, QModelIndex, list)
+	# @pyqtSlot(QModelIndex, QModelIndex, list) # Requires QVector instead of list. Just do not specify types. 
 	def onDataChanged(self, topLeft, bottomRight, roles):
 		# Change in file name, notify parent (project window)
 		if topLeft.column()<=0 and bottomRight.column()>=0:
@@ -150,10 +150,9 @@ class QPEditFile(QPEditBase):
 		else:
 			# File
 			try:
-				f=open(self.data[0], 'r')
-				txt=f.read()
+				with open(self.data[0], 'r') as f:
+					txt=f.read()
 				self.editBox.setPlainText(txt)
-				f.close()
 				styleWidget(self.editBox, ['monospace'])
 			except Exception:
 				self.editBox.setStyle

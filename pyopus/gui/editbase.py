@@ -78,7 +78,7 @@ class QPEditBase(QWidget):
 	contentChanged=pyqtSignal()
 	
 	# Slot receiving dataChanged signal from models and generating contentChanged signal
-	@pyqtSlot(QModelIndex, QModelIndex, list)
+	# @pyqtSlot(QModelIndex, QModelIndex, list) # Requires QVector instead of list. Just do not specify types. 
 	def generateContentChangedOnDataChanged(self, topLeft, bottomRight, roles=[]):
 		self.contentChanged.emit()
 	

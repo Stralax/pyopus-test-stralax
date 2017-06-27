@@ -4,6 +4,7 @@
 // Define our own round function (MSVC 2008 does not provide it) AB
 #ifdef WINDOWS
 #include <math.h>
+/*
 static double round(double x) {
 	int xf=floor(x);
 	if (x>=0) {
@@ -18,6 +19,7 @@ static double round(double x) {
 			return xf;
 	}
 }
+*/
 #endif
 
 using namespace std;

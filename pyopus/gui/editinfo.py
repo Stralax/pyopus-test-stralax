@@ -2,7 +2,7 @@ from PyQt5.QtWidgets import *
 from PyQt5.QtGui import *
 from PyQt5.QtCore import *
 
-from editbase import *
+from .editbase import *
 
 __all__ = [ 'QPEditInfo' ]
 
@@ -58,7 +58,7 @@ class QPEditInfo(QPEditBase):
 		self.dm=QDataWidgetMapper(self)
 		self.model=QPInfoModel(self.data, parent=self)
 		self.dm.setModel(self.model)
-		self.dm.addMapping(self.editBox, 0, "plainText")
+		self.dm.addMapping(self.editBox, 0, b"plainText")
 		self.dm.toFirst()
 		
 		layout = QVBoxLayout(self)

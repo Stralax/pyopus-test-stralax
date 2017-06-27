@@ -1,7 +1,7 @@
 # Low discrepancy Halton/Sobol sequence for generating uniformly distributed points on a hypersphere
 
 import numpy as np
-import pyopus.wxmplplot as pyopl
+import pyopus.plotter as pyopl
 import pyopus.misc.ghalton as ghalton
 import pyopus.misc.sobol as sobol
 
@@ -87,9 +87,9 @@ if __name__=='__main__':
 			ii+=1
 		
 		if mskips>0:
-			print "# of skipped points due to s>=1   :", mskips
+			print("# of skipped points due to s>=1   :", mskips)
 		if rskips>0:
-			print "# of skipped points due to small r:", rskips
+			print("# of skipped points due to small r:", rskips)
 		
 		ax1.set_xlim(-1.2, 1.2)
 		ax1.set_ylim(-1.2, 1.2)

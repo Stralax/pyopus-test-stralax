@@ -42,7 +42,8 @@ are ordered according to a given **ordering of input parameters**.
 
 from ..optimizer.base import Reporter, Stopper, Plugin, CostCollector, Annotator
 from ..misc.debug import DbgMsgOut, DbgMsg
-from auxfunc import paramList, paramDict
+from .auxfunc import paramList, paramDict
+from .. import PyOpusError
 from numpy import concatenate, array, ndarray, where, zeros, sum, abs, array, ndarray
 import sys
 
@@ -64,7 +65,7 @@ def formatParameters(param, inputOrder=None, nParamName=15, nNumber=15, nSig=6):
 	output=''
 	
 	if inputOrder is None:
-		inputOrder=param.keys()
+		inputOrder=list(param.keys())
 		inputOrder.sort()
 	
 	first=True
@@ -143,7 +144,7 @@ class Nbase(object):
 		If the array has more than 1 dimension the worst value is sought along 
 		the first dimension of the array. This means that if *value* is of 
 		shape (n, m1, m2, ...) then the return value is of shape (m1, m2, ...). 
-		The return value as an array of corner indices. 
+		The return value is an array of corner indices. 
 		
 		The corner indices corresponding to the first dimension of *values* are 
 		given by *corners*. 
@@ -274,7 +275,7 @@ class Nbetween(Nbase):
 		self.goalHigh=array(goalHigh)
 		
 		if (self.goal>self.goalHigh).any():
-			raise Exception, DbgMsg("AG", "Lower bound is above upper bound.")
+			raise PyOpusError(DbgMsg("AG", "Lower bound is above upper bound."))
 			
 		if norm is None:
 			if self.goal.size==1:
@@ -596,7 +597,7 @@ class Aggregator:
 		self.perfEval=perfEval
 		
 		# List of names of all defined corners
-		self.cornerList=perfEval.corners.keys()
+		self.cornerList=list(perfEval.corners.keys())
 		
 		# Dictionary for converting corner name to global corner index
 		cornerName2index={}
@@ -635,15 +636,15 @@ class Aggregator:
 		for contribution in definition:
 			name=contribution['measure']
 			if 'norm' in contribution and type(contribution['norm']) not in normalizations:
-				raise Exception, DbgMsg("AG", "Bad normalization for contribution %d (%s)" % (ii, name))
+				raise PyOpusError(DbgMsg("AG", "Bad normalization for contribution %d (%s)" % (ii, name)))
 			if 'shape' in contribution:
 				if type(contribution['shape']) not in shapers:
-					raise Exception, DbgMsg("AG", "Bad shaper for contribution %d (%s)" % (ii, name))
+					raise PyOpusError(DbgMsg("AG", "Bad shaper for contribution %d (%s)" % (ii, name)))
 			else:
 				contribution['shape']=Slinear2(1.0, 0.0)
 			if 'reduce' in contribution:
 				if type(contribution['reduce']) not in reductions:
-					raise Exception, DbgMsg("AG", "Bad reduction for contribution %d (%s)" % (ii, name))
+					raise PyOpusError(DbgMsg("AG", "Bad reduction for contribution %d (%s)" % (ii, name)))
 			else:
 				contribution['reduce']=Rworst()
 			ii+=1
@@ -718,7 +719,10 @@ class Aggregator:
 				cornerName=measureCornerList[index]
 				value=performance[cornerName]
 				if value is None:
-					failedCorners.append(array([index]))
+					# This worked in 3.4, but does not in 3.6 (crashes CBD)
+					# Only scalar arrays can be used as index for a list, vector arrays with one component cannot be used
+					# failedCorners.append(array([index])) 
+					failedCorners.append(index) 
 				else:
 					resultCorners.append(index)
 					resultVector.append(array(value))

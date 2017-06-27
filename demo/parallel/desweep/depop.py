@@ -21,12 +21,20 @@
 # on the nGen and maxIter settings. 
 # Produces a large number of fhist*.pck files (around 60GB) if writeFhist is 
 # set to True. 
-#  mpirun -n 8 python depop.py
+#
+# To run in parallel, type
+#
+#  mpirun -hostfile hosts.openmpi -n 8 python3 depop.py
+#
+# Under Windows you should use Microsoft MPI. mpiexec and python should be in 
+# the system path. 
+#
+#   mpiexec /machinefile hosts.msmpi /np <number of processes> python depop.py
 
 # Imports
 import os
 from numpy import array, zeros, arange
-from cPickle import dump
+from pickle import dump
 from pyopus.problems import glbc
 from pyopus.parallel.cooperative import cOS 
 from pyopus.parallel.mpi import MPI
@@ -87,9 +95,9 @@ def resultsCollector(finalF):
 			))
 			
 			if writeFhist:
-				fp=open("fhist_f%d_p%d_r%d.pck" % (funcIndicesList[atFunc], popSizeList[atPopSize], atRun), "wb")
-				dump(fHistory, fp, protocol=-1)
-				fp.close()
+				with open("fhist_f%d_p%d_r%d.pck" % (funcIndicesList[atFunc], popSizeList[atPopSize], atRun), "wb") as fp:
+					dump(fHistory, fp, protocol=-1)
+				
 			
 			finalF[atFunc][atPopSize][atRun]=fBest
 	except GeneratorExit:
@@ -125,8 +133,7 @@ if __name__=='__main__':
 		'populationSizes': popSizeList, 
 		'finalF': finalF
 	}
-	fp=open("fsummary.pck", "wb")
-	dump(summary, fp, protocol=-1)
-	fp.close()
+	with open("fsummary.pck", "wb") as fp:
+		dump(summary, fp, protocol=-1)
 	
 	cOS.finalize()

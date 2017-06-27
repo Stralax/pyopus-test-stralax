@@ -377,7 +377,7 @@ class CornerBasedDesign(object):
 			else:
 				lst=[fixedParams]
 			for entry in lst:
-				nameList=entry.keys()
+				nameList=list(entry.keys())
 				if len(nameList)>0 and type(entry[nameList[0]]) is dict:
 					# Extract init
 					self.fixedParams.update(
@@ -393,7 +393,7 @@ class CornerBasedDesign(object):
 		if self.paramOrder is not None:
 			self.paramNames=self.paramOrder
 		else:
-			self.paramNames=self.paramSpec.keys()
+			self.paramNames=list(self.paramSpec.keys())
 			self.paramNames.sort()
 		self.nParam=len(self.paramNames)
 		
@@ -426,7 +426,7 @@ class CornerBasedDesign(object):
 		if self.measureOrder is not None:
 			measureNames=self.measureOrder
 		else:
-			measureNames=self.measures.keys()
+			measureNames=list(self.measures.keys())
 			measureNames.sort()
 		for measureName in measureNames:
 			measure=self.measures[measureName]
@@ -495,7 +495,7 @@ class CornerBasedDesign(object):
 		
 		# Set up empty corner lists if incrementalCorners is enabled
 		if self.incrementalCorners:
-			for measureName, measure in measures.iteritems():
+			for measureName, measure in measures.items():
 				measure['corners']=[]
 			
 		# Set up analysis counters
@@ -555,7 +555,22 @@ class CornerBasedDesign(object):
 					if self.tradeoffs==0.0 and res[ii]['contribution']<=0.0 and len(measure['corners'])>0:
 						# Skip this performance measure
 						continue
+					
 					# Add a corner for this performance measure
+					# First check if this measure was successfully evaluated across all corners 
+					if res[ii]['worst'] is None:
+						# The worst value is None, measure failed to evaluate in at least one corner
+						# worst_corner is an array of corners where the measure failed to evaluate
+						# Corners where we failed to evaluate the measure are stored as 1-D worst_corner_vector
+						# The first corner where we failed to evaluate the measure is stored as worst_corner
+						worstCorner=fullAgg.cornerList[res[ii]['worst_corner']]
+					else:
+						# Measure was evaluated in all corners
+						# For scalar measures worst_corner_vector is a scalar 
+						# For vector measures worst_corner__vector is a n-D vector holding the worst corner for every component of vector measure
+						# The worst corner across all components is stored in worst_corner
+						worstCorner=fullAgg.cornerList[res[ii]['worst_corner']]
+						
 					worstCorner=fullAgg.cornerList[res[ii]['worst_corner']]
 					if 'corners' not in measure:
 						measure['corners']=[]
@@ -593,7 +608,7 @@ class CornerBasedDesign(object):
 						measureCorners[mName]=measures[mName]['corners']
 					else:
 						# No corners specified for measure, use all
-						measureCorners[mName]=self.corners.keys()
+						measureCorners[mName]=list(self.corners.keys())
 				
 				# Write to database
 				optId=self.sqldb.commit(SQLiteRecord(
@@ -815,6 +830,6 @@ if __name__=='__main__':
 		enumStart=1
 	)
 		
-	print names
+	print(names)
 	from pprint import pprint
 	pprint(corners)

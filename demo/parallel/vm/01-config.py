@@ -2,7 +2,7 @@
 
 import sys
 
-# Starting a task with mpirun starts multiple identical processes. 
+# Starting a task with mpirun/mpiexec starts multiple identical processes. 
 # If MPI is imported then the main program is executed only at slot 0. 
 # If not, all slots execute the main program. 
 from pyopus.parallel.mpi import MPI as VM

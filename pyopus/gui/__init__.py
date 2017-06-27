@@ -1,6 +1,4 @@
 # GUI module
-# Start by running mainwindow.py
-#   python mainwindow.py
-# or
-#   python -m pyopus.gui.mainwindow
+# Start by running mainwindow.py as
+#   python3 -m pyopus.gui.mainwindow
 

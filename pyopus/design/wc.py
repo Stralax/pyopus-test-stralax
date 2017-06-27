@@ -11,7 +11,7 @@ assumed to be independent with zero mean and standard deviation equal to 1.
 from ..optimizer import optimizerClass
 from ..optimizer.base import Plugin, Reporter
 from ..misc.debug import DbgMsgOut, DbgMsg
-from sensitivity import Sensitivity
+from .sensitivity import Sensitivity
 from ..evaluator.performance import PerformanceEvaluator, updateAnalysisCount
 from ..evaluator.aggregate import *
 from ..evaluator.auxfunc import listParamDesc, paramDict, paramList, dictParamDesc
@@ -381,7 +381,7 @@ class WorstCase(object):
 			else:
 				lst=[fixedParams]
 			for entry in lst:
-				nameList=entry.keys()
+				nameList=list(entry.keys())
 				if len(nameList)>0 and type(entry[nameList[0]]) is dict:
 					# Extract init
 					self.fixedParams.update(
@@ -394,10 +394,10 @@ class WorstCase(object):
 					self.fixedParams.update(entry)
 		
 		# Parameter names and counts
-		self.opNames=self.opParamDesc.keys()
+		self.opNames=list(self.opParamDesc.keys())
 		self.opNames.sort()
 		self.nOp=len(self.opNames)
-		self.statNames=self.statParamDesc.keys()
+		self.statNames=list(self.statParamDesc.keys())
 		self.statNames.sort()
 		self.nStat=len(self.statNames)
 		
@@ -413,7 +413,7 @@ class WorstCase(object):
 	def jobGenerator(self, wcSpecs=None):
 		# Prepare jobs
 		if wcSpecs is None:
-			wcSpecs=self.measures.keys()
+			wcSpecs=list(self.measures.keys())
 		
 		isList=False
 		try:
@@ -572,7 +572,7 @@ class WorstCase(object):
 		
 		if norm==0.0:
 			norm=1.0
-		# print "norm", norm
+		# print("norm", norm)
 		
 		# Construct worst corner (starting point for op param optimization)
 		if self.debug:
@@ -927,7 +927,7 @@ class WorstCase(object):
 		
 		# Initial worst performance
 		atWorstCase=result['nominal_wcop']
-		# print "initial", atWorstCase, atOpx
+		# print("initial", atWorstCase, atOpx)
 		
 		atPass=0
 		inNdxStat=[]
@@ -939,7 +939,7 @@ class WorstCase(object):
 			
 			# Confirm op parameters
 			if self.alternating and atPass>0:
-				# print "before", atWorstCase, atOpx
+				# print("before", atWorstCase, atOpx)
 			
 				# Start with small step
 				#result1, newAtOpx, anCount, nev = cOS.dispatchSingle(
@@ -953,7 +953,7 @@ class WorstCase(object):
 				)
 				updateAnalysisCount(analysisCount, anCount)
 				nevals.append(nev)
-				# print "after", atWorstCase, atOpx
+				# print("after", atWorstCase, atOpx)
 				
 				# Get new worst case
 				newWorstCase=result1['nominal_wcop']
@@ -967,8 +967,8 @@ class WorstCase(object):
 					atWorstCase=newWorstCase
 				
 				if self.debug:
-					# print atOpx
-					# print newAtOpx
+					# print(atOpx)
+					# print(newAtOpx)
 					if opChanged:
 						DbgMsgOut("WC", "  OP parameters changed")
 					else:
@@ -1114,11 +1114,11 @@ class WorstCase(object):
 				result['status']="FAILED"
 				break
 			
-			# print wcName, atPass, ":", nevals, " ..", np.array(nevals).sum()
+			# print(wcName, atPass, ":", nevals, " ..", np.array(nevals).sum())
 			
 		result['passes']=atPass
 		result['evals']=np.array(nevals).sum()
-		# print nevals
+		# print(nevals)
 		
 		return result, analysisCount
 	

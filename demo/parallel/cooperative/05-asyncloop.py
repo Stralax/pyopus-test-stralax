@@ -1,7 +1,12 @@
 # This demo does the same as the dyndispatch demo, except that a
 # custom dispatcher loop is used. This is how asynchronous parallel 
 # optimization algorithms like DE and PSADE are implemented. 
-#  mpirun -n 4 python 05-asyncloop.py
+#  mpirun -n 4 python3 05-asyncloop.py
+#
+# Under Windows you should use Microsoft MPI. mpiexec and python should be in 
+# the system path. 
+#
+#   mpiexec /np <number of processes> python 05-asyncloop.py
 
 from pyopus.parallel.cooperative import cOS
 from pyopus.parallel.mpi import MPI
@@ -57,7 +62,7 @@ if __name__=='__main__':
 			# Spawn a global search task
 			tid=cOS.Spawn(jobProcessor, args=[job], remote=True, block=True)
 			
-			print "Spawned task", tid, "for job", job
+			print("Spawned task", tid, "for job", job)
 			
 			# Store the job
 			running[tid]={
@@ -71,7 +76,7 @@ if __name__=='__main__':
 		# Join jobs. Note that Join always joins one job at a time. 
 		tid,result = cOS.Join(block=True).popitem()
 		
-		print "Received", result, "from", tid
+		print("Received", result, "from", tid)
 		
 		# Get status and remove it from the dictionary of running jobs
 		status=running[tid]
@@ -90,7 +95,7 @@ if __name__=='__main__':
 		if result>=stopAtResult and not stop:
 			stop=True
 			
-			print "Spawning no more tasks"
+			print("Spawning no more tasks")
 			
 	print("Results: "+str(results))
 

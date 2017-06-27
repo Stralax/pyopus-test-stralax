@@ -7,7 +7,7 @@ intervention is needed (like calling some refresh function from time-to time).
 
 An example will explain more than ten paragraphs of text::
 
-	import pyopus.wxmplplot as pyopl
+	import pyopus.plotter as pyopl
 	from numpy import arange, sin, cos, exp, pi, e
 
 	# Initialize gui thread, clean up. 
@@ -27,10 +27,8 @@ An example will explain more than ten paragraphs of text::
 	# Lock the main GUI event loop. This implicitly disables repainting. 
 	pyopl.lock(True)
 	
-	# If the window is closed the C++ part of the panel object is deleted, 
-	# but the wxPython wrapper is still around. Accessing any attribute then 
-	# results in an exception. To check if the C++ part is still there, simply 
-	# use an 'if' statement. 
+	# If the window is closed accessing any attribute results in an exception.
+	# To check if the window is still there, simply use an 'if' statement. 
 	if pyopl.alive(fig):
 		ax=fig.add_axes((0.12,0.12,0.76,0.76))
 		#ax=fig.gca()
@@ -73,7 +71,7 @@ An example will explain more than ten paragraphs of text::
    the program is to close the Control Window (or kill the interpreter). 
 """
 
-from wxmgr import GUIControl
+from .manager import QPController
 import os
 
 __all__ = [ 'init', 'shutdown', 
@@ -89,19 +87,20 @@ GUIctl=None
 
 def init():
 	"""
-	Initializes the graphical thread and pops up the Control window. Closing 
+	Initializes the GUI thread and pops up the Control window. Closing 
 	the control window closes all plots and exits the graphical thread. To 
 	use graphics again a new call to :func:`init` is needed. 
 	
-	If the graphical therad is already running calling :func:`init` has no 
+	If the graphical thread is already running calling :func:`init` has no 
 	effect. 
 	"""
 	global GUIctl
 	
 	if GUIctl is None:
-		GUIctl=GUIControl()
+		# print("new controller")
+		GUIctl=QPController()
 		
-	GUIctl.StartGUI()
+	GUIctl.startGUI()
 	updateRCParams({
 		'font.size': 10,
 		'axes.titlesize': 10,
@@ -115,12 +114,12 @@ def shutdown():
 	"""
 	Exits the graphical thread. Equivalent to closing the Control window. 
 	
-	The GUI must not be locked when this function is called. See :func:`Lock`. 
+	The GUI must not be locked when this function is called. See :func:`lock`. 
 	"""
 	global GUIctl 
 	
 	if GUIctl is not None:
-		GUIctl.StopGUI()
+		GUIctl.stopGUI()
 
 def lock(state=True):
 	"""
@@ -130,14 +129,16 @@ def lock(state=True):
 	matplotlib :class:`Figure` objects without interfering with the repainting 
 	of the plot window. 
 	
-	If *state* is ``False`` the main event loop is unlocked and can procees. 
-	Multiple calls with *state* set to ``True`` (or ``False``) are equovalent 
+	If *state* is ``False`` the main event loop is unlocked and can proceed 
+	with handling GUI events. 
+	
+	Multiple calls with *state* set to ``True`` (or ``False``) are equivalent 
 	to a single call. 
 	"""
 	if state is True:
-		GUIctl.Lock()
+		GUIctl.lockGUI()
 	else:
-		GUIctl.UnLock()
+		GUIctl.unlockGUI()
 
 def join():
 	"""
@@ -147,9 +148,9 @@ def join():
 	windows don't close immediately after the main thread is finished. 
 	The waiting can be interrupted by a keyboard interrupt. 
 	
-	The GUI must not be locked when this function is called. See :func:`Lock`. 
+	The GUI must not be locked when this function is called. See :func:`lock`. 
 	"""
-	GUIctl.Join()
+	GUIctl.join()
 	
 def updateRCParams(*args, **kwargs): 
 	"""
@@ -158,9 +159,9 @@ def updateRCParams(*args, **kwargs):
 	Updates the rcParams structure of Matplotlib with the dictionary given by 
 	*dict*. Returns ``True`` on success. 
 	
-	The GUI must not be locked when this function is called. See :func:`Lock`. 
+	The GUI must not be locked when this function is called. See :func:`lock`. 
 	"""
-	return GUIctl.SendMessage({
+	return GUIctl.postMessage({
 			'cmd':['plot', 'updatercparams'], 
 			'args': args, 
 			'kwargs': kwargs
@@ -191,15 +192,16 @@ def figure(*args, **kwargs):
 	*figsize*. 
 	
 	All remaining arguments are passed to the constructor of the 
-	:class:`pyopus.wxmplitf.PlotFrame` object which passes them on to the 
-	constructor of the :class:`pyopus.wxmplitf.Plotpanel` object. 
+	:class:`pyopus.plotter.plotwidget.QPPlotWindow` object which passes them on 
+	to the constructor of the :class:`pyopus.plotter.plotwidget.QPFigureCanvas` 
+	object. 
 	
-	Returns the tag of the newly created plot window which is actuaaly the 
+	Returns the tag of the newly created plot window which is actually the 
 	Matplotlib :class:`Figure` object corresponding to the plot window. 
 	
-	The GUI must not be locked when this function is called. See :func:`Lock`. 
+	The GUI must not be locked when this function is called. See :func:`lock`. 
 	"""
-	return GUIctl.SendMessage({
+	return GUIctl.postMessage({
 			'cmd':['plot', 'new'], 
 			'args': args, 
 			'kwargs': kwargs
@@ -210,17 +212,17 @@ def alive(fig):
 	"""
 	Returns ``True`` if the figure *fig* is alive (window is not closed). 
 	
-	The GUI must be locked when this function is called. See :func:`Lock`. 
+	The GUI must be locked when this function is called. See :func:`lock`. 
 	"""
-	return GUIctl.FigureAlive(fig)
+	return GUIctl.figureAlive(fig)
 
 def draw(fig):
 	"""
 	Redraws figure *fig*. Does nothing if figure is not alive. 
 	
-	The GUI must be locked when this function is called. See :func:`Lock`. 
+	The GUI must be locked when this function is called. See :func:`lock`. 
 	"""
-	return GUIctl.FigureDraw(fig)
+	return GUIctl.figureDraw(fig)
 
 def close(fig=None):
 	"""
@@ -230,17 +232,17 @@ def close(fig=None):
 	
 	Returns ``True`` on success. 
 	
-	The GUI must not be locked when this function is called. See :func:`Lock`. 
+	The GUI must not be locked when this function is called. See :func:`lock`. 
 	"""
 	if fig is None:
-		return GUIctl.SendMessage({
+		return GUIctl.postMessage({
 				'cmd':['plot', 'closeall'], 
 				'args': (), 
 				'kwargs': {}
 			}
 		)
 	else:
-		return GUIctl.SendMessage({
+		return GUIctl.postMessage({
 				'cmd':['plot', 'close'], 
 				'args': ( fig, ), 
 				'kwargs': {}
@@ -253,9 +255,9 @@ def title(fig, title):
 	
 	This title appears in the title bar of the plot window. 
 	
-	The GUI must not be locked when this function is called. See :func:`Lock`. 
+	The GUI must not be locked when this function is called. See :func:`lock`. 
 	"""
-	return GUIctl.SendMessage({
+	return GUIctl.postMessage({
 			'cmd':['plot', 'setwindowtitle'], 
 			'args': (fig, title), 
 			'kwargs': {}
@@ -269,9 +271,9 @@ def showFigure(fig, on=True):
 	
 	Returns ``True`` on success. 
 	
-	The GUI must not be locked when this function is called. See :func:`Lock`. 
+	The GUI must not be locked when this function is called. See :func:`lock`. 
 	"""
-	return GUIctl.SendMessage({
+	return GUIctl.postMessage({
 			'cmd':['plot', 'show'], 
 			'args': ( fig, on ), 
 			'kwargs': {}
@@ -284,9 +286,9 @@ def raiseFigure(fig):
 	
 	Returns ``True`` on success. 
 	
-	The GUI must not be locked when this function is called. See :func:`Lock`. 
+	The GUI must not be locked when this function is called. See :func:`lock`. 
 	"""
-	return GUIctl.SendMessage({
+	return GUIctl.postMessage({
 			'cmd':['plot', 'raise'], 
 			'args': ( fig, ), 
 			'kwargs': {}
@@ -298,18 +300,56 @@ def saveFigure(fig, fileName):
 	Saves the contents of a plot window corresponding to figure *fig* to a file 
 	named *fileName*. 
 	
-	See the :meth:`FigureCanvasWxAgg.print_figure` method. The available 
-	file types are listed in the :attr:`FigureCanvasWxAgg.filetypes` 
+	See the :meth:`FigureCanvas.print_figure` method. The available 
+	file types are listed in the :attr:`FigureCanvas.filetypes` 
 	dictionary. 
 		
 	Returns ``True`` on success. 
 	
-	The GUI must not be locked when this function is called. See :func:`Lock`. 
+	The GUI must not be locked when this function is called. See :func:`lock`. 
 	"""
 	# Send full path (gui process may not have the same working directory). 
-	return GUIctl.SendMessage({
+	return GUIctl.postMessage({
 			'cmd':['plot', 'savefigure'], 
 			'args': ( fig, os.path.realpath(fileName) ), 
 			'kwargs': {}
 		}
 	)
+
+if __name__=='__main__':
+	import numpy as np
+	
+	init()
+	close()
+	
+	x = np.arange(0.0, 2*np.pi, 0.2)
+	y1 = np.sin(x)
+	y2 = np.cos(x)
+	y3 = np.exp(x/np.pi)
+	
+	fig=figure(windowTitle="Figure - single axes", figpx=(600,400), dpi=100)	
+	lock(True)
+	if alive(fig):
+		ax=fig.add_axes((0.12,0.12,0.76,0.76))
+		#ax=fig.gca()
+		ax.plot(x, y1, '-o', label='sin(x)', color=(1,0,0))
+		ax.hold(True)
+		ax.plot(x, y2, 'rx', label='cos(x)')
+		ax.plot(x, y3, '--k|', label='exp(x/pi)')
+		ax.legend()
+		ax.set_xlabel("x-axis")
+		ax.set_ylabel("y-axis")
+		ax.set_title("Axes title")
+		ax.grid(True)
+		ax.hold(False)
+		fig.suptitle("Figure title")
+		# Paint the changes on the screen. 
+		draw(fig)
+	else:
+		print("Window is closed")
+		
+	lock(False)
+	
+	join()
+	
+	

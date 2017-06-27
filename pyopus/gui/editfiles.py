@@ -2,11 +2,10 @@ from PyQt5.QtWidgets import *
 from PyQt5.QtGui import *
 from PyQt5.QtCore import *
 
-from fstools import fileInfo
-from editgroup import *
-from table import *
-
-from values import blankFile
+from .fstools import fileInfo
+from .editgroup import *
+from .table import *
+from .values import blankFile
 
 __all__ = [ 'QPEditFiles' ]
 

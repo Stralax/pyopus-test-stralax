@@ -165,13 +165,14 @@ from traceback import format_exception, format_exception_only
 from ..simulator import simulatorClass
 from ..misc.debug import DbgMsgOut, DbgMsg
 from ..parallel.cooperative import cOS
+from .. import PyOpusError
 
-from cPickle import dumps
+from pickle import dumps
 
 from pprint import pprint
 
 # Measurements and NumPy
-import measure as m
+from . import measure as m
 import numpy as np
 
 import sys
@@ -189,7 +190,7 @@ def updateAnalysisCount(count, delta, times=1):
 	if count is None:
 		count={}
 	
-	for name,value in delta.iteritems():
+	for name,value in delta.items():
 		if name not in count:
 			count[name]=0
 		count[name]+=value*times
@@ -323,7 +324,7 @@ class PerformanceEvaluator:
 			# Construct default corner with no modules and no params
 			self.corners={
 				'default': {
-					'heads': self.heads.keys(), 
+					'heads': list(self.heads.keys()), 
 					'modules': [], 
 					'params': {}
 				}
@@ -349,26 +350,26 @@ class PerformanceEvaluator:
 	def cornerListsForMeasures(self):
 		# Build defined modules sets for heads
 		definedModulesSets={}
-		for headName, head in self.heads.iteritems():
+		for headName, head in self.heads.items():
 			definedModulesSets[headName]=set(head['moddefs'].keys())
 			
 		# Build corner sets for heads
 		head2corners={}
-		for cornerName, corner in self.corners.iteritems():
+		for cornerName, corner in self.corners.items():
 			cornerModulesSet=set(corner['modules'])
 			for headName in corner['heads']:
 				if headName not in self.heads:
-					raise Exception, DbgMsg("PE", "Corner '%s' uses an undefined head '%s'." % (cornerName, headName))
+					raise PyOpusError(DbgMsg("PE", "Corner '%s' uses an undefined head '%s'." % (cornerName, headName)))
 				
 				head=self.heads[headName]
 				
 				# Check if modules are all defined in a head
 				missingSet=cornerModulesSet.difference(definedModulesSets[headName])
 				if len(missingSet)>0:
-					raise Exception, DbgMsg("PE", "Module '%s' used by corner '%s' is not defined in head '%s'." % (missingSet.pop(), cornerName, headName))
+					raise PyOpusError(DbgMsg("PE", "Module '%s' used by corner '%s' is not defined in head '%s'." % (missingSet.pop(), cornerName, headName)))
 				
 				if len(cornerModulesSet)>len(corner['modules']):
-					raise Exception, DbgMsg("PE", "List of modules for corner '%s' contains duplicates." % (cornerName))
+					raise PyOpusError(DbgMsg("PE", "List of modules for corner '%s' contains duplicates." % (cornerName)))
 				
 				if headName not in head2corners:
 					head2corners[headName]=set([])
@@ -377,27 +378,27 @@ class PerformanceEvaluator:
 		
 		# Go through independent measures, get heads, build corner lists
 		measure2corners={}
-		for measureName, measure in self.measures.iteritems():
+		for measureName, measure in self.measures.items():
 			if measure['analysis'] is None:
 				continue
 			analysisName=measure['analysis']
 			
 			if analysisName not in self.analyses:
-				raise Exception, DbgMsg("PE", "Measure '%s' is based on an undefined analysis '%s'." % (measureName, analysisName))
+				raise PyOpusError(DbgMsg("PE", "Measure '%s' is based on an undefined analysis '%s'." % (measureName, analysisName)))
 			
 			headName=self.analyses[analysisName]['head']
 			
 			if headName not in self.heads:
-				raise Exception, DbgMsg("PE", "Analysis '%s' uses an undefined head '%s'." % (analysisName, headName))
+				raise PyOpusError(DbgMsg("PE", "Analysis '%s' uses an undefined head '%s'." % (analysisName, headName)))
 			
 			# Collect corners that are defined for that particular head
 			measure2corners[measureName]=head2corners[headName]
 			
 			if len(head2corners[headName])<=0:
-				raise Exception, DbgMsg("PE", "Measure '%s' has no available corners." % (measureName))
+				raise PyOpusError(DbgMsg("PE", "Measure '%s' has no available corners." % (measureName)))
 		
 		# Go through dependent measures, collect measures they depend on, translate them to heads
-		for measureName, measure in self.measures.iteritems():
+		for measureName, measure in self.measures.items():
 			if measure['analysis'] is not None:
 				continue
 			
@@ -406,10 +407,10 @@ class PerformanceEvaluator:
 				cornerSet=None
 				for dependName in measure['depends']:
 					if dependName not in self.measures:
-						raise Exception, DbgMsg("PE", "Dependent measure '%s' depends on an undefined measure '%s'." % (measureName, dependName))
+						raise PyOpusError(DbgMsg("PE", "Dependent measure '%s' depends on an undefined measure '%s'." % (measureName, dependName)))
 					
 					if self.measures[dependName]['analysis'] is None:
-						raise Exception, DbgMsg("PE", "Dependent measure '%s' depends on another dependent measure '%s'." % (measureName, dependName))
+						raise PyOpusError(DbgMsg("PE", "Dependent measure '%s' depends on another dependent measure '%s'." % (measureName, dependName)))
 					
 					if cornerSet is None:
 						cornerSet=measure2corners[dependName]
@@ -420,7 +421,7 @@ class PerformanceEvaluator:
 				cornerSet=set(self.corners.keys())
 				
 			if len(cornerSet)<=0:
-				raise Exception, DbgMsg("PE", "Dependent measure '%s' has no available corners." % (measureName))
+				raise PyOpusError(DbgMsg("PE", "Dependent measure '%s' has no available corners." % (measureName)))
 			
 			measure2corners[measureName]=cornerSet
 		
@@ -434,7 +435,7 @@ class PerformanceEvaluator:
 		# Sanity check
 		for measureName in self.activeMeasures:
 			if measureName not in self.measures:
-				raise Exception, DbgMsg("PE", "Measure '%s' is not defined." % measureName)
+				raise PyOpusError(DbgMsg("PE", "Measure '%s' is not defined." % measureName))
 		
 		# Generate sets of available corners for all measures
 		# Note that the 'default' corner is already there
@@ -454,7 +455,7 @@ class PerformanceEvaluator:
 						'corners' in self.measures[measureName] and
 						len(self.measures[measureName]['corners'])!=len(set(self.measures[measureName]['corners']))
 					):
-						raise Exception, DbgMsg("PE", "Measure '%s' has duplicate corners listed." % (measureName))
+						raise PyOpusError(DbgMsg("PE", "Measure '%s' has duplicate corners listed." % (measureName)))
 					
 					deps=self.measures[measureName]['depends']
 					for dep in deps:
@@ -471,19 +472,19 @@ class PerformanceEvaluator:
 		self.computedMeasures=computedMeasures
 		
 		# Defaults in heads structure
-		for (name, head) in self.heads.iteritems():
+		for (name, head) in self.heads.items():
 			if 'simulator' not in head:
-				raise Exception, DbgMsg("PE", "No simulator specified for head '%s'." % name)
+				raise PyOpusError(DbgMsg("PE", "No simulator specified for head '%s'." % name))
 			if 'moddefs' not in head or len(head['moddefs'])<1:
-				raise Exception, DbgMsg("PE", "No definitions specified for head '%s'." % name)
+				raise PyOpusError(DbgMsg("PE", "No definitions specified for head '%s'." % name))
 			
 		# Build a dictionary with head name as key containing lists of analyses that use a particular head
 		head2an={}
-		for (name, an) in self.analyses.iteritems():
+		for (name, an) in self.analyses.items():
 			headName=an['head']
 			# Sanity check
 			if headName not in self.heads:
-				raise Exception, DbgMsg("PE", "Head '%s' used by analysis '%s' is not defined." % (headName, name))
+				raise PyOpusError(DbgMsg("PE", "Head '%s' used by analysis '%s' is not defined." % (headName, name)))
 			
 			if headName not in head2an:
 				head2an[headName]=[name]
@@ -509,7 +510,7 @@ class PerformanceEvaluator:
 				listedCorners=set(measure['corners'])
 				undefSet=listedCorners.difference(availableCorners)
 				if len(undefSet)>0:
-					raise Exception, DbgMsg("PE", "Corner '%s' listed in defintion of measure '%s' is not available for this measure." % (undefSet.pop(), measureName))
+					raise PyOpusError(DbgMsg("PE", "Corner '%s' listed in defintion of measure '%s' is not available for this measure." % (undefSet.pop(), measureName)))
 			
 			# Use listed corners if given, otherwise use availabe corners
 			cornerNames=listedCorners if 'corners' in measure else m2c[measureName]
@@ -555,7 +556,7 @@ class PerformanceEvaluator:
 					key2measures[key].add(measureName)
 		
 		# Convert all an2corners entries to lists
-		an2corners={ name: list(s) for (name, s) in an2corners.iteritems() }
+		an2corners={ name: list(s) for (name, s) in an2corners.items() }
 		
 		# Store an2corners and key2measures. 
 		self.an2corners=an2corners
@@ -566,7 +567,7 @@ class PerformanceEvaluator:
 		jobListForHead={}
 		keyListForHead={}
 		# Go through all heads
-		for (headName, anList) in head2an.iteritems(): 
+		for (headName, anList) in head2an.items(): 
 			head=self.heads[headName]
 			# For every head go through all analyses
 			jobList=[]
@@ -596,14 +597,14 @@ class PerformanceEvaluator:
 							modules.extend(analysis['modules'])
 						# Search for duplicates. 
 						if len(modules)!=len(set(modules)):
-							raise Exception, DbgMsg("PE", "Duplicate modules in corner '%s', analysis '%s'." % (cornerName, anName))
+							raise PyOpusError(DbgMsg("PE", "Duplicate modules in corner '%s', analysis '%s'." % (cornerName, anName)))
 
 						# Translate to actual module definitions using information in the head. 
 						job['definitions']=[]
 						for module in modules: 
 							# Sanity check
 							if module not in head['moddefs']:
-								raise Exception, DbgMsg("PE", "Module '%s' used by '%s/%s' is not defined." % (module,anName, cornerName))
+								raise PyOpusError(DbgMsg("PE", "Module '%s' used by '%s/%s' is not defined." % (module,anName, cornerName)))
 								
 							job['definitions'].append(head['moddefs'][module])
 						
@@ -653,13 +654,13 @@ class PerformanceEvaluator:
 		# Build Local variable dictionaries for measurement evaluation. 
 		self.simulatorForHead={}
 		self.measureLocals={}
-		for (headName, head) in self.heads.iteritems():
+		for (headName, head) in self.heads.items():
 			# Get simulator class
 			if type(head['simulator']) is str:
 				try:
 					SimulatorClass=simulatorClass(head['simulator'])
 				except:
-					raise Exception, DbgMsg("PE", "Simulator '"+head['simulator']+"' not found.")
+					raise PyOpusError(DbgMsg("PE", "Simulator '"+head['simulator']+"' not found."))
 			else:
 				SimulatorClass=head['simulator']
 				
@@ -676,14 +677,14 @@ class PerformanceEvaluator:
 		# Compile measures
 		self.compiledMeasures={}
 		self.isScript={}
-		for measureName, measure in self.measures.iteritems():
+		for measureName, measure in self.measures.items():
 			# Strip leading and trailing whitespace
 			if "expression" not in measure:
 				continue
 			s=measure["expression"].strip()
 			# Zero length means an error
 			if len(s)<=0:
-				raise Exception, DbgMsg("PE", "Measure expression/script '"+measureName+"' has zero length.")
+				raise PyOpusError(DbgMsg("PE", "Measure expression/script '"+measureName+"' has zero length."))
 			# Assume it is an expression
 			try:
 				c=compile(measure["expression"], measureName+" expression/script", "eval")
@@ -700,7 +701,7 @@ class PerformanceEvaluator:
 					for line in format_exception(ei[0], ei[1], ei[2]):
 						txt1+=line
 					DbgMsgOut("PE", txt1) 
-					raise Exception, DbgMsg("PE", "Failed to compile measure '"+measureName+".")
+					raise PyOpusError(DbgMsg("PE", "Failed to compile measure '"+measureName+"."))
 			
 			self.compiledMeasures[measureName]=c
 			self.isScript[measureName]=isScript
@@ -714,7 +715,7 @@ class PerformanceEvaluator:
 		
 		if self.debug:
 			DbgMsgOut("PE", "  Simulator objects (%d): " % len(self.jobListForHead))
-			for (headName, jobList) in self.jobListForHead.iteritems(): 
+			for (headName, jobList) in self.jobListForHead.items(): 
 				DbgMsgOut("PE", "    %s: %d analyses" % (headName, len(jobList)))
 				if self.debug>1:
 					for job in jobList:
@@ -794,7 +795,7 @@ class PerformanceEvaluator:
 		if activeMeasures is not None:
 			self.activeMeasures=activeMeasures
 		else:
-			self.activeMeasures=self.measures.keys()
+			self.activeMeasures=list(self.measures.keys())
 		
 		# Compile
 		if self.debug:
@@ -842,7 +843,7 @@ class PerformanceEvaluator:
 		Removes all intermediate simulator files and stops all interactive 
 		simulators. 
 		"""
-		for (headName, simulator) in self.simulatorForHead.iteritems():
+		for (headName, simulator) in self.simulatorForHead.items():
 			simulator.cleanup()
 			simulator.stopSimulator()
 	
@@ -867,11 +868,11 @@ class PerformanceEvaluator:
 				try:
 					measureValue=array(measureValue)
 				except KeyboardInterrupt:
-					print "PE : keyboard interrupt"
+					print("PE : keyboard interrupt")
 					raise
 				except:
 					if debug:
-						print "PE:         Result can't be converted to an array."
+						print("PE:         Result can't be converted to an array.")
 					measureValue=None
 			
 			# Was conversion successfull? 
@@ -881,7 +882,7 @@ class PerformanceEvaluator:
 				if iscomplex(measureValue).any():
 					# Bad. Complex value not allowed.
 					if debug:
-						print "PE:         Measurement produced a complex array."
+						print("PE:         Measurement produced a complex array.")
 					measureValue=None
 				elif measureValue.dtype is not dtype('float64'):
 					# Not complex. Convert it to float64. 
@@ -889,18 +890,18 @@ class PerformanceEvaluator:
 					try:
 						measureValue=measureValue.astype(dtype('float64'))
 					except KeyboardInterrupt:
-						print "PE : keyboard interrupt"
+						print("PE : keyboard interrupt")
 						raise
 					except:
 						if debug:
-							print "PE:         Failed to convert result into a real array."
+							print("PE:         Failed to convert result into a real array.")
 						measureValue=None
 				
 				# Check if it is empty
-				if measureValue.size==0:
+				if measureValue is not None and measureValue.size==0: # TODO fix crash
 					# It is empty, this is bad
 					if debug:
-						print "PE:         Measurement produced an empty array."
+						print("PE:         Measurement produced an empty array.")
 					measureValue=None
 				
 				# Scalarize if measurement is scalar
@@ -912,14 +913,14 @@ class PerformanceEvaluator:
 					else:
 						# But we have a vector, bad
 						if debug:
-							print "PE:         Scalar measurement produced a vector."
+							print("PE:         Scalar measurement produced a vector.")
 						measureValue=None
 		
 		return measureValue
 	
 	def generateJobs(self, inputParams):
 		# Go through all simulators
-		for (headName, simulator) in self.simulatorForHead.iteritems():
+		for (headName, simulator) in self.simulatorForHead.items():
 			if self.debug: 
 				DbgMsgOut("PE", "  Simulator/head %s" % headName)
 			
@@ -1045,7 +1046,7 @@ class PerformanceEvaluator:
 								# Do not use compiled version because no debug information is produced on errors
 								tmpLocals={}
 								tmpLocals.update(localsDict)
-								exec measure['expression'] in globals(), tmpLocals
+								exec(measure['expression'], globals(), tmpLocals)
 								# Collect result
 								if "__result" in tmpLocals:
 									measureValue=tmpLocals['__result']
@@ -1059,10 +1060,10 @@ class PerformanceEvaluator:
 							# Legacy 'script'
 							tmpLocals={}
 							tmpLocals.update(localsDict)
-							exec measure['script'] in globals(), tmpLocals
+							exec(measure['script'], globals(), tmpLocals)
 							measureValue=tmpLocals['__result']
 						else:
-							raise Exception, DbgMsg("PE", "No expression or script.")
+							raise PyOpusError(DbgMsg("PE", "No expression or script."))
 						if debug>1:
 							DbgMsgOut("PE", "      %s : %s" % (measureName, str(measureValue)))
 						elif debug>0: 
@@ -1097,10 +1098,10 @@ class PerformanceEvaluator:
 		while True:
 			index, job, (res1, anCount) = (yield)
 			updateAnalysisCount(analysisCount, anCount)
-			for measName, cornerResults in res1.iteritems():
+			for measName, cornerResults in res1.items():
 				if measName not in results:
 					results[measName]={}
-				for cornerName, value in cornerResults.iteritems():
+				for cornerName, value in cornerResults.items():
 					results[measName][cornerName]=value
 		
 	def __call__(self, parameters={}):
@@ -1133,7 +1134,7 @@ class PerformanceEvaluator:
 		if len(inputParams)<len(inputParams1)+len(self.fixedParameters):
 			# Find conflicts
 			conflict=set(inputParams1.keys()).intersection(self.fixedParameters)
-			raise Exception, DbgMsg("PE", "Input parameters "+str(list(conflict))+" conflict with parameters specified at construction.")
+			raise PyOpusError(DbgMsg("PE", "Input parameters "+str(list(conflict))+" conflict with parameters specified at construction."))
 		
 		# Store parameters
 		self.inputParams=inputParams
@@ -1159,7 +1160,7 @@ class PerformanceEvaluator:
 		self.dependentMeasureLocals['result']=self.results.copy()
 		
 		# Go through all dependent measures
-		for measureName, cornerNames in self.measure2corners.iteritems():
+		for measureName, cornerNames in self.measure2corners.items():
 			# Go through all corners
 			for cornerName in cornerNames:
 				corner=self.corners[cornerName]
@@ -1210,7 +1211,7 @@ class PerformanceEvaluator:
 							# Do not use compiled version because no debug information is produced on errors
 							tmpLocals={}
 							tmpLocals.update(localsMaster)
-							exec measure['expression'] in globals(), tmpLocals
+							exec(measure['expression'], globals(), tmpLocals)
 							# Collect result
 							if "__result" in tmpLocals:
 								measureValue=tmpLocals['__result']
@@ -1224,10 +1225,10 @@ class PerformanceEvaluator:
 						# Legacy 'script'
 						tmpLocals={}
 						tmpLocals.update(localsMaster)
-						exec measure['script'] in globals(), tmpLocals
+						exec(measure['script'], globals(), tmpLocals)
 						measureValue=tmpLocals['__result']
 					else:
-						raise Exception, DbgMsg("PE", "No expression specified.")
+						raise PyOpusError(DbgMsg("PE", "No expression specified."))
 					if self.debug>1:
 						DbgMsgOut("PE", "      %s : %s" % (measureName, str(measureValue)))
 					elif self.debug>0: 
@@ -1275,7 +1276,7 @@ class PerformanceEvaluator:
 		if outputOrder is None:
 			# Default is sorted by name
 			nameList=[]
-			# for (measureName, measure) in self.measures.iteritems():
+			# for (measureName, measure) in self.measures.items():
 			for measureName in self.computedMeasures:
 				measure=self.measures[measureName]
 				nameList.append(measureName)
@@ -1287,14 +1288,14 @@ class PerformanceEvaluator:
 		outStr=""
 		for measureName in nameList: 
 			if measureName not in self.measures:
-				raise Exception, DbgMsg("PE", "Measure '%s' is not defined." % measureName)
+				raise PyOpusError(DbgMsg("PE", "Measure '%s' is not defined." % measureName))
 			measure=self.measures[measureName]
 			# Format measurement values
 			first=True
 			if 'corners' in measure:
 				cornerNames=measure['corners']
 			else:
-				cornerNames=self.corners.keys()
+				cornerNames=list(self.corners.keys())
 			for cornerName in cornerNames: 
 				# Do we have a result entry
 				if measureName not in self.results:

@@ -12,10 +12,6 @@ tasksMonitor=None
 # hostname, cpus
 hosts=[["localhost", 1]]
 
-starting=set()
-
-stopping=set()
-
 def availableCPUcount():
 	slots=0
 	for h in hosts:

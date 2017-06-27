@@ -567,13 +567,22 @@ Not all member functions are documented because this module is under development
 #
 
 
+# CVXOPT is not available for Debian Stretch and Python3
+# install it by
+#
+# wget http://faculty.cse.tamu.edu/davis/SuiteSparse/SuiteSparse-4.5.3.tar.gz
+# tar -xf SuiteSparse-4.5.3.tar.gz
+# # Become root
+# export CVXOPT_SUITESPARSE_SRC_DIR=$(pwd)/SuiteSparse
+# pip3 install cvxopt
+
 
 
 
 from ..misc import ghalton, sobol
 from ..misc.debug import DbgMsgOut, DbgMsg
-from base import ConstrainedOptimizer
-from filter import Filter
+from .base import ConstrainedOptimizer
+from .optfilter import Filter
 from numpy import max, abs, array
 import numpy as np
 import scipy.linalg
@@ -1585,7 +1594,7 @@ class QPMADS(ConstrainedOptimizer):
 					# UniMADS
 					d=np.diag(R)
 					if np.abs(d).min()<np.abs(d).max()*1e-24:
-						# raise Exception, "Weird"
+						# raise Exception("Weird")
 						# print "Weird"
 						pass
 					#	continue
@@ -2093,7 +2102,7 @@ class QPMADS(ConstrainedOptimizer):
 		else:
 			# No, up to n/2 successfull updates from the history
 			ii=0
-			keys=self.pointSet.keys()
+			keys=list(self.pointSet.keys())
 			keys.sort()
 			keys.reverse()
 			for age in keys:
@@ -2287,7 +2296,7 @@ class QPMADS(ConstrainedOptimizer):
 		return g, H, J
 		
 	def lookupPoint(self, x0):
-		for age, point in self.pointSet.iteritems():
+		for age, point in self.pointSet.items():
 			x,f,c=point
 			# if np.abs((x-x0)/self.scaling).max()<self.step*1e-14:
 			# if np.abs((x-x0)/self.scaling).max()<=self.mesh:
@@ -2310,7 +2319,8 @@ class QPMADS(ConstrainedOptimizer):
 			return False
 		
 		# Skip duplicates
-		if self.lookupPoint(x)!=(None, None, None):
+		lpx, lpf, lpc = self.lookupPoint(x)
+		if lpx is not None:
 			return False
 			
 		
@@ -2328,7 +2338,7 @@ class QPMADS(ConstrainedOptimizer):
 		if 0 and len(self.pointSet)>self.maxPoints:
 			# Remove all points with distance from current best point greater than rho*step 
 			# Start with oldest points
-			ages=self.pointSet.keys()
+			ages=list(self.pointSet.keys())
 			ages.sort()
 			todelete=[]
 			for age in ages:
@@ -2345,7 +2355,7 @@ class QPMADS(ConstrainedOptimizer):
 		# Purge excessive points, age criterion
 		if len(self.pointSet)>self.maxPoints:
 			# Remove oldest points, order with oldest last so we pop them first
-			ages=self.pointSet.keys()
+			ages=list(self.pointSet.keys())
 			ages.sort()
 			ages.reverse()
 			todelete=[]
@@ -2901,7 +2911,7 @@ class QPMADS(ConstrainedOptimizer):
 			h=self.aggregateConstraintViolation(self.c)
 			
 			if not np.isfinite(h):
-				raise Exception, DbgMsg("MADSOPT", "Initial point constraint violation must be finite.")
+				raise Exception(DbgMsg("MADSOPT", "Initial point constraint violation must be finite."))
 			
 			# If filtering is enabled
 			if self.stretchHmax and h>self.hmax:
@@ -2914,7 +2924,7 @@ class QPMADS(ConstrainedOptimizer):
 			(dominates,dominated,accepted)=self.filt.accept(self.f, h, (self.x, self.c))
 			if not accepted:
 				txt="Infeasible initial " if h>0 else "Initial"
-				raise Exception, DbgMsg("MADSOPT", txt+"point not accepted, increase hmax or enable stretchHmax.")
+				raise Exception(DbgMsg("MADSOPT", txt+"point not accepted, increase hmax or enable stretchHmax."))
 			
 		# Current point
 		x=self.x.copy()
@@ -3371,7 +3381,7 @@ class QPMADS(ConstrainedOptimizer):
 					
 					#if (steps[:,ii]**2).sum()**0.5<self.step*1e-6:
 					#	print steps[:,ii], self.step
-					#	raise Exception, "zero"
+					#	raise Exception("zero")
 					
 					# Was step cut to the origin
 					# if np.abs((xt-x)/self.scaling).max()<=self.mesh/2:

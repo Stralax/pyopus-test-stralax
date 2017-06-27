@@ -65,8 +65,9 @@ The simulator can be shut down and restarted whenever the user decides.
 # Abstract siumulator interface
 from ..misc.identify import locationID
 from ..misc.debug import DbgMsgOut, DbgMsg
-from os import remove
-from dircache import listdir
+from .. import PyOpusError
+from os import remove, listdir
+
 
 __all__ = [ 'Simulator' ]
 
@@ -137,7 +138,6 @@ class Simulator(object):
 		"""
 		# Get directory
 		dirEntries=listdir('.')
-		
 		# Find all directory entries starting with simulatorID and delete them
 		for entry in dirEntries:
 			if entry.find(self.simulatorID)==0:
@@ -222,7 +222,7 @@ class Simulator(object):
 		:meth:`setJobList` method. Every inner list corresponds to one job 
 		group. 
 		"""
-		raise Exception, DbgMsg("SI", "Job list optimization procedure is not defined.") 
+		raise PyOpusError(DbgMsg("SI", "Job list optimization procedure is not defined."))
 		
 	def optimizedJobSequence(self):
 		"""
@@ -230,19 +230,19 @@ class Simulator(object):
 		and jobs within them is identical to the order of jobs in the job list 
 		set with the :meth:`setJobList` method. 
 		"""
-		raise Exception, DbgMsg("SI", "The procedure for obtaining the optimized job list is not defined.") 
+		raise PyOpusError(DbgMsg("SI", "The procedure for obtaining the optimized job list is not defined."))
 		
 	def jobGroupCount(self):
 		"""
 		Returns the number of job groups. 
 		"""
-		raise Exception, DbgMsg("SI", "The method is not defined.")
+		raise PyOpusError(DbgMsg("SI", "The method is not defined."))
 	
 	def jobGroup(self, i):
 		"""
 		Returns a structure describing the *i*-th job group. 
 		"""
-		raise Exception, DbgMsg("SI", "The method is not defined.")
+		raise PyOpusError(DbgMsg("SI", "The method is not defined."))
 	
 	#
 	# Batch simulation
@@ -262,7 +262,7 @@ class Simulator(object):
 		is a list of indices corresponding to the jobs that ran. *status* is 
 		``True`` if everything is OK. 
 		"""
-		raise Exception, DbgMsg("SI", "The method is not defined.")
+		raise PyOpusError(DbgMsg("SI", "The method is not defined."))
 	
 	def cleanupResults(self, i):
 		"""
@@ -270,7 +270,7 @@ class Simulator(object):
 		the *i*-th job group. Simulator input files are left untouched. 
 		"""
 		# The derived class has to override this method
-		raise Exception, DbgMsg("SI", "The method is not defined.")
+		raise PyOpusError(DbgMsg("SI", "The method is not defined."))
 		
 	def collectResults(self, indices, runOK=None):
 		"""
@@ -285,7 +285,7 @@ class Simulator(object):
 		used. If *runOK* is ``False`` ``None`` is set for the result groups 
 		corresponding to the jobs specified by *indices*. 
 		"""
-		raise Exception, DbgMsg("SI", "The method is not defined.")
+		raise PyOpusError(DbgMsg("SI", "The method is not defined."))
 	
 	def resetResults(self):
 		"""

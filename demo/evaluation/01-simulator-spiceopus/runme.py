@@ -99,7 +99,7 @@ if __name__=='__main__':
 	}
 
 	# Create simulator
-	sim=simulatorClass("SpiceOpus")(debug=1)
+	sim=simulatorClass("SpiceOpus")(debug=10)
 
 	# Set job list and optimize it
 	sim.setJobList(jobList)
@@ -117,7 +117,7 @@ if __name__=='__main__':
 	print("")
 	# Set input parameters
 	sim.setInputParameters(inParams)
-
+	
 	# Go through all job groups, write file, run it and collect results
 	for i in range(ngroups):
 		# Delete old loaded results (free memory). 

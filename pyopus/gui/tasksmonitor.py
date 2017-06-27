@@ -2,9 +2,9 @@ from PyQt5.QtWidgets import *
 from PyQt5.QtGui import *
 from PyQt5.QtCore import *
 
-from fstools import *
-
-import guiglobals
+from .fstools import *
+from . import guiglobals
+from .. import PyOpusError
 
 import os, os.path, time, math, json, signal
 
@@ -13,9 +13,8 @@ __all__ = [
 ]
 
 
-class QPTasksMonitorError(Exception):
+class QPTasksMonitorError(PyOpusError):
 	def __init__(self, message, *args):
-		self.message=message
 		super(QPTasksMonitorError, self).__init__(message, *args)
 
 class QPTasksMonitor(QObject):
@@ -26,7 +25,13 @@ class QPTasksMonitor(QObject):
 		self.timerId=None
 		self.setProject(data)
 		self.tasksOnHost={}
+		self.starting=set()
+		self.stopping=set()
 		self.poll()
+	
+	taskStarted=pyqtSignal(str)
+	
+	taskStopped=pyqtSignal(str)
 	
 	# Cleanup
 	def destroy(self):
@@ -38,7 +43,19 @@ class QPTasksMonitor(QObject):
 	
 	def setFullCheck(self, b):
 		self.fullCheck=fullCheck
-		
+	
+	def addToStarting(self, taskName):
+		self.starting.add(taskName)
+	
+	def addToStopping(self, taskName):
+		self.stopping.add(taskName)
+	
+	def canStop(self, taskName):
+		return self.isRunning(taskName) and taskName not in self.stopping
+	
+	def canStart(self, taskName):
+		return not self.isRunning(taskName) and taskName not in self.starting
+	
 	def poll(self, taskNames=None):
 		if taskNames is None:
 			# Construct a list of all task folders
@@ -54,6 +71,19 @@ class QPTasksMonitor(QObject):
 		changes=set()
 		self.tasksOnHost={}
 		for taskName in taskNames:
+			# Check lock.started file
+			p=os.path.join(taskName, "lock.started")
+			try:
+				info=fileInfo(p)
+				if info['type']=='file':
+					# Task started, remove from starting tasks
+					if taskName in self.starting:
+						self.starting.remove(taskName)
+						self.taskStarted.emit(taskName)
+						
+			except Exception:
+				pass
+			
 			# Check lock file for pid
 			# Text file with PID in decimal form
 			
@@ -63,7 +93,6 @@ class QPTasksMonitor(QObject):
 			startTime=None
 			
 			p=os.path.join(taskName, "lock")
-			nfo=fileInfo(p)
 				
 			# Read pid from file
 			try:
@@ -71,10 +100,22 @@ class QPTasksMonitor(QObject):
 				if info['type']=='file':
 					startTime=info['mtime']
 					with open(p, "r") as f:
-						pid=int(f.readline())
+						strPid=f.readline()
+						pid=int(strPid) if strPid is not None else None
 			except Exception:
 				pass
 			
+			if pid is not None: 
+				# If pid is not None remove from starting tasks 
+				if taskName in self.starting:
+					self.starting.remove(taskName)
+					self.taskStarted.emit(taskName)
+			else:
+				# If pid is None, remove from stopping tasks
+				if taskName in self.stopping:
+					self.stopping.remove(taskName)
+					self.taskStopped.emit(taskName)
+					
 			# Check vm layout file
 			if pid is not None:
 				# JSON encoded dictionary with host as key and #processes as value
@@ -102,7 +143,7 @@ class QPTasksMonitor(QObject):
 			s['vmLayout']=vmLayout
 			
 			# Update tasks on host
-			for host, cpus in vmLayout.iteritems():
+			for host, cpus in vmLayout.items():
 				if host not in self.tasksOnHost:
 					h={}
 					self.tasksOnHost[host]=h
@@ -133,7 +174,7 @@ class QPTasksMonitor(QObject):
 		usedSlots=0
 		for host in hosts:
 			# hostLayout() returns {} if no such host is found
-			for taskName, ncpu in guiglobals.tasksMonitor.hostLayout(h[0]).iteritems():
+			for taskName, ncpu in guiglobals.tasksMonitor.hostLayout(host[0]).items():
 				usedSlots+=ncpu
 		return usedSlots
 	
@@ -160,10 +201,10 @@ class QPTasksMonitor(QObject):
 	
 	def taskCPUCount(self, taskName):
 		vl=self.vmLayout(taskName)
-		return sum([cpucount for hname, cpucount in vl.iteritems()])
+		return sum([cpucount for hname, cpucount in vl.items()])
 	
 	def allocatedHostNames(self):
-		return self.tasksOnHost.keys()
+		return list(self.tasksOnHost.keys())
 	
 	def hostLayout(self, hostName):
 		if hostName in self.tasksOnHost:

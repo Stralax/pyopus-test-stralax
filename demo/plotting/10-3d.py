@@ -1,4 +1,4 @@
-import pyopus.wxmplplot as pyopl
+import pyopus.plotter as pyopl
 from numpy import arange, sin, cos, exp, pi, e, linspace, outer, ones, size
 
 if __name__ == '__main__':
@@ -19,8 +19,8 @@ if __name__ == '__main__':
 	# Lock the main GUI event loop. This implicitly disables repainting. 
 	pyopl.lock(True)
 	
-	# If the window is closed the C++ part of the panel object is deleted, 
-	# but the wxPython wrapper is still around. Accessing any attribute then 
+	# If the window is closed the C++ part of the object is deleted, 
+	# but the PyQt wrapper is still around. Accessing any attribute then 
 	# results in an exception. To check if the C++ part is still there, call  
 	# the alive() function with figure as argument. 
 	if pyopl.alive(f1):

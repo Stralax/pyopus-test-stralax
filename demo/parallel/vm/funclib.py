@@ -3,7 +3,7 @@ import os, sys, time
 
 def hello(vm):
 	# Print some output
-	print "Worker "+str(vm.taskID())+" at "+str(vm.hostID())+"."
+	print("Worker "+str(vm.taskID())+" at "+str(vm.hostID())+".")
 	sys.stdout.flush()
 	
 	# Return a message with my task ID and host
@@ -29,7 +29,7 @@ def bounceBack(vm=None):
 			vm.sendMessage(sourceID, msg)
 
 def helloLs(vm=None):
-	print hello(vm)
+	print(hello(vm))
 	
 	# Print current directory contents. 
 	contents=os.listdir('.')

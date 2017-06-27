@@ -1,5 +1,5 @@
 """
-.. inheritance-diagram:: pyopus.optimizer.filter
+.. inheritance-diagram:: pyopus.optimizer.optfilter
     :parts: 1
 
 **Filter support for constrained optimization
@@ -53,7 +53,7 @@ class Filter(object):
 		"""
 		self.hmax=hmax
 		toDelete=[]
-		for h0,value in self.points.iteritems():
+		for h0,value in self.points.items():
 			if h0>self.hmax:
 				toDelete.append(h0)
 		
@@ -64,7 +64,7 @@ class Filter(object):
 		"""
 		Returns h values in increasing order. 
 		"""
-		hlist=self.points.keys()
+		hlist=list(self.points.keys())
 		hlist.sort()
 		return hlist
 	
@@ -72,7 +72,7 @@ class Filter(object):
 		"""
 		Returns the f and h values ordered by increasing h. 
 		"""
-		hlist=self.points.keys()
+		hlist=list(self.points.keys())
 		hlist.sort()
 		flist=[]
 		for h in hlist:
@@ -197,7 +197,7 @@ class Filter(object):
 		# Go through all filter points, check if they are dominated by (f,h) 
 		# Make a list of dominated points
 		dominated=[]
-		for h0, value in self.points.iteritems():
+		for h0, value in self.points.items():
 			(f0, misc0)=value
 			if self.dominates(f, h, f0, h0):
 				dominated.append(h0)
@@ -217,7 +217,7 @@ class Filter(object):
 		# Check if (f,h) is dominated by any filter point
 		# If a point is equal to filter point, it should not be accepted. 
 		# Such a point is considered to be dominated by a filter point. 
-		for h0, value in self.points.iteritems():
+		for h0, value in self.points.items():
 			(f0, misc0)=value
 			if self.dominates(f0, h0, f, h) or (f==f0 and h==h0):
 				if self.debug>0:

@@ -40,93 +40,93 @@ if __name__ == '__main__':
 	#   H = [               ]
 	#       [ 480.0   200.0 ]
 
-	print "Unconstrained problem demo"
+	print("Unconstrained problem demo")
 	info=uproblem.getinfo()
-	print "Problem name        : ", info['name']
-	print "Problem size        : ", info['n']
-	print "Constraint count    : ", info['m']
-	print "NNZ in UT Hessian   : ", info['nnzh']
-	print "Lower bounds        : ", info['bl']
-	print "Upper bounds        : ", info['bu']
-	print "Initial point       : ", info['x']
-	print "Variable type       : ", info['vartype']
-	print "Variable names      : ", uproblem.varnames()
-	print "Sifdecode params    : ", info['sifparams']
-	print "Sifdecode options   : ", info['sifoptions']
-	print "Nonl. vars. first   : ", info['nvfirst']
+	print("Problem name        : ", info['name'])
+	print("Problem size        : ", info['n'])
+	print("Constraint count    : ", info['m'])
+	print("NNZ in UT Hessian   : ", info['nnzh'])
+	print("Lower bounds        : ", info['bl'])
+	print("Upper bounds        : ", info['bu'])
+	print("Initial point       : ", info['x'])
+	print("Variable type       : ", info['vartype'])
+	print("Variable names      : ", uproblem.varnames())
+	print("Sifdecode params    : ", info['sifparams'])
+	print("Sifdecode options   : ", info['sifoptions'])
+	print("Nonl. vars. first   : ", info['nvfirst'])
 	
 	x0=info['x']
 	
-	print "\nEvaluating objective at x0"
+	print("\nEvaluating objective at x0")
 	f=uproblem.obj(x0)
-	print "f(x0)=", f
+	print("f(x0)=", f)
 	
-	print "\nEvaluating function and gradient"
+	print("\nEvaluating function and gradient")
 	(f, g)=uproblem.obj(x0, True)
-	print "f(x0)=", f
-	print "g(x0)=", g
+	print("f(x0)=", f)
+	print("g(x0)=", g)
 	
-	print "\nEvaluating function and constraints"
+	print("\nEvaluating function and constraints")
 	(f, c)=uproblem.objcons(x0)
-	print "f(x0)=", f
-	print "c(x0)=", c
+	print("f(x0)=", f)
+	print("c(x0)=", c)
 	
-	print "\nEvaluating constraints"
+	print("\nEvaluating constraints")
 	c=uproblem.cons(x0)
-	print "c(x0)=", c
+	print("c(x0)=", c)
 	
-	print "\nEvaluating constraints and Jacobian"
+	print("\nEvaluating constraints and Jacobian")
 	(c, J)=uproblem.cons(x0, True)
-	print "c(x0)=", c
-	print "J(x0)=", J
+	print("c(x0)=", c)
+	print("J(x0)=", J)
 	
-	print "\nEvaluating function gradient and constraints Jacobian"
+	print("\nEvaluating function gradient and constraints Jacobian")
 	(g, J)=uproblem.lagjac(x0)
-	print "g(x0)=", g
-	print "J(x0)=", J
+	print("g(x0)=", g)
+	print("J(x0)=", J)
 	
-	print "\nEvaluating Hessian of objective for unconstrained problem"
+	print("\nEvaluating Hessian of objective for unconstrained problem")
 	H=uproblem.hess(x0)
-	print "H(x0)=", H
+	print("H(x0)=", H)
 	
-	print "\nEvaluating Hessian of objective"
+	print("\nEvaluating Hessian of objective")
 	H=uproblem.ihess(x0)
-	print "H(x0)=", H
+	print("H(x0)=", H)
 	
-	print "\nEvaluating Hessian at x0 times [2.0, 2.0]"
+	print("\nEvaluating Hessian at x0 times [2.0, 2.0]")
 	r=uproblem.hprod(array([2.0, 2.0]), x0)
-	print "H(x0)*[2.0, 2.0]=", r
+	print("H(x0)*[2.0, 2.0]=", r)
 	
-	print "\nEvaluating previous Hessian times [2.0, 2.0]"
+	print("\nEvaluating previous Hessian times [2.0, 2.0]")
 	r=uproblem.hprod(array([2.0, 2.0]))
-	print "H*[2.0, 2.0]=", r
+	print("H*[2.0, 2.0]=", r)
 	
-	print "\nEvaluating gradient of objective at x0 and Hessian"
+	print("\nEvaluating gradient of objective at x0 and Hessian")
 	(g, H)=uproblem.gradhess(x0)
-	print "g(x0)=", g
-	print "H(x0)=", H
+	print("g(x0)=", g)
+	print("H(x0)=", H)
 	
 	# Sparse Jacobian cannot be obtained for unconstrained problems because sparse
 	# matrices of size 0-by-n are not supported in SciPy.
 	
-	print "\nEvaluating sparse Hessian of objective for unconstrained problem"
+	print("\nEvaluating sparse Hessian of objective for unconstrained problem")
 	H=uproblem.sphess(x0)
-	print "H(x0)=", H.todense()
+	print("H(x0)=", H.todense())
 	
-	print "\nEvaluating sparse Hessian of objective"
+	print("\nEvaluating sparse Hessian of objective")
 	H=uproblem.isphess(x0)
-	print "H(x0)=", H.todense()
+	print("H(x0)=", H.todense())
 	
-	print "\nEvaluating gradient and sparse Hessian of objective"
+	print("\nEvaluating gradient and sparse Hessian of objective")
 	(g, J)=uproblem.gradsphess(x0)
-	print "g(x0)=", g 
-	print "J(x0)=", J.todense()
+	print("g(x0)=", g)
+	print("J(x0)=", J.todense())
 	
-	print "\nCollecting report"
+	print("\nCollecting report")
 	rep=uproblem.report()
-	print "Setup time        : ", rep['tsetup']
-	print "Run time          : ", rep['trun']
-	print "Num. of f eval    : ", rep['f']
-	print "Num. of g eval    : ", rep['g']
-	print "Num. of H eval    : ", rep['H']
-	print "Num. of H prod    : ", rep['Hprod']
+	print("Setup time        : ", rep['tsetup'])
+	print("Run time          : ", rep['trun'])
+	print("Num. of f eval    : ", rep['f'])
+	print("Num. of g eval    : ", rep['g'])
+	print("Num. of H eval    : ", rep['H'])
+	print("Num. of H prod    : ", rep['Hprod'])

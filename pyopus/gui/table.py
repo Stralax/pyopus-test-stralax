@@ -1,13 +1,12 @@
 ''' 
 Editable grid. 
-
-Works with Python 3. 
 '''
 import operator
 from PyQt5.QtWidgets import *
 from PyQt5.QtGui import *
 from PyQt5.QtCore import *
 from copy import deepcopy
+from .. import PyOpusError
 
 __all__ = [ 'QPTable', 'QPTableModel' ]
 
@@ -378,7 +377,7 @@ class QPTable(QWidget):
 		self.table_model.forceRefresh()
 		
 	# TODO: fix bool
-	@pyqtSlot(bool)
+	@pyqtSlot(int, Qt.SortOrder)
 	def handleSortIndicatorChanged(self, index, order):
 		if index not in self.table_model.sortingIndices:
 			self.table_view.horizontalHeader().setSortIndicatorShown(False)
@@ -614,7 +613,11 @@ class QPTableModel(QAbstractTableModel):
 		elif type(data) is float:
 			return ("%g"%data)
 		else:
-			return data.encode("utf-8")
+			return data
+		# Under Python 2 this handled unicode -> str
+		# No longer needed because str is unicode now
+		#else:
+		#	return data.encode("utf-8")
 		
 	def rowCount(self, parent=QModelIndex()):
 		return len(self.mylist)
@@ -677,7 +680,7 @@ class QPTableModel(QAbstractTableModel):
 		if position<0:
 			position=len(self.mylist)+position+1
 		if position<0 or position>len(self.mylist):
-			raise Exception("Bad index in addRow()")
+			raise PyOpusError("Bad index in addRow()")
 		self.beginInsertRows(QModelIndex(), position, position)
 		self.mylist.insert(position, deepcopy(self.dfl))
 		self.endInsertRows()
@@ -696,11 +699,11 @@ class QPTableModel(QAbstractTableModel):
 			if row<0:
 				row=len(self.mylist)+row
 			if row<0 or row>=len(self.mylist):
-				raise Exception("Bad index in clearCells()")
+				raise PyOpusError("Bad index in clearCells()")
 			if col<0:
 				col=len(self.header)+col
 			if col<0 or col>=len(self.header):
-				raise Exception("Bad index in clearCells()")
+				raise PyOpusError("Bad index in clearCells()")
 			self.setData(self.index(row, col), QVariant(""), Qt.DisplayRole)
 		
 	def deleteRow(self, position):
@@ -710,7 +713,7 @@ class QPTableModel(QAbstractTableModel):
 		if position<0:
 			position=len(self.mylist)+position
 		if position<0 or position>=len(self.mylist):
-			raise Exception("Bad index in deleteRow()")
+			raise PyOpusError("Bad index in deleteRow()")
 		self.beginRemoveRows(QModelIndex(), position, position)
 		del self.mylist[position]
 		self.endRemoveRows()
@@ -722,11 +725,11 @@ class QPTableModel(QAbstractTableModel):
 		if sourceNdx<0:
 			sourceNdx=len(self.mylist)+sourceNdx
 		if sourceNdx<0 or sourceNdx>len(self.mylist):
-			raise Exception("Bad index in moveRow()")
+			raise PyOpusError("Bad index in moveRow()")
 		if destinationNdx<0:
 			destinationNdx=len(self.mylist)+destinationNdx
 		if destinationNdx<0 or destinationNdx>len(self.mylist):
-			raise Exception("Bad index in moveRow()")
+			raise PyOpusError("Bad index in moveRow()")
 		self.beginMoveRows(QModelIndex(), sourceNdx, sourceNdx, QModelIndex(), destinationNdx)
 		el=self.mylist[sourceNdx]
 		self.mylist.insert(destinationNdx, el)

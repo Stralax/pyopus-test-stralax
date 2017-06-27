@@ -2,8 +2,8 @@ from PyQt5.QtWidgets import *
 from PyQt5.QtGui import *
 from PyQt5.QtCore import *
 
-from table import *
-import guiglobals
+from .table import *
+from . import guiglobals
 
 __all__ = [ "QPHostsEditor" ]
 
@@ -40,7 +40,7 @@ class QPHostsTableModel(QPTableModel):
 			if col==2:
 				txt=""
 				hl=guiglobals.tasksMonitor.hostLayout(self.mylist[row][0])
-				for taskName, ncpu in hl.iteritems():
+				for taskName, ncpu in hl.items():
 					txt+="%s (%d) " % (taskName, ncpu)
 				return QVariant(txt)
 			else:
@@ -161,4 +161,4 @@ if __name__ == "__main__":
 	he.show()
 	app.exec_()
 	
-	print guiglobals.hosts
+	print(guiglobals.hosts)

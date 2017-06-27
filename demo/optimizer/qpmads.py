@@ -4,7 +4,7 @@
 from pyopus.optimizer.qpmads import QPMADS
 from pyopus.problems.madsprob import STYRENE
 from pyopus.optimizer.base import Reporter, CostCollector
-import pyopus.wxmplplot as pyopl
+import pyopus.plotter as pyopl
 import numpy as np
 from numpy import array, zeros, arange
 from numpy.random import seed
@@ -44,6 +44,7 @@ if __name__=='__main__':
 		ax.set_ylabel('f')
 		ax.set_title('Progress of QPMADS')
 		ax.grid()
+		pyopl.draw(f1)
 	pyopl.lock(False)
 	
 	print("x=%s f=%e" % (str(opt.x), opt.f))

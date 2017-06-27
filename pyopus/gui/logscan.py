@@ -1,10 +1,10 @@
+from .. import PyOpusError
 import os, os.path, math
 
 __all__ = [ "QPLogIndexError", "QPLogIndex" ]
 
-class QPLogIndexError(Exception):
+class QPLogIndexError(PyOpusError):
 	def __init__(self, message, *args):
-		self.message=message
 		super(QPLogIndexError, self).__init__(message, *args)
 
 
@@ -65,7 +65,7 @@ class QPLogIndex(object):
 		if not s:
 			return None
 		else:
-			return s.strip()
+			return s.decode("utf-8").strip()
 	
 	# Creates/extends log index
 	def scan(self):
@@ -132,12 +132,14 @@ class QPLogIndex(object):
 			try:
 				s=self.f.readline()
 			except:
+				self.closeFile()
 				raise QPLogIndexError("Failed to read a line from log file '"+self.fileName+"'.")
 			
 			if not s:
 				break
 			
 			# Parse
+			s=s.decode("utf-8")
 			try:
 				hdr, txt = s.split(': ', 1)
 				tstamp, hdr, subsys = hdr.split(' ')
@@ -228,21 +230,23 @@ class QPLogIndex(object):
 			raise QPLogIndexError("Failed to open log file '"+self.fileName+"'.")
 		
 		# Prepare index 2 host map 
-		hm={ v: k for k, v in self.index['hostMap'].iteritems()}
+		hm={ v: k for k, v in self.index['hostMap'].items()}
 		
 		# Prepare index 2 subsystem map 
-		sm={v: k for k, v in self.index['subsystemMap'].iteritems()}
+		sm={v: k for k, v in self.index['subsystemMap'].items()}
 		
 		lst=[]
 		for ii in range(start, stop+1):
 			try:
 				self.f.seek(self.index['rowOffset'][ii], os.SEEK_SET)
 			except:
+				self.closeFile()
 				raise QPLogIndexError("Failed to seek in log file '"+self.fileName+"'.")
-			s=self.f.readline().strip()
+			s=self.f.readline()
 			if not s:
 				break
 			
+			s=s.decode("utf-8").strip()
 			parts = s.split(": ", 1)
 			pref=parts[0]
 			s=parts[1] if len(parts)>1 else ''
@@ -267,14 +271,14 @@ if __name__ == '__main__':
 	try:
 		index=QPLogIndex(sys.argv[1])
 	except QPLogIndexError as e:
-		print "Failed to open log file. "+e.message
+		print("Failed to open log file. "+str(e))
 	
 	try:
 		nr, msg = index.scan()
 	except QPLogIndexError as e:
-		print "Log scan failed. "+e.message
+		print("Log scan failed. "+str(e))
 		
-	print msg, str(nr)+" row(s) scanned."
+	print(msg, str(nr)+" row(s) scanned.")
 	
 	# pprint(index.index)
 	
@@ -283,7 +287,7 @@ if __name__ == '__main__':
 	try:
 		rlist=index.rows(0, -1, full=False)
 	except QPLogIndexError as e:
-		print "Failed to load rows from log file. "+e.message
+		print("Failed to load rows from log file. "+str(e))
 		
-	print "\n".join([("%*.1f: %s" % (w[0]+2, r[0], r[-1])) for r in rlist])
+	print("\n".join([("%*.1f: %s" % (w[0]+2, r[0], r[-1])) for r in rlist]))
 	

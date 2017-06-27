@@ -2,8 +2,8 @@ from PyQt5.QtWidgets import *
 from PyQt5.QtGui import *
 from PyQt5.QtCore import *
 
-from table import *
-from editbase import *
+from .table import *
+from .editbase import *
 
 
 __all__ = [ 'QPEditCBDCorner' ]
@@ -79,7 +79,7 @@ class QPEditCBDCorner(QPEditBase):
 		self.dm=QDataWidgetMapper(self)
 		self.model=QPCBDCornerModel(self.data, parent=self)
 		self.dm.setModel(self.model)
-		self.dm.addMapping(self.nameBox, 0, "text")
+		self.dm.addMapping(self.nameBox, 0, b"text")
 		self.dm.toFirst()
 		
 		layout = QVBoxLayout(self)

@@ -14,9 +14,10 @@ and the :mod:`_karmitsa` modules.
               Minimization, Technical report B.4/2007,
               University of Jyvaskyla, Jyvaskyla, 2007. 
 """
-import _karmitsa, os
+from . import _karmitsa
+import os
 import numpy as np
-from cpi import CPI, MemberWrapper
+from .cpi import CPI, MemberWrapper, TestFunctionError
 try:
 	from ..misc.debug import DbgMsg
 except:
@@ -81,20 +82,20 @@ class LSNSU(CPI):
 	
 	def __init__(self, name=None, number=None, n=2):
 		if number is None and name is None:
-			raise Exception, DbgMsg("KARMITSA", "Must specify name or number.")
+			raise TestFunctionError(DbgMsg("KARMITSA", "Must specify name or number."))
 			
 		if number is not None and name is not None:
-			raise Exception, DbgMsg("KARMITSA", "Name and number cannot be specified at the same time.")
+			raise TestFunctionError(DbgMsg("KARMITSA", "Name and number cannot be specified at the same time."))
 			
 		if number is not None:
 			self.number=number
 			if number<0 or number>11:
-				raise Exception, DbgMsg("KARMITSA", "Bad problem number.")
+				raise TestFunctionError(DbgMsg("KARMITSA", "Bad problem number."))
 			self.name=self.names[number]
 			
 		if name is not None:
 			if name not in self.functionNumber:
-				raise Exception, DbgMsg("KARMITSA", "Function not found.")
+				raise TestFunctionError(DbgMsg("KARMITSA", "Function not found."))
 			self.number=self.functionNumber[name]
 			self.name=name
 		
@@ -102,7 +103,7 @@ class LSNSU(CPI):
 		
 		self.initial=_karmitsa.startxu(self.number, self.n)
 		if self.initial is None:
-			raise Exception, DbgMsg("KARMITSA", "Problem selection error.")
+			raise TestFunctionError(DbgMsg("KARMITSA", "Problem selection error."))
 		
 		if self.number==2:
 			self.fmin=-(self.n-1)*2.0**0.5
@@ -127,11 +128,11 @@ class LSNSU(CPI):
 		Returns the value of the function at *x*. 
 		"""
 		if x.size!=self.n:
-			raise Exception, DbgMsg("KARMITSA", "Bad function argument.")
+			raise TestFunctionError(DbgMsg("KARMITSA", "Bad function argument."))
 			
 		dat=_karmitsa.funcu(self.number, x)
 		if dat is None:
-			raise Exception, DbgMsg("KARMITSA", "Evaluation failed.")
+			raise TestFunctionError(DbgMsg("KARMITSA", "Evaluation failed."))
 		(f,g)=dat
 		
 		return f
@@ -214,20 +215,20 @@ class LSNSB(CPI):
 	
 	def __init__(self, name=None, number=None, n=2, feasible=1):
 		if number is None and name is None:
-			raise Exception, DbgMsg("KARMITSA", "Must specify name or number.")
+			raise TestFunctionError(DbgMsg("KARMITSA", "Must specify name or number."))
 			
 		if number is not None and name is not None:
-			raise Exception, DbgMsg("KARMITSA", "Name and number cannot be specified at the same time.")
+			raise TestFunctionError(DbgMsg("KARMITSA", "Name and number cannot be specified at the same time."))
 			
 		if number is not None:
 			self.number=number
 			if number<0 or number>9:
-				raise Exception, DbgMsg("KARMITSA", "Bad problem number.")
+				raise TestFunctionError(DbgMsg("KARMITSA", "Bad problem number."))
 			self.name=self.names[number]
 			
 		if name is not None:
 			if name not in self.functionNumber:
-				raise Exception, DbgMsg("KARMITSA", "Function not found.")
+				raise TestFunctionError(DbgMsg("KARMITSA", "Function not found."))
 			self.number=self.functionNumber[name]
 			self.name=name
 		
@@ -235,7 +236,7 @@ class LSNSB(CPI):
 		
 		x0=_karmitsa.startxb(self.number, self.n)
 		if x0 is None:
-			raise Exception, DbgMsg("KARMITSA", "Problem selection error.")
+			raise TestFunctionError(DbgMsg("KARMITSA", "Problem selection error."))
 		
 		(bt, xl, xh)=_karmitsa.bounds(self.number, self.n)
 		self.xl=np.where(bt==3, -np.Inf, xl)
@@ -275,12 +276,12 @@ class LSNSB(CPI):
 		Returns the value of the function at *x*. 
 		"""
 		if x.size!=self.n:
-			raise Exception, DbgMsg("KARMITSA", "Bad function argument.")
+			raise TestFunctionError(DbgMsg("KARMITSA", "Bad function argument."))
 			
 		dat=_karmitsa.funcb(self.number, x)
 		(f,g)=dat
 		if dat is None:
-			raise Exception, DbgMsg("KARMITSA", "Evaluation failed.")
+			raise TestFunctionError(DbgMsg("KARMITSA", "Evaluation failed."))
 		return f
 	
 	def cpi(self):
@@ -366,38 +367,38 @@ class LSNSI(CPI):
 	
 	def __init__(self, name=None, number=None, cname=None, cnumber=None, n=10):
 		if number is None and name is None:
-			raise Exception, DbgMsg("KARMITSA", "Must specify function name or number.")
+			raise TestFunctionError(DbgMsg("KARMITSA", "Must specify function name or number."))
 			
 		if number is not None and name is not None:
-			raise Exception, DbgMsg("KARMITSA", "Function name and number cannot be specified at the same time.")
+			raise TestFunctionError(DbgMsg("KARMITSA", "Function name and number cannot be specified at the same time."))
 		
 		if cnumber is None and cname is None:
-			raise Exception, DbgMsg("KARMITSA", "Must specify constraint name or number.")
+			raise TestFunctionError(DbgMsg("KARMITSA", "Must specify constraint name or number."))
 			
 		if cnumber is not None and cname is not None:
-			raise Exception, DbgMsg("KARMITSA", "Constraint name and number cannot be specified at the same time.")
+			raise TestFunctionError(DbgMsg("KARMITSA", "Constraint name and number cannot be specified at the same time."))
 				
 		if number is not None:
 			self.fnumber=number
 			if number<0 or number>9:
-				raise Exception, DbgMsg("KARMITSA", "Bad function number.")
+				raise TestFunctionError(DbgMsg("KARMITSA", "Bad function number."))
 			self.fname=self.names[number]
 			
 		if name is not None:
 			if name not in self.functionNumber:
-				raise Exception, DbgMsg("KARMITSA", "Function not found.")
+				raise TestFunctionError(DbgMsg("KARMITSA", "Function not found."))
 			self.fnumber=self.functionNumber[name]
 			self.fname=name
 		
 		if cnumber is not None:
 			self.cnumber=cnumber
 			if cnumber<0 or cnumber>7:
-				raise Exception, DbgMsg("KARMITSA", "Bad constraint number.")
+				raise TestFunctionError(DbgMsg("KARMITSA", "Bad constraint number."))
 			self.cname=self.cnames[cnumber]
 			
 		if cname is not None:
 			if cname not in self.constraintNumber:
-				raise Exception, DbgMsg("KARMITSA", "Constraint not found.")
+				raise TestFunctionError(DbgMsg("KARMITSA", "Constraint not found."))
 			self.cnumber=self.constraintNumber[cname]
 			self.cname=cname
 		
@@ -406,7 +407,7 @@ class LSNSI(CPI):
 		
 		dat=_karmitsa.xinit3(self.fnumber, self.cnumber, self.n)
 		if dat is None:
-			raise Exception, DbgMsg("KARMITSA", "Problem selection error.")
+			raise TestFunctionError(DbgMsg("KARMITSA", "Problem selection error."))
 		(x0,m)=dat
 		
 		self.initial=x0
@@ -421,11 +422,11 @@ class LSNSI(CPI):
 		Returns the value of the function at *x*. 
 		"""
 		if x.size!=self.n:
-			raise Exception, DbgMsg("KARMITSA", "Bad function argument.")
+			raise TestFunctionError(DbgMsg("KARMITSA", "Bad function argument."))
 			
 		dat=_karmitsa.funci(self.fnumber, x)
 		if dat is None:
-			raise Exception, DbgMsg("KARMITSA", "Function evaluation failed.")
+			raise TestFunctionError(DbgMsg("KARMITSA", "Function evaluation failed."))
 		(f,g)=dat
 		
 		return f
@@ -435,11 +436,11 @@ class LSNSI(CPI):
 		Returns the value of the constraints at *x*. 
 		"""
 		if x.size!=self.n:
-			raise Exception, DbgMsg("KARMITSA", "Bad function argument.")
+			raise TestFunctionError(DbgMsg("KARMITSA", "Bad function argument."))
 			
 		dat=_karmitsa.cineq(self.fnumber, self.cnumber, x)
 		if dat is None:
-			raise Exception, DbgMsg("KARMITSA", "Constraint evaluation failed.")
+			raise TestFunctionError(DbgMsg("KARMITSA", "Constraint evaluation failed."))
 		(c,J)=dat
 		
 		return c

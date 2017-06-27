@@ -13,7 +13,7 @@ message.
 """
 # Debug message output
 
-from identify import locationID
+from .identify import locationID
 import sys, time
 
 __all__ = [ 'DbgSetup', 'DbgMsg', 'DbgMsgOut' ]

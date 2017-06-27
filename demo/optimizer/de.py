@@ -1,11 +1,11 @@
 # Optimize SchwefelA function with differential evolution
 # Collect cost function and plot progress
-# Run the example with mpirun to use parallel processing
+# Run the example with mpirun/mpiexec to use parallel processing
 
 from pyopus.optimizer.de import DifferentialEvolution
 from pyopus.problems import glbc
 from pyopus.optimizer.base import Reporter, CostCollector, RandomDelay
-import pyopus.wxmplplot as pyopl
+import pyopus.plotter as pyopl
 from numpy import array, zeros, arange
 from numpy.random import seed
 from pyopus.parallel.cooperative import cOS
@@ -25,7 +25,7 @@ if __name__=='__main__':
 	
 	opt=DifferentialEvolution(
 		slowProb, prob.xl, prob.xh, debug=0, 
-		maxGen=1500, populationSize=popSize, w=0.5, pc=0.3
+		maxGen=150, populationSize=popSize, w=0.5, pc=0.3
 	)
 	cc=CostCollector()
 	opt.installPlugin(cc)
@@ -45,6 +45,7 @@ if __name__=='__main__':
 		ax.set_ylabel('f')
 		ax.set_title('Progress of differential evolution')
 		ax.grid()
+		pyopl.draw(f1)
 	pyopl.lock(False)
 	
 	print("x=%s f=%e" % (str(opt.x), opt.f))

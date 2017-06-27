@@ -114,6 +114,7 @@ Selected parameters can be extracted by specifying the *indices* parameter::
 """
 
 from ..misc.debug import DbgMsgOut, DbgMsg
+from .. import PyOpusError
 from numpy import array, ndarray
 
 __all__ = [ 'dictParamDesc', 'listParamDesc', 'paramList', 'paramDict' ]
@@ -170,9 +171,9 @@ def reduceMeasures(measureList, measures):
 				for depMeasureName in dependsOnMeasures: 
 					# Dependency may not be a measure with no analysis
 					if 'analysis' not in measures[depMeasureName]:
-						raise Exception, DbgMsgOut("MI", "Dependent measures can't depend on dependent measures.")
+						raise PyOpusError(DbgMsgOut("MI", "Dependent measures can't depend on dependent measures."))
 					if measures[depMeasureName]['analysis'] is None:
-						raise Exception, DbgMsgOut("MI", "Dependent measures can't depend on dependent measures.")
+						raise PyOpusError(DbgMsgOut("MI", "Dependent measures can't depend on dependent measures."))
 						
 					# Add dependency 
 					if depMeasureName not in result:
@@ -223,7 +224,7 @@ def listParamDesc(inputDict, nameList, propName=None, indices=None):
 	else:
 		# Prepare set of property names
 		propSet=set([])
-		for key, value in inputDict.iteritems():
+		for key, value in inputDict.items():
 			propSet=propSet.union(set(value.keys()))
 		
 		# Prepare output dictionary
@@ -267,7 +268,7 @@ def dictParamDesc(inputList, nameList, indices=None):
 	for ii in ndx:
 		name=nameList[ii]
 		output[name]={}
-		for prop,propList in inputList.iteritems():
+		for prop,propList in inputList.items():
 			val=propList[ii]
 			if val is not None:
 				output[name][prop]=val 

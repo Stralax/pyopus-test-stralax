@@ -2,7 +2,7 @@
 
 import sys
 from pyopus.parallel.mpi import MPI as VM
-# By default stdout is forwarded to the mpirun terminal
+# By default stdout is forwarded to the mpirun/mpiexec terminal
 
 import funclib 
 from pyopus.parallel.base import MsgTaskExit, MsgTaskResult
@@ -28,7 +28,7 @@ if __name__=='__main__':
 	taskIDs=vm.spawnFunction(funclib.hello, kwargs={'vm': vm}, count=2)
 	print("Spawned: ")
 	for task in taskIDs:
-		print "  ", str(task)
+		print("  ", str(task))
 	print("Free slots: "+str(vm.freeSlots())+"\n")
 	
 	print("----\n"+vm.formatSpawnerConfig()+"----")

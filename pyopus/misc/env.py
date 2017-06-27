@@ -10,12 +10,11 @@ the environmental variables by spawaning user's login shell and collecting the
 environment from it. 
 
 Under Windows this is a trivial module. After being imported under Linux this 
-module spawns a login shell, runs ``python env.py`` and collects the 
-environment on standard output. 
+module spawns a login shell, runs ``env.py`` and collects the environment on 
+standard output. 
 
-If this module is run (with ``python env.py``) it dumps the environment in 
-form of a hex dumped (:func:`binascii.b2a_hex`) pickled dictionary 
-(:func:`cPickle.dumps`) to standard output and exits. 
+If this module is run it dumps the environment in form of a json dictionary 
+(:func:`json.dumps`) to standard output and exits. 
 """
 
 import sys
@@ -23,7 +22,8 @@ import os
 from binascii import a2b_hex, b2a_hex
 from platform import system
 from subprocess import Popen, PIPE
-from cPickle import dumps, loads
+from pickle import dumps, loads
+import json
 
 __all__ = [ 'environ' ]
 
@@ -41,25 +41,27 @@ suffix="---- End of environemnt ----"
 # Dump hex environment to stdout, start with prefix, end with suffix
 def dumpEnv():
 	"""
-	Dumps the string from ``prefix``, the :func:`binascii.b2a_hex` encoded and 
-	pickled (:func:`cPickle.dumps`) dictionary :attr:`os.environ`, and the 
-	string from ``suffix``. 
+	Dumps the string from ``prefix``, the :func:`json.dumps` encoded 
+	dictionary :attr:`os.environ`, and the string from ``suffix``. 
 	"""
-	print prefix
-	print b2a_hex(dumps(os.environ))
-	print suffix
+	envDict={ k:v for k, v in os.environ.items() }
+	print(prefix)
+	# print(b2a_hex(dumps(envDict)).decode("utf-8"))
+	print(json.dumps(envDict))
+	print(suffix)
 
 # Extract environment from string
 def extractEnv(txt):
 	"""
 	Extracts environment from string. The environment is found between 
 	``prefix`` and ``suffix``. The environment is decoded using 
-	:func:`binascii.a2b_hex` and unpickled with :func:``cPickle.loads`. 
+	:func:`json.loads`. 
 	"""
 	# Find prefix and suffix
 	start=txt.rfind(prefix)+len(prefix)
 	end=txt.rfind(suffix)
-	return loads(a2b_hex(txt[start+1:end-1]))
+	# return loads(a2b_hex(bytes(txt[start+1:end-1], "utf-8")))
+	return json.loads(txt[start+1:end-1])
 
 # Collect environment (Unix/Windows)
 def init():

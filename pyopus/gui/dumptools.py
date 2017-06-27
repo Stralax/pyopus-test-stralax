@@ -1,29 +1,19 @@
 import ast, string, re, traceback, sys, shutil, os.path
-from fstools import fileInfo
+
+from .fstools import fileInfo
+from .. import PyOpusError
 
 # TODO: detect empty projects
 
 __all__ = [ 
 	"validateIndentifier", "validateLowercaseIdentifier", "validateAlphanumeric", "isNumber", 
 	"readNumeric", "QPDumpError", "writeFiles", "dumpProject", "indentStr" , "getVariables", 
-	"formatNameList", "unicode2utf8" 
+	"formatNameList" 
 ]
 
-class QPDumpError(Exception):
+class QPDumpError(PyOpusError):
 	def __init__(self, message, *args):
-		self.message=message
 		super(QPDumpError, self).__init__(message, *args)
-
-# Decode parts of list/tuple/set/dict structure that are unicode to utf-8 strings
-def unicode2utf8(s):
-	if type(s) in [list, tuple, set]:
-		return type(s)([unicode2utf8(e) for e in s])
-	elif type(s) is dict:
-		return { unicode2utf8(k): unicode2utf8(v) for k, v in s.iteritems() }
-	elif type(s) is unicode:
-		return s.encode("utf-8")
-	else:
-		return s
 
 # Check if a string is a boolean	
 def isBoolean(txt):
@@ -51,7 +41,7 @@ def isNumber(txt):
 	else:
 		return False
 
-# Check if a string is a python expression (prefixed by #)
+# Check if a string is a Python expression (prefixed by #)
 def isPythonExpression(txt):
 	if len(txt)>0 and txt[0]=='#':
 		return True
@@ -81,7 +71,7 @@ def readList(txt):
 			try:
 				val=readNumeric(token)
 			except QPDumpError as e:
-				raise QPDumpError("Error at list member "+str(ii)+":\n"+e.message)
+				raise QPDumpError("Error at list member "+str(ii)+":\n"+str(e))
 				
 			ret.append(val)
 			ii+=1
@@ -125,7 +115,7 @@ def compileCode(txt, name, isEval=True):
 	except Exception as e:
 		exc_type, exc_value, exc_traceback = sys.exc_info()
 		tback="".join(traceback.format_exception(exc_type, exc_value, exc_traceback, 0))
-		raise QPDumpError(e.message+"\n"+tback)
+		raise QPDumpError(str(e)+"\n"+tback)
 
 # Run expression/script
 def runCode(c, name, globalsDict={}, localsDict={}, isEval=True):
@@ -133,7 +123,7 @@ def runCode(c, name, globalsDict={}, localsDict={}, isEval=True):
 		val=eval(c, globalsDict, localsDict)
 		return val
 	except Exception as e:
-		raise QPDumpError("Evaluation failed: "+e.message)
+		raise QPDumpError("Evaluation failed: "+str(e))
 	
 # Extract value from a string, automatically detect type  (list, number, boolean, string, expression)
 #   1) #literal_string representing a Python expression
@@ -179,7 +169,7 @@ def processParams(paramTab, item, localsDict={}, ilevel=0):
 		nameIndices[name]=ii
 		
 		# Extract value
-		valstr=unicode2utf8(row[1].strip())
+		valstr=row[1].strip()
 		
 		if len(valstr)<=0:
 			raise QPDumpError(item+" name '"+name+"' is not defined. See row "+str(ii+1)+".")
@@ -187,7 +177,7 @@ def processParams(paramTab, item, localsDict={}, ilevel=0):
 		try:
 			formatted=repr(extractValue(name, valstr, localsDict))
 		except QPDumpError as e:
-			raise QPDumpError(item+" processing failed for '"+name+"' (row "+str(ii)+"):\n"+e.message)
+			raise QPDumpError(item+" processing failed for '"+name+"' (row "+str(ii)+"):\n"+str(e))
 		
 		txt+=(indentStr*ilevel)+repr(name)+": "+formatted+", \n"
 		
@@ -289,7 +279,7 @@ def dumpHeads(description, localsDict={}, ilevel=0):
 			txt+=(indentStr*ilevel)+"}, \n"
 			ii+=1
 		except QPDumpError as e:
-			raise QPDumpError("In simulator definition '"+name+"' (row "+str(ii+1)+"). \n"+e.message)
+			raise QPDumpError("In simulator definition '"+name+"' (row "+str(ii+1)+"). \n"+str(e))
 	
 	ilevel-=1
 	txt+=(indentStr*ilevel)+"}\n"
@@ -304,7 +294,7 @@ def dumpVariables(description, ilevel=0):
 		txt1, names1 = processParams(description['variables'], "Variable", {}, ilevel)
 		txt+=txt1
 	except QPDumpError as e:
-		raise QPDumpError("In variables definition: \n"+e.message)
+		raise QPDumpError("In variables definition: \n"+str(e))
 	
 	ilevel-=1
 	txt+=(indentStr*ilevel)+"}\n"
@@ -320,13 +310,13 @@ def getVariables(description):
 		try:
 			varDict[name]=extractValue(name, valtxt)
 		except QPDumpError as e:
-			raise QPDumpError("In variable evaluation of '"+name+"'. \n"+e.message)
+			raise QPDumpError("In variable evaluation of '"+name+"'. \n"+str(e))
 	
 	return varDict
 
 # A hash prefixed string specified a variable expression whose result is the list of object names
 def dumpSave(saveRow):
-	saveTxt=unicode2utf8(saveRow[1].strip())
+	saveTxt=saveRow[1].strip()
 	
 	if saveRow[0]=='default':
 		if len(saveTxt)>0:
@@ -344,7 +334,7 @@ def dumpSave(saveRow):
 			try:
 				compileCode(saveTxt, "node name list expression", isEval=True)
 			except QPDumpError as e:
-				raise QPDumpError("Expression parse failed.\n"+e.message)
+				raise QPDumpError("Expression parse failed.\n"+str(e))
 			
 			return "v("+saveTxt+")"
 		else:
@@ -360,7 +350,7 @@ def dumpSave(saveRow):
 			try:
 				compileCode(saveTxt, "device name list expression", isEval=True)
 			except QPDumpError as e:
-				raise QPDumpError("Expression parse failed.\n"+e.message)
+				raise QPDumpError("Expression parse failed.\n"+str(e))
 			
 			return "v("+saveTxt+")"
 		else:
@@ -387,7 +377,7 @@ def dumpSave(saveRow):
 			try:
 				compileCode(devFormat, "device name list expression", isEval=True)
 			except QPDumpError as e:
-				raise QPDumpError("Expression parse failed.\n"+e.message)
+				raise QPDumpError("Expression parse failed.\n"+str(e))
 		else:
 			istr=[iname.strip() for iname in devList.split()]
 			devFormat=formatNameList(istr)
@@ -399,7 +389,7 @@ def dumpSave(saveRow):
 			try:
 				compileCode(devFormat, "device property name list expression", isEval=True)
 			except QPDumpError as e:
-				raise QPDumpError("Expression parse failed.\n"+e.message)
+				raise QPDumpError("Expression parse failed.\n"+str(e))
 		else:
 			istr=[iname.strip() for iname in propList.split()]
 			propFormat=formatNameList(istr)
@@ -412,7 +402,7 @@ def dumpSave(saveRow):
 		try:
 			compileCode(saveTxt, "save expression", isEval=True)
 		except QPDumpError as e:
-			raise QPDumpError("Expression parse failed.\n"+e.message)
+			raise QPDumpError("Expression parse failed.\n"+str(e))
 			
 		return saveTxt
 	
@@ -500,7 +490,7 @@ def dumpAnalyses(description, localsDict={}, ilevel=0):
 					saveTxt=dumpSave(saveRow)
 					txt+=(indentStr*ilevel)+repr(saveTxt)+", \n"
 				except QPDumpError as e:
-					raise QPDumpError("Bad save directive in row "+str(kk+1)+". \n"+e.message)
+					raise QPDumpError("Bad save directive in row "+str(kk+1)+". \n"+str(e))
 			ilevel-=1
 			txt+=(indentStr*ilevel)+"],\n"
 						
@@ -510,7 +500,7 @@ def dumpAnalyses(description, localsDict={}, ilevel=0):
 			try:
 				compileCode(commandTxt, name+" command", isEval=True)
 			except QPDumpError as e:
-				raise QPDumpError("Command parse failed.\n"+e.message)
+				raise QPDumpError("Command parse failed.\n"+str(e))
 			txt+=(indentStr*ilevel)+"'command': "+repr(commandTxt)+", \n"
 			
 			# End building an analysis
@@ -519,7 +509,7 @@ def dumpAnalyses(description, localsDict={}, ilevel=0):
 			ii+=1
 			
 		except QPDumpError as e:
-			raise QPDumpError("In analysis definition '"+name+"' (row "+str(ii+1)+"). \n"+e.message)
+			raise QPDumpError("In analysis definition '"+name+"' (row "+str(ii+1)+"). \n"+str(e))
 			
 	ilevel-=1
 	txt+=(indentStr*ilevel)+"}\n"
@@ -601,7 +591,7 @@ def dumpMeasures(description, localsDict={}, ilevel=0):
 				try: 
 					c=compileCode(m[1]['expression'], name+" expression", isEval=False)
 				except QPDumpError as e:
-					raise QPDumpError("Expression parse failed.\n"+e.message)
+					raise QPDumpError("Expression parse failed.\n"+str(e))
 			txt+=(indentStr*ilevel)+"'expression': "+repr(m[1]['expression'])+", \n"
 				
 			# End building a measure
@@ -610,7 +600,7 @@ def dumpMeasures(description, localsDict={}, ilevel=0):
 			ii+=1
 		
 		except QPDumpError as e:
-			raise QPDumpError("In measure definition '"+name+"' (row "+str(ii+1)+"). \n"+e.message)
+			raise QPDumpError("In measure definition '"+name+"' (row "+str(ii+1)+"). \n"+str(e))
 		
 	ilevel-=1
 	txt+=(indentStr*ilevel)+"}\n"
@@ -633,7 +623,7 @@ def getComponentNames(description, localsDict={}):
 					c=compileCode(compTxt[1:], "component names expression", True)
 					compNames[name]=runCode(c, globals(), localsDict)
 				except QPDumpError as e:
-					raise QPDumpError("In evaluation of component names expression for measure '"+name+"'. \n"+e.message)
+					raise QPDumpError("In evaluation of component names expression for measure '"+name+"'. \n"+str(e))
 			else:
 				compNames[name]=compTxt.split()
 	return compNames
@@ -699,7 +689,7 @@ def dumpDesignParameters(description, ilevel=0):
 			ilevel-=1
 			txt+=(indentStr*ilevel)+"}, \n"
 		except QPDumpError as e:
-			raise QPDumpError("In definition of design parameter '"+name+"' (row "+str(ii+1)+"). \n"+e.message)
+			raise QPDumpError("In definition of design parameter '"+name+"' (row "+str(ii+1)+"). \n"+str(e))
 			
 	ilevel-=1
 	txt+=(indentStr*ilevel)+"}\n"
@@ -763,7 +753,7 @@ def dumpOperatingParameters(description, ilevel=0):
 			ilevel-=1
 			txt+=(indentStr*ilevel)+"}, \n"
 		except QPDumpError as e:
-			raise QPDumpError("In definition of operating parameter '"+name+"' (row "+str(ii+1)+"). \n"+e.message)
+			raise QPDumpError("In definition of operating parameter '"+name+"' (row "+str(ii+1)+"). \n"+str(e))
 			
 	ilevel-=1
 	txt+=(indentStr*ilevel)+"}\n"
@@ -817,7 +807,7 @@ def dumpStatisticalParameters(description, ilevel=0):
 			ilevel-=1
 			txt+=(indentStr*ilevel)+"}, \n"
 		except QPDumpError as e:
-			raise QPDumpError("In definition of statistical parameter '"+name+"' (row "+str(ii+1)+"). \n"+e.message)
+			raise QPDumpError("In definition of statistical parameter '"+name+"' (row "+str(ii+1)+"). \n"+str(e))
 			
 	ilevel-=1
 	txt+=(indentStr*ilevel)+"}\n"
@@ -838,8 +828,8 @@ def designOpStatDuplicatesCheck(description):
 	if len(x):
 		raise QPDumpError("Parameter '"+x.pop()+"' is defined as operating parameter and statistical parameter.")
 
-# Head and analysis params/options/settings can be given as python expressions
-# Vector components can be given as python expressions
+# Head and analysis params/options/settings can be given as Python expressions
+# Vector components can be given as Python expressions
 # Design/op/stat param values must be numerical constants
 
 def dumpMirrorMap(description, ilevel=0):
@@ -868,7 +858,7 @@ def dumpMirrorMap(description, ilevel=0):
 			txt+=(indentStr*ilevel)+repr(name)+": '.', \n"
 			
 		except QPDumpError as e:
-			raise QPDumpError("In definition of file/folder '"+name+"' (row "+str(ii+1)+"). \n"+e.message)
+			raise QPDumpError("In definition of file/folder '"+name+"' (row "+str(ii+1)+"). \n"+str(e))
 			
 	ilevel-=1
 	txt+=(indentStr*ilevel)+"}\n"
@@ -912,14 +902,14 @@ def writeFiles(description, destination):
 					raise QPDumpError("Failed to copy '"+name+"' to '"+destination+"'.")
 			else:
 				try:
-					f=open(os.path.join(destination, name), 'w')
-					f.write(p[1]['content'])
-					f.close()
+					with open(os.path.join(destination, name), 'w') as f:
+						f.write(p[1]['content'])
+						f.close()
 				except Exception as e:
 					raise QPDumpError("Failed to write '"+name+"' to folder '"+destination+"'.")
 			
 		except QPDumpError as e:
-			raise QPDumpError("Error preparing file '"+name+"' (row "+str(ii+1)+"). \n"+e.message)
+			raise QPDumpError("Error preparing file '"+name+"' (row "+str(ii+1)+"). \n"+str(e))
 
 def formatNameList(names):
 	return "["+(", ".join([repr(name) for name in names]))+"]"
@@ -935,12 +925,12 @@ def dumpProject(description, ilevel=0):
 	txt+=(indentStr*ilevel)+"projData['variableNames']="+formatNameList(names)+"\n\n"
 	varDict=getVariables(description)
 	
-	workDict={ name: val for (name, val) in varDict.iteritems() }
+	workDict={ name: val for (name, val) in varDict.items() }
 	txt1, names = dumpHeads(description, workDict, ilevel)
 	txt+=(indentStr*ilevel)+"projData['heads']="+txt1
 	txt+=(indentStr*ilevel)+"projData['headNames']="+formatNameList(names)+"\n\n"
 	
-	workDict={ name: val for (name, val) in varDict.iteritems() }
+	workDict={ name: val for (name, val) in varDict.items() }
 	txt1, names = dumpAnalyses(description, workDict, ilevel)
 	txt+=(indentStr*ilevel)+"projData['analyses']="+txt1
 	txt+=(indentStr*ilevel)+"projData['analysisNames']="+formatNameList(names)+"\n\n"
@@ -949,7 +939,7 @@ def dumpProject(description, ilevel=0):
 	txt+=(indentStr*ilevel)+"projData['measures']="+txt1
 	txt+=(indentStr*ilevel)+"projData['measureNames']="+formatNameList(names)+"\n"
 	
-	workDict={ name: val for (name, val) in varDict.iteritems() }
+	workDict={ name: val for (name, val) in varDict.items() }
 	cnames=getComponentNames(description, workDict)
 	txt+=(indentStr*ilevel)+"projData['componentNames']="+repr(cnames)+"\n\n"
 	
@@ -979,16 +969,16 @@ if __name__=='__main__':
 	
 	try:
 		txt, varDict = dumpProject(data)
-		print txt
+		print(txt)
 		
-		workDict={ name: val for (name, val) in varDict.iteritems() }
+		workDict={ name: val for (name, val) in varDict.items() }
 		cnames=getComponentNames(data, workDict)
 		
-		print "# Evaluated variables dictionary: ", repr(varDict)
-		print "# Component names: ", repr(cnames)
+		print("# Evaluated variables dictionary: ", repr(varDict))
+		print("# Component names: ", repr(cnames))
 		
 	except QPDumpError as e:
-		print "Error dumping problem description.\n"+e.message
+		print("Error dumping problem description.\n"+str(e))
 		sys.exit(0)
 
 

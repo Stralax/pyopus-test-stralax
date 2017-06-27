@@ -2,10 +2,10 @@ from PyQt5.QtWidgets import *
 from PyQt5.QtGui import *
 from PyQt5.QtCore import *
 
-from delegates import QPComboBox
-from table import *
-from editbase import *
-from values import optimizers
+from .delegates import QPComboBox
+from .table import *
+from .editbase import *
+from .values import optimizers
 
 __all__ = [ 'QPEditCBDSettings' ]
 
@@ -97,13 +97,13 @@ class QPEditCBDSettings(QPEditBase):
 		self.dm=QDataWidgetMapper(self)
 		self.model=QPCBDSettingsModel(self.data, parent=self)
 		self.dm.setModel(self.model)
-		self.dm.addMapping(self.failPenaltyBox, 0, "text")
+		self.dm.addMapping(self.failPenaltyBox, 0, b"text")
 		self.dm.addMapping(self.stopSatisfiedCheckbox, 1)
-		self.dm.addMapping(self.tradeoffMulBox, 2, "text")
-		self.dm.addMapping(self.optBox, 3, "customData")
-		self.dm.addMapping(self.maxiterBox, 4, "text")
-		self.dm.addMapping(self.tolBox, 5, "text")
-		self.dm.addMapping(self.initialStepBox, 6, "text")
+		self.dm.addMapping(self.tradeoffMulBox, 2, b"text")
+		self.dm.addMapping(self.optBox, 3, b"customData")
+		self.dm.addMapping(self.maxiterBox, 4, b"text")
+		self.dm.addMapping(self.tolBox, 5, b"text")
+		self.dm.addMapping(self.initialStepBox, 6, b"text")
 		self.dm.addMapping(self.forwardSolutionCheckbox, 7)
 		self.dm.addMapping(self.relevantCornersCheckbox, 8)
 		self.dm.toFirst()

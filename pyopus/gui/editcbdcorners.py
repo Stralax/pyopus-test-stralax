@@ -2,11 +2,10 @@ from PyQt5.QtWidgets import *
 from PyQt5.QtGui import *
 from PyQt5.QtCore import *
 
-from editgroup import *
-from table import *
-from values import blankCorner
-
-from wizgencorners import *
+from .editgroup import *
+from .table import *
+from .values import blankCorner
+from .wizgencorners import *
 
 __all__ = [ 'QPEditCBDCorners' ]
 

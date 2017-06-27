@@ -14,19 +14,19 @@ def myfunc(x):
 	return 2.0*x
 	
 if __name__=='__main__':
-	callable=myfunc
+	callf=myfunc
 	xini=10.0
 	
 	# Delay is chonen randomly from [1.0, 2.0] with uniform distribution. 
-	delayedCallable=RandomDelay(callable, [1.0, 2.0])
+	delayedCallable=RandomDelay(callf, [1.0, 2.0])
 	
-	print("Starting evaluation without delay.")
+	print("Starting evaluation of myfunc() without delay.")
 	t1=timer()
-	f=callable(xini)
+	f=callf(xini)
 	dt=timer()-t1
 	print("Evaluation took %.3fs, f=%e." % (dt, f))
 	
-	print("\nStarting evaluation with delay.")
+	print("\nStarting evaluation of myfunc() with delay.")
 	t1=timer()
 	f=delayedCallable(xini)
 	dt=timer()-t1

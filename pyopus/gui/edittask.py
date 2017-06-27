@@ -2,18 +2,16 @@ from PyQt5.QtWidgets import *
 from PyQt5.QtGui import *
 from PyQt5.QtCore import *
 
-from delegates import QPComboBox
-from table import *
-from editbase import *
-from values import optimizers
-from fstools import *
-from tasksmonitor import *
-
-from dumptools import dumpProject, getVariables, writeFiles, QPDumpError
-from tasks import taskTitle, taskDumper
-from mpidump import *
-
-import guiglobals 
+from .delegates import QPComboBox
+from .table import *
+from .editbase import *
+from .values import optimizers
+from .fstools import *
+from .tasksmonitor import *
+from .dumptools import dumpProject, getVariables, writeFiles, QPDumpError
+from .tasks import taskTitle, taskDumper
+from .mpidump import *
+from . import guiglobals 
 
 import shutil, os, os.path, datetime, subprocess, sys, signal, json, platform
 
@@ -93,8 +91,8 @@ class QPEditTask(QPEditBase):
 		self.dm=QDataWidgetMapper(self)
 		self.model=QPTaskModel(self.data, parent=self)
 		self.dm.setModel(self.model)
-		self.dm.addMapping(self.nameBox, 0, "text")
-		self.dm.addMapping(self.descriptionBox, 1, "plainText")
+		self.dm.addMapping(self.nameBox, 0, b"text")
+		self.dm.addMapping(self.descriptionBox, 1, b"plainText")
 		self.dm.toFirst()
 		
 		self.runStatus=QLabel("")
@@ -157,7 +155,7 @@ class QPEditTask(QPEditBase):
 		# Request log file window
 		self.requestAction.emit("open log", [rp])
 	
-	@pyqtSlot(QModelIndex, QModelIndex, list)
+	# @pyqtSlot(QModelIndex, QModelIndex, list) # Requires QVector instead of list. Just do not specify types. 
 	def onDataChanged(self, topLeft, bottomRight, roles):
 		# Change in task name
 		if topLeft.column()<=0 and bottomRight.column()>=0:
@@ -166,14 +164,16 @@ class QPEditTask(QPEditBase):
 	@pyqtSlot()
 	def checkProject(self):
 		name=self.data[0].strip()
+		
+		# Enable/disable buttons
+		canStart=guiglobals.tasksMonitor.canStart(name)
+		canStop=guiglobals.tasksMonitor.canStop(name)
+		self.startButton.setEnabled(canStart)
+		self.startMpiButton.setEnabled(canStart)
+		self.stopButton.setEnabled(canStop)
+		
+		# Status text
 		if guiglobals.tasksMonitor.isRunning(name):
-			if name not in guiglobals.stopping:
-				self.startButton.setEnabled(False)
-				self.startMpiButton.setEnabled(False)
-				self.stopButton.setEnabled(True)
-			if name in guiglobals.starting:
-				guiglobals.starting.remove(name)
-				self.log("Task '%s' started." % name)
 			runningSince=guiglobals.tasksMonitor.runningSince(name)
 			ncpu=guiglobals.tasksMonitor.taskCPUCount(name)
 			if ncpu>0:
@@ -185,13 +185,6 @@ class QPEditTask(QPEditBase):
 				datetime.datetime.fromtimestamp(runningSince).strftime('%Y-%m-%d %H:%M:%S')+
 				", runtime "+formatPassedTime(runningSince)+".")
 		else:
-			if name not in guiglobals.starting:
-				self.startButton.setEnabled(True)
-				self.startMpiButton.setEnabled(self.mpiSupported)
-				self.stopButton.setEnabled(False)
-			if name in guiglobals.stopping:
-				guiglobals.stopping.remove(name)
-				self.log("Task '%s' stopped." % name)
 			self.runStatus.setText("Design task is not running.\n ")
 			
 	@pyqtSlot(bool)
@@ -204,12 +197,6 @@ class QPEditTask(QPEditBase):
 		
 	def startTask(self, mpi=False):
 		name=self.data[0].strip()
-		
-		# Disable start button
-		self.startButton.setEnabled(False)
-		self.startMpiButton.setEnabled(False)
-		guiglobals.starting.add(name)
-		
 		dumpOK=False
 		
 		try:
@@ -272,20 +259,20 @@ class QPEditTask(QPEditBase):
 			try:
 				writeFiles(self.rootTreePath().data(), name)
 			except QPDumpError as e:
-				raise QPDumpError("Error copying files/folders.\n"+e.message)
+				raise QPDumpError("Error copying files/folders.\n"+str(e))
 			
 			# Dump common part
 			try:
 				txtCommon, varDict = dumpProject(self.rootTreePath().data())
 			except QPDumpError as e:
-				raise QPDumpError("Error dumping problem description (common part).\n"+e.message)
+				raise QPDumpError("Error dumping problem description (common part).\n"+str(e))
 				
 			# Dump task part
 			try:
 				dumper=taskDumper[self.data[1]['type']]
 				txtTask = dumper(self.rootTreePath().data(), self.data, varDict)
 			except QPDumpError as e:
-				raise QPDumpError("Error dumping problem description (task part).\n"+e.message)
+				raise QPDumpError("Error dumping problem description (task part).\n"+str(e))
 			
 			# Prepare MPI part
 			if mpi:
@@ -293,19 +280,19 @@ class QPEditTask(QPEditBase):
 				try:
 					txtMPI = dumpMPI(self.rootTreePath().data(), self.data, varDict)
 				except QPDumpError as e:
-					raise QPDumpError("Error dumping MPI setup (task part).\n"+e.message)
+					raise QPDumpError("Error dumping MPI setup (task part).\n"+str(e))
 			
 				# Prepare VM layout
 				try:
 					vmLayout=generateVMLayout(self.data)
 				except QPDumpError as e:
-					raise QPDumpError("Error generating tasks layout.\n"+e.message)
+					raise QPDumpError("Error generating tasks layout.\n"+str(e))
 				
 				# Prepare hosts file
 				try:
 					hostsFileTxt=dumpHostsFile(vmLayout)
 				except QPDumpError as e:
-					raise QPDumpError("Failed to generate hosts file.\n"+e.message)
+					raise QPDumpError("Failed to generate hosts file.\n"+str(e))
 				
 			# Write to files
 			if mpi:
@@ -326,6 +313,7 @@ class QPEditTask(QPEditBase):
 				with open(os.path.join(name, "runme.py"), "w") as f:
 					# Encoding
 					f.write("# -*- coding: UTF-8 -*-\n")
+					f.write("import sys, traceback\n")
 					f.write("from pyopus.misc.debug import DbgSetup, DbgMsgOut\n")
 					f.write("DbgSetup(True, 1)\n")
 					f.write("\n")
@@ -377,8 +365,13 @@ class QPEditTask(QPEditBase):
 					
 					# Start task
 					f.write("  from pyopus.gui.tasks import taskRunner\n\n")
-					f.write("  runner=taskRunner[taskData['type']]\n")
-					f.write("  runner(projData, taskData, sqld)\n")
+					f.write("  try:\n")
+					f.write("    runner=taskRunner[taskData['type']]\n")
+					f.write("    runner(projData, taskData, sqld)\n")
+					f.write("  except Exception as e:\n")
+					f.write("    DbgMsgOut('TASK', 'Task terminated due to exception.')\n")
+					f.write("    DbgMsgOut('TASK', traceback.format_exc())\n")
+					f.write("    sys.exit(1)\n")
 					f.write("\n")
 					
 					# MPI finalize
@@ -396,17 +389,26 @@ class QPEditTask(QPEditBase):
 			# Enable start button again (we failed)
 			self.startButton.setEnabled(True)
 			self.startMpiButton.setEnabled(self.mpiSupported)
-			self.log(e.message, isError=True)
+			self.log(str(e), isError=True)
 			shutil.rmtree(name)
 			self.log("Removing folder '"+name+"'.")
 		
 		# Spawn, wait for process or failure to start
 		if dumpOK:
+			# Disable start buttons
+			self.startButton.setEnabled(False)
+			self.startMpiButton.setEnabled(False)
+			
+			# This task is starting
+			guiglobals.tasksMonitor.addToStarting(name)
+			
+			# Start pyopus.gui.launcher module with task name and optional number of processors
 			argList=[sys.executable, '-m', 'pyopus.gui.launcher', name]
 			if mpi:
 				nprocStr=str(self.data[1]['mpi']['processors']).strip()
 				argList+=[nprocStr]
 			daemonLaunch(argList)
+			
 			if mpi:
 				self.log("Task '"+name+"' starting in MPI mode with %s process(es)." % nprocStr)
 			else:
@@ -418,8 +420,11 @@ class QPEditTask(QPEditBase):
 	def stop(self, checked):
 		name=self.data[0].strip()
 		
+		# Disable stop button
 		self.stopButton.setEnabled(False)
-		guiglobals.stopping.add(name)
+		
+		# This task is starting
+		guiglobals.tasksMonitor.addToStopping(name)
 		
 		guiglobals.tasksMonitor.poll([name])
 		try:

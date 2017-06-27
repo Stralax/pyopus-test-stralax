@@ -2,9 +2,9 @@ from PyQt5.QtWidgets import *
 from PyQt5.QtGui import *
 from PyQt5.QtCore import *
 
-from style import enableWidget
-from table import *
-from editbase import *
+from .style import enableWidget
+from .table import *
+from .editbase import *
 
 __all__ = [ 'QPEditMPI' ]
 
@@ -73,11 +73,11 @@ class QPEditMPI(QPEditBase):
 		self.dm=QDataWidgetMapper(self)
 		self.model=QPMPIModel(self.data, parent=self)
 		self.dm.setModel(self.model)
-		self.dm.addMapping(self.processorsBox, 0, "text")
+		self.dm.addMapping(self.processorsBox, 0, b"text")
 		self.dm.addMapping(self.mirrorCheckbox, 1)
 		self.dm.addMapping(self.persistentCheckbox, 2)
-		self.dm.addMapping(self.debugVMBox, 3, "text")
-		self.dm.addMapping(self.debugCOSBox, 4, "text")
+		self.dm.addMapping(self.debugVMBox, 3, b"text")
+		self.dm.addMapping(self.debugCOSBox, 4, b"text")
 		self.dm.toFirst()
 		
 		# QCheckBox and QPComboBox change trigger QDataWidgetMapper submit() immediately
@@ -119,7 +119,7 @@ class QPEditMPI(QPEditBase):
 		# Take care of disabling widgets that need to be disabled
 		self.onMirrorChanged
 	
-	@pyqtSlot(bool)
+	@pyqtSlot(int)
 	def onMirrorChanged(self, newVal):
 		enableWidget(self.persistentCheckbox, newVal)
 	

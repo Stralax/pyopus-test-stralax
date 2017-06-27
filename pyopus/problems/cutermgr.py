@@ -392,7 +392,7 @@ accessible as ``pycuter.NAME`` because ``$PYCUTER_CACHE`` is also listed in
 :func:`prepareProblem` which specifies that ``$PYCUTER_CACHE/pycuter`` 
 is a Python module. Every problem has its own subdirectory in 
 ``$PYCUTER_CACHE/pycuter``. In that subdirectory problem decoding (with sifdecode) 
-and compilation (with gfortran and Python distutils) take place. 
+and compilation (with gfortran and Python setuptools) take place. 
 :func:`prepareProblem` also generates an ``__init__.py`` file for every problem 
 which takes care of initialization when the problem interface is imported.
 
@@ -416,11 +416,13 @@ This module does not depend on PyOPUS. It depends only on the
 :mod:`~pyopus.problems.cuteritf` module. 
 """
 
-import os, shutil, sys, platform, itertools, re
+import os, shutil, sys, platform, itertools, re, fnmatch
 from os import environ, getcwd
 import subprocess
 from glob import glob
-from cuteritf import itf_c_source
+from .cuteritf import itf_c_source
+from .cpi import TestFunctionError
+
 from glob import iglob
 
 __all__ = [ 'clearCache', 'prepareProblem', 'importProblem', 'isCached', 
@@ -430,31 +432,31 @@ __all__ = [ 'clearCache', 'prepareProblem', 'importProblem', 'isCached',
 # Verify if the CUTEr setup is sane
 #
 if platform.system()!='Linux':
-	raise Exception, "Only Linux is supported at this time."
+	raise TestFunctionError("Only Linux is supported at this time.")
 	
 if not 'SIFDEC' in os.environ:
-	raise Exception, "The SIFDEC environmental variable is not set."
+	raise TestFunctionError("The SIFDEC environmental variable is not set.")
 
 if not 'MYSIFDEC' in os.environ:
-	raise Exception, "The MYSIFDEC environmental variable is not set."
+	raise TestFunctionError("The MYSIFDEC environmental variable is not set.")
 
 if not 'CUTER' in os.environ:
-	raise Exception, "The CUTER environmental variable is not set."
+	raise TestFunctionError("The CUTER environmental variable is not set.")
 
 if not 'MYCUTER' in os.environ:
-	raise Exception, "The MYCUTER environmental variable is not set."
+	raise TestFunctionError("The MYCUTER environmental variable is not set.")
 
 if not 'MASTSIF' in os.environ:
-	raise Exception, "The MASTSIF environmental variable is not set."
+	raise TestFunctionError("The MASTSIF environmental variable is not set.")
 
 if not 'PYCUTER_CACHE' in os.environ:
 	print("Warning: the PYCUTER_CACHE environmental variable is not set.\nCurrent folder will be used for caching.")
 
 if not os.path.isfile(os.path.join(os.environ['MYCUTER'], 'double', 'lib', 'libcuter.a')):
-	raise Exception, "libcuter.a is not available. Is CUTEr installed?"
+	raise TestFunctionError("libcuter.a is not available. Is CUTEr installed?")
 
 if not os.environ['PYCUTER_CACHE'] in sys.path:
-	raise Exception, "$PYCUTER_CACHE is not in PYTHONPATH."
+	raise TestFunctionError("$PYCUTER_CACHE is not in PYTHONPATH.")
 	
 	
 #
@@ -468,8 +470,7 @@ setupScript="""#!/usr/bin/env python
 # Do not edit. This is a computer-generated file. 
 #
 
-from distutils.core import setup, Extension
-from distutils.sysconfig import get_python_inc
+from setuptools import setup, Extension
 import os
 from subprocess import call
 from glob import glob
@@ -485,7 +486,7 @@ from glob import glob
 #
 
 # Settings
-setup(name='PyCuter automatic test function interface builder',
+setup(name='PyCuter_function',
 	version='1.0',
 	description='Builds a CUTEr test function interface for Python.',
 	long_description='Builds a CUTEr test function interface for Python.', 
@@ -513,7 +514,7 @@ setup(name='PyCuter automatic test function interface builder',
 #
 setupScriptLinux="""
 define_macros=[('LINUX', None)]
-include_dirs=[os.path.join(get_python_inc(plat_specific=1), 'numpy')]
+include_dirs=[]
 objFileList=glob('*.o')
 objFileList.append(os.path.join(os.environ['MYCUTER'], 'double', 'lib', 'libcuter.a'))
 libraries=['gfortran', 'lapack', 'blas']
@@ -558,13 +559,13 @@ gradsphess -- gradient and sparse Hessian of objective (unconstrained probl.)
 report     -- get usage statistics
 \"\"\"
 
-from _pycuteritf import *
-import _pycuteritf
+from ._pycuteritf import *
+from . import _pycuteritf
 import os
 from scipy.sparse import coo_matrix
 from numpy import zeros
 
-# Get the directory where the bunary module (and OUTSDIF.d) are found. 
+# Get the directory where the binary module (and OUTSDIF.d) are found. 
 (_directory, _module)=os.path.split(_pycuteritf.__file__)
 
 # Problem info structure and dimension
@@ -887,9 +888,8 @@ def prepareCache(cachedName):
 	initfile=os.path.join(pycuterDir, '__init__.py')
 	if not os.path.isfile(initfile):
 		# Create it
-		f=open(initfile, 'w+')
-		f.write("#PyCUTEr cache initialization file\n")
-		f.close()
+		with open(initfile, 'w+') as f:
+			f.write("#PyCUTEr cache initialization file\n")
 	
 	# Remove old entry
 	clearCache(cachedName)
@@ -935,16 +935,16 @@ def decodeAndCompileProblem(problemName, destination=None, sifParams=None, sifOp
 	
 	# Handle params
 	if sifParams is not None:
-		for (key, value) in sifParams.iteritems():
+		for (key, value) in sifParams.items():
 			if type(key) is not str:
-				raise Exception, "sifParams keys must be strings"
+				raise TestFunctionError("sifParams keys must be strings")
 			args+=['-param', key+"="+str(value)]
 	
 	# Handle options
 	if sifOptions is not None: 
 		for opt in sifOptions:
 			if type(opt) is not str:
-				raise Exception, "sifOptions must consist of strings"
+				raise TestFunctionError("sifOptions must consist of strings")
 			args+=[str(opt)]
 	
 	# Call sifdecode (assume it is in PATH)
@@ -972,7 +972,7 @@ def decodeAndCompileProblem(problemName, destination=None, sifParams=None, sifOp
 		spawnOK=False
 	
 	if not spawnOK or not quiet:
-		print messages
+		print(messages)
 		
 	# Collect all .f files
 	filelist=glob('*.f')
@@ -982,10 +982,10 @@ def decodeAndCompileProblem(problemName, destination=None, sifParams=None, sifOp
 		cmd=['gfortran', '-fPIC', '-c', filename]
 		if not quiet:
 			for s in cmd:
-				print s,  
-			print
+				print(s, end='')  
+			print()
 		if subprocess.call(cmd)!=0:
-			raise Exception, "gfortran call failed for "+filename
+			raise TestFunctionError("gfortran call failed for "+filename)
 		
 	# Collect list of all object files (.o)
 	objFileList=glob('*.o')
@@ -999,7 +999,7 @@ def compileAndInstallInterface(problemName, objFileList, destination=None, sifPa
 								efirst=False, lfirst=False, nvfirst=False, quiet=True):
 	"""
 	Compiles and installs the binary interface module. 
-	Uses distutils to achieve this. 
+	Uses setuptools to achieve this. 
 	Assumes :func:`decodeAndCompile` successfully completed its task. 
 	This function is OS dependent. Currently works only for Linux. 
 	
@@ -1036,19 +1036,17 @@ def compileAndInstallInterface(problemName, objFileList, destination=None, sifPa
 	
 	# Prepare C source of the interface
 	modulePath=os.path.split(__file__)[0]
-	f=open('cuteritf.c', 'w')
-	f.write(itf_c_source)
-	f.close()
+	with open('cuteritf.c', 'w') as f:
+		f.write(itf_c_source)
 	
 	# Prepare a setup script file 
-	f=open('setup.py', 'w+')
-	f.write(setupScript % (setupScriptLinux))
-	f.close()
+	with open('setup.py', 'w+') as f:
+		f.write(setupScript % (setupScriptLinux))
 	
 	# Convert sifParams to a string
 	sifParamsStr=""
 	if sifParams is not None:
-		for (key, value) in sifParams.iteritems():
+		for (key, value) in sifParams.items():
 			sifParamsStr+="%s=%s " % (str(key), str(value))
 	
 	# Convert sifOptions to a string
@@ -1065,23 +1063,30 @@ def compileAndInstallInterface(problemName, objFileList, destination=None, sifPa
 	
 	# Call 'python setup.py build'
 	if subprocess.call([sys.executable, 'setup.py']+quietopt+['build'])!=0:
-		raise Exception, "Failed to build the Python interface module"
+		raise TestFunctionError("Failed to build the Python interface module")
 	
-	# Call 'python setup.py install --install-lib .'
-	if subprocess.call([sys.executable, 'setup.py']+quietopt+['install', '--install-lib', '.'])!=0:
-		raise Exception, "Failed to install the Python interface module"
-		
+	# Find binary module
+	matches = []
+	for root, dirnames, filenames in os.walk('build'):
+		for filename in fnmatch.filter(filenames, '_pycuteritf*.so'):
+			matches.append(os.path.join(root, filename))
+	
+	if len(matches)<=0:
+		raise TestFunctionError("Failed to find the Python interface module _pycuteritf*.so")
+	
+	# Copy it
+	shutil.copy(matches[0], ".")
+	
 	# Create __init__.py
-	f=open('__init__.py', 'w+')
-	f.write(initScript % (
-			problemName, 
-			str(bool(efirst)), str(bool(lfirst)), str(bool(nvfirst)), 
-			sifParamsStr, sifOptionsStr, 
-			str(bool(efirst)), str(bool(lfirst)), str(bool(nvfirst)), 
-			str(sifParams), str(sifOptions)
+	with open('__init__.py', 'w+') as f:
+		f.write(initScript % (
+				problemName, 
+				str(bool(efirst)), str(bool(lfirst)), str(bool(nvfirst)), 
+				sifParamsStr, sifOptionsStr, 
+				str(bool(efirst)), str(bool(lfirst)), str(bool(nvfirst)), 
+				str(sifParams), str(sifOptions)
+			)
 		)
-	)
-	f.close()
 	
 	# Go back to original work directory
 	os.chdir(fromDir)
@@ -1219,30 +1224,27 @@ def updateClassifications(verbose=False):
 		problemName=problemName[:-4]
 		
 		# Open and scan
-		fh=open(fileName, 'r')
-		
-		while True:
-			line=fh.readline()
-			if not line:
-				break
-			# Match
-			m=p.match(line)
-			if m:
-				# Found a match
-				cf=line[m.end():].strip()
-				
-				# Report
-				if verbose:
-					print("%8s: %s" % (problemName, cf))
+		with open(fileName, 'r') as fh:
+			while True:
+				line=fh.readline()
+				if not line:
+					break
+				# Match
+				m=p.match(line)
+				if m:
+					# Found a match
+					cf=line[m.end():].strip()
 					
-				# Process
-				classification[problemName]=cf
-				
-				# Done with file
-				break
-		# Close file
-		fh.close()
-	
+					# Report
+					if verbose:
+						print("%8s: %s" % (problemName, cf))
+						
+					# Process
+					classification[problemName]=cf
+					
+					# Done with file
+					break
+		
 def problemProperties(problemName):
 	"""
 	Returns problem properties (uses the CUTEr problem classification string). 

@@ -4,7 +4,7 @@ from definitions import *
 from pyopus.evaluator.auxfunc import listParamDesc, paramDict
 from pyopus.evaluator.performance import PerformanceEvaluator
 # If MPI is imported an application not using MPI will behave correctly
-# (i.e. only slot 0 will run the program) even when started with mpirun
+# (i.e. only slot 0 will run the program) even when started with mpirun/mpiexec
 from pyopus.parallel.mpi import MPI
 from pyopus.parallel.cooperative import cOS
 import numpy as np
@@ -12,14 +12,14 @@ import numpy as np
 
 if __name__=='__main__':
 	# Prepare statistical parameters dictionary with nominal values (0)
-	nominalStat=paramDict(np.zeros(len(statParams)), statParams.keys())
+	nominalStat=paramDict(np.zeros(len(statParams)), list(statParams.keys()))
 	
 	# Prepare operating parameters dictionary with nominal values
-	names=opParams.keys()
+	names=list(opParams.keys())
 	nominalOp=paramDict(listParamDesc(opParams, names, "init"), names)
 	
 	# Prepare nominal design parameters dictionaries
-	names=designParams.keys()
+	names=list(designParams.keys())
 	nominalDesign=paramDict(listParamDesc(designParams, names, "init"), names)
 	
 	# Prepare one corner, module 'tm', nominal op parameters

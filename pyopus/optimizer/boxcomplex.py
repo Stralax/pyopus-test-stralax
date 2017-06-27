@@ -18,7 +18,7 @@ A simplex in the Box's version of the algorithm is referred to as the
 """
 
 from ..misc.debug import DbgMsgOut, DbgMsg
-from base import BoxConstrainedOptimizer
+from .base import BoxConstrainedOptimizer
 
 from numpy import sqrt, isinf, Inf, abs, floor, array, where, zeros, ones, argsort
 from numpy import random
@@ -91,28 +91,28 @@ class BoxComplex(BoxConstrainedOptimizer):
 		
 		# We require box constraints
 		if (self.xlo is None):
-			raise Exception, DbgMsg("BCOPT", "Lower bound is not defined.")
+			raise Exception(DbgMsg("BCOPT", "Lower bound is not defined."))
 		
 		if (self.xhi is None):
-			raise Exception, DbgMsg("BCOPT", "Upper bound is not defined.")
+			raise Exception(DbgMsg("BCOPT", "Upper bound is not defined."))
 		
 		if ((self.initial_box>1) or (self.initial_box<=0)):
-			raise Exception, DbgMsg("BCOPT", "Initial box must be from (0,1].")
+			raise Exception(DbgMsg("BCOPT", "Initial box must be from (0,1]."))
 		
 		if (self.population_factor<=1):
-			raise Exception, DbgMsg("BCOPT", "Population factor must be greater than 1.")
+			raise Exception(DbgMsg("BCOPT", "Population factor must be greater than 1."))
 		
 		if (self.reflect<=1):
-			raise Exception, DbgMsg("BCOPT", "Reflection factor must be greater than 1.")
+			raise Exception(DbgMsg("BCOPT", "Reflection factor must be greater than 1."))
 		
 		if ((self.contract<=0) or (self.contract>=1)):
-			raise Exception, DbgMsg("BCOPT", "Contraction factor must be from (0,1).")
+			raise Exception(DbgMsg("BCOPT", "Contraction factor must be from (0,1)."))
 			
 		if (self.gamma<=0):
-			raise Exception, DbgMsg("BCOPT", "Minimal normalized distance for contraction must be positive.")
+			raise Exception(DbgMsg("BCOPT", "Minimal normalized distance for contraction must be positive."))
 		
 		if (self.gamma_stop<=0):
-			raise Exception, DbgMsg("BCOPT", "Normalized simplex size for stopping must be positive.")
+			raise Exception(DbgMsg("BCOPT", "Normalized simplex size for stopping must be positive."))
 
 	def _setComplex(self, csim):
 		"""
@@ -120,20 +120,20 @@ class BoxComplex(BoxConstrainedOptimizer):
 		"""
 		self.npts=csim.shape[0]
 		if csim.ndim!=2:
-			raise Exception, DbgMsg("BCOPT", "Complex must be a 2-dimensional array.")
+			raise Exception(DbgMsg("BCOPT", "Complex must be a 2-dimensional array."))
 		
 		if csim.shape[1]!=self.ndim:
-			raise Exception, DbgMsg("BCOPT", "Complex points must be of same dimension as bounds.")
+			raise Exception(DbgMsg("BCOPT", "Complex points must be of same dimension as bounds."))
 		
 		if csim.shape[0]<self.ndim+1:
-			raise Exception, DbgMsg("BCOPT", "Complex must have at least dimension+1 points.")
+			raise Exception(DbgMsg("BCOPT", "Complex must have at least dimension+1 points."))
 		
 		# Complex rows are points
 		for p in csim:
 			if (p<self.xlo).any():
-				raise Exception, DbgMsg("BCOPT", "One of the complex points violates lower bound.")
+				raise Exception(DbgMsg("BCOPT", "One of the complex points violates lower bound."))
 			if (p>self.xhi).any():
-				raise Exception, DbgMsg("BCOPT", "One of the complex points violates upper bound.")
+				raise Exception(DbgMsg("BCOPT", "One of the complex points violates upper bound."))
 		
 		self.csimplexf=None
 		self.csimplex=csim
@@ -155,7 +155,7 @@ class BoxComplex(BoxConstrainedOptimizer):
 		# Calculate number of points
 		self.npts=int(floor(self.ndim*self.population_factor))
 		if (self.npts<self.ndim+1):
-			raise Exception, DbgMsg("BCOPT", "Population factor times dimension must be at least dimension+1.")
+			raise Exception(DbgMsg("BCOPT", "Population factor times dimension must be at least dimension+1."))
 			
 		# Set up box for choosing complex points
 		boxw=self.normScale*self.initial_box

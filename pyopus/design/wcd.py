@@ -9,7 +9,7 @@ Statistical parameters are assumed to be independent with
 zero mean and standard deviation equal to 1. 
 """ 
 
-from wc import WorstCase
+from .wc import WorstCase
 from ..optimizer import optimizerClass
 from ..optimizer.base import Plugin, Reporter
 from ..misc.debug import DbgMsgOut, DbgMsg
@@ -306,7 +306,7 @@ class WorstCaseDistance(WorstCase):
 	def jobGenerator(self, wcSpecs=None):
 		# Prepare jobs
 		if wcSpecs is None:
-			wcSpecs=self.measures.keys()
+			wcSpecs=list(self.measures.keys())
 		
 		ii=0
 		for wcSpec in wcSpecs:
@@ -605,8 +605,8 @@ class WorstCaseDistance(WorstCase):
 					atWorstCase=newWorstCase
 				
 				if self.debug:
-					# print atOpx
-					# print newAtOpx
+					# print(atOpx)
+					# print(newAtOpx)
 					if opChanged:
 						DbgMsgOut("WCD", "  OP parameters changed")
 					else:
@@ -753,7 +753,7 @@ class WorstCaseDistance(WorstCase):
 				result['status']="FAILED"
 				break
 			
-			# print wcName, atPass, ":", nevals, " ..", np.array(nevals).sum()
+			# print(wcName, atPass, ":", nevals, " ..", np.array(nevals).sum())
 			
 		result['name']=wcName
 		result['target']=target

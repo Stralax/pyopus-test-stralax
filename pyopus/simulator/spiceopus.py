@@ -64,18 +64,19 @@ plots in SPICE OPUS.
 # pyi 100iter		25.140s (with cost evaluation)
 # spi 100iter		22.422s (no cost evaluation)
 # 
-# python spent 2.718s for its own things (cost evaluation included)
+# Python spent 2.718s for its own things (cost evaluation included)
 # that is 12% of pure spice time
 #
 # profile shows that 4.24s per 100iter are spent for cost evaluation
 
 import subprocess
-from base import Simulator
-from rawfile import raw_read
+from .base import Simulator
+from .rawfile import raw_read
 import os
 import platform
 from ..misc.env import environ
 from ..misc.debug import DbgMsgOut, DbgMsg
+from .. import PyOpusError
 
 __all__ = [ 'ipath', 'save_all', 'save_voltage', 'save_current', 'save_property', 
 			'an_op', 'an_dc', 'an_ac', 'an_tran', 'an_noise', 'SpiceOpus' ] 
@@ -301,7 +302,7 @@ def an_dc(start, stop, sweep, points, name, parameter, index=None):
 			if parameter=='temperature':
 				devStr='@@@temp'
 			else:
-				raise Exception, DbgMsg("SOSI", "Bad sweep parameter.")
+				raise PyOpusError(DbgMsg("SOSI", "Bad sweep parameter."))
 		else:
 			devStr='@'+str(name)+'['+str(parameter)+']'
 	else:
@@ -314,7 +315,7 @@ def an_dc(start, stop, sweep, points, name, parameter, index=None):
 	elif sweep == 'oct':
 		return 'dc '+devStr+' '+str(start)+' '+str(stop)+' oct '+str(points)
 	else:
-		raise Exception, DbgMsg("SOSI", "Bad sweep type.")
+		raise PyOpusError(DbgMsg("SOSI", "Bad sweep type."))
 
 def an_ac(start, stop, sweep, points):
 	"""
@@ -337,7 +338,7 @@ def an_ac(start, stop, sweep, points):
 	elif sweep == 'oct':
 		return 'ac oct '+str(points)+' '+str(start)+' '+str(stop)
 	else:
-		raise Exception, DbgMsg("SOSI", "Bad sweep type.")
+		raise PyOpusError(DbgMsg("SOSI", "Bad sweep type."))
 		
 def an_tran(step, stop, start=0.0, maxStep=None, uic=False):
 	"""
@@ -401,7 +402,7 @@ def an_noise(start, stop, sweep, points, input, outp, outn=None, ptsSum=1):
 	elif sweep=='oct':
 		anstr='noise '+outspec+" "+str(input)+' oct '+str(points)+" "+str(start)+" "+str(stop)+" "+str(ptsSum)
 	else:
-		raise Exception, DbgMsg("SOSI", "Bad sweep type.")
+		raise PyOpusError(DbgMsg("SOSI", "Bad sweep type."))
 	
 	return anstr+"\nsetplot previous"
 
@@ -530,11 +531,11 @@ class SpiceOpus(Simulator):
 			saveList=eval(saveDirective, globals(), evalEnv)
 			
 			if type(saveList) is not list: 
-				raise Exception, DbgMsg("SOSI", "Save directives must evaluate to a list of strings.")
+				raise PyOpusError(DbgMsg("SOSI", "Save directives must evaluate to a list of strings."))
 				
 			for save in saveList:
 				if type(save) is not str:
-					raise Exception, DbgMsg("SOSI", "Save directives must evaluate to a list of strings.")
+					raise PyOpusError(DbgMsg("SOSI", "Save directives must evaluate to a list of strings."))
 			
 			compiledList+=saveList
 			
@@ -593,136 +594,133 @@ class SpiceOpus(Simulator):
 		if self.debug>0:
 			DbgMsgOut("SOSI", "Writing job group '"+str(i)+"' to file '"+fileName+"'")
 			
-		f=open(fileName, 'w')
-		
-		# First line
-		f.write('* Simulator input file for job group '+str(i)+'\n\n')
-		
-		# Job group
-		jobGroup=self.jobGroup(i)
-		
-		# Representative job
-		repJob=self.jobList[jobGroup[0]]
+		with open(fileName, 'w') as f:
+			# First line
+			f.write('* Simulator input file for job group '+str(i)+'\n\n')
+			
+			# Job group
+			jobGroup=self.jobGroup(i)
+			
+			# Representative job
+			repJob=self.jobList[jobGroup[0]]
 
-		# Write representative options (as .option directives)
-		if 'options' in repJob:
-			for (option, value) in repJob['options'].iteritems():
-				if value is True:
-					f.write('.option '+option+'\n')
-				else:
-					f.write('.option '+option+'='+str(value)+'\n')
+			# Write representative options (as .option directives)
+			if 'options' in repJob:
+				for (option, value) in repJob['options'].items():
+					if value is True:
+						f.write('.option '+option+'\n')
+					else:
+						f.write('.option '+option+'='+str(value)+'\n')
 
-		# Prepare representative parameters dictionary. 
-		# Case: input parameters get overriden by job parameters - default
-		params={}
-		params.update(self.inputParameters)
-		if 'params' in repJob:
-			params.update(repJob['params'])
-			
-		# Case: job parameters get overriden by input parameters - unimplemented
-
-		# Write representative parameters, handle temperature as simulator option. 
-		for (param, value) in params.iteritems():
-			if param!="temperature":
-				f.write('.param '+param+'='+str(value)+'\n')
-			else:
-				f.write('.option temp='+str(value)+'\n')
-				
-		# Include definitions
-		for definition in repJob['definitions']:
-			if 'section' in definition:
-				f.write('.lib \''+definition['file']+'\' '+definition['section']+'\n')
-			else:
-				f.write('.include \''+definition['file']+'\'\n')
-		
-		# Control block
-		f.write('\n');
-		f.write('.control\n')
-		f.write('unset *\n')
-		f.write('delete all\n\n')
-		f.write('set filetype=binary\n\n')
-		
-		# Handle analyses
-		for j in jobGroup:
-			# Get job
-			job=self.jobList[j]
-			
-			# Get job name
-			if self.debug>0:
-				DbgMsgOut("SOSI", "  job '"+job['name']+"'")
-			
-			# Prepare evaluation environment for analysis command
-			evalEnv={}
-			evalEnv.update(job['variables'])
-			evalEnv.update(self.analysisLocals)
-			
-			# Prepare analysis params - used for evauating analysis expression. 
+			# Prepare representative parameters dictionary. 
 			# Case: input parameters get overriden by job parameters - default
-			analysisParams={}
-			analysisParams.update(self.inputParameters)
-			if 'params' in job:
-				analysisParams.update(job['params'])
+			params={}
+			params.update(self.inputParameters)
+			if 'params' in repJob:
+				params.update(repJob['params'])
 				
 			# Case: job parameters get overriden by input parameters - unimplemented
-			
-			# Analysis commands start here
-			f.write('* '+job['name']+'\n')
-			
-			# Delete old results and save directives. 
-			# Do not unset old options. 
-			# f.write('unset *\n')
-			f.write('destroy all\n')
-			f.write('delete all\n')
-			
-			# Write options for analysis
-			if 'options' in job:
-				for (option, value) in job['options'].iteritems():
-					if value is True:
-						f.write('set '+option+'\n')
-					elif value is False:
-						f.write('unset '+option+'\n')
-					else:
-						f.write('set '+option+'='+str(value)+'\n')
-			
-			# Handle temperature parameter
-			# Because job parameters 
-			if 'temperature' in job['params']:
-				f.write('set temp='+str(job['params']['temperature'])+'\n')
-				
-			# Write saves for analysis
-			if 'saves' in job:
-				saves=self._createSaves(job['saves'], job['variables'])
-				
-				count=0
-				for save in saves:
-					if count == 0:
-						f.write('save ')
-					f.write(save+' ')
-					count+=1
-					if count == 10:
-						count=0
-						f.write('\n')
-				f.write('\n')
-			
-			# Prepare parameters dictionary for local namespace
-			self.analysisLocals['param'].clear()
-			self.analysisLocals['param'].update(analysisParams)
-			
-			# Write analysis
-			f.write('echo Running '+str(job['name'])+'\n')
-			f.write(eval(job['command'], globals(), evalEnv)+'\n')
-			f.write('if $(#plots) gt 1\n  set filetype=binary\n  write '+self.simulatorID+'_job'+str(j)+'_'+job['name']+'.raw\nelse\n echo '+str(job['name'])+' analysis failed.\nend\n\n')
-			
-		# Write quit - no need for it... it is sent to simulator's stdin
-		# f.write('set noaskquit\nquit\n')
 
-		# End control block
-		f.write('.endc\n')
-		
-		# End netlist
-		f.write('.end\n')
-		
-		f.close()
+			# Write representative parameters, handle temperature as simulator option. 
+			for (param, value) in params.items():
+				if param!="temperature":
+					f.write('.param '+param+'='+str(value)+'\n')
+				else:
+					f.write('.option temp='+str(value)+'\n')
+					
+			# Include definitions
+			for definition in repJob['definitions']:
+				if 'section' in definition:
+					f.write('.lib \''+definition['file']+'\' '+definition['section']+'\n')
+				else:
+					f.write('.include \''+definition['file']+'\'\n')
+			
+			# Control block
+			f.write('\n');
+			f.write('.control\n')
+			f.write('unset *\n')
+			f.write('delete all\n\n')
+			f.write('set filetype=binary\n\n')
+			
+			# Handle analyses
+			for j in jobGroup:
+				# Get job
+				job=self.jobList[j]
+				
+				# Get job name
+				if self.debug>0:
+					DbgMsgOut("SOSI", "  job '"+job['name']+"'")
+				
+				# Prepare evaluation environment for analysis command
+				evalEnv={}
+				evalEnv.update(job['variables'])
+				evalEnv.update(self.analysisLocals)
+				
+				# Prepare analysis params - used for evauating analysis expression. 
+				# Case: input parameters get overriden by job parameters - default
+				analysisParams={}
+				analysisParams.update(self.inputParameters)
+				if 'params' in job:
+					analysisParams.update(job['params'])
+					
+				# Case: job parameters get overriden by input parameters - unimplemented
+				
+				# Analysis commands start here
+				f.write('* '+job['name']+'\n')
+				
+				# Delete old results and save directives. 
+				# Do not unset old options. 
+				# f.write('unset *\n')
+				f.write('destroy all\n')
+				f.write('delete all\n')
+				
+				# Write options for analysis
+				if 'options' in job:
+					for (option, value) in job['options'].items():
+						if value is True:
+							f.write('set '+option+'\n')
+						elif value is False:
+							f.write('unset '+option+'\n')
+						else:
+							f.write('set '+option+'='+str(value)+'\n')
+				
+				# Handle temperature parameter
+				# Because job parameters 
+				if 'temperature' in job['params']:
+					f.write('set temp='+str(job['params']['temperature'])+'\n')
+					
+				# Write saves for analysis
+				if 'saves' in job:
+					saves=self._createSaves(job['saves'], job['variables'])
+					
+					count=0
+					for save in saves:
+						if count == 0:
+							f.write('save ')
+						f.write(save+' ')
+						count+=1
+						if count == 10:
+							count=0
+							f.write('\n')
+					f.write('\n')
+				
+				# Prepare parameters dictionary for local namespace
+				self.analysisLocals['param'].clear()
+				self.analysisLocals['param'].update(analysisParams)
+				
+				# Write analysis
+				f.write('echo Running '+str(job['name'])+'\n')
+				f.write(eval(job['command'], globals(), evalEnv)+'\n')
+				f.write('if $(#plots) gt 1\n  set filetype=binary\n  write '+self.simulatorID+'_job'+str(j)+'_'+job['name']+'.raw\nelse\n echo '+str(job['name'])+' analysis failed.\nend\n\n')
+				
+			# Write quit - no need for it... it is sent to simulator's stdin
+			# f.write('set noaskquit\nquit\n')
+
+			# End control block
+			f.write('.endc\n')
+			
+			# End netlist
+			f.write('.end\n')
 		
 		return fileName
 		
@@ -765,14 +763,15 @@ class SpiceOpus(Simulator):
 			# Start simulator
 			p=subprocess.Popen(
 					[self.binary, '-c']+self.cmdline+[fileName], 
-					universal_newlines=True, 
+					# universal_newlines=True, # Does not work with python3
 					stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.PIPE
 				)
 			
 			# Send quit command
-			p.stdin.write('set noaskquit\nquit\n')
+			p.stdin.write(bytes('set noaskquit\nquit\n', 'utf-8'))
+			p.stdin.flush()
 			# Collect output
-			self.messages=p.stdout.read()
+			self.messages=p.stdout.read().decode("utf-8")
 			
 			if self.debug>2:
 				DbgMsgOut("SOSI", self.messages)
@@ -916,7 +915,7 @@ class SpiceOpus(Simulator):
 		for job in self.jobList:
 			for option in job['options'].keys():
 				if option.lower()=='temp':
-					raise Exception, DbgMsg("SOSI", "TEMP option is not allowed. Use temperature parameter.")
+					raise PyOpusError(DbgMsg("SOSI", "TEMP option is not allowed. Use temperature parameter."))
 			if 'temperature' in job['params']: 
 				job['options']['temp']=job['params']['temperature']
 				del job['params']['temperature']
@@ -1034,7 +1033,7 @@ class SpiceOpus(Simulator):
 			elif reference=='output':
 				spec=self.activeResult[resIndex][0]['onoise_spectrum']
 			else:
-				raise Exception, "Bad noise reference."
+				raise PyOpusError("Bad noise reference.")
 		else:
 			# Partial spectrum
 			if reference=='input':
@@ -1042,7 +1041,7 @@ class SpiceOpus(Simulator):
 			elif reference=='output':
 				A=1.0
 			else:
-				raise Exception, "Bad noise reference."
+				raise PyOpusError("Bad noise reference.")
 			
 			spec=self.activeResult[resIndex][0]["onoise_"+str(name)+"_"+str(contrb)]*A
 	

@@ -2,15 +2,15 @@ from PyQt5.QtWidgets import *
 from PyQt5.QtGui import *
 from PyQt5.QtCore import *
 
-from logger import *
-from tree import *
-from treeitems import *
+from .logger import *
+from .tree import *
+from .treeitems import *
 
 __all__ = [ 'QPTreeEdit' ]
 
 # TODO: sorting of table with list of children shows up in tree
 
-from editselection import *
+from .editselection import *
 
 class QPTreeEdit(QWidget):
 	def __init__(self, parent=None, *args):
@@ -227,7 +227,7 @@ class QPTreeEdit(QWidget):
 		self.activeEditor.updateDisplay(selectionPath, itemNames)
 		
 	# On action request from editor
-	# @pyqtSlot(str, object)
+	@pyqtSlot(str, object)
 	def onRequestAction(self, action, args):
 		self.requestAction.emit(action, args)
 		
@@ -240,9 +240,9 @@ class QPTreeEdit(QWidget):
 		if self.activeIndex is not None:
 			self.tree.update(self.activeIndex)
 	
-	@pyqtSlot(int, int)
 	# Children of the item edited by current editor have changed (usually the names of the items)
 	# No structural change
+	@pyqtSlot(int, int)
 	def onChildrenChanged(self, first, last):
 		if self.activeIndex is not None:
 			for ndx in range(first,last+1):
@@ -262,7 +262,7 @@ class QPTreeEdit(QWidget):
 		
 	# Notifications of changes in the tree that affect the editor and data structure
 	# Usually this is due to renaming of a node in the tree that has to be reflected by the editor
-	@pyqtSlot(QModelIndex, QModelIndex, list)
+	# @pyqtSlot(QModelIndex, QModelIndex, list) # Requires QVector instead of list. Just do not specify types. 
 	def onTreeDataChanged(self, topLeftIndex, bottomRightIndex, roles=[]):
 		for row in range(topLeftIndex.row(), bottomRightIndex.row()+1):
 			path=self.treeModel.treePath(topLeftIndex)
@@ -335,12 +335,12 @@ class QPTreeEdit(QWidget):
 		self.onContentChanged()
 	
 	# Notification that layout is about to change
-	@pyqtSlot(list, int)
+	# @pyqtSlot(list, QAbstractItemModel.LayoutChangeHint) # Requires QList instead of list. Just do not specify types. 
 	def onLayoutAboutToBeChanged(self, parentList, hint):
 		pass
 	
 	# Notification that layout changed
-	@pyqtSlot(list, int)
+	# @pyqtSlot(list, int) # Requires QList instead of list. Just do not specify types. 
 	def onLayoutChanged(self, parentList, hint):
 		self.onContentChanged()
 	

@@ -2,8 +2,9 @@ from PyQt5.QtWidgets import *
 from PyQt5.QtGui import *
 from PyQt5.QtCore import *
 
-from treeitems import QPTreeItemProjectRoot
-from clipboard import *
+from .treeitems import QPTreeItemProjectRoot
+from .clipboard import *
+from .. import PyOpusError
 
 __all__ = [ "QPTreeModel", "QPTreeView" ]
 		
@@ -14,7 +15,6 @@ class QPTreePath(object):
 	cache={}
 	
 	def __new__(cls, cacheBin, path=None):
-		# h=path.__hash__()
 		if (cacheBin, path) in QPTreePath.cache:
 			return QPTreePath.cache[(cacheBin, path)]
 		else:
@@ -27,8 +27,8 @@ class QPTreePath(object):
 	
 	@classmethod
 	def purgeCache(cls, cacheBin):
-		cacheKeys=cls.cache.keys()
-		for b, path in cacheKeys:
+		ckeys=list(cls.cache.keys())
+		for b, path in ckeys:
 			 if b==cacheBin:
 				 del cls.cache[(b, path)]
 	
@@ -301,11 +301,11 @@ class QPTreeModel(QAbstractItemModel):
 		if src<0:
 			src=nChildren+src
 		if src<0 or src>nChildren:
-			raise Exception("Bad index in moveChild()")
+			raise PyOpusError("Bad index in moveChild()")
 		if dest<0:
 			dest=nChildren+dest
 		if dest<0 or dest>nChildren:
-			raise Exception("Bad index in moveChild()")
+			raise PyOpusError("Bad index in moveChild()")
 		
 		self.beginMoveRows(parentIndex, src, src, parentIndex, dest)
 		parentItem.moveChild(src, dest)
@@ -322,7 +322,7 @@ class QPTreeModel(QAbstractItemModel):
 		if position<0:
 			position=nChildren+position+1
 		if position<0 or position>nChildren:
-			raise Exception("Bad index in createChild()")
+			raise PyOpusError("Bad index in createChild()")
 		
 		self.beginInsertRows(parentIndex, position, position)
 		parentItem.createChild(position)

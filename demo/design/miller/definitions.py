@@ -183,14 +183,14 @@ measures = {
 	# Vgs overdrive (Vgs-Vth)
 	'vgs_drv': {
 		'analysis': 'op', 
-		'expression': "array(map(m.Poverdrive(p, 'vgs', p, 'vth'), ipath(mosList, 'x1', 'm0')))", 
+		'expression': "array(list(map(m.Poverdrive(p, 'vgs', p, 'vth'), ipath(mosList, 'x1', 'm0'))))", 
 		'vector': True, 
 		'lower': 0.0, 
 	}, 
 	# Vds overdrive (Vds-Vdsat)
 	'vds_drv': {
 		'analysis': 'op', 
-		'expression': "array(map(m.Poverdrive(p, 'vds', p, 'vdsat'), ipath(mosList, 'x1', 'm0')))", 
+		'expression': "array(list(map(m.Poverdrive(p, 'vds', p, 'vdsat'), ipath(mosList, 'x1', 'm0'))))", 
 		'vector': True, 
 		'lower': 0.0, 
 	}, 

@@ -56,9 +56,9 @@ References:
 	   optimization. TR 1151 ICS, AS CR, 2011. 
 """
 
-from cpi import CPI, MemberWrapper
+from .cpi import CPI, MemberWrapper, TestFunctionError
 import numpy as np
-import mgh
+from . import mgh
 
 try:
 	from ..misc.debug import DbgMsg
@@ -642,7 +642,7 @@ class UFO7_26(MADSPROB):
 		).sum()
 		
 		for k in range(self.nc):
-			j=2*(k/3+1)
+			j=2*(k//3+1)
 			j1=j-1
 			if k%3==0:
 				self.ci[k]=x[j1-1]**2+x[j1]**2+x[j1+1]**2+x[j1+2]**2+x[j1-1]-x[j1]+x[j1+1]-x[j1+2]-8.0
@@ -652,7 +652,7 @@ class UFO7_26(MADSPROB):
 				self.ci[k]=2*x[j1-1]**2+x[j1]**2+x[j1+1]**2+2*x[j1-1]-x[j1]-x[j1+2]-5.0
 		
 		if gradient:
-			raise Exception, DbgMsg("MADSPROB", "Gradient not implemented.")
+			raise TestFunctionError(DbgMsg("MADSPROB", "Gradient not implemented."))
 	
 	def cpi(self):
 		"""
@@ -709,7 +709,7 @@ class UFO7_29(MADSPROB):
 			)
 			
 		if gradient:
-			raise Exception, DbgMsg("MADSPROB", "Gradient not implemented.")
+			raise TestFunctionError(DbgMsg("MADSPROB", "Gradient not implemented."))
 	
 	def cpi(self):
 		"""
@@ -743,7 +743,7 @@ A list holding references to all function classes in this module.
 """
 
 try:
-	import _mads
+	from . import _mads
 	
 	__all__.append("MDO")
 	__all__.append("STYRENE")
@@ -863,7 +863,7 @@ except:
 	pass
 	
 try:
-	import _lvns
+	from . import _lvns
 	
 	__all__.append("MAD6_mod")
 	__all__.append("HS114_mod")

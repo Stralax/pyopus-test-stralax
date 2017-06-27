@@ -55,13 +55,14 @@ directive results are currently not supported.
 
 from ..misc.debug import DbgMsgOut, DbgMsg
 import subprocess
-from base import Simulator
-from hspicefile import hspice_read
+from .base import Simulator
+from .hspicefile import hspice_read
 import os
 import platform
 from sys import exc_info
 from traceback import format_exception, format_exception_only
 from ..misc.env import environ
+from .. import PyOpusError
 
 __all__ = [ 'ipath', 'save_all', 'save_voltage', 'save_current', 'save_property', 
 			'an_op', 'an_dc', 'an_ac', 'an_tran', 'an_noise', 'HSpice' ] 
@@ -226,7 +227,7 @@ def save_property(devices, params, indices=None):
 			for param in inputParams:
 				compiledList.append(name+':'+param)
 	else:
-		raise Exception, "HSPICE does not support properties with indices."
+		raise PyOpusError("HSPICE does not support properties with indices.")
 	
 	return compiledList
 
@@ -281,12 +282,12 @@ def an_dc(start, stop, sweep, points, name, parameter, index=None):
 				devstr=str(parameter)
 		else:
 			if name[0].lower()!='v' and name[0].lower()!='i':
-				raise Exception, "HSPICE can't sweep elements other than independent sources"
+				raise PyOpusError("HSPICE can't sweep elements other than independent sources")
 			if parameter is not None and parameter.lower()!='dc':
-				raise Exception, "HSPICE can sweep only the dc parameter of independent sources"
+				raise PyOpusError("HSPICE can sweep only the dc parameter of independent sources")
 			devStr=str(name)
 	else:
-		raise Exception, "HSPICE does not support vector parameter sweep"
+		raise PyOpusError("HSPICE does not support vector parameter sweep")
 	
 	if sweep == 'lin':
 		anstr='.dc '+devStr+' lin '+str(points)+' '+str(start)+' '+str(stop)
@@ -295,7 +296,7 @@ def an_dc(start, stop, sweep, points, name, parameter, index=None):
 	elif sweep == 'oct':
 		anstr='.dc '+devStr+' oct '+str(points)+' '+str(start)+' '+str(stop)
 	else:
-		raise Exception, "Bad sweep type."
+		raise PyOpusError("Bad sweep type.")
 	
 	return ('dc', 'sw', anstr)
 
@@ -318,7 +319,7 @@ def an_ac(start, stop, sweep, points):
 	elif sweep == 'oct':
 		anstr='.ac oct '+str(points)+' '+str(start)+' '+str(stop)
 	else:
-		raise Exception, "Bad sweep type."
+		raise PyOpusError("Bad sweep type.")
 	
 	return ('ac', 'ac', anstr)
 
@@ -381,7 +382,7 @@ def an_noise(start, stop, sweep, points, input, outp, outn=None, ptsSum=1):
 	elif sweep=='oct':
 		anstr='.ac '+' oct '+str(points)+" "+str(start)+" "+str(stop)
 	else:
-		raise Exception, "Bad sweep type."
+		raise PyOpusError("Bad sweep type.")
 	
 	return ('noise', 'ac', anstr+'\n.noise '+outspec+' '+input)
 
@@ -506,11 +507,11 @@ class HSpice(Simulator):
 			saveList=eval(saveDirective, globals(), evalEnv)
 
 			if type(saveList) is not list: 
-				raise Exception, "Save directives must evaluate to a list of strings."
+				raise PyOpusError("Save directives must evaluate to a list of strings.")
 				
 			for save in saveList:
 				if type(save) is not str:
-					raise Exception, "Save directives must evaluate to a list of strings."
+					raise PyOpusError("Save directives must evaluate to a list of strings.")
 			
 			compiledList+=saveList
 			
@@ -586,9 +587,9 @@ class HSpice(Simulator):
 		The function returns the name of the main simulator input file. 
 		"""
 		# Because the user is always presented with only one job group, 
-		# raise exception if i is not 0. 
+		# raise PyOpusError if i is not 0. 
 		if i!=0:
-			raise Exception, DbgMsg("HSSI", "Bad job group index (not 0).")
+			raise PyOpusError(DbgMsg("HSSI", "Bad job group index (not 0)."))
 		
 		# Write analysis file
 		analysisFileName=self.simulatorID+'_analysis.lib'
@@ -596,172 +597,167 @@ class HSpice(Simulator):
 		if self.debug>0:
 			DbgMsgOut("HSSI", "Writing analyses to '"+analysisFileName+"'.") 
 		
-		f=open(analysisFileName, 'w')
-		f.write('* HSPICE analysis library\n\n')
-		
-		# Prepare file ending counter
-		anCodeCount={}
-		
-		# Prepare file ending list for jobs. 
-		self.jobIndex2fileEnding=[""]*len(self.jobList)
-		
-		# Traverse all jobs in flas job sequence. 
-		for jobIndex in self.flatJobSequence: 
-			# Get job. 
-			job=self.jobList[jobIndex]
+		with open(analysisFileName, 'w') as f:
+			f.write('* HSPICE analysis library\n\n')
 			
-			if self.debug>0:
-				DbgMsgOut("HSSI", "  '"+str(job['name'])+"'")
+			# Prepare file ending counter
+			anCodeCount={}
 			
-			# Prepare evaluation environment for analysis command
-			evalEnv={}
-			evalEnv.update(job['variables'])
-			evalEnv.update(self.analysisLocals)
+			# Prepare file ending list for jobs. 
+			self.jobIndex2fileEnding=[""]*len(self.jobList)
 			
-			# Prepare analysis params - used for evauating analysis expression. 
-			# Case: input parameters get overriden by job parameters - default
-			analysisParams={}
-			analysisParams.update(self.inputParameters)
-			if 'params' in job:
-				analysisParams.update(job['params'])
+			# Traverse all jobs in flas job sequence. 
+			for jobIndex in self.flatJobSequence: 
+				# Get job. 
+				job=self.jobList[jobIndex]
 				
-			# Case: job parameters get overriden by input parameters - unimplemented
-			
-			# Prepare parameters dictionary for local namespace
-			self.analysisLocals['param'].clear()
-			self.analysisLocals['param'].update(analysisParams)
-			
-			# Evaluate analysis statement
-			(anType, anCode, anCommand)=eval(job['command'], globals(), evalEnv)
-			
-			# File ending
-			if anCode not in anCodeCount:
-				anCodeCount[anCode]=0
-			else:
-				anCodeCount[anCode]+=1
-			fileEnding=anCode+str(anCodeCount[anCode])
-			
-			# Store file ending
-			self.jobIndex2fileEnding[jobIndex]=fileEnding 
-						
-			f.write('* Analysis: '+job['name']+'\n')
-			f.write('.lib an'+fileEnding+'\n')
-			
-			# Write options
-			if 'options' in job:
-				for (option, value) in job['options'].iteritems():
-					if value is True:
-						f.write('.options '+str(option)+'=1\n')
-					elif value is False:
-						f.write('.options '+str(option)+'=0\n')
+				if self.debug>0:
+					DbgMsgOut("HSSI", "  '"+str(job['name'])+"'")
+				
+				# Prepare evaluation environment for analysis command
+				evalEnv={}
+				evalEnv.update(job['variables'])
+				evalEnv.update(self.analysisLocals)
+				
+				# Prepare analysis params - used for evauating analysis expression. 
+				# Case: input parameters get overriden by job parameters - default
+				analysisParams={}
+				analysisParams.update(self.inputParameters)
+				if 'params' in job:
+					analysisParams.update(job['params'])
+					
+				# Case: job parameters get overriden by input parameters - unimplemented
+				
+				# Prepare parameters dictionary for local namespace
+				self.analysisLocals['param'].clear()
+				self.analysisLocals['param'].update(analysisParams)
+				
+				# Evaluate analysis statement
+				(anType, anCode, anCommand)=eval(job['command'], globals(), evalEnv)
+				
+				# File ending
+				if anCode not in anCodeCount:
+					anCodeCount[anCode]=0
+				else:
+					anCodeCount[anCode]+=1
+				fileEnding=anCode+str(anCodeCount[anCode])
+				
+				# Store file ending
+				self.jobIndex2fileEnding[jobIndex]=fileEnding 
+							
+				f.write('* Analysis: '+job['name']+'\n')
+				f.write('.lib an'+fileEnding+'\n')
+				
+				# Write options
+				if 'options' in job:
+					for (option, value) in job['options'].items():
+						if value is True:
+							f.write('.options '+str(option)+'=1\n')
+						elif value is False:
+							f.write('.options '+str(option)+'=0\n')
+						else:
+							f.write('.options '+str(option)+'='+str(value)+'\n')
+				
+				# Force writing the results to binary files
+				f.write('.options post=1\n')
+				
+				# Write parameters
+				for (name, value) in analysisParams.items():
+					if name=='temperature':
+						f.write('.temp '+str(value)+'\n')
 					else:
-						f.write('.options '+str(option)+'='+str(value)+'\n')
-			
-			# Force writing the results to binary files
-			f.write('.options post=1\n')
-			
-			# Write parameters
-			for (name, value) in analysisParams.iteritems():
-				if name=='temperature':
-					f.write('.temp '+str(value)+'\n')
-				else:
-					f.write('.param '+name+'='+str(value)+'\n')
-			
-			# Generate saves 
-			if 'saves' in job:
-				savesList=self._createSaves(job['saves'], job['variables'])
-		
-			# Write saves
-			# Assume that 'all' is first in compiled saves list
-			if len(savesList)>0: 
-				# Force storing only saves if 'all' is missing
-				if savesList[0]!='all' and anType!='ac': 
-					# Save only those quantities that are listed under .probe
-					# This can't be done for AC analysis because probe saves only real values
-					f.write('.options probe=1\n')
-					saves=savesList
-				elif anType=='ac':
-					# In case of AC analysis ignore saves, save everything
-					saves=[]
-				else:
-					# Skip 'all'
-					saves=savesList[1:]
+						f.write('.param '+name+'='+str(value)+'\n')
 				
-				# Are there any saves left
-				if len(saves)>0:
-					# Write 8 saves at a time
-					count=0
-					for save in saves:
-						if count == 0:
-							f.write('.probe '+anType)
-						f.write(' '+save)
-						count+=1
-						if count == 8:
-							count=0
-							f.write('\n')
-					f.write('\n')
+				# Generate saves 
+				if 'saves' in job:
+					savesList=self._createSaves(job['saves'], job['variables'])
 			
-			# Write analysis
-			f.write(anCommand+'\n')
-			
-			f.write('.endl an'+fileEnding+'\n\n')
-			
-		f.close()
-
+				# Write saves
+				# Assume that 'all' is first in compiled saves list
+				if len(savesList)>0: 
+					# Force storing only saves if 'all' is missing
+					if savesList[0]!='all' and anType!='ac': 
+						# Save only those quantities that are listed under .probe
+						# This can't be done for AC analysis because probe saves only real values
+						f.write('.options probe=1\n')
+						saves=savesList
+					elif anType=='ac':
+						# In case of AC analysis ignore saves, save everything
+						saves=[]
+					else:
+						# Skip 'all'
+						saves=savesList[1:]
+					
+					# Are there any saves left
+					if len(saves)>0:
+						# Write 8 saves at a time
+						count=0
+						for save in saves:
+							if count == 0:
+								f.write('.probe '+anType)
+							f.write(' '+save)
+							count+=1
+							if count == 8:
+								count=0
+								f.write('\n')
+						f.write('\n')
+				
+				# Write analysis
+				f.write(anCommand+'\n')
+				
+				f.write('.endl an'+fileEnding+'\n\n')
+				
 		# Write main file
 		fileName=self.simulatorID+'.sp'
 		
 		if self.debug>0:
 			DbgMsgOut("HSSI", "Writing top level file to '"+fileName+"'.")
 		
-		f=open(fileName, 'w')
-		
-		# First line
-		f.write('* HSPICE simulator input file.\n\n')
-		
-		# Add dummy parameter for operating point calculation
-		f.write('.param dummy___=0\n\n')
-		
-		# Add analyses
-		first=True
-		for jobIndex in self.flatJobSequence:
-			# Get job. 
-			job=self.jobList[jobIndex]
+		with open(fileName, 'w') as f:
+			# First line
+			f.write('* HSPICE simulator input file.\n\n')
 			
-			if self.debug>0:
-				DbgMsgOut("HSSI", "  '"+str(job['name'])+"'")
+			# Add dummy parameter for operating point calculation
+			f.write('.param dummy___=0\n\n')
 			
-			# Set alter or title
-			f.write('* Analysis: '+job['name']+'\n')
-			if first:
-				f.write('.title '+job['name']+'\n')
+			# Add analyses
+			first=True
+			for jobIndex in self.flatJobSequence:
+				# Get job. 
+				job=self.jobList[jobIndex]
 				
-			else:
-				f.write('.alter '+job['name']+'\n')
-			
-			# Write topology
-			if first or self.jobIndex2topologyIndex[jobIndex]!=topologyIndex:
+				if self.debug>0:
+					DbgMsgOut("HSSI", "  '"+str(job['name'])+"'")
+				
+				# Set alter or title
+				f.write('* Analysis: '+job['name']+'\n')
+				if first:
+					f.write('.title '+job['name']+'\n')
+					
+				else:
+					f.write('.alter '+job['name']+'\n')
+				
+				# Write topology
+				if first or self.jobIndex2topologyIndex[jobIndex]!=topologyIndex:
+					if not first:
+						# For any topology change, delete the old topology
+						f.write('.del lib \''+self.simulatorID+'_topology.lib\' top'+str(topologyIndex)+'\n')
+					topologyIndex=self.jobIndex2topologyIndex[jobIndex]
+					f.write('.lib \''+self.simulatorID+'_topology.lib\' top'+str(topologyIndex)+'\n')
+				
+				# Write analysis
 				if not first:
-					# For any topology change, delete the old topology
-					f.write('.del lib \''+self.simulatorID+'_topology.lib\' top'+str(topologyIndex)+'\n')
-				topologyIndex=self.jobIndex2topologyIndex[jobIndex]
-				f.write('.lib \''+self.simulatorID+'_topology.lib\' top'+str(topologyIndex)+'\n')
+					f.write('.del lib \''+self.simulatorID+'_analysis.lib\' an'+fileEnding+'\n')
+				fileEnding=self.jobIndex2fileEnding[jobIndex]
+				f.write('.lib \''+self.simulatorID+'_analysis.lib\' an'+fileEnding+'\n\n')
+				
+				# Handled first analysis
+				if first:
+					first=False
 			
-			# Write analysis
-			if not first:
-				f.write('.del lib \''+self.simulatorID+'_analysis.lib\' an'+fileEnding+'\n')
-			fileEnding=self.jobIndex2fileEnding[jobIndex]
-			f.write('.lib \''+self.simulatorID+'_analysis.lib\' an'+fileEnding+'\n\n')
-			
-			# Handled first analysis
-			if first:
-				first=False
+			# Write .end
+			f.write('.end\n')
 		
-		# Write .end
-		f.write('.end\n')
-		
-		f.close()
-
 		return fileName
 
 	def writeTopology(self):
@@ -788,38 +784,36 @@ class HSpice(Simulator):
 		if self.debug>0:
 			DbgMsgOut("HSSI", "Writing topology file to '"+fileName+"'.")
 		
-		f=open(fileName, 'w')
-		f.write('* HSPICE topology library\n\n')
-		
-		# Prepare topology index list for jobs. 
-		self.jobIndex2topologyIndex=[0]*len(self.jobList)
-		
-		# Traverse all job groups
-		topologyIndex=0
-		for jobGroup in self.jobSequence:
-			# Get representative job (first in job group)
-			jobIndex=jobGroup[0]
-			job=self.jobList[jobIndex] 
+		with open(fileName, 'w') as f:
+			f.write('* HSPICE topology library\n\n')
 			
-			f.write('.lib top'+str(topologyIndex)+'\n')
+			# Prepare topology index list for jobs. 
+			self.jobIndex2topologyIndex=[0]*len(self.jobList)
 			
-			# Go through all definitions
-			for definition in job['definitions']:
-				if 'section' in definition:
-					f.write('.lib \''+definition['file']+'\' '+definition['section']+'\n')
-				else:
-					f.write('.include \''+definition['file']+'\'\n')
-			
-			# Store topology index for all jobs in this group. 
-			for jobIndex in jobGroup:
-				self.jobIndex2topologyIndex[jobIndex]=topologyIndex
-			
-			f.write('.endl top'+str(topologyIndex)+'\n\n')
-			
-			# Next topology index
-			topologyIndex+=1
-		
-		f.close()
+			# Traverse all job groups
+			topologyIndex=0
+			for jobGroup in self.jobSequence:
+				# Get representative job (first in job group)
+				jobIndex=jobGroup[0]
+				job=self.jobList[jobIndex] 
+				
+				f.write('.lib top'+str(topologyIndex)+'\n')
+				
+				# Go through all definitions
+				for definition in job['definitions']:
+					if 'section' in definition:
+						f.write('.lib \''+definition['file']+'\' '+definition['section']+'\n')
+					else:
+						f.write('.include \''+definition['file']+'\'\n')
+				
+				# Store topology index for all jobs in this group. 
+				for jobIndex in jobGroup:
+					self.jobIndex2topologyIndex[jobIndex]=topologyIndex
+				
+				f.write('.endl top'+str(topologyIndex)+'\n\n')
+				
+				# Next topology index
+				topologyIndex+=1
 		
 	def cleanupResults(self, i): 
 		"""
@@ -830,7 +824,7 @@ class HSpice(Simulator):
 		Simulator input files are left untouched. 
 		""" 
 		if i!=0:
-			raise Exception, DbgMsg("HSSI", "Bad job group index (not 0).")
+			raise PyOpusError(DbgMsg("HSSI", "Bad job group index (not 0)."))
 		
 		if self.debug>0:
 			DbgMsgOut("HSSI", "Cleaning up.")
@@ -876,24 +870,23 @@ class HSpice(Simulator):
 			else:
 				p=subprocess.Popen(
 					[self.binary]+self.cmdline+['-i', fileName, '-o', fileName[:-3]], 
-					universal_newlines=True, 
+					# universal_newlines=True, 
 					stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.PIPE
 				)
 				
 				# Collect output
-				self.messages=p.stdout.read()
+				self.messages=p.stdout.read().decode("utf-8")
 			
 			# Now wait for the process to finish. If we don't wait p might get garbage-collected before the
 			# actual process finishes which can result in a crash of the interpreter. 
 			retcode=p.wait()
 			
-			# In windows nothing goes to stdout so we must read the .lis file
-			if platform.system()=='Windows':
+			# Nothing goes to stdout so we must read the .lis file
+			if 1 or platform.system()=='Windows':
 				# We read the .lis file only in debug mode
 				if self.debug>1:
-					f=open(fileName[:-3]+'.lis', 'r')
-					self.messages=f.read()
-					f.close()
+					with open(fileName[:-3]+'.lis', 'r') as f:
+						self.messages=f.read() # No decoding, file is opened as text by default
 				else:
 					self.messages=''
 			
@@ -958,9 +951,9 @@ class HSpice(Simulator):
 		were simulated. *status* is the status returned by the :meth:`runFile` 
 		method. 
 		"""
-		# raise exception if i is not 0. 
+		# raise PyOpusError if i is not 0. 
 		if i!=0:
-			raise Exception, DbgMsg("HSSI", "Bad job group index (not 0).")
+			raise PyOpusError(DbgMsg("HSSI", "Bad job group index (not 0)."))
 		
 		# Topology must always be written despite the fact that it does not change 
 		# because the user might have cleaned up the files from the last job 
@@ -1036,9 +1029,9 @@ class HSpice(Simulator):
 		allowed for the value of *i*. 
 		"""
 		# Because the user is always presented with only one job group, 
-		# raise exception if i is not 0. 
+		# raise PyOpusError if i is not 0. 
 		if i!=0:
-			raise Exception, DbgMsg("HSSI", "Bad job group index (not 0).")
+			raise PyOpusError(DbgMsg("HSSI", "Bad job group index (not 0)."))
 		
 		return self.flatJobSequence
 
@@ -1170,7 +1163,7 @@ class HSpice(Simulator):
 		if index is None:
 			return self.activeResult[resIndex][0][2][0][parameter+'('+name]
 		else:
-			raise Exception, "HSPICE does not support properties with indices"
+			raise PyOpusError("HSPICE does not support properties with indices")
 	
 	def res_noise(self, reference, name=None, contrib=None, resIndex=0):
 		"""
@@ -1193,7 +1186,7 @@ class HSpice(Simulator):
 			elif reference=='output':
 				spec=self.activeResult[resIndex][0][2][0]['outnoise']
 			else:
-				raise Exception, "Bad noise reference."
+				raise PyOpusError("Bad noise reference.")
 		else:
 			# Partial spectrum
 			if reference=='input':
@@ -1201,7 +1194,7 @@ class HSpice(Simulator):
 			elif reference=='output':
 				A=1.0
 			else:
-				raise Exception, "Bad noise reference."
+				raise PyOpusError("Bad noise reference.")
 			
 			spec=self.activeResult[resIndex][0][2][0][str(contrib)+'('+str(name)]*A
 	

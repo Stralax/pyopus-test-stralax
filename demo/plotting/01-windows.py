@@ -1,4 +1,4 @@
-import pyopus.wxmplplot as pyopl
+import pyopus.plotter as pyopl
 
 if __name__ == '__main__':
 	# Initialize gui thread. The thread exits when control window is closed. 

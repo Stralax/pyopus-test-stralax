@@ -1,6 +1,5 @@
-from cbddump import dumpCBD
-
-from cbdrun import runCBD
+from .cbddump import dumpCBD
+from .cbdrun import runCBD
 
 
 __all__ = [ 'taskTitle', 'taskDumper', 'taskRunner' ]

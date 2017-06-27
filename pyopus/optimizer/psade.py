@@ -19,7 +19,7 @@ The algorithm was published in [psade]_.
 """
 
 from ..misc.debug import DbgMsgOut, DbgMsg
-from base import BoxConstrainedOptimizer, normalizer, denormalizer
+from .base import BoxConstrainedOptimizer, normalizer, denormalizer
 from ..parallel.cooperative import cOS
 
 from numpy import array, concatenate, arange, zeros, random, isfinite, log, exp, tan, pi, concatenate, reshape
@@ -708,14 +708,14 @@ class ParallelSADE(BoxConstrainedOptimizer):
 		
 		# We require box constraints
 		if (self.xlo is None):
-			raise Exception, DbgMsg("PSADEOPT", "Lower bound is not defined.")
+			raise Exception(DbgMsg("PSADEOPT", "Lower bound is not defined."))
 		
 		if (self.xhi is None):
-			raise Exception, DbgMsg("PSADEOPT", "Upper bound is not defined.")
+			raise Exception(DbgMsg("PSADEOPT", "Upper bound is not defined."))
 		
 		# Check if constraints are finite
 		if (~isfinite(self.xlo)).any() or (~isfinite(self.xhi)).any():
-			raise Exception, DbgMsg("PSADEOPT", "Bounds must be finite.")
+			raise Exception(DbgMsg("PSADEOPT", "Bounds must be finite."))
 	
 	def reset(self, x0=None):
 		"""
@@ -746,14 +746,14 @@ class ParallelSADE(BoxConstrainedOptimizer):
 		if len(x0.shape)==2:
 			# Initial population
 			if x0.shape[0]!=self.Np:
-				raise Exception, DbgMsg("DEOPT", "Initial population has must have %d members." % self.Np)
+				raise Exception(DbgMsg("DEOPT", "Initial population has must have %d members." % self.Np))
 			
 			# Take first point to get the dimension
 			BoxConstrainedOptimizer.reset(self, x0[0])
 			
 			# Check if the population is within bounds
 			if (x0<self.xlo).any() or (x0>self.xhi).any():
-				raise Exception, DbgMsg("DEOPT", "Initial population is outside bounds.")
+				raise Exception(DbgMsg("DEOPT", "Initial population is outside bounds."))
 			
 			# Set initial population
 			self.population=self.normalize(x0.copy())
@@ -784,5 +784,5 @@ class ParallelSADE(BoxConstrainedOptimizer):
 			# Build indices
 			self.indices=permutation(self.Np)
 		else:
-			raise Exception, DbgMsg("PSADEOPT", "Only initial point (1D) or population (2D) can be set.")
+			raise Exception(DbgMsg("PSADEOPT", "Only initial point (1D) or population (2D) can be set."))
 			

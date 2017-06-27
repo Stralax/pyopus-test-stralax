@@ -9,7 +9,7 @@
    
    optimizer.base.rst
    optimizer.cache.rst
-   optimizer.filter.rst
+   optimizer.optfilter.rst
    optimizer.coordinate.rst
    optimizer.hj.rst
    optimizer.nm.rst

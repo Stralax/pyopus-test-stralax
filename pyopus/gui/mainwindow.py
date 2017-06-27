@@ -5,19 +5,19 @@ from PyQt5.QtWidgets import *
 from PyQt5.QtGui import *
 from PyQt5.QtCore import *
 
-from values import version
-from logview import *
-from logger import *
-from hostseditor import *
-from treeedit import *
-from values import blankProject
-from fstools import *
-from tasksmonitor import *
-import guiglobals
+from .values import version
+from .logview import *
+from .logger import *
+from .hostseditor import *
+from .treeedit import *
+from .values import blankProject
+from .fstools import *
+from .tasksmonitor import *
+from . import guiglobals
 
 from ..misc.identify import revision
 
-from treeitems import QPTreeItemProjectRoot, QPTreeItemTasksRoot
+from .treeitems import QPTreeItemProjectRoot, QPTreeItemTasksRoot
 
 from copy import deepcopy
 import json, os, os.path
@@ -36,6 +36,8 @@ class QPMainWindow(QMainWindow):
 		# Create task monitor
 		guiglobals.tasksMonitor=QPTasksMonitor(self)
 		guiglobals.tasksMonitor.setCheckPeriod(2000)
+		guiglobals.tasksMonitor.taskStarted.connect(self.onTaskStarted)
+		guiglobals.tasksMonitor.taskStopped.connect(self.onTaskStopped)
 		
 		# Create splitter 
 		self.splitter=QSplitter(Qt.Vertical, parent=self)
@@ -158,6 +160,14 @@ class QPMainWindow(QMainWindow):
 		aboutAction.triggered.connect(self.about)
 		self.helpMenu.addAction(aboutAction)
 	
+	@pyqtSlot(str)
+	def onTaskStarted(self, name):
+		self.log("Task '%s' started." % name)
+	
+	@pyqtSlot(str)
+	def onTaskStopped(self, name):
+		self.log("Task '%s' stopped." % name)
+		
 	@pyqtSlot(int)
 	def onTabBarClicked(self, ndx):
 		# Force commit of current tab before a tab is switched or closed
@@ -364,9 +374,8 @@ class QPMainWindow(QMainWindow):
 			p=os.path.abspath(p)
 			fpath, fname = os.path.split(p)
 			
-			f=open(p, "w+")
-			f.write(json.dumps(self.data, indent=2))
-			f.close()
+			with open(p, "w+") as f:
+				f.write(json.dumps(self.data, indent=2))
 			
 			self.filename=fname
 			self.updateTitle()
@@ -444,8 +453,8 @@ class QPMainWindow(QMainWindow):
 			p=os.path.expanduser(name)
 			p=os.path.abspath(p)
 			fpath, fname = os.path.split(p)
-			f=open(p, "r")
-			jtxt=f.read()
+			with open(p, "r") as f:
+				jtxt=f.read()
 			data=json.loads(jtxt)
 		except:
 			self.log("Failed to open file '"+name+"'.", isError=True)
@@ -476,7 +485,6 @@ class QPMainWindow(QMainWindow):
 		
 		return True
 		
-	@pyqtSlot()
 	def closeEvent(self, e):
 		if self.maybeSave():
 			self.writeGUIConfig()
@@ -502,7 +510,7 @@ class QPMainWindow(QMainWindow):
 if __name__=='__main__':
 	import sip 
 	import sys
-	import resources
+	from . import resources
 	
 	sip.setdestroyonexit(False)
 	

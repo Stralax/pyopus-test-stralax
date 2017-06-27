@@ -2,21 +2,21 @@ from PyQt5.QtWidgets import *
 from PyQt5.QtGui import *
 from PyQt5.QtCore import *
 
-from style import enableWidget
-from table import *
-from delegates import QPComboBox
-from dumptools import validateIdentifier, validateAlphanumeric, readNumeric, QPDumpError
+from .style import enableWidget
+from .table import *
+from .delegates import QPComboBox
+from .dumptools import validateIdentifier, validateAlphanumeric, readNumeric, QPDumpError
 
 from ..design.cbd import generateCorners
+from .. import PyOpusError
 
 import itertools
 
 __all__ = [ "QPWizardCorners" ]
 
 
-class QPCornerGenError(Exception):
+class QPCornerGenError(PyOpusError):
 	def __init__(self, message, *args):
-		self.message=message
 		super(QPCornerGenError, self).__init__(message, *args)
 
 class QPWizardCorners(QWizard):
@@ -112,7 +112,7 @@ class HeadsPage(QWizardPage):
 		return False
 	
 	# Trigger when something that affects the state of the Next button is changed
-	@pyqtSlot(bool)
+	@pyqtSlot(int)
 	def pageChanged(self, flag):
 		self.completeChanged.emit()
 	
@@ -347,7 +347,7 @@ class NamingPage(QWizardPage):
 		layout.addStretch(1)
 		self.setLayout(layout)
 	
-	@pyqtSlot(bool)
+	@pyqtSlot(int)
 	def onEnumerateChanged(self, newVal):
 		enableWidget(self.startBox, newVal)
 	
@@ -447,7 +447,7 @@ class PreviewPage(QWizardPage):
 				try:
 					paramParsed=readNumeric(paramValue)
 				except QPDumpError as e:
-					raise QPCornerGenError("Failed to parse value '"+paramValue+"' for parameter '"+paramName+"'. \n"+e.message)
+					raise QPCornerGenError("Failed to parse value '"+paramValue+"' for parameter '"+paramName+"'. \n"+str(e))
 				
 				if paramName not in params:
 					paramOrder.append(paramName)
@@ -472,7 +472,7 @@ class PreviewPage(QWizardPage):
 			try:
 				start=int(self.field("start"))
 			except Exception as e:
-				raise QPCornerGenError("Bad initial value for enumeration.\n"+e.message)
+				raise QPCornerGenError("Bad initial value for enumeration.\n"+str(e))
 			
 			
 			# Generate corners
@@ -516,7 +516,7 @@ class PreviewPage(QWizardPage):
 			self.corners=corners
 			
 		except QPCornerGenError as e:
-			txt=e.message
+			txt=str(e)
 		
 		self.reportBox.setPlainText(txt)
 		if self.ok:
@@ -543,7 +543,8 @@ if __name__ == '__main__':
 	if corners is not None:
 		pprint(corners)
 	else:
-		print "Failed"
+		print("Failed")
+		
 	
 	
 	

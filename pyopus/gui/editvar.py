@@ -2,9 +2,9 @@ from PyQt5.QtWidgets import *
 from PyQt5.QtGui import *
 from PyQt5.QtCore import *
 
-from style import styleWidget
-from table import *
-from editbase import *
+from .style import styleWidget
+from .table import *
+from .editbase import *
 
 
 __all__ = [ 'QPEditVariable' ]
@@ -72,8 +72,8 @@ class QPEditVariable(QPEditBase):
 		self.dm=QDataWidgetMapper(self)
 		self.model=QPVariableModel(self.data, parent=self)
 		self.dm.setModel(self.model)
-		self.dm.addMapping(self.nameBox, 0, "text")
-		self.dm.addMapping(self.valueBox, 1, "plainText")
+		self.dm.addMapping(self.nameBox, 0, b"text")
+		self.dm.addMapping(self.valueBox, 1, b"plainText")
 		self.dm.toFirst()
 		
 		layout.addWidget(QLabel("Variable name", self))
@@ -90,7 +90,7 @@ class QPEditVariable(QPEditBase):
 		# Handle dataChanged() signal from the model to notify parent about name change 
 		self.model.dataChanged.connect(self.onDataChanged)
 		
-	@pyqtSlot(QModelIndex, QModelIndex, list)
+	# @pyqtSlot(QModelIndex, QModelIndex, list) # Requires QVector instead of list. Just do not specify types. 
 	def onDataChanged(self, topLeft, bottomRight, roles):
 		# Change in variable name
 		if topLeft.column()<=0 and bottomRight.column()>=0:

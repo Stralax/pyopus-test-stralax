@@ -1,9 +1,14 @@
 # Dispatches a fixed number of tasks to computational nodes
 # Run it by typing
-#  mpirun -n 4 python 03-dispatch.py
+#  mpirun -n 4 python3 03-dispatch.py
 # If you run it with 
-#  python 03-dispatch.py
+#  python3 03-dispatch.py
 # only the local processor will be used. 
+#
+# Under Windows you should use Microsoft MPI. mpiexec and python should be in 
+# the system path. 
+#
+#   mpiexec /np <number of processes> python 03-dispatch.py
 
 from pyopus.parallel.cooperative import cOS
 from pyopus.parallel.mpi import MPI
@@ -15,7 +20,7 @@ if __name__=='__main__':
 	
 	# This generator produces 100 jobs which are tuples of the form
 	#   (function, args)
-	jobGen=((jobProcessor, [value]) for value in xrange(100))
+	jobGen=((jobProcessor, [value]) for value in range(100))
 	
 	# Dispatch jobs and collect results
 	results=cOS.dispatch(jobList=jobGen, remote=True)

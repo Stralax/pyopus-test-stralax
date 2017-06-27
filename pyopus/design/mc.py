@@ -17,7 +17,7 @@ variance one.
 Can also be used for estimating the worst case performance. 
 """ 
 
-from wc import WorstCase
+from .wc import WorstCase
 from ..evaluator.performance import updateAnalysisCount
 from ..evaluator.auxfunc import paramDict, paramList
 from ..misc.debug import DbgMsgOut, DbgMsg
@@ -161,7 +161,7 @@ class MonteCarlo(object):
 			else:
 				lst=[fixedParams]
 			for entry in lst:
-				nameList=entry.keys()
+				nameList=list(entry.keys())
 				if len(nameList)>0 and type(entry[nameList[0]]) is dict:
 					# Extract init
 					self.fixedParams.update(
@@ -174,10 +174,10 @@ class MonteCarlo(object):
 					self.fixedParams.update(entry)
 		
 		# Parameter names and counts
-		self.opNames=self.opParamDesc.keys()
+		self.opNames=list(self.opParamDesc.keys())
 		self.opNames.sort()
 		self.nOp=len(self.opNames)
-		self.statNames=self.statParamDesc.keys()
+		self.statNames=list(self.statParamDesc.keys())
 		self.statNames.sort()
 		self.nStat=len(self.statNames)
 		
@@ -231,7 +231,7 @@ class MonteCarlo(object):
 					results[key]['samples'][index]=res['wc'] if res['wc'] is not None else np.NaN
 		except GeneratorExit:
 			# Postprocessing
-			for key,resDict in results.iteritems():
+			for key,resDict in results.items():
 				mcName, mcType = key
 				vec=resDict["samples"]
 				
@@ -268,7 +268,7 @@ class MonteCarlo(object):
 	def __call__(self, mcSpecs=None):
 		self.mcSpecs=mcSpecs
 		if self.mcSpecs is None:
-			self.mcSpecs=self.measures.keys()
+			self.mcSpecs=list(self.measures.keys())
 		
 		# Prepare storage for statistical parameter samples
 		if self.storeStatSamples:

@@ -143,7 +143,7 @@ __result=m.ACmag(m.ACtf(v('out'), v('inp', 'inn')))[0]
 		[ 'vgs_drv', {
 			'analysis': 'dc', 
 			'depends': [], 
-			'expression': "vgs_drv=array(map(m.Poverdrive(p, 'vgs', p, 'vth'), ipath(var['mosList'], 'x1', 'm0')))", 
+			'expression': "vgs_drv=array(list(map(m.Poverdrive(p, 'vgs', p, 'vth'), ipath(var['mosList'], 'x1', 'm0'))))", 
 			'vector': True, 
 			'components': "#nmoslist", 
 		}],

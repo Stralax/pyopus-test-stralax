@@ -4,18 +4,18 @@ from definitions import *
 from pyopus.design.yt import YieldTargeting
 from pyopus.evaluator.aggregate import formatParameters
 # If MPI is imported an application not using MPI will behave correctly
-# (i.e. only slot 0 will run the program) even when started with mpirun
+# (i.e. only slot 0 will run the program) even when started with mpirun/mpiexec
 from pyopus.parallel.mpi import MPI
 from pyopus.parallel.cooperative import cOS
 
 
 if __name__=='__main__':
 	# Add 'wcd' module to all analyses (we have no corners)
-	for name,an in analyses.iteritems():
+	for name,an in analyses.items():
 		an['modules'].append('wcd')
 		
 	# Worst case performances (skip area, transistor op conditions, and auxiliary measures)
-	wcList=measures.keys()
+	wcList=list(measures.keys())
 	wcList.sort()
 	wcList.remove('area')
 	wcList.remove('vgs_drv')

@@ -17,12 +17,13 @@ from ..optimizer.base import Reporter, Annotator
 from ..misc.debug import DbgMsgOut, DbgMsg
 from ..evaluator.performance import updateAnalysisCount
 from ..evaluator.aggregate import formatParameters
-from cbd import CornerBasedDesign
-from wc import WorstCase
+from .cbd import CornerBasedDesign
+from .wc import WorstCase
 from ..evaluator.auxfunc import listParamDesc, paramDict, paramList, dictParamDesc
 import numpy as np
 import itertools
 from copy import deepcopy
+from .. import PyOpusError
 
 __all__ = [ 'YieldTargeting' ] 
 
@@ -182,7 +183,7 @@ class YieldTargeting(object):
 		if wcSpecs is not None:
 			self.wcSpecs=wcSpecs
 		else:
-			self.wcSpecs=self.measures.keys()
+			self.wcSpecs=list(self.measures.keys())
 			
 		self.spawnerLevel=spawnerLevel
 		self.cornerTol=cornerTol
@@ -196,7 +197,7 @@ class YieldTargeting(object):
 			else:
 				lst=[fixedParams]
 			for entry in lst:
-				nameList=entry.keys()
+				nameList=list(entry.keys())
 				if len(nameList)>0 and type(entry[nameList[0]]) is dict:
 					# Extract init
 					self.fixedParams.update(
@@ -209,15 +210,15 @@ class YieldTargeting(object):
 					self.fixedParams.update(entry)
 		
 		# Parameter names and counts
-		self.paramNames=self.paramSpec.keys()
+		self.paramNames=list(self.paramSpec.keys())
 		self.paramNames.sort()
 		self.nParam=len(self.paramNames)
 		
-		self.opNames=self.opParamSpec.keys()
+		self.opNames=list(self.opParamSpec.keys())
 		self.opNames.sort()
 		self.nOp=len(self.opNames)
 		
-		self.statNames=self.statParamSpec.keys()
+		self.statNames=list(self.statParamSpec.keys())
 		self.statNames.sort()
 		self.nStat=len(self.statNames)
 		
@@ -278,7 +279,7 @@ class YieldTargeting(object):
 		
 		# Prepare wc specs if none specified
 		if self.wcSpecs is None:
-			wcSpecs=self.measures.keys()
+			wcSpecs=list(self.measures.keys())
 		
 		# Nominal corner
 		p={}
@@ -290,7 +291,9 @@ class YieldTargeting(object):
 		)
 		nom_corner={
 			'_nominal': {
-				'params': p
+				'params': p, 
+				'modules': [], 
+				'heads': list(self.heads.keys())
 			}
 		}
 		
@@ -312,7 +315,7 @@ class YieldTargeting(object):
 				if type(wcSpec) is tuple:
 					wcName=wcSpec[0]
 					if wcSpes[1] not in measures[wcName]:
-						raise Exception(DbgMsg("YT", "Measure %s has no %s specification." % (wcName, wcSpec[1])))
+						raise PyOpusError(DbgMsg("YT", "Measure %s has no %s specification." % (wcName, wcSpec[1])))
 				else:
 					wcName=wcSpec
 				if 'corners' not in measures[wcName]:
@@ -454,13 +457,19 @@ class YieldTargeting(object):
 				corners={}
 			measures=deepcopy(self.measures)
 			
-			for key, cornerList in cornerLists.iteritems():
+			for key, cornerList in cornerLists.items():
 				wcName, wcType = key
 				ii=0
 				for cornerParams in cornerList:
 					typeStr='l' if wcType=='lower' else 'u'
 					cornerName="_"+wcName+"_"+typeStr+str(ii)
-					corners.update({cornerName: { 'params': cornerParams }})
+					corners.update({
+						cornerName: { 
+							'params': cornerParams, 
+							'modules': [], 
+							'heads': list(self.heads.keys())
+						}
+					})
 					if 'corners' not in measures[wcName]:
 						measures[wcName]['corners']=[]
 					measures[wcName]['corners'].append(cornerName)

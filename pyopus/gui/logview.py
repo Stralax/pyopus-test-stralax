@@ -4,9 +4,8 @@ from PyQt5.QtWidgets import *
 from PyQt5.QtGui import *
 from PyQt5.QtCore import *
 
-from style import styleWidget
-
-from logscan import QPLogIndex, QPLogIndexError
+from .style import styleWidget
+from .logscan import QPLogIndex, QPLogIndexError
 
 import datetime, os, platform
 
@@ -100,6 +99,8 @@ class QPLogViewer(QWidget):
 			self.pollWatcher=True
 		else:
 			self.pollWatcher=False
+		
+		# Set this to True if you want to disable file change notification and use polling exclusively
 		# self.pollWatcher=False
 		
 		vl=QVBoxLayout(self)
@@ -181,7 +182,7 @@ class QPLogViewer(QWidget):
 		
 		# Waiting mode timer
 		self.timer=QTimer(self)
-		self.timer.timeout.connect(self.checkFile)
+		self.timer.timeout.connect(self.checkFileTimeout)
 		
 		# Filesystem watcher
 		self.fw=QFileSystemWatcher(self)
@@ -291,7 +292,11 @@ class QPLogViewer(QWidget):
 		self.vScroll.setPageStep(self.logText.visibleRows())
 		self.reloadText()
 		self.scaleSlider()
-		
+	
+	@pyqtSlot()
+	def checkFileTimeout(self):
+		self.checkFile()
+	
 	@pyqtSlot(str)
 	def checkFile(self, dummyPath=None):
 		# print "check"
@@ -317,7 +322,7 @@ class QPLogViewer(QWidget):
 			
 			self.waitingModeEnable(True)
 			
-			self.logText.setPlainText("Error occurred while indexing log file.\n"+e.message)
+			self.logText.setPlainText("Error occurred while indexing log file.\n"+str(e))
 			styleWidget(self.logText, ['error'])
 			
 			self.logStartWidget.setText("")
@@ -356,13 +361,13 @@ class QPLogViewer(QWidget):
 				if showTime:
 					flds.append("%*.1f" % (w[0]+2, r[0]))
 				if showHost:
-					flds.append("%*s" % (w[1], r[1]))
+					flds.append("%-*s" % (w[1], r[1]))
 				if showProcess:
-					flds.append("0x%*s" % (w[2], r[2]))
+					flds.append("0x%-*s" % (w[2], r[2]))
 				if showTask:
-					flds.append("0x%*s" % (w[3], r[3]))
+					flds.append("0x%-*s" % (w[3], r[3]))
 				if showSubsystem:
-					flds.append("%*s" % (w[4], r[4]))
+					flds.append("%-*s" % (w[4], r[4]))
 				
 				rt=" ".join(flds)
 				
@@ -383,7 +388,7 @@ class QPLogViewer(QWidget):
 		except QPLogIndexError as e:
 			self.waitingModeEnable(True)
 			
-			self.logText.setPlainText("Error occurred while reading log file.\n"+e.message)
+			self.logText.setPlainText("Error occurred while reading log file.\n"+str(e))
 			styleWidget(self.logText, ['error'])
 			
 			self.logStartWidget.setText("")

@@ -2,10 +2,10 @@ from PyQt5.QtWidgets import *
 from PyQt5.QtGui import *
 from PyQt5.QtCore import *
 
-from editgroup import *
-from table import *
-from values import simulators, blankHead, simulatorTranslator
-from delegates import QPComboBoxDelegate
+from .editgroup import *
+from .table import *
+from .values import simulators, blankHead, simulatorTranslator
+from .delegates import QPComboBoxDelegate
 
 __all__ = [ 'QPEditHeads' ]
 

@@ -1,7 +1,7 @@
-from dumptools import QPDumpError, indentStr, processParams, getVariables, formatNameList, readNumeric
-from dumptools import validateLowercaseIdentifier
-
-import guiglobals
+from .dumptools import QPDumpError, indentStr, processParams, getVariables, formatNameList, readNumeric
+from .dumptools import validateLowercaseIdentifier
+from . import guiglobals
+import platform
 
 __all__ = [ 'dumpMPI', 'generateVMLayout', 'dumpHostsFile' ]
 
@@ -18,7 +18,7 @@ def dumpMPI(description, task, localsDict={}, ilevel=0):
 		try:
 			fp=readNumeric(s)
 		except Exception as e:
-			raise QPDumpError("Number of processors murst be a number. \n"+e.message)
+			raise QPDumpError("Number of processors murst be a number. \n"+str(e))
 		if fp<2:
 			raise QPDumpError("Number of processors must be at least 2.")
 	nproc=fp
@@ -40,7 +40,7 @@ def dumpMPI(description, task, localsDict={}, ilevel=0):
 		try:
 			fp=readNumeric(s)
 		except Exception as e:
-			raise QPDumpError("MPI debug level is not a number. \n"+e.message)
+			raise QPDumpError("MPI debug level is not a number. \n"+str(e))
 		if fp<0:
 			raise QPDumpError("MPI debug level must be positive.")
 	txt+=(indentStr*ilevel)+"'vmdebug': "+repr(fp)+", \n"
@@ -53,7 +53,7 @@ def dumpMPI(description, task, localsDict={}, ilevel=0):
 		try:
 			fp=readNumeric(s)
 		except Exception as e:
-			raise QPDumpError("Cooperative OS debug level is not a number. \n"+e.message)
+			raise QPDumpError("Cooperative OS debug level is not a number. \n"+str(e))
 		if fp<0:
 			raise QPDumpError("Cooperative OS debug level must be positive.")
 	txt+=(indentStr*ilevel)+"'cosdebug': "+repr(fp)+", \n"
@@ -83,7 +83,7 @@ def generateVMLayout(task):
 			raise QPDumpError("CPU count for host '%s' must be greater than zero." % name)
 		
 		if name in guiglobals.tasksMonitor.allocatedHostNames():
-			for taskName, tcpu in guiglobals.tasksMonitor.hostLayout(name).iteritems():
+			for taskName, tcpu in guiglobals.tasksMonitor.hostLayout(name).items():
 				cpua-=tcpu
 		
 		if cpua>0:
@@ -109,9 +109,16 @@ def generateVMLayout(task):
 	return vmLayout
 
 def dumpHostsFile(vmLayout):
-	txt="# Generated OpenMPI hosts file\n"
-	for h, slots in vmLayout.iteritems():
-		txt+="%s slots=%d\n" % (h, slots)
+	if platform.platform().startswith('Windows'):	
+		# Microsoft MPI hosts file
+		txt="# Generated Microsoft MPI hosts file\n"
+		for h, slots in vmLayout.items():
+			txt+="%s %d\n" % (h, slots)
+	else:
+		# OpenMPI hosts file
+		txt="# Generated OpenMPI hosts file\n"
+		for h, slots in vmLayout.items():
+			txt+="%s slots=%d\n" % (h, slots)
 	
 	return txt
 

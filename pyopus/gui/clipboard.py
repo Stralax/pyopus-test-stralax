@@ -5,7 +5,7 @@ from PyQt5.QtCore import *
 from copy import deepcopy
 import json
 
-from values import version
+from .values import version
 
 __all__ = [ 
 	'lcTreeItemClassNameOnClipboard', 

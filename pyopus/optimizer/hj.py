@@ -18,7 +18,7 @@ The algorithm (unconstrained version) was first published in [hj]_.
 
 from ..misc.debug import DbgMsgOut, DbgMsg
 
-from coordinate import CoordinateSearch
+from .coordinate import CoordinateSearch
 
 from numpy import where, isinf, where, abs, max, array
 
@@ -62,13 +62,13 @@ class HookeJeeves(CoordinateSearch):
 		CoordinateSearch.check(self)
 		
 		if (self.step0<=0).any():
-			raise Exception, DbgMsg("HJOPT", "Initial step must be greater than 0.")
+			raise Exception(DbgMsg("HJOPT", "Initial step must be greater than 0."))
 		
 		if (self.stepup<1):
-			raise Exception, DbgMsg("HJOPT", "Step increase must be greater or equal 1.")
+			raise Exception(DbgMsg("HJOPT", "Step increase must be greater or equal 1."))
 			
 		if (self.stepdn>=1):
-			raise Exception, DbgMsg("HJOPT", "Step decrease must be less than 1.")
+			raise Exception(DbgMsg("HJOPT", "Step decrease must be less than 1."))
 		
 	def reset(self, x0):
 		"""

@@ -2,8 +2,8 @@
 
 from pyopus.evaluator.performance import PerformanceEvaluator
 # Plotter import
-from pyopus.visual.wxmplplotter import WxMplPlotter
-from pyopus.wxmplplot import plotitf as plt
+from pyopus.plotter.evalplotter import EvalPlotter
+import pyopus.plotter as plt
 # End plotter import
 
 # Need to protect this from being evaluated at import. 
@@ -155,14 +155,14 @@ if __name__=='__main__':
 		'vgs_drv': {
 			'analysis': 'op', 
 			'corners': [ 'nominal', 'worst_power', 'worst_speed', 'worst_one', 'worst_zero' ], 
-			'expression': "array(map(m.Poverdrive(p, 'vgs', p, 'vth'), ipath(saveInst, 'x1', 'm0')))", 
+			'expression': "array(list(map(m.Poverdrive(p, 'vgs', p, 'vth'), ipath(saveInst, 'x1', 'm0'))))", 
 			'vector': True
 		}, 
 		# Vds overdrive (Vds-Vdsat) for mn2, mn3, and mn1. 
 		'vds_drv': {
 			'analysis': 'op', 
 			'corners': [ 'nominal', 'worst_power', 'worst_speed', 'worst_one', 'worst_zero' ], 
-			'expression': "array(map(m.Poverdrive(p, 'vds', p, 'vdsat'), ipath(saveInst, 'x1', 'm0')))", 
+			'expression': "array(list(map(m.Poverdrive(p, 'vds', p, 'vdsat'), ipath(saveInst, 'x1', 'm0'))))", 
 			'vector': True
 		}, 
 		# DC swing where differential gain is above 50% of maximal gain
@@ -379,7 +379,7 @@ if __name__=='__main__':
 	pe=PerformanceEvaluator(heads, analyses, measures, corners, variables=variables, debug=0)
 
 	# Construct plotter
-	plotter=WxMplPlotter(visualisation, pe, debug=1)
+	plotter=EvalPlotter(visualisation, pe, debug=1)
 
 	# Evaluate performance
 	results=pe(inParams)
@@ -393,3 +393,4 @@ if __name__=='__main__':
 	# Wait for windows to close
 	# If we don't do this the program crashes immediately after the windows appear
 	plt.join()
+	

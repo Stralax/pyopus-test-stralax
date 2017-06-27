@@ -47,14 +47,15 @@ The solution to these problems in PyOPUS is to use mirroring. Mirroring is
 configured through two environmental variables. ``PARALLEL_LOCAL_STORAGE`` 
 specifies the path to the folder where the folders for the local storage of 
 input and intermediate files will be created. If this environmental variable is 
-not specified a reasonable default is used (for Linux ``/tmp`` is used). 
-Under Windows no default value is built into PyOPUS. 
+not specified a reasonable default is used (spedified by the :mod:`tempfile` 
+module). 
 
 The ``PARALLEL_MIRRORED_STORAGE`` environmental variable specifies a 
 colon (``:``) separated list of paths to the directories that are mounted from 
 a common file server. The first such path in ``PARALLEL_MIRRORED_STORAGE`` on 
 all hosts corresponds to the same directory on the file server. The same goes 
 for the second, the third, etc. paths listed in ``PARALLEL_MIRRORED_STORAGE``. 
+Under Windows the list separator is semicolon (``;``). 
 
 The ``PARALLEL_MIRRORED_STORAGE`` environmental variable must be set on all 
 hosts in a virtual machine, if mirroring is used. It is usually set to 
@@ -62,8 +63,9 @@ hosts in a virtual machine, if mirroring is used. It is usually set to
 ``PARALLEL_MIRRORED_STORAGE`` should be writeable by the user that is running 
 the spawned processes. 
 
-The ``PARALLEL_LOCAL_STORAGE`` environmental variable need not be set if a 
-default value is available (e.g. for Linux).
+If ``PARALLEL_MIRRORED_STORAGE`` is not set the default under Linux is to 
+use the user's home folder. Under Windows the current folder is used by 
+default. 
 
 Both ``PARALLEL_LOCAL_STORAGE`` and ``PARALLEL_MIRRORED_STORAGE`` can use UNIX 
 style user home directory expansion (e.g. ``~user`` expands to ``/home/user``). 
@@ -104,6 +106,7 @@ from inspect import ismethod, isclass
 from ..misc.debug import DbgMsg, DbgMsgOut
 from ..misc.env import environ
 from ..misc.username import username
+from .. import PyOpusError
 import platform 
 
 from glob import iglob
@@ -123,8 +126,8 @@ class TaskID(object):
 	"""
 	Basic task identifier class that is used for identifying a task in a 
 	virtual machine. :class:`TaskID` objects must support comparison 
-	(:func:`__cmp__`), hashing (:func:`__hash__`), 	and conversion to a string 
-	(:func:`__str__`). 	
+	(:func:`__eq__` and :func:`__ne__`), hashing (:func:`__hash__`), and 
+	conversion to a string (:func:`__str__`). 	
 	"""
 	@staticmethod
 	def bad():
@@ -137,17 +140,15 @@ class TaskID(object):
 	def __init__(self):
 		pass
 	
-	def __cmp__(self, other):
-		if type(self)==type(other):
-			return 0
-		elif type(self)<type(other):
-			return -1
-		else:
-			return 1
-	
 	def __hash__(self):
 		return 0
-		
+	
+	def __eq__(self, other):
+		return type(self)==type(other)
+	
+	def __ne__(self, other):
+		return type(self)!=type(other)
+	
 	def __str__(self):
 		return "NOTASK"
 	
@@ -163,8 +164,8 @@ class HostID(object):
 	"""
 	Basic host identifier class that is used for identifying a host in a 
 	virtual machine. :class:`HostID` objects must support comparison 
-	(:func:`__cmp__`), hashing (:func:`__hash__`), and conversion to a string 
-	(:func:`__str__`). 	
+	(:func:`__eq__` and :func:`__ne__`), hashing (:func:`__hash__`), and 
+	conversion to a string (:func:`__str__`). 	
 	"""
 	@staticmethod
 	def bad():
@@ -177,17 +178,15 @@ class HostID(object):
 	def __init__(self):
 		pass
 	
-	def __cmp__(self, other):
-		if type(self)==type(other):
-			return 0
-		elif type(self)<type(other):
-			return -1
-		else:
-			return 1
-	
 	def __hash__(self):
 		return 0
-		
+	
+	def __eq__(self, other):
+		return type(self)==type(other)
+	
+	def __ne__(self, other):
+		return type(self)!=type(other)
+	
 	def __str__(self):
 		return "NOHOST"
 		
@@ -339,7 +338,7 @@ class VirtualMachine(object):
 			# Start with empty list
 			self.mirrorList=[]
 			# Go through all entries in mirrorMap 
-			for (masterObject, target) in mirrorMap.iteritems():
+			for (masterObject, target) in mirrorMap.items():
 				(index, suffix)=self.translateToAbstractPath(masterObject)
 				
 				# Append to self.mirrorList
@@ -412,7 +411,7 @@ class VirtualMachine(object):
 		if ismethod(func):
 			# Handles instance methods and classmethods 
 			# Get self, pack it together with method name
-			return (func.im_self, func.__name__)
+			return (func.__self__, func.__name__)
 		else:
 			# Plain function, just return the function
 			return func
@@ -458,13 +457,13 @@ class VirtualMachine(object):
 		
 		Works only if called by a spawner task. 
 		"""
-		raise Exception, DbgMsg("VM", "Spawning not implemented.")
+		raise PyOpusError(DbgMsg("VM", "Spawning not implemented."))
 	
 	def checkForIncoming(self):
 		"""
 		Returns ``True`` if there is a message waiting to be received. 
 		"""
-		raise Exception, DbgMsg("VM", "Message check not implemented.")
+		raise PyOpusError(DbgMsg("VM", "Message check not implemented."))
 		
 	def receiveMessage(self, timeout=-1.0):
 		"""
@@ -481,14 +480,14 @@ class VirtualMachine(object):
 		
 		In case of an error the return value is ``None``. 
 		"""
-		raise Exception, DbgMsg("VM", "Reception of messages not implemented.")
+		raise PyOpusError(DbgMsg("VM", "Reception of messages not implemented."))
 	
 	def sendMessage(self, destination, message):
 		"""
 		Sends *message* (a Python object) to a task with :class:`TaskID` 
 		*destination*. Returns ``True`` on success. 
 		"""
-		raise Exception, DbgMsg("VM", "Sending of messages not implemented.")
+		raise PyOpusError(DbgMsg("VM", "Sending of messages not implemented."))
 	
 	@staticmethod
 	def finalize():
@@ -570,7 +569,7 @@ class VirtualMachine(object):
 				return (index, suffix)
 		
 		# Failed to translate
-		raise Exception, DbgMsg("VM", "'"+path+"' not in PARALLEL_MIRRORED_STORAGE.")
+		raise PyOpusError(DbgMsg("VM", "'"+path+"' not in PARALLEL_MIRRORED_STORAGE."))
 		
 	def translateToActualPath(self, index, relPath):
 		"""
@@ -580,13 +579,13 @@ class VirtualMachine(object):
 		This is the inverse of the :meth:`translateToAbstractPath` method. 
 		"""
 		if index>=len(ParallelMirroredStorage):
-			raise Exception, DbgMsg("VM", "PARALLEL_MIRRORED_STORAGE should have at least "+str(index+1)+" members.")
+			raise PyOpusError(DbgMsg("VM", "PARALLEL_MIRRORED_STORAGE should have at least "+str(index+1)+" members."))
 		
 		return os.path.join(ParallelMirroredStorage[index], relPath) 
 	
 	def localStoragePath(self):
 		if ParallelLocalStorage is None:
-			raise Exception, DbgMsg("VM", "PARALLEL_LOCAL_STORAGE is not set.")
+			raise PyOpusError(DbgMsg("VM", "PARALLEL_LOCAL_STORAGE is not set."))
 		
 		# Construct subpath 
 		subpath="%x_vm%x" % (os.getpid(), self.vmIndex)
@@ -638,7 +637,7 @@ class VirtualMachine(object):
 				created=True
 				
 		except:
-			raise Exception, DbgMsg("VM", "Failed to create local storage in '"+taskStorage+"'")
+			raise PyOpusError(DbgMsg("VM", "Failed to create local storage in '"+taskStorage+"'"))
 			
 		return taskStorage, created
 	
@@ -751,7 +750,7 @@ class VirtualMachine(object):
 						if not os.path.exists(target): 
 							os.makedirs(target)
 						if not os.path.isdir(target):
-							raise Exceptin, DbgMsg("VM", "Mirroring destination exists, but is not a directory.") 
+							raise PyOpusError(DbgMsg("VM", "Mirroring destination exists, but is not a directory."))
 						# Copy file. 
 						shutil.copy(source, target)
 		
@@ -889,22 +888,26 @@ if 'PARALLEL_LOCAL_STORAGE' in environ:
 		DbgMsgOut("VM", "Failed to process local storage dir "+ParallelLocalStorage+".")
 		raise
 else:
-	# Reasonable default for Linux
+	# Reasonable default for Linux and Windows
 	ParallelLocalStorage=tempfile.gettempdir()
 	
 	
 # Get mirrored storage from environment - a directory which is common to all hosts
 # in the virtual machine. This is a directory that is mounted from a common
 # location (nfs exported by a server). Usually this is the /home directory. 
-# This is where you start your parallel runs and keep your python scripts. 
+# This is where you start your parallel runs and keep your Python scripts. 
 # Can be a colon separated list of directories. If one host specifies a
 # colon separated list, all must specify a list of same length with
 # directories in the same order as they appear across hosts. 
 if 'PARALLEL_MIRRORED_STORAGE' in environ:
 	ParallelMirroredStorage=environ['PARALLEL_MIRRORED_STORAGE']
-		
-	# Split list in directories
-	ParallelMirroredStorage=ParallelMirroredStorage.split(':')
+	
+	if platform.platform().startswith('Windows'):
+		# Split list in directories, separator is semicolon
+		ParallelMirroredStorage=ParallelMirroredStorage.split(';')
+	else:
+		# Split list in directories, separator is colon
+		ParallelMirroredStorage=ParallelMirroredStorage.split(':')
 	
 	# Process list
 	for i in range(0, len(ParallelMirroredStorage)):
@@ -925,9 +928,14 @@ if 'PARALLEL_MIRRORED_STORAGE' in environ:
 			DbgMsgOut("VM", "failed to process mirrored storage dir %d" % (mirrored))
 		
 		ParallelMirroredStorage[i]=mirrored
+	
 	del mirrored
 else:
-	# Reasonable default for Linux is the user's home
-	ParallelMirroredStorage=[os.path.expanduser("~")]
+	if platform.platform().startswith('Windows'):
+		# Reasonable default for Windows is the current working directory
+		ParallelMirroredStorage=[os.getcwd()]
+	else:
+		# Reasonable default for Linux is the user's home
+		ParallelMirroredStorage=[os.path.expanduser("~")]
 	
 	
