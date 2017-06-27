@@ -1,7 +1,5 @@
 ''' 
 Editable grid. 
-
-Works with Python 3. 
 '''
 import operator
 from PyQt5.QtWidgets import *
@@ -617,7 +615,7 @@ class QPTableModel(QAbstractTableModel):
 		else:
 			return data
 		# Under Python 2 this handled unicode -> str
-		# No longer needed because srt is unicode now
+		# No longer needed because str is unicode now
 		#else:
 		#	return data.encode("utf-8")
 		

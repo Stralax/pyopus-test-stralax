@@ -2,7 +2,7 @@
 
 import sys
 from pyopus.parallel.mpi import MPI as VM
-# By default stdout is forwarded to the mpirun terminal
+# By default stdout is forwarded to the mpirun/mpiexec terminal
 
 import funclib 
 from pyopus.parallel.base import MsgTaskExit, MsgTaskResult

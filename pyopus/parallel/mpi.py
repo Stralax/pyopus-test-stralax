@@ -784,7 +784,7 @@ def updateSpawnerInfo():
 if base.firstVM is None:
 	base.firstVM=MPI
 
-# There is no portable way to detect whether we were started using mpirun. 
+# There is no portable way to detect whether we were started using mpirun/mpiexec. 
 
 #
 # Spawner and worker go separate paths here. 

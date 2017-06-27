@@ -1,7 +1,7 @@
 # Load results summary, plot function value history for given function, 
 # population size, and run. 
 # Run this by typing 
-#  python an.py
+#  python3 an.py
 
 from numpy import array, zeros, arange
 from pickle import dump, load

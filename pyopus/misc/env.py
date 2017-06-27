@@ -10,12 +10,11 @@ the environmental variables by spawaning user's login shell and collecting the
 environment from it. 
 
 Under Windows this is a trivial module. After being imported under Linux this 
-module spawns a login shell, runs ``python env.py`` and collects the 
-environment on standard output. 
+module spawns a login shell, runs ``env.py`` and collects the environment on 
+standard output. 
 
-If this module is run (with ``python env.py``) it dumps the environment in 
-form of a hex dumped (:func:`binascii.b2a_hex`) pickled dictionary 
-(:func:`pickle.dumps`) to standard output and exits. 
+If this module is run it dumps the environment in form of a json dictionary 
+(:func:`json.dumps`) to standard output and exits. 
 """
 
 import sys

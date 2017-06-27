@@ -895,7 +895,7 @@ else:
 # Get mirrored storage from environment - a directory which is common to all hosts
 # in the virtual machine. This is a directory that is mounted from a common
 # location (nfs exported by a server). Usually this is the /home directory. 
-# This is where you start your parallel runs and keep your python scripts. 
+# This is where you start your parallel runs and keep your Python scripts. 
 # Can be a colon separated list of directories. If one host specifies a
 # colon separated list, all must specify a list of same length with
 # directories in the same order as they appear across hosts. 

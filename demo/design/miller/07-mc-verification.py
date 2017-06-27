@@ -6,7 +6,7 @@ from pyopus.design.wc import WorstCase
 from pyopus.design.wcd import WorstCaseDistance
 from pyopus.evaluator.aggregate import formatParameters
 # If MPI is imported an application not using MPI will behave correctly
-# (i.e. only slot 0 will run the program) even when started with mpirun
+# (i.e. only slot 0 will run the program) even when started with mpirun/mpiexec
 from pyopus.parallel.mpi import MPI
 from pyopus.parallel.cooperative import cOS
 
@@ -66,7 +66,7 @@ if __name__=='__main__':
 		statParams, opParams, atDesign, 
 		variables=variables, debug=2, 
 		wcOptions={ 'debug': 0 }, 
-		nSamples=10, #000, 
+		nSamples=10000, 
 		spawnerLevel=1
 	)
 	results, anCount = mc(wcList)

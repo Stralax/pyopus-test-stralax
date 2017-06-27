@@ -53,7 +53,7 @@ def formatPassedTime(t):
 	
 	return "%d day(s) %2d:%02d:%02d" % (days, hours, minutes, seconds)
 
-# Stage 1 of launching. Spawn python module pyopus.gui.daemonize with cmd line arguments
+# Stage 1 of launching. Spawn Python module pyopus.gui.daemonize with cmd line arguments
 def daemonLaunch(cmdLineList):
 	if platform.platform().startswith('Windows'):
 		# Under Windows start as detached process

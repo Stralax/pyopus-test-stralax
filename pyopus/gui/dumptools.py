@@ -41,7 +41,7 @@ def isNumber(txt):
 	else:
 		return False
 
-# Check if a string is a python expression (prefixed by #)
+# Check if a string is a Python expression (prefixed by #)
 def isPythonExpression(txt):
 	if len(txt)>0 and txt[0]=='#':
 		return True
@@ -828,8 +828,8 @@ def designOpStatDuplicatesCheck(description):
 	if len(x):
 		raise QPDumpError("Parameter '"+x.pop()+"' is defined as operating parameter and statistical parameter.")
 
-# Head and analysis params/options/settings can be given as python expressions
-# Vector components can be given as python expressions
+# Head and analysis params/options/settings can be given as Python expressions
+# Vector components can be given as Python expressions
 # Design/op/stat param values must be numerical constants
 
 def dumpMirrorMap(description, ilevel=0):

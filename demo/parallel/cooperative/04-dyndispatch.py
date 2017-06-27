@@ -1,6 +1,11 @@
 # Dispatches tasks to computational nodes until specified result is reached or exceeded
 # This example also demonstrates the use of a collector. 
-#  mpirun -n 4 python 04-dyndispatch.py
+#  mpirun -n 4 python3 04-dyndispatch.py
+#
+# Under Windows you should use Microsoft MPI. mpiexec and python should be in 
+# the system path. 
+#
+#   mpiexec /np <number of processes> python 02-remote.py
 
 from pyopus.parallel.cooperative import cOS
 from pyopus.parallel.mpi import MPI

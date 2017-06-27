@@ -4,7 +4,7 @@ from definitions import *
 from pyopus.evaluator.auxfunc import listParamDesc, paramDict
 from pyopus.evaluator.performance import PerformanceEvaluator
 # If MPI is imported an application not using MPI will behave correctly
-# (i.e. only slot 0 will run the program) even when started with mpirun
+# (i.e. only slot 0 will run the program) even when started with mpirun/mpiexec
 from pyopus.parallel.mpi import MPI
 from pyopus.parallel.cooperative import cOS
 import numpy as np

@@ -64,7 +64,7 @@ plots in SPICE OPUS.
 # pyi 100iter		25.140s (with cost evaluation)
 # spi 100iter		22.422s (no cost evaluation)
 # 
-# python spent 2.718s for its own things (cost evaluation included)
+# Python spent 2.718s for its own things (cost evaluation included)
 # that is 12% of pure spice time
 #
 # profile shows that 4.24s per 100iter are spent for cost evaluation

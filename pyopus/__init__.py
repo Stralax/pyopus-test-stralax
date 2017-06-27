@@ -38,6 +38,9 @@ corners. Finally, automated design for achieving a parametric yield target is
 also available. Most of these procedures can take advantage of parallel 
 computing which significantly speeds up the process. 
 
+This version of PyOPUS introduces a GUI for setting up and running circuit 
+design tasks. The GUI can also be used for viewing results. 
+
 Parallel computing is supported through the use of the MPI library. A 
 cluster of computers is represented by a VirtualMachine object which
 provides a simple interface to the underlying MPI library. Parallel programs 
@@ -54,14 +57,13 @@ introduced on multiple levels of the program (i.e. parallel performance
 evaluation across multiple corners, parallel optimization algorithms, evaluation 
 of multiple worst case performances in parallel, ...). 
 
-PyOPUS provides a plotting mechanism based on MatPlotLib and wxPython with 
+PyOPUS provides a plotting mechanism based on MatPlotLib and PyQt5 with 
 an interface and capabilities similar to those available in MATLAB.
 The plots are handled by a separate thread so you can write your programs
 just like you are were used to in MATLAB. Professional quality plots can be 
 easily exported to a large number of raster and vector formats for inclusion 
-in your documents. The plotting capability is used in the ``pyopus.visual`` module 
-that enables the programmer to visualize the simulation results after an 
-optimization run or even during an optimization run. 
+in your documents. The plotting capability can also be used for visualizing
+simulation results after an optimization run or even during an optimization run. 
 """
 
 from .misc.identify import revision, locationID 

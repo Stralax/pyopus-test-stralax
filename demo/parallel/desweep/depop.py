@@ -21,7 +21,12 @@
 # on the nGen and maxIter settings. 
 # Produces a large number of fhist*.pck files (around 60GB) if writeFhist is 
 # set to True. 
-#  mpirun -n 8 python depop.py
+#  mpirun -n 8 python3 depop.py
+#
+# Under Windows you should use Microsoft MPI. mpiexec and python should be in 
+# the system path. 
+#
+#   mpiexec /machinefile hosts.msmpi /np <number of processes> python 02-remote.py
 
 # Imports
 import os

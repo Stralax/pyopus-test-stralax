@@ -5,7 +5,7 @@ from pyopus.evaluator.auxfunc import listParamDesc, paramDict
 from pyopus.design.cbd import CornerBasedDesign, generateCorners
 from pyopus.evaluator.aggregate import formatParameters
 # If MPI is imported an application not using MPI will behave correctly
-# (i.e. only slot 0 will run the program) even when started with mpirun
+# (i.e. only slot 0 will run the program) even when started with mpirun/mpiexec
 from pyopus.parallel.mpi import MPI
 from pyopus.parallel.cooperative import cOS
 import numpy as np

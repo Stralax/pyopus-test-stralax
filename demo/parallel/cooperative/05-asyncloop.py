@@ -1,7 +1,12 @@
 # This demo does the same as the dyndispatch demo, except that a
 # custom dispatcher loop is used. This is how asynchronous parallel 
 # optimization algorithms like DE and PSADE are implemented. 
-#  mpirun -n 4 python 05-asyncloop.py
+#  mpirun -n 4 python3 05-asyncloop.py
+#
+# Under Windows you should use Microsoft MPI. mpiexec and python should be in 
+# the system path. 
+#
+#   mpiexec /np <number of processes> python 02-remote.py
 
 from pyopus.parallel.cooperative import cOS
 from pyopus.parallel.mpi import MPI

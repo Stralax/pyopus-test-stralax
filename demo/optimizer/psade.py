@@ -1,6 +1,6 @@
 # Optimize SchwefelA function with PSADE
 # Collect cost function and plot progress
-# Run the example with mpirun to use parallel processing
+# Run the example with mpirun/mpiexec to use parallel processing
 
 from pyopus.optimizer.psade import ParallelSADE
 from pyopus.problems import glbc

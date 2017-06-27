@@ -8,7 +8,7 @@
 This plotter takes the simulation results from a 
 :class:`~pyopus.evaluator.performance.PerformanceEvaluator` object. 
 
-Because this plotter depends on wxPython and Matplotlib it is not imported 
+Because this plotter depends on PyQt5 and Matplotlib it is not imported 
 into the main PyOPUS module. 
 
 The plot windows and their contents are described by a dictionary with the 
