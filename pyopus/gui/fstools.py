@@ -1,4 +1,4 @@
-import os, os.path, time, math, json, signal, sys, subprocess
+import os, os.path, time, math, json, signal, sys, subprocess, platform
 
 __all__ = [ 
 	'fileInfo', 'listDir', 'formatPassedTime', 
@@ -53,6 +53,16 @@ def formatPassedTime(t):
 	
 	return "%d day(s) %2d:%02d:%02d" % (days, hours, minutes, seconds)
 
+# Stage 1 of launching. Spawn python module pyopus.gui.daemonize with cmd line arguments
 def daemonLaunch(cmdLineList):
-	p=subprocess.Popen([sys.executable, '-m', 'pyopus.gui.daemonize']+cmdLineList)
-	p.wait()
+	if platform.platform().startswith('Windows'):
+		# Under Windows start as detached process
+		info = subprocess.STARTUPINFO()
+		info.dwFlags |= subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.CREATE_NEW_CONSOLE
+		info.dwFlags |= subprocess.STARTF_USESHOWWINDOW
+		info.wShowWindow = subprocess.SW_HIDE
+		p=subprocess.Popen(cmdLineList, startupinfo=info)
+	else:
+		# Under Linux daemonize it with double fork, wait for stage 1 to return
+		p=subprocess.Popen([sys.executable, '-m', 'pyopus.gui.daemonize']+cmdLineList)
+		p.wait()

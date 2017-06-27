@@ -555,7 +555,22 @@ class CornerBasedDesign(object):
 					if self.tradeoffs==0.0 and res[ii]['contribution']<=0.0 and len(measure['corners'])>0:
 						# Skip this performance measure
 						continue
+					
 					# Add a corner for this performance measure
+					# First check if this measure was successfully evaluated across all corners 
+					if res[ii]['worst'] is None:
+						# The worst value is None, measure failed to evaluate in at least one corner
+						# worst_corner is an array of corners where the measure failed to evaluate
+						# Corners where we failed to evaluate the measure are stored as 1-D worst_corner_vector
+						# The first corner where we failed to evaluate the measure is stored as worst_corner
+						worstCorner=fullAgg.cornerList[res[ii]['worst_corner']]
+					else:
+						# Measure was evaluated in all corners
+						# For scalar measures worst_corner_vector is a scalar 
+						# For vector measures worst_corner__vector is a n-D vector holding the worst corner for every component of vector measure
+						# The worst corner across all components is stored in worst_corner
+						worstCorner=fullAgg.cornerList[res[ii]['worst_corner']]
+						
 					worstCorner=fullAgg.cornerList[res[ii]['worst_corner']]
 					if 'corners' not in measure:
 						measure['corners']=[]

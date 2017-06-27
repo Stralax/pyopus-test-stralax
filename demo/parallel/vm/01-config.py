@@ -8,7 +8,7 @@ import sys
 from pyopus.parallel.mpi import MPI as VM
 
 if __name__=='__main__':
-	vm=VM(debug=2)
+	vm=VM(debug=0)
 	
 	# Print info
 	print("---- Master")

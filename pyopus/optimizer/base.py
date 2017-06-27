@@ -191,6 +191,7 @@ class Reporter(Plugin):
 				else:
 					# No nonlinear constraints, just f
 					print("iter="+str(opt.niter)+" f="+str(ft)+" fbest="+str(opt.f))
+				sys.stdout.flush()
 
 class Stopper(Plugin):
 	"""

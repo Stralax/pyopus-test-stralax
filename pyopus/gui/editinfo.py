@@ -58,7 +58,7 @@ class QPEditInfo(QPEditBase):
 		self.dm=QDataWidgetMapper(self)
 		self.model=QPInfoModel(self.data, parent=self)
 		self.dm.setModel(self.model)
-		self.dm.addMapping(self.editBox, 0, "plainText")
+		self.dm.addMapping(self.editBox, 0, b"plainText")
 		self.dm.toFirst()
 		
 		layout = QVBoxLayout(self)

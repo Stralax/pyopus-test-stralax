@@ -112,7 +112,7 @@ class HeadsPage(QWizardPage):
 		return False
 	
 	# Trigger when something that affects the state of the Next button is changed
-	@pyqtSlot(bool)
+	@pyqtSlot(int)
 	def pageChanged(self, flag):
 		self.completeChanged.emit()
 	
@@ -347,7 +347,7 @@ class NamingPage(QWizardPage):
 		layout.addStretch(1)
 		self.setLayout(layout)
 	
-	@pyqtSlot(bool)
+	@pyqtSlot(int)
 	def onEnumerateChanged(self, newVal):
 		enableWidget(self.startBox, newVal)
 	

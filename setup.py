@@ -6,13 +6,14 @@ import os, sys
 
 # Detect platform, set up include directories and preprocessor macros, modify options (disable warnings)
 if system()=='Windows':
+	import numpy as np
 	define_macros=[('WINDOWS', None)]
-	# include_dirs=[os.path.join(PREFIX, 'Lib', 'site-packages', 'numpy', 'core', 'include', 'numpy')]
+	include_dirs=[os.path.join(*(np.__path__+['core', 'include']))]
 	f2clib=["vcf2c"]
 	cxxlib=[]
 else:
 	define_macros=[('LINUX', None)]
-	# include_dirs=[os.path.join(get_python_inc(plat_specific=1), 'numpy')]
+	include_dirs=[]
 	f2clib=["f2c"]
 	cxxlib=["stdc++"]
 	
@@ -63,25 +64,25 @@ ext_modules=[
 	Extension(
 		'pyopus.simulator._rawfile', 
 		['src/rawfile/rawfile.c'], 
-		# include_dirs=include_dirs, 
+		include_dirs=include_dirs, 
 		define_macros=define_macros
 	), 
 	Extension(
 		'pyopus.simulator._hspice_read', 
 		['src/hspicefile/hspice_read.c'], 
-		# include_dirs=include_dirs, 
+		include_dirs=include_dirs, 
 		define_macros=define_macros
 	), 
 	Extension( 
 		'pyopus.misc._ghalton', 
 		["src/ghalton/Halton_wrap.cpp", "src/ghalton/Halton.cpp"], 
-		# include_dirs=include_dirs, 
+		include_dirs=include_dirs, 
 		define_macros=define_macros
 	),
 	Extension( 
 		'pyopus.misc._sobol', 
 		["src/sobol/sobol.c"], 
-		# include_dirs=include_dirs, 
+		include_dirs=include_dirs, 
 		define_macros=define_macros, 
 		libraries = cxxlib, 
 	),
@@ -106,7 +107,7 @@ ext_modules=[
 		 "src/mads/styrene/stream.cpp", 
 		 "src/mads/styrene/thermolib.cpp"
 		], 
-		# include_dirs=include_dirs, 
+		include_dirs=include_dirs, 
 		define_macros=define_macros, 
 		libraries = cxxlib, 
 	),
@@ -115,7 +116,7 @@ ext_modules=[
 		["src/cec13/test_func.cpp", 
 		 "src/cec13/cec13.cpp",
 		], 
-		# include_dirs=include_dirs, 
+		include_dirs=include_dirs, 
 		define_macros=define_macros, 
 		libraries = cxxlib, 
 	), 
@@ -133,7 +134,7 @@ if libf2cOK:
 		Extension( 
 			'pyopus.problems._mwbm', 
 			["src/mwbm/mwbm.c", "src/mwbm/dfovec.c", "src/mwbm/dfoxs.c"], 
-			# include_dirs=include_dirs, 
+			include_dirs=include_dirs, 
 			define_macros=define_macros, 
 			libraries = f2clib,
 			library_dirs = [os.path.join("src", "libf2c")],
@@ -141,7 +142,7 @@ if libf2cOK:
 		Extension( 
 			'pyopus.problems._lvu', 
 			["src/lvu/lvu.c", "src/lvu/test28.c"], 
-			# include_dirs=include_dirs, 
+			include_dirs=include_dirs, 
 			define_macros=define_macros, 
 			libraries = f2clib,
 			library_dirs = [os.path.join("src", "libf2c")],
@@ -149,7 +150,7 @@ if libf2cOK:
 		Extension( 
 			'pyopus.problems._lvns', 
 			["src/lvns/lvns.c", "src/lvns/lvlcmm.c", "src/lvns/lvumm.c", "src/lvns/lvuns.c"], 
-			# include_dirs=include_dirs, 
+			include_dirs=include_dirs, 
 			define_macros=define_macros, 
 			libraries = f2clib,
 			library_dirs = [os.path.join("src", "libf2c")],
@@ -157,7 +158,7 @@ if libf2cOK:
 		Extension( 
 			'pyopus.problems._karmitsa', 
 			["src/karmitsa/karmitsa.c", "src/karmitsa/tnsboc.c", "src/karmitsa/tnsiec.c", "src/karmitsa/tnsunc.c"], 
-			# include_dirs=include_dirs, 
+			include_dirs=include_dirs, 
 			define_macros=define_macros, 
 			libraries = f2clib,
 			library_dirs = [os.path.join("src", "libf2c")],

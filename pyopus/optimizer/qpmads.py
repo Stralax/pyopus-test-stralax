@@ -2319,7 +2319,8 @@ class QPMADS(ConstrainedOptimizer):
 			return False
 		
 		# Skip duplicates
-		if self.lookupPoint(x)!=(None, None, None):
+		lpx, lpf, lpc = self.lookupPoint(x)
+		if lpx is not None:
 			return False
 			
 		

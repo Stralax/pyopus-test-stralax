@@ -79,7 +79,7 @@ class QPEditCBDCorner(QPEditBase):
 		self.dm=QDataWidgetMapper(self)
 		self.model=QPCBDCornerModel(self.data, parent=self)
 		self.dm.setModel(self.model)
-		self.dm.addMapping(self.nameBox, 0, "text")
+		self.dm.addMapping(self.nameBox, 0, b"text")
 		self.dm.toFirst()
 		
 		layout = QVBoxLayout(self)

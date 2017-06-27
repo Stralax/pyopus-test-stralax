@@ -42,9 +42,8 @@ suffix="---- End of environemnt ----"
 # Dump hex environment to stdout, start with prefix, end with suffix
 def dumpEnv():
 	"""
-	Dumps the string from ``prefix``, the :func:`binascii.b2a_hex` encoded and 
-	pickled (:func:`pickle.dumps`) dictionary :attr:`os.environ`, and the 
-	string from ``suffix``. 
+	Dumps the string from ``prefix``, the :func:`json.dumps` encoded 
+	dictionary :attr:`os.environ`, and the string from ``suffix``. 
 	"""
 	envDict={ k:v for k, v in os.environ.items() }
 	print(prefix)
@@ -57,7 +56,7 @@ def extractEnv(txt):
 	"""
 	Extracts environment from string. The environment is found between 
 	``prefix`` and ``suffix``. The environment is decoded using 
-	:func:`binascii.a2b_hex` and unpickled with :func:``pickle.loads`. 
+	:func:`json.loads`. 
 	"""
 	# Find prefix and suffix
 	start=txt.rfind(prefix)+len(prefix)

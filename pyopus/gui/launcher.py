@@ -3,7 +3,7 @@ from ..misc.debug import DbgMsgOut, DbgSetup
 from pprint import pprint
 import sys, os, subprocess
 from socket import gethostname
-import uuid, json
+import uuid, json, platform
 
 # Launch a task, collect output in a log
 
@@ -29,10 +29,14 @@ if __name__=='__main__':
 		_, executable = os.path.split(sys.executable)
 		if len(sys.argv)<=2:
 			p=subprocess.Popen([sys.executable, 'runme.py'], stdout=f, bufsize=1)
-			executable="python"
+			_, executable = os.path.split(sys.executable)
 		else:
-			p=subprocess.Popen(['mpirun', '-n', sys.argv[2], executable, 'runme.py'], stdout=f, bufsize=1)
-			executable="mpirun"
+			if platform.platform().startswith('Windows'):
+				p=subprocess.Popen(['mpiexec', '/machinefile', 'hosts', '/np', sys.argv[2], executable, 'runme.py'], stdout=f, bufsize=1)
+				executable="mpiexec "+executable
+			else:
+				p=subprocess.Popen(['mpirun', '--hostfile', 'hosts', '-n', sys.argv[2], executable, 'runme.py'], stdout=f, bufsize=1)
+				executable="mpirun "+executable
 		
 		pid=p.pid
 		DbgMsgOut("LNCH", "Task (%s) started on host %s, pid=0x%x (%d)" % (executable, gethostname(), pid, pid), f)

@@ -47,14 +47,15 @@ The solution to these problems in PyOPUS is to use mirroring. Mirroring is
 configured through two environmental variables. ``PARALLEL_LOCAL_STORAGE`` 
 specifies the path to the folder where the folders for the local storage of 
 input and intermediate files will be created. If this environmental variable is 
-not specified a reasonable default is used (for Linux ``/tmp`` is used). 
-Under Windows no default value is built into PyOPUS. 
+not specified a reasonable default is used (spedified by the :mod:`tempfile` 
+module). 
 
 The ``PARALLEL_MIRRORED_STORAGE`` environmental variable specifies a 
 colon (``:``) separated list of paths to the directories that are mounted from 
 a common file server. The first such path in ``PARALLEL_MIRRORED_STORAGE`` on 
 all hosts corresponds to the same directory on the file server. The same goes 
 for the second, the third, etc. paths listed in ``PARALLEL_MIRRORED_STORAGE``. 
+Under Windows the list separator is semicolon (``;``). 
 
 The ``PARALLEL_MIRRORED_STORAGE`` environmental variable must be set on all 
 hosts in a virtual machine, if mirroring is used. It is usually set to 
@@ -62,8 +63,9 @@ hosts in a virtual machine, if mirroring is used. It is usually set to
 ``PARALLEL_MIRRORED_STORAGE`` should be writeable by the user that is running 
 the spawned processes. 
 
-The ``PARALLEL_LOCAL_STORAGE`` environmental variable need not be set if a 
-default value is available (e.g. for Linux).
+If ``PARALLEL_MIRRORED_STORAGE`` is not set the default under Linux is to 
+use the user's home folder. Under Windows the current folder is used by 
+default. 
 
 Both ``PARALLEL_LOCAL_STORAGE`` and ``PARALLEL_MIRRORED_STORAGE`` can use UNIX 
 style user home directory expansion (e.g. ``~user`` expands to ``/home/user``). 
@@ -886,7 +888,7 @@ if 'PARALLEL_LOCAL_STORAGE' in environ:
 		DbgMsgOut("VM", "Failed to process local storage dir "+ParallelLocalStorage+".")
 		raise
 else:
-	# Reasonable default for Linux
+	# Reasonable default for Linux and Windows
 	ParallelLocalStorage=tempfile.gettempdir()
 	
 	
@@ -899,9 +901,13 @@ else:
 # directories in the same order as they appear across hosts. 
 if 'PARALLEL_MIRRORED_STORAGE' in environ:
 	ParallelMirroredStorage=environ['PARALLEL_MIRRORED_STORAGE']
-		
-	# Split list in directories
-	ParallelMirroredStorage=ParallelMirroredStorage.split(':')
+	
+	if platform.platform().startswith('Windows'):
+		# Split list in directories, separator is semicolon
+		ParallelMirroredStorage=ParallelMirroredStorage.split(';')
+	else:
+		# Split list in directories, separator is colon
+		ParallelMirroredStorage=ParallelMirroredStorage.split(':')
 	
 	# Process list
 	for i in range(0, len(ParallelMirroredStorage)):
@@ -922,9 +928,14 @@ if 'PARALLEL_MIRRORED_STORAGE' in environ:
 			DbgMsgOut("VM", "failed to process mirrored storage dir %d" % (mirrored))
 		
 		ParallelMirroredStorage[i]=mirrored
+	
 	del mirrored
 else:
-	# Reasonable default for Linux is the user's home
-	ParallelMirroredStorage=[os.path.expanduser("~")]
+	if platform.platform().startswith('Windows'):
+		# Reasonable default for Windows is the current working directory
+		ParallelMirroredStorage=[os.getcwd()]
+	else:
+		# Reasonable default for Linux is the user's home
+		ParallelMirroredStorage=[os.path.expanduser("~")]
 	
 	

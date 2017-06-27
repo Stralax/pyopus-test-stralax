@@ -9,6 +9,7 @@ from pyopus.parallel.mpi import MPI
 from pyopus.parallel.cooperative import cOS
 import numpy as np
 
+# TODO: fails if MPI is supported and PARALLEL_MIRRORED_STORAGE is not defined
 
 if __name__=='__main__':
 	# Prepare statistical parameters dictionary with nominal values (0)

@@ -153,8 +153,7 @@ class QPEditGroup(QPEditBase):
 	
 	# Notifications for outside world that we changed their data
 	
-	# @pyqtSlot(QModelIndex, QModelIndex, list)
-	@pyqtSlot(QModelIndex, QModelIndex)
+	# @pyqtSlot(QModelIndex, QModelIndex, list) # Requires QVector instead of list. Just do not specify types. 
 	def handleDataChanged(self, topLeftIndex, bottomRightIndex, roles=[]):
 		self.childrenChanged.emit(topLeftIndex.row(), bottomRightIndex.row())
 	

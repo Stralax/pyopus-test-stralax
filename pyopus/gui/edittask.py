@@ -91,8 +91,8 @@ class QPEditTask(QPEditBase):
 		self.dm=QDataWidgetMapper(self)
 		self.model=QPTaskModel(self.data, parent=self)
 		self.dm.setModel(self.model)
-		self.dm.addMapping(self.nameBox, 0, "text")
-		self.dm.addMapping(self.descriptionBox, 1, "plainText")
+		self.dm.addMapping(self.nameBox, 0, b"text")
+		self.dm.addMapping(self.descriptionBox, 1, b"plainText")
 		self.dm.toFirst()
 		
 		self.runStatus=QLabel("")
@@ -155,7 +155,7 @@ class QPEditTask(QPEditBase):
 		# Request log file window
 		self.requestAction.emit("open log", [rp])
 	
-	@pyqtSlot(QModelIndex, QModelIndex, list)
+	# @pyqtSlot(QModelIndex, QModelIndex, list) # Requires QVector instead of list. Just do not specify types. 
 	def onDataChanged(self, topLeft, bottomRight, roles):
 		# Change in task name
 		if topLeft.column()<=0 and bottomRight.column()>=0:
@@ -401,7 +401,8 @@ class QPEditTask(QPEditBase):
 			
 			# This task is starting
 			guiglobals.tasksMonitor.addToStarting(name)
-		
+			
+			# Start pyopus.gui.launcher module with task name and optional number of processors
 			argList=[sys.executable, '-m', 'pyopus.gui.launcher', name]
 			if mpi:
 				nprocStr=str(self.data[1]['mpi']['processors']).strip()

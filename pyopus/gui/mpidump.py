@@ -1,6 +1,7 @@
 from .dumptools import QPDumpError, indentStr, processParams, getVariables, formatNameList, readNumeric
 from .dumptools import validateLowercaseIdentifier
 from . import guiglobals
+import platform
 
 __all__ = [ 'dumpMPI', 'generateVMLayout', 'dumpHostsFile' ]
 
@@ -108,9 +109,16 @@ def generateVMLayout(task):
 	return vmLayout
 
 def dumpHostsFile(vmLayout):
-	txt="# Generated OpenMPI hosts file\n"
-	for h, slots in vmLayout.items():
-		txt+="%s slots=%d\n" % (h, slots)
+	if platform.platform().startswith('Windows'):	
+		# Microsoft MPI hosts file
+		txt="# Generated Microsoft MPI hosts file\n"
+		for h, slots in vmLayout.items():
+			txt+="%s %d\n" % (h, slots)
+	else:
+		# OpenMPI hosts file
+		txt="# Generated OpenMPI hosts file\n"
+		for h, slots in vmLayout.items():
+			txt+="%s slots=%d\n" % (h, slots)
 	
 	return txt
 

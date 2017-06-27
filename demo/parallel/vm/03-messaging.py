@@ -79,6 +79,7 @@ if __name__=='__main__':
 		print("Data size %9.3fkB, iterations=%6d, time=%7.0fus, speed=%5.3fMb/s" % (
 			dataSize/1000.0, repeats, dt*1e6, tp/1e6
 		))
+		sys.stdout.flush()
 		
 	# Send None (will make bounceBack() exit. 
 	vm.sendMessage(taskID, None)

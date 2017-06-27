@@ -144,7 +144,7 @@ class Nbase(object):
 		If the array has more than 1 dimension the worst value is sought along 
 		the first dimension of the array. This means that if *value* is of 
 		shape (n, m1, m2, ...) then the return value is of shape (m1, m2, ...). 
-		The return value as an array of corner indices. 
+		The return value is an array of corner indices. 
 		
 		The corner indices corresponding to the first dimension of *values* are 
 		given by *corners*. 
@@ -719,7 +719,10 @@ class Aggregator:
 				cornerName=measureCornerList[index]
 				value=performance[cornerName]
 				if value is None:
-					failedCorners.append(array([index]))
+					# This worked in 3.4, but does not in 3.6 (crashes CBD)
+					# Only scalar arrays can be used as index for a list, vector arrays with one component cannot be used
+					# failedCorners.append(array([index])) 
+					failedCorners.append(index) 
 				else:
 					resultCorners.append(index)
 					resultVector.append(array(value))

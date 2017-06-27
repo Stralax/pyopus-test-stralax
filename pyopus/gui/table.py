@@ -379,7 +379,7 @@ class QPTable(QWidget):
 		self.table_model.forceRefresh()
 		
 	# TODO: fix bool
-	@pyqtSlot(bool)
+	@pyqtSlot(int, Qt.SortOrder)
 	def handleSortIndicatorChanged(self, index, order):
 		if index not in self.table_model.sortingIndices:
 			self.table_view.horizontalHeader().setSortIndicatorShown(False)
@@ -615,7 +615,11 @@ class QPTableModel(QAbstractTableModel):
 		elif type(data) is float:
 			return ("%g"%data)
 		else:
-			return data.encode("utf-8")
+			return data
+		# Under Python 2 this handled unicode -> str
+		# No longer needed because srt is unicode now
+		#else:
+		#	return data.encode("utf-8")
 		
 	def rowCount(self, parent=QModelIndex()):
 		return len(self.mylist)

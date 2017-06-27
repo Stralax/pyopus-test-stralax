@@ -143,9 +143,9 @@ class QPEditAnalysis(QPEditBase):
 		self.dm=QDataWidgetMapper(self)
 		self.model=QPAnalysisModel(self.data, parent=self)
 		self.dm.setModel(self.model)
-		self.dm.addMapping(self.nameBox, 0, "text")
-		self.dm.addMapping(self.headBox, 1, "text")
-		self.dm.addMapping(self.commandBox, 2, "text")
+		self.dm.addMapping(self.nameBox, 0, b"text")
+		self.dm.addMapping(self.headBox, 1, b"text")
+		self.dm.addMapping(self.commandBox, 2, b"text")
 		self.dm.toFirst()
 		
 		layout.addWidget(QLabel("Analysis name", self))
@@ -182,8 +182,9 @@ class QPEditAnalysis(QPEditBase):
 		
 		# Handle dataChanged() signal from the model to notify parent about name change 
 		self.model.dataChanged.connect(self.onDataChanged)
-		
-	@pyqtSlot(QModelIndex, QModelIndex, list)
+	
+	
+	# @pyqtSlot(QModelIndex, QModelIndex, list) # Requires QVector instead of list. Just do not specify types. 
 	def onDataChanged(self, topLeft, bottomRight, roles):
 		# Change in analysis name
 		if topLeft.column()<=0 and bottomRight.column()>=0:
