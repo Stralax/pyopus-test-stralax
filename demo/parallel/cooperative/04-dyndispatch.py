@@ -5,7 +5,7 @@
 # Under Windows you should use Microsoft MPI. mpiexec and python should be in 
 # the system path. 
 #
-#   mpiexec /np <number of processes> python 02-remote.py
+#   mpiexec /np <number of processes> python 04-dyndispatch.py
 
 from pyopus.parallel.cooperative import cOS
 from pyopus.parallel.mpi import MPI
