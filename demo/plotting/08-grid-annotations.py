@@ -25,7 +25,6 @@ if __name__ == '__main__':
 		ax2=f1.add_subplot(2,1,2)
 
 		# First axes
-		ax1.hold(True)
 		ax1.plot(t, x, '-', label='cos(t)*r(t)', color=(1,0,0))
 		ax1.plot(t, y, '-', label='sin(t)*r(t)', color=(0,0.5,0))
 		ax1.grid(True)
@@ -38,10 +37,8 @@ if __name__ == '__main__':
 		ax1.axvline(6*pi, color=(1,0.5,0.5), linewidth=0.5)
 		ax1.axvline(8*pi, color=(1,0.5,0.5), linewidth=0.5)
 		ax1.axvline(10*pi, color=(1,0.5,0.5), linewidth=0.5)
-		ax1.hold(False)
-
+		
 		# Second axes
-		ax2.hold(True)
 		ax2.plot(t, r, '-', label='r=r(t)', color=(1,0,0))
 		ax2.grid(True)
 		ax2.set_xlabel('t')
@@ -56,8 +53,7 @@ if __name__ == '__main__':
 		ax2.annotate('50th point of r(t)', (t[49], r[49]), (20.0, 0.8),
 				arrowprops={'width': 0.1, 'shrink': 0.05, 'headwidth': 4, 'edgecolor': '#1010ff', 'facecolor': '#0000ff'}
 		)
-		ax2.hold(False)
-
+		
 		# Draw figure on screen
 		pyopl.draw(f1)
 

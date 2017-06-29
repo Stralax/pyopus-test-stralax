@@ -198,7 +198,7 @@ if __name__=='__main__':
 	import sampledata
 	sip.setdestroyonexit(True)
 
-	app = QApplication([])
+	app = QApplication(sys.argv)
 	
 	# Create scroll area
 	sa=QScrollArea()

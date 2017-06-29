@@ -25,7 +25,6 @@ if __name__ == '__main__':
 		ax2=f1.add_subplot(2,1,2)
 	
 		# First axes
-		ax1.hold(True)
 		ax1.plot(x, y1, '-o', label='sin(x)', color=(1,0,0))
 		ax1.plot(x, 2*y1, '-o', label='2sin(x)', color=(1,0,0))
 		ax1.grid(True)
@@ -33,17 +32,14 @@ if __name__ == '__main__':
 		ax1.set_ylabel('sin(x), 2sin(x)')
 		# Titles on vertically stacked axes are a bad idea, because they overlap with x-axis labels. 
 		# ax1.set_title('Axes 1')
-		ax1.hold(False)
 		
 		# Second axes
-		ax2.hold(True)
 		ax2.plot(x, y1, '-', label='sin(x)', color=(1,0,0))
 		ax2.plot(x, y2, '-', label='cos(x)', color=(0,1,0))
 		ax2.grid(True)
 		ax2.set_xlabel('x')
 		ax2.set_ylabel('sin(x), cos(x)')
 		# ax2.set_title('Axes 2')
-		ax2.hold(False)
 		
 		# Delete axes 
 		# f1.delaxes(ax2)

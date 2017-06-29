@@ -36,8 +36,6 @@ if __name__=='__main__':
 	if pyopl.alive(f1):
 		ax1=f1.add_axes((0.12,0.12,0.76,0.76))
 		
-		ax1.hold(True)
-
 		ii=0
 		rskips=0
 		mskips=0
@@ -95,8 +93,6 @@ if __name__=='__main__':
 		ax1.set_ylim(-1.2, 1.2)
 		
 		ax1.grid(True)
-		
-		ax1.hold(False)
 		
 		# Draw figure on screen
 		pyopl.draw(f1)

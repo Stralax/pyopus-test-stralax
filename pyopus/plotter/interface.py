@@ -33,7 +33,6 @@ An example will explain more than ten paragraphs of text::
 		ax=fig.add_axes((0.12,0.12,0.76,0.76))
 		#ax=fig.gca()
 		ax.plot(x, y1, '-o', label='sin(x)', color=(1,0,0))
-		ax.hold(True)
 		ax.plot(x, y2, 'rx', label='cos(x)')
 		ax.plot(x, y3, '--k|', label='exp(x/pi)')
 		ax.legend()
@@ -41,7 +40,6 @@ An example will explain more than ten paragraphs of text::
 		ax.set_ylabel("y-axis")
 		ax.set_title("Axes title")
 		ax.grid(True)
-		ax.hold(False)
 		fig.suptitle("Figure title")
 		# Paint the changes on the screen. 
 		pyopl.draw(fig)
@@ -333,7 +331,6 @@ if __name__=='__main__':
 		ax=fig.add_axes((0.12,0.12,0.76,0.76))
 		#ax=fig.gca()
 		ax.plot(x, y1, '-o', label='sin(x)', color=(1,0,0))
-		ax.hold(True)
 		ax.plot(x, y2, 'rx', label='cos(x)')
 		ax.plot(x, y3, '--k|', label='exp(x/pi)')
 		ax.legend()
@@ -341,7 +338,6 @@ if __name__=='__main__':
 		ax.set_ylabel("y-axis")
 		ax.set_title("Axes title")
 		ax.grid(True)
-		ax.hold(False)
 		fig.suptitle("Figure title")
 		# Paint the changes on the screen. 
 		draw(fig)

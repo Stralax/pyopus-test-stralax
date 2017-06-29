@@ -32,9 +32,6 @@ if __name__ == '__main__':
 		# See matplotlib for style options. 
 		ax1.plot(x, y1, '-o', label='sin(x)', color=(1,0,0))
 	
-		# Hold on - adding new traces will not delete previous ones. 
-		ax1.hold(True)
-	
 		# Add second trace. 
 		# Red, points marked with x, no line. 
 		ax1.plot(x, y2, 'rx', label='cos(x)')
@@ -56,9 +53,6 @@ if __name__ == '__main__':
 	
 		# Figure title. 
 		f1.suptitle("Figure title")
-	
-		# Disable hold. We are done adding new traces. 
-		ax1.hold(False)
 	
 		# Draw figure on screen
 		pyopl.draw(f1)

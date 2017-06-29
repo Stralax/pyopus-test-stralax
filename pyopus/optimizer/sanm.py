@@ -640,12 +640,10 @@ class SANelderMead(NelderMead):
 		p3=self.simplex[2,:2]
 		
 		pl.clf()
-		pl.hold(True)
 		pl.plot([p1[0]], [p1[1]], 'ro')
 		pl.plot([p2[0]], [p2[1]], 'go')
 		pl.plot([p3[0]], [p3[1]], 'bo')
 		pl.plot([p1[0], p2[0]], [p1[1], p2[1]], 'b')
 		pl.plot([p1[0], p3[0]], [p1[1], p3[1]], 'b')
 		pl.axis('equal')
-		pl.hold(False)
 		pl.show()

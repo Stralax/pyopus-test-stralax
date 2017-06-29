@@ -25,7 +25,6 @@ if __name__ == '__main__':
 		ax2=f1.add_subplot(1,2,2)
 		
 		# First axes
-		ax1.hold(True)
 		ax1.plot(x, y1, '-o', label='sin(x)', color=(1,0,0))
 		ax1.plot(x, 2*y1, '-o', label='2sin(x)', color=(1,0,0))
 		ax1.grid(True)
@@ -39,10 +38,7 @@ if __name__ == '__main__':
 		# Limits are set as two positional arguments, expand by 20%
 		ax1.set_ylim(yl[0]*1.2, yl[1]*1.2)
 		
-		ax1.hold(False)
-		
 		# Second axes
-		ax2.hold(True)
 		ax2.plot(x, y1, '-', label='sin(x)', color=(1,0,0))
 		ax2.plot(x, y2, '-', label='cos(x)', color=(0,1,0))
 		ax2.grid(True)
@@ -53,8 +49,6 @@ if __name__ == '__main__':
 		# Set x and y limits
 		ax2.set_xlim(3.5, 4.5)
 		ax2.set_ylim(-4.0, 4.0)
-		
-		ax2.hold(False)
 		
 		# Autoscale only y
 		ax2.autoscale(axis='y')

@@ -25,7 +25,6 @@ if __name__ == '__main__':
 		
 		# Add traces, legend, labels, axes title, grid, figure title
 		ax1.plot(x, y1, '-o', label='sin(x)', color=(1,0,0))
-		ax1.hold(True)
 		ax1.plot(x, y2, 'rx', label='cos(x)')
 		ax1.plot(x, y3, '--k|', label='exp(x/pi)')
 		ax1.legend()
@@ -33,7 +32,6 @@ if __name__ == '__main__':
 		ax1.set_ylabel('y-axis')
 		ax1.set_title('Axes title. ')
 		ax1.grid(True)
-		ax1.hold(False)
 		
 		f1.suptitle("Figure title")
 		

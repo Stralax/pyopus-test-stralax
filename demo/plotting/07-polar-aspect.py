@@ -25,16 +25,13 @@ if __name__ == '__main__':
 		ax2=f1.add_subplot(1,2,2, aspect='equal', projection='polar')	# Equal aspect ratio, polar plot
 		
 		# First axes
-		ax1.hold(True)
 		ax1.plot(x, y, '-', label='sin(x)', color=(1,0,0))
 		ax1.grid(True)
 		ax1.set_xlabel('x')
 		ax1.set_ylabel('y')
 		ax1.set_title('Equal aspect ratio, x-y plot')
-		ax1.hold(False)
 		
 		# Second axes
-		ax2.hold(True)
 		ax2.plot(t, r, '-', label='r=r(t)', color=(1,0,0))
 		ax2.grid(True)
 		
@@ -47,8 +44,6 @@ if __name__ == '__main__':
 		ax2.set_rmin(5.0)
 		ax2.set_rmax(r2*0.8)
 		ax2.set_title('Equal aspect ratio, polar plot r=r(t)')
-		
-		ax2.hold(False)
 		
 		# Draw figure on screen
 		pyopl.draw(f1)
