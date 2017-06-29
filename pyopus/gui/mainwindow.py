@@ -506,6 +506,7 @@ class QPMainWindow(QMainWindow):
 	
 	def log(self, txt, isError=False, asHtml=True):
 		self.loggerWidget.log(txt, isError, asHtml)
+
 	
 if __name__=='__main__':
 	import sip 
@@ -515,7 +516,6 @@ if __name__=='__main__':
 	sip.setdestroyonexit(False)
 	
 	app = QApplication(sys.argv)
-	
 	
 	w=QPMainWindow()
 	w.setWindowIcon(QIcon(":resources/gui.png"))

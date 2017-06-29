@@ -177,7 +177,7 @@ class QPEditTask(QPEditBase):
 			runningSince=guiglobals.tasksMonitor.runningSince(name)
 			ncpu=guiglobals.tasksMonitor.taskCPUCount(name)
 			if ncpu>0:
-				txt="Design task running with %d parallel process(es).\n" % ncpu
+				txt="Design task running with %d parallel processes.\n" % ncpu
 			else:
 				txt="Design task running in single process mode.\n"
 			self.runStatus.setText(
@@ -410,7 +410,7 @@ class QPEditTask(QPEditBase):
 			daemonLaunch(argList)
 			
 			if mpi:
-				self.log("Task '"+name+"' starting in MPI mode with %s process(es)." % nprocStr)
+				self.log("Task '"+name+"' starting in MPI mode with %s processes." % nprocStr)
 			else:
 				self.log("Task '"+name+"' starting in single process mode.")
 		
