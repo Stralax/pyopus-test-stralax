@@ -150,7 +150,7 @@ if __name__ == "__main__":
 	
 	sip.setdestroyonexit(True)
 
-	app = QApplication([])
+	app = QApplication(sys.argv)
 	
 	# Create viewer
 	he=QPHostsEditor()

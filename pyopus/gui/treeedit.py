@@ -360,7 +360,7 @@ if __name__=='__main__':
 	
 	sip.setdestroyonexit(True)
 	
-	app = QApplication(sys.argv[1:])
+	app = QApplication(sys.argv)
 	
 	p=QPTreeEdit()
 	p.setRootItem(QPTreeItemProjectRoot("Project", sampledata.data))

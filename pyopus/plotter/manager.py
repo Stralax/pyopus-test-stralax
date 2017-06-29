@@ -25,6 +25,7 @@ import queue
 import pickle
 import traceback
 import time
+import os
 
 from matplotlib import rcParams
 from matplotlib.lines import Line2D
@@ -537,9 +538,11 @@ class QPController(QObject):
 		"""
 		Starts the GUI thread. 
 		"""
+		_, fn = os.path.split(__file__)
+		print(fn)
 		if not self.checkIfAlive():
 			self.guiThread=threading.Thread(
-				target=GUIentry, args=[[], self.responseQueue, self.lock]
+				target=GUIentry, args=[[fn], self.responseQueue, self.lock]
 			)
 			# self.guiThread.daemon=True
 			self.guiThread.start()
@@ -657,7 +660,7 @@ if __name__=='__main__':
 	sip.setdestroyonexit(False)
 	
 	if 0:
-		app = QApplication(sys.argv[1:])
+		app = QApplication(sys.argv)
 		
 		w=QPControlWindow()
 		

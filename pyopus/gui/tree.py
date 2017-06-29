@@ -1015,10 +1015,11 @@ class QPTreeView(QTreeView):
 if __name__=='__main__':
 	from pprint import pprint
 	import sip 
+	import sys
 	import sampledata
 	sip.setdestroyonexit(True)
 	
-	app = QApplication([])
+	app = QApplication(sys.argv)
 	
 	w=QWidget()
 	vl=QVBoxLayout(w)

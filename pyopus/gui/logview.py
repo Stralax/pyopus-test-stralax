@@ -405,12 +405,13 @@ class QPLogViewer(QWidget):
 if __name__ == "__main__":
 	from pprint import pprint
 	import sip 
+	import sys
 	import sampledata
 	import sys
 	
 	sip.setdestroyonexit(True)
 
-	app = QApplication([])
+	app = QApplication(sys.argv)
 	
 	# Create viewer
 	lv=QPLogViewer(sys.argv[1])

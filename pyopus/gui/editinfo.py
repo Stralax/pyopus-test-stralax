@@ -78,10 +78,11 @@ class QPEditInfo(QPEditBase):
 if __name__=='__main__':
 	from pprint import pprint
 	import sip 
+	import sys
 	import sampledata
 	sip.setdestroyonexit(True)
 
-	app = QApplication([])
+	app = QApplication(sys.argv)
 	
 	# Create scroll area
 	sa=QScrollArea()

@@ -514,7 +514,7 @@ if __name__=='__main__':
 	
 	sip.setdestroyonexit(False)
 	
-	app = QApplication(sys.argv[1:])
+	app = QApplication(sys.argv)
 	
 	
 	w=QPMainWindow()

@@ -850,7 +850,7 @@ if __name__ == '__main__':
 	
 	sip.setdestroyonexit(False)
 	
-	app = QApplication(sys.argv[1:])
+	app = QApplication(sys.argv)
 	
 	#w=QPPlotWindow(figsize=(6,4), dpi=72)
 	w=QPPlotWindow(figpx=(800,600))

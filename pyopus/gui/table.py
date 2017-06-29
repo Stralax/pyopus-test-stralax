@@ -774,6 +774,7 @@ class QPTableModel(QAbstractTableModel):
 if __name__=='__main__':
 	from pprint import pprint
 	import sip 
+	import sys
 	sip.setdestroyonexit(True)
 
 	# the solvent data ...
@@ -819,7 +820,7 @@ if __name__=='__main__':
 			
 			
 
-	app = QApplication([])
+	app = QApplication(sys.argv)
 	
 	# Create scroll area
 	sa=QScrollArea()
