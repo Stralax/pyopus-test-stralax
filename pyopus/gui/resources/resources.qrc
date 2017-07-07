@@ -27,5 +27,8 @@
 	<file>tasks.png</file>
 	<file>hosts.png</file>
 	<file>gui.png</file>
+	<file>sum.png</file>
+	<file>performance.png</file>
+	<file>scales.png</file>
   </qresource>
 </RCC>

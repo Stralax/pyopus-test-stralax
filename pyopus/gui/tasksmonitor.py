@@ -174,7 +174,7 @@ class QPTasksMonitor(QObject):
 		usedSlots=0
 		for host in hosts:
 			# hostLayout() returns {} if no such host is found
-			for taskName, ncpu in guiglobals.tasksMonitor.hostLayout(host[0]).items():
+			for taskName, ncpu in guiglobals.tasksMonitor.hostLayout(host).items():
 				usedSlots+=ncpu
 		return usedSlots
 	

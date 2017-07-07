@@ -23,6 +23,7 @@ class QPEditCBDDesignPar(QPEditBase):
 		layout.setSizeConstraint(QLayout.SetMinAndMaxSize);
 		
 		layout.addWidget(QLabel("Design parameters", self))
+		layout.addWidget(QLabel("Parameters with specified Low and High are subject to optimization.", self))
 		layout.addWidget(self.table)
 		
 		# Add a stretch at the bottom so that when member widgets shrink they are ordered at the top

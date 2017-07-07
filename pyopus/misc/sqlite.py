@@ -31,7 +31,6 @@
 import sqlite3 as lite
 import pickle as pickle
 import time, uuid
-from io import StringIO
 import numpy as np
 from ..evaluator.aggregate import *
 from .. import PyOpusError
@@ -172,7 +171,7 @@ class SQLDataOptIter(SQLData):
 		return aux
 	
 	def textAspects(self):
-		return [ "parameters", "evaluator", "cost function" ]
+		return [ "parameters", "performance", "cost function" ]
 	
 	def boundText(self, task, name, ev):
 		if ev is None:
@@ -229,7 +228,7 @@ class SQLDataOptIter(SQLData):
 			
 			return txt
 			
-		elif aspect=="evaluator":
+		elif aspect=="performance":
 			txt=""
 			# Evaluator results
 			for name in task['requirementNames']:
@@ -534,7 +533,7 @@ class SQLiteDatabase(object):
 				""", (SQLDataRoot.__name__,))
 				row=cur.fetchone()
 				self.rootTypeId, self.rootId = row[0], row[1]
-				obj=pickle.load(StringIO.StringIO(row[2]))
+				obj=pickle.loads(row[2])
 				self.uuid=obj.uuid
 				
 		return self.rootTypeId, self.rootId
@@ -557,7 +556,7 @@ class SQLiteDatabase(object):
 				
 				if row[3]==ancestorType.__name__:
 					# Found it
-					obj=pickle.load(StringIO.StringIO(row[4]))
+					obj=pickle.loads(row[4])
 					return SQLiteRecord(
 						atId, parent=row[0], timestamp=row[1], name=row[2], 
 						typename=row[3], 
@@ -585,7 +584,7 @@ class SQLiteDatabase(object):
 			if row is None:
 				return None
 			else:
-				obj=pickle.load(StringIO.StringIO(row[5]))
+				obj=pickle.loads(row[5])
 				return SQLiteRecord(
 					recordId=row[0], parent=row[1], timestamp=row[2], name=row[3], 
 					typename=row[4], 
@@ -608,7 +607,7 @@ class SQLiteDatabase(object):
 				if row is None:
 					return None
 				else:
-					obj=pickle.load(StringIO.StringIO(row[4]))
+					obj=pickle.loads(row[4])
 					return SQLiteRecord(
 						recordId=recordId, parent=row[0], 
 						timestamp=row[1], name=row[2], 
@@ -662,7 +661,37 @@ class SQLiteDatabase(object):
 				childCounts.append(row[3])
 				
 			return ids, names, types, childCounts
-		
+	
+	# Get children with child counts. Does not fetch payloads. 
+	def getNewNodes(self, startId):
+		with self.openDb() as con:
+			cur=con.cursor()
+			
+			cur.execute(
+				"SELECT data.id, data.parent, data.name, payloads.typename "
+				"FROM data, payloads "
+				"WHERE data.type=payloads.id "
+				"AND data.id>=?", 
+				(startId, )
+			)
+			
+			ids=[]
+			parents=[]
+			names=[]
+			types=[]
+			
+			while True:
+				row=cur.fetchone()
+				if row is None:
+					break
+				
+				ids.append(row[0])
+				parents.append(row[1])
+				names.append(row[2])
+				types.append(row[3])
+				
+			return ids, parents, names, types
+	
 	def lastId(self):
 		with self.openDb() as con:
 			cur=con.cursor()
