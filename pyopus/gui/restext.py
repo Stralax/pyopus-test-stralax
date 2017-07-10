@@ -11,7 +11,7 @@ __all__ = [ "QPTextResults" ]
 
 
 class QPTextResults(QWidget):
-	def __init__(self, fileName, recId, aspect, parent=None):
+	def __init__(self, fileName, recId, aspect, t0=0.0, parent=None):
 		QWidget.__init__(self, parent)
 		
 		self.idWidget=QLineEdit(self)
@@ -35,7 +35,7 @@ class QPTextResults(QWidget):
 		gl.addWidget(QLabel("Type"))
 		gl.addWidget(self.typeWidget, 3)
 		gl.addWidget(QLabel("Time"))
-		gl.addWidget(self.timeWidget, 3)
+		gl.addWidget(self.timeWidget, 5)
 		
 		l.addLayout(gl)
 		l.addWidget(self.contentWidget)
@@ -55,7 +55,9 @@ class QPTextResults(QWidget):
 			datetime.datetime.fromtimestamp(
 				rec.timestamp
 			).strftime("%Y-%m-%d %H:%M:%S")
+			+ ( " (T0+%.1f)" % (rec.timestamp-t0))
 		)
+			
 		self.contentWidget.setPlainText(txt)
 		
 if __name__ == "__main__":

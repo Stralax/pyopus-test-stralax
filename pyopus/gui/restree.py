@@ -30,8 +30,8 @@ class QPResultsTree(QWidget):
 		
 		splitter.setCollapsible(0, False)
 		splitter.setCollapsible(1, False)
-		splitter.setStretchFactor(0, 1)
-		splitter.setStretchFactor(1, 0)
+		splitter.setStretchFactor(0, 5)
+		splitter.setStretchFactor(1, 1)
 		
 		layout=QVBoxLayout(self)
 		layout.addWidget(splitter)

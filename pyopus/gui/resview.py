@@ -20,6 +20,7 @@ class QPResultsViewer(QWidget):
 		self.realPath=os.path.realpath(fileName)
 		self.db=SQLiteDatabase(self.realPath)
 		self.uuid=None
+		self.t0=None
 		
 		self.waitingMode=True
 		
@@ -100,7 +101,7 @@ class QPResultsViewer(QWidget):
 	def showResults(self, resId, aspect):
 		self.viewScroller.takeWidget()
 		if resId>=0:
-			w=QPTextResults(self.realPath, resId, aspect, self)
+			w=QPTextResults(self.realPath, resId, aspect, self.t0, self)
 			self.viewScroller.setWidget(w)
 		
 	@pyqtSlot()
@@ -113,6 +114,7 @@ class QPResultsViewer(QWidget):
 			# Get uuid from record 0 (root)
 			rec=self.db.get(0)
 			uuid=rec.payload.uuid
+			self.t0=rec.timestamp
 			if uuid!=self.uuid:
 				# Rebuild
 				self.tree.clearTree()
