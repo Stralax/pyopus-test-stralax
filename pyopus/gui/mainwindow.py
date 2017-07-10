@@ -538,9 +538,15 @@ class QPMainWindow(QMainWindow):
 if __name__=='__main__':
 	import sip 
 	import sys
+	import platform
 	from . import resources
 	
 	sip.setdestroyonexit(False)
+	
+	if platform.platform().startswith('Windows'):
+		import ctypes
+		myappid = 'feunilj.pyopus.gui.1' # arbitrary string
+		ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(myappid)
 	
 	app = QApplication(sys.argv)
 	
