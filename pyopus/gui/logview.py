@@ -109,18 +109,14 @@ class QPLogViewer(QWidget):
 		self.logFileWidget.setReadOnly(True)
 		self.logStartWidget=QLineEdit(self)
 		self.logStartWidget.setReadOnly(True)
-		self.logUUIDWidget=QLineEdit(self)
-		self.logUUIDWidget.setReadOnly(True)
 		
 		gl=QGridLayout()
 		vl.addLayout(gl)
 		gl.addWidget(QLabel("File"), 0, 0)
 		gl.addWidget(QLabel("Started"), 1, 0)
-		gl.addWidget(QLabel("UUID"), 2, 0)
 		gl.addWidget(QLabel("Show"), 3, 0)
 		gl.addWidget(self.logFileWidget, 0, 1)
 		gl.addWidget(self.logStartWidget, 1, 1)
-		gl.addWidget(self.logUUIDWidget, 2, 1)
 		
 		
 		hlvis = QHBoxLayout()
@@ -311,8 +307,6 @@ class QPLogViewer(QWidget):
 					).strftime("%Y-%m-%d %H:%M:%S")
 				)
 				
-				self.logUUIDWidget.setText(self.logIndex.uuid())
-				
 				# When using QFileSystemWatcher waiting mode is disabled on first successfull file scanning
 				if not self.pollWatcher:
 					self.waitingModeEnable(False)
@@ -326,8 +320,7 @@ class QPLogViewer(QWidget):
 			styleWidget(self.logText, ['error'])
 			
 			self.logStartWidget.setText("")
-			self.logUUIDWidget.setText("")
-		
+			
 		if nr>0:
 			self.reloadText()
 			self.scaleSlider()
@@ -392,7 +385,6 @@ class QPLogViewer(QWidget):
 			styleWidget(self.logText, ['error'])
 			
 			self.logStartWidget.setText("")
-			self.logUUIDWidget.setText("")
 			
 		
 		

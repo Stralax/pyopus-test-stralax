@@ -7,6 +7,7 @@ from PyQt5.QtCore import *
 
 from .values import version
 from .logview import *
+from .resview import *
 from .logger import *
 from .hostseditor import *
 from .treeedit import *
@@ -184,6 +185,8 @@ class QPMainWindow(QMainWindow):
 	def handleRequestAction(self, action, args):
 		if action=="open log":
 			self.logTab(args[0])
+		if action=="open results":
+			self.resultsTab(args[0])
 	
 	def logTab(self, realPath):
 		# Extract file name
@@ -199,12 +202,36 @@ class QPMainWindow(QMainWindow):
 		
 		# Activate tab
 		self.tabWidget.setCurrentIndex(tabI)
+	
+	def resultsTab(self, realPath):
+		# Extract file name
+		base, fileName = os.path.split(realPath)
+		
+		# Find tab
+		tabI=self.findResultsTab(realPath)
+		
+		if tabI<0:
+			tabI=self.tabWidget.addTab(
+				QPResultsViewer(realPath, parent=self), QIcon(":resources/results.png"), fileName
+			)
+		
+		# Activate tab
+		self.tabWidget.setCurrentIndex(tabI)
 		
 	def findLogTab(self, realPath):
 		# Scan all tabs
 		for ii in range(self.tabWidget.count()):
 			w=self.tabWidget.widget(ii)
 			if type(w) is QPLogViewer and w.realPath==realPath:
+				return ii
+		
+		return -1
+	
+	def findResultsTab(self, realPath):
+		# Scan all tabs
+		for ii in range(self.tabWidget.count()):
+			w=self.tabWidget.widget(ii)
+			if type(w) is QPResultsViewer and w.realPath==realPath:
 				return ii
 		
 		return -1

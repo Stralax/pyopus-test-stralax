@@ -135,6 +135,7 @@ class QPEditTask(QPEditBase):
 		self.startMpiButton.clicked.connect(self.startMpi)
 		self.stopButton.clicked.connect(self.stop)
 		self.logButton.clicked.connect(self.viewLog)
+		self.resultsButton.clicked.connect(self.viewResults)
 		
 		# Register model/view pairs
 		self.registerModelView(self.model, self.dm)
@@ -154,6 +155,15 @@ class QPEditTask(QPEditBase):
 		
 		# Request log file window
 		self.requestAction.emit("open log", [rp])
+	
+	@pyqtSlot(bool)
+	def viewResults(self, checked):
+		# Generate real path of log file
+		name=self.data[0].strip()
+		rp=os.path.realpath(os.path.join(name, name+".sqlite"))
+		
+		# Request log file window
+		self.requestAction.emit("open results", [rp])
 	
 	# @pyqtSlot(QModelIndex, QModelIndex, list) # Requires QVector instead of list. Just do not specify types. 
 	def onDataChanged(self, topLeft, bottomRight, roles):

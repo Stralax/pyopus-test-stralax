@@ -25,8 +25,7 @@ class QPTreeEdit(QWidget):
 		
 		self.tree=QPTreeView(parent=self)
 		self.tree.setSelectionMode(QAbstractItemView.ExtendedSelection)
-		self.tree.header().hide()
-		
+				
 		self.editorScroller=QScrollArea(parent=self)
 		self.editorScroller.setWidgetResizable(True)
 		

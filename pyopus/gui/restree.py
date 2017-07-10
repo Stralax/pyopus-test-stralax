@@ -5,6 +5,9 @@ from PyQt5.QtCore import *
 from ..misc.sqlite import *
 from . import resources
 
+__all__ = [ "QPResultsTree" ]
+
+
 class QPResultsTree(QWidget):
 	def __init__(self, fileName, parent=None):
 		QWidget.__init__(self, parent)
@@ -12,8 +15,10 @@ class QPResultsTree(QWidget):
 		self.fileName=fileName
 		
 		self.tree=QTreeWidget(self)
-		self.tree.setHeaderLabels(["Event tree"])
+		self.tree.setHeaderHidden(True)
+		# self.tree.setHeaderLabels(["Event tree"])
 		self.tree.currentItemChanged.connect(self.onTreeItemChanged)
+		
 		
 		self.aspects=QListWidget(self)
 		self.aspects.itemClicked.connect(self.onAspectsItemClicked)
@@ -22,7 +27,11 @@ class QPResultsTree(QWidget):
 		splitter.addWidget(self.tree)
 		splitter.addWidget(self.aspects)
 		h=self.height()
-		splitter.setSizes([4*h/5, h/5])
+		
+		splitter.setCollapsible(0, False)
+		splitter.setCollapsible(1, False)
+		splitter.setStretchFactor(0, 1)
+		splitter.setStretchFactor(1, 0)
 		
 		layout=QVBoxLayout(self)
 		layout.addWidget(splitter)
@@ -81,16 +90,19 @@ class QPResultsTree(QWidget):
 	
 	def clearTree(self):
 		self.tree.clear()
+		self.aspects.clear()
 		self.lastId=None
-		
+		self.newDisplay.emit(-1, "")
+	
 	def update(self):
 		db=SQLiteDatabase(self.fileName)
 		
 		ids, parents, names, types = db.getNewNodes(
-			self.lastId if self.lastId is not None else 0
+			self.lastId+1 if self.lastId is not None else 0
 		)
 		
-		self.lastId=max(ids)
+		if len(ids)>0:
+			self.lastId=max(ids)
 		
 		for ii in range(len(ids)):
 			iid=ids[ii]
@@ -111,7 +123,7 @@ class QPResultsTree(QWidget):
 			else:
 				# This is root node, do nothing
 				pass
-		
+			
 	def expandToDepth(self, depth):
 		self.tree.expandToDepth(depth)
 	
@@ -148,14 +160,17 @@ class QPResultsTree(QWidget):
 		
 	@pyqtSlot(QTreeWidgetItem, QTreeWidgetItem)
 	def onTreeItemChanged(self, current, previous):
-		recId=int(current.data(1, Qt.EditRole))
-		db=SQLiteDatabase(self.fileName)
-		self.populateAspectsList(db, recId)
-		
-		aspectItem=self.aspects.currentItem()
-		if aspectItem is not None:
-			self.newDisplay.emit(recId, aspectItem.data(Qt.EditRole))
-		
+		if current is not None:
+			recId=int(current.data(1, Qt.EditRole))
+			db=SQLiteDatabase(self.fileName)
+			self.populateAspectsList(db, recId)
+			
+			aspectItem=self.aspects.currentItem()
+			if aspectItem is not None:
+				self.newDisplay.emit(recId, aspectItem.data(Qt.EditRole))
+			else:
+				self.newDisplay.emit(recId, "")
+			
 	@pyqtSlot(QListWidgetItem)		
 	def onAspectsItemClicked(self, item):
 		aspect=item.data(Qt.EditRole)
@@ -170,7 +185,6 @@ if __name__ == "__main__":
 	from pprint import pprint
 	import sip 
 	import sys
-	import sampledata
 	
 	@pyqtSlot(int, str)
 	def slot(i, n):

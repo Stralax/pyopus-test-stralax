@@ -321,8 +321,10 @@ class SQLDataOptIter(SQLData):
 					failedCount=len(data['worst_corner_vector'])
 					worst="in %d corner(s)" % (failedCount, )
 					cornerList=[task['cornerNames'][ci] for ci in data['worst_corner_vector']]
-					cornerList=cornerList[:3]
-					cornerText=" ".join(cornerList)
+					if len(cornerList)>3:
+						cornerText=(" ".join(cornerList[:3]))+" ..."
+					else:
+						cornerText=(" ".join(cornerList))
 				else:
 					statusText=reduction.flagSuccess(data['fulfilled'])
 					worst="worst=%e" % data['worst']

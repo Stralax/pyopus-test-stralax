@@ -30,5 +30,6 @@
 	<file>sum.png</file>
 	<file>performance.png</file>
 	<file>scales.png</file>
+	<file>results.png</file>
   </qresource>
 </RCC>
