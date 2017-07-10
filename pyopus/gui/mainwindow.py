@@ -545,7 +545,13 @@ if __name__=='__main__':
 	app = QApplication(sys.argv)
 	
 	w=QPMainWindow()
-	w.setWindowIcon(QIcon(":resources/gui.png"))
+	icon=QIcon()
+	icon.addFile(":resources/gui.png")
+	icon.addFile(":resources/gui24.png")
+	icon.addFile(":resources/gui32.png")
+	icon.addFile(":resources/gui48.png")
+	icon.addFile(":resources/gui256.png")
+	w.setWindowIcon(icon)
 	
 	w.log("Welcome to PyOPUS GUI.")
 	w.log("Using file format version 1.0.")

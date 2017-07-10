@@ -27,6 +27,10 @@
 	<file>tasks.png</file>
 	<file>hosts.png</file>
 	<file>gui.png</file>
+	<file>gui24.png</file>
+	<file>gui32.png</file>
+	<file>gui48.png</file>
+	<file>gui256.png</file>
 	<file>sum.png</file>
 	<file>performance.png</file>
 	<file>scales.png</file>
