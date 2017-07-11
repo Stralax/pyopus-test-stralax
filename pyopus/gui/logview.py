@@ -4,6 +4,7 @@ from PyQt5.QtWidgets import *
 from PyQt5.QtGui import *
 from PyQt5.QtCore import *
 
+from .widgets import *
 from .style import styleWidget
 from .logscan import QPLogIndex, QPLogIndexError
 
@@ -110,17 +111,22 @@ class QPLogViewer(QWidget):
 		self.logStartWidget=QLineEdit(self)
 		self.logStartWidget.setReadOnly(True)
 		
+		self.logFileWidget.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
+		self.logStartWidget.setSizePolicy(QSizePolicy.Minimum, QSizePolicy.Maximum)
+		
 		gl=QGridLayout()
 		vl.addLayout(gl)
 		gl.addWidget(QLabel("File"), 0, 0)
-		gl.addWidget(QLabel("Started"), 1, 0)
-		gl.addWidget(QLabel("Show"), 3, 0)
-		gl.addWidget(self.logFileWidget, 0, 1)
-		gl.addWidget(self.logStartWidget, 1, 1)
+		gl.addWidget(QLabel("Show"), 1, 0)
 		
+		hlfile=QHBoxLayout()
+		gl.addLayout(hlfile, 0,1)
+		
+		hlfile.addWidget(self.logFileWidget)
+		hlfile.addWidget(self.logStartWidget)
 		
 		hlvis = QHBoxLayout()
-		gl.addLayout(hlvis, 3, 1)
+		gl.addLayout(hlvis, 1, 1)
 		
 		self.showTime=QCheckBox("Time", self)
 		hlvis.addWidget(self.showTime)

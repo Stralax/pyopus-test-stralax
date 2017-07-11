@@ -8,25 +8,27 @@ from . import resources
 __all__ = [ "QPResultsTree" ]
 
 
+# TODO: add selection, expand, collapse
+
 class QPResultsTree(QWidget):
 	def __init__(self, fileName, parent=None):
 		QWidget.__init__(self, parent)
 		
 		self.fileName=fileName
 		
-		self.tree=QTreeWidget(self)
+		
+		splitter=QSplitter(Qt.Vertical, self)
+		
+		self.tree=QTreeWidget(splitter)
 		self.tree.setHeaderHidden(True)
 		# self.tree.setHeaderLabels(["Event tree"])
 		self.tree.currentItemChanged.connect(self.onTreeItemChanged)
 		
-		
-		self.aspects=QListWidget(self)
+		self.aspects=QListWidget(splitter)
 		self.aspects.itemClicked.connect(self.onAspectsItemClicked)
 		
-		splitter=QSplitter(Qt.Vertical, self)
 		splitter.addWidget(self.tree)
 		splitter.addWidget(self.aspects)
-		h=self.height()
 		
 		splitter.setCollapsible(0, False)
 		splitter.setCollapsible(1, False)
@@ -34,6 +36,8 @@ class QPResultsTree(QWidget):
 		splitter.setStretchFactor(1, 1)
 		
 		layout=QVBoxLayout(self)
+		layout.setContentsMargins(QMargins(0,0,0,0))
+		layout.setSpacing(0)
 		layout.addWidget(splitter)
 		self.setLayout(layout)
 		
@@ -45,7 +49,7 @@ class QPResultsTree(QWidget):
 		self.lastId=None
 		
 		self.defaultAspect={}
-	
+		
 	newDisplay=pyqtSignal(int, str)
 	
 	def getTaskIcon(self, db, iid):

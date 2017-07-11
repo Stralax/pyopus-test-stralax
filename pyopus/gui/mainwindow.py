@@ -445,7 +445,7 @@ class QPMainWindow(QMainWindow):
 	
 	def updateTitle(self):
 		displayName="Untitled" if self.filename is None else self.filename
-		self.setWindowTitle(displayName+"[*] - PyOPUS GUI")
+		self.setWindowTitle(displayName+"[*] \u2014 PyOPUS GUI")
 	
 	@pyqtSlot()
 	def openFile(self):
@@ -455,9 +455,10 @@ class QPMainWindow(QMainWindow):
 			dialog.setAcceptMode(QFileDialog.AcceptOpen);
 			dialog.setDirectory(os.getcwd())
 			dialog.setNameFilters([
-				"All PyOPUS GUI files (*.pog *.log)", 
+				"All PyOPUS GUI files (*.pog *.log *.sqlite)", 
 				"Project files (*.pog)", 
 				"Log files (*.log)", 
+				"Result files (*.sqlite)", 
 				"All files (*)"
 			])
 			if (dialog.exec_() != QDialog.Accepted):
@@ -470,6 +471,9 @@ class QPMainWindow(QMainWindow):
 				elif name[-4:]==".log":
 					rp=os.path.realpath(name)
 					self.logTab(rp)
+				elif name[-7:]==".sqlite":
+					rp=os.path.realpath(name)
+					self.resultsTab(rp)
 				else:
 					fn=os.path.split(name)[-1]
 					QMessageBox.information(self, "Cannot open file", "Don't know how to open '"+fn+"'.")

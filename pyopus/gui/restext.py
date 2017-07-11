@@ -2,6 +2,7 @@ from PyQt5.QtWidgets import *
 from PyQt5.QtGui import *
 from PyQt5.QtCore import *
 
+from .widgets import *
 from ..misc.sqlite import *
 from . import resources
 from .style import styleWidget
@@ -14,10 +15,14 @@ class QPTextResults(QWidget):
 	def __init__(self, fileName, recId, aspect, t0=0.0, parent=None):
 		QWidget.__init__(self, parent)
 		
-		self.idWidget=QLineEdit(self)
-		self.typeWidget=QLineEdit(self)
+		self.idWidget=QPAdaptiveLineEdit(self)
+		self.typeWidget=QPAdaptiveLineEdit(self)
 		self.timeWidget=QLineEdit(self)
 		self.contentWidget=QPlainTextEdit(self)
+		
+		self.idWidget.setSizePolicy(QSizePolicy.Minimum, QSizePolicy.Preferred)
+		self.typeWidget.setSizePolicy(QSizePolicy.Minimum, QSizePolicy.Preferred)
+		self.timeWidget.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
 		
 		self.idWidget.setReadOnly(True)
 		self.typeWidget.setReadOnly(True)
@@ -31,11 +36,11 @@ class QPTextResults(QWidget):
 		
 		gl=QHBoxLayout()
 		gl.addWidget(QLabel("Id"))
-		gl.addWidget(self.idWidget, 1)
+		gl.addWidget(self.idWidget)
 		gl.addWidget(QLabel("Type"))
-		gl.addWidget(self.typeWidget, 3)
+		gl.addWidget(self.typeWidget)
 		gl.addWidget(QLabel("Time"))
-		gl.addWidget(self.timeWidget, 5)
+		gl.addWidget(self.timeWidget)
 		
 		l.addLayout(gl)
 		l.addWidget(self.contentWidget)

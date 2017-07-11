@@ -2,15 +2,18 @@ from PyQt5.QtWidgets import *
 from PyQt5.QtGui import *
 from PyQt5.QtCore import *
 
+from .widgets import *
 from ..misc.sqlite import *
 from .restree import *
 from .restext import *
 from .style import styleWidget
 
-import os, platform
+import os, platform, datetime
 
 __all__ = [ "QPResultsViewer" ]
 
+
+# TODO: unify with logview (common part - file monitoring, filename and time display)
 
 class QPResultsViewer(QWidget):
 	def __init__(self, fileName, parent=None):
@@ -40,11 +43,19 @@ class QPResultsViewer(QWidget):
 		self.fileWidget.setReadOnly(True)
 		self.fileWidget.setText(self.realPath)
 		
+		self.timeWidget=QPAdaptiveLineEdit(self)
+		self.timeWidget.setReadOnly(True)
+		self.timeWidget.setText("-")
+		
+		self.fileWidget.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
+		self.timeWidget.setSizePolicy(QSizePolicy.Minimum, QSizePolicy.Maximum)
+		
 		self.tree=QPResultsTree(self.realPath, self)
 		
 		self.viewScroller=QScrollArea(parent=self)
 		self.viewScroller.setWidgetResizable(True)
-		
+		# self.viewScroller.setFrameStyle(QFrame.Box)
+				
 		self.splitter=QSplitter(Qt.Horizontal, parent=self)
 		self.splitter.addWidget(self.tree)
 		self.splitter.addWidget(self.viewScroller)
@@ -54,15 +65,17 @@ class QPResultsViewer(QWidget):
 		self.splitter.setStretchFactor(0, 0)
 		self.splitter.setStretchFactor(1, 1)
 		
-		v=QVBoxLayout(self)
 		
 		h1=QHBoxLayout()
 		h1.addWidget(QLabel("File", self))
 		h1.addWidget(self.fileWidget)
+		h1.addWidget(self.timeWidget)
 		
 		h=QHBoxLayout()
+		h.setSpacing(0)
 		h.addWidget(self.splitter)
 		
+		v=QVBoxLayout(self)
 		v.addLayout(h1)
 		v.addLayout(h)
 		
@@ -74,7 +87,7 @@ class QPResultsViewer(QWidget):
 		
 		if self.pollWatcher:
 			self.waitingModeEnable(True)
-		
+			
 	# Cleanup
 	def destroy(self):
 		if self.waitingMode:
@@ -101,9 +114,10 @@ class QPResultsViewer(QWidget):
 	def showResults(self, resId, aspect):
 		self.viewScroller.takeWidget()
 		if resId>=0:
-			w=QPTextResults(self.realPath, resId, aspect, self.t0, self)
+			w=QPTextResults(self.realPath, resId, aspect, self.t0, self.viewScroller)
 			self.viewScroller.setWidget(w)
-		
+			# styleWidget(self.tree, ["error"])
+			
 	@pyqtSlot()
 	def checkFileTimeout(self):
 		self.checkFile()
@@ -125,8 +139,14 @@ class QPResultsViewer(QWidget):
 				# Update
 				self.tree.update()
 				self.tree.expandToDepth(1)
-					
+			
 			styleWidget(self.tree, [])
+			
+			self.timeWidget.setText(
+				datetime.datetime.fromtimestamp(
+					rec.timestamp
+				).strftime("%Y-%m-%d %H:%M:%S")
+			)
 			
 			if self.waitingMode:
 				if not self.pollWatcher:
@@ -134,6 +154,8 @@ class QPResultsViewer(QWidget):
 		except:
 			# Failed to get uuid, color red
 			styleWidget(self.tree, ["error"])
+			
+			self.timeWidget.setText("-")
 			
 			self.waitingModeEnable(True)
 		
