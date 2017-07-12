@@ -538,8 +538,7 @@ class QPMainWindow(QMainWindow):
 	def log(self, txt, isError=False, asHtml=True):
 		self.loggerWidget.log(txt, isError, asHtml)
 
-	
-if __name__=='__main__':
+def main():
 	import sip 
 	import sys
 	import platform
@@ -579,4 +578,9 @@ if __name__=='__main__':
 	w.show()
 	w.resize(QSize(800, 600))
 	app.exec_()
+	
+	return 0
+
+if __name__=='__main__':
+	main()
 	

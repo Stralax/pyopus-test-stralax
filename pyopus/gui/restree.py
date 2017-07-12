@@ -82,7 +82,7 @@ class QPResultsTree(QWidget):
 		if aspect=="parameters":
 			return QIcon(":resources/designpar.png")
 		if aspect=="performance":
-			return QIcon(":resources/measures.png")
+			return QIcon(":resources/measure.png")
 		if aspect=="cost function":
 			return QIcon(":resources/scales.png")
 		if aspect=="corners":

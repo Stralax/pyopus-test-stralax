@@ -7,54 +7,21 @@ from ..misc.sqlite import *
 from .restree import *
 from .restext import *
 from .style import styleWidget
+from .fileview import *
 
 import os, platform, datetime
 
 __all__ = [ "QPResultsViewer" ]
 
 
-# TODO: unify with logview (common part - file monitoring, filename and time display)
-
-class QPResultsViewer(QWidget):
+class QPResultsViewer(QPFileViewer):
 	def __init__(self, fileName, parent=None):
-		QWidget.__init__(self, parent)
-		
-		self.fileName=fileName
-		self.realPath=os.path.realpath(fileName)
-		self.db=SQLiteDatabase(self.realPath)
-		self.uuid=None
-		self.t0=None
-		
-		self.waitingMode=True
-		
-		if platform.platform().startswith('Windows'):
-			# Under Windows use polling because QFileSystemWatcher does not work
-			self.pollWatcher=True
-		else:
-			self.pollWatcher=False
-		
-		self.timer=QTimer(self)
-		self.timer.timeout.connect(self.checkFileTimeout)
-		
-		self.fw=QFileSystemWatcher(self)
-		self.fw.fileChanged.connect(self.checkFile)
-		
-		self.fileWidget=QLineEdit(self)
-		self.fileWidget.setReadOnly(True)
-		self.fileWidget.setText(self.realPath)
-		
-		self.timeWidget=QPAdaptiveLineEdit(self)
-		self.timeWidget.setReadOnly(True)
-		self.timeWidget.setText("-")
-		
-		self.fileWidget.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
-		self.timeWidget.setSizePolicy(QSizePolicy.Minimum, QSizePolicy.Maximum)
+		QPFileViewer.__init__(self, fileName, parent)
 		
 		self.tree=QPResultsTree(self.realPath, self)
 		
 		self.viewScroller=QScrollArea(parent=self)
 		self.viewScroller.setWidgetResizable(True)
-		# self.viewScroller.setFrameStyle(QFrame.Box)
 				
 		self.splitter=QSplitter(Qt.Horizontal, parent=self)
 		self.splitter.addWidget(self.tree)
@@ -65,50 +32,31 @@ class QPResultsViewer(QWidget):
 		self.splitter.setStretchFactor(0, 0)
 		self.splitter.setStretchFactor(1, 1)
 		
-		
-		h1=QHBoxLayout()
-		h1.addWidget(QLabel("File", self))
-		h1.addWidget(self.fileWidget)
-		h1.addWidget(self.timeWidget)
-		
-		h=QHBoxLayout()
-		h.setSpacing(0)
-		h.addWidget(self.splitter)
-		
-		v=QVBoxLayout(self)
-		v.addLayout(h1)
-		v.addLayout(h)
-		
-		self.setLayout(v)
+		self.vlayout.addWidget(self.splitter)
 		
 		self.tree.newDisplay.connect(self.showResults)
 		
-		self.checkFile()
+	def statFile(self):
+		db=SQLiteDatabase(self.realPath)
+		rec=db.get(0)
+	
+		uuid=rec.payload.uuid
+		t0=rec.timestamp
 		
-		if self.pollWatcher:
-			self.waitingModeEnable(True)
-			
-	# Cleanup
-	def destroy(self):
-		if self.waitingMode:
-			self.timer.stop()
-		else:
-			self.fw.removePath(self.realPath)
-			
-	# Force commit
-	def forceCommit(self):
-		pass
+		return uuid, t0, True
+	
+	def clearView(self):
+		self.tree.clearTree()
 		
-	def waitingModeEnable(self, flag):
+	def updateView(self):
+		self.tree.update()
+		self.tree.expandToDepth(1)
+		
+	def setViewerError(self, flag):
 		if flag:
-			st=self.fw.removePath(self.realPath)
-			self.waitingMode=True
-			self.timer.start(1000)
+			styleWidget(self.splitter, ["error"])
 		else:
-			self.timer.stop()
-			self.waitingMode=False
-			st=self.fw.addPath(self.realPath)
-			
+			styleWidget(self.splitter, [])
 	
 	@pyqtSlot(int, str)
 	def showResults(self, resId, aspect):
@@ -116,50 +64,6 @@ class QPResultsViewer(QWidget):
 		if resId>=0:
 			w=QPTextResults(self.realPath, resId, aspect, self.t0, self.viewScroller)
 			self.viewScroller.setWidget(w)
-			# styleWidget(self.tree, ["error"])
-			
-	@pyqtSlot()
-	def checkFileTimeout(self):
-		self.checkFile()
-	
-	@pyqtSlot(str)
-	def checkFile(self, dummyPath=None):
-		try:
-			# Get uuid from record 0 (root)
-			rec=self.db.get(0)
-			uuid=rec.payload.uuid
-			self.t0=rec.timestamp
-			if uuid!=self.uuid:
-				# Rebuild
-				self.tree.clearTree()
-				self.uuid=uuid
-				self.tree.update()
-				self.tree.expandToDepth(1)
-			else:
-				# Update
-				self.tree.update()
-				self.tree.expandToDepth(1)
-			
-			styleWidget(self.tree, [])
-			
-			self.timeWidget.setText(
-				datetime.datetime.fromtimestamp(
-					rec.timestamp
-				).strftime("%Y-%m-%d %H:%M:%S")
-			)
-			
-			if self.waitingMode:
-				if not self.pollWatcher:
-					self.waitingModeEnable(False)
-		except:
-			# Failed to get uuid, color red
-			styleWidget(self.tree, ["error"])
-			
-			self.timeWidget.setText("-")
-			
-			self.waitingModeEnable(True)
-		
-		
 		
 
 if __name__=="__main__":

@@ -1,0 +1,182 @@
+from PyQt5.QtWidgets import *
+from PyQt5.QtGui import *
+from PyQt5.QtCore import *
+
+from .widgets import *
+from ..misc.sqlite import *
+from .restree import *
+from .restext import *
+from .style import styleWidget
+
+import os, platform, datetime
+#import pdb
+#from PyQt5.QtCore import pyqtRemoveInputHook
+
+
+class QPFileViewer(QWidget):
+	def __init__(self, fileName, parent=None):
+		QWidget.__init__(self, parent)
+		
+		self.fileName=fileName
+		self.realPath=os.path.realpath(fileName)
+		self.uuid=None
+		self.t0=None
+		
+		if platform.platform().startswith('Windows'):
+			# Under Windows use polling because QFileSystemWatcher does not work
+			self.pollWatcher=True
+		else:
+			self.pollWatcher=False
+		
+		# Uncomment this to disable file change notification and use polling exclusively
+		# self.pollWatcher=True
+		
+		self.timer=QTimer(self)
+		self.timer.timeout.connect(self.checkFileTimeout)
+		
+		self.fw=QFileSystemWatcher(self)
+		self.fw.fileChanged.connect(self.checkFile)
+		
+		self.fileWidget=QLineEdit(self)
+		self.fileWidget.setReadOnly(True)
+		self.fileWidget.setText(self.realPath)
+		
+		self.timeWidget=QPAdaptiveLineEdit(self)
+		self.timeWidget.setReadOnly(True)
+		self.timeWidget.setText("-")
+		
+		self.fileWidget.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
+		self.timeWidget.setSizePolicy(QSizePolicy.Minimum, QSizePolicy.Maximum)
+		
+		h=QHBoxLayout()
+		h.addWidget(QLabel("File", self))
+		h.addWidget(self.fileWidget)
+		h.addWidget(self.timeWidget)
+		
+		self.vlayout=QVBoxLayout(self)
+		self.vlayout.addLayout(h)
+		
+		self.setLayout(self.vlayout)
+		
+		# Single shot for the first time, after that waitingModeEnable() will set it to periodic
+		self.waitingMode=True
+		self.timer.setSingleShot(True)
+		self.timer.start(0)
+		
+	# Override in child class, returns uuid, t0, and flag if the display needs updating
+	def statFile(self):
+		return None, None, False
+	
+	# Override in child, clears the view when a new file is detected
+	def clearView(self):
+		pass
+	
+	# Override in child, updates the view to reflect the changes
+	def updateView(self):
+		pass
+	
+	# Override in child, handles a stat error
+	def handleStatError(self):
+		pass
+	
+	# Override in child, handles an update error
+	def handleUpdateError(self):
+		pass
+	
+	# Override in child, sets the viewer to reflect an error
+	def setViewerError(self, flag):
+		pass
+			
+	# Cleanup (happens after the tab with this widget is closed)
+	def destroy(self):
+		if self.waitingMode:
+			self.timer.stop()
+		else:
+			self.fw.removePath(self.realPath)
+			
+	# Force commit (need not do anything, used in editors)
+	def forceCommit(self):
+		pass
+		
+	def waitingModeEnable(self, flag, timeout=1000):
+		if flag:
+			#print("req enable wm")
+			if not self.waitingMode:
+				#print("enable wm")
+				st=self.fw.removePath(self.realPath)
+				self.waitingMode=True
+				self.timer.setSingleShot(False)
+				self.timer.start(timeout)
+		else:
+			#print("req disable wm")
+			if self.waitingMode:
+				#print("disable wm")
+				self.timer.stop()
+				self.waitingMode=False
+				st=self.fw.addPath(self.realPath)
+			
+	@pyqtSlot()
+	def checkFileTimeout(self):
+		self.checkFile()
+	
+	@pyqtSlot(str)
+	def checkFile(self, dummyPath=None):
+		# Stat file
+		#print("chk")
+		statFailed=False
+		try:
+			uuid, self.t0, needUpdate = self.statFile()
+			#print("uuid", uuid, "t0", self.t0, "Need update", needUpdate)
+		except:
+			# Failed to stat file (error)
+			#print("stat failed")
+			statFailed=True
+			uuid=None
+			self.t0=None
+			needUpdate=False
+		
+		# Update time display
+		if self.t0 is not None:
+			self.timeWidget.setText(
+				datetime.datetime.fromtimestamp(
+					self.t0
+				).strftime("%Y-%m-%d %H:%M:%S")
+			)
+		else:
+			self.timeWidget.setText("-")
+		
+		if statFailed:
+			# Handle error
+			self.handleStatError()
+			self.setViewerError(True)
+			
+			# Go to polling mode
+			self.waitingModeEnable(True)
+			
+		if uuid!=self.uuid:
+			# Handle new file
+			#print("new uuid", uuid)
+			self.uuid=uuid
+			self.clearView()
+		
+		# Try updating the view
+		if needUpdate:
+			try:
+				if self.pollWatcher:
+					# In poll watcher mode we are using only polling
+					self.waitingModeEnable(True)
+				else:
+					# If not in poll watcher mode, turn off polling
+					self.waitingModeEnable(False)
+				
+				self.updateView()
+				self.setViewerError(False)
+				
+			except:
+				# Failed
+				self.clearView()
+				self.setViewerError(True)
+				
+				# Go to polling mode
+				self.waitingModeEnable(True)
+				

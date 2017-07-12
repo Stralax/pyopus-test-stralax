@@ -7,6 +7,7 @@ from PyQt5.QtCore import *
 from .widgets import *
 from .style import styleWidget
 from .logscan import QPLogIndex, QPLogIndexError
+from .fileview import *
 
 import datetime, os, platform
 
@@ -85,49 +86,16 @@ class QPPlainTextEdit(QPlainTextEdit):
 	leftRightRequest=pyqtSignal(int)
 
 
-class QPLogViewer(QWidget):
-	def __init__(self, fileName, parent=None, *args):
-		QWidget.__init__(self, parent, *args)
+class QPLogViewer(QPFileViewer):
+	def __init__(self, fileName, parent=None):
+		QPFileViewer.__init__(self, fileName, parent)
 		
-		self.fileName=fileName
-		self.realPath=os.path.realpath(fileName)
+		self.statusTxt=""
+		
 		self.logIndex=QPLogIndex(self.realPath)
 		
-		self.waitingMode=True
-		
-		if platform.platform().startswith('Windows'):
-			# Under Windows use polling because QFileSystemWatcher does not work
-			self.pollWatcher=True
-		else:
-			self.pollWatcher=False
-		
-		# Set this to True if you want to disable file change notification and use polling exclusively
-		# self.pollWatcher=False
-		
-		vl=QVBoxLayout(self)
-		
-		self.logFileWidget=QLineEdit(self)
-		self.logFileWidget.setReadOnly(True)
-		self.logStartWidget=QLineEdit(self)
-		self.logStartWidget.setReadOnly(True)
-		
-		self.logFileWidget.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
-		self.logStartWidget.setSizePolicy(QSizePolicy.Minimum, QSizePolicy.Maximum)
-		
-		gl=QGridLayout()
-		vl.addLayout(gl)
-		gl.addWidget(QLabel("File"), 0, 0)
-		gl.addWidget(QLabel("Show"), 1, 0)
-		
-		hlfile=QHBoxLayout()
-		gl.addLayout(hlfile, 0,1)
-		
-		hlfile.addWidget(self.logFileWidget)
-		hlfile.addWidget(self.logStartWidget)
-		
 		hlvis = QHBoxLayout()
-		gl.addLayout(hlvis, 1, 1)
-		
+		hlvis.addWidget(QLabel("Show"))
 		self.showTime=QCheckBox("Time", self)
 		hlvis.addWidget(self.showTime)
 		self.showHost=QCheckBox("Host", self)
@@ -141,11 +109,11 @@ class QPLogViewer(QWidget):
 		self.showTail=QCheckBox("Tail", self)
 		hlvis.addWidget(self.showTail)
 		self.showTail.stateChanged.connect(self.tailClicked)
-		
 		hlvis.addStretch(1)
 		
+		self.vlayout.addLayout(hlvis)
+		
 		self.logText=QPPlainTextEdit(self)
-		styleWidget(self.logText, ['monospace'])
 		self.logText.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOn)
 		self.logText.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
 		self.logText.setLineWrapMode(QPlainTextEdit.NoWrap)
@@ -156,6 +124,7 @@ class QPLogViewer(QWidget):
 		self.logText.topBottomRequest.connect(self.handleTopBottomRequest)
 		self.logText.leftRightRequest.connect(self.handleLeftRightRequest)
 		self.logText.horizontalScrollBar().sliderMoved.connect(self.memorizeHPos)
+		
 		self.pos=0
 		self.hpos=0
 		self.vScroll=QScrollBar(Qt.Vertical, self)
@@ -163,7 +132,7 @@ class QPLogViewer(QWidget):
 		self.vScroll.setSingleStep(1)
 		
 		self.frm=QFrame(self)
-		vl.addWidget(self.frm)
+		self.vlayout.addWidget(self.frm)
 		self.frm.setFrameStyle(QFrame.StyledPanel|QFrame.Sunken)
 		
 		# Frame layout
@@ -180,15 +149,6 @@ class QPLogViewer(QWidget):
 		# vls.addSpacing(self.logText.horizontalScrollBar().height())
 		hl.addLayout(vls)
 		
-		self.setLayout(vl)
-		
-		# Waiting mode timer
-		self.timer=QTimer(self)
-		self.timer.timeout.connect(self.checkFileTimeout)
-		
-		# Filesystem watcher
-		self.fw=QFileSystemWatcher(self)
-		self.fw.fileChanged.connect(self.checkFile)
 		self.showTime.setCheckState(Qt.Checked)
 		self.showTail.setCheckState(Qt.Checked)
 		
@@ -198,39 +158,49 @@ class QPLogViewer(QWidget):
 		self.showTask.stateChanged.connect(self.reloadText)
 		self.showSubsystem.stateChanged.connect(self.reloadText)
 		
-		styleWidget(self.logText, ['monospace']);
+		self.setViewerError(False)
 		
-		self.checkFile()
+	def statFile(self):
+		try:
+			nr, self.statusTxt = self.logIndex.scan()
 		
-		if self.pollWatcher:
-			self.waitingModeEnable(True)
-		
-		self.logFileWidget.setText(self.realPath)
-	
-	# Cleanup
-	def destroy(self):
-		if self.waitingMode:
-			self.timer.stop()
-		else:
-			self.fw.removePath(self.realPath)
-			# print "destroy, stop watching", self.realPath
-	
-	# Force commit
-	def forceCommit(self):
-		pass
-	
-	def waitingModeEnable(self, flag):
-		if flag:
-			st=self.fw.removePath(self.realPath)
-			# print "stop watching", st, self.realPath, self.fw.files()
-			self.waitingMode=True
-			self.timer.start(1000)
-		else:
-			self.timer.stop()
-			self.waitingMode=False
-			st=self.fw.addPath(self.realPath)
-			# print "start watching", st, self.realPath, self.fw.files()
+			uuid=self.logIndex.uuid()
+			t0=self.logIndex.startTime()
 			
+		except QPLogIndexError as e:
+			nr=0
+			
+			self.statusTxt="Error occurred while indexing log file.\n"+str(e)
+			
+			# Let the parent class take care of this error
+			raise
+			
+		return uuid, t0, nr>0
+	
+	def clearView(self):
+		self.logText.setPlainText("")
+		self.scaleSlider()
+		
+	def updateView(self):
+		try:
+			self.reloadTextEngine()
+			self.scaleSlider()
+		except:
+			self.statusTxt="Failed to load text."
+			raise
+		
+	def handleStatError(self):
+		self.logText.setPlainText(self.statusTxt)
+		
+	def handleUpdateError(self):
+		self.logText.setPlainText(self.statusTxt)
+		
+	def setViewerError(self, flag):
+		if flag:
+			styleWidget(self.logText, ["error"])
+		else:
+			styleWidget(self.logText, ["monospace"])
+	
 	@pyqtSlot(int)
 	def tailClicked(self, state):
 		if state==Qt.Checked:
@@ -295,44 +265,14 @@ class QPLogViewer(QWidget):
 		self.reloadText()
 		self.scaleSlider()
 	
-	@pyqtSlot()
-	def checkFileTimeout(self):
-		self.checkFile()
-	
-	@pyqtSlot(str)
-	def checkFile(self, dummyPath=None):
-		# print "check"
-		# Triggers an index update 
-		try:
-			nr, statusTxt = self.logIndex.scan()
-			
-			if self.waitingMode:
-				self.logStartWidget.setText(
-					datetime.datetime.fromtimestamp(
-						self.logIndex.startTime()
-					).strftime("%Y-%m-%d %H:%M:%S")
-				)
-				
-				# When using QFileSystemWatcher waiting mode is disabled on first successfull file scanning
-				if not self.pollWatcher:
-					self.waitingModeEnable(False)
-			
-		except QPLogIndexError as e:
-			nr=0
-			
-			self.waitingModeEnable(True)
-			
-			self.logText.setPlainText("Error occurred while indexing log file.\n"+str(e))
-			styleWidget(self.logText, ['error'])
-			
-			self.logStartWidget.setText("")
-			
-		if nr>0:
-			self.reloadText()
-			self.scaleSlider()
-			
 	@pyqtSlot(int)
 	def reloadText(self, state=0):
+		try:
+			self.reloadTextEngine()
+		except:
+			pass
+		
+	def reloadTextEngine(self):
 		# Do not reload in waiting mode if we are using QFileSystemWatcher
 		if self.waitingMode and not self.pollWatcher:
 			return
@@ -379,19 +319,12 @@ class QPLogViewer(QWidget):
 			
 			txt="\n".join(ftl)
 			
-			hpos=self.hpos
 			self.logText.setPlainText(txt)
-			self.logText.horizontalScrollBar().setValue(hpos)
-			styleWidget(self.logText, ['monospace'])
+			self.logText.horizontalScrollBar().setValue(self.hpos)
 			
 		except QPLogIndexError as e:
-			self.waitingModeEnable(True)
-			
-			self.logText.setPlainText("Error occurred while reading log file.\n"+str(e))
-			styleWidget(self.logText, ['error'])
-			
-			self.logStartWidget.setText("")
-			
+			self.statusTxt="Error occurred while reading log file.\n"+str(e)
+			raise
 		
 		
 	@pyqtSlot(int)
