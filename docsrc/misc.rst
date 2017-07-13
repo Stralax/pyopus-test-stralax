@@ -10,7 +10,8 @@
    misc.identify.rst
    misc.debug.rst
    misc.sobol.rst
-   misc.halton.rst
+   misc.ghalton.rst
+   misc.sqlite.rst
 
    
    

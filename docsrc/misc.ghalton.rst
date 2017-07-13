@@ -1,5 +1,5 @@
-:mod:`pyopus.misc.halton` --- Generalized Halton sequence generator
-===================================================================
+:mod:`pyopus.misc.ghalton` --- Generalized Halton sequence generator
+====================================================================
 
 .. class:: ghalton.GeneralizedHalton(dim[, seed] | config)
 	

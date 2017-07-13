@@ -1,5 +1,5 @@
-:mod:`pyopus.plotter.plotwidget` --- WxPython canvas for displaying Matplotlib plots
-====================================================================================
+:mod:`pyopus.plotter.plotwidget` --- PyQt5 canvas for displaying Matplotlib plots
+=================================================================================
 
 .. automodule:: pyopus.plotter.plotwidget
 	:members: 

@@ -15,6 +15,7 @@
    optimizer.nm.rst
    optimizer.grnm.rst
    optimizer.sanm.rst
+   optimizer.sdnm.rst
    optimizer.boxcomplex.rst
    optimizer.de.rst
    optimizer.psade.rst
