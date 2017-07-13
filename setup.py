@@ -246,7 +246,8 @@ simulation results after an optimization run or even during an optimization run.
 	license='GPL V3', 
 	packages=[
 		'pyopus', 
-		'pyopus.design', 
+		'pyopus.design',
+		'pyopus.gui', 
 		'pyopus.evaluator', 
 		'pyopus.misc', 
 		'pyopus.optimizer',

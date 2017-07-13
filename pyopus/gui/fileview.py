@@ -59,9 +59,9 @@ class QPFileViewer(QWidget):
 		self.setLayout(self.vlayout)
 		
 		# Single shot for the first time, after that waitingModeEnable() will set it to periodic
-		self.waitingMode=True
+		self.waitingMode=False
 		self.timer.setSingleShot(True)
-		self.timer.start(0)
+		self.timer.start(10)
 		
 	# Override in child class, returns uuid, t0, and flag if the display needs updating
 	def statFile(self):
@@ -101,19 +101,19 @@ class QPFileViewer(QWidget):
 	def waitingModeEnable(self, flag, timeout=1000):
 		if flag:
 			#print("req enable wm")
-			if not self.waitingMode:
-				#print("enable wm")
+			#print("enable wm")
+			if len(self.fw.files())>0:
 				st=self.fw.removePath(self.realPath)
-				self.waitingMode=True
-				self.timer.setSingleShot(False)
-				self.timer.start(timeout)
+			self.timer.setSingleShot(False)
+			self.timer.start(timeout)
+			self.waitingMode=True
 		else:
 			#print("req disable wm")
-			if self.waitingMode:
-				#print("disable wm")
-				self.timer.stop()
-				self.waitingMode=False
+			#print("disable wm")
+			self.timer.stop()
+			if len(self.fw.files())==0:
 				st=self.fw.addPath(self.realPath)
+			self.waitingMode=False
 			
 	@pyqtSlot()
 	def checkFileTimeout(self):
@@ -162,6 +162,7 @@ class QPFileViewer(QWidget):
 		# Try updating the view
 		if needUpdate:
 			try:
+				# Leave waiting mode if applicable
 				if self.pollWatcher:
 					# In poll watcher mode we are using only polling
 					self.waitingModeEnable(True)
@@ -169,14 +170,16 @@ class QPFileViewer(QWidget):
 					# If not in poll watcher mode, turn off polling
 					self.waitingModeEnable(False)
 				
-				self.updateView()
+				# Clear error first so that the style of the widget is set to normal mode
 				self.setViewerError(False)
 				
-			except:
-				# Failed
-				self.clearView()
-				self.setViewerError(True)
+				# Update view
+				self.updateView()
 				
-				# Go to polling mode
+			except:
+				# Go to waiting mode
 				self.waitingModeEnable(True)
+				
+				# Failed, set error
+				self.setViewerError(True)
 				

@@ -50,6 +50,7 @@ class QPPlainTextEdit(QPlainTextEdit):
 		
 		#print self.height(), "-", topOffset, self.horizontalScrollBar().height(), marg.top(), marg.bottom()
 		ht=self.height()-topOffset-self.horizontalScrollBar().height()-marg.top()-marg.bottom()
+		# print("ht", ht, "h1", h1)
 		
 		return int(ht/h1)
 		
@@ -178,8 +179,8 @@ class QPLogViewer(QPFileViewer):
 		return uuid, t0, nr>0
 	
 	def clearView(self):
+		# Just clear the view, do nothing to the index
 		self.logText.setPlainText("")
-		self.scaleSlider()
 		
 	def updateView(self):
 		try:
@@ -190,10 +191,21 @@ class QPLogViewer(QPFileViewer):
 			raise
 		
 	def handleStatError(self):
+		# Clear index, reset h and v pos, display status
+		self.logIndex.blank()
+		self.pos=0
+		self.hpos=0
 		self.logText.setPlainText(self.statusTxt)
+		self.scaleSliderToText()
+		self.logText.horizontalScrollBar().setValue(self.hpos)
 		
 	def handleUpdateError(self):
+		# Display status, do not clear the index
+		# Reset h pos
+		self.hpos=0
 		self.logText.setPlainText(self.statusTxt)
+		self.scaleSliderToText()
+		self.logText.horizontalScrollBar().setValue(self.hpos)
 		
 	def setViewerError(self, flag):
 		if flag:
@@ -201,16 +213,19 @@ class QPLogViewer(QPFileViewer):
 		else:
 			styleWidget(self.logText, ["monospace"])
 	
+	# Called when show tail is checked
 	@pyqtSlot(int)
 	def tailClicked(self, state):
 		if state==Qt.Checked:
 			# Move to end 
 			self.vScroll.setValue(self.vScroll.maximum())
-			
+	
+	# Called when horizontal slider is moved by the user
 	@pyqtSlot(int)
 	def memorizeHPos(self, pos):
 		self.hpos=pos
 	
+	# Handles scrollRequest signal emitted when the mouse whell is rotated
 	@pyqtSlot(QPoint)
 	def handleScrollRequest(self, chars):
 		pos=self.pos+chars.y()
@@ -223,6 +238,7 @@ class QPLogViewer(QPFileViewer):
 		
 		# Text will be reloaded when the scrollbar emits the scrollValueChanged signal
 	
+	# Handles topBottomRequest signal emitted when CTRL+PAGEUP/PAGEDOWN is pressed
 	@pyqtSlot(int)
 	def handleTopBottomRequest(self, direction):
 		if direction==1:
@@ -230,6 +246,7 @@ class QPLogViewer(QPFileViewer):
 		else:
 			self.vScroll.setValue(0)
 	
+	# Handles leftRightRequest signal emitted when home/end is pressed
 	@pyqtSlot(int)
 	def handleLeftRightRequest(self, direction):
 		hs=self.logText.horizontalScrollBar()
@@ -240,7 +257,12 @@ class QPLogViewer(QPFileViewer):
 			hs.setValue(0)
 			self.hpos=0
 	
-	def scaleSlider(self):
+	# Scales the vertical slider. Sets
+	#   - max and min 
+	#   - sets position to end if show tail is checked
+	#     handleScrollValueChanged will be triggered by vertical scrollbar's 
+	#     valueChanged signal. It will then call reloadText()
+	def scaleSlider(self, handleTailing=True):
 		nr=self.logIndex.nRows()
 		if nr<0: 
 			nr=1
@@ -252,31 +274,42 @@ class QPLogViewer(QPFileViewer):
 		self.vScroll.setMinimum(0)
 		self.vScroll.setMaximum(sMax)
 		
-		if self.showTail.checkState() == Qt.Checked:
+		if handleTailing and self.showTail.checkState() == Qt.Checked:
 			# Move to tail
+			vr=self.logText.visibleRows()
 			moveTo=self.logIndex.nRows()-vr
 			if moveTo<0:
 				moveTo=0
 			self.vScroll.setValue(moveTo)
 	
+	# Scale vertical scrollbar to displayed text
+	def scaleSliderToText(self):
+		self.vScroll.setMinimum(0)
+		self.vScroll.setMaximum(self.logText.verticalScrollBar().maximum())
+			
+	# This is invoked whenever the verticall scrollbar's position is changed
+	@pyqtSlot(int)
+	def handleScrollValueChanged(self, value):
+		self.pos=value
+		self.reloadText()
+	
+	# This is triggered when the text viewer is resized
 	@pyqtSlot(int, int)
 	def handleResize(self, w, h):
 		self.vScroll.setPageStep(self.logText.visibleRows())
 		self.reloadText()
 		self.scaleSlider()
-	
+		
+	# Reload the visible part of text. Ignore exceptions. 
 	@pyqtSlot(int)
 	def reloadText(self, state=0):
 		try:
 			self.reloadTextEngine()
 		except:
 			pass
-		
+	
+	# Reload the visible part of text
 	def reloadTextEngine(self):
-		# Do not reload in waiting mode if we are using QFileSystemWatcher
-		if self.waitingMode and not self.pollWatcher:
-			return
-		
 		nr=self.logText.visibleRows()
 		
 		try:
@@ -319,25 +352,20 @@ class QPLogViewer(QPFileViewer):
 			
 			txt="\n".join(ftl)
 			
+			# Show text and set horizontal scrollbar position
 			self.logText.setPlainText(txt)
 			self.logText.horizontalScrollBar().setValue(self.hpos)
 			
 		except QPLogIndexError as e:
+			# print("Exception in reloadTextEngine")
 			self.statusTxt="Error occurred while reading log file.\n"+str(e)
 			raise
-		
-		
-	@pyqtSlot(int)
-	def handleScrollValueChanged(self, value):
-		self.pos=value
-		self.reloadText()
 		
 	
 if __name__ == "__main__":
 	from pprint import pprint
 	import sip 
 	import sys
-	import sampledata
 	import sys
 	
 	sip.setdestroyonexit(True)
@@ -353,6 +381,3 @@ if __name__ == "__main__":
 	lv.show()
 	app.exec_()
 	
-	
-	
-
