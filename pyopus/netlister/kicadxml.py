@@ -1,0 +1,210 @@
+# -*- coding: UTF-8 -*-
+"""
+Module for importing KiCAD XML netlist. 
+"""
+
+try:
+	from lxml import etree
+	# print("running with lxml.etree")
+except ImportError:
+	try:
+		# Python 2.5
+		import xml.etree.cElementTree as etree
+		# print("running with cElementTree on Python 2.5+")
+	except ImportError:
+		try:
+			# Python 2.5
+			import xml.etree.ElementTree as etree
+			# print("running with ElementTree on Python 2.5+")
+		except ImportError:
+			try:
+				# normal cElementTree install
+				import cElementTree as etree
+				# print("running with cElementTree")
+			except ImportError:
+				try:
+					# normal ElementTree install
+					import elementtree.ElementTree as etree
+					# print("running with ElementTree")
+				except ImportError:
+					raise ImportError("Failed to import ElementTree from any known place")	
+
+import sys
+from pyopus.netlister import PyNetlisterError
+
+
+__all__ = [ "readKicadXML" ]
+
+
+def argsort(seq):
+    return sorted(range(len(seq)), key=seq.__getitem__)
+
+def readSheet(node):
+	sheet={}
+	
+	sheet["attrib"]=node.attrib 
+	
+	tblock=node.find("title_block")
+	for cname in ["title", "company", "rev", "date", "source"]:
+		el=tblock.find(cname)
+		sheet[cname]=el.text
+	
+	n=[]
+	t=[]
+	for c in tblock.findall("comment"):
+		a=c.attrib
+		n.append(a["number"])
+		t.append(a["value"])
+	ii=argsort(n)
+	sheet["comments"]=[t[ndx] for ndx in ii]
+	
+	return sheet
+	
+def readDesign(node):
+	sheets={}
+	sheetOrder=[]
+	data={ 
+		"sheets": sheets, 
+		"sheetOrder": sheetOrder, 
+	}
+	
+	for c in node:
+		if c.tag in set(["source", "date", "tool"]):
+			data[c.tag]=c.text
+		elif c.tag=="sheet":
+			sheet=readSheet(c)
+			name=sheet["attrib"]["name"]
+			sheets[name]=sheet
+			sheetOrder.append(name)
+			
+	return data
+
+def readComponents(node):
+	components={}
+	componentOrder=[]
+	for c in node:
+		ref=c.attrib["ref"]
+		desc={}
+		for ca in c:
+			if ca.tag=="fields":
+				fields={}
+				for f in ca:
+					name=f.attrib["name"]
+					fields[name]=f.text
+				desc["fields"]=fields
+			elif ca.tag=="libsource":
+				desc["libsource"]=(ca.attrib["lib"], ca.attrib["part"])
+			elif ca.tag=="sheetpath":
+				d={}
+				d.update(ca.attrib)
+				desc["sheetpath"]=d
+			else:
+				 # Ordinary attribute
+				 desc[ca.tag]=ca.text
+		components[ref]=desc
+		componentOrder.append(ref)
+		
+	return components, componentOrder
+
+def readLibparts(node):
+	libparts={}
+	for c in node:
+		tag=(c.attrib["lib"], c.attrib["part"])
+		description=c.find("description").text
+		fields={}
+		for field in c.find("fields"):
+			fields[field.attrib["name"]]=field.text
+		pins={}
+		pinOrder=[]
+		pn=c.find("pins")
+		if pn is not None:
+			for pin in c.find("pins"):
+				d={}
+				d.update(pin.attrib)
+				if "num" in d:
+					num=int(d["num"])
+					del d["num"]
+				pins[num]=d
+				pinOrder.append(num)
+		
+		libparts[tag]={
+			"fields": fields, 
+			"pins": pins, 
+			"pinOrder": sorted(pinOrder)
+		}
+	
+		# Get aliases, link alias entries to original
+		al=c.find("aliases")
+		if al is not None:
+			for alias in al:
+				tag1=(tag[0],alias.text)
+				libparts[tag1]=libparts[tag]
+			
+	
+	return libparts
+
+def readLibraries(node):
+	libraries={}
+	for c in node:
+		name=c.attrib["logical"]
+		src=c.find("uri").text
+		libraries[name]=src
+		
+	return libraries
+
+def readNets(node):
+	nets={}
+	for c in node:
+		code=c.attrib["code"]
+		name=c.attrib["name"]
+		
+		pinlist=[]
+		for n in c:
+			pinlist.append(
+				(n.attrib["ref"], int(n.attrib["pin"]))
+			)
+		nets[name]={
+			"code": code, 
+			"pins": pinlist
+		}
+		
+	return nets
+
+def readKicadXML(filename):
+	"""
+	Reads a KiCAD XML netlist from file *filename* and returns the netlist 
+	as a Python structure. 
+	"""
+	data={}
+	try:
+		with open(filename, "r") as f:
+			tree=etree.parse(filename)
+			
+			# <export>
+			root=tree.getroot()
+			data["version"]=root.attrib["version"]
+			
+			# Children (design, components, libparts, libraries, nets)
+			for c in root:
+				if c.tag=="design":
+					data["design"]=readDesign(c)
+				elif c.tag=="components":
+					data["components"], data["componentOrder"] = readComponents(c)
+				elif c.tag=="libparts":
+					data["libparts"]=readLibparts(c)
+				elif c.tag=="libraries":
+					data["libraries"]=readLibraries(c)
+				elif c.tag=="nets":
+					data["nets"]=readNets(c)
+	except IOError:
+		raise PyNetlisterError("Failed to open input file '"+filename+"'.")
+		
+	return data
+		
+if __name__ == "__main__":
+	from pprint import pprint
+	
+	infile=sys.argv[1]
+	
+	pprint(readKicadXML(infile))
+	
