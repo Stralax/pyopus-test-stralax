@@ -185,7 +185,7 @@ if __name__ == "__main__":
 			if args.console:
 				print(txt)
 			else:
-				popup("Netlister configuration", txt)
+				popup("KiCad netlister configuration", txt)
 		else:
 			# Generate netlist
 			data=readKicadXML(infile)
