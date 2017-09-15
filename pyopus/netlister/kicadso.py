@@ -29,12 +29,23 @@ def macroText(errorTemplate, seq, mCommand, mArgs, dm, compName, comp, specials)
 	# Split arguments
 	args=mArgs.split(" ") if len(mArgs)>0 else []
 	
+	# Get fields
+	fields=comp["fields"] if "fields" in comp else {}
+	
 	if mCommand=="REF":
 		return compName
 	elif mCommand=="PINS":
 		if len(args)==0:
-			if "pinnummap" in dm:
-				order=dm["pinnummap"]
+			if "PinMap" in fields:
+				try:
+					order=[int(pinstr) for pinstr in fields["PinMap"]]
+				except:
+					raise PyNetlisterError(
+						"%s, macro %d, argument %d: PinMap attribute has an invalid value." %
+						(errorTemplate, seq+1, ii+1)
+					)
+			elif "PinMap" in dm:
+				order=dm["PinMap"]
 			else:
 				order=sorted(list(comp["slots"].keys()))
 		else:
@@ -95,14 +106,14 @@ def macroText(errorTemplate, seq, mCommand, mArgs, dm, compName, comp, specials)
 		
 		if len(args)==1:
 			parNames=args
-		elif "params" in dm:
-			parNames=dm["params"]
+		elif "Parameters" in fields:
+			# Parse parameters (split them at spaces)
+			parNames=fields["Parameters"].split(" ")
+		elif "Parameters" in dm:
+			parNames=dm["Parameters"]
 		else:
-			raise PyNetlisterError(
-				"%s, macro %d: 'params' must be defined in devMap." %
-				(errorTemplate, seq+1)
-			)
-		
+			parNames=[]
+			
 		txtList=[]
 		for parName in parNames:
 			if parName not in comp["params"]:
@@ -155,7 +166,8 @@ def clearInvalidNodeChars(txt):
 def nameNets(nets):
 	netMap={}
 	conflictMap={}
-	groundNets=set(config["groundNets"])
+	renamePattern=re.compile(config["RenameNetPattern"])
+	groundNets=set(config["GroundNets"])
 	ndx=1
 	for name in nets.keys():
 		# Check if it is a ground node
@@ -167,13 +179,13 @@ def nameNets(nets):
 		# Lowercase
 		name2=name.lower()
 		
-		if name.find("Net-")==0:
-			# Generated net (starts with Net-)
-			if config["enumerateNets"]:
-				if config["netNumbers"] is not None:
-					name2="%s%0*d" % (config["netPrefix"], config["netNumbers"], ndx)
+		if renamePattern.search(name):
+			# Generated net (matches RenamedNetPatter)
+			if config["EnumerateNets"]:
+				if config["NetNumbers"] is not None:
+					name2="%s%0*d" % (config["NetPrefix"], config["NetNumbers"], ndx)
 				else:
-					name2="%s%d" % (config["netPrefix"], ndx)
+					name2="%s%d" % (config["NetPrefix"], ndx)
 				ndx+=1
 			else:
 				# Translate +- to pn
@@ -223,14 +235,15 @@ def dumpParameter(name, value):
 		return "%s=%s" % (name, value)
 
 def scanComponents(data, netMap):
-	skipComponents=set(config["skipComponents"])
+	skipComponents=set(config["Components"])
 	# Scan components, prepare slots for nets
 	comps={}
 	for name, desc in data["components"].items():
 		libsource=desc["libsource"]
+		fields=desc["fields"] if "fields" in desc else {}
 		
 		# Special devices are handled separately
-		if (libsource[0]==config["opusSymbolLib"] and libsource[1] in skipComponents):
+		if (libsource[0]==config["SymbolLib"] and libsource[1] in skipComponents):
 			continue
 			
 		# Lowercase name
@@ -248,9 +261,15 @@ def scanComponents(data, netMap):
 			raise PyNetlisterError("Component name '"+name+"' is not valid.") 
 		
 		# Check first character of name
-		if name1[0].lower()!=dm["nameprefix"].lower():
+		if "NamePrefix" in fields:
+			pfx=fields["NamePrefix"].lower()
+		elif "NamePrefix" in dm:
+			pfx=dm["NamePrefix"].lower()
+		else:
+			pfx=None
+		if pfx is not None and name1[0].lower()!=pfx:
 			# Prepend letter
-			name1=dm["nameprefix"]+name1
+			name1=pfx+name1
 		
 		comps[name]={
 			"name": name1, 
@@ -260,13 +279,17 @@ def scanComponents(data, netMap):
 		}
 		
 		# Handle value as model
-		valueismodel=dm["valueismodel"] if "valueismodel" in dm else False
+		if "ValueIsModel" in fields:
+			valueismodel=fields["ValueIsModel"]
+		elif "ValueIsModel" in dm:
+			valueismodel=dm["ValueIsModel"]
+		else:
+			valueismodel=False
 		if valueismodel and "value" in desc:
 			comps[name]["modelName"]=desc["value"]
 				
 		# Handle fields
 		params={}
-		fields=desc["fields"] if "fields" in desc else {}
 		for fieldName, fieldValue in fields.items():
 			# Collect all fields
 			
@@ -283,7 +306,12 @@ def scanComponents(data, netMap):
 		comps[name]["params"]=params
 		
 		# Handle value as parameter
-		valuepar=dm["valuepar"] if "valuepar" in dm else None
+		if "ValueParameter" in fields:
+			valuepar=dm["fields"]
+		elif "ValueParameter" in dm:
+			valuepar=dm["ValueParameter"]
+		else:
+			valuepar=None
 		if valuepar is not None and "value" in desc:
 			# Get value
 			params[valuepar]=desc["value"]
@@ -314,7 +342,7 @@ def scanComponents(data, netMap):
 	return compList, comps
 
 def scanSpecials(data):
-	skipComponents=set(config["skipComponents"])
+	skipComponents=set(config["Components"])
 	specials={
 		'includeTop': [], 
 		'includeBottom': [], 
@@ -330,12 +358,14 @@ def scanSpecials(data):
 		
 		'modelTop': [], 
 		'model': {}, 
+		
+		'suppressEnd': False, 
 	}
 	
 	for name, desc in data["components"].items():
 		libsource=desc["libsource"]
 		
-		if (libsource[0]!=config["opusSymbolLib"] or libsource[1] not in skipComponents):
+		if (libsource[0]!=config["SymbolLib"] or libsource[1] not in skipComponents):
 			continue
 		
 		# Extract number
@@ -402,6 +432,8 @@ def scanSpecials(data):
 			if not modelPat.search(sname):
 				raise PyNetlisterError("Subcircuit name '"+sname+"' is not valid.") 
 			specials["subckt"]=(sname, fields["Pins"])
+		elif libsource[1]=="SUPPRESS_END": 
+			specials["suppressEnd"]=True
 		
 	# Sort by refdes number
 	specials["includeTop"].sort()
@@ -467,6 +499,7 @@ def dump(data, compList, comps, specials):
 		txt+="* Sheet: "+sheetName+"\n"
 		for compName in compList[sheetName]:
 			desc=comps[compName]
+			fields=desc["fields"] if "fields" in desc else {}
 			
 			# Get libsource
 			libsource=desc["libsource"]
@@ -480,7 +513,15 @@ def dump(data, compList, comps, specials):
 			else:
 				errorTemplate="(%s,%s):%s, using default devMap" % (libsource[0], libsource[1], compName)
 				
-			txt+=substituteMacros(dm["pattern"], errorTemplate, dm, compName, desc, specials)+"\n"
+			if "OutPattern" in fields: 
+				pattern=fields["OutPattern"]
+			elif "OutPattern" in dm:
+				pattern=dm["OutPattern"]
+			else:
+				raise PyNetlisterError(
+					"%s: OutPattern is not defined." % (errorTemplate)
+				)
+			txt+=substituteMacros(pattern, errorTemplate, dm, compName, desc, specials)+"\n"
 		txt+="\n"
 		
 	# Dump subckt tail
@@ -519,18 +560,14 @@ def spiceOutput(data):
 	
 	# Prefix
 	txt=(
-		"*********\n"+
-		"* SPICE OPUS netlister for KiCad\n"+
-		"* (c)2017 Arpad Buermen\n"+
-		"*********\n"+
 		"* Date  : "+data["design"]["date"]+"\n"+
 		"* Tool  : "+data["design"]["tool"]+"\n"+
 		"* Source: "+data["design"]["source"]+"\n"+
-		"*********\n"
+		"*********\n\n"
 	)+txt
 	
 	# Suffix
-	if not config["suppressEnd"] and not specials["subckt"] is not None:
+	if not (config["SuppressEnd"] or specials["suppressEnd"] or specials["subckt"] is None):
 		txt+=".end\n"
 	
 	return txt
