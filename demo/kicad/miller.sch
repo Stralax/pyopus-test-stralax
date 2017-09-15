@@ -1,0 +1,340 @@
+EESchema Schematic File Version 2
+LIBS:power
+LIBS:device
+LIBS:transistors
+LIBS:conn
+LIBS:linear
+LIBS:regul
+LIBS:74xx
+LIBS:cmos4000
+LIBS:adc-dac
+LIBS:memory
+LIBS:xilinx
+LIBS:microcontrollers
+LIBS:dsp
+LIBS:microchip
+LIBS:analog_switches
+LIBS:motorola
+LIBS:texas
+LIBS:intel
+LIBS:audio
+LIBS:interface
+LIBS:digital-audio
+LIBS:philips
+LIBS:display
+LIBS:cypress
+LIBS:siliconi
+LIBS:opto
+LIBS:atmel
+LIBS:contrib
+LIBS:valves
+LIBS:pyopus
+EELAYER 25 0
+EELAYER END
+$Descr A4 11693 8268
+encoding utf-8
+Sheet 1 1
+Title ""
+Date ""
+Rev ""
+Comp ""
+Comment1 ""
+Comment2 ""
+Comment3 ""
+Comment4 ""
+$EndDescr
+$Comp
+L NMOS M1
+U 1 1 59BA66A6
+P 4900 4100
+F 0 "M1" H 5100 4300 50  0000 L CNN
+F 1 "NMOS" H 5100 4400 50  0001 L CNN
+F 2 "" H 5100 4400 50  0000 C CNN
+F 3 "" H 4900 4100 50  0000 C CNN
+F 4 "nmosmod" H 5100 4200 60  0000 L CNN "Model"
+F 5 "67.29u" H 4850 4300 60  0000 R CNB "w"
+F 6 "3.97u" H 4850 4200 60  0000 R CNN "l"
+F 7 "1" H 4850 3950 60  0000 R CNN "m"
+	1    4900 4100
+	1    0    0    -1  
+$EndComp
+$Comp
+L NMOS M2
+U 1 1 59BA676A
+P 6550 4100
+F 0 "M2" H 6750 4300 50  0000 L CNN
+F 1 "NMOS" H 6750 4400 50  0001 L CNN
+F 2 "" H 6750 4400 50  0000 C CNN
+F 3 "" H 6550 4100 50  0000 C CNN
+F 4 "nmosmod" H 6750 4200 60  0000 L CNN "Model"
+F 5 "67.29u" H 6500 4300 60  0000 R CNB "w"
+F 6 "3.97u" H 6500 4200 60  0000 R CNN "l"
+F 7 "1" H 6500 3950 60  0000 R CNN "m"
+	1    6550 4100
+	-1   0    0    -1  
+$EndComp
+$Comp
+L NMOS M6
+U 1 1 59BA6839
+P 5600 5100
+F 0 "M6" H 5800 5300 50  0000 L CNN
+F 1 "NMOS" H 5800 5400 50  0001 L CNN
+F 2 "" H 5800 5400 50  0000 C CNN
+F 3 "" H 5600 5100 50  0000 C CNN
+F 4 "nmosmod" H 5800 5200 60  0000 L CNN "Model"
+F 5 "79.46u" H 5550 5300 60  0000 R CNB "w"
+F 6 "1.91u" H 5550 5200 60  0000 R CNN "l"
+F 7 "1" H 5550 4950 60  0000 R CNN "m"
+	1    5600 5100
+	1    0    0    -1  
+$EndComp
+$Comp
+L NMOS M7
+U 1 1 59BA6890
+P 7950 5150
+F 0 "M7" H 8150 5350 50  0000 L CNN
+F 1 "NMOS" H 8150 5450 50  0001 L CNN
+F 2 "" H 8150 5450 50  0000 C CNN
+F 3 "" H 7950 5150 50  0000 C CNN
+F 4 "nmosmod" H 8150 5250 60  0000 L CNN "Model"
+F 5 "60.23u" H 7900 5350 60  0000 R CNB "w"
+F 6 "0.32u" H 7900 5250 60  0000 R CNN "l"
+F 7 "1" H 7900 5000 60  0000 R CNN "m"
+	1    7950 5150
+	1    0    0    -1  
+$EndComp
+$Comp
+L NMOS M5
+U 1 1 59BA68E0
+P 3700 5100
+F 0 "M5" H 3900 5300 50  0000 L CNN
+F 1 "NMOS" H 3900 5400 50  0001 L CNN
+F 2 "" H 3900 5400 50  0000 C CNN
+F 3 "" H 3700 5100 50  0000 C CNN
+F 4 "nmosmod" H 3900 5200 60  0000 L CNN "Model"
+F 5 "20.80u" H 3650 5300 60  0000 R CNB "w"
+F 6 "0.32u" H 3650 5200 60  0000 R CNN "l"
+F 7 "1" H 3650 4950 60  0000 R CNN "m"
+	1    3700 5100
+	-1   0    0    -1  
+$EndComp
+$Comp
+L PMOS M8
+U 1 1 59BA6BE0
+P 5100 3100
+F 0 "M8" H 5300 3300 50  0000 L CNN
+F 1 "PMOS" H 5300 3400 50  0001 L CNN
+F 2 "" H 5300 3350 50  0000 C CNN
+F 3 "" H 5300 3300 50  0000 C CNN
+F 4 "pmosmod" H 5300 3200 60  0000 L CNN "Model"
+F 5 "90.43u" H 5050 3300 60  0000 R CNB "w"
+F 6 "3.92u" H 5050 3200 60  0000 R CNN "l"
+F 7 "1" H 5050 2950 60  0000 R CNN "m"
+	1    5100 3100
+	-1   0    0    -1  
+$EndComp
+$Comp
+L PMOS M9
+U 1 1 59BA6CF9
+P 6350 3100
+F 0 "M9" H 6550 3300 50  0000 L CNN
+F 1 "PMOS" H 6550 3400 50  0001 L CNN
+F 2 "" H 6550 3350 50  0000 C CNN
+F 3 "" H 6550 3300 50  0000 C CNN
+F 4 "pmosmod" H 6550 3200 60  0000 L CNN "Model"
+F 5 "90.43u" H 6300 3300 60  0000 R CNB "w"
+F 6 "3.92u" H 6300 3200 60  0000 R CNN "l"
+F 7 "1" H 6300 2950 60  0000 R CNN "m"
+	1    6350 3100
+	1    0    0    -1  
+$EndComp
+$Comp
+L PMOS M10
+U 1 1 59BA6EEF
+P 7950 3100
+F 0 "M10" H 8150 3300 50  0000 L CNN
+F 1 "PMOS" H 8150 3400 50  0001 L CNN
+F 2 "" H 8150 3350 50  0000 C CNN
+F 3 "" H 8150 3300 50  0000 C CNN
+F 4 "pmosmod" H 8150 3200 60  0000 L CNN "Model"
+F 5 "83.01u" H 7900 3300 60  0000 R CNB "w"
+F 6 "0.20u" H 7900 3200 60  0000 R CNN "l"
+F 7 "2" H 7900 2950 60  0000 R CNN "m"
+	1    7950 3100
+	1    0    0    -1  
+$EndComp
+$Comp
+L RES R1
+U 1 1 59BA701D
+P 7800 3900
+F 0 "R1" V 7700 3900 50  0000 C CNN
+F 1 "RES" V 7600 3900 50  0001 C CNN
+F 2 "" V 7730 3900 50  0000 C CNN
+F 3 "" V 7880 3900 50  0000 C CNN
+F 4 "67.6k" V 7900 3900 60  0000 C CNN "r"
+	1    7800 3900
+	0    1    1    0   
+$EndComp
+$Comp
+L CAP C1
+U 1 1 59BA70B3
+P 7450 3750
+F 0 "C1" V 7300 3750 50  0000 C CNN
+F 1 "CAP" V 7200 3750 50  0001 C CNN
+F 2 "" V 7488 3600 50  0000 C CNN
+F 3 "" V 7300 3750 50  0000 C CNN
+F 4 "13.5p" V 7600 3750 60  0000 C CNN "c"
+	1    7450 3750
+	1    0    0    -1  
+$EndComp
+Wire Wire Line
+	8050 2700 8050 2900
+Wire Wire Line
+	6450 2900 6450 2700
+Connection ~ 6450 2700
+Wire Wire Line
+	8050 3300 8050 4950
+Wire Wire Line
+	6450 3300 6450 3900
+Wire Wire Line
+	6450 3550 7450 3550
+Connection ~ 6450 3550
+Wire Wire Line
+	7450 3100 7750 3100
+Wire Wire Line
+	7450 3100 7450 3600
+Connection ~ 7450 3550
+Wire Wire Line
+	7450 3900 7650 3900
+Wire Wire Line
+	7950 3900 8350 3900
+Connection ~ 8050 3900
+Wire Wire Line
+	8200 2700 8200 3100
+Connection ~ 8050 2700
+Wire Wire Line
+	6600 3100 6600 2700
+Connection ~ 6600 2700
+Wire Wire Line
+	5000 2900 5000 2700
+Wire Wire Line
+	3250 2700 8200 2700
+Wire Wire Line
+	5000 3300 5000 3900
+Wire Wire Line
+	6450 4500 6450 4300
+Wire Wire Line
+	5700 4500 5700 4900
+Connection ~ 5700 4500
+Wire Wire Line
+	3900 5100 5400 5100
+Wire Wire Line
+	3600 4700 7500 4700
+Wire Wire Line
+	4150 4700 4150 5100
+Connection ~ 4150 5100
+Wire Wire Line
+	7500 4700 7500 5150
+Wire Wire Line
+	7500 5150 7750 5150
+Connection ~ 4150 4700
+Wire Wire Line
+	3600 5300 3600 5500
+Wire Wire Line
+	3250 5500 8200 5500
+Wire Wire Line
+	8050 5500 8050 5350
+Wire Wire Line
+	5700 5300 5700 5500
+Connection ~ 5700 5500
+Wire Wire Line
+	3450 5100 3450 5500
+Connection ~ 3600 5500
+Wire Wire Line
+	5850 5100 5850 5500
+Connection ~ 5850 5500
+Wire Wire Line
+	8200 5500 8200 5150
+Connection ~ 8050 5500
+Wire Wire Line
+	5150 4100 5150 5500
+Connection ~ 5150 5500
+Wire Wire Line
+	6300 4100 6300 5500
+Connection ~ 6300 5500
+Wire Wire Line
+	5000 4300 5000 4500
+Wire Wire Line
+	5000 4500 6450 4500
+Wire Wire Line
+	4850 3100 4850 2700
+Connection ~ 5000 2700
+Wire Wire Line
+	5300 3100 6150 3100
+Wire Wire Line
+	5700 3100 5700 3550
+Wire Wire Line
+	5700 3550 5000 3550
+Connection ~ 5000 3550
+Connection ~ 5700 3100
+Text GLabel 4400 4100 0    60   UnSpc ~ 0
+inn
+Text GLabel 7050 4100 2    60   UnSpc ~ 0
+inp
+Text GLabel 8350 3900 2    60   UnSpc ~ 0
+out
+Connection ~ 3600 4700
+Wire Wire Line
+	4400 4100 4700 4100
+Wire Wire Line
+	6750 4100 7050 4100
+Text GLabel 3250 2700 0    60   UnSpc ~ 0
+vdd
+Text GLabel 3250 5500 0    60   UnSpc ~ 0
+vss
+Connection ~ 4850 2700
+Connection ~ 3450 5500
+$Comp
+L SUBCKT A1
+U 1 1 59BA8E42
+P 3450 2050
+F 0 "A1" H 3050 2100 60  0000 L CNN
+F 1 "SUBCKT" H 3450 1950 60  0000 C CNN
+F 2 "" H 3450 2050 60  0001 C CNN
+F 3 "" H 3450 2050 60  0001 C CNN
+F 4 "miller" H 3050 1800 60  0000 L CNN "Name"
+F 5 "inp inn out vdd vss" H 3050 1700 60  0000 L CNN "Pins"
+	1    3450 2050
+	1    0    0    -1  
+$EndComp
+$Comp
+L ISRC Ibias1
+U 1 1 59BA9523
+P 3600 3800
+F 0 "Ibias1" V 3450 3800 50  0000 C CNN
+F 1 "ISRC" V 3350 3800 50  0001 C CNN
+F 2 "" V 3330 3050 50  0000 C CNN
+F 3 "" V 3400 3050 50  0000 C CNN
+F 4 "dc={ibias}" V 3750 3800 60  0000 C CNN "Specification"
+	1    3600 3800
+	1    0    0    -1  
+$EndComp
+Wire Wire Line
+	3600 4900 3600 3950
+Wire Wire Line
+	3600 3650 3600 2700
+Connection ~ 3600 2700
+$Comp
+L SUBCKT_PARAM A2
+U 1 1 59BA9841
+P 4850 2050
+F 0 "A2" H 4450 2100 60  0000 L CNN
+F 1 "SUBCKT_PARAM" H 4850 1950 60  0000 C CNN
+F 2 "" H 4850 2050 60  0001 C CNN
+F 3 "" H 4850 2050 60  0001 C CNN
+F 4 "ibias" H 4450 1800 60  0000 L CNN "Name"
+F 5 "90u" H 4450 1700 60  0000 L CNN "Default"
+	1    4850 2050
+	1    0    0    -1  
+$EndComp
+$EndSCHEMATC

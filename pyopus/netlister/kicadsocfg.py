@@ -43,6 +43,11 @@ following entries.
 * ``ValueParameter`` - specified the name of the SPICE instance parameter whose 
   value is given by the Value field. If set to ``None`` the Value 
   field does not correspond to any of the instance parameters. 
+  If a field with the same name as given by ``ValueParameter`` already 
+  exists the value of the ``Value`` field will override it. 
+  If the parameter is not listed in ``Parameters`` it will not be dumped via 
+  ``##PNV()``. You will have to explicitly list it in the ``Pattern`` as 
+  ``#PNV(<parameter name>``. 
 * ``Parameters`` - the list of field names that correspond to SPICE instance 
   parameters with the same name. 
 * ``PinMap`` - the list of pin nuibers that specifies how pins are 
@@ -58,10 +63,14 @@ following entries.
   * ``#PINS(pin1 pin2 ...)`` - nets corresponding to listed pins
   * ``#MODEL()`` - SPICE model name (specified by Value or Model field)
   * ``#PV(field)`` - the value of the specified field. Expands to 
-    an empty string if the field is not specified. 
+    an empty string if the field is not specified. Parameter with ``-`` 
+    as value are treated as boolean parameters set to ``True``. For such 
+    parameters the name of the parameter is returned. 
   * ``#PNV(field)`` - same as ``#PV``, except that the field is 
     formated as ``<fie;d name>=<field value>``. Expands to an 
-    empty string if the field is not specified. 
+    empty string if the field is not specified. Parameter with ``-`` 
+    as value are treated as boolean parameters set to ``True``. For such 
+    parameters the name of the parameter is returned. 
   * ``#PNV()`` - equivalent to ``#PNV(f1) #PNV(f2) ...`` where fields
     ``f1``, ``f2``, ... are specified by ``PinMap. 
 
@@ -84,6 +93,12 @@ number order.
 
 Not specifying an ``OutPattern`` (either in *devMap* or as an attribute) 
 results in an error. 
+
+Every element is netlisted in such manner that the value of the Specification 
+attribute is added at the end of the netlist line specifying the element. 
+This makes it possible to quickly and easily add arbitrary parameters to the 
+elements in the netlist. It is also used by the two independent sources for 
+describing the type and the value of the source (i.e. AC, DC, PULSE, ...). 
 
 The *devMap* entry with ``(None, None)`` for key is the default entry. 
 It is used when no match is found for a component in the *devMap* dictionary. 
@@ -378,7 +393,7 @@ devMap={
 		"ValueIsModel": True, 
 		"ValueParameter": None, 
 		"Parameters": [], 
-		"OutPattern": "#REF() (#PINS()) #MODEL() #PV(Specification)"
+		"OutPattern": "#REF() (#PINS()) #MODEL() param: #PNV() #PV(Specification)"
 	}
 }
 

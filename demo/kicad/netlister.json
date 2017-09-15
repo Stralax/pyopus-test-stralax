@@ -1,0 +1,35 @@
+{
+    "devMap": [
+        [
+            "pyopus",
+            "PMF",
+            {
+                "NamePrefix": "Z",
+                "SpiceDevice": "pmf",
+                "ValueIsModel": false,
+                "OutPattern": "#REF() (#PINS()) #MODEL() #PNV() #PV(Specification)",
+                "Parameters": [
+                    "area",
+                    "m",
+                    "off",
+                    "ic",
+                    "icvds",
+                    "icvgs"
+                ],
+                "PinMap": [
+                    1,
+                    2,
+                    3
+                ],
+                "ValueParameter": null
+            }
+        ]
+    ],
+    "config": {
+        "EnumerateNets": true,
+        "RenameNetPattern": "^Net-\\(", 
+        "NetPrefix": "net",
+        "NetNumbers": 3,
+        "SuppressEnd": false
+    }
+}

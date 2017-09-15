@@ -88,13 +88,14 @@ def macroText(errorTemplate, seq, mCommand, mArgs, dm, compName, comp, specials)
 		
 		parName=args[0]
 		
-		if parName not in comp["params"]:
+		if parName not in fields:
 			return ""
 		
-		pv=comp["params"][parName]
+		pv=fields[parName]
 		
-		if type(pv) is bool:
-			return parName if pv else ""
+		# Treat "-" value as boolean parameter set to True
+		if pv=="-":
+			return parName
 		else:
 			return str(pv)
 	elif mCommand=="PNV":
@@ -106,23 +107,19 @@ def macroText(errorTemplate, seq, mCommand, mArgs, dm, compName, comp, specials)
 		
 		if len(args)==1:
 			parNames=args
-		elif "Parameters" in fields:
-			# Parse parameters (split them at spaces)
-			parNames=fields["Parameters"].split(" ")
-		elif "Parameters" in dm:
-			parNames=dm["Parameters"]
 		else:
-			parNames=[]
+			parNames=comp["parameters"]
 			
 		txtList=[]
 		for parName in parNames:
-			if parName not in comp["params"]:
+			if parName not in fields:
 				continue
 			
-			pv=comp["params"][parName]
-			if type(pv) is bool:
-				if pv:
-					txtList.append(parName)
+			pv=fields[parName]
+			
+			# Treat "-" value as boolean parameter set to True
+			if pv=="-":
+				txtList.append(parName)
 			else:
 				txtList.append(parName+"="+str(pv))
 		
@@ -276,6 +273,7 @@ def scanComponents(data, netMap):
 			"slots": {}, 
 			"libsource": libsource, 
 			"modelName": None, 
+			"fields": desc["fields"] if "fields" in desc else {}
 		}
 		
 		# Handle value as model
@@ -287,34 +285,40 @@ def scanComponents(data, netMap):
 			valueismodel=False
 		if valueismodel and "value" in desc:
 			comps[name]["modelName"]=desc["value"]
-				
+		
+		# Parameters field
+		if "Parameters" in fields:
+			parameters=fields["Parameters"].split(" ")
+		elif "Parameters" in dm:
+			parameters=dm["Parameters"]
+		else:
+			parameters=[]
+		
 		# Handle fields
 		params={}
+		ptmp=set(parameters)
 		for fieldName, fieldValue in fields.items():
-			# Collect all fields
-			
 			# Handle Model field (SPICE model override)
 			if fieldName=="Model":
 				comps[name]["modelName"]=fieldValue
 			
-			# Is the parameter value a '-'? -> boolean parameter set to True
-			if fieldValue=="-":
-				fieldValue=True
-			
-			# Store it
-			params[fieldName]=fieldValue
-		comps[name]["params"]=params
 		
 		# Handle value as parameter
 		if "ValueParameter" in fields:
-			valuepar=dm["fields"]
+			valuepar=fields["ValueParameter"]
 		elif "ValueParameter" in dm:
 			valuepar=dm["ValueParameter"]
 		else:
 			valuepar=None
+		print(name, valuepar)
+		# Add value as a new field named valuepar
 		if valuepar is not None and "value" in desc:
 			# Get value
-			params[valuepar]=desc["value"]
+			fields[valuepar]=desc["value"]
+		
+		# List of allowed parameter names
+		comps[name]["parameters"]=parameters
+		
 		
 	# Scan nets, connect pins
 	for name, desc in data["nets"].items():
@@ -555,19 +559,19 @@ def spiceOutput(data):
 	# Scan specials
 	specials=scanSpecials(data)
 	
-	# Dump
-	txt=dump(data, compList, comps, specials)
-	
 	# Prefix
 	txt=(
 		"* Date  : "+data["design"]["date"]+"\n"+
 		"* Tool  : "+data["design"]["tool"]+"\n"+
 		"* Source: "+data["design"]["source"]+"\n"+
 		"*********\n\n"
-	)+txt
+	)
 	
-	# Suffix
-	if not (config["SuppressEnd"] or specials["suppressEnd"] or specials["subckt"] is None):
+	# Dump
+	txt+=dump(data, compList, comps, specials)
+	
+	# Suffix (.end)
+	if not (config["SuppressEnd"] or specials["suppressEnd"] or specials["subckt"] is not None):
 		txt+=".end\n"
 	
 	return txt

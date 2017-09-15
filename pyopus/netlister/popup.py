@@ -65,7 +65,7 @@ if toolkit == "Tkinter":
 		def close(self, event):
 			self.root.destroy()
 		
-	def popup(title, text):
+	def popup(title, text, error=False):
 		root = Tk()
 		app = MessageBox(root, title, text)
 		root.geometry("600x400")
@@ -115,7 +115,7 @@ elif toolkit == "Qt":
 			
 			self.btn.clicked.connect(self.close)
 	
-	def popup(title, text):
+	def popup(title, text, error=False):
 		app=QApplication(sys.argv)
 		w=PopupWidget(title, text)
 		w.resize(600, 400)
@@ -123,10 +123,12 @@ elif toolkit == "Qt":
 		app.exec_()
 		
 else:
-	def popup(title, text):
-		print(title)
-		print("---------")
-		print(text)
+	def popup(title, text, error=False):
+		stream=sys.stdout if not error else sys.stderr
+		stream.write(title+"\n")
+		stream.write("---------"+"\n")
+		stream.write(text+"\n")
+		stream.flush()
 		
 if __name__ == '__main__':
 	popup("Title", "Hello")
