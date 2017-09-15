@@ -256,5 +256,14 @@ simulation results after an optimization run or even during an optimization run.
 		'pyopus.simulator', 
 		'pyopus.plotter'
 	],
+	install_requires=[
+		'numpy', 
+		'scipy', 
+		'matplotlib', 
+		'PyQt5', 
+		'greenlet', 
+		'mpi4py', 
+		'cvxopt', 
+	],
 	ext_modules=ext_modules
 )
