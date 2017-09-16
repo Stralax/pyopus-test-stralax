@@ -62,12 +62,18 @@ following entries.
     ``PinMap``. 
   * ``#PINS(pin1 pin2 ...)`` - nets corresponding to listed pins
   * ``#MODEL()`` - SPICE model name (specified by Value or Model field)
+  * ``PARAM()`` - expands to ``param:`` if at least one parameter is 
+    specified. Otherwise expands to an empty string. 
+    Only parameters that are listed under ``Parameters`` devMap setting
+    or ``Parameters`` field of the component are considered when counting 
+    passed parameters. Parameters passed via ``Specification`` field do 
+    not count. 
   * ``#PV(field)`` - the value of the specified field. Expands to 
     an empty string if the field is not specified. Parameter with ``-`` 
     as value are treated as boolean parameters set to ``True``. For such 
     parameters the name of the parameter is returned. 
   * ``#PNV(field)`` - same as ``#PV``, except that the field is 
-    formated as ``<fie;d name>=<field value>``. Expands to an 
+    formated as ``<field name>=<field value>``. Expands to an 
     empty string if the field is not specified. Parameter with ``-`` 
     as value are treated as boolean parameters set to ``True``. For such 
     parameters the name of the parameter is returned. 
@@ -393,7 +399,7 @@ devMap={
 		"ValueIsModel": True, 
 		"ValueParameter": None, 
 		"Parameters": [], 
-		"OutPattern": "#REF() (#PINS()) #MODEL() param: #PNV() #PV(Specification)"
+		"OutPattern": "#REF() (#PINS()) #MODEL() #PARAM() #PNV() #PV(Specification)"
 	}
 }
 

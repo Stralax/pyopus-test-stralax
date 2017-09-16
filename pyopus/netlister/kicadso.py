@@ -6,6 +6,97 @@ Make sure pyopus.lib and pyopus.dcm are installed. Add pyopus to your
 libraries list by selecting Preferences/Component Libraries in the 
 Eeschema menu and clicking Add. This will add the pyopus symbols to 
 the list of libraries so that you can use them in the schematic editor. 
+
+One KiCad sheet with its subsheets (one schematic project) defines one 
+subcircuit or one toplevel circuit. The following symbols are available.
+
+Built-in devices:
+
+* RES           - resistor specified by resistance
+* RES_SEMI      - semiconductor resistor specified by model and dimensions
+* CAP           - capacitor specified by capacitance
+* CAP_SEMI      - semiconductor capacitor specified by model and dimensions
+* IND           - inductor
+* IND_COUPLING  - inductive coupling 
+* VSRC          - independent voltage source. Its function is specifid with 
+                  SPICE syntax by setting the Specification attribute
+* ISRC          - independent current source. Its function is specifid with 
+                  SPICE syntax by setting the Specification attribute
+* VCVS          - voltage-controlled voltage source
+* CCVS          - current-controlled voltage source
+* VCCS          - voltage-controlled current source
+* CCCS          - current-controlled current source
+* VSRC_NONLIN   - nonlinear controlled voltage source
+* ISRC_NONLIN   - nonlinear controlled current source
+* SW            - voltage-controlled switch
+* CSW           - current-controlled switch
+* NPN, PNP      - bipolar junction transistor
+* NMOS, PMOS    - MOSFET
+* NJF, PJF      - JFET
+* NMF, PMF      - MESFET
+* LOSSLESS_LINE - lossless transmission line 
+* LOSSY_LINE    - lossless transmission line 
+* URC_LINE      - uniform distributed RC line
+
+Subcircuits:
+* OPAMP         - operational amplifier 
+* OPAMP_DIFF    - operational amplifier with diff. output
+* OTA           - operational transconductance amplifier
+* OTA_DIFF      - operational transconductance amplifier with diff. output
+
+If a device is not known to the netlister (not defined in the *devMap* of 
+the configuration) it is treated as a subcircuit. 
+The ``Value`` attribute is the name of the subcircuit definition. 
+By default pins are assigned in increasing pin number order. This can be 
+customized by setting the ``PinMap`` attribute which must be a space-separated 
+list of pin numbers. 
+The netlister assumes the subcircuit has no parameters. The space-separated 
+list of allowed parameters can be specified with the ``Parameters`` attribute. 
+Note that ``Parameters`` must be defined in order for the netlister to count 
+the passed parameters and decide if the instance needs the ``param:`` keyword 
+or not. 
+Parameters values are passed by setting the corresponding attributes of the 
+component. Arbitrary strings can be appended to the end of the subcircuit 
+instance with the ``Specification`` attribute. 
+
+Special directives:
+
+* INCLUDE      - includes an external file
+* LIB          - includes a section of an external library file
+* MODEL        - defines a model
+* SUPPRESS_END - does not add ``.end`` at the end of netlists that do not
+                 define a subcircuit. Useful for netlisting a top-level circuit 
+                 as an include file. The ``.end`` can also be suppressed by 
+                 setting ``SuppressEnd`` in the configuration to ``True``. 
+* SUBCKT       - specifies this sheet and its subsheets define a subcircuit. 
+                 The subcircuit name and pin order are attributes of this
+                 component. Pins are specified with the corresponding net 
+                 names. To specify a net name for a net, use a global label. 
+* SUBCKT PARAM - defines a subcircuit parameter and its default value. 
+* PARAM        - defines a new parameter whose value is defined by an 
+                 expression. 
+
+All special directives have a refdes of the form ``A<number>``. INCLUDE and 
+LIB directives also have a ``Position`` attribute which places the directive 
+at the top of the netlist when set to ``top``. For all other values the 
+directive is placed at the bottom of the netlist. INCLUDE and LIB directives 
+are grouped by their position (top, bottom) and dumped in the order specified 
+by the refdes number. 
+
+Parameter definitions specified by the PARAM directive are dumped in the order 
+defined by the refdes number. If the sheet defines a subcircuit they are 
+placed inside the subcircuit definition (they are local parameters). 
+
+Subcircuit parameters are also ordered by their refdes numbers. 
+
+MODEL definitions are dumped before the instances. If the sheet defines a 
+subcircuit all model definitions are placed inside the subcircuit definition 
+(they are local models). 
+
+Instances are grouped by sheets. 
+
+Ground nets defined in the *configuration* are mapped to node 0. They are 
+treated as global nodes. 
 """
 
 import re
@@ -79,6 +170,11 @@ def macroText(errorTemplate, seq, mCommand, mArgs, dm, compName, comp, specials)
 			raise PyNetlisterError("%s, macro %d: No model is defined for this instance." %
 				(errorTemplate, seq+1)
 			)
+	elif mCommand=="PARAM":
+		if len(comp["specifiedParameters"])>0:
+			return "param:"
+		else:
+			return ""
 	elif mCommand=="PV":
 		if len(args)!=1:
 			raise PyNetlisterError(
@@ -294,15 +390,6 @@ def scanComponents(data, netMap):
 		else:
 			parameters=[]
 		
-		# Handle fields
-		params={}
-		ptmp=set(parameters)
-		for fieldName, fieldValue in fields.items():
-			# Handle Model field (SPICE model override)
-			if fieldName=="Model":
-				comps[name]["modelName"]=fieldValue
-			
-		
 		# Handle value as parameter
 		if "ValueParameter" in fields:
 			valuepar=fields["ValueParameter"]
@@ -310,15 +397,28 @@ def scanComponents(data, netMap):
 			valuepar=dm["ValueParameter"]
 		else:
 			valuepar=None
-		print(name, valuepar)
+		
 		# Add value as a new field named valuepar
 		if valuepar is not None and "value" in desc:
 			# Get value
 			fields[valuepar]=desc["value"]
 		
+		# Handle fields
+		params={}
+		ptmp=set(parameters)
+		specifiedParameters=[]
+		for fieldName, fieldValue in fields.items():
+			# Handle Model field (SPICE model override)
+			if fieldName=="Model":
+				comps[name]["modelName"]=fieldValue
+			if fieldName in ptmp:
+				specifiedParameters.append(fieldName)
+		
 		# List of allowed parameter names
 		comps[name]["parameters"]=parameters
 		
+		# List of specified parameters
+		comps[name]["specifiedParameters"]=specifiedParameters
 		
 	# Scan nets, connect pins
 	for name, desc in data["nets"].items():

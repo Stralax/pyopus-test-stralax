@@ -265,5 +265,8 @@ simulation results after an optimization run or even during an optimization run.
 		'mpi4py', 
 		'cvxopt', 
 	],
+     entry_points = {
+        'console_scripts': ['pyopus-gui=pyopus.gui.mainwindow:main'],
+    }, 
 	ext_modules=ext_modules
 )
