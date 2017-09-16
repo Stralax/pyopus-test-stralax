@@ -77,9 +77,23 @@ D Built-in NPN transistor
 $ENDCMP
 #
 $CMP OPAMP
-D Operational Amplifier
+D Operational amplifier
 K op amp amplifier operational 
-F http://www.ti.com/lit/gpn/opa376
+$ENDCMP
+#
+$CMP OPAMP_DIFF
+D Operational amplifier (diff. output)
+K op amp amplifier operational 
+$ENDCMP
+#
+$CMP OTA
+D Operational transconductance amplifier
+K op amp amplifier transconductance operational 
+$ENDCMP
+#
+$CMP OTA_DIFF
+D Operational transconductance amplifier (diff. output)
+K op amp amplifier transconductance operational 
 $ENDCMP
 #
 $CMP PARAM
