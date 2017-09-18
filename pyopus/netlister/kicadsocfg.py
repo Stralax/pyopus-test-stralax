@@ -87,8 +87,6 @@ space-separated list of pin numbers.
 
 The default for ``NamePrefix`` is ``None`` (i.e. all device names are OK). 
 
-The default for ``ValueIsModel`` is ``False``. 
-
 The default for ``ValueField`` is ``None``. 
 
 If ``Parameters`` is not defined it is assumed to be an empty list. 
@@ -365,7 +363,7 @@ devMap={
 	# Valid parameters are specified by 'Specification' field of symbol
 	# If Model field is specified it overrides Value and sets the model name
 	(None, None): {
-		"NamePrefix": "x",
+		"NamePrefix": "X",
 		"SpiceDevice": "subcircuit",  
 		"ValueField": "Model", 
 		"Parameters": [], 
