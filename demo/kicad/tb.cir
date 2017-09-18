@@ -5,7 +5,7 @@
 * Configuration: netlister.json
 * Input : /mnt/data/Data/pytest/demo/kicad/tb.xml
 * Output: /mnt/data/Data/pytest/demo/kicad/tb.cir
-* Date  : Mon 18 Sep 2017 11:01:19 AM CEST
+* Date  : Mon 18 Sep 2017 12:44:23 PM CEST
 * Tool  : Eeschema 4.0.5+dfsg1-4
 * Source: /mnt/data/Data/pytest/demo/kicad/tb.sch
 *********
@@ -15,9 +15,9 @@
 
 
 * Sheet: /
-x1 (0 inn out net002 net001) miller param: ibias=100u 
-vdd1 (net002 0)  dc=0.9
-vss1 (net001 0)  dc=-0.9
+x1 (0 inn out net001 net002) miller param: ibias=100u 
+vdd1 (net001 0)  dc=0.9
+vss1 (net002 0)  dc=-0.9
 r2 (out inn) r=500k 
 r1 (inn in) r=50k 
 vin1 (in 0)  dc=0 ac=1

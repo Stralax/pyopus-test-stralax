@@ -1,6 +1,6 @@
 #!/bin/bash
 
-target="pyopus-0.9"
+target="PyOPUS-0.9"
 
 outfile=$target-doc-demo.tar.gz
 

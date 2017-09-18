@@ -211,7 +211,7 @@ devMap={
 		"OutPattern": "#REF() (#PINS()) #MODEL() #PNV() #PV(Specification)"
 	},
 	("pyopus", "PMOS"): {
-		"NamePrefix": "Q", 
+		"NamePrefix": "M", 
 		"SpiceDevice": "pnp",
 		"ValueField": None,
 		"Parameters" : [
