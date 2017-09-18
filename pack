@@ -1,0 +1,26 @@
+#!/bin/bash
+
+target="pyopus-0.9"
+
+outfile=$target-doc-demo.tar.gz
+
+#######
+
+echo Cleaning up
+rm -rf build/$target
+rm -f dist/$outfile
+
+echo Collecting files
+mkdir -p build/$target/doc
+cp -R docsrc/_build/html/* build/$target/doc
+
+mkdir -p build/$target/demo
+cp -R demo/* build/$target/demo
+
+echo Packing
+cd build
+tar cf ../dist/$outfile $target
+
+echo Final cleanup
+cd ..
+rm -rf build/$target
