@@ -1,5 +1,5 @@
 """
-.. inheritance-diagram:: pyopus.visual.plotter
+.. inheritance-diagram:: pyopus.plotter.optplugin
     :parts: 1
 	
 **An optimization algorithm plugin for visualization of simulation results**

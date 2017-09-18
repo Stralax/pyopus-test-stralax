@@ -21,6 +21,7 @@ Contents:
    problems.rst
    design.rst
    plotter.rst
+   netlister.rst
    misc.rst
    tutorial.rst
 

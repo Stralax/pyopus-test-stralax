@@ -77,7 +77,7 @@ following entries.
     as value are treated as boolean parameters set to ``True``. For such 
     parameters the name of the parameter is returned. 
   * ``#PNV()`` - equivalent to ``#PNV(f1) #PNV(f2) ...`` where fields
-    ``f1``, ``f2``, ... are specified by ``PinMap. 
+    ``f1``, ``f2``, ... are specified by ``PinMap``. 
 
 All the settings specified for a components in the *devMap* can be 
 overridden by component fields with corresponding names. 

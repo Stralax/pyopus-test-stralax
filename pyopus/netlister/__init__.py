@@ -1,6 +1,8 @@
 # -*- coding: UTF-8 -*-
 """
-Netlister modules for CAD tools. 
+Netlister modules for EDA tools. 
+
+Currently supports Spice Opus netlist output for KiCad. 
 """
 
 __all__ = [ 'PyNetlisterError' ]
