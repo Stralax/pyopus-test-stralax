@@ -19,9 +19,9 @@ Built-in devices:
 * IND           - inductor
 * IND_COUPLING  - inductive coupling 
 * VSRC          - independent voltage source. Its function is specifid with 
-                  SPICE syntax by setting the Specification attribute
+                  SPICE syntax by setting the Specification field
 * ISRC          - independent current source. Its function is specifid with 
-                  SPICE syntax by setting the Specification attribute
+                  SPICE syntax by setting the Specification field
 * VCVS          - voltage-controlled voltage source
 * CCVS          - current-controlled voltage source
 * VCCS          - voltage-controlled current source
@@ -46,18 +46,18 @@ Subcircuits:
 
 If a device is not known to the netlister (not defined in the *devMap* of 
 the configuration) it is treated as a subcircuit. 
-The ``Value`` attribute is the name of the subcircuit definition. 
+The ``Value`` field is the name of the subcircuit definition. 
 By default pins are assigned in increasing pin number order. This can be 
-customized by setting the ``PinMap`` attribute which must be a space-separated 
+customized by setting the ``PinMap`` field which must be a space-separated 
 list of pin numbers. 
 The netlister assumes the subcircuit has no parameters. The space-separated 
-list of allowed parameters can be specified with the ``Parameters`` attribute. 
+list of allowed parameters can be specified with the ``Parameters`` field. 
 Note that ``Parameters`` must be defined in order for the netlister to count 
 the passed parameters and decide if the instance needs the ``param:`` keyword 
 or not. 
-Parameters values are passed by setting the corresponding attributes of the 
+Parameters values are passed by setting the corresponding fields of the 
 component. Arbitrary strings can be appended to the end of the subcircuit 
-instance with the ``Specification`` attribute. 
+instance with the ``Specification`` field. 
 
 Special directives:
 
@@ -69,7 +69,7 @@ Special directives:
                  as an include file. The ``.end`` can also be suppressed by 
                  setting ``SuppressEnd`` in the configuration to ``True``. 
 * SUBCKT       - specifies this sheet and its subsheets define a subcircuit. 
-                 The subcircuit name and pin order are attributes of this
+                 The subcircuit name and pin order are fields of this
                  component. Pins are specified with the corresponding net 
                  names. To specify a net name for a net, use a global label. 
 * SUBCKT PARAM - defines a subcircuit parameter and its default value. 
@@ -77,11 +77,10 @@ Special directives:
                  expression. 
 
 All special directives have a refdes of the form ``A<number>``. INCLUDE and 
-LIB directives also have a ``Position`` attribute which places the directive 
-at the top of the netlist when set to ``top``. For all other values the 
-directive is placed at the bottom of the netlist. INCLUDE and LIB directives 
-are grouped by their position (top, bottom) and dumped in the order specified 
-by the refdes number. 
+LIB directives also have a ``Position`` field which places the directive 
+at the top (bottom) of the netlist when set to ``top`` (``bottom``). 
+INCLUDE and LIB directives are grouped by their position (top, bottom) and 
+dumped in the order specified by the refdes number. 
 
 Parameter definitions specified by the PARAM directive are dumped in the order 
 defined by the refdes number. If the sheet defines a subcircuit they are 
@@ -116,7 +115,7 @@ modelPat=re.compile("^([a-z_][0-9a-z_]*)$")
 
 macroPat=re.compile(r"#([A-Z_][A-Z0-9_]*)\(([A-Za-z0-9_ ]*)\)")
 
-def macroText(errorTemplate, seq, mCommand, mArgs, dm, compName, comp, specials):
+def macroText(errorTemplate, seq, mCommand, mArgs, dm, comp, specials):
 	# Split arguments
 	args=mArgs.split(" ") if len(mArgs)>0 else []
 	
@@ -124,7 +123,9 @@ def macroText(errorTemplate, seq, mCommand, mArgs, dm, compName, comp, specials)
 	fields=comp["fields"] if "fields" in comp else {}
 	
 	if mCommand=="REF":
-		return compName
+		return comp["name"]
+	if mCommand=="REFORG":
+		return comp["nameOrig"]
 	elif mCommand=="PINS":
 		if len(args)==0:
 			if "PinMap" in fields:
@@ -132,7 +133,7 @@ def macroText(errorTemplate, seq, mCommand, mArgs, dm, compName, comp, specials)
 					order=[int(pinstr) for pinstr in fields["PinMap"]]
 				except:
 					raise PyNetlisterError(
-						"%s, macro %d, argument %d: PinMap attribute has an invalid value." %
+						"%s, macro %d, argument %d: PinMap field has an invalid value." %
 						(errorTemplate, seq+1, ii+1)
 					)
 			elif "PinMap" in dm:
@@ -226,7 +227,7 @@ def macroText(errorTemplate, seq, mCommand, mArgs, dm, compName, comp, specials)
 			(errorTemplate, seq+1, mCommand)
 		)
 		
-def substituteMacros(txt, errorTemplate, dm, compName, comp, specials):
+def substituteMacros(txt, errorTemplate, dm, comp, specials):
 	out=""
 	pos=0
 	
@@ -242,7 +243,7 @@ def substituteMacros(txt, errorTemplate, dm, compName, comp, specials):
 			# Handle macro
 			mCommand=m.group(1)
 			mArgs=m.group(2)
-			expTxt=macroText(errorTemplate, seq, mCommand, mArgs, dm, compName, comp, specials)
+			expTxt=macroText(errorTemplate, seq, mCommand, mArgs, dm, comp, specials)
 			out+=expTxt
 			
 			pos=m.end()
@@ -253,9 +254,6 @@ def substituteMacros(txt, errorTemplate, dm, compName, comp, specials):
 			break
 	return out
 
-def clearInvalidNodeChars(txt):
-	txt=txt.lower()
-	
 def nameNets(nets):
 	netMap={}
 	conflictMap={}
@@ -319,14 +317,6 @@ def nameNets(nets):
 		
 	return netMap
 
-def dumpParameter(name, value):
-	if value is True:
-		return name
-	elif value is False:
-		return ""
-	else:
-		return "%s=%s" % (name, value)
-
 def scanComponents(data, netMap):
 	skipComponents=set(config["Components"])
 	# Scan components, prepare slots for nets
@@ -365,22 +355,13 @@ def scanComponents(data, netMap):
 			name1=pfx+name1
 		
 		comps[name]={
+			"nameOrig": name, 
 			"name": name1, 
 			"slots": {}, 
 			"libsource": libsource, 
 			"modelName": None, 
 			"fields": desc["fields"] if "fields" in desc else {}
 		}
-		
-		# Handle value as model
-		if "ValueIsModel" in fields:
-			valueismodel=fields["ValueIsModel"]
-		elif "ValueIsModel" in dm:
-			valueismodel=dm["ValueIsModel"]
-		else:
-			valueismodel=False
-		if valueismodel and "value" in desc:
-			comps[name]["modelName"]=desc["value"]
 		
 		# Parameters field
 		if "Parameters" in fields:
@@ -391,17 +372,17 @@ def scanComponents(data, netMap):
 			parameters=[]
 		
 		# Handle value as parameter
-		if "ValueParameter" in fields:
-			valuepar=fields["ValueParameter"]
-		elif "ValueParameter" in dm:
-			valuepar=dm["ValueParameter"]
+		if "ValueField" in fields:
+			valuefield=fields["ValueFields"]
+		elif "ValueField" in dm:
+			valuefield=dm["ValueField"]
 		else:
-			valuepar=None
+			valuefield=None
 		
-		# Add value as a new field named valuepar
-		if valuepar is not None and "value" in desc:
+		# Add value as a new field named valuefield
+		if valuefield is not None and "value" in desc: 
 			# Get value
-			fields[valuepar]=desc["value"]
+			fields[valuefield]=desc["value"]
 		
 		# Handle fields
 		params={}
@@ -433,6 +414,7 @@ def scanComponents(data, netMap):
 	for sheet in data["design"]["sheetOrder"]:
 		compList[sheet]=[]
 	
+	# Go through original names
 	for compName in data["componentOrder"]:
 		# For specials
 		if compName not in comps:
@@ -488,7 +470,7 @@ def scanSpecials(data):
 			elif fields["Position"]=='bottom':
 				positionTop=False
 			else:
-				raise PyNetlisterError("Position attribute should be 'top' or 'bottom'.")
+				raise PyNetlisterError("Position field should be 'top' or 'bottom'.")
 		
 		# Handle directive
 		if libsource[1] in ["INCLUDE", "LIB"]:
@@ -601,6 +583,7 @@ def dump(data, compList, comps, specials):
 	# Dump components
 	for sheetName in data["design"]["sheetOrder"]:
 		txt+="* Sheet: "+sheetName+"\n"
+		# Go through components by their original name
 		for compName in compList[sheetName]:
 			desc=comps[compName]
 			fields=desc["fields"] if "fields" in desc else {}
@@ -613,9 +596,9 @@ def dump(data, compList, comps, specials):
 			
 			# Build error template
 			if libsource in devMap:
-				errorTemplate="(%s,%s):%s" % (libsource[0], libsource[1], compName)
+				errorTemplate="(%s,%s) %s" % (libsource[0], libsource[1], compName)
 			else:
-				errorTemplate="(%s,%s):%s, using default devMap" % (libsource[0], libsource[1], compName)
+				errorTemplate="(%s,%s) %s, using default devMap" % (libsource[0], libsource[1], compName)
 				
 			if "OutPattern" in fields: 
 				pattern=fields["OutPattern"]
@@ -625,7 +608,7 @@ def dump(data, compList, comps, specials):
 				raise PyNetlisterError(
 					"%s: OutPattern is not defined." % (errorTemplate)
 				)
-			txt+=substituteMacros(pattern, errorTemplate, dm, compName, desc, specials)+"\n"
+			txt+=substituteMacros(pattern, errorTemplate, dm, desc, specials)+"\n"
 		txt+="\n"
 		
 	# Dump subckt tail

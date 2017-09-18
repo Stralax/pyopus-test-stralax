@@ -38,12 +38,10 @@ following entries.
   the name is prefixed with this letter. 
 * ``SpiceDevice`` - SPICE device name used for this component. 
   Currently not used. 
-* ``ValueIsModel`` - if set to ``True`` the Value field is treated as 
-  the model name for the generated SPICE instance. 
-* ``ValueParameter`` - specified the name of the SPICE instance parameter whose 
-  value is given by the Value field. If set to ``None`` the Value 
+* ``ValueField`` - specified the name of the field whose value 
+  is overridden by the ``Value`` field. If set to ``None`` the ``Value`` 
   field does not correspond to any of the instance parameters. 
-  If a field with the same name as given by ``ValueParameter`` already 
+  If a field with the same name as given by ``ValueField`` already 
   exists the value of the ``Value`` field will override it. 
   If the parameter is not listed in ``Parameters`` it will not be dumped via 
   ``##PNV()``. You will have to explicitly list it in the ``Pattern`` as 
@@ -57,7 +55,8 @@ following entries.
   can be used: 
   
   * ``#REF()`` - refdes of a component with an optionally added prefix 
-    letter (see ``NamePrefix``. 
+    letter (see ``NamePrefix``). This refdes is all-lowercase. 
+  * ``#REFORG()`` - original KiCad refdes (unaltered case) of a component. 
   * ``#PINS()`` - nets corresponding to pins ordered as specified by 
     ``PinMap``. 
   * ``#PINS(pin1 pin2 ...)`` - nets corresponding to listed pins
@@ -81,27 +80,27 @@ following entries.
     ``f1``, ``f2``, ... are specified by ``PinMap. 
 
 All the settings specified for a components in the *devMap* can be 
-overridden by component attributes with corresponding names. 
-The ``Parameters`` attribute must be specified as a space-separated list 
-of parameter names. The ``PinMap`` attribute must be specified as a 
+overridden by component fields with corresponding names. 
+The ``Parameters`` field must be specified as a space-separated list 
+of parameter names. The ``PinMap`` field must be specified as a 
 space-separated list of pin numbers. 
 
 The default for ``NamePrefix`` is ``None`` (i.e. all device names are OK). 
 
 The default for ``ValueIsModel`` is ``False``. 
 
-The default for ``ValueParameter`` is ``None``. 
+The default for ``ValueField`` is ``None``. 
 
 If ``Parameters`` is not defined it is assumed to be an empty list. 
 
 If ``PinMap`` is not defined the pins are dumped in the increasing pin 
 number order. 
 
-Not specifying an ``OutPattern`` (either in *devMap* or as an attribute) 
+Not specifying an ``OutPattern`` (either in *devMap* or as an field) 
 results in an error. 
 
 Every element is netlisted in such manner that the value of the Specification 
-attribute is added at the end of the netlist line specifying the element. 
+field is added at the end of the netlist line specifying the element. 
 This makes it possible to quickly and easily add arbitrary parameters to the 
 elements in the netlist. It is also used by the two independent sources for 
 describing the type and the value of the source (i.e. AC, DC, PULSE, ...). 
@@ -129,8 +128,7 @@ devMap={
 	("pyopus", "RES"): {
 		"NamePrefix": "R", 
 		"SpiceDevice": "r", 
-		"ValueIsModel": False, 
-		"ValueParameter": None,
+		"ValueField": None,
 		"Parameters" : [ "r", "temp", "tc", "tc1", "tc2", "m" ],
 		"PinMap": [ 1, 2 ],
 		"OutPattern": "#REF() (#PINS()) #PNV() #PV(Specification)"
@@ -138,8 +136,7 @@ devMap={
 	("pyopus", "RES_SEMI"): {
 		"NamePrefix": "R", 
 		"SpiceDevice": "r", 
-		"ValueIsModel": False, 
-		"ValueParameter": None,
+		"ValueField": None,
 		"Parameters" : [ "w", "l", "temp", "tc", "tc1", "tc2", "m" ],
 		"PinMap": [ 1, 2 ],
 		"OutPattern": "#REF() (#PINS()) #MODEL() #PNV() #PV(Specification)"
@@ -147,8 +144,7 @@ devMap={
 	("pyopus", "CAP"): {
 		"NamePrefix": "C", 
 		"SpiceDevice": "c", 
-		"ValueIsModel": False, 
-		"ValueParameter": None,
+		"ValueField": None,
 		"Parameters" : [ "c", "ic", "m" ],
 		"PinMap": [ 1, 2 ],
 		"OutPattern": "#REF() (#PINS()) #PNV() #PV(Specification)"
@@ -156,8 +152,7 @@ devMap={
 	("pyopus", "CAP_SEMI"): {
 		"NamePrefix": "C", 
 		"SpiceDevice": "c", 
-		"ValueIsModel": False, 
-		"ValueParameter": None,
+		"ValueField": None,
 		"Parameters" : [ "w", "l", "ic", "m" ],
 		"PinMap": [ 1, 2 ],
 		"OutPattern": "#REF() (#PINS()) #MODEL() #PNV() #PV(Specification)"
@@ -165,8 +160,7 @@ devMap={
 	("pyopus", "IND"): {
 		"NamePrefix": "L", 
 		"SpiceDevice": "l", 
-		"ValueIsModel": False, 
-		"ValueParameter": None,
+		"ValueField": None,
 		"Parameters" : [ "l", "ic", "m" ],
 		"PinMap": [ 1, 2 ],
 		"OutPattern": "#REF() (#PINS()) #PNV() #PV(Specification)"
@@ -174,8 +168,7 @@ devMap={
 	("pyopus", "IND_COUPLING"): {
 		"NamePrefix": "K", 
 		"SpiceDevice": "k", 
-		"ValueIsModel": False, 
-		"ValueParameter": None,
+		"ValueField": None,
 		"Parameters" : [ "k" ],
 		"PinMap": [ 1, 2 ],
 		"OutPattern": "#REF() (#PV(Ind1) #PV(Ind2)) #PNV() #PV(Specification)"
@@ -183,8 +176,7 @@ devMap={
 	("pyopus", "DIO"): {
 		"NamePrefix": "D", 
 		"SpiceDevice": "d", 
-		"ValueIsModel": False, 
-		"ValueParameter": None,
+		"ValueField": None,
 		"Parameters" : [ "area", "pj", "m", "off", "ic", "temp" ],
 		"PinMap": [ 1, 2 ],
 		"OutPattern": "#REF() (#PINS()) #MODEL() #PNV() #PV(Specification)"
@@ -192,8 +184,7 @@ devMap={
 	("pyopus", "NPN"): {
 		"NamePrefix": "Q", 
 		"SpiceDevice": "npn", 
-		"ValueIsModel": False, 
-		"ValueParameter": None,
+		"ValueField": None,
 		"Parameters" : [ "area", "m", "off", "ic", "icvbe", "icvce", "temp" ],
 		"PinMap": [ 1, 2, 3 ],
 		"OutPattern": "#REF() (#PINS()) #MODEL() #PNV() #PV(Specification)"
@@ -201,8 +192,7 @@ devMap={
 	("pyopus", "PNP"): {
 		"NamePrefix": "Q", 
 		"SpiceDevice": "pnp",
-		"ValueIsModel": False, 
-		"ValueParameter": None,
+		"ValueField": None,
 		"Parameters" : [ "area", "m", "off", "ic", "icvbe", "icvce", "temp" ],
 		"PinMap": [ 1, 2, 3 ], 
 		"OutPattern": "#REF() (#PINS()) #MODEL() #PNV() #PV(Specification)"
@@ -211,8 +201,7 @@ devMap={
 	("pyopus", "NMOS"): {
 		"NamePrefix": "M", 
 		"SpiceDevice": "nmos", 
-		"ValueIsModel": False, 
-		"ValueParameter": None,
+		"ValueField": None,
 		"Parameters" : [
 			"w", "l", "ad", "as", "pd", "ps", "nrd", "nrs", "m", 
 			"off", "nqsmod", "ic", "icvds", "icvgs", "icvbs", 
@@ -224,8 +213,7 @@ devMap={
 	("pyopus", "PMOS"): {
 		"NamePrefix": "Q", 
 		"SpiceDevice": "pnp",
-		"ValueIsModel": False, 
-		"ValueParameter": None,
+		"ValueField": None,
 		"Parameters" : [
 			"w", "l", "ad", "as", "pd", "ps", "nrd", "nrs", "m", 
 			"off", "nqsmod", "ic", "icvds", "icvgs", "icvbs", 
@@ -237,8 +225,7 @@ devMap={
 	("pyopus", "NJF"): {
 		"NamePrefix": "J", 
 		"SpiceDevice": "njf", 
-		"ValueIsModel": False, 
-		"ValueParameter": None,
+		"ValueField": None,
 		"Parameters" : [ "area", "m", "off", "ic", "icvds", "icvgs", "temp" ],
 		"PinMap": [ 1, 2, 3 ],
 		"OutPattern": "#REF() (#PINS()) #MODEL() #PNV() #PV(Specification)"
@@ -246,8 +233,7 @@ devMap={
 	("pyopus", "PJF"): {
 		"NamePrefix": "J", 
 		"SpiceDevice": "pjf", 
-		"ValueIsModel": False, 
-		"ValueParameter": None,
+		"ValueField": None,
 		"Parameters" : [ "area", "m", "off", "ic", "icvds", "icvgs", "temp" ],
 		"PinMap": [ 1, 2, 3 ],
 		"OutPattern": "#REF() (#PINS()) #MODEL() #PNV() #PV(Specification)"
@@ -255,8 +241,7 @@ devMap={
 	("pyopus", "NMF"): {
 		"NamePrefix": "Z", 
 		"SpiceDevice": "nmf", 
-		"ValueIsModel": False, 
-		"ValueParameter": None,
+		"ValueField": None,
 		"Parameters" : [ "area", "m", "off", "ic", "icvds", "icvgs" ],
 		"PinMap": [ 1, 2, 3 ],
 		"OutPattern": "#REF() (#PINS()) #MODEL() #PNV() #PV(Specification)"
@@ -264,8 +249,7 @@ devMap={
 	("pyopus", "PMF"): {
 		"NamePrefix": "Z", 
 		"SpiceDevice": "pmf", 
-		"ValueIsModel": False, 
-		"ValueParameter": None,
+		"ValueField": None,
 		"Parameters" : ["area", "m", "off", "ic", "icvds", "icvgs"],
 		"PinMap": [ 1, 2, 3 ],
 		"OutPattern": "#REF() (#PINS()) #MODEL() #PNV() #PV(Specification)"
@@ -273,8 +257,7 @@ devMap={
 	("pyopus", "SW"): {
 		"NamePrefix": "S", 
 		"SpiceDevice": "sw", 
-		"ValueIsModel": False, 
-		"ValueParameter": None,
+		"ValueField": None,
 		"Parameters" : [ "on", "off", "m" ],
 		"PinMap": [ 1, 2, 3, 4 ],
 		"OutPattern": "#REF() (#PINS()) #MODEL() #PNV() #PV(Specification)"
@@ -282,8 +265,7 @@ devMap={
 	("pyopus", "CSW"): {
 		"NamePrefix": "W", 
 		"SpiceDevice": "csw", 
-		"ValueIsModel": False, 
-		"ValueParameter": None,
+		"ValueField": None,
 		"Parameters" : [ "on", "off", "m" ],
 		"PinMap": [ 1, 2 ],
 		"OutPattern": "#REF() (#PINS() #PV(Ctlvsrc)) #MODEL() #PNV() #PV(Specification)"
@@ -291,8 +273,7 @@ devMap={
 	("pyopus", "ISRC"): {
 		"NamePrefix": "I", 
 		"SpiceDevice": "isrc", 
-		"ValueIsModel": False, 
-		"ValueParameter": None,
+		"ValueField": None,
 		"Parameters" : [ "dc", "ac", "acmag", "acphase", "pulse", "sin", "exp", "pwl", "sffm", "m", "nolift" ],
 		"PinMap": [ 1, 2 ],
 		"OutPattern": "#REF() (#PINS()) #PNV() #PV(Specification)"
@@ -300,8 +281,7 @@ devMap={
 	("pyopus", "VSRC"): {
 		"NamePrefix": "V", 
 		"SpiceDevice": "vsrc", 
-		"ValueIsModel": False, 
-		"ValueParameter": None,
+		"ValueField": None,
 		"Parameters" : [ "dc", "ac", "acmag", "acphase", "pulse", "sin", "exp", "pwl", "sffm", "m", "nolift" ],
 		"PinMap": [ 1, 2 ],
 		"OutPattern": "#REF() (#PINS()) #PNV() #PV(Specification)"
@@ -309,8 +289,7 @@ devMap={
 	("pyopus", "VSRC_NONLIN"): {
 		"NamePrefix": "B", 
 		"SpiceDevice": "asrc", 
-		"ValueIsModel": False, 
-		"ValueParameter": None,
+		"ValueField": None,
 		"Parameters" : [ "v", "m" ], 
 		"PinMap": [ 1, 2 ],
 		"OutPattern": "#REF() (#PINS()) #PNV() #PV(Specification)"
@@ -318,8 +297,7 @@ devMap={
 	("pyopus", "ISRC_NONLIN"): {
 		"NamePrefix": "B", 
 		"SpiceDevice": "asrc", 
-		"ValueIsModel": False, 
-		"ValueParameter": None,
+		"ValueField": None,
 		"Parameters" : [ "i", "m" ], 
 		"PinMap": [ 1, 2 ],
 		"OutPattern": "#REF() (#PINS()) #PNV() #PV(Specification)"
@@ -327,8 +305,7 @@ devMap={
 	("pyopus", "VCVS"): {
 		"NamePrefix": "E", 
 		"SpiceDevice": "vcvs", 
-		"ValueIsModel": False, 
-		"ValueParameter": None,
+		"ValueField": None,
 		"Parameters" : [ "gain", "m" ],
 		"PinMap": [ 1, 2, 3, 4 ],
 		"OutPattern": "#REF() (#PINS()) #PNV() #PV(Specification)"
@@ -336,8 +313,7 @@ devMap={
 	("pyopus", "CCCS"): {
 		"NamePrefix": "F", 
 		"SpiceDevice": "cccs", 
-		"ValueIsModel": False, 
-		"ValueParameter": None,
+		"ValueField": None,
 		"Parameters" : [ "gain", "m" ],
 		"PinMap": [ 1, 2 ],
 		"OutPattern": "#REF() (#PINS() #PV(Ctlvsrc)) #PNV() #PV(Specification)"
@@ -345,8 +321,7 @@ devMap={
 	("pyopus", "VCCS"): {
 		"NamePrefix": "G", 
 		"SpiceDevice": "vccs", 
-		"ValueIsModel": False, 
-		"ValueParameter": None,
+		"ValueField": None,
 		"Parameters" : [ "gain", "m" ],
 		"PinMap": [ 1, 2, 3, 4 ],
 		"OutPattern": "#REF() (#PINS()) #PNV() #PV(Specification)"
@@ -354,8 +329,7 @@ devMap={
 	("pyopus", "CCVS"): {
 		"NamePrefix": "H", 
 		"SpiceDevice": "ccvs", 
-		"ValueIsModel": False, 
-		"ValueParameter": None,
+		"ValueField": None,
 		"Parameters" : [ "gain", "m" ],
 		"PinMap": [ 1, 2 ],
 		"OutPattern": "#REF() (#PINS() #PV(Ctlvsrc)) #PNV() #PV(Specification)"
@@ -363,8 +337,7 @@ devMap={
 	("pyopus", "LOSSLESS_LINE"): {
 		"NamePrefix": "T", 
 		"SpiceDevice": "tra", 
-		"ValueIsModel": False, 
-		"ValueParameter": None,
+		"ValueField": None,
 		"Parameters" : [ "z0", "td", "f", "nl", "ic", "v1", "v2", "i1", "i2", "rel", "abs", "m" ],
 		"PinMap": [ 1, 2, 3, 4 ],
 		"OutPattern": "#REF() (#PINS()) #PNV() #PV(Specification)"
@@ -372,8 +345,7 @@ devMap={
 	("pyopus", "LOSSY_LINE"): {
 		"NamePrefix": "O", 
 		"SpiceDevice": "tra", 
-		"ValueIsModel": False, 
-		"ValueParameter": None,
+		"ValueField": None,
 		"Parameters" : [ "ic", "v1", "v2", "i1", "i2", "m" ],
 		"PinMap": [ 1, 2, 3, 4 ],
 		"OutPattern": "#REF() (#PINS()) #MODEL() #PNV() #PV(Specification)"
@@ -381,8 +353,7 @@ devMap={
 	("pyopus", "URC_LINE"): {
 		"NamePrefix": "U", 
 		"SpiceDevice": "urc", 
-		"ValueIsModel": False, 
-		"ValueParameter": None,
+		"ValueField": None,
 		"Parameters" : [ "l", "n", "m" ],
 		"PinMap": [ 1, 2, 3 ],
 		"OutPattern": "#REF() (#PINS()) #MODEL() #PNV() #PV(Specification)"
@@ -391,13 +362,12 @@ devMap={
 	# By default a device is treated as a subcircuit
 	# Pins are ordered by their pinnum
 	# Value is the subcircuit definition name
-	# Valid parameters are specified by 'Specification' attribute of symbol
-	# If Model attribute is specified it overrides Value and sets the model name
+	# Valid parameters are specified by 'Specification' field of symbol
+	# If Model field is specified it overrides Value and sets the model name
 	(None, None): {
 		"NamePrefix": "x",
 		"SpiceDevice": "subcircuit",  
-		"ValueIsModel": True, 
-		"ValueParameter": None, 
+		"ValueField": "Model", 
 		"Parameters": [], 
 		"OutPattern": "#REF() (#PINS()) #MODEL() #PARAM() #PNV() #PV(Specification)"
 	}

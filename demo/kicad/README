@@ -58,9 +58,10 @@ Generate the two netlists from the eeschema schematic editor:
   miller.sch -> miller.inc
   tb.sch -> tb.cir 
   
-Default netlister behavior can be changed by adding attributes (i.e. PinMap, 
-...) to the components, per netlist via JSON config files of the form 
-<netlist output file>.json, or via the main config file netlister.json. 
+Default netlister behavior can be changed by adding fields (i.e. PinMap, 
+...) to the components, per netlist via JSON config files named 
+<netlist output file>.netlister.json, or via the main config file 
+netlister.json. 
 
 The tb.cir file includes a section of the cmos180n.lib file, the subcircuit 
 definition in miller.sch, and the control block from control.inc. 

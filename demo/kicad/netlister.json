@@ -1,35 +1,86 @@
 {
+    "config": {
+        "NetPrefix": "net",
+        "EnumerateNets": true,
+        "NetNumbers": 3,
+        "SuppressEnd": false 
+    },
     "devMap": [
         [
             "pyopus",
-            "PMF",
+            "PMOS",
             {
-                "NamePrefix": "Z",
-                "SpiceDevice": "pmf",
-                "ValueIsModel": false,
-                "OutPattern": "#REF() (#PINS()) #MODEL() #PNV() #PV(Specification)",
                 "Parameters": [
-                    "area",
+                    "w",
+                    "l",
+                    "ad",
+                    "as",
+                    "pd",
+                    "ps",
+                    "nrd",
+                    "nrs",
                     "m",
                     "off",
+                    "nqsmod",
                     "ic",
                     "icvds",
-                    "icvgs"
+                    "icvgs",
+                    "icvbs",
+                    "vth0_absdelta",
+                    "u0_reldelta",
+                    "check",
+                    "geo",
+                    "temp"
                 ],
+                "OutPattern": "#REF() (#PINS()) #MODEL() #PNV() #PV(Specification)",
+                "SpiceDevice": "pnp",
                 "PinMap": [
                     1,
                     2,
-                    3
+                    3,
+                    4
                 ],
-                "ValueParameter": null
+                "NamePrefix": "Q",
+                "ValueField": null
+            }
+        ],
+        [
+            "pyopus",
+            "NMOS",
+            {
+                "Parameters": [
+                    "w",
+                    "l",
+                    "ad",
+                    "as",
+                    "pd",
+                    "ps",
+                    "nrd",
+                    "nrs",
+                    "m",
+                    "off",
+                    "nqsmod",
+                    "ic",
+                    "icvds",
+                    "icvgs",
+                    "icvbs",
+                    "vth0_absdelta",
+                    "u0_reldelta",
+                    "check",
+                    "geo",
+                    "temp"
+                ],
+                "OutPattern": "#REF() (#PINS()) #MODEL() #PNV() #PV(Specification)",
+                "SpiceDevice": "nmos",
+                "PinMap": [
+                    1,
+                    2,
+                    3,
+                    4
+                ],
+                "NamePrefix": "M",
+                "ValueField": null
             }
         ]
-    ],
-    "config": {
-        "EnumerateNets": true,
-        "RenameNetPattern": "^Net-\\(", 
-        "NetPrefix": "net",
-        "NetNumbers": 3,
-        "SuppressEnd": false
-    }
+    ]
 }

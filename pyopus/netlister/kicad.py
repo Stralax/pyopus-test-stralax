@@ -11,7 +11,7 @@ Command line arguments:
 * ``-t``, ``--console`` - run in console mode. Displays output and errors in 
   console. By default the netlister runs in GUI mode where the resulting 
   netlist and errors are reported by popping up a window. 
-* ``-c``, ``--config-file`` - name of the default config file. 
+* ``-c``, ``--config-file`` - name of the default config file/name suffix. 
   If not specified ``netlister.json`` is used. 
 * ``-s``, ``--skip-config`` - do not read a config file in JSON format. 
 * ``-n``, ``--no-print-netlist`` - disables displaying the netlist on success. 
@@ -27,9 +27,10 @@ Command line arguments:
   Default is ``netlist.cir``. 
   Also used for specifying where to store the JSON configuration file. 
 
-By default a JSON config file is read from ``<output file>.json``. If this 
-file is not found the config is read from ``netlister.json``. The default 
-configuration file name can be specified with the ``-c`` option. 
+By default a JSON config file is read from ``<output file>.netlister.json``. 
+If this file is not found the config is read from ``netlister.json``. The 
+default configuration file/name suffix can be specified with the ``-c`` 
+option. 
 
 The config file is in JSON format. The top level data structure is an 
 associative array with two keys: ``config`` and ``devMap``. The former 
@@ -146,7 +147,7 @@ if __name__ == "__main__":
 			f=None
 			if args.output_file:
 				try:
-					cfgtry=args.output_file+".json"
+					cfgtry=args.output_file+"."+cfgname
 					f=open(cfgtry, "r")
 					cfgread=cfgtry
 				except IOError:
@@ -179,8 +180,9 @@ if __name__ == "__main__":
 						config.update(jsonConfig)
 						devMap.update(jsonDevMap)
 				except:
-					sys.stderr.write("Netlister configuration contains an error.\n")
+					raise PyNetlisterError("Failed to parse JSON file '"+cfgread+"'.")
 					cfgread=None
+					
 		if args.dump_config:
 			# Dump merged config
 			cfg={
