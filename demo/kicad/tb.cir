@@ -2,12 +2,12 @@
 * SPICE OPUS netlister for KiCad
 * (c)2017 Arpad Buermen
 *********
-* Configuration: netlister.json
+* Config: netlister.json
 * Input : /mnt/data/Data/pytest/demo/kicad/tb.xml
 * Output: /mnt/data/Data/pytest/demo/kicad/tb.cir
-* Date  : Mon 18 Sep 2017 02:42:51 PM CEST
-* Tool  : Eeschema 4.0.5+dfsg1-4
 * Source: /mnt/data/Data/pytest/demo/kicad/tb.sch
+* Date  : Tue 19 Sep 2017 01:05:13 PM CEST
+* Tool  : Eeschema 4.0.5+dfsg1-4
 *********
 
 .lib 'cmos180n.lib' tm
@@ -22,6 +22,19 @@ r2 (out inn) r=500k
 r1 (inn in) r=50k 
 vin1 (in 0)  dc=0 ac=1
 
-.include control.inc
+* Verbatim block Text1 from sheet /
+.control
+destroy all
+delete all
+
+dc vin1 -0.9 0.9 lin 500
+plot v(out) vs -v(inn) xl -5m 1m title "DC response"
++xlabel "Vin" ylabel "Vout"
+
+set units=degrees
+ac dec 10 10 1g
+plot db(-v(out)/v(inn)) title "AC response"
++ xlabel "f [Hz]" ylabel "gain [dB]"
+.endc
 
 .end

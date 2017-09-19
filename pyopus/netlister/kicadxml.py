@@ -1,6 +1,8 @@
 # -*- coding: UTF-8 -*-
 """
-Module for importing KiCAD XML netlist. 
+Module for importing KiCAD XML netlist. It also opens all .sch files
+in the hierarchy including and under the sheet for which the XML file 
+was generated and collects verbatim text blocks. 
 """
 
 try:
@@ -29,7 +31,7 @@ except ImportError:
 				except ImportError:
 					raise ImportError("Failed to import ElementTree from any known place")	
 
-import sys
+import re, sys
 from pyopus.netlister import PyNetlisterError
 
 
@@ -170,6 +172,46 @@ def readNets(node):
 		
 	return nets
 
+textSchPat=re.compile("^Text Notes .*$", flags=re.MULTILINE)
+verbatimTextPat=re.compile(r"\s*[Text]([1-9][0-9]*)[ \t]+position[ \t]*=[ \t]*(top|bottom)\s*(.*)$", flags=re.MULTILINE)
+
+def collectTexts(data):
+	data["texts"]={}
+	# Go through sheets, open schematic files, and extract text blocks
+	for name, sheet in data["design"]["sheets"].items():
+		source=sheet["source"]
+		try:
+			with open(source, "r") as f:
+				txt=f.read(-1)
+		except IOError:
+			raise PyNetlisterError("Failed to read schematic file '"+source+"'.")
+		
+		# Find text blocks
+		for match in textSchPat.finditer(txt):
+			if match:
+				pos=match.end()
+				#print("1-")
+				#print(txt[pos:pos+100])
+				#print("--1")
+				
+				# Parse text block
+				match=verbatimTextPat.search(txt, pos)
+				if match:
+					num=int(match.group(1))
+					position=match.group(2)
+					# Get rid of escape sequences
+					text=match.group(3).encode("utf-8").decode("unicode_escape").strip()
+					# print("Number:   %d" % num)
+					# print("Position: "+position)
+					print("Text:     "+text)
+					# print("")
+					textDesc={
+						"position": position, 
+						"text": text, 
+						"sheet": name
+					}
+					data["texts"][num]=textDesc
+	
 def readKicadXML(filename):
 	"""
 	Reads a KiCAD XML netlist from file *filename* and returns the netlist 
@@ -196,6 +238,9 @@ def readKicadXML(filename):
 					data["libraries"]=readLibraries(c)
 				elif c.tag=="nets":
 					data["nets"]=readNets(c)
+		
+		collectTexts(data)
+		
 	except IOError:
 		raise PyNetlisterError("Failed to open input file '"+filename+"'.")
 		

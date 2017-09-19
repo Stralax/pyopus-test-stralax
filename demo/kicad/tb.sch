@@ -70,19 +70,6 @@ F 5 "100u" H 5500 3600 60  0001 C CNN "ibias"
 	1    0    0    1   
 $EndComp
 $Comp
-L INCLUDE A3
-U 1 1 59BA79AF
-P 3200 3550
-F 0 "A3" H 2800 3600 60  0000 L CNN
-F 1 "INCLUDE" H 3200 3450 60  0000 C CNN
-F 2 "" H 3200 3550 60  0001 C CNN
-F 3 "" H 3200 3550 60  0001 C CNN
-F 4 "control.inc" H 2800 3300 60  0000 L CNN "Filename"
-F 5 "bottom" H 3600 3600 60  0000 R CNN "Position"
-	1    3200 3550
-	1    0    0    -1  
-$EndComp
-$Comp
 L VSRC Vdd1
 U 1 1 59BA7B22
 P 5350 4150
@@ -244,4 +231,6 @@ F 6 "top" H 3600 2550 60  0000 R CNN "Position"
 	1    3200 2500
 	1    0    0    -1  
 $EndComp
+Text Notes 6800 4150 0    80   ~ 0
+Text1 position=bottom\n.control\ndestroy all\ndelete all\n\ndc vin1 -0.9 0.9 lin 500\nplot v(out) vs -v(inn) xl -5m 1m title "DC response"\n+xlabel "Vin" ylabel "Vout"\n\nset units=degrees\nac dec 10 10 1g\nplot db(-v(out)/v(inn)) title "AC response"\n+ xlabel "f [Hz]" ylabel "gain [dB]"\n.endc
 $EndSCHEMATC

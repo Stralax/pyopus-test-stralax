@@ -44,8 +44,9 @@ Subcircuits:
 * OTA           - operational transconductance amplifier
 * OTA_DIFF      - operational transconductance amplifier with diff. output
 
-If a device is not known to the netlister (not defined in the *devMap* of 
-the configuration) it is treated as a subcircuit. 
+If a device is not known to the netlister (not defined in the ``Mapping`` 
+memeber of the configuration) it is treated as a subcircuit. 
+
 The ``Value`` field is the name of the subcircuit definition. 
 By default pins are assigned in increasing pin number order. This can be 
 customized by setting the ``PinMap`` field which must be a space-separated 
@@ -96,11 +97,30 @@ Instances are grouped by sheets.
 
 Ground nets defined in the *configuration* are mapped to node 0. They are 
 treated as global nodes. 
+
+The netlister can also include verbatim text from the schematic. Verbatim texts 
+must have first line of the form
+``Text<number> position=top|bottom`` followed by a newline and the verbatim 
+text that should be included in the netlist. Block number must be unique. 
+
+The complete hierarchy is searched for verbatim text blocks. For the search 
+to to work all schematic files must be in the same folder and the netlister 
+must be started in that folder (because sheet source file name is dumped by 
+KiCad without full path). 
+
+The collected blocks are grouped by their specified position (top, bottom) and 
+ordered by their number. Top blocks are dumped after the last top INCLUDE/LIB 
+directive. Bottom blocks are dumped before the first bottom INCLUDE/LIB directive. 
+
+Verbatim text blocks can be used for including a ``.control`` block in the 
+netlist. 
 """
 
 import re
-from .kicadsocfg import *
+from .kicadsocfg import config
 from pyopus.netlister import PyNetlisterError
+
+devMap=config["Mapping"]
 
 __all__ = [ "spiceOutput" ]
 
@@ -528,10 +548,30 @@ def scanSpecials(data):
 	specials["paramTop"].sort()
 	specials["subcktParamTop"].sort()
 	
+	# Organize texts
+	textTop=[]
+	textBottom=[]
+	for num, textDesc in data["texts"].items():
+		if textDesc["position"]=="top":
+			textTop.append(num)
+		else:
+			textBottom.append(num)
+			
+	specials["textTop"]=sorted(textTop)
+	specials["textBottom"]=sorted(textBottom)
+	
 	return specials
 
 def dump(data, compList, comps, specials):
 	txt=""
+	
+	# Prefix
+	txt=(
+		"* Source: "+data["design"]["source"]+"\n"+
+		"* Date  : "+data["design"]["date"]+"\n"+
+		"* Tool  : "+data["design"]["tool"]+"\n"+
+		"*********\n\n"
+	)
 	
 	# Dump include/lib top
 	for refnum in specials["includeTop"]:
@@ -543,6 +583,15 @@ def dump(data, compList, comps, specials):
 	if len(specials["includeTop"])>0:
 		txt+="\n"
 	
+	# Dump top verbatim texts (ordered by number)
+	for num in specials["textTop"]:
+		textDesc=data["texts"][num]
+		txt+="* Verbatim block Text%d from sheet %s\n" % (num, textDesc["sheet"])
+		txt+=textDesc["text"]
+		txt+="\n"
+	if len(specials["textTop"])>0:
+		txt+="\n"
+		
 	# Dump subckt head
 	if specials["subckt"] is not None:
 		sub=specials["subckt"]
@@ -598,7 +647,7 @@ def dump(data, compList, comps, specials):
 			if libsource in devMap:
 				errorTemplate="(%s,%s) %s" % (libsource[0], libsource[1], compName)
 			else:
-				errorTemplate="(%s,%s) %s, using default devMap" % (libsource[0], libsource[1], compName)
+				errorTemplate="(%s,%s) %s, using default mapping" % (libsource[0], libsource[1], compName)
 				
 			if "OutPattern" in fields: 
 				pattern=fields["OutPattern"]
@@ -615,6 +664,15 @@ def dump(data, compList, comps, specials):
 	if specials["subckt"] is not None:
 		txt+=".ends\n\n"
 	
+	# Dump bottom verbatim texts (ordered by number)
+	for num in specials["textBottom"]:
+		textDesc=data["texts"][num]
+		txt+="* Verbatim block Text%d from sheet %s\n" % (num, textDesc["sheet"])
+		txt+=textDesc["text"]
+		txt+="\n"
+	if len(specials["textBottom"])>0:
+		txt+="\n"
+	
 	# Dump include/lib bottom
 	for refnum in specials["includeBottom"]:
 		inc=specials["include"][refnum]
@@ -624,6 +682,10 @@ def dump(data, compList, comps, specials):
 			txt+=".include "+inc+"\n"
 	if len(specials["includeBottom"])>0:
 		txt+="\n"
+	
+	# Suffix (.end)
+	if not (config["SuppressEnd"] or specials["suppressEnd"] or specials["subckt"] is not None):
+		txt+=".end\n"
 	
 	return txt
 		
@@ -642,22 +704,8 @@ def spiceOutput(data):
 	# Scan specials
 	specials=scanSpecials(data)
 	
-	# Prefix
-	txt=(
-		"* Date  : "+data["design"]["date"]+"\n"+
-		"* Tool  : "+data["design"]["tool"]+"\n"+
-		"* Source: "+data["design"]["source"]+"\n"+
-		"*********\n\n"
-	)
-	
 	# Dump
-	txt+=dump(data, compList, comps, specials)
-	
-	# Suffix (.end)
-	if not (config["SuppressEnd"] or specials["suppressEnd"] or specials["subckt"] is not None):
-		txt+=".end\n"
-	
-	return txt
+	return dump(data, compList, comps, specials)
 	
 
 if __name__=="__main__":

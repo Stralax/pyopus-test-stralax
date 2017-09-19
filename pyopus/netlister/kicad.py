@@ -32,14 +32,10 @@ If this file is not found the config is read from ``netlister.json``. The
 default configuration file/name suffix can be specified with the ``-c`` 
 option. 
 
-The config file is in JSON format. The top level data structure is an 
-associative array with two keys: ``config`` and ``devMap``. The former 
-holds the config settings that override the default configuration. 
-The latter holds the components' ``devMap`` entries you want to override or 
-add. The format of a component ``devMap`` entry is somewhat different from 
-the one used in ``devMap``. It is a list with 3 entries: library name, 
+The config file is in JSON format. The ``mapping`` member is dumped as a 
+list. Every component mapping is a list with 3 elements: library name, 
 component name, and an associative array with the same keys as the 
-description of an entry in the ``devMap``. 
+description of an entry in the ``mapping`` member of *config*. 
 
 To use it from KiCad, select Tools/Generate Netlist File in Eeschema menu. 
 Click "Add Plugin" and enter::
@@ -171,24 +167,28 @@ if __name__ == "__main__":
 					if txt is not None:
 						dat=json.loads(txt)
 						
-						jsonConfig=dat["config"] if "config" in dat else {}
-						if "devMap" in dat:
-							jsonDevMap={ (e[0], e[1]): e[2] for e in dat["devMap"] }
+						if "Mapping" in config:
+							jsonDevMap={ (e[0], e[1]): e[2] for e in dat["Mapping"] }
+							del dat["Mapping"]
 						else:
 							jsonDevMap={}
 						
-						config.update(jsonConfig)
-						devMap.update(jsonDevMap)
+						config.update(dat)
+						config["Mapping"].update(jsonDevMap)
 				except:
+					raise
 					raise PyNetlisterError("Failed to parse JSON file '"+cfgread+"'.")
 					cfgread=None
 					
 		if args.dump_config:
 			# Dump merged config
-			cfg={
-				'config': config, 
-				'devMap': [ [key[0], key[1], devMap[key] ]for key in devMap.keys() ]
-			}
+			if cfgread is not None:
+				print("Initial configuration: %s" % (cfgread))
+			print("Dumping to file:       %s" %(outfile))
+			
+			cfg={}
+			cfg.update(config)
+			cfg["Mapping"]=[ [key[0], key[1], config["Mapping"][key] ] for key in config["Mapping"].keys() ]
 			txt=json.dumps(cfg, indent=4)
 			if not args.output_file:
 				# Write to STDOUT or popup
@@ -213,9 +213,9 @@ if __name__ == "__main__":
 			)
 			
 			if cfgread is None:
-				txt+="* Default netlister configuration used\n"
+				txt+="* Config: default used\n"
 			else:
-				txt+="* Configuration: %s\n" % (cfgread)
+				txt+="* Config: %s\n" % (cfgread)
 			
 			txt+="* Input : "+infile+"\n"
 			txt+="* Output: "+outfile+"\n"

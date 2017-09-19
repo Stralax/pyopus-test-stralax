@@ -1,86 +1,84 @@
 {
-    "config": {
         "NetPrefix": "net",
         "EnumerateNets": true,
         "NetNumbers": 3,
-        "SuppressEnd": false 
-    },
-    "devMap": [
-        [
-            "pyopus",
-            "PMOS",
-            {
-                "Parameters": [
-                    "w",
-                    "l",
-                    "ad",
-                    "as",
-                    "pd",
-                    "ps",
-                    "nrd",
-                    "nrs",
-                    "m",
-                    "off",
-                    "nqsmod",
-                    "ic",
-                    "icvds",
-                    "icvgs",
-                    "icvbs",
-                    "vth0_absdelta",
-                    "u0_reldelta",
-                    "check",
-                    "geo",
-                    "temp"
-                ],
-                "OutPattern": "#REF() (#PINS()) #MODEL() #PNV() #PV(Specification)",
-                "SpiceDevice": "pnp",
-                "PinMap": [
-                    1,
-                    2,
-                    3,
-                    4
-                ],
-                "NamePrefix": "M",
-                "ValueField": null
-            }
-        ],
-        [
-            "pyopus",
-            "NMOS",
-            {
-                "Parameters": [
-                    "w",
-                    "l",
-                    "ad",
-                    "as",
-                    "pd",
-                    "ps",
-                    "nrd",
-                    "nrs",
-                    "m",
-                    "off",
-                    "nqsmod",
-                    "ic",
-                    "icvds",
-                    "icvgs",
-                    "icvbs",
-                    "vth0_absdelta",
-                    "u0_reldelta",
-                    "check",
-                    "geo",
-                    "temp"
-                ],
-                "OutPattern": "#REF() (#PINS()) #MODEL() #PNV() #PV(Specification)",
-                "SpiceDevice": "nmos",
-                "PinMap": [
-                    1,
-                    2,
-                    3,
-                    4
-                ],
-                "NamePrefix": "M",
-                "ValueField": null
-            }
-        ]
-    ]
+        "SuppressEnd": false, 
+        "Mapping": [
+		[
+			"pyopus",
+			"PMOS",
+			{
+				"Parameters": [
+				"w",
+				"l",
+				"ad",
+				"as",
+				"pd",
+				"ps",
+				"nrd",
+				"nrs",
+				"m",
+				"off",
+				"nqsmod",
+				"ic",
+				"icvds",
+				"icvgs",
+				"icvbs",
+				"vth0_absdelta",
+				"u0_reldelta",
+				"check",
+				"geo",
+				"temp"
+				],
+				"OutPattern": "#REF() (#PINS()) #MODEL() #PNV() #PV(Specification)",
+				"SpiceDevice": "pnp",
+				"PinMap": [
+				1,
+				2,
+				3,
+				4
+				],
+				"NamePrefix": "M",
+				"ValueField": null
+			}
+		],
+		[
+			"pyopus",
+			"NMOS",
+			{
+				"Parameters": [
+				"w",
+				"l",
+				"ad",
+				"as",
+				"pd",
+				"ps",
+				"nrd",
+				"nrs",
+				"m",
+				"off",
+				"nqsmod",
+				"ic",
+				"icvds",
+				"icvgs",
+				"icvbs",
+				"vth0_absdelta",
+				"u0_reldelta",
+				"check",
+				"geo",
+				"temp"
+				],
+				"OutPattern": "#REF() (#PINS()) #MODEL() #PNV() #PV(Specification)",
+				"SpiceDevice": "nmos",
+				"PinMap": [
+				1,
+				2,
+				3,
+				4
+				],
+				"NamePrefix": "M",
+				"ValueField": null
+			}
+		]
+	]
 }
