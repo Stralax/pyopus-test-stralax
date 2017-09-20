@@ -193,7 +193,7 @@ class NetlisterKicadSpiceOpus(object):
 		
 		if mCommand=="REF":
 			return comp["name"]
-		if mCommand=="REFORG":
+		if mCommand=="REFORIG":
 			return comp["nameOrig"]
 		elif mCommand=="PINS":
 			if len(args)==0:
@@ -778,18 +778,23 @@ class NetlisterKicadSpiceOpus(object):
 		txt+="* SPICE OPUS netlister for KiCad\n"
 		txt+="* (c)2017 Arpad Buermen\n"
 		txt+="*\n"
-		txt+="* Netlister: KiCad -> Spice Opus\n"
+		txt+="* Netlister : KiCad -> Spice Opus\n"
 		
 		if configFile is None:
-			txt+="* Config   : default used\n"
+			txt+="* Config    : default used\n"
 		else:
-			txt+="* Config   : %s\n" % (configFile)
+			txt+="* Config    : %s\n" % (configFile)
 		
-		txt+="* Source   : "+data["design"]["source"]+"\n"
-		txt+="* XML input: "+inFile+"\n"
-		txt+="* Output   : "+outFile+"\n"
-		txt+="* XML date : "+data["design"]["date"]+"\n"
-		txt+="* Tool     : "+data["design"]["tool"]+"\n"
+		txt+="* Source    : "+data["design"]["source"]+"\n"
+		txt+="* XML input : "+inFile+"\n"
+		txt+="* Output    : "+outFile+"\n"
+		txt+="* Date      : "+data["design"]["date"]+"\n"
+		txt+="* Tool      : "+data["design"]["tool"]+"\n"
+		ii=1
+		for shname in data["design"]["sheetOrder"]:
+			shsrc=data["design"]["sheets"][shname]["source"]
+			txt+="* Sheet %-3d : %s -- %s\n" % (ii, shname, shsrc)
+			ii+=1
 		txt+="*********\n\n"
 		
 		# Dump

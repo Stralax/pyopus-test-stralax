@@ -59,7 +59,7 @@ component:
   
   * ``#REF()`` - refdes of a component with an optionally added prefix 
     letter (see ``NamePrefix``). This refdes is all-lowercase. 
-  * ``#REFORG()`` - original KiCad refdes (unaltered case) of a component. 
+  * ``#REFORIG()`` - original KiCad refdes (unaltered case) of a component. 
   * ``#PINS()`` - nets corresponding to pins ordered as specified by 
     ``PinMap``. 
   * ``#PINS(pin1 pin2 ...)`` - nets corresponding to listed pins

@@ -2,13 +2,14 @@
 * SPICE OPUS netlister for KiCad
 * (c)2017 Arpad Buermen
 *
-* Netlister: KiCad -> Spice Opus
-* Config   : /mnt/data/Data/pytest/demo/kicad/netlister.json
-* Source   : /mnt/data/Data/pytest/demo/kicad/tb.sch
-* XML input: /mnt/data/Data/pytest/demo/kicad/tb.xml
-* Output   : /mnt/data/Data/pytest/demo/kicad/tb.cir
-* XML date : Wed Sep 20 11:39:58 2017
-* Tool     : Eeschema 4.0.5+dfsg1-4
+* Netlister : KiCad -> Spice Opus
+* Config    : netlister.json
+* Source    : /mnt/data/Data/pytest/demo/kicad/tb.sch
+* XML input : tb.xml
+* Output    : tb.cir
+* Date      : Wed Sep 20 12:01:15 2017
+* Tool      : Eeschema 4.0.5+dfsg1-4
+* Sheet 1   : / -- tb.sch
 *********
 
 .lib 'cmos180n.lib' tm
@@ -16,9 +17,9 @@
 
 
 * Sheet: /
-x1 (0 inn out net002 net001) miller param: ibias=100u 
-vdd1 (net002 0)  dc=0.9
-vss1 (net001 0)  dc=-0.9
+x1 (0 inn out net001 net002) miller param: ibias=100u 
+vdd1 (net001 0)  dc=0.9
+vss1 (net002 0)  dc=-0.9
 r2 (out inn) r=500k 
 r1 (inn in) r=50k 
 vin1 (in 0)  dc=0 ac=1

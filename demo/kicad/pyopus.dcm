@@ -1,5 +1,25 @@
 EESchema-DOCLIB  Version 2.0
 #
+$CMP 1_PORT
+D 1-port network
+K n-ports
+$ENDCMP
+#
+$CMP 2_PIN
+D 2-pin component
+K n-pins
+$ENDCMP
+#
+$CMP 2_PORT
+D 2-port network
+K n-ports
+$ENDCMP
+#
+$CMP 3_PIN
+D 3-pin component
+K n-pins
+$ENDCMP
+#
 $CMP CAP
 D Built-in capacitor
 $ENDCMP

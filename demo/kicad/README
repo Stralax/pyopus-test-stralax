@@ -45,11 +45,10 @@ and click Save. The netlist will be generated and displayed in a popup
 window. In case an error occurs the error message will also appear in a 
 popup window. 
 
-For the netlister to work you must install Python3 and add the executable 
-to the system path. You must also install PyOPUS. The PyOPUS installation 
-and add its installation 
-folder must be in the PYTHONPATH environmental variable if PyOPUS is not 
-installed in the Python libraries folder. 
+For the netlister to work you must install Python3. For Linux the python3
+executable must be in the system path. You must also install PyOPUS. 
+If PyOPUS is not installed in the Python libraries folder the PyOPUS 
+installation folder must be added to the PYTHONPATH environmental variable. 
 
 For the pupup window with the netlist and error messages to work you must
 install either the TkInter or the PyQt5 Python library. 

@@ -54,8 +54,8 @@ Enter::
   Spice Opus
 
 as the "Title". A new tab named "Spice Opus" will appear. You only need to 
-do this once. KiCad will store your settings in its configuration. Make 
-sure python.exe/python3 is in your path. Also make sure PyOPUS installation 
+do this once. KiCad will store your settings in its configuration. For Linux 
+make sure python3 is in your path. Also make sure PyOPUS installation 
 folder is listed in the PYTHONPATH environmental variable if PyOPUS is not 
 installed in the Python libraries folder. 
 
@@ -207,7 +207,7 @@ if __name__ == "__main__":
 				if args.console:
 					print(txt)
 				else:
-					popup("Spice Opus netlist", txt)
+					popup("Netlist", txt)
 	except PyNetlisterError as e:
 		txt=str(e)
 		if args.console:
