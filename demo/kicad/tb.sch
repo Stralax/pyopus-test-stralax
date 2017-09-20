@@ -29,6 +29,7 @@ LIBS:atmel
 LIBS:contrib
 LIBS:valves
 LIBS:pyopus
+LIBS:tb-cache
 EELAYER 25 0
 EELAYER END
 $Descr A4 11693 8268
@@ -233,4 +234,16 @@ F 6 "top" H 3600 2550 60  0000 R CNN "Position"
 $EndComp
 Text Notes 6800 4150 0    80   ~ 0
 Text1 position=bottom\n.control\ndestroy all\ndelete all\n\ndc vin1 -0.9 0.9 lin 500\nplot v(out) vs -v(inn) xl -5m 1m title "DC response"\n+xlabel "Vin" ylabel "Vout"\n\nset units=degrees\nac dec 10 10 1g\nplot db(-v(out)/v(inn)) title "AC response"\n+ xlabel "f [Hz]" ylabel "gain [dB]"\n.endc
+$Comp
+L OUTPUT_FILE A3
+U 1 1 59C20933
+P 3200 2000
+F 0 "A3" H 2800 2050 60  0000 L CNN
+F 1 "OUTPUT_FILE" H 3200 1900 60  0000 C CNN
+F 2 "" H 3200 2000 60  0001 C CNN
+F 3 "" H 3200 2000 60  0001 C CNN
+F 4 "tb.cir" H 2800 1750 60  0000 L CNN "Name"
+	1    3200 2000
+	1    0    0    -1  
+$EndComp
 $EndSCHEMATC

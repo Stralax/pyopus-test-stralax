@@ -96,6 +96,10 @@ D Operational transconductance amplifier (diff. output)
 K op amp amplifier transconductance operational 
 $ENDCMP
 #
+$CMP OUTPUT_FILE
+D Define subcircuit
+$ENDCMP
+#
 $CMP PARAM
 D Define new parameter
 $ENDCMP
