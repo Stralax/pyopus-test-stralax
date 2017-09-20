@@ -3,6 +3,9 @@
 Module for importing KiCAD XML netlist. It also opens all .sch files
 in the hierarchy including and under the sheet for which the XML file 
 was generated and collects verbatim text blocks. 
+
+The .sch files are assumed to be in the same folder as the intermediate XML 
+netlist.  
 """
 
 try:
@@ -31,7 +34,7 @@ except ImportError:
 				except ImportError:
 					raise ImportError("Failed to import ElementTree from any known place")	
 
-import re, sys
+import re, sys, os
 from pyopus.netlister import PyNetlisterError
 
 
@@ -175,13 +178,18 @@ def readNets(node):
 textSchPat=re.compile("^Text Notes .*$", flags=re.MULTILINE)
 verbatimTextPat=re.compile(r"\s*[Text]([1-9][0-9]*)[ \t]+position[ \t]*=[ \t]*(top|bottom)\s*(.*)$", flags=re.MULTILINE)
 
-def collectTexts(data):
+def collectTexts(xmlFile, data):
 	data["texts"]={}
+	
+	# Look in the input XML file folder
+	head, tail = os.path.split(xmlFile)
+	
 	# Go through sheets, open schematic files, and extract text blocks
 	for name, sheet in data["design"]["sheets"].items():
 		source=sheet["source"]
+		
 		try:
-			with open(source, "r") as f:
+			with open(os.path.join(head, source), "r") as f:
 				txt=f.read(-1)
 		except IOError:
 			raise PyNetlisterError("Failed to read schematic file '"+source+"'.")
@@ -239,7 +247,7 @@ def readKicadXML(filename):
 				elif c.tag=="nets":
 					data["nets"]=readNets(c)
 		
-		collectTexts(data)
+		collectTexts(filename, data)
 		
 	except IOError:
 		raise PyNetlisterError("Failed to open input file '"+filename+"'.")

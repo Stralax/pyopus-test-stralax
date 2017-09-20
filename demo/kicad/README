@@ -33,7 +33,7 @@ In the "Netlist command" field enter
 
 (or for the Windows version) 
 
-  python.exe -m pyopus.netlister.kicad -i "%I" -o "%O"
+  <full path to pythonw.exe> -m pyopus.netlister.kicad -i "%I" -o "%O"
 
 In the Name field enter "Spice Opus" and click OK. A new tab will be added 
 for the Spice Opus netlister. This has to be done only once. KiCad will 

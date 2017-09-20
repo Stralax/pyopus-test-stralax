@@ -12,7 +12,9 @@ Command line arguments:
   console. By default the netlister runs in GUI mode where the resulting 
   netlist and errors are reported by popping up a window. 
 * ``-c``, ``--config-file`` - name of the default config file/name suffix. 
-  If not specified ``netlister.json`` is used. 
+  If not specified ``netlister.json`` is used. This must be a file name, 
+  not a path to a file. The config file is assumed to be in the same 
+  folder as the intermediate XML netlist file. 
 * ``-s``, ``--skip-config`` - do not read a config file in JSON format. 
 * ``-n``, ``--no-print-netlist`` - disables displaying the netlist on success. 
 * ``-d``, ``--dump-config`` - dumps the configuration in JSON format to an
@@ -30,7 +32,8 @@ Command line arguments:
 By default a JSON config file is read from ``<output file>.netlister.json``. 
 If this file is not found the config is read from ``netlister.json``. The 
 default configuration file/name suffix can be specified with the ``-c`` 
-option. 
+option. The configuration file is assumed to be in the same folder as the 
+intermediate XML netlist. 
 
 The config file is in JSON format. The ``mapping`` member is dumped as a 
 list. Every component mapping is a list with 3 elements: library name, 
@@ -44,7 +47,7 @@ Click "Add Plugin" and enter::
 
 as the "Netlist command". Under windows the command should be:: 
 
-  python.exe -m pyopus.netlister.kicad -i "%I" -o "%O"
+  <full path to pythonw.exe> -m pyopus.netlister.kicad -i "%I" -o "%O"
 
 Enter::
 
@@ -63,7 +66,7 @@ the error message. To disable the popup window and show it only in case
 of an error add the ``-n`` option to the netlister. 
 """
 
-import argparse, json, traceback, sys
+import argparse, json, traceback, sys, os
 
 from pyopus.netlister import PyNetlisterError
 from .kicadso import NetlisterKicadSpiceOpus as NetlisterClass
@@ -141,11 +144,14 @@ if __name__ == "__main__":
 		cfgread=None
 		cfg={}
 		if not args.skip_config:
+			# Look in the input file folder
+			head, tail = os.path.split(infile)
+			
 			# Try <output file>.json
 			f=None
 			if args.output_file:
 				try:
-					cfgtry=args.output_file+"."+cfgname
+					cfgtry=os.path.join(head, args.output_file+"."+cfgname)
 					f=open(cfgtry, "r")
 					cfgread=cfgtry
 				except IOError:
@@ -153,7 +159,7 @@ if __name__ == "__main__":
 			# Try defualt config file
 			if f is None:
 				try:
-					cfgtry=cfgname
+					cfgtry=os.path.join(head, cfgname)
 					f=open(cfgtry, "r")
 					cfgread=cfgtry
 				except IOError:
