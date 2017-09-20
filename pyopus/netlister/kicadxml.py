@@ -203,7 +203,7 @@ def collectTexts(data):
 					text=match.group(3).encode("utf-8").decode("unicode_escape").strip()
 					# print("Number:   %d" % num)
 					# print("Position: "+position)
-					print("Text:     "+text)
+					# print("Text:     "+text)
 					# print("")
 					textDesc={
 						"position": position, 

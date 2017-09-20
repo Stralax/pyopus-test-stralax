@@ -7,8 +7,20 @@ outfile=$target-doc-demo.tar.gz
 #######
 
 echo Cleaning up
-rm -rf build/$target
-rm -f dist/$outfile
+rm -rf build
+rm -rf dist
+
+echo Building wheel
+python3 setup.py bdist_wheel
+
+echo Building documentation
+cd docsrc
+make html clean
+make html
+cd ..
+
+echo Building source distribution
+python3 setup.py sdist
 
 echo Collecting files
 mkdir -p build/$target/doc

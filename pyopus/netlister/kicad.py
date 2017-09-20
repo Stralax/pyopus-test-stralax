@@ -66,9 +66,7 @@ of an error add the ``-n`` option to the netlister.
 import argparse, json, traceback, sys
 
 from pyopus.netlister import PyNetlisterError
-from .kicadxml import readKicadXML
-from .kicadsocfg import *
-from .kicadso import spiceOutput
+from .kicadso import NetlisterKicadSpiceOpus as NetlisterClass
 from .popup import *
 
 
@@ -118,6 +116,9 @@ if __name__ == "__main__":
 	args=parser.parse_args()
 	
 	try:
+		# Netlister
+		netlister=NetlisterClass()
+		
 		# Output file 
 		if args.input_file:
 			infile=args.input_file
@@ -138,6 +139,7 @@ if __name__ == "__main__":
 		
 		# Read JSON config file
 		cfgread=None
+		cfg={}
 		if not args.skip_config:
 			# Try <output file>.json
 			f=None
@@ -163,33 +165,20 @@ if __name__ == "__main__":
 				f.close()
 				
 				try:
-					# Parse and extract configuration
-					if txt is not None:
-						dat=json.loads(txt)
-						
-						if "Mapping" in config:
-							jsonDevMap={ (e[0], e[1]): e[2] for e in dat["Mapping"] }
-							del dat["Mapping"]
-						else:
-							jsonDevMap={}
-						
-						config.update(dat)
-						config["Mapping"].update(jsonDevMap)
+					# Parse and extract configuration, merge with current config
+					cfg=netlister.configFromJSON(txt)
 				except:
-					raise
 					raise PyNetlisterError("Failed to parse JSON file '"+cfgread+"'.")
 					cfgread=None
-					
+		
+		# Actions
 		if args.dump_config:
 			# Dump merged config
 			if cfgread is not None:
 				print("Initial configuration: %s" % (cfgread))
-			print("Dumping to file:       %s" %(outfile))
 			
-			cfg={}
-			cfg.update(config)
-			cfg["Mapping"]=[ [key[0], key[1], config["Mapping"][key] ] for key in config["Mapping"].keys() ]
-			txt=json.dumps(cfg, indent=4)
+			txt=netlister.configToJSON()
+			
 			if not args.output_file:
 				# Write to STDOUT or popup
 				if not args.console:
@@ -197,30 +186,13 @@ if __name__ == "__main__":
 				else:
 					print(txt)
 			else:
+				print("Dumping to file:       %s" %(outfile))
 				with open(outfile, "w") as f:
 					f.write(txt)
 			
-			
 		else:
 			# Generate netlist
-			data=readKicadXML(infile)
-			
-			txt=(
-				"*********\n"+
-				"* SPICE OPUS netlister for KiCad\n"+
-				"* (c)2017 Arpad Buermen\n"+
-				"*********\n"
-			)
-			
-			if cfgread is None:
-				txt+="* Config: default used\n"
-			else:
-				txt+="* Config: %s\n" % (cfgread)
-			
-			txt+="* Input : "+infile+"\n"
-			txt+="* Output: "+outfile+"\n"
-			
-			txt+=spiceOutput(data)
+			txt, outfile = netlister(infile, outfile, cfgread)
 			
 			with open(outfile, "w") as f:
 				f.write(txt)

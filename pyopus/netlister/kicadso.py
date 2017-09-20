@@ -76,7 +76,14 @@ Special directives:
 * SUBCKT PARAM - defines a subcircuit parameter and its default value. 
 * PARAM        - defines a new parameter whose value is defined by an 
                  expression. 
-
+* OUTPUT_FILE  - specifies the output file name for the netlister. Overrides 
+		 the file name chosen in the Netlist Export dialog. The file 
+		 name specified in the dialog is used for the intermediate 
+		 XML netlist, but not for the final output file. 
+		 The output file can be a relative path (relative to the 
+		 folder where the XML netlist is stored). Absolute paths are 
+		 not allowed. 
+		 
 All special directives have a refdes of the form ``A<number>``. INCLUDE and 
 LIB directives also have a ``Position`` field which places the directive 
 at the top (bottom) of the netlist when set to ``top`` (``bottom``). 
@@ -116,13 +123,13 @@ Verbatim text blocks can be used for including a ``.control`` block in the
 netlist. 
 """
 
-import re
-from .kicadsocfg import config
+import re, os, json
+from copy import deepcopy
+from .kicadxml import readKicadXML
+from .kicadsocfg import config as defaultConfig
 from pyopus.netlister import PyNetlisterError
 
-devMap=config["Mapping"]
-
-__all__ = [ "spiceOutput" ]
+__all__ = [ "NetlisterKicadSpiceOpus" ]
 
 
 numberPat=re.compile("^[0-9]+$")
@@ -132,580 +139,651 @@ nodePat=re.compile("^(([a-z_][0-9a-z_]*)|([1-9][0-9]*)|0)$")
 instPat=re.compile("^([a-z_][0-9a-z_]*)$")
 paramPat=re.compile("^([a-z_][0-9a-z_]*)$")
 modelPat=re.compile("^([a-z_][0-9a-z_]*)$")
-
 macroPat=re.compile(r"#([A-Z_][A-Z0-9_]*)\(([A-Za-z0-9_ ]*)\)")
 
-def macroText(errorTemplate, seq, mCommand, mArgs, dm, comp, specials):
-	# Split arguments
-	args=mArgs.split(" ") if len(mArgs)>0 else []
+symbolLib="pyopus"
+specialComponents=set(["INCLUDE", "LIB", "PARAM", "SUBCKT", "SUBCKT_PARAM", "MODEL", "SUPPRESS_END", "OUTPUT_FILE"])
+
+class NetlisterKicadSpiceOpus(object):
+	def __init__(self, userConfig={}):
+		# Copy default config
+		self.config=deepcopy(defaultConfig)
+		
+		# Merge with default config
+		self.updateConfig(userConfig)
 	
-	# Get fields
-	fields=comp["fields"] if "fields" in comp else {}
-	
-	if mCommand=="REF":
-		return comp["name"]
-	if mCommand=="REFORG":
-		return comp["nameOrig"]
-	elif mCommand=="PINS":
-		if len(args)==0:
-			if "PinMap" in fields:
-				try:
-					order=[int(pinstr) for pinstr in fields["PinMap"]]
-				except:
-					raise PyNetlisterError(
-						"%s, macro %d, argument %d: PinMap field has an invalid value." %
-						(errorTemplate, seq+1, ii+1)
-					)
-			elif "PinMap" in dm:
-				order=dm["PinMap"]
-			else:
-				order=sorted(list(comp["slots"].keys()))
+	def updateConfig(self, cfg):
+		# Extract Mapping, merge userConfig with default
+		tmp={}
+		tmp.update(cfg)
+		if "Mapping" in tmp:
+			mapping=tmp["Mapping"]
+			del tmp["Mapping"]
 		else:
-			order=[]
-			for ii in range(len(args)):
-				arg=args[ii]
+			mapping={}
+		
+		self.config.update(tmp)
+		self.config["Mapping"].update(mapping)
+		
+	def configToJSON(self):
+		cfg={}
+		cfg.update(self.config)
+		cfg["Mapping"]=[ [key[0], key[1], self.config["Mapping"][key] ] for key in self.config["Mapping"].keys() ]
+		return json.dumps(cfg, indent=4)
+			
+	def configFromJSON(self, jsontxt, update=True):
+		cfg=json.loads(jsontxt)
+		
+		if "Mapping" in cfg:
+			cfg["Mapping"]={ (e[0], e[1]): e[2] for e in cfg["Mapping"] }
+		
+		if not update:
+			# Set config to basic config
+			self.config=deepcopy(defaultConfig)
+		
+		# Merge with current config
+		self.updateConfig(cfg)
+						
+	def macroText(self, errorTemplate, seq, mCommand, mArgs, dm, comp, specials):
+		# Split arguments
+		args=mArgs.split(" ") if len(mArgs)>0 else []
+		
+		# Get fields
+		fields=comp["fields"] if "fields" in comp else {}
+		
+		if mCommand=="REF":
+			return comp["name"]
+		if mCommand=="REFORG":
+			return comp["nameOrig"]
+		elif mCommand=="PINS":
+			if len(args)==0:
+				if "PinMap" in fields:
+					try:
+						order=[int(pinstr) for pinstr in fields["PinMap"]]
+					except:
+						raise PyNetlisterError(
+							"%s, macro %d, argument %d: PinMap field has an invalid value." %
+							(errorTemplate, seq+1, ii+1)
+						)
+				elif "PinMap" in dm:
+					order=dm["PinMap"]
+				else:
+					order=sorted(list(comp["slots"].keys()))
+			else:
+				order=[]
+				for ii in range(len(args)):
+					arg=args[ii]
+					try:
+						jj=int(arg)
+					except:
+						raise PyNetlisterError(
+							"%s, macro %d, argument %d: Cannot convert argument to integer" %
+							(errorTemplate, seq+1, ii+1)
+						)
+					order.append(jj)
+					
+			nets=[]
+			for ii in order:
 				try:
-					jj=int(arg)
+					nets.append(comp["slots"][ii])
 				except:
 					raise PyNetlisterError(
-						"%s, macro %d, argument %d: Cannot convert argument to integer" %
-						(errorTemplate, seq+1, ii+1)
+						"(%s, macro %d: Bad pin number %d." %
+						(errorTemplate, seq+1, ii)
 					)
-				order.append(jj)
 				
-		nets=[]
-		for ii in order:
-			try:
-				nets.append(comp["slots"][ii])
-			except:
+			return " ".join(nets)
+		elif mCommand=="MODEL":
+			if comp["modelName"] is not None:
+				return comp["modelName"]
+			else:
+				raise PyNetlisterError("%s, macro %d: No model is defined for this instance." %
+					(errorTemplate, seq+1)
+				)
+		elif mCommand=="PARAM":
+			if len(comp["specifiedParameters"])>0:
+				return "param:"
+			else:
+				return ""
+		elif mCommand=="PV":
+			if len(args)!=1:
 				raise PyNetlisterError(
-					"(%s, macro %d: Bad pin number %d." %
-					(errorTemplate, seq+1, ii)
+					"%s, macro %d: Macro requires one argument." %
+					(errorTemplate, seq+1)
 				)
 			
-		return " ".join(nets)
-	elif mCommand=="MODEL":
-		if comp["modelName"] is not None:
-			return comp["modelName"]
-		else:
-			raise PyNetlisterError("%s, macro %d: No model is defined for this instance." %
-				(errorTemplate, seq+1)
-			)
-	elif mCommand=="PARAM":
-		if len(comp["specifiedParameters"])>0:
-			return "param:"
-		else:
-			return ""
-	elif mCommand=="PV":
-		if len(args)!=1:
-			raise PyNetlisterError(
-				"%s, macro %d: Macro requires one argument." %
-				(errorTemplate, seq+1)
-			)
-		
-		parName=args[0]
-		
-		if parName not in fields:
-			return ""
-		
-		pv=fields[parName]
-		
-		# Treat "-" value as boolean parameter set to True
-		if pv=="-":
-			return parName
-		else:
-			return str(pv)
-	elif mCommand=="PNV":
-		if len(args)>1:
-			raise PyNetlisterError(
-				"%s, macro %d: Macro can have at most one argument." %
-				(errorTemplate, seq+1)
-			)
-		
-		if len(args)==1:
-			parNames=args
-		else:
-			parNames=comp["parameters"]
+			parName=args[0]
 			
-		txtList=[]
-		for parName in parNames:
 			if parName not in fields:
-				continue
+				return ""
 			
 			pv=fields[parName]
 			
 			# Treat "-" value as boolean parameter set to True
 			if pv=="-":
-				txtList.append(parName)
+				return parName
 			else:
-				txtList.append(parName+"="+str(pv))
-		
-		return " ".join(txtList)
-	else:
-		raise PyNetlisterError(
-			"%s, macro %d: Unknown macro %s." %
-			(errorTemplate, seq+1, mCommand)
-		)
-		
-def substituteMacros(txt, errorTemplate, dm, comp, specials):
-	out=""
-	pos=0
-	
-	copyTo=0
-	seq=0
-	while True:
-		m=macroPat.search(txt, pos)
-		
-		if m is not None:
-			# Copy text before macro
-			out+=txt[pos:m.start()]
+				return str(pv)
+		elif mCommand=="PNV":
+			if len(args)>1:
+				raise PyNetlisterError(
+					"%s, macro %d: Macro can have at most one argument." %
+					(errorTemplate, seq+1)
+				)
 			
-			# Handle macro
-			mCommand=m.group(1)
-			mArgs=m.group(2)
-			expTxt=macroText(errorTemplate, seq, mCommand, mArgs, dm, comp, specials)
-			out+=expTxt
-			
-			pos=m.end()
-			seq+=1
-		else:
-			# Copy the rest and stop
-			out+=txt[pos:]
-			break
-	return out
-
-def nameNets(nets):
-	netMap={}
-	conflictMap={}
-	renamePattern=re.compile(config["RenameNetPattern"])
-	groundNets=set(config["GroundNets"])
-	ndx=1
-	for name in nets.keys():
-		# Check if it is a ground node
-		if name in groundNets:
-			name2="0"
-			netMap[name]=name2
-			continue
-		
-		# Lowercase
-		name2=name.lower()
-		
-		if renamePattern.search(name):
-			# Generated net (matches RenamedNetPatter)
-			if config["EnumerateNets"]:
-				if config["NetNumbers"] is not None:
-					name2="%s%0*d" % (config["NetPrefix"], config["NetNumbers"], ndx)
+			if len(args)==1:
+				parNames=args
+			else:
+				parNames=comp["parameters"]
+				
+			txtList=[]
+			for parName in parNames:
+				if parName not in fields:
+					continue
+				
+				pv=fields[parName]
+				
+				# Treat "-" value as boolean parameter set to True
+				if pv=="-":
+					txtList.append(parName)
 				else:
-					name2="%s%d" % (config["NetPrefix"], ndx)
-				ndx+=1
+					txtList.append(parName+"="+str(pv))
+			
+			return " ".join(txtList)
+		else:
+			raise PyNetlisterError(
+				"%s, macro %d: Unknown macro %s." %
+				(errorTemplate, seq+1, mCommand)
+			)
+		
+	def substituteMacros(self, txt, errorTemplate, dm, comp, specials):
+		out=""
+		pos=0
+		
+		copyTo=0
+		seq=0
+		while True:
+			m=macroPat.search(txt, pos)
+			
+			if m is not None:
+				# Copy text before macro
+				out+=txt[pos:m.start()]
+				
+				# Handle macro
+				mCommand=m.group(1)
+				mArgs=m.group(2)
+				expTxt=self.macroText(errorTemplate, seq, mCommand, mArgs, dm, comp, specials)
+				out+=expTxt
+				
+				pos=m.end()
+				seq+=1
 			else:
+				# Copy the rest and stop
+				out+=txt[pos:]
+				break
+		return out
+
+	def nameNets(self, nets):
+		netMap={}
+		conflictMap={}
+		renamePattern=re.compile(self.config["RenameNetPattern"])
+		groundNets=set(self.config["GroundNets"])
+		ndx=1
+		for name in nets.keys():
+			# Check if it is a ground node
+			if name in groundNets:
+				name2="0"
+				netMap[name]=name2
+				continue
+			
+			# Lowercase
+			name2=name.lower()
+			
+			if renamePattern.search(name):
+				# Generated net (matches RenamedNetPatter)
+				if self.config["EnumerateNets"]:
+					if self.config["NetNumbers"] is not None:
+						name2="%s%0*d" % (self.config["NetPrefix"], self.config["NetNumbers"], ndx)
+					else:
+						name2="%s%d" % (self.config["NetPrefix"], ndx)
+					ndx+=1
+				else:
+					# Translate +- to pn
+					name2=name2.replace("+", "p")
+					name2=name2.replace("-", "n")
+					
+					# Replace bad characters
+					name2=badCharsPat.sub("_", name2)
+			else:
+				# Strip leading slash, 
+				if name2[0]=="/":
+					name2=name2[1:]
+					
+				# Convert slashes to underscores
+				name2=name2.replace("/", "_")
+				
 				# Translate +- to pn
 				name2=name2.replace("+", "p")
 				name2=name2.replace("-", "n")
 				
 				# Replace bad characters
 				name2=badCharsPat.sub("_", name2)
-		else:
-			# Strip leading slash, 
-			if name2[0]=="/":
-				name2=name2[1:]
 				
-			# Convert slashes to underscores
-			name2=name2.replace("/", "_")
+			if not nodeCharsPat.search(name2):
+				# Bad chars found
+				raise PyNetlisterError("Net name '"+name2+"' is not valid.")
 			
-			# Translate +- to pn
-			name2=name2.replace("+", "p")
-			name2=name2.replace("-", "n")
+			if not nodePat.search(name2):
+				# No bad chars, but needs a leading underscore
+				name2="_"+name2
+				
+			netMap[name]=name2
 			
-			# Replace bad characters
-			name2=badCharsPat.sub("_", name2)
+			if name2 in conflictMap:
+				raise PyNetlisterError("Node name conflict at translated node '"+name2+"'. Check nodes '"+conflictMap[name2]+"' and '"+name2+"'.")
 			
-		if not nodeCharsPat.search(name2):
-			# Bad chars found
-			raise PyNetlisterError("Net name '"+name2+"' is not valid.")
-		
-		if not nodePat.search(name2):
-			# No bad chars, but needs a leading underscore
-			name2="_"+name2
+			conflictMap[name2]=name
 			
-		netMap[name]=name2
-		
-		if name2 in conflictMap:
-			raise PyNetlisterError("Node name conflict at translated node '"+name2+"'. Check nodes '"+conflictMap[name2]+"' and '"+name2+"'.")
-		
-		conflictMap[name2]=name
-		
-	return netMap
+		return netMap
 
-def scanComponents(data, netMap):
-	skipComponents=set(config["Components"])
-	# Scan components, prepare slots for nets
-	comps={}
-	for name, desc in data["components"].items():
-		libsource=desc["libsource"]
-		fields=desc["fields"] if "fields" in desc else {}
-		
-		# Special devices are handled separately
-		if (libsource[0]==config["SymbolLib"] and libsource[1] in skipComponents):
-			continue
-			
-		# Lowercase name
-		name1=name.lower()
-		
-		# Find in devMap
-		if libsource in devMap:
-			dm=devMap[libsource]
-		else:
-			# Default device map
-			dm=devMap[None,None]
-		
-		# Check name validity (lowercase name), report error with original name
-		if not instPat.search(name1):
-			raise PyNetlisterError("Component name '"+name+"' is not valid.") 
-		
-		# Check first character of name
-		if "NamePrefix" in fields:
-			pfx=fields["NamePrefix"].lower()
-		elif "NamePrefix" in dm:
-			pfx=dm["NamePrefix"].lower()
-		else:
-			pfx=None
-		if pfx is not None and name1[0].lower()!=pfx:
-			# Prepend letter
-			name1=pfx+name1
-		
-		comps[name]={
-			"nameOrig": name, 
-			"name": name1, 
-			"slots": {}, 
-			"libsource": libsource, 
-			"modelName": None, 
-			"fields": desc["fields"] if "fields" in desc else {}
-		}
-		
-		# Parameters field
-		if "Parameters" in fields:
-			parameters=fields["Parameters"].split(" ")
-		elif "Parameters" in dm:
-			parameters=dm["Parameters"]
-		else:
-			parameters=[]
-		
-		# Handle value as parameter
-		if "ValueField" in fields:
-			valuefield=fields["ValueFields"]
-		elif "ValueField" in dm:
-			valuefield=dm["ValueField"]
-		else:
-			valuefield=None
-		
-		# Add value as a new field named valuefield
-		if valuefield is not None and "value" in desc: 
-			# Get value
-			fields[valuefield]=desc["value"]
-		
-		# Handle fields
-		params={}
-		ptmp=set(parameters)
-		specifiedParameters=[]
-		for fieldName, fieldValue in fields.items():
-			# Handle Model field (SPICE model override)
-			if fieldName=="Model":
-				comps[name]["modelName"]=fieldValue
-			if fieldName in ptmp:
-				specifiedParameters.append(fieldName)
-		
-		# List of allowed parameter names
-		comps[name]["parameters"]=parameters
-		
-		# List of specified parameters
-		comps[name]["specifiedParameters"]=specifiedParameters
-		
-	# Scan nets, connect pins
-	for name, desc in data["nets"].items():
-		# SPICE net name
-		netName=netMap[name]
-		
-		for comp, pinnum in desc["pins"]:
-			comps[comp]["slots"][pinnum]=netName
-	
-	# Group components by sheets
-	compList={}
-	for sheet in data["design"]["sheetOrder"]:
-		compList[sheet]=[]
-	
-	# Go through original names
-	for compName in data["componentOrder"]:
-		# For specials
-		if compName not in comps:
-			continue
-		
-		desc=comps[compName]
-		sheetpath=data["components"][compName]["sheetpath"]["names"]
-		
-		compList[sheetpath].append(compName)
-	
-	return compList, comps
-
-def scanSpecials(data):
-	skipComponents=set(config["Components"])
-	specials={
-		'includeTop': [], 
-		'includeBottom': [], 
-		'include': {}, 
-		
-		'paramTop': [], 
-		'param': {}, 
-		
-		'subckt': None, 
-		
-		'subcktParamTop': [], 
-		'subcktParam': {}, 
-		
-		'modelTop': [], 
-		'model': {}, 
-		
-		'suppressEnd': False, 
-	}
-	
-	for name, desc in data["components"].items():
-		libsource=desc["libsource"]
-		
-		if (libsource[0]!=config["SymbolLib"] or libsource[1] not in skipComponents):
-			continue
-		
-		# Extract number
-		if name[0]!="a" and name[0]!="A":
-			raise PyNetlisterError("Bad directive refdes (should start with 'A').")
-		if not numberPat.search(name[1:]):
-			raise PyNetlisterError("Bad directive refdes. 'A' should be followed by a number.")
-		refnum=int(name[1:])
-		
-		# Extract position
-		fields=desc["fields"] if "fields" in desc else {}
-		positionTop=False
-		if "Position" in fields:
-			if fields["Position"]=='top':
-				positionTop=True
-			elif fields["Position"]=='bottom':
-				positionTop=False
-			else:
-				raise PyNetlisterError("Position field should be 'top' or 'bottom'.")
-		
-		# Handle directive
-		if libsource[1] in ["INCLUDE", "LIB"]:
-			refnumList=specials["includeTop"] if positionTop else specials["includeBottom"]
-			refnumList.append(refnum)
-			if libsource[1]=="INCLUDE":
-				specials["include"][refnum]=fields["Filename"]
-			else:
-				specials["include"][refnum]=(fields["Filename"], fields["Section"])
-		elif libsource[1]=="MODEL": 
-			specials["modelTop"].append(refnum)
-			
-			mname=fields["Name"].lower()
-			if not modelPat.search(mname):
-				raise PyNetlisterError("Model name '"+mname+"' is not valid.") 
-			
-			# NPN PNP NJF PJF NMT PMT NMOS PMOS SW CSW R C D LTRA URC
-			mtype=fields["Type"].lower()
-			
-			mdef=fields["Specification"].lower()
-			
-			specials["model"][refnum]=(mname, mtype, mdef)
-		elif libsource[1]=="PARAM": 
-			specials["paramTop"].append(refnum)
-			
-			pname=fields["Name"]
-			if not paramPat.search(pname):
-				raise PyNetlisterError("Parameter name '"+pname+"' is not valid.") 
-			
-			specials["param"][refnum]=(pname, fields["Expression"])
-		elif libsource[1]=="SUBCKT_PARAM": 
-			specials["subcktParamTop"].append(refnum)
-			
-			pname=fields["Name"]
-			if not paramPat.search(pname):
-				raise PyNetlisterError("Subcircuit parameter name '"+pname+"' is not valid.") 
-			defval=fields["Default"] if "Default" in fields and len(fields["Default"])>0 else None
-			
-			specials["subcktParam"][refnum]=(pname, defval)
-		elif libsource[1]=="SUBCKT": 
-			if specials["subckt"] is not None:
-				raise PyNetlisterError("There can be only one SUBCKT directive per hierarchy.") 
-			
-			sname=fields["Name"]
-			if not modelPat.search(sname):
-				raise PyNetlisterError("Subcircuit name '"+sname+"' is not valid.") 
-			specials["subckt"]=(sname, fields["Pins"])
-		elif libsource[1]=="SUPPRESS_END": 
-			specials["suppressEnd"]=True
-		
-	# Sort by refdes number
-	specials["includeTop"].sort()
-	specials["modelTop"].sort()
-	specials["includeBottom"].sort()
-	specials["paramTop"].sort()
-	specials["subcktParamTop"].sort()
-	
-	# Organize texts
-	textTop=[]
-	textBottom=[]
-	for num, textDesc in data["texts"].items():
-		if textDesc["position"]=="top":
-			textTop.append(num)
-		else:
-			textBottom.append(num)
-			
-	specials["textTop"]=sorted(textTop)
-	specials["textBottom"]=sorted(textBottom)
-	
-	return specials
-
-def dump(data, compList, comps, specials):
-	txt=""
-	
-	# Prefix
-	txt=(
-		"* Source: "+data["design"]["source"]+"\n"+
-		"* Date  : "+data["design"]["date"]+"\n"+
-		"* Tool  : "+data["design"]["tool"]+"\n"+
-		"*********\n\n"
-	)
-	
-	# Dump include/lib top
-	for refnum in specials["includeTop"]:
-		inc=specials["include"][refnum]
-		if type(inc) is tuple:
-			txt+=".lib '"+inc[0]+"' "+inc[1]+"\n"
-		else:
-			txt+=".include "+inc+"\n"
-	if len(specials["includeTop"])>0:
-		txt+="\n"
-	
-	# Dump top verbatim texts (ordered by number)
-	for num in specials["textTop"]:
-		textDesc=data["texts"][num]
-		txt+="* Verbatim block Text%d from sheet %s\n" % (num, textDesc["sheet"])
-		txt+=textDesc["text"]
-		txt+="\n"
-	if len(specials["textTop"])>0:
-		txt+="\n"
-		
-	# Dump subckt head
-	if specials["subckt"] is not None:
-		sub=specials["subckt"]
-		txt+=".subckt "+sub[0]+" "+sub[1]
-		
-		# Dump parameters
-		subpar=specials["subcktParamTop"]
-		if len(subpar)>0:
-			txt+="\n+ param: "
-			txt+=" ".join(
-				[
-					specials["subcktParam"][num][0]+
-					(
-						("="+specials["subcktParam"][num][1])
-						if specials["subcktParam"][num][1] is not None
-						else ""
-					)
-					for num in subpar
-				]
-			)
-		txt+="\n"
-	txt+="\n"
-	
-	# Dump params
-	for num in specials["paramTop"]:
-		par=specials["param"][num]
-		txt+=".param "+par[0]+"="+par[1]+"\n"
-	if len(specials["paramTop"])>0:
-		txt+="\n"
-		
-	# Dump models
-	for num in specials["modelTop"]:
-		par=specials["model"][num]
-		txt+=".model "+par[0]+" "+par[1]+" ("+par[2]+")\n"
-	if len(specials["modelTop"])>0:
-		txt+="\n"
-	
-	# Dump components
-	for sheetName in data["design"]["sheetOrder"]:
-		txt+="* Sheet: "+sheetName+"\n"
-		# Go through components by their original name
-		for compName in compList[sheetName]:
-			desc=comps[compName]
+	def scanComponents(self, data, netMap):
+		# Scan components, prepare slots for nets
+		comps={}
+		for name, desc in data["components"].items():
+			libsource=desc["libsource"]
 			fields=desc["fields"] if "fields" in desc else {}
 			
-			# Get libsource
+			# Special devices are handled separately
+			if (libsource[0]==symbolLib and libsource[1] in specialComponents):
+				continue
+				
+			# Lowercase name
+			name1=name.lower()
+			
+			# Find in config["Mapping"]
+			if libsource in self.config["Mapping"]:
+				dm=self.config["Mapping"][libsource]
+			else:
+				# Default device map
+				dm=self.config["Mapping"][None,None]
+			
+			# Check name validity (lowercase name), report error with original name
+			if not instPat.search(name1):
+				raise PyNetlisterError("Component name '"+name+"' is not valid.") 
+			
+			# Check first character of name
+			if "NamePrefix" in fields:
+				pfx=fields["NamePrefix"].lower()
+			elif "NamePrefix" in dm:
+				pfx=dm["NamePrefix"].lower()
+			else:
+				pfx=None
+			if pfx is not None and name1[0].lower()!=pfx:
+				# Prepend letter
+				name1=pfx+name1
+			
+			comps[name]={
+				"nameOrig": name, 
+				"name": name1, 
+				"slots": {}, 
+				"libsource": libsource, 
+				"modelName": None, 
+				"fields": desc["fields"] if "fields" in desc else {}
+			}
+			
+			# Parameters field
+			if "Parameters" in fields:
+				parameters=fields["Parameters"].split(" ")
+			elif "Parameters" in dm:
+				parameters=dm["Parameters"]
+			else:
+				parameters=[]
+			
+			# Handle value as parameter
+			if "ValueField" in fields:
+				valuefield=fields["ValueFields"]
+			elif "ValueField" in dm:
+				valuefield=dm["ValueField"]
+			else:
+				valuefield=None
+			
+			# Add value as a new field named valuefield
+			if valuefield is not None and "value" in desc: 
+				# Get value
+				fields[valuefield]=desc["value"]
+			
+			# Handle fields
+			params={}
+			ptmp=set(parameters)
+			specifiedParameters=[]
+			for fieldName, fieldValue in fields.items():
+				# Handle Model field (SPICE model override)
+				if fieldName=="Model":
+					comps[name]["modelName"]=fieldValue
+				if fieldName in ptmp:
+					specifiedParameters.append(fieldName)
+			
+			# List of allowed parameter names
+			comps[name]["parameters"]=parameters
+			
+			# List of specified parameters
+			comps[name]["specifiedParameters"]=specifiedParameters
+			
+		# Scan nets, connect pins
+		for name, desc in data["nets"].items():
+			# SPICE net name
+			netName=netMap[name]
+			
+			for comp, pinnum in desc["pins"]:
+				comps[comp]["slots"][pinnum]=netName
+		
+		# Group components by sheets
+		compList={}
+		for sheet in data["design"]["sheetOrder"]:
+			compList[sheet]=[]
+		
+		# Go through original names
+		for compName in data["componentOrder"]:
+			# For specials
+			if compName not in comps:
+				continue
+			
+			desc=comps[compName]
+			sheetpath=data["components"][compName]["sheetpath"]["names"]
+			
+			compList[sheetpath].append(compName)
+		
+		return compList, comps
+
+	def scanSpecials(self, data):
+		specials={
+			'includeTop': [], 
+			'includeBottom': [], 
+			'include': {}, 
+			
+			'paramTop': [], 
+			'param': {}, 
+			
+			'subckt': None, 
+			
+			'subcktParamTop': [], 
+			'subcktParam': {}, 
+			
+			'modelTop': [], 
+			'model': {}, 
+			
+			'outFile': None, 
+			
+			'suppressEnd': False, 
+		}
+		
+		for name, desc in data["components"].items():
 			libsource=desc["libsource"]
 			
-			# Use default devMap entry if exact match is not found
-			dm=devMap[libsource] if libsource in devMap else devMap[None,None]
+			if (libsource[0]!=symbolLib or libsource[1] not in specialComponents):
+				continue
 			
-			# Build error template
-			if libsource in devMap:
-				errorTemplate="(%s,%s) %s" % (libsource[0], libsource[1], compName)
-			else:
-				errorTemplate="(%s,%s) %s, using default mapping" % (libsource[0], libsource[1], compName)
+			# Extract number
+			if name[0]!="a" and name[0]!="A":
+				raise PyNetlisterError("Bad directive refdes (should start with 'A').")
+			if not numberPat.search(name[1:]):
+				raise PyNetlisterError("Bad directive refdes. 'A' should be followed by a number.")
+			refnum=int(name[1:])
+			
+			# Extract position
+			fields=desc["fields"] if "fields" in desc else {}
+			positionTop=False
+			if "Position" in fields:
+				if fields["Position"]=='top':
+					positionTop=True
+				elif fields["Position"]=='bottom':
+					positionTop=False
+				else:
+					raise PyNetlisterError("Position field should be 'top' or 'bottom'.")
+			
+			# Handle directive
+			if libsource[1] in ["INCLUDE", "LIB"]:
+				refnumList=specials["includeTop"] if positionTop else specials["includeBottom"]
+				refnumList.append(refnum)
+				if libsource[1]=="INCLUDE":
+					specials["include"][refnum]=fields["Filename"]
+				else:
+					specials["include"][refnum]=(fields["Filename"], fields["Section"])
+			elif libsource[1]=="MODEL": 
+				specials["modelTop"].append(refnum)
 				
-			if "OutPattern" in fields: 
-				pattern=fields["OutPattern"]
-			elif "OutPattern" in dm:
-				pattern=dm["OutPattern"]
+				mname=fields["Name"].lower()
+				if not modelPat.search(mname):
+					raise PyNetlisterError("Model name '"+mname+"' is not valid.") 
+				
+				# NPN PNP NJF PJF NMT PMT NMOS PMOS SW CSW R C D LTRA URC
+				mtype=fields["Type"].lower()
+				
+				mdef=fields["Specification"].lower()
+				
+				specials["model"][refnum]=(mname, mtype, mdef)
+			elif libsource[1]=="PARAM": 
+				specials["paramTop"].append(refnum)
+				
+				pname=fields["Name"]
+				if not paramPat.search(pname):
+					raise PyNetlisterError("Parameter name '"+pname+"' is not valid.") 
+				
+				specials["param"][refnum]=(pname, fields["Expression"])
+			elif libsource[1]=="SUBCKT_PARAM": 
+				specials["subcktParamTop"].append(refnum)
+				
+				pname=fields["Name"]
+				if not paramPat.search(pname):
+					raise PyNetlisterError("Subcircuit parameter name '"+pname+"' is not valid.") 
+				defval=fields["Default"] if "Default" in fields and len(fields["Default"])>0 else None
+				
+				specials["subcktParam"][refnum]=(pname, defval)
+			elif libsource[1]=="SUBCKT": 
+				if specials["subckt"] is not None:
+					raise PyNetlisterError("There can be only one SUBCKT directive per hierarchy.") 
+				
+				sname=fields["Name"]
+				if not modelPat.search(sname):
+					raise PyNetlisterError("Subcircuit name '"+sname+"' is not valid.") 
+				specials["subckt"]=(sname, fields["Pins"])
+			elif libsource[1]=="OUTPUT_FILE": 
+				if specials["outFile"] is not None:
+					raise PyNetlisterError("There can be only one OUTPUT_FILE directive per hierarchy.") 
+				
+				fname=fields["Name"]
+				if os.path.isabs(fname):
+					raise PyNetlisterError("OUTPUT_FILE may not be an absolute path.") 
+				specials["outFile"]=fname
+			elif libsource[1]=="SUPPRESS_END": 
+				specials["suppressEnd"]=True
+			
+		# Sort by refdes number
+		specials["includeTop"].sort()
+		specials["modelTop"].sort()
+		specials["includeBottom"].sort()
+		specials["paramTop"].sort()
+		specials["subcktParamTop"].sort()
+		
+		# Organize texts
+		textTop=[]
+		textBottom=[]
+		for num, textDesc in data["texts"].items():
+			if textDesc["position"]=="top":
+				textTop.append(num)
 			else:
-				raise PyNetlisterError(
-					"%s: OutPattern is not defined." % (errorTemplate)
+				textBottom.append(num)
+				
+		specials["textTop"]=sorted(textTop)
+		specials["textBottom"]=sorted(textBottom)
+		
+		return specials
+
+	def dump(self, data, compList, comps, specials):
+		txt=""
+		
+		# Dump include/lib top
+		for refnum in specials["includeTop"]:
+			inc=specials["include"][refnum]
+			if type(inc) is tuple:
+				txt+=".lib '"+inc[0]+"' "+inc[1]+"\n"
+			else:
+				txt+=".include "+inc+"\n"
+		if len(specials["includeTop"])>0:
+			txt+="\n"
+		
+		# Dump top verbatim texts (ordered by number)
+		for num in specials["textTop"]:
+			textDesc=data["texts"][num]
+			txt+="* Verbatim block Text%d from sheet %s\n" % (num, textDesc["sheet"])
+			txt+=textDesc["text"]
+			txt+="\n"
+		if len(specials["textTop"])>0:
+			txt+="\n"
+			
+		# Dump subckt head
+		if specials["subckt"] is not None:
+			sub=specials["subckt"]
+			txt+=".subckt "+sub[0]+" "+sub[1]
+			
+			# Dump parameters
+			subpar=specials["subcktParamTop"]
+			if len(subpar)>0:
+				txt+="\n+ param: "
+				txt+=" ".join(
+					[
+						specials["subcktParam"][num][0]+
+						(
+							("="+specials["subcktParam"][num][1])
+							if specials["subcktParam"][num][1] is not None
+							else ""
+						)
+						for num in subpar
+					]
 				)
-			txt+=substituteMacros(pattern, errorTemplate, dm, desc, specials)+"\n"
+			txt+="\n"
 		txt+="\n"
 		
-	# Dump subckt tail
-	if specials["subckt"] is not None:
-		txt+=".ends\n\n"
+		# Dump params
+		for num in specials["paramTop"]:
+			par=specials["param"][num]
+			txt+=".param "+par[0]+"="+par[1]+"\n"
+		if len(specials["paramTop"])>0:
+			txt+="\n"
+			
+		# Dump models
+		for num in specials["modelTop"]:
+			par=specials["model"][num]
+			txt+=".model "+par[0]+" "+par[1]+" ("+par[2]+")\n"
+		if len(specials["modelTop"])>0:
+			txt+="\n"
+		
+		# Dump components
+		for sheetName in data["design"]["sheetOrder"]:
+			txt+="* Sheet: "+sheetName+"\n"
+			# Go through components by their original name
+			for compName in compList[sheetName]:
+				desc=comps[compName]
+				fields=desc["fields"] if "fields" in desc else {}
+				
+				# Get libsource
+				libsource=desc["libsource"]
+				
+				# Use default config["Mapping"] entry if exact match is not found
+				dm=self.config["Mapping"][libsource] if libsource in self.config["Mapping"] else self.config["Mapping"][None,None]
+				
+				# Build error template
+				if libsource in self.config["Mapping"]:
+					errorTemplate="(%s,%s) %s" % (libsource[0], libsource[1], compName)
+				else:
+					errorTemplate="(%s,%s) %s, using default mapping" % (libsource[0], libsource[1], compName)
+					
+				if "OutPattern" in fields: 
+					pattern=fields["OutPattern"]
+				elif "OutPattern" in dm:
+					pattern=dm["OutPattern"]
+				else:
+					raise PyNetlisterError(
+						"%s: OutPattern is not defined." % (errorTemplate)
+					)
+				txt+=self.substituteMacros(pattern, errorTemplate, dm, desc, specials)+"\n"
+			txt+="\n"
+			
+		# Dump subckt tail
+		if specials["subckt"] is not None:
+			txt+=".ends\n\n"
+		
+		# Dump bottom verbatim texts (ordered by number)
+		for num in specials["textBottom"]:
+			textDesc=data["texts"][num]
+			txt+="* Verbatim block Text%d from sheet %s\n" % (num, textDesc["sheet"])
+			txt+=textDesc["text"]
+			txt+="\n"
+		if len(specials["textBottom"])>0:
+			txt+="\n"
+		
+		# Dump include/lib bottom
+		for refnum in specials["includeBottom"]:
+			inc=specials["include"][refnum]
+			if type(inc) is tuple:
+				txt+=".lib '"+inc[0]+"' "+inc[1]+"\n"
+			else:
+				txt+=".include "+inc+"\n"
+		if len(specials["includeBottom"])>0:
+			txt+="\n"
+		
+		# Suffix (.end)
+		if not (self.config["SuppressEnd"] or specials["suppressEnd"] or specials["subckt"] is not None):
+			txt+=".end\n"
+		
+		return txt
+		
 	
-	# Dump bottom verbatim texts (ordered by number)
-	for num in specials["textBottom"]:
-		textDesc=data["texts"][num]
-		txt+="* Verbatim block Text%d from sheet %s\n" % (num, textDesc["sheet"])
-		txt+=textDesc["text"]
-		txt+="\n"
-	if len(specials["textBottom"])>0:
-		txt+="\n"
-	
-	# Dump include/lib bottom
-	for refnum in specials["includeBottom"]:
-		inc=specials["include"][refnum]
-		if type(inc) is tuple:
-			txt+=".lib '"+inc[0]+"' "+inc[1]+"\n"
+	def __call__(self, inFile, outFile, configFile=None):
+		"""
+		Returns a string representing the Spice Opus netlist generated from 
+		the data structure read from a KiCAD XML netlist. 
+		"""
+		# Read XML netlist
+		data=readKicadXML(inFile)
+		
+		# Generate nice names for nets
+		netMap=self.nameNets(data["nets"])
+		
+		# Go through all devices
+		compList, comps = self.scanComponents(data, netMap)
+		
+		# Scan specials
+		specials=self.scanSpecials(data)
+		
+		# Determine output file
+		head, tail = os.path.split(outFile)
+		if specials["outFile"] is not None:
+			outFile=os.path.join(head, specials["outFile"])
+		
+		txt=""
+		txt+="*********\n"
+		txt+="* SPICE OPUS netlister for KiCad\n"
+		txt+="* (c)2017 Arpad Buermen\n"
+		txt+="*\n"
+		txt+="* Netlister: KiCad -> Spice Opus\n"
+		
+		if configFile is None:
+			txt+="* Config   : default used\n"
 		else:
-			txt+=".include "+inc+"\n"
-	if len(specials["includeBottom"])>0:
-		txt+="\n"
-	
-	# Suffix (.end)
-	if not (config["SuppressEnd"] or specials["suppressEnd"] or specials["subckt"] is not None):
-		txt+=".end\n"
-	
-	return txt
+			txt+="* Config   : %s\n" % (configFile)
 		
-	
-def spiceOutput(data):
-	"""
-	returns a string representing the Spice Opus netlist generated from 
-	the data structure read from a KiCAD XML netlist. 
-	"""
-	# Generate nice names for nets
-	netMap=nameNets(data["nets"])
-	
-	# Go through all devices
-	compList, comps = scanComponents(data, netMap)
-	
-	# Scan specials
-	specials=scanSpecials(data)
-	
-	# Dump
-	return dump(data, compList, comps, specials)
+		txt+="* Source   : "+data["design"]["source"]+"\n"
+		txt+="* XML input: "+inFile+"\n"
+		txt+="* Output   : "+outFile+"\n"
+		txt+="* XML date : "+data["design"]["date"]+"\n"
+		txt+="* Tool     : "+data["design"]["tool"]+"\n"
+		txt+="*********\n\n"
+		
+		# Dump
+		txt+=self.dump(data, compList, comps, specials)
+		
+		return txt, outFile
 	
 
 if __name__=="__main__":

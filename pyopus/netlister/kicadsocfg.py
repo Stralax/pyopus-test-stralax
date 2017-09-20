@@ -118,8 +118,6 @@ config={
 	'NetPrefix': "net", 
 	'NetNumbers': 3, 
 	'GroundNets': ["GND", "GNDA", "GNDD", "GNDPWR", "GNDREF"], 
-	'SymbolLib': "pyopus", 
-	'Components': ["INCLUDE", "LIB", "PARAM", "SUBCKT", "SUBCKT_PARAM", "MODEL", "SUPPRESS_END"], 
 	'SuppressEnd': False, 
 	# Device mapping
 	"Mapping": {
