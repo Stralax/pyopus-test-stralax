@@ -259,10 +259,16 @@ class NetlisterKicadSpiceOpus(object):
 			
 			pv=fields[parName]
 			
-			# Treat "-" value as boolean parameter set to True
-			if pv=="-":
+			if pv=="true":
+				# Treat "true" as boolean parameter set to True
+				# Dump parameter name
 				return parName
+			elif pv=="false":
+				# Treat "false" as boolean parameter set to False
+				# Dump nothing
+				return ""
 			else:
+				# All other cases
 				return str(pv)
 		elif mCommand=="PNV":
 			if len(args)>1:
@@ -283,10 +289,16 @@ class NetlisterKicadSpiceOpus(object):
 				
 				pv=fields[parName]
 				
-				# Treat "-" value as boolean parameter set to True
-				if pv=="-":
+				if pv=="true":
+					# Treat "true" as boolean parameter set to True
+					# Dump parameter name
 					txtList.append(parName)
+				elif pv=="false":
+					# Treat "false" as boolean parameter set to False
+					# Dump nothing
+					pass
 				else:
+					# All other cases
 					txtList.append(parName+"="+str(pv))
 			
 			return " ".join(txtList)

@@ -3,12 +3,12 @@
 * (c)2017 Arpad Buermen
 *
 * Netlister: KiCad -> Spice Opus
-* Config   : Z:/pytest/demo/kicad\netlister.json
-* Source   : Z:/pytest/demo/kicad/tb.sch
-* XML input: Z:/pytest/demo/kicad/tb.xml
-* Output   : Z:/pytest/demo/kicad\tb.cir
-* XML date : 9/20/2017 11:36:03 AM
-* Tool     : Eeschema 4.0.7
+* Config   : /mnt/data/Data/pytest/demo/kicad/netlister.json
+* Source   : /mnt/data/Data/pytest/demo/kicad/tb.sch
+* XML input: /mnt/data/Data/pytest/demo/kicad/tb.xml
+* Output   : /mnt/data/Data/pytest/demo/kicad/tb.cir
+* XML date : Wed Sep 20 11:39:58 2017
+* Tool     : Eeschema 4.0.5+dfsg1-4
 *********
 
 .lib 'cmos180n.lib' tm

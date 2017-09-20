@@ -71,16 +71,17 @@ component:
     counting passed parameters. Parameters passed via ``Specification`` field 
     do not count. 
   * ``#PV(field)`` - the value of the specified field. Expands to 
-    an empty string if the field is not specified. Parameter with ``-`` 
-    as value are treated as boolean parameters set to ``True``. For such 
-    parameters the name of the parameter is returned. 
+    an empty string if the field is not specified. A field set to ``true`` 
+    is treated as a boolean parameter and only the field name is dumped. 
+    If it is set to ``false`` it won't appear in the netlist. 
   * ``#PNV(field)`` - same as ``#PV``, except that the field is 
     formated as ``<field name>=<field value>``. Expands to an 
-    empty string if the field is not specified. Parameter with ``-`` 
-    as value are treated as boolean parameters set to ``True``. For such 
-    parameters the name of the parameter is returned. 
+    empty string if the field is not specified. A field set to ``true`` 
+    is treated as a boolean parameter and only the field name is dumped. 
+    If it is set to ``false`` it won't appear in the netlist. 
   * ``#PNV()`` - equivalent to ``#PNV(f1) #PNV(f2) ...`` where fields
-    ``f1``, ``f2``, ... are specified by ``PinMap``. 
+    ``f1``, ``f2``, ... are specified by ``Parameters`` in the component's 
+    ``Mapping`` entry. 
 
 All the settings specified for a components mapping can be overridden by 
 component's fields with corresponding names. The ``Parameters`` field must 
