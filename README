@@ -25,6 +25,54 @@ See src/*.zip and src/*.tar.gz for details on respective licenses.
 Installation from wheel files
 =============================
 
+Installation for Linux
+----------------------
+Tested under Debian 9.1 (Stretch). 
+
+1. Spice Opus
+	Download from http://www.spiceopus.si
+	Install to /usr/local
+
+2. Install Debian packages
+	Become root
+	For every package type
+		apt-get install <package>
+	
+	Packages
+		libstdc++6
+		libopenmpi-dev
+		libblas
+		liblapack3
+		liblapack-dev
+		libblas3
+		libblas-dev
+		kicad
+		python3.5
+		python3-pip
+		python3-wheel
+		python3-numpy
+		python3-scipy
+		python3-matplotlib
+		python3-greenlet
+		python3-mpi4py
+		python3-pyqt5
+		python3-lxml
+		gfortran (for CUTEr support)
+       
+3. Install PyOPUS and cvxopt
+	Get Linux .whl file from
+		http://fides.fe.uni-lj.si/pyopus/download/0.9/PyOPUS-0.9-cp35-cp35m-linux_x86_64.whl
+	
+	Become root, type
+		pip3 install cvxopt
+		pip3 install PyOPUS-0.9-cp35-cp35m-linux_x86_64.whl --no-deps
+	
+	The --no-deps option is required because pip does not correctly detect 
+	PyQt5 when it is installed as a Debian package (Stretch version is 
+	missing the corresponding .egg-info file). Without this option 
+	pip will download PyQt5 as a .whl file and install it to /usr/local. 
+
+
 Installation for Windows
 ------------------------
 Tested under Windows 10. 
@@ -83,54 +131,6 @@ Tested under Windows 10.
         pip install PyOPUS-0.9-cp36-cp36m-win_amd64.whl   
 
 
-Installation for Linux
-----------------------
-Tested under Debian 9.1 (Stretch). 
-
-1. Spice Opus
-	Download from http://www.spiceopus.si
-	Install to /usr/local
-
-2. Install Debian packages
-	Become root
-	For every package type
-		apt-get install <package>
-	
-	Packages
-		libstdc++6
-		libopenmpi-dev
-		libblas
-		liblapack3
-		liblapack-dev
-		libblas3
-		libblas-dev
-		kicad
-		python3.5
-		python3-pip
-		python3-wheel
-		python3-numpy
-		python3-scipy
-		python3-matplotlib
-		python3-greenlet
-		python3-mpi4py
-		python3-pyqt5
-		python3-lxml
-		gfortran (for CUTEr support)
-       
-3. Install PyOPUS and cvxopt
-	Get Linux .whl file from
-		http://fides.fe.uni-lj.si/pyopus/download/0.9/PyOPUS-0.9-cp35-cp35m-linux_x86_64.whl
-	
-	Become root, type
-		pip3 install cvxopt
-		pip3 install PyOPUS-0.9-cp35-cp35m-linux_x86_64.whl --no-deps
-	
-	The --no-deps option is required because pip does not correctly detect 
-	PyQt5 when it is installed as a Debian package (Stretch version is 
-	missing the corresponding .egg-info file). Without this option 
-	pip will download PyQt5 as a .whl file and install it to /usr/local. 
-
-
 Demos and documentation
 =======================
 Demos and documentation in html format are available as a .tar.gz archive at 
@@ -143,24 +143,6 @@ Download the source package from
 	http://fides.fe.uni-lj.si/pyopus/download/0.9/PyOPUS-0.9.tar.gz
 and unpack it. 
 
-Building for Windows (wheel only)
----------------------------------
-Tested under Windows 10
-
-1. Install prerequisites
-	Visual Studio 2015
-	Python3 (see Installation for Windows)
-	Python libraries (see installation for Windows)
-	Python3 wheel library (in command prompt)
-		pip install wheel
-	
-2. Start VS 2015 x64 Native Tools Command Prompt, 
-   go to the folder where PyOPUS sources are located, and type
-	pack.bat
-   
-   The wheel file will be placed under dist/
-
-   
 Building for Linux (wheel, demos and documentation, and source)
 ---------------------------------------------------------------
 Tested under Debian 9.1 (Stretch)
@@ -187,6 +169,24 @@ Tested under Debian 9.1 (Stretch)
    will be placed under dist/
 
    
+Building for Windows (wheel only)
+---------------------------------
+Tested under Windows 10
+
+1. Install prerequisites
+	Visual Studio 2015
+	Python3 (see Installation for Windows)
+	Python libraries (see installation for Windows)
+	Python3 wheel library (in command prompt)
+		pip install wheel
+	
+2. Start VS 2015 x64 Native Tools Command Prompt, 
+   go to the folder where PyOPUS sources are located, and type
+	pack.bat
+   
+   The wheel file will be placed under dist/
+
+
 Install PyOPUS for development (in source folders)
 --------------------------------------------------
 For Windows after building PyOPUS type in Command prompt
