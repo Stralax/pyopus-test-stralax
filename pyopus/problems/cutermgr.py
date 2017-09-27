@@ -424,39 +424,48 @@ from .cuteritf import itf_c_source
 from .cpi import TestFunctionError
 
 from glob import iglob
+import warnings
 
 __all__ = [ 'clearCache', 'prepareProblem', 'importProblem', 'isCached', 
 'updateClassifications', 'problemProperties', 'findProblems'  ]
 
-# 
+#
 # Verify if the CUTEr setup is sane
 #
+
+def raiseWrapper(err):
+    if 'sphinx' in sys.modules:
+        warnings.warn(str(err), RuntimeWarning, stacklevel=2)
+    else:
+        raise err
+
+# Skip sanity xchecks if we are being imported by sphinx
 if platform.system()!='Linux':
-	raise TestFunctionError("Only Linux is supported at this time.")
-	
+    raiseWrapper(TestFunctionError("Only Linux is supported at this time."))
+    
 if not 'SIFDEC' in os.environ:
-	raise TestFunctionError("The SIFDEC environmental variable is not set.")
+    raiseWrapper(TestFunctionError("The SIFDEC environmental variable is not set."))
 
 if not 'MYSIFDEC' in os.environ:
-	raise TestFunctionError("The MYSIFDEC environmental variable is not set.")
+    raiseWrapper(TestFunctionError("The MYSIFDEC environmental variable is not set."))
 
 if not 'CUTER' in os.environ:
-	raise TestFunctionError("The CUTER environmental variable is not set.")
+    raiseWrapper(TestFunctionError("The CUTER environmental variable is not set."))
 
 if not 'MYCUTER' in os.environ:
-	raise TestFunctionError("The MYCUTER environmental variable is not set.")
+    raiseWrapper(TestFunctionError("The MYCUTER environmental variable is not set."))
 
 if not 'MASTSIF' in os.environ:
-	raise TestFunctionError("The MASTSIF environmental variable is not set.")
+    raiseWrapper(TestFunctionError("The MASTSIF environmental variable is not set."))
 
 if not 'PYCUTER_CACHE' in os.environ:
-	print("Warning: the PYCUTER_CACHE environmental variable is not set.\nCurrent folder will be used for caching.")
+    print("Warning: the PYCUTER_CACHE environmental variable is not set.\nCurrent folder will be used for caching.")
 
 if not os.path.isfile(os.path.join(os.environ['MYCUTER'], 'double', 'lib', 'libcuter.a')):
-	raise TestFunctionError("libcuter.a is not available. Is CUTEr installed?")
+    raiseWrapper(TestFunctionError("libcuter.a is not available. Is CUTEr installed?"))
 
 if not os.environ['PYCUTER_CACHE'] in sys.path:
-	raise TestFunctionError("$PYCUTER_CACHE is not in PYTHONPATH.")
+    raiseWrapper(TestFunctionError("$PYCUTER_CACHE is not in PYTHONPATH."))
 	
 	
 #

@@ -260,7 +260,7 @@ simulation results after an optimization run or even during an optimization run.
 		'numpy', 
 		'scipy', 
 		'matplotlib', 
-		'PyQt5', 
+		'pyqt5', 
 		'greenlet', 
 		'mpi4py', 
 		'cvxopt', 

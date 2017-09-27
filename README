@@ -22,134 +22,178 @@ PyOpus uses code from the following packages
 See src/*.zip and src/*.tar.gz for details on respective licenses. 
 
 
-What platforms was PyOPUS tested on? 
-====================================
-Windows binary tested under Windows 7 (64-bit)
-  - Python 2.7.10 (32-bit)
-  - wxPython 3.0.2.0 (32-bit)
-  - MatPlotLib 1.4.3 (32-bit)
-  - NumPy 1.9.2 (32-bit)
-  - SciPy 0.15.1 (32-bit)
-  - Greenlet 0.4.7
-  - CVXOPT 1.1.7
+Installation from wheel files
+=============================
 
-Linux binary tested under Debian Jessie (64-bit)
-  - Python 2.7.9
-  - wxPython 3.0.1.1 
-  - MatPlotLib 1.4.2
-  - NumPy 1.8.2
-  - SciPy 0.14
-  - Greenlet 0.4.2
-  - CVXOPT 1.1.4
-  - OpenMPI 1.6.5 with MPI4py 1.3.1
+Installation for Windows
+------------------------
+Tested under Windows 10. 
 
-Windows specifics:
-  - MPI functionality not tested
-  - CUTEr support not working, but should be fairly simple to implement it
+1. Install KiCad
+	Download from http://kicad-pcb.org/
+    	Install
 
+2. Install Spice Opus
+	Download from http://www.spiceopus.si
+    	Install to c:\spiceopus
 
-Using distutils: 
-================
-- Preparation for building PyOPUS under Windows 7 (64 bit)
-  - Install VC 2008 compiler for Python, available at
-    http://www.microsoft.com/en-us/download/details.aspx?id=44266
-  - Start the compilation under VC 2008 64-bit command prompt
-  - If building PyOPUS fails with a message saying vcvarsall.bat cannot be found, 
-    edit distutils/msvc9compiler.py, make it return the path to vcvarsall.bat, 
-    i.e. add at the beginning of find_vcvarsall()
-      return "C:\\path_to_vc_for_python_2008\\Visual C++ for Python\\9.0\\vcvarsall.bat"
-  
-- To build PyOPUS
-
-	python setup.py build
+3. Install Python3, 
+	Download from www.python.org or use file 
+		http://fides.fe.uni-lj.si/pyopus/download/0.9/windows-quickstart/python-3.6.2-amd64.exe
 	
-  First the included copy of libf2c is compiled using GNU make (Linux) or Microsoft nmake (Windows). 
-  The library is built under build/lib.*/pyopus/
-  The objetc files for extensions are built under build/temp.*/
-  
-- There are several ways how to install the library after a successfull build 
+	Start installer
+		Check "Add to path"
+		Check "Customize installation"
+		Check "Install for all users"
+		Check "Precompile standard library"
+		Install to c:\Python36
 
-  1. Default location 
-  
-		python setup.py install
+4. Install Microsoft MPI, 
+	Download from microsoft.com or use file 
+		http://fides.fe.uni-lj.si/pyopus/download/0.9/windows-quickstart/MSMpiSetup.exe
 
-     installs under default install prefix in folder
-  
-		/usr/local/lib/python2.7/dist-packages/pyopus	
-  
-     You will have to add /usr/local/lib/python2.7/dist-packages to your 
-     PYTHONPATH. 
-  
-  2. To install in a different install prefix use for instance 
-  
-		python setup.py install --prefix /home/arpadb/pfx
-
-     which places the files under
-  
-		/home/arpadb/pfx/lib/python2.7/site-packages/pyopus/
-
-     In this case you must add /home/arpadb/pfx/lib/python2.7/site-packages to 
-     your PYTHONPATH. 
-  
-  3. By running setup.py with --install-lib option 
-  
-		python setup.py install --install-lib /home/arpadb/pfx
+5. Install Python3 libraries
+	Get .whl files from http://fides.fe.uni-lj.si/pyopus/download/0.9/windows-quickstart/
+	Save them to c:\wheels
+	In command prompt type
+		c:
+		cd \wheels
 	
-     the files are installed under
-  
-		/home/arpadb/pfx/pyopus/
-  
-     so you have to add /home/arpadb/pfx to your PYTHONPATH. 
-  
-  
-- To build a dumb distribution (.tar.gz) for Linux or Windows
+	For every package type
+		pip install <package>.whl
+	
+	Installation order
+		lxml-4.0.0-cp36-cp36m-win_amd64.whl
+		greenlet-0.4.12-cp36-cp36m-win_amd64.whl
+		mpi4py-2.0.0-cp36-cp36m-win_amd64.whl
+		PyQt5-5.9-5.9.1-cp35.cp36.cp37-none-win_amd64.whl
+		numpy-1.13.1+mkl-cp36-cp36m-win_amd64.whl
+		scipy-0.19.1-cp36-cp36m-win_amd64.whl
+		matplotlib-2.0.2-cp36-cp36m-win_amd64.whl
+		cvxopt-1.1.9-cp36-cp36m-win_amd64.whl
+		
+6. Install PyOPUS
+    Get Windows .whl file from
+        http://fides.fe.uni-lj.si/pyopus/download/0.9/PyOPUS-0.9-cp36-cp36m-win_amd64.whl
+        Save it to c:\wheels
+    
+    In command prompt type
+	c:
+	cd \wheels
+        pip install PyOPUS-0.9-cp36-cp36m-win_amd64.whl   
 
-	python setup.py bdist_dumb --format=gztar
 
-  The package is created in dist/ with name PyOPUS*.tar.gz
-  
-  To build a .zip file
-  
-	python setup.py bdist_dumb --format=zip
+Installation for Linux
+----------------------
+Tested under Debian 9.1 (Stretch). 
 
-  The package is created in dist/ with name PyOPUS*.zip
-  
-  Under Linux the contents are prefixed with the following path
-  
-    ./usr/local/lib/python2.7/dist-packages/pyopus
+1. Spice Opus
+	Download from http://www.spiceopus.si
+	Install to /usr/local
 
-  Under Windows the prefix is
-  
-	Python27\Lib\site-packages\pyopus
+2. Install Debian packages
+	Become root
+	For every package type
+		apt-get install <package>
+	
+	Packages
+		libstdc++6
+		libopenmpi-dev
+		libblas
+		liblapack3
+		liblapack-dev
+		libblas3
+		libblas-dev
+		kicad
+		python3.5
+		python3-pip
+		python3-wheel
+		python3-numpy
+		python3-scipy
+		python3-matplotlib
+		python3-greenlet
+		python3-mpi4py
+		python3-pyqt5
+		python3-lxml
+		gfortran (for CUTEr support)
+       
+3. Install PyOPUS and cvxopt
+	Get Linux .whl file from
+		http://fides.fe.uni-lj.si/pyopus/download/0.9/PyOPUS-0.9-cp35-cp35m-linux_x86_64.whl
+	
+	Become root, type
+		pip3 install cvxopt
+		pip3 install PyOPUS-0.9-cp35-cp35m-linux_x86_64.whl --no-deps
+	
+	The --no-deps option is required because pip does not correctly detect 
+	PyQt5 when it is installed as a Debian package (Stretch version is 
+	missing the corresponding .egg-info file). Without this option 
+	pip will download PyQt5 as a .whl file and install it to /usr/local. 
 
-- To build a Windows installer distribution
 
-	python setup.py bdist --format=wininst
-  
-  The package is created in dist/ with name PyOPUS*.exe
-  	
-- To build a source distribution 
-
-	python setup.py sdist --format=gztar
-  
-  or (for .zip format)
-
-	python setup.py sdist --format=zip
+Demos and documentation
+=======================
+Demos and documentation in html format are available as a .tar.gz archive at 
+	http://fides.fe.uni-lj.si/pyopus/download/0.9/PyOPUS-0.9-doc-demo.tar.gz
 	
 
+Building PyOPUS from sources
+============================
+Download the source package from 
+	http://fides.fe.uni-lj.si/pyopus/download/0.9/PyOPUS-0.9.tar.gz
+and unpack it. 
+
+Building for Windows (wheel only)
+---------------------------------
+Tested under Windows 10
+
+1. Install prerequisites
+	Visual Studio 2015
+	Python3 (see Installation for Windows)
+	Python libraries (see installation for Windows)
+	Python3 wheel library (in command prompt)
+		pip install wheel
 	
-Building documentation
-======================
-Documentation is built from the docstrings and the .rst files in docsrc/
+2. Start VS 2015 x64 Native Tools Command Prompt, 
+   go to the folder where PyOPUS sources are located, and type
+	pack.bat
+   
+   The wheel file will be placed under dist/
 
-You first need a working PyOPUS installation and a working Python Sphinx 
-installation. A Makefile is available in docsrc/. 
+   
+Building for Linux (wheel, demos and documentation, and source)
+---------------------------------------------------------------
+Tested under Debian 9.1 (Stretch)
 
-To build the .html docomentation go to docsrc/ and type
-
-	make clean
-	make html
+1. Install prerequisites for Linux installation
+   Install prerequisites for building
+	gcc
+	g++
+	libstdc++-6-dev
+	make
+	texlive
+	texlive-latex-extra
+	dvipng
+	graphviz
+	python3-wheel
+	python3-dev
+	python3-sphinx
+	python3-setuptools
 	
-The documentation will be built in docsrc/_build/html with index.html as the 
-main document and entry point. 
+2. In the folder where PyOPUS sources are located type
+	./pack
+   
+   The wheel file, demos and documentation, and the source package 
+   will be placed under dist/
+
+   
+Install PyOPUS for development (in source folders)
+--------------------------------------------------
+For Windows after building PyOPUS type in Command prompt
+	python setup.py develop 
+
+For Linux type 
+	python3 setup.py develop
+	
+Add the source folder to the PYTHONPATH environmental variable. 
 	 

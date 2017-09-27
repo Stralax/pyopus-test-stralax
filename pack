@@ -2,7 +2,7 @@
 
 target="PyOPUS-0.9"
 
-outfile=$target-doc-demo.tar.gz
+docdemofile=$target-doc-demo.tar.gz
 
 #######
 
@@ -13,9 +13,16 @@ rm -rf dist
 echo Building wheel
 python3 setup.py bdist_wheel
 
+# Set PYTHONPATH to . so that  --install-lib will work in .
+# Ignore the errors regarding write permission to /usr/local
+# We need to install binary modules to avoid import problems 
+# when sphinx is generating the docs.
+export PYTHONPATH=`pwd`
+python3 setup.py install --install-lib .
+
 echo Building documentation
 cd docsrc
-make html clean
+make clean
 make html
 cd ..
 
@@ -31,7 +38,7 @@ cp -R demo/* build/$target/demo
 
 echo Packing
 cd build
-tar cf ../dist/$outfile $target
+tar cf ../dist/$docdemofile $target
 
 echo Final cleanup
 cd ..
