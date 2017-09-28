@@ -115,7 +115,8 @@ def readLibparts(node):
 	libparts={}
 	for c in node:
 		tag=(c.attrib["lib"], c.attrib["part"])
-		description=c.find("description").text
+		df=c.find("description")
+		description=df.text if df is not None else None
 		fields={}
 		for field in c.find("fields"):
 			fields[field.attrib["name"]]=field.text
