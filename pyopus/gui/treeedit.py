@@ -45,6 +45,9 @@ class QPTreeEdit(QWidget):
 		
 		self.setMinimumSize(QSize(640, 400))
 		
+		# No project data at this time
+		self.projectData=None
+		
 		# Handle tree selection change
 		self.tree.treeSelectionChanged.connect(self.onSelectionChanged)
 		
@@ -69,9 +72,9 @@ class QPTreeEdit(QWidget):
 			self.logger=QPDummyLogger()
 		else:
 			self.logger=logger
-		
+	
 	# Set new data structure to display
-	def setRootItem(self, rootItem):
+	def setRootItem(self, rootItem, projectData=None):
 		# Disconnect signals from old model
 		if self.treeModel is not None:
 			self.treeModel.dataChanged.disconnect(self.onTreeDataChanged)
@@ -83,6 +86,8 @@ class QPTreeEdit(QWidget):
 			self.treeModel.rowsInserted.disconnect(self.onTreeRowsInserted)
 			self.treeModel.layoutAboutToBeChanged.disconnect(self.onLayoutAboutToBeChanged)
 			self.treeModel.layoutChanged.disconnect(self.onLayoutChanged)
+		
+		self.projectData=projectData
 		
 		self.disconnectEditor()
 		self.activeIndex=None
@@ -177,6 +182,7 @@ class QPTreeEdit(QWidget):
 		self.activeIndex=None
 		self.activePath=None
 		self.activeEditor=DefaultEditorClass(None, parent=self)
+		self.activeEditor.setProjectData(self.projectData)
 		self.connectEditor()
 		
 	# Display item editor 
@@ -192,11 +198,11 @@ class QPTreeEdit(QWidget):
 			# Prepare new editor
 			EditorClass=itemEditorMap[type(self.activePath.item)] if type(self.activePath.item) in itemEditorMap else DefaultEditorClass
 			self.activeEditor=EditorClass(
-				self.activePath, 
-				self.logger, 
+				treePath=self.activePath, 
+				logger=self.logger, 
 				parent=self
 			)
-			
+			self.activeEditor.setProjectData(self.projectData)
 			self.connectEditor()
 	
 	# Display selection editor

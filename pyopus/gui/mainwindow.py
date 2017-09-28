@@ -335,9 +335,9 @@ class QPMainWindow(QMainWindow):
 		
 		guiglobals.tasksMonitor.setProject(data)
 		
-		self.projectWidget.setRootItem(QPTreeItemProjectRoot("Project", data))
-		self.tasksWidget.setRootItem(QPTreeItemTasksRoot(data))
-			
+		self.projectWidget.setRootItem(QPTreeItemProjectRoot("Project", data), data)
+		self.tasksWidget.setRootItem(QPTreeItemTasksRoot(data['tasks']), data)
+		
 		self.updateTitle()
 		
 		# Project is no longer modified

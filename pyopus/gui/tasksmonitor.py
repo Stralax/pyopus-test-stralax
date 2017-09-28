@@ -27,8 +27,10 @@ class QPTasksMonitor(QObject):
 		self.tasksOnHost={}
 		self.starting=set()
 		self.stopping=set()
+		self.lastRunningTasks=set()
+		
 		self.poll()
-	
+		
 	taskStarted=pyqtSignal(str)
 	
 	taskStopped=pyqtSignal(str)
@@ -70,6 +72,7 @@ class QPTasksMonitor(QObject):
 		# Go through all tasks
 		changes=set()
 		self.tasksOnHost={}
+		runningTasks=set()
 		for taskName in taskNames:
 			# Check lock.started file
 			p=os.path.join(taskName, "lock.started")
@@ -110,10 +113,13 @@ class QPTasksMonitor(QObject):
 				if taskName in self.starting:
 					self.starting.remove(taskName)
 					self.taskStarted.emit(taskName)
+					
+				runningTasks.add(taskName)
 			else:
 				# If pid is None, remove from stopping tasks
 				if taskName in self.stopping:
 					self.stopping.remove(taskName)
+				if taskName in self.lastRunningTasks:
 					self.taskStopped.emit(taskName)
 					
 			# Check vm layout file
@@ -151,6 +157,8 @@ class QPTasksMonitor(QObject):
 					h=self.tasksOnHost[host]
 				
 				h[taskName]=cpus
+		
+		self.lastRunningTasks=runningTasks
 		
 		if len(changes)>0:
 			self.tasksStatusChanged.emit(changes)

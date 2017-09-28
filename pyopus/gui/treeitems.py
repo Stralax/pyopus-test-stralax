@@ -196,13 +196,11 @@ class QPTreeItem(object):
 				ndxs.append(ndx)
 		else: 
 			# Children in a list
-			dataList=[entry[1] for entry in payload[1]]
-		
 			for ndx in range(len(payload[1])):
 				data=payload[1][ndx]
 				self.data.insert(position+ndx, data)
 				ndxs.append(position+ndx)
-				
+			
 		return ndxs
 			 
 # Level one items
@@ -659,10 +657,10 @@ class QPTreeItemTasksRoot(QPTreeItem):
 		return "Design tasks"
 	
 	def countChildren(self):
-		return len(self.data['tasks'])
+		return len(self.data)
 	
 	def childItem(self, ndx):
-		childData=self.data['tasks'][ndx]
+		childData=self.data[ndx]
 		return QPTreeItemTaskCBD(childData, self)
 	
 	def canRenameChildren(self):
@@ -680,28 +678,28 @@ class QPTreeItemTasksRoot(QPTreeItem):
 	
 	# Override, because we are not editing an immediate child
 	def renameChild(self, ndx, name):
-		self.data['tasks'][ndx][0]=name
+		self.data[ndx][0]=name
 		return True
 	
 	# Override, because we are not editing an immediate child
 	def deleteChild(self, ndx):
-		del self.data['tasks'][ndx]
+		del self.data[ndx]
 		return True
 		
 	# Override, because we are not editing an immediate child
 	def moveChild(self, src, dest):
-		el=self.data['tasks'][src]
-		self.data['tasks'].insert(dest, el)
+		el=self.data[src]
+		self.data.insert(dest, el)
 		if src<=dest:
-			self.data['tasks'].pop(src)
+			self.data.pop(src)
 		else:
-			self.data['tasks'].pop(src+1)
+			self.data.pop(src+1)
 		return True
 	
 	def createChild(self, ndx):
 		# Start a wizard, for now only create a new CBD task
 		tmp=newCBDTask(self.data)
-		self.data['tasks'].insert(ndx, tmp)
+		self.data.insert(ndx, tmp)
 		return True
 	
 # Map from item type to editor class

@@ -17,6 +17,7 @@ import shutil, os, os.path, datetime, subprocess, sys, signal, json, platform
 
 __all__ = [ 'QPEditTask' ]
 
+from pprint import pprint
 
 # Model of the head structure excluding data in tables
 class QPTaskModel(QAbstractTableModel):
@@ -267,20 +268,20 @@ class QPEditTask(QPEditBase):
 				
 			# Copy files
 			try:
-				writeFiles(self.rootTreePath().data(), name)
+				writeFiles(self.getProjectData(), name)
 			except QPDumpError as e:
 				raise QPDumpError("Error copying files/folders.\n"+str(e))
 			
 			# Dump common part
 			try:
-				txtCommon, varDict = dumpProject(self.rootTreePath().data())
+				txtCommon, varDict = dumpProject(self.projectData)
 			except QPDumpError as e:
 				raise QPDumpError("Error dumping problem description (common part).\n"+str(e))
 				
 			# Dump task part
 			try:
 				dumper=taskDumper[self.data[1]['type']]
-				txtTask = dumper(self.rootTreePath().data(), self.data, varDict)
+				txtTask = dumper(self.projectData, self.data, varDict)
 			except QPDumpError as e:
 				raise QPDumpError("Error dumping problem description (task part).\n"+str(e))
 			
@@ -288,7 +289,7 @@ class QPEditTask(QPEditBase):
 			if mpi:
 				# MPI settings from task
 				try:
-					txtMPI = dumpMPI(self.rootTreePath().data(), self.data, varDict)
+					txtMPI = dumpMPI(self.projectData, self.data, varDict)
 				except QPDumpError as e:
 					raise QPDumpError("Error dumping MPI setup (task part).\n"+str(e))
 			

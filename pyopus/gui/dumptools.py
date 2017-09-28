@@ -11,6 +11,8 @@ __all__ = [
 	"formatNameList" 
 ]
 
+from pprint import pprint
+
 class QPDumpError(PyOpusError):
 	def __init__(self, message, *args):
 		super(QPDumpError, self).__init__(message, *args)

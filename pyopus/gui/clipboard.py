@@ -55,7 +55,7 @@ def lcTreeItemClassNameOnClipboard():
 def treeToClipboard(payload):
 	mimeType='x-pyopus-gui-subtree-'+version.lower()+'/'+payload[0].lower()
 	mimeData=QMimeData()
-	mimeData.setData(mimeType, QByteArray(json.dumps(payload)))
+	mimeData.setData(mimeType, QByteArray(json.dumps(payload).encode("utf-8")))
 	
 	cb=QGuiApplication.clipboard()
 	cb.setMimeData(mimeData, QClipboard.Clipboard)
@@ -64,7 +64,7 @@ def treeFromClipboard(lcItemClassName):
 	cb=QGuiApplication.clipboard()
 	md=cb.mimeData(QClipboard.Clipboard)
 	byteArray=md.data('x-pyopus-gui-subtree-'+version.lower()+'/'+lcItemClassName)
-	jsonData=byteArray.data()
+	jsonData=byteArray.data().decode("utf-8")
 	payload=json.loads(jsonData)
 	return payload
 	
