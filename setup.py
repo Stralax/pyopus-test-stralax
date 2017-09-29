@@ -253,7 +253,8 @@ simulation results after an optimization run or even during an optimization run.
 		'pyopus.optimizer',
 		'pyopus.parallel', 
 		'pyopus.problems', 
-		'pyopus.simulator', 
+		'pyopus.simulator',
+		'pyopus.netlister', 
 		'pyopus.plotter'
 	],
 	install_requires=[

@@ -14,9 +14,9 @@ Credits
 PyOpus uses code from the following packages
 - FORTRAN test problems implemented by
   - Napsu Karmitsa
-  - Ladislav Lukšan and Jan Vlček
+  - Ladislav Luksan and Jan Vlcek
   - Jorge More and Stefan Wild
-- MADS test problems MDO and STYRENE implemented by Sébastien Le Digabel,
+- MADS test problems MDO and STYRENE implemented by Sebastien Le Digabel,
   Charles Audet, et. al. 
 
 See src/*.zip and src/*.tar.gz for details on respective licenses. 
@@ -29,11 +29,11 @@ Installation for Linux
 ----------------------
 Tested under Debian 9.1 (Stretch). 
 
-1. Spice Opus
+1. Install Spice Opus (if you are not using some other supported simulator)
 	Download from http://www.spiceopus.si
 	Install to /usr/local
 
-2. Install Debian packages
+2. Install prerequisites (Debian packages)
 	Become root
 	For every package type
 		apt-get install <package>
@@ -46,7 +46,7 @@ Tested under Debian 9.1 (Stretch).
 		liblapack-dev
 		libblas3
 		libblas-dev
-		kicad
+		kicad (needed for schematic entry)
 		python3.5
 		python3-pip
 		python3-wheel
@@ -67,68 +67,82 @@ Tested under Debian 9.1 (Stretch).
 		pip3 install cvxopt
 		pip3 install PyOPUS-0.9-cp35-cp35m-linux_x86_64.whl --no-deps
 	
-	The --no-deps option is required because pip does not correctly detect 
-	PyQt5 when it is installed as a Debian package (Stretch version is 
-	missing the corresponding .egg-info file). Without this option 
-	pip will download PyQt5 as a .whl file and install it to /usr/local. 
+	The --no-deps option is required because pip does not detect PyQt5 
+	when it is installed as a Debian package (Stretch version is missing 
+	the corresponding .egg-info file). Without this option pip will 
+	download PyQt5 as a .whl file and install it to /usr/local. 
 
 
 Installation for Windows
 ------------------------
 Tested under Windows 10. 
 
-1. Install KiCad
+1. Install KiCad (for schematic entry)
 	Download from http://kicad-pcb.org/
     	Install
 
-2. Install Spice Opus
+2. Install Spice Opus (if you are not using some other supported simulator)
 	Download from http://www.spiceopus.si
     	Install to c:\spiceopus
 
-3. Install Python3, 
-	Download from www.python.org or use file 
-		http://fides.fe.uni-lj.si/pyopus/download/0.9/windows-quickstart/python-3.6.2-amd64.exe
+3. Download PyOPUS 0.9 Windows prerequisites from 
+	http://fides.fe.uni-lj.si/pyopus/download/0.9/pyopus-0.9-prerequisites_amd64.zip
 	
-	Start installer
+   Unpack the zip file to c:\. 
+   This will create folder c:\pyopus-0.9-prerequisites_amd64 
+   
+4. Install Python3
+   In c:\pyopus-0.9-prerequisites_amd64 run the Python3 installer
+	python-3.6.2-amd64.exe
 		Check "Add to path"
 		Check "Customize installation"
 		Check "Install for all users"
 		Check "Precompile standard library"
 		Install to c:\Python36
 
-4. Install Microsoft MPI, 
-	Download from microsoft.com or use file 
-		http://fides.fe.uni-lj.si/pyopus/download/0.9/windows-quickstart/MSMpiSetup.exe
+5. Install Microsoft MPI
+   In c:\pyopus-0.9-prerequisites_amd64 run the MSMPI installer
+	MSMpiSetup.exe
 
-5. Install Python3 libraries
-	Get .whl files from http://fides.fe.uni-lj.si/pyopus/download/0.9/windows-quickstart/
-	Save them to c:\wheels
+6. Install Python3 wheel files
+   There is no binary wheel available for cvxopt in PyPI. Because building 
+   stuff under Windows is not as trivial as under Linux the simplest 
+   solution is to use packages from Christoph Gohlke's site 
+	http://www.lfd.uci.edu/~gohlke/pythonlibs/
+	
+   The required wheel files from that site are in c:\pyopus-0.9-prerequisites_amd64
+   In folder c:\pyopus-0.9-prerequisites_amd64 run install.bat
+
+7. Install PyOPUS
+	Get Windows .whl file from
+		http://fides.fe.uni-lj.si/pyopus/download/0.9/PyOPUS-0.9-cp36-cp36m-win_amd64.whl
+	
+	Save it to c:\pyopus-0.9-prerequisites_amd64. 
 	In command prompt type
 		c:
-		cd \wheels
+		cd \pyopus-0.9-prerequisites_amd64
+		pip install PyOPUS-0.9-cp36-cp36m-win_amd64.whl   
+
+
+Configuring KiCad
+=================
+Select Tools/Generate Netlist File in Eeschema menu. 
+Click "Add Plugin". Under "Title" enter
+	Spice Opus
 	
-	For every package type
-		pip install <package>.whl
-	
-	Installation order
-		lxml-4.0.0-cp36-cp36m-win_amd64.whl
-		greenlet-0.4.12-cp36-cp36m-win_amd64.whl
-		mpi4py-2.0.0-cp36-cp36m-win_amd64.whl
-		PyQt5-5.9-5.9.1-cp35.cp36.cp37-none-win_amd64.whl
-		numpy-1.13.1+mkl-cp36-cp36m-win_amd64.whl
-		scipy-0.19.1-cp36-cp36m-win_amd64.whl
-		matplotlib-2.0.2-cp36-cp36m-win_amd64.whl
-		cvxopt-1.1.9-cp36-cp36m-win_amd64.whl
-		
-6. Install PyOPUS
-    Get Windows .whl file from
-        http://fides.fe.uni-lj.si/pyopus/download/0.9/PyOPUS-0.9-cp36-cp36m-win_amd64.whl
-        Save it to c:\wheels
-    
-    In command prompt type
-	c:
-	cd \wheels
-        pip install PyOPUS-0.9-cp36-cp36m-win_amd64.whl   
+Under "Netlist command" enter: 
+	python3 -m pyopus.netlister.kicad -i "%I" -o "%O"
+
+For Windows the command for running the netlister is: 
+	C:\Python36\pythonw.exe -m pyopus.netlister.kicad -i "%I" -o "%O"
+
+Click "OK". A net tab will appear for generating Spice Opus netlists. 
+
+This procedure needs to be done only once. 
+
+
+Preparing PyOPUS for parallel processing with MPI 
+=================================================
 
 
 Demos and documentation
@@ -147,8 +161,9 @@ Building for Linux (wheel, demos and documentation, and source)
 ---------------------------------------------------------------
 Tested under Debian 9.1 (Stretch)
 
-1. Install prerequisites for Linux installation
-   Install prerequisites for building
+1. Install prerequisites for Linux PyOPUS installation
+
+2. Install prerequisites for building
 	gcc
 	g++
 	libstdc++-6-dev
@@ -162,7 +177,7 @@ Tested under Debian 9.1 (Stretch)
 	python3-sphinx
 	python3-setuptools
 	
-2. In the folder where PyOPUS sources are located type
+3. In the folder where PyOPUS sources are located type
 	./pack
    
    The wheel file, demos and documentation, and the source package 
@@ -173,14 +188,15 @@ Building for Windows (wheel only)
 ---------------------------------
 Tested under Windows 10
 
-1. Install prerequisites
+1. Install prerequisites for Windows PyOPUS installation
+
+2. Install prerequisites for building
 	Visual Studio 2015
-	Python3 (see Installation for Windows)
-	Python libraries (see installation for Windows)
-	Python3 wheel library (in command prompt)
+	Python libraries (in command prompt)
+		pip install setuptools
 		pip install wheel
 	
-2. Start VS 2015 x64 Native Tools Command Prompt, 
+3. Start VS 2015 x64 Native Tools Command Prompt, 
    go to the folder where PyOPUS sources are located, and type
 	pack.bat
    
@@ -189,11 +205,12 @@ Tested under Windows 10
 
 Install PyOPUS for development (in source folders)
 --------------------------------------------------
-For Windows after building PyOPUS type in Command prompt
-	python setup.py develop 
-
-For Linux type 
-	python3 setup.py develop
-	
 Add the source folder to the PYTHONPATH environmental variable. 
-	 
+
+After building PyOPUS type:
+For Windows: 
+	python setup.py develop --no-deps --install-lib .
+
+For Linux: 
+	python3 setup.py develop --no-deps --install-lib .
+	

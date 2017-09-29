@@ -48,15 +48,15 @@ ENDDEF
 # 3_PIN
 #
 DEF 3_PIN X 0 20 Y N 1 F N
-F0 "X" 0 175 50 H V C CNN
+F0 "X" 0 150 50 H V C CNN
 F1 "3_PIN" 0 0 50 H V C CNN
 F2 "" -50 -300 50 H V L CNN
 F3 "" 50 75 50 H V C CNN
 DRAW
-S -250 125 250 -125 0 1 10 N
+S -250 100 250 -100 0 1 10 N
 X + 1 -350 0 100 R 50 50 1 1 I
 X - 2 350 0 100 L 50 50 1 1 I
-X out 3 0 -225 100 U 50 50 1 1 O
+X out 3 0 -200 100 U 50 50 1 1 O
 ENDDRAW
 ENDDEF
 #
@@ -67,7 +67,7 @@ F0 "C" -150 0 50 V V C CNN
 F1 "CAP" -250 0 50 V I C CNN
 F2 "" 38 -150 50 V V C CNN
 F3 "" -150 0 50 V V C CNN
-F4 "<capacitance>" 150 0 60 V V C CNN "c"
+F4 "<capacitance>" 150 0 50 V V C CNN "c"
 DRAW
 P 2 0 1 20 -80 -30 80 -30 N
 P 2 0 1 20 -80 30 80 30 N
@@ -83,10 +83,10 @@ F0 "C" -250 0 50 V V C CNN
 F1 "CAP_SEMI" -450 0 50 V I C CNN
 F2 "" 38 -150 50 V V C CNN
 F3 "" 25 100 50 V V C CNN
-F4 "<model name>" -150 0 60 V V C CNN "Model"
-F5 "<w>" 150 0 60 V V C CNB "w"
-F6 "<l>" 250 0 60 V V C CNN "l"
-F7 "<m>" -350 0 60 V V C CNN "m"
+F4 "<model name>" -150 0 50 V V C CNN "Model"
+F5 "<w>" 150 0 50 V V C CNB "w"
+F6 "<l>" 250 0 50 V V C CNN "l"
+F7 "<m>" -350 0 50 V V C CNN "m"
 DRAW
 P 2 0 1 20 -80 -30 80 -30 N
 P 2 0 1 20 -80 30 80 30 N
@@ -102,8 +102,8 @@ F0 "F" 0 200 50 H V C CNN
 F1 "CCCS" 0 300 50 H I C CNN
 F2 "" -270 -750 50 V V C CNN
 F3 "" -200 -750 50 H V C CNN
-F4 "<gain>" 250 0 60 V V C CNN "gain"
-F5 "<controlling vsrc>" -200 0 60 V V C CNN "Ctlvsrc"
+F4 "<gain>" 250 0 50 V V C CNN "gain"
+F5 "<controlling vsrc>" -200 0 50 V V C CNN "Ctlvsrc"
 DRAW
 P 2 0 0 6 -100 150 -100 -150 N
 P 2 0 0 6 100 45 100 -45 N
@@ -122,8 +122,8 @@ F0 "H" 0 200 50 H V C CNN
 F1 "CCVS" 0 300 50 H I C CNN
 F2 "" -270 -750 50 V V C CNN
 F3 "" -200 -750 50 H V C CNN
-F4 "<gain>" 250 0 60 V V C CNN "gain"
-F5 "<controlling vsrc>" -200 -50 60 V V C CNN "Ctlvsrc"
+F4 "<gain>" 250 0 50 V V C CNN "gain"
+F5 "<controlling vsrc>" -200 -50 50 V V C CNN "Ctlvsrc"
 DRAW
 T 0 100 40 39 0 0 0 + Normal 0 C C
 T 0 100 -30 39 0 0 0 - Normal 0 C C
@@ -142,8 +142,8 @@ F0 "W" 0 200 50 H V C CNN
 F1 "CSW" 0 300 50 H I C CNN
 F2 "" -270 -750 50 V V C CNN
 F3 "" -200 -750 50 H V C CNN
-F4 "<model name>" 200 0 60 V V C CNN "Model"
-F5 "<controlling vsrc>" -200 -50 60 V V C CNN "Ctlvsrc"
+F4 "<model name>" 200 0 50 V V C CNN "Model"
+F5 "<controlling vsrc>" -200 -50 50 V V C CNN "Ctlvsrc"
 DRAW
 P 2 0 0 6 -100 150 -100 -150 N
 P 4 0 0 11 -100 -15 -110 15 -90 15 -100 -15 N
@@ -160,7 +160,7 @@ F0 "D" 0 100 50 H V C CNN
 F1 "DIO" 0 200 50 H I C CNN
 F2 "" 0 0 50 H V C CNN
 F3 "" 0 0 50 H V C CNN
-F4 "<model name>" 50 -100 60 H V C CNN "Model"
+F4 "<model name>" 50 -100 50 H V C CNN "Model"
 DRAW
 P 2 0 1 8 50 50 50 -50 N
 P 4 0 1 8 50 0 -50 -50 -50 50 50 0 N
@@ -172,12 +172,12 @@ ENDDEF
 # INCLUDE
 #
 DEF INCLUDE A 0 40 Y Y 1 F N
-F0 "A" -400 50 60 H V L CNN
-F1 "INCLUDE" 0 -100 60 H V C CNN
+F0 "A" -400 50 50 H V L CNN
+F1 "INCLUDE" 0 -100 50 H V C CNN
 F2 "" 0 0 60 H I C CNN
 F3 "" 0 0 60 H I C CNN
-F4 "<file name>" -400 -250 60 H V L CNN "Filename"
-F5 "top" 400 50 60 H V R CNN "Position"
+F4 "<file name>" -400 -250 50 H V L CNN "Filename"
+F5 "top" 400 50 50 H V R CNN "Position"
 DRAW
 S -400 0 400 -200 0 1 0 N
 ENDDRAW
@@ -190,7 +190,7 @@ F0 "L" -50 0 50 V V C CNN
 F1 "IND" -150 0 50 V I C CNN
 F2 "" -150 -100 50 V V C CNN
 F3 "" -50 0 50 V V C CNN
-F4 "<inductance>" 100 0 60 V V C CNN "l"
+F4 "<inductance>" 100 0 50 V V C CNN "l"
 DRAW
 A 0 -75 25 -899 899 0 1 0 N 0 -100 0 -50
 A 0 -25 25 -899 899 0 1 0 N 0 -50 0 0
@@ -205,13 +205,13 @@ ENDDEF
 # IND_COUPLING
 #
 DEF ~IND_COUPLING K 0 40 Y Y 1 F N
-F0 "K" 0 250 60 H V C CNN
-F1 "IND_COUPLING" 0 350 60 H I C CNN
+F0 "K" 0 250 50 H V C CNN
+F1 "IND_COUPLING" 0 350 50 H I C CNN
 F2 "" -100 0 60 H I C CNN
 F3 "" 0 250 60 H I C CNN
-F4 "<L1>" -150 50 60 H V R CNN "Ind1"
-F5 "<L2>" 150 50 60 H V L CNN "Ind2"
-F6 "<factor>" 0 150 60 H V C CNN "k"
+F4 "<L1>" -150 50 50 H V R CNN "Ind1"
+F5 "<L2>" 150 50 50 H V L CNN "Ind2"
+F6 "<factor>" 0 150 50 H V C CNN "k"
 DRAW
 A 0 -150 212 1350 450 0 1 8 N -150 0 150 0
 P 4 0 1 11 -150 0 -130 30 -115 15 -150 0 N
@@ -226,7 +226,7 @@ F0 "I" -150 0 50 V V C CNN
 F1 "ISRC" -250 0 50 V I C CNN
 F2 "" -270 -750 50 V V C CNN
 F3 "" -200 -750 50 V V C CNN
-F4 "dc=0" 150 0 60 V V C CNN "Specification"
+F4 "dc=0" 150 0 50 V V C CNN "Specification"
 DRAW
 C 0 0 75 0 0 6 N
 P 2 0 0 6 0 45 0 -45 N
@@ -243,7 +243,7 @@ F0 "B" -150 0 50 V V C CNN
 F1 "ISRC_NONLIN" -250 0 50 V I C CNN
 F2 "" -270 -750 50 V V C CNN
 F3 "" -200 -750 50 V V C CNN
-F4 "<expression>" 150 0 60 V V C CNN "i"
+F4 "<expression>" 150 0 50 V V C CNN "i"
 DRAW
 P 2 0 0 6 0 45 0 -45 N
 P 4 0 0 11 0 -45 -10 -15 10 -15 0 -45 N
@@ -256,13 +256,13 @@ ENDDEF
 # LIB
 #
 DEF LIB A 0 40 Y Y 1 F N
-F0 "A" -400 50 60 H V L CNN
-F1 "LIB" 0 -100 60 H V C CNN
+F0 "A" -400 50 50 H V L CNN
+F1 "LIB" 0 -100 50 H V C CNN
 F2 "" 0 0 60 H I C CNN
 F3 "" 0 0 60 H I C CNN
-F4 "<file name>" -400 -250 60 H V L CNN "Filename"
-F5 "<section>" -400 -350 60 H V L CNN "Section"
-F6 "top" 400 50 60 H V R CNN "Position"
+F4 "<file name>" -400 -250 50 H V L CNN "Filename"
+F5 "<section>" -400 -350 50 H V L CNN "Section"
+F6 "top" 400 50 50 H V R CNN "Position"
 DRAW
 S -400 0 400 -200 0 1 0 N
 ENDDRAW
@@ -271,12 +271,12 @@ ENDDEF
 # LOSSLESS_LINE
 #
 DEF ~LOSSLESS_LINE T 0 40 Y N 1 F N
-F0 "T" 0 -100 60 H V C CNN
-F1 "LOSSLESS_LINE" 0 0 60 H I C CNN
+F0 "T" 0 -100 50 H V C CNN
+F1 "LOSSLESS_LINE" 0 0 50 H I C CNN
 F2 "" 0 -100 60 H I C CNN
 F3 "" 0 -100 60 H I C CNN
-F4 "<delay>" 0 -350 60 H V C CNN "td"
-F5 "<Z0>" 0 -450 60 H V C CNN "z0"
+F4 "<delay>" 0 -350 50 H V C CNN "td"
+F5 "<Z0>" 0 -450 50 H V C CNN "z0"
 DRAW
 A 200 -200 50 -899 899 0 0 6 N 200 -250 200 -150
 C -200 -200 50 0 0 6 N
@@ -296,11 +296,11 @@ ENDDEF
 # LOSSY_LINE
 #
 DEF ~LOSSY_LINE O 0 40 Y N 1 F N
-F0 "O" 0 -100 60 H V C CNN
-F1 "LOSSY_LINE" 0 0 60 H I C CNN
+F0 "O" 0 -100 50 H V C CNN
+F1 "LOSSY_LINE" 0 0 50 H I C CNN
 F2 "" 0 -100 60 H I C CNN
 F3 "" 0 -100 60 H I C CNN
-F4 "<model name>" 0 -350 60 H V C CNN "Model"
+F4 "<model name>" 0 -350 50 H V C CNN "Model"
 DRAW
 A 200 -200 50 -899 899 0 0 6 N 200 -250 200 -150
 C -200 -200 50 0 0 6 N
@@ -321,13 +321,13 @@ ENDDEF
 # MODEL
 #
 DEF MODEL A 0 40 Y Y 1 F N
-F0 "A" -400 50 60 H V L CNN
-F1 "MODEL" 0 -100 60 H V C CNN
+F0 "A" -400 50 50 H V L CNN
+F1 "MODEL" 0 -100 50 H V C CNN
 F2 "" 0 0 60 H I C CNN
 F3 "" 0 0 60 H I C CNN
-F4 "<model name>" -400 -250 60 H V L CNN "Name"
-F5 "<device type>" -400 -350 60 H V L CNN "Type"
-F6 "<model parameters>" -400 -450 60 H V L CNN "Specification"
+F4 "<model name>" -400 -250 50 H V L CNN "Name"
+F5 "<device type>" -400 -350 50 H V L CNN "Type"
+F6 "<model parameters>" -400 -450 50 H V L CNN "Specification"
 DRAW
 S -400 0 400 -200 0 1 0 N
 ENDDRAW
@@ -340,7 +340,7 @@ F0 "J" 150 50 50 H V L CNN
 F1 "NJF" 200 150 50 H I L CNN
 F2 "" 200 150 50 H V C CNN
 F3 "" 0 0 50 H V C CNN
-F4 "<model name>" 150 -50 60 H V L CNN "Model"
+F4 "<model name>" 150 -50 50 H V L CNN "Model"
 DRAW
 P 3 0 1 10 10 75 10 -75 10 -75 N
 P 3 0 1 0 100 -100 100 -50 10 -50 N
@@ -359,7 +359,7 @@ F0 "Z" 150 50 50 H V L CNN
 F1 "NMF" 200 150 50 H I L CNN
 F2 "" 200 150 50 H V C CNN
 F3 "" 0 0 50 H V C CNN
-F4 "<model name>" 150 -50 60 H V L CNN "Model"
+F4 "<model name>" 150 -50 50 H V L CNN "Model"
 DRAW
 P 3 0 1 10 10 75 10 -75 10 -75 N
 P 3 0 1 0 100 -100 100 -50 10 -50 N
@@ -378,10 +378,10 @@ F0 "M" 200 200 50 H V L CNN
 F1 "NMOS" 200 300 50 H I L CNN
 F2 "" 200 300 50 H V C CNN
 F3 "" 0 0 50 H V C CNN
-F4 "<model name>" 200 100 60 H V L CNN "Model"
-F5 "<w>" -50 200 60 H V R CNB "w"
-F6 "<l>" -50 100 60 H V R CNN "l"
-F7 "<m>" -50 -150 60 H V R CNN "m"
+F4 "<model name>" 200 100 50 H V L CNN "Model"
+F5 "<w>" -50 200 50 H V R CNB "w"
+F6 "<l>" -50 100 50 H V R CNN "l"
+F7 "<m>" -50 -150 50 H V R CNN "m"
 DRAW
 C 100 -70 11 0 1 0 F
 C 100 70 11 0 1 0 F
@@ -409,7 +409,7 @@ F0 "Q" 150 50 50 H V L CNN
 F1 "NPN" 200 150 50 H I L CNN
 F2 "" 200 150 50 H V C CNN
 F3 "" 0 0 50 H V C CNN
-F4 "<model name>" 150 -50 60 H V L CNN "Model"
+F4 "<model name>" 150 -50 50 H V L CNN "Model"
 DRAW
 P 2 0 1 0 25 25 100 100 N
 P 3 0 1 0 25 -25 100 -100 100 -100 N
@@ -516,11 +516,11 @@ ENDDEF
 # OUTPUT_FILE
 #
 DEF OUTPUT_FILE A 0 40 Y Y 1 F N
-F0 "A" -400 50 60 H V L CNN
-F1 "OUTPUT_FILE" 0 -100 60 H V C CNN
+F0 "A" -400 50 50 H V L CNN
+F1 "OUTPUT_FILE" 0 -100 50 H V C CNN
 F2 "" 0 0 60 H I C CNN
 F3 "" 0 0 60 H I C CNN
-F4 "<file name>" -400 -250 60 H V L CNN "Name"
+F4 "<file name>" -400 -250 50 H V L CNN "Name"
 DRAW
 S -400 0 400 -200 0 1 0 N
 ENDDRAW
@@ -529,12 +529,12 @@ ENDDEF
 # PARAM
 #
 DEF PARAM A 0 40 Y Y 1 F N
-F0 "A" -400 50 60 H V L CNN
-F1 "PARAM" 0 -100 60 H V C CNN
+F0 "A" -400 50 50 H V L CNN
+F1 "PARAM" 0 -100 50 H V C CNN
 F2 "" 0 0 60 H I C CNN
 F3 "" 0 0 60 H I C CNN
-F4 "<name>" -400 -250 60 H V L CNN "Name"
-F5 "<expression>" -400 -350 60 H V L CNN "Expression"
+F4 "<name>" -400 -250 50 H V L CNN "Name"
+F5 "<expression>" -400 -350 50 H V L CNN "Expression"
 DRAW
 S -400 0 400 -200 0 1 0 N
 ENDDRAW
@@ -547,7 +547,7 @@ F0 "J" 150 50 50 H V L CNN
 F1 "PJF" 200 150 50 H I L CNN
 F2 "" 200 100 50 H V C CNN
 F3 "" 0 0 50 H V C CNN
-F4 "<model name>" 150 -50 60 H V L CNN "Model"
+F4 "<model name>" 150 -50 50 H V L CNN "Model"
 DRAW
 P 3 0 1 10 10 75 10 -75 10 -75 N
 P 3 0 1 0 100 -100 100 -50 10 -50 N
@@ -566,7 +566,7 @@ F0 "Z" 150 50 50 H V L CNN
 F1 "PMF" 200 150 50 H I L CNN
 F2 "" 200 100 50 H V C CNN
 F3 "" 150 50 50 H V C CNN
-F4 "<model name>" 150 -50 60 H V L CNN "Model"
+F4 "<model name>" 150 -50 50 H V L CNN "Model"
 DRAW
 P 3 0 1 10 10 75 10 -75 10 -75 N
 P 3 0 1 0 100 -100 100 -50 10 -50 N
@@ -585,10 +585,10 @@ F0 "M" 200 200 50 H V L CNN
 F1 "PMOS" 200 300 50 H I L CNN
 F2 "" 200 250 50 H V C CNN
 F3 "" 200 200 50 H V C CNN
-F4 "<model name>" 200 100 60 H V L CNN "Model"
-F5 "<w>" -50 200 60 H V R CNB "w"
-F6 "<l>" -50 100 60 H V R CNN "l"
-F7 "<m>" -50 -150 60 H V R CNN "m"
+F4 "<model name>" 200 100 50 H V L CNN "Model"
+F5 "<w>" -50 200 50 H V R CNB "w"
+F6 "<l>" -50 100 50 H V R CNN "l"
+F7 "<m>" -50 -150 50 H V R CNN "m"
 DRAW
 C 100 -70 11 0 1 0 F
 C 100 70 11 0 1 0 F
@@ -616,7 +616,7 @@ F0 "Q" 150 50 50 H V L CNN
 F1 "PNP" 200 150 50 H I L CNN
 F2 "" 150 100 50 H V C CNN
 F3 "" 0 0 50 H V C CNN
-F4 "<model name>" 150 -50 60 H V L CNN "Model"
+F4 "<model name>" 150 -50 50 H V L CNN "Model"
 DRAW
 P 2 0 1 0 25 25 100 100 N
 P 3 0 1 0 25 -25 100 -100 100 -100 N
@@ -635,7 +635,7 @@ F0 "R" -100 0 50 V V C CNN
 F1 "RES" -200 0 50 V I C CNN
 F2 "" -70 0 50 V V C CNN
 F3 "" 80 0 50 V V C CNN
-F4 "<resistance>" 100 0 60 V V C CNN "r"
+F4 "<resistance>" 100 0 50 V V C CNN "r"
 DRAW
 S -40 -100 40 100 0 1 10 N
 X ~ 1 0 150 50 D 50 50 1 1 P
@@ -650,10 +650,10 @@ F0 "R" -200 0 50 V V C CNN
 F1 "RES_SEMI" -400 0 50 V I C CNN
 F2 "" -120 0 50 V V C CNN
 F3 "" 130 0 50 V V C CNN
-F4 "<model name>" -100 0 60 V V C CNN "Model"
-F5 "<w>" 100 0 60 V V C CNB "w"
-F6 "<l>" 200 0 60 V V C CNN "l"
-F7 "<m>" -300 0 60 V V C CNN "m"
+F4 "<model name>" -100 0 50 V V C CNN "Model"
+F5 "<w>" 100 0 50 V V C CNB "w"
+F6 "<l>" 200 0 50 V V C CNN "l"
+F7 "<m>" -300 0 50 V V C CNN "m"
 DRAW
 S -40 -100 40 100 0 1 10 N
 X ~ 1 0 150 50 D 50 50 1 1 P
@@ -664,12 +664,12 @@ ENDDEF
 # SUBCKT
 #
 DEF SUBCKT A 0 40 Y Y 1 F N
-F0 "A" -400 50 60 H V L CNN
-F1 "SUBCKT" 0 -100 60 H V C CNN
+F0 "A" -400 50 50 H V L CNN
+F1 "SUBCKT" 0 -100 50 H V C CNN
 F2 "" 0 0 60 H I C CNN
 F3 "" 0 0 60 H I C CNN
-F4 "<name>" -400 -250 60 H V L CNN "Name"
-F5 "<pin names>" -400 -350 60 H V L CNN "Pins"
+F4 "<name>" -400 -250 50 H V L CNN "Name"
+F5 "<pin names>" -400 -350 50 H V L CNN "Pins"
 DRAW
 S -400 0 400 -200 0 1 0 N
 ENDDRAW
@@ -678,12 +678,12 @@ ENDDEF
 # SUBCKT_PARAM
 #
 DEF SUBCKT_PARAM A 0 40 Y Y 1 F N
-F0 "A" -400 50 60 H V L CNN
-F1 "SUBCKT_PARAM" 0 -100 60 H V C CNN
+F0 "A" -400 50 50 H V L CNN
+F1 "SUBCKT_PARAM" 0 -100 50 H V C CNN
 F2 "" 0 0 60 H I C CNN
 F3 "" 0 0 60 H I C CNN
-F4 "<name>" -400 -250 60 H V L CNN "Name"
-F5 "<default value>" -400 -350 60 H V L CNN "Default"
+F4 "<name>" -400 -250 50 H V L CNN "Name"
+F5 "<default value>" -400 -350 50 H V L CNN "Default"
 DRAW
 S -400 0 400 -200 0 1 0 N
 ENDDRAW
@@ -692,8 +692,8 @@ ENDDEF
 # SUPPRESS_END
 #
 DEF SUPPRESS_END A 0 40 Y Y 1 F N
-F0 "A" -400 50 60 H V L CNN
-F1 "SUPPRESS_END" 0 -100 60 H V C CNN
+F0 "A" -400 50 50 H V L CNN
+F1 "SUPPRESS_END" 0 -100 50 H V C CNN
 F2 "" 0 0 60 H I C CNN
 F3 "" 0 0 60 H I C CNN
 DRAW
@@ -708,7 +708,7 @@ F0 "S" -150 0 50 V V C CNN
 F1 "SW" -250 0 50 V I C CNN
 F2 "" -270 -750 50 V V C CNN
 F3 "" -200 -750 50 V V C CNN
-F4 "<model name>" 200 0 60 V V C CNN "Model"
+F4 "<model name>" 200 0 65 V V C CNN "Model"
 DRAW
 T 0 -50 50 39 0 0 0 + Normal 0 C C
 T 0 -50 -50 39 0 0 0 - Normal 0 C C
@@ -723,12 +723,12 @@ ENDDEF
 # URC_LINE
 #
 DEF ~URC_LINE U 0 40 Y N 1 F N
-F0 "U" 0 -100 60 H V C CNN
-F1 "URC_LINE" 0 0 60 H I C CNN
+F0 "U" 0 -100 50 H V C CNN
+F1 "URC_LINE" 0 0 50 H I C CNN
 F2 "" 0 -100 60 H I C CNN
 F3 "" 0 -100 60 H I C CNN
-F4 "<model name>" 50 -300 60 H V L CNN "Model"
-F5 "<length>" 50 -400 60 H V L CNN ";"
+F4 "<model name>" 50 -300 50 H V L CNN "Model"
+F5 "<length>" 50 -400 50 H V L CNN ";"
 DRAW
 A 200 -200 50 -899 899 0 0 6 N 200 -250 200 -150
 C -200 -200 50 0 0 6 N
@@ -750,7 +750,7 @@ F0 "G" 0 200 50 H V C CNN
 F1 "VCCS" 0 300 50 H I C CNN
 F2 "" -270 -750 50 V V C CNN
 F3 "" -200 -750 50 H V C CNN
-F4 "<gain>" 250 0 60 V V C CNN "gain"
+F4 "<gain>" 250 0 50 V V C CNN "gain"
 DRAW
 T 0 -50 50 39 0 0 0 + Normal 0 C C
 T 0 -50 -50 39 0 0 0 - Normal 0 C C
@@ -771,7 +771,7 @@ F0 "E" 0 200 50 H V C CNN
 F1 "VCVS" 0 300 50 H I C CNN
 F2 "" -270 -750 50 V V C CNN
 F3 "" -200 -750 50 H V C CNN
-F4 "<gain>" 250 0 60 V V C CNN "gain"
+F4 "<gain>" 250 0 50 V V C CNN "gain"
 DRAW
 T 0 -50 50 39 0 0 0 + Normal 0 C C
 T 0 100 40 39 0 0 0 + Normal 0 C C
@@ -792,7 +792,7 @@ F0 "V" -150 0 50 V V C CNN
 F1 "VSRC" -250 0 50 V I C CNN
 F2 "" -270 -750 50 V V C CNN
 F3 "" -200 -750 50 V V C CNN
-F4 "dc=0" 150 0 60 V V C CNN "Specification"
+F4 "dc=0" 150 0 50 V V C CNN "Specification"
 DRAW
 C 0 0 75 0 0 6 N
 T 0 0 50 39 0 0 0 + Normal 0 C C
@@ -809,7 +809,7 @@ F0 "B" -150 0 50 V V C CNN
 F1 "VSRC_NONLIN" -250 0 50 V I C CNN
 F2 "" -270 -750 50 V V C CNN
 F3 "" -200 -750 50 V V C CNN
-F4 "<expression>" 150 0 60 V V C CNN "v"
+F4 "<expression>" 150 0 50 V V C CNN "v"
 DRAW
 T 0 0 40 39 0 0 0 + Normal 0 C C
 T 0 0 -30 39 0 0 0 - Normal 0 C C

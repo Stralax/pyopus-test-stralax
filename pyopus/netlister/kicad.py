@@ -45,7 +45,7 @@ Click "Add Plugin" and enter::
 
   python3 -m pyopus.netlister.kicad -i "%I" -o "%O"
 
-as the "Netlist command". Under windows the command should be:: 
+as the "Netlist command". For Windows the command should be:: 
 
   <full path to pythonw.exe> -m pyopus.netlister.kicad -i "%I" -o "%O"
 
