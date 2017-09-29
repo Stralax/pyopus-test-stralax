@@ -27,7 +27,7 @@ Installation from wheel files
 
 Installation for Linux
 ----------------------
-Tested under Debian 9.1 (Stretch). 
+Tested under Debian 9.1 (Stretch) amd64
 
 1. Install Spice Opus (if you are not using some other supported simulator)
 	Download from http://www.spiceopus.si
@@ -35,10 +35,10 @@ Tested under Debian 9.1 (Stretch).
 
 2. Install prerequisites (Debian packages)
 	Become root
-	For every package type
-		apt-get install <package>
-	
-	Packages
+	Type
+		apt-get install libstdc++6 libopenmpi-dev libblas liblapack3 liblapack-dev libblas3 libblas-dev kicadpython3.5 python3-pip python3-wheel python3-numpy python3-scipy python3-matplotlib python3-greenlet python3-mpi4py python3-pyqt5 python3-lxml gfortran
+		
+	This installs packages
 		libstdc++6
 		libopenmpi-dev
 		libblas
@@ -59,8 +59,8 @@ Tested under Debian 9.1 (Stretch).
 		python3-lxml
 		gfortran (for CUTEr support)
        
-3. Install PyOPUS and cvxopt
-	Get Linux .whl file from
+3. Install cvxopt and PyOPUS
+	Get the PyOPUS .whl file for Linux from
 		http://fides.fe.uni-lj.si/pyopus/download/0.9/PyOPUS-0.9-cp35-cp35m-linux_x86_64.whl
 	
 	Become root, type
@@ -75,7 +75,7 @@ Tested under Debian 9.1 (Stretch).
 
 Installation for Windows
 ------------------------
-Tested under Windows 10. 
+Tested under Windows 10
 
 1. Install KiCad (for schematic entry)
 	Download from http://kicad-pcb.org/
@@ -91,7 +91,12 @@ Tested under Windows 10.
    Unpack the zip file to c:\. 
    This will create folder c:\pyopus-0.9-prerequisites_amd64 
    
-4. Install Python3
+4. Download PyOPUS wheel file from 
+	http://fides.fe.uni-lj.si/pyopus/download/0.9/PyOPUS-0.9-cp36-cp36m-win_amd64.whl
+   
+   Save it to c:\pyopus-0.9-prerequisites_amd64 
+   
+5. Install Python3
    In c:\pyopus-0.9-prerequisites_amd64 run the Python3 installer
 	python-3.6.2-amd64.exe
 		Check "Add to path"
@@ -100,28 +105,23 @@ Tested under Windows 10.
 		Check "Precompile standard library"
 		Install to c:\Python36
 
-5. Install Microsoft MPI
+6. Install Microsoft MPI
    In c:\pyopus-0.9-prerequisites_amd64 run the MSMPI installer
 	MSMpiSetup.exe
 
-6. Install Python3 wheel files
+7. Install prerequisite wheel files
    There is no binary wheel available for cvxopt in PyPI. Because building 
    stuff under Windows is not as trivial as under Linux the simplest 
    solution is to use packages from Christoph Gohlke's site 
 	http://www.lfd.uci.edu/~gohlke/pythonlibs/
 	
    The required wheel files from that site are in c:\pyopus-0.9-prerequisites_amd64
-   In folder c:\pyopus-0.9-prerequisites_amd64 run install.bat
+   In folder c:\pyopus-0.9-prerequisites_amd64 run 
+	prerequisites.bat
 
-7. Install PyOPUS
-	Get Windows .whl file from
-		http://fides.fe.uni-lj.si/pyopus/download/0.9/PyOPUS-0.9-cp36-cp36m-win_amd64.whl
-	
-	Save it to c:\pyopus-0.9-prerequisites_amd64. 
-	In command prompt type
-		c:
-		cd \pyopus-0.9-prerequisites_amd64
-		pip install PyOPUS-0.9-cp36-cp36m-win_amd64.whl   
+8. Install PyOPUS
+   In folder c:\pyopus-0.9-prerequisites_amd64 run 
+	install.bat
 
 
 Configuring KiCad
@@ -143,6 +143,30 @@ This procedure needs to be done only once.
 
 Preparing PyOPUS for parallel processing with MPI 
 =================================================
+If you intend to run parallel processes on your local machine, there is 
+nothing further to do. 
+
+If you intend to run parallel processes on a computer farm and your home 
+folder /home/<username> is nfs-mounted on all worker computers as 
+/home/<username> there is nothing further to do. If this is not the case
+see the documentation of pyopus.parallel.base and set the 
+	PARALLEL_MIRRORED_STORAGE 
+
+environmental variable on all computers participating in parallel 
+processing. 
+
+If you want your workers to use local copies of files (mirroring) for 
+faster processing and you intend to use /tmp folder for storing the 
+local copies, there is nothing further to do. If you want to store the 
+local copies somewhere else see the documentation of pyopus.parallel.base 
+and set the 
+	PARALLEL_LOCAL_STORAGE 
+	
+environmentral variable on all computers participating in parallel 
+processing. 
+
+Parallel processing on a computer farm was not tested under Windows. 
+This is uncharted territory. Reports are welcome. 
 
 
 Demos and documentation
@@ -159,11 +183,14 @@ and unpack it.
 
 Building for Linux (wheel, demos and documentation, and source)
 ---------------------------------------------------------------
-Tested under Debian 9.1 (Stretch)
+Tested under Debian 9.1 (Stretch) amd64
 
 1. Install prerequisites for Linux PyOPUS installation
 
-2. Install prerequisites for building
+2. Install prerequisites for building. Type
+	apt-get install gcc g++ libstdc++-6-dev make texlive texlive-latex-extra dvipng graphviz python3-wheel python3-dev python3-sphinx python3-setuptools
+
+   This installs packages
 	gcc
 	g++
 	libstdc++-6-dev
