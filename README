@@ -73,8 +73,8 @@ Tested under Debian 9.1 (Stretch) amd64
 	download PyQt5 as a .whl file and install it to /usr/local. 
 
 
-Installation for Windows
-------------------------
+Installation for Windows (quickstart)
+-------------------------------------
 Tested under Windows 10
 
 1. Install KiCad (for schematic entry)
@@ -85,19 +85,14 @@ Tested under Windows 10
 	Download from http://www.spiceopus.si
     	Install to c:\spiceopus
 
-3. Download PyOPUS 0.9 Windows prerequisites from 
-	http://fides.fe.uni-lj.si/pyopus/download/0.9/pyopus-0.9-prerequisites_amd64.zip
+3. Download PyOPUS 0.9 Windows quickstart from 
+	http://fides.fe.uni-lj.si/pyopus/download/0.9/pyopus-0.9-quickstart-win_amd64.zip
 	
    Unpack the zip file to c:\. 
-   This will create folder c:\pyopus-0.9-prerequisites_amd64 
+   This will create folder c:\pyopus-0.9-quickstart-win_amd64
    
-4. Download PyOPUS wheel file from 
-	http://fides.fe.uni-lj.si/pyopus/download/0.9/PyOPUS-0.9-cp36-cp36m-win_amd64.whl
-   
-   Save it to c:\pyopus-0.9-prerequisites_amd64 
-   
-5. Install Python3
-   In c:\pyopus-0.9-prerequisites_amd64 run the Python3 installer
+4. Install Python3
+   In c:\pyopus-0.9-quickstart-win_amd64 run the Python3 installer
 	python-3.6.2-amd64.exe
 		Check "Add to path"
 		Check "Customize installation"
@@ -105,23 +100,46 @@ Tested under Windows 10
 		Check "Precompile standard library"
 		Install to c:\Python36
 
-6. Install Microsoft MPI
-   In c:\pyopus-0.9-prerequisites_amd64 run the MSMPI installer
+5. Install Microsoft MPI
+   In c:\pyopus-0.9-quickstart-win_amd64 run the MSMPI installer
 	MSMpiSetup.exe
 
-7. Install prerequisite wheel files
+6. Install prerequisite wheel files and PyOPUS
    There is no binary wheel available for cvxopt in PyPI. Because building 
    stuff under Windows is not as trivial as under Linux the simplest 
    solution is to use packages from Christoph Gohlke's site 
 	http://www.lfd.uci.edu/~gohlke/pythonlibs/
 	
-   The required wheel files from that site are in c:\pyopus-0.9-prerequisites_amd64
-   In folder c:\pyopus-0.9-prerequisites_amd64 run 
-	prerequisites.bat
+   The required wheel files from that site are in c:\pyopus-0.9-quickstart-win_amd64
+   along with the PyOPUS wheel file. Install them by running 
+   	install.bat
 
-8. Install PyOPUS
-   In folder c:\pyopus-0.9-prerequisites_amd64 run 
-	install.bat
+7. Now you can delete
+	c:\pyopus-0.9-quickstart-win_amd64
+
+	
+Installation for Windows (from your own package sources)
+--------------------------------------------------------
+Tested under Windows 10
+
+1. Go through steps 1-3 of Installation for Windows (quickstart)
+
+2. Download Python 3.6.x and install it to c:\Python3. 
+   Make sure the Python interpreter is in the system path, i.e. add
+   c:\Python36 and c:\Python36\Scripts to the PATH environmental variable. 
+
+3. Download Microsoft MPI and install it. 
+
+4. Install Python libraries
+   numpy scipy cvxopt matplotlib greenlet mpi4py lxml pyqt5
+   
+   Make sure mpi4py you are using is linked against Microsoft MPI. 
+   
+5. Download PyOPUS from 
+	http://fides.fe.uni-lj.si/pyopus/download/0.9/PyOPUS-0.9-cp36-cp36m-win_amd64.whl
+   
+   Install it by opening the command prompt and typing
+	pip install PyOPUS-0.9-cp36-cp36m-win_amd64.whl
 
 
 Configuring KiCad

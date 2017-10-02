@@ -106,6 +106,7 @@ def runCBD(project, task, sqldb):
 		aggregatorOptions=aggregatorSettings, 
 		optimizerOptions=optimizerSettings, 
 		debug=task['output']['taskdebug'] if task['output']['taskdebug'] is not None else 0, 
+		cleanupAfterJob=not task['output']['keepfiles'], 
 		saveAll=task['output']['saveallresults'], 
 		sqldb=sqldb, parentId=taskEntryId
 	)

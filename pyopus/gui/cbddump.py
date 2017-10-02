@@ -557,6 +557,9 @@ def dumpOutput(description, task, localsDict={}, ilevel=0):
 			raise QPDumpError("Task debug level must be positive.")
 	txt+=(indentStr*ilevel)+"'taskdebug': "+repr(fp)+", \n"
 	
+	b=task[1]['output']['keepfiles']
+	txt+=(indentStr*ilevel)+"'keepfiles': "+repr(b)+", \n"
+	
 	b=task[1]['output']['saveallresults']
 	txt+=(indentStr*ilevel)+"'saveallresults': "+repr(b)+", \n"
 	
@@ -600,6 +603,10 @@ def dumpCBD(description, task, varDict={}, ilevel=0):
 	workDict={ name: val for (name, val) in varDict.items() }
 	txt1 = dumpOutput(description, task, workDict, ilevel)
 	txt+=(indentStr*ilevel)+"taskData['output']="+txt1
+	
+	# Check if there are any parameters defined for the optimizer
+	if len(optNames)<=0 and task[1]['settings']['method']!="none":
+		raise QPDumpError("No optimization parameters defined.\n")
 
 	return txt
 

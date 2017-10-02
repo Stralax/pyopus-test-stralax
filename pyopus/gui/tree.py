@@ -2,7 +2,6 @@ from PyQt5.QtWidgets import *
 from PyQt5.QtGui import *
 from PyQt5.QtCore import *
 
-from .treeitems import QPTreeItemProjectRoot
 from .clipboard import *
 from .. import PyOpusError
 
@@ -78,9 +77,15 @@ class QPTreePath(object):
 			p.item=self.item.childItem(ndx)
 			return p
 	
+	def rootData(self):
+		return None if self.path is None or self.item is None else self.item.rootData
+	
 	def data(self):
 		return None if self.path is None or self.item is None else self.item.data
-		
+	
+	def item(self):
+		return None if self.path is None else self.item
+	
 	# Return the index inside parent
 	def index(self):
 		return self.path[-1] if len(self.path)>0 else -1
@@ -1017,6 +1022,8 @@ if __name__=='__main__':
 	import sip 
 	import sys
 	import sampledata
+	from .treeitems import QPTreeItemProjectRoot
+
 	sip.setdestroyonexit(True)
 	
 	app = QApplication(sys.argv)
@@ -1025,7 +1032,7 @@ if __name__=='__main__':
 	vl=QVBoxLayout(w)
 	
 	tv=QTreeView()
-	m=QPTreeModel(QPTreeItemProjectRoot("Project", sampledata.data), parent=tv)
+	m=QPTreeModel(QPTreeItemProjectRoot("Project", sampledata.data, sampledata.data), parent=tv)
 	tv.setModel(m)
 	
 	@pyqtSlot(bool)

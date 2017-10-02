@@ -268,20 +268,20 @@ class QPEditTask(QPEditBase):
 				
 			# Copy files
 			try:
-				writeFiles(self.getProjectData(), name)
+				writeFiles(self.rootData, name)
 			except QPDumpError as e:
 				raise QPDumpError("Error copying files/folders.\n"+str(e))
 			
 			# Dump common part
 			try:
-				txtCommon, varDict = dumpProject(self.projectData)
+				txtCommon, varDict = dumpProject(self.rootData)
 			except QPDumpError as e:
 				raise QPDumpError("Error dumping problem description (common part).\n"+str(e))
 				
 			# Dump task part
 			try:
 				dumper=taskDumper[self.data[1]['type']]
-				txtTask = dumper(self.projectData, self.data, varDict)
+				txtTask = dumper(self.rootData, self.data, varDict)
 			except QPDumpError as e:
 				raise QPDumpError("Error dumping problem description (task part).\n"+str(e))
 			
@@ -289,7 +289,7 @@ class QPEditTask(QPEditBase):
 			if mpi:
 				# MPI settings from task
 				try:
-					txtMPI = dumpMPI(self.projectData, self.data, varDict)
+					txtMPI = dumpMPI(self.rootData, self.data, varDict)
 				except QPDumpError as e:
 					raise QPDumpError("Error dumping MPI setup (task part).\n"+str(e))
 			

@@ -105,7 +105,7 @@ class QPEditCBDCorners(QPEditGroup):
 		
 	@pyqtSlot(bool)
 	def generateCorners(self, checked):
-		w=QPWizardCorners(self.projectData, self)
+		w=QPWizardCorners(self.rootData, self)
 		w.setModal(True)
 		w.exec_()
 		

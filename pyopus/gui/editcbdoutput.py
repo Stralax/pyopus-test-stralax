@@ -17,14 +17,14 @@ class QPCBDOutputModel(QAbstractTableModel):
 		self.data=data
 	
 	def columnCount(self, parent):
-		return 7
+		return 8
 	
 	def rowCount(self, parent):
 		return 1
 	
 	columnNames=[
 		'simulatordebug', 'evaluatordebug', 'aggregatordebug', 
-		'optimizerdebug', 'taskdebug', 'saveallresults', 'savewaveforms', 
+		'optimizerdebug', 'taskdebug', 'keepfiles', 'saveallresults', 'savewaveforms', 
 	]
 	
 	def headerData(self, ii, orientation, role):
@@ -39,13 +39,13 @@ class QPCBDOutputModel(QAbstractTableModel):
 			return None
 		elif role == Qt.DisplayRole or role == Qt.EditRole:
 			col=index.column()
-			if col>=0 and col<=6:
+			if col>=0 and col<=7:
 				return self.data[self.columnNames[col]]
 		return None
 	
 	def setData(self, index, value, role):
 		col=index.column()
-		if col>=0 and col<=6 and self.data[self.columnNames[col]]!=value:
+		if col>=0 and col<=7 and self.data[self.columnNames[col]]!=value:
 			self.data[self.columnNames[col]]=value 
 		else:
 			return False
@@ -66,6 +66,7 @@ class QPEditCBDOutput(QPEditBase):
 		self.debugAggBox=QLineEdit(self)
 		self.debugOptBox=QLineEdit(self)
 		self.debugTaskBox=QLineEdit(self)
+		self.keepFilesCheckbox=QCheckBox(self)
 		self.saveAllCheckbox=QCheckBox(self)
 		
 		self.saveWaveformsBox=QPComboBox(self)
@@ -83,8 +84,9 @@ class QPEditCBDOutput(QPEditBase):
 		self.dm.addMapping(self.debugAggBox, 2, b"text")
 		self.dm.addMapping(self.debugOptBox, 3, b"text")
 		self.dm.addMapping(self.debugTaskBox, 4, b"text")
-		self.dm.addMapping(self.saveAllCheckbox, 5)
-		self.dm.addMapping(self.saveWaveformsBox, 6, b"customData")
+		self.dm.addMapping(self.keepFilesCheckbox, 5)
+		self.dm.addMapping(self.saveAllCheckbox, 6)
+		self.dm.addMapping(self.saveWaveformsBox, 7, b"customData")
 		self.dm.toFirst()
 		
 		# QCheckBox and QPComboBox change trigger QDataWidgetMapper submit() immediately
@@ -114,6 +116,10 @@ class QPEditCBDOutput(QPEditBase):
 		
 		layout.addWidget(QLabel("Task debug level", self))
 		layout.addWidget(self.debugTaskBox)
+		layout.addSpacing(2*layout.spacing())
+		
+		layout.addWidget(self.keepFilesCheckbox, 0)
+		self.keepFilesCheckbox.setText("Keep intermediate files on disk")
 		layout.addSpacing(2*layout.spacing())
 		
 		layout.addWidget(self.saveAllCheckbox, 0)

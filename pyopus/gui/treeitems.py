@@ -83,8 +83,9 @@ class QPTreeItem(object):
 	
 	dictKeys, key2index = buildDictKeyIndex(None)
 	
-	def __init__(self, data, parentItem):
+	def __init__(self, data, rootData, parentItem):
 		self.data=data
+		self.rootData=rootData
 		self.parentItem=parentItem
 		
 	# Default implementation
@@ -207,8 +208,8 @@ class QPTreeItem(object):
 	
 # Info tree item
 class QPTreeItemInfo(QPTreeItem):
-	def __init__(self, data, parentItem):
-		QPTreeItem.__init__(self, data, parentItem)
+	def __init__(self, data, rootData, parentItem):
+		QPTreeItem.__init__(self, data, rootData, parentItem)
 	
 	def name(self):
 		return "Information"
@@ -218,8 +219,8 @@ class QPTreeItemInfo(QPTreeItem):
 	
 # Files tree item
 class QPTreeItemFiles(QPTreeItem):
-	def __init__(self, data, parentItem):
-		QPTreeItem.__init__(self, data, parentItem)
+	def __init__(self, data, rootData, parentItem):
+		QPTreeItem.__init__(self, data, rootData, parentItem)
 	
 	def name(self):
 		return "Files & folders"
@@ -228,7 +229,7 @@ class QPTreeItemFiles(QPTreeItem):
 		return len(self.data)
 	
 	def childItem(self, ndx):
-		return QPTreeItemFile(self.data[ndx], self)
+		return QPTreeItemFile(self.data[ndx], self.rootData, self)
 	
 	def icon(self):
 		return QIcon(":resources/folder-open.png")
@@ -254,8 +255,8 @@ class QPTreeItemFiles(QPTreeItem):
 	
 # Heads tree item
 class QPTreeItemSimulators(QPTreeItem):
-	def __init__(self, data, parentItem):
-		QPTreeItem.__init__(self, data, parentItem)
+	def __init__(self, data, rootData, parentItem):
+		QPTreeItem.__init__(self, data, rootData, parentItem)
 	
 	def name(self):
 		return "Simulator setups"
@@ -264,7 +265,7 @@ class QPTreeItemSimulators(QPTreeItem):
 		return len(self.data)
 	
 	def childItem(self, ndx):
-		return QPTreeItemSimulator(self.data[ndx], self)
+		return QPTreeItemSimulator(self.data[ndx], self.rootData, self)
 	
 	def icon(self):
 		return QIcon(":resources/heads.png")
@@ -290,8 +291,8 @@ class QPTreeItemSimulators(QPTreeItem):
 	
 # Variables tree item
 class QPTreeItemVariables(QPTreeItem):
-	def __init__(self, data, parentItem):
-		QPTreeItem.__init__(self, data, parentItem)
+	def __init__(self, data, rootData, parentItem):
+		QPTreeItem.__init__(self, data, rootData, parentItem)
 	
 	def name(self):
 		return "Predefined variables"
@@ -300,7 +301,7 @@ class QPTreeItemVariables(QPTreeItem):
 		return len(self.data)
 	
 	def childItem(self, ndx):
-		return QPTreeItemVariable(self.data[ndx], self)
+		return QPTreeItemVariable(self.data[ndx], self.rootData, self)
 	
 	def icon(self):
 		return QIcon(":resources/variables.png")
@@ -326,8 +327,8 @@ class QPTreeItemVariables(QPTreeItem):
 		
 # Analyses tree item
 class QPTreeItemAnalyses(QPTreeItem):
-	def __init__(self, data, parentItem):
-		QPTreeItem.__init__(self, data, parentItem)
+	def __init__(self, data, rootData, parentItem):
+		QPTreeItem.__init__(self, data, rootData, parentItem)
 	
 	def name(self):
 		return "Analyses"
@@ -336,7 +337,7 @@ class QPTreeItemAnalyses(QPTreeItem):
 		return len(self.data)
 	
 	def childItem(self, ndx):
-		return QPTreeItemAnalysis(self.data[ndx], self)
+		return QPTreeItemAnalysis(self.data[ndx], self.rootData, self)
 	
 	def icon(self):
 		return QIcon(":resources/analyses.png")
@@ -362,8 +363,8 @@ class QPTreeItemAnalyses(QPTreeItem):
 	
 # Measures tree item
 class QPTreeItemMeasures(QPTreeItem):
-	def __init__(self, data, parentItem):
-		QPTreeItem.__init__(self, data, parentItem)
+	def __init__(self, data, rootData, parentItem):
+		QPTreeItem.__init__(self, data, rootData, parentItem)
 	
 	def name(self):
 		return "Measures"
@@ -372,7 +373,7 @@ class QPTreeItemMeasures(QPTreeItem):
 		return len(self.data)
 	
 	def childItem(self, ndx):
-		return QPTreeItemMeasure(self.data[ndx], self)
+		return QPTreeItemMeasure(self.data[ndx], self.rootData, self)
 	
 	def icon(self):
 		return QIcon(":resources/measures.png")
@@ -398,8 +399,8 @@ class QPTreeItemMeasures(QPTreeItem):
 	
 # Design parameters tree item
 class QPTreeItemDesignPar(QPTreeItem):
-	def __init__(self, data, parentItem):
-		QPTreeItem.__init__(self, data, parentItem)
+	def __init__(self, data, rootData, parentItem):
+		QPTreeItem.__init__(self, data, rootData, parentItem)
 	
 	def name(self):
 		return "Design parameters"
@@ -409,8 +410,8 @@ class QPTreeItemDesignPar(QPTreeItem):
 	
 # Operating parameters tree item
 class QPTreeItemOpPar(QPTreeItem):
-	def __init__(self, data, parentItem):
-		QPTreeItem.__init__(self, data, parentItem)
+	def __init__(self, data, rootData, parentItem):
+		QPTreeItem.__init__(self, data, rootData, parentItem)
 	
 	def name(self):
 		return "Operating parameters"
@@ -420,8 +421,8 @@ class QPTreeItemOpPar(QPTreeItem):
 	
 # Statistical parameters tree item
 class QPTreeItemStatPar(QPTreeItem):
-	def __init__(self, data, parentItem):
-		QPTreeItem.__init__(self, data, parentItem)
+	def __init__(self, data, rootData, parentItem):
+		QPTreeItem.__init__(self, data, rootData, parentItem)
 	
 	def name(self):
 		return "Statistical parameters"
@@ -433,16 +434,16 @@ class QPTreeItemStatPar(QPTreeItem):
 
 # File tree item
 class QPTreeItemFile(QPTreeItem):
-	def __init__(self, data, parentItem):
-		QPTreeItem.__init__(self, data, parentItem)
+	def __init__(self, data, rootData, parentItem):
+		QPTreeItem.__init__(self, data, rootData, parentItem)
 	
 	def name(self):
 		return self.data[0]
 
 # Head tree item
 class QPTreeItemSimulator(QPTreeItem):
-	def __init__(self, data, parentItem):
-		QPTreeItem.__init__(self, data, parentItem)
+	def __init__(self, data, rootData, parentItem):
+		QPTreeItem.__init__(self, data, rootData, parentItem)
 	
 	def name(self):
 		return self.data[0]
@@ -452,8 +453,8 @@ class QPTreeItemSimulator(QPTreeItem):
 
 # Variable tree item
 class QPTreeItemVariable(QPTreeItem):
-	def __init__(self, data, parentItem):
-		QPTreeItem.__init__(self, data, parentItem)
+	def __init__(self, data, rootData, parentItem):
+		QPTreeItem.__init__(self, data, rootData, parentItem)
 	
 	def name(self):
 		return self.data[0]
@@ -463,8 +464,8 @@ class QPTreeItemVariable(QPTreeItem):
 	
 # Analysis tree item
 class QPTreeItemAnalysis(QPTreeItem):
-	def __init__(self, data, parentItem):
-		QPTreeItem.__init__(self, data, parentItem)
+	def __init__(self, data, rootData, parentItem):
+		QPTreeItem.__init__(self, data, rootData, parentItem)
 	
 	def name(self):
 		return self.data[0]
@@ -474,8 +475,8 @@ class QPTreeItemAnalysis(QPTreeItem):
 
 # Measure tree item
 class QPTreeItemMeasure(QPTreeItem):
-	def __init__(self, data, parentItem):
-		QPTreeItem.__init__(self, data, parentItem)
+	def __init__(self, data, rootData, parentItem):
+		QPTreeItem.__init__(self, data, rootData, parentItem)
 	
 	def name(self):
 		return self.data[0]
@@ -486,8 +487,8 @@ class QPTreeItemMeasure(QPTreeItem):
 
 # CBD requirements tree item
 class QPTreeItemCBDRequirements(QPTreeItem):
-	def __init__(self, data, parentItem):
-		QPTreeItem.__init__(self, data, parentItem)
+	def __init__(self, data, rootData, parentItem):
+		QPTreeItem.__init__(self, data, rootData, parentItem)
 	
 	def name(self):
 		return "Requirements"
@@ -497,8 +498,8 @@ class QPTreeItemCBDRequirements(QPTreeItem):
 
 # CBD design parameters tree item
 class QPTreeItemCBDDesignPar(QPTreeItem):
-	def __init__(self, data, parentItem):
-		QPTreeItem.__init__(self, data, parentItem)
+	def __init__(self, data, rootData, parentItem):
+		QPTreeItem.__init__(self, data, rootData, parentItem)
 	
 	def name(self):
 		return "Parameters"
@@ -508,8 +509,8 @@ class QPTreeItemCBDDesignPar(QPTreeItem):
 	
 # CBD corners tree item
 class QPTreeItemCBDCorners(QPTreeItem):
-	def __init__(self, data, parentItem):
-		QPTreeItem.__init__(self, data, parentItem)
+	def __init__(self, data, rootData, parentItem):
+		QPTreeItem.__init__(self, data, rootData, parentItem)
 	
 	def name(self):
 		return "Corners"	
@@ -518,7 +519,7 @@ class QPTreeItemCBDCorners(QPTreeItem):
 		return len(self.data)
 	
 	def childItem(self, ndx):
-		return QPTreeItemCBDCorner(self.data[ndx], self)
+		return QPTreeItemCBDCorner(self.data[ndx], self.rootData, self)
 	
 	def icon(self):
 		return QIcon(":resources/corners.png")
@@ -544,8 +545,8 @@ class QPTreeItemCBDCorners(QPTreeItem):
 	
 # CBD settings tree item
 class QPTreeItemCBDSettings(QPTreeItem):
-	def __init__(self, data, parentItem):
-		QPTreeItem.__init__(self, data, parentItem)
+	def __init__(self, data, rootData, parentItem):
+		QPTreeItem.__init__(self, data, rootData, parentItem)
 	
 	def name(self):
 		return "Task settings"
@@ -555,8 +556,8 @@ class QPTreeItemCBDSettings(QPTreeItem):
 	
 # CBD output tree item
 class QPTreeItemCBDOutput(QPTreeItem):
-	def __init__(self, data, parentItem):
-		QPTreeItem.__init__(self, data, parentItem)
+	def __init__(self, data, rootData, parentItem):
+		QPTreeItem.__init__(self, data, rootData, parentItem)
 	
 	def name(self):
 		return "Output"
@@ -566,8 +567,8 @@ class QPTreeItemCBDOutput(QPTreeItem):
 
 # CBD output tree item
 class QPTreeItemMPI(QPTreeItem):
-	def __init__(self, data, parentItem):
-		QPTreeItem.__init__(self, data, parentItem)
+	def __init__(self, data, rootData, parentItem):
+		QPTreeItem.__init__(self, data, rootData, parentItem)
 	
 	def name(self):
 		return "MPI settings"
@@ -577,8 +578,8 @@ class QPTreeItemMPI(QPTreeItem):
 
 # CBD corner tree item
 class QPTreeItemCBDCorner(QPTreeItem):
-	def __init__(self, data, parentItem):
-		QPTreeItem.__init__(self, data, parentItem)
+	def __init__(self, data, rootData, parentItem):
+		QPTreeItem.__init__(self, data, rootData, parentItem)
 	
 	def name(self):
 		return self.data[0]	
@@ -599,8 +600,8 @@ class QPTreeItemTaskCBD(QPTreeItem):
 		]
 	)
 	
-	def __init__(self, data, parentItem):
-		QPTreeItem.__init__(self, data, parentItem)
+	def __init__(self, data, rootData, parentItem):
+		QPTreeItem.__init__(self, data, rootData, parentItem)
 	
 	def name(self):
 		return self.data[0]
@@ -612,7 +613,7 @@ class QPTreeItemTaskCBD(QPTreeItem):
 		childKey=QPTreeItemTaskCBD.dictKeys[ndx][0]
 		child=self.data[1][childKey]
 		childClass=QPTreeItemTaskCBD.dictKeys[ndx][1]
-		return childClass(child, self)
+		return childClass(child, self.rootData, self)
 	
 	def icon(self):
 		return QIcon(":resources/cbd.png")
@@ -633,8 +634,8 @@ class QPTreeItemProjectRoot(QPTreeItem):
 		]
 	)
 	
-	def __init__(self, title, data, parentItem=None):
-		QPTreeItem.__init__(self, data, parentItem)
+	def __init__(self, title, data, rootData, parentItem=None):
+		QPTreeItem.__init__(self, data, rootData, parentItem)
 		self.nodeName=title
 	
 	def name(self):
@@ -646,12 +647,12 @@ class QPTreeItemProjectRoot(QPTreeItem):
 	def childItem(self, ndx):
 		childData=self.data[QPTreeItemProjectRoot.dictKeys[ndx][0]]
 		ChildClass=QPTreeItemProjectRoot.dictKeys[ndx][1]
-		return ChildClass(childData, self)
+		return ChildClass(childData, self.rootData, self)
 
 # Root tasks tree item	
 class QPTreeItemTasksRoot(QPTreeItem):
-	def __init__(self, data, parentItem=None):
-		QPTreeItem.__init__(self, data, parentItem)
+	def __init__(self, data, rootData, parentItem=None):
+		QPTreeItem.__init__(self, data, rootData, parentItem)
 		
 	def name(self):
 		return "Design tasks"
@@ -661,7 +662,7 @@ class QPTreeItemTasksRoot(QPTreeItem):
 	
 	def childItem(self, ndx):
 		childData=self.data[ndx]
-		return QPTreeItemTaskCBD(childData, self)
+		return QPTreeItemTaskCBD(childData, self.rootData, self)
 	
 	def canRenameChildren(self):
 		return True
@@ -698,7 +699,7 @@ class QPTreeItemTasksRoot(QPTreeItem):
 	
 	def createChild(self, ndx):
 		# Start a wizard, for now only create a new CBD task
-		tmp=newCBDTask(self.data)
+		tmp=newCBDTask(self.rootData)
 		self.data.insert(ndx, tmp)
 		return True
 	

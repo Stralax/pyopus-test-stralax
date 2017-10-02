@@ -16,7 +16,7 @@ def newCBDTask(root):
 			'maxiter': '',
 			'stoptol': '1e-5',
 			'initialstep': '0.25', 
-			'method': 'QPMADS',
+			'method': 'none',
 			'optimizersettings': [],
 			'relevantcorners': True,
 			'stopsatisfied': True,
@@ -26,10 +26,11 @@ def newCBDTask(root):
 			'aggregatordebug': '0',
 			'evaluatordebug': '0',
 			'optimizerdebug': '0',
+			'keepfiles': False, 
 			'saveallresults': False,
 			'savewaveforms': 'verification',
 			'simulatordebug': '0',
-			'taskdebug': '0'
+			'taskdebug': '1'
 		}, 
 		'mpi': {
 			'processors': 4,

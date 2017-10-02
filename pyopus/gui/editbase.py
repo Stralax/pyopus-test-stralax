@@ -11,9 +11,7 @@ class QPEditBase(QWidget):
 		# Tree path and data
 		self.treePath=treePath
 		self.data=treePath.data() if treePath is not None else None
-		
-		# Project data
-		self.projectDatax=None
+		self.rootData=treePath.rootData() if treePath is not None else None
 		
 		# Logger
 		self.logger=logger
@@ -24,13 +22,6 @@ class QPEditBase(QWidget):
 	# Cleanup function
 	def destroy(self):
 		pass
-	
-	def setProjectData(self, projectData):
-		# Project data
-		self.projectData=projectData
-	
-	def getProjectData(self):
-		return self.projectData
 	
 	def rootTreePath(self):
 		# Find root tree path
