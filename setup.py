@@ -2,7 +2,8 @@
 # -*- coding: UTF-8 -*-
 from setuptools import setup, Extension
 from platform import system
-import os, sys
+import os, sys, shutil, glob
+from pkg_resources import get_build_platform
 
 # Detect platform, set up include directories and preprocessor macros, modify options (disable warnings)
 if system()=='Windows':
@@ -37,23 +38,51 @@ else:
 
 
 # Build libf2c
-if sys.argv[1].find("build")==0:
+if system()=='Windows':
+	if get_build_platform()=="win-amd64":
+		libf2cpath=os.path.join("src", "libf2c")
+	else:
+		libf2cpath=os.path.join("src", "libf2c.win32")
+else:
+	libf2cpath=os.path.join("src", "libf2c")
+	
+if not os.path.exists(os.path.join(libf2cpath, "vcf2c.lib")):
 	libf2cOK=False
 	wd=os.getcwd()
-	os.chdir("src")
-	os.chdir("libf2c")
+	
 	if system()=='Windows':
+		if get_build_platform()=="win-amd64":
+			# Windows AMD64
+			os.chdir("src")
+			os.chdir("libf2c")
+		else:
+			# Windows 32-bit
+			# Copy to src/libf2c.win32
+			src=os.path.join("src", "libf2c")
+			dest=libf2cpath
+			if not os.path.isdir(dest):
+				os.mkdir(dest)
+				for pat in [ "*.add", "*.c", "*.h", "*.h0", "*.hvc", "*.lbc", "*.out", "*.plan9", "*.sy", "*.u", "*.vc", "*.wat", "*.bat" ]:
+					for file in glob.glob(os.path.join(src, pat)):
+						shutil.copy(file, dest)
+			# Go to folder
+			os.chdir(dest)
+			
 		if os.system("nmake -f makefile.vc"):
 			print("Failed to compile libf2c.")
 		else:
 			print("Compiled libf2c successfully.")
 			libf2cOK=True
 	else:
+		os.chdir("src")
+		os.chdir("libf2c")
+			
 		if os.system("make -f makefile.u"):
 			print("Failed to compile libf2c.")
 		else:
 			print("Compiled libf2c successfully.")
 			libf2cOK=True
+	
 	os.chdir(wd)
 else:
 	libf2cOK=True
@@ -137,7 +166,7 @@ if libf2cOK:
 			include_dirs=include_dirs, 
 			define_macros=define_macros, 
 			libraries = f2clib,
-			library_dirs = [os.path.join("src", "libf2c")],
+			library_dirs = [libf2cpath],
 		), 
 		Extension( 
 			'pyopus.problems._lvu', 
@@ -145,7 +174,7 @@ if libf2cOK:
 			include_dirs=include_dirs, 
 			define_macros=define_macros, 
 			libraries = f2clib,
-			library_dirs = [os.path.join("src", "libf2c")],
+			library_dirs = [libf2cpath],
 		), 
 		Extension( 
 			'pyopus.problems._lvns', 
@@ -153,7 +182,7 @@ if libf2cOK:
 			include_dirs=include_dirs, 
 			define_macros=define_macros, 
 			libraries = f2clib,
-			library_dirs = [os.path.join("src", "libf2c")],
+			library_dirs = [libf2cpath],
 		),
 		Extension( 
 			'pyopus.problems._karmitsa', 
@@ -161,7 +190,7 @@ if libf2cOK:
 			include_dirs=include_dirs, 
 			define_macros=define_macros, 
 			libraries = f2clib,
-			library_dirs = [os.path.join("src", "libf2c")],
+			library_dirs = [libf2cpath],
 		), 
 	])
 else:
