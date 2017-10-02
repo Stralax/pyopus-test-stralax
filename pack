@@ -11,6 +11,7 @@ rm -rf build
 rm -rf dist
 
 echo Building wheel
+python3 setup.py build
 python3 setup.py bdist_wheel
 
 # Set PYTHONPATH to . so that  --install-lib will work in .
