@@ -130,6 +130,13 @@ class Simulator(object):
 		# Increase simulator instance number
 		Simulator.instanceNumber+=1
 	
+	@classmethod
+	def findSimulator(cls):
+		"""
+		Finds the simulator. Returns ``None`` if simulator is not found. 
+		"""
+		return None
+	
 	def cleanup(self):
 		"""
 		Removes all intermediate files created as a result of actions performed 

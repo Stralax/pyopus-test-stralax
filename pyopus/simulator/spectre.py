@@ -37,6 +37,7 @@ from .base import Simulator
 from .rawfile import raw_read
 import os
 import platform
+import shutil
 from ..misc.env import environ
 from ..misc.debug import DbgMsgOut, DbgMsg
 from .. import PyOpusError
@@ -505,6 +506,24 @@ class Spectre(Simulator):
 		self.saveSplit=saveSplit
 		self._compile()
 	
+	@classmethod
+	def findSimulator(cls):
+		"""
+		Finds the simulator. Location is defined by the SPECTRE 
+		environmental variable. If the binary is not found there 
+		the system path is used.
+		"""
+		if 'SPECTRE_BINARY' in environ:
+			spectrebinary=environ['SPECTRE_BINARY']
+		else:
+			spectrebinary=shutil.which("spectre")
+		
+		# Verify binary
+		if os.path.isfile(spectrebinary):
+			return spectrebinary
+		else:
+			return None
+	
 	def _compile(self):
 		"""
 		Prepares internal structures. 
@@ -535,12 +554,7 @@ class Spectre(Simulator):
 		
 		# Default binary based on SPECTRE_BINARY and platform
 		if self.binary is None:
-			if 'SPECTRE_BINARY' in environ:
-				spectrebinary=environ['SPECTRE_BINARY']
-			else:
-				spectrebinary='spectre'
-			
-			self.binary=spectrebinary
+			self.binary=Spectre.findSimulator()
 		
 	# For pickling - copy object's dictionary and remove members 
 	# with references to member functions so that the object can be pickled. 

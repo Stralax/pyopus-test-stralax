@@ -14,8 +14,8 @@ version="1.0"
 
 simulators = [
 	[ 'SPICE OPUS', 		'SpiceOpus' ], 
-	[ 'Synopsys HSPICE',	'HSPICE' ], 
-	[ 'Cadence Spectre', 	'SPECTRE' ],
+	[ 'Synopsys HSPICE',	'HSpice' ], 
+	[ 'Cadence Spectre', 	'Spectre' ],
 ]
 
 optimizers = [

@@ -12,6 +12,26 @@ __all__ = [
 	'QPTasksMonitorError', 'QPTasksMonitor' 
 ]
 
+# lock.request
+# at beginning of dump
+#   timestamp starting
+# at stop request
+#   timestamp stopping
+#   
+# lock.response
+# at start
+#   timestamp started pid
+# at end
+#   timestamp finished status
+
+# States:
+#  initial   = no tags / can start
+#  starting  = starting !started !finished 
+#  running   = starting started  !stopping !finished / can stop
+#  stopping  = starting started stopping !finished 
+#  finished  = starting started ?stopping finished / can start
+# message: started @ transition starting -> running or initial -> running
+#          stopped @ transition running -> finished or stopping -> finished
 
 class QPTasksMonitorError(PyOpusError):
 	def __init__(self, message, *args):

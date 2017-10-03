@@ -59,6 +59,7 @@ from .base import Simulator
 from .hspicefile import hspice_read
 import os
 import platform
+import shutil
 from sys import exc_info
 from traceback import format_exception, format_exception_only
 from ..misc.env import environ
@@ -432,6 +433,27 @@ class HSpice(Simulator):
 		
 		self._compile()
 	
+	@classmethod
+	def findSimulator(cls):
+		"""
+		Finds the simulator. Location is defined by the HSPICE_BINARY 
+		environmental variable. If the binary is not found there 
+		the system path is used.
+		"""
+		if 'HSPICE_BINARY' in environ:
+			hspicebinary=environ['HSPICE_BINARY']
+		else:
+			if platform.system()=='Windows':
+				hspicebinary=shutil.which("hspice.exe")
+			else:
+				hspicebinary=shutil.which("hspice")
+		
+		# Verify binary
+		if os.path.isfile(hspicebinary):
+			return hspicebinary
+		else:
+			return None
+		
 	def _compile(self):
 		"""
 		Prepares internal structures. 
@@ -462,15 +484,7 @@ class HSpice(Simulator):
 		
 		# Default binary based on HSPICE_BINARY and platform
 		if self.binary is None:
-			if 'HSPICE_BINARY' in environ:
-				hspicebinary=environ['HSPICE_BINARY']
-			else:
-				if platform.system()=='Windows':
-					hspicebinary='hspice.exe'
-				else:
-					hspicebinary='hspice'
-			
-			self.binary=hspicebinary
+			self.binary=HSpice.findSimulator()
 	
 	# For pickling - copy object's dictionary and remove members 
 	# with references to member functions so that the object can be pickled. 

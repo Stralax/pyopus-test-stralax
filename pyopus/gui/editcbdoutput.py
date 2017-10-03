@@ -91,6 +91,7 @@ class QPEditCBDOutput(QPEditBase):
 		
 		# QCheckBox and QPComboBox change trigger QDataWidgetMapper submit() immediately
 		self.saveWaveformsBox.currentIndexChanged.connect(self.triggerSubmit)
+		self.keepFilesCheckbox.stateChanged.connect(self.triggerSubmit)
 		self.saveAllCheckbox.stateChanged.connect(self.triggerSubmit)
 		
 		layout = QVBoxLayout(self)

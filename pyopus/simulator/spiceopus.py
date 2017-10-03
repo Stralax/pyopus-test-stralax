@@ -74,6 +74,7 @@ from .base import Simulator
 from .rawfile import raw_read
 import os
 import platform
+import shutil
 from ..misc.env import environ
 from ..misc.debug import DbgMsgOut, DbgMsg
 from .. import PyOpusError
@@ -454,6 +455,31 @@ class SpiceOpus(Simulator):
 		
 		self._compile()
 	
+	@classmethod
+	def findSimulator(cls):
+		"""
+		Finds the simulator. Location is defined by the OPUSHOME 
+		environmental variable. If the binary is not found there 
+		the system path is used.
+		"""
+		if 'OPUSHOME' in environ:
+			opuspath=os.path.join(environ['OPUSHOME'], 'bin') 
+			if platform.system()=='Windows':
+				opusbinary=os.path.join(opuspath, 'spiceopus.exe')
+			else:
+				opusbinary=os.path.join(opuspath, 'spiceopus.bin')
+		else:
+			if platform.system()=='Windows':
+				opusbinary=shutil.which("spiceopus.exe")
+			else:
+				opusbinary=shutil.which("spiceopus.bin")
+		
+		# Verify binary
+		if os.path.isfile(opusbinary):
+			return opusbinary
+		else:
+			return None
+	
 	def _compile(self):
 		"""
 		Prepares internal structures. 
@@ -484,17 +510,14 @@ class SpiceOpus(Simulator):
 		
 		# Default binary based on OPUSHOME and platform
 		if self.binary is None:
-			if 'OPUSHOME' in environ:
-				opuspath=os.path.join(environ['OPUSHOME'], 'bin') 
-			else:
-				opuspath='.'
+			self.binary=SpiceOpus.findSimulator()
 			
-			if platform.system()=='Windows':
-				opusbinary=os.path.join(opuspath, 'spiceopus.exe')
-			else:
-				opusbinary=os.path.join(opuspath, 'spiceopus.bin')
-				
-			self.binary=opusbinary
+			# Last resort - use local folder
+			if self.binary is None: 
+				if platform.system()=='Windows':
+					self.binary=os.path.join(".", 'spiceopus.exe')
+				else:
+					self.binary=os.path.join(".", 'spiceopus.bin')
 	
 	# For pickling - copy object's dictionary and remove members 
 	# with references to member functions so that the object can be pickled. 

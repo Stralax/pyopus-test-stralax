@@ -83,7 +83,7 @@ Tested under Windows 10
 
 2. Install Spice Opus (if you are not using some other supported simulator)
 	Download from http://www.spiceopus.si
-    	Install to c:\spiceopus
+    	Install to c:\SpiceOpus
 
 3. Download PyOPUS 0.9 Windows quickstart from 
 	http://fides.fe.uni-lj.si/pyopus/download/0.9/pyopus-0.9-quickstart-win_amd64.zip

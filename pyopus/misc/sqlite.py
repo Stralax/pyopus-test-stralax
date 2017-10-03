@@ -126,7 +126,7 @@ class SQLDataCorners(SQLData):
 		task=auxData['task']
 		
 		if aspect=="corners":
-			reqLen=max([len(s) for s in task['requirementNames']])
+			reqLen=max([len(s) for s in task['requirementNames']]+[1])
 			
 			txt=""
 			for name in task['requirementNames']:
@@ -196,9 +196,9 @@ class SQLDataOptIter(SQLData):
 		aggregatorSetup=auxData['aggregatorSetup']
 		
 		# Length of parameter, measure, and corner names
-		parLen=max([len(s) for s in task['parameterNames']])
-		reqLen=max([len(s) for s in task['requirementNames']])
-		cLen=max([len(s) for s in task['cornerNames']])
+		parLen=max([len(s) for s in task['parameterNames']]+[1])
+		reqLen=max([len(s) for s in task['requirementNames']]+[1])
+		cLen=max([len(s) for s in task['cornerNames']]+[1])
 		
 		# Length of component names
 		cnLen=0
@@ -352,7 +352,7 @@ class SQLDataConclusion(SQLData):
 	
 	def formatStr(self, aspect, auxData):
 		if aspect=="summary":
-			anLen=max([ len(a) for a in self.analysisCount.keys() ])
+			anLen=max([ len(a) for a in self.analysisCount.keys() ]+[1])
 			
 			txt="Analysis counts\n"
 			

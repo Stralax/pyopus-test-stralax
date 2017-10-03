@@ -15,7 +15,6 @@ from .values import blankProject
 from .fstools import *
 from .tasksmonitor import *
 from . import guiglobals
-
 from ..misc.identify import revision
 
 from .treeitems import QPTreeItemProjectRoot, QPTreeItemTasksRoot
@@ -538,6 +537,35 @@ class QPMainWindow(QMainWindow):
 	def log(self, txt, isError=False, asHtml=True):
 		self.loggerWidget.log(txt, isError, asHtml)
 
+def diagnoseSimulators():
+	from ..simulator import simulatorClass
+	from .values import simulators
+
+	txt=""
+	found=False
+	for name, key in simulators:
+		cls=simulatorClass(key)
+		simPath=cls.findSimulator()
+		if simPath is not None:
+			txt+="Found local simulator "+name+": "+simPath+"\n"
+			found=True
+	if not found:
+		txt+="No local simulator found.\n"
+	
+	return txt
+
+def diagnoseVM():
+	from ..parallel import base
+	
+	txt="Local machine's VM mirrored storage:\n"
+	ii=1
+	for name in base.ParallelMirroredStorage:
+		txt+="-- %d: %s\n" % (ii, name)
+		ii+=1
+	txt+="Local machine's VM local storage: "+base.ParallelLocalStorage+"\n"
+	
+	return txt
+
 def main():
 	import sip 
 	import sys
@@ -562,8 +590,9 @@ def main():
 	icon.addFile(":resources/gui256.png")
 	w.setWindowIcon(icon)
 	
-	w.log("Welcome to PyOPUS GUI.")
-	w.log("Using file format version 1.0.")
+	w.log(diagnoseSimulators())
+	w.log(diagnoseVM())
+	w.log("Using PyOPUS GUI file format version 1.0.")
 	
 	# Open file / create empty project
 	if len(sys.argv)>1:
@@ -574,7 +603,9 @@ def main():
 	else:
 		# Blank project
 		w.newProject()
-		
+	
+	w.log("Welcome to PyOPUS GUI.")
+	
 	w.show()
 	w.resize(QSize(800, 600))
 	app.exec_()
