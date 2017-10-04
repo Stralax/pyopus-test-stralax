@@ -727,6 +727,9 @@ class CornerBasedDesign(object):
 			# Install aggregator annotator (for parallel optimization algorithms)
 			opt.installPlugin(agg.getAnnotator())
 			
+			# Install evaluator annotator
+			opt.installPlugin(pe.getAnnotator())
+			
 			# Install reporter 
 			if self.debug:
 				opt.installPlugin(OptReporter(agg, saveAll=self.saveAll))

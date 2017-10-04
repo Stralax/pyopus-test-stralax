@@ -344,6 +344,12 @@ class PerformanceEvaluator:
 		# Results of the performance evaluation
 		self.results=None
 		
+		# Input parameters
+		self.inputParams={}
+		
+		# Analysis count
+		self.analysisCount={}
+		
 		self.resetCounters()
 	
 	# Generate sets of possible corners for all measures
@@ -1369,11 +1375,12 @@ class PerformanceAnnotator(Annotator):
 		self.pe=performanceEvaluator
 	
 	def produce(self):
-		return pe.results.copy(), pe.analysisCount.copy()
+		return self.pe.results.copy(), self.pe.inputParams.copy(), self.pe.analysisCount.copy()
 	
 	def consume(self, annotation):
-		pe.results=annotation[0]
-		pe.analysisCount=annotation[1]
+		self.pe.results=annotation[0]
+		self.pe.inputParams=annotation[1]
+		self.pe.analysisCount=annotation[2]
 
 					
 # Performance record collector
