@@ -66,9 +66,11 @@ class QPTasksMonitor(QObject):
 		
 		self.poll()
 		
-	taskStarted=pyqtSignal(str)
-	
-	taskStopped=pyqtSignal(str)
+	tasksOnHostChanged=pyqtSignal()
+	taskOnHold=pyqtSignal(str)
+	taskCanStart=pyqtSignal(str)
+	taskCanStop=pyqtSignal(str)
+	taskStatusChanged=pyqtSignal(str)
 	
 	# Cleanup
 	def destroy(self):
@@ -80,18 +82,6 @@ class QPTasksMonitor(QObject):
 	
 	def setFullCheck(self, b):
 		self.fullCheck=fullCheck
-	
-	def addToStarting(self, taskName):
-		self.starting.add(taskName)
-	
-	def addToStopping(self, taskName):
-		self.stopping.add(taskName)
-	
-	def canStop(self, taskName):
-		return self.isRunning(taskName) and taskName not in self.stopping
-	
-	def canStart(self, taskName):
-		return not self.isRunning(taskName) and taskName not in self.starting
 	
 	def removeFromTasksOnHost(self, taskName):
 		if taskName in self.status:
@@ -119,7 +109,8 @@ class QPTasksMonitor(QObject):
 				txt=f.read()
 				vmLayout=json.loads(txt)
 		except Exception:
-			vmLayout=None
+			# No vmlayout - default to one process on localhost
+			vmLayout={ 'localhost': 1 }
 		
 		return vmLayout
 	
@@ -127,8 +118,21 @@ class QPTasksMonitor(QObject):
 		if vmLayout is None:
 			return
 		
-		# TODO
-		
+		changedVm=False
+		for host, ncpu in vmLayout.items():
+			if host not in self.tasksOnHost:
+				self.tasksOnHost[host]={}
+			hostDict=self.tasksOnHost[host]
+			if taskName not in hostDict:
+				hostDict[taskName]=ncpu
+				changedVm=True
+			elif ncpu!=hostDict[taskName]:
+				hostDict[taskName]=ncpu
+				changedVm=True
+	
+		if changedVm:
+			self.tasksOnHostChanged.emit()
+	
 	def removeTask(self, taskName):
 		if taskName in self.status:
 			self.removeFromTasksOnHost(taskName)
@@ -168,7 +172,7 @@ class QPTasksMonitor(QObject):
 					
 					# Extract
 					timestamp=float(parts[0])
-					tags.add(parts[1])
+					tags.add(parts[1].strip())
 		except Exception:
 			pass
 		
@@ -193,13 +197,13 @@ class QPTasksMonitor(QObject):
 					
 					# Extract
 					timestamp=float(parts[0])
-					tag=parts[1]
+					tag=parts[1].strip()
 					if tag=="started" and len(parts)>=4:
-						pid=int(parts[2])
+						pid=int(parts[2].strip())
 						tags.add(tag)
 						startTime=timestamp
 					elif tag=="finished" and len(parts)>=3:
-						exitStatus=parts[2]
+						exitStatus=int(parts[2].strip())
 						tags.add(tag)
 		except Exception:
 			pass
@@ -229,7 +233,7 @@ class QPTasksMonitor(QObject):
 		elif (
 			"starting" in tags and 
 			"started" in tags and 
-			"finished" in in tags
+			"finished" in tags
 		): 
 			state="finished"
 		
@@ -244,7 +248,7 @@ class QPTasksMonitor(QObject):
 			'exitStatus': None
 		}
 		
-	def poll1(self, taskNames=None):
+	def poll(self, taskNames=None):
 		# If no tasks are explicitly given
 		if taskNames is None:
 			# Construct a list of all task folders
@@ -283,7 +287,7 @@ class QPTasksMonitor(QObject):
 					st['vmLayout']=None
 					st['exitStatus']=None
 					self.taskOnHold.emit(taskName)
-				elif state=="started":
+				elif state=="running":
 					# Task just started
 					st['startTime']=startTime
 					st['pid']=pid
@@ -316,116 +320,12 @@ class QPTasksMonitor(QObject):
 					st['vmLayout']=None
 					st['exitStatus']=None
 					self.taskCanStart.emit(taskName)
-					
+				
 				# Record new state
 				st['state']=state
-			
-		
-	def poll(self, taskNames=None):
-		if taskNames is None:
-			# Construct a list of all task folders
-			if self.fullCheck:
-				# Make a list of subfolders
-				dirs, files = listDir(".")
-				taskNames=dirs
-			else:
-				# Extract tasks from data
-				taskNames=[t[0] for t in self.data['tasks']] if self.data is not None else []
-		
-		# Go through all tasks
-		changes=set()
-		self.tasksOnHost={}
-		runningTasks=set()
-		for taskName in taskNames:
-			# Check lock.started file
-			p=os.path.join(taskName, "lock.started")
-			try:
-				info=fileInfo(p)
-				if info['type']=='file':
-					# Task started, remove from starting tasks
-					if taskName in self.starting:
-						self.starting.remove(taskName)
-						self.taskStarted.emit(taskName)
-						
-			except Exception:
-				pass
-			
-			# Check lock file for pid
-			# Text file with PID in decimal form
-			
-			# Assume no pid and no vm layout
-			pid=None
-			vmLayout={}
-			startTime=None
-			
-			p=os.path.join(taskName, "lock")
 				
-			# Read pid from file
-			try:
-				info=fileInfo(p)
-				if info['type']=='file':
-					startTime=info['mtime']
-					with open(p, "r") as f:
-						strPid=f.readline()
-						pid=int(strPid) if strPid is not None else None
-			except Exception:
-				pass
-			
-			if pid is not None: 
-				# If pid is not None remove from starting tasks 
-				if taskName in self.starting:
-					self.starting.remove(taskName)
-					self.taskStarted.emit(taskName)
-					
-				runningTasks.add(taskName)
-			else:
-				# If pid is None, remove from stopping tasks
-				if taskName in self.stopping:
-					self.stopping.remove(taskName)
-				if taskName in self.lastRunningTasks:
-					self.taskStopped.emit(taskName)
-					
-			# Check vm layout file
-			if pid is not None:
-				# JSON encoded dictionary with host as key and #processes as value
-				vmp=os.path.join(taskName, "vmlayout")
-				try:
-					with open(vmp, "r") as f:
-						txt=f.read()
-						vmLayout=json.loads(txt)
-				except Exception:
-					pass
-			
-			# Is task in status, detect change
-			if taskName in self.status:
-				s=self.status[taskName]
-				if pid != s['pid'] or vmLayout != s['vmLayout']:
-					changes.add(taskName)
-			else:
-				s={}
-				self.status[taskName]=s
-				changes.add(taskName)
-			
-			# Add collected information 
-			s['startTime']=startTime
-			s['pid']=pid
-			s['vmLayout']=vmLayout
-			
-			# Update tasks on host
-			for host, cpus in vmLayout.items():
-				if host not in self.tasksOnHost:
-					h={}
-					self.tasksOnHost[host]=h
-				else:
-					h=self.tasksOnHost[host]
+				self.taskStatusChanged.emit(taskName)
 				
-				h[taskName]=cpus
-		
-		self.lastRunningTasks=runningTasks
-		
-		if len(changes)>0:
-			self.tasksStatusChanged.emit(changes)
-	
 	def setCheckPeriod(self, ms):
 		if ms<0 and self.timerId is not None:
 			self.killTimer(self.timerId)
@@ -434,8 +334,6 @@ class QPTasksMonitor(QObject):
 	
 	def timerEvent(self, te):
 		self.poll()
-		
-	tasksStatusChanged=pyqtSignal(set)
 	
 	def usedCPUCount(self, hosts=None):
 		if hosts is None:
@@ -449,11 +347,19 @@ class QPTasksMonitor(QObject):
 				usedSlots+=ncpu
 		return usedSlots
 	
+	def state(self, taskName):
+		return self.status[taskName]['state'] if taskName in self.status else None
+	
+	def exitStatus(self, taskName):
+		# Assumes task is in finished state
+		return self.status[taskName]['exitStatus']
+	
 	def isRunning(self, taskName):
-		return True if taskName in self.status and self.status[taskName]['pid'] is not None else False
+		return True if taskName in self.status and self.status[taskName]['state']=="running" else False
 	
 	def runningSince(self, taskName):
-		return self.status[taskName]['startTime'] if taskName in self.status else None
+		# Assumes task is in started state so that startTime is availabke
+		return self.status[taskName]['startTime']
 	
 	def killTask(self, taskName):
 		if taskName in self.status:
@@ -471,8 +377,9 @@ class QPTasksMonitor(QObject):
 			return {}
 	
 	def taskCPUCount(self, taskName):
-		vl=self.vmLayout(taskName)
-		return sum([cpucount for hname, cpucount in vl.items()])
+		if taskName in self.status and self.status[taskName]['vmLayout'] is not None:
+			vl=self.status[taskName]['vmLayout']
+			return sum([ncpu for hname, ncpu in vl.items()])
 	
 	def allocatedHostNames(self):
 		return list(self.tasksOnHost.keys())

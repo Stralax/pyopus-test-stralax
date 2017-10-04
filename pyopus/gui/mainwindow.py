@@ -36,8 +36,6 @@ class QPMainWindow(QMainWindow):
 		# Create task monitor
 		guiglobals.tasksMonitor=QPTasksMonitor(self)
 		guiglobals.tasksMonitor.setCheckPeriod(2000)
-		guiglobals.tasksMonitor.taskStarted.connect(self.onTaskStarted)
-		guiglobals.tasksMonitor.taskStopped.connect(self.onTaskStopped)
 		
 		# Create splitter 
 		self.splitter=QSplitter(Qt.Vertical, parent=self)
@@ -160,14 +158,6 @@ class QPMainWindow(QMainWindow):
 		aboutAction.triggered.connect(self.about)
 		self.helpMenu.addAction(aboutAction)
 	
-	@pyqtSlot(str)
-	def onTaskStarted(self, name):
-		self.log("Task '%s' started." % name)
-	
-	@pyqtSlot(str)
-	def onTaskStopped(self, name):
-		self.log("Task '%s' stopped." % name)
-		
 	@pyqtSlot(int)
 	def onTabBarClicked(self, ndx):
 		# Force commit of current tab before a tab is switched or closed

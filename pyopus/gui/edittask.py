@@ -102,7 +102,7 @@ class QPEditTask(QPEditBase):
 		
 		self.timer=QTimer(self)
 		self.timer.timeout.connect(self.checkProject)
-		self.timer.start(1000)
+		self.timer.start(500)
 		
 		layout = QVBoxLayout(self)
 		layout.setSpacing(4)
@@ -143,10 +143,64 @@ class QPEditTask(QPEditBase):
 		
 		# Handle dataChanged() signal from the model to notify parent about name change 
 		self.model.dataChanged.connect(self.onDataChanged)
-	
+		
+		# Connect to tasks monitor 
+		guiglobals.tasksMonitor.taskOnHold.connect(self.handleTaskOnHold)
+		guiglobals.tasksMonitor.taskCanStart.connect(self.handleTaskCanStart)
+		guiglobals.tasksMonitor.taskCanStop.connect(self.handleTaskCanStop)
+		guiglobals.tasksMonitor.taskStatusChanged.connect(self.handleTaskStatusChanged)
+		
 	# Cleanup 
 	def destroy(self):
 		self.timer.stop()
+		guiglobals.tasksMonitor.taskOnHold.disconnect(self.handleTaskOnHold)
+		guiglobals.tasksMonitor.taskCanStart.disconnect(self.handleTaskCanStart)
+		guiglobals.tasksMonitor.taskCanStop.disconnect(self.handleTaskCanStop)
+		guiglobals.tasksMonitor.taskStatusChanged.disconnect(self.handleTaskStatusChanged)
+	
+	@pyqtSlot(str)
+	def handleTaskOnHold(self, t):
+		name=self.data[0].strip()
+		if t==name:
+			# Disable buttons
+			self.startButton.setEnabled(False)
+			self.startMpiButton.setEnabled(False)
+			self.stopButton.setEnabled(False)
+	
+	@pyqtSlot(str)
+	def handleTaskCanStart(self, t):
+		name=self.data[0].strip()
+		if t==name:
+			# Enable start, disable stop
+			self.startButton.setEnabled(True)
+			self.startMpiButton.setEnabled(True)
+			self.stopButton.setEnabled(False)
+	
+	@pyqtSlot(str)
+	def handleTaskCanStop(self, t):
+		name=self.data[0].strip()
+		if t==name:
+			# Enable stop, disable start
+			self.startButton.setEnabled(False)
+			self.startMpiButton.setEnabled(False)
+			self.stopButton.setEnabled(True)
+	
+	@pyqtSlot(str)
+	def handleTaskStatusChanged(self, t):
+		name=self.data[0].strip()
+		if t==name:
+			# Update task status display 
+			self.checkProject()
+			
+			# Write to log window
+			state=guiglobals.tasksMonitor.state(name)
+			if state=="running":
+				self.log("Task '"+name+"' started.")
+			elif state=="finished":
+				if guiglobals.tasksMonitor.exitStatus(name)==0:
+					self.log("Task '"+name+"' finished.")
+				else:
+					self.log("Task '"+name+"' was interrupted.")
 		
 	@pyqtSlot(bool)
 	def viewLog(self, checked):
@@ -176,27 +230,30 @@ class QPEditTask(QPEditBase):
 	def checkProject(self):
 		name=self.data[0].strip()
 		
-		# Enable/disable buttons
-		canStart=guiglobals.tasksMonitor.canStart(name)
-		canStop=guiglobals.tasksMonitor.canStop(name)
-		self.startButton.setEnabled(canStart)
-		self.startMpiButton.setEnabled(canStart)
-		self.stopButton.setEnabled(canStop)
-		
 		# Status text
-		if guiglobals.tasksMonitor.isRunning(name):
+		state=guiglobals.tasksMonitor.state(name)
+		if state=='running':
 			runningSince=guiglobals.tasksMonitor.runningSince(name)
 			ncpu=guiglobals.tasksMonitor.taskCPUCount(name)
-			if ncpu>0:
-				txt="Design task running with %d parallel processes.\n" % ncpu
+			if ncpu>1:
+				txt="Design task running with %d parallel processes\n" % ncpu
 			else:
-				txt="Design task running in single process mode.\n"
+				txt="Design task running with one process\n"
 			self.runStatus.setText(
-				txt+"Started "+
+				txt+"since "+
 				datetime.datetime.fromtimestamp(runningSince).strftime('%Y-%m-%d %H:%M:%S')+
 				", runtime "+formatPassedTime(runningSince)+".")
+		elif state=='stopping':
+			self.runStatus.setText("Design task is being stopped.\n")
+		elif state=='starting':
+			self.runStatus.setText("Design task is starting.\n")
+		elif state=='finished':
+			if guiglobals.tasksMonitor.exitStatus(name)==0:
+				self.runStatus.setText("Design task finished.\n")
+			else:
+				self.runStatus.setText("Design task was interrupted.\n")
 		else:
-			self.runStatus.setText("Design task is not running.\n ")
+			self.runStatus.setText("Design task is not running.\n")
 			
 	@pyqtSlot(bool)
 	def startMpi(self, checked):
@@ -408,14 +465,9 @@ class QPEditTask(QPEditBase):
 		if dumpOK:
 			# Dump OK, write to lock.request to indicate start of launch process
 			with open(os.path.join(name, "lock.request"), "w") as fl:
-				fl.write("%.1f starting" % (time.time()))
+				fl.write("%.1f starting\n" % (time.time()))
 			
-			# Disable start buttons
-			self.startButton.setEnabled(False)
-			self.startMpiButton.setEnabled(False)
-			
-			# This task is starting
-			guiglobals.tasksMonitor.addToStarting(name)
+			guiglobals.tasksMonitor.poll([name])
 			
 			# Start pyopus.gui.launcher module with task name and optional number of processors
 			argList=[sys.executable, '-m', 'pyopus.gui.launcher', name]
@@ -440,18 +492,16 @@ class QPEditTask(QPEditBase):
 		
 		# Write to lock.request to indicate that task is being stopped
 		with open(os.path.join(name, "lock.request"), "a") as fl:
-			fl.write("%.1f stopping" % (time.time()))
+			fl.write("%.1f stopping\n" % (time.time()))
 		
 		self.log("Stopping task '"+name+"'.")
 		
-		# This task is stopping
-		guiglobals.tasksMonitor.addToStopping(name)
-		
 		guiglobals.tasksMonitor.poll([name])
+		
 		try:
 			guiglobals.tasksMonitor.killTask(name)
 		except QPTasksMonitorError as e:
 			self.stopButton.setEnabled(True)
-			self.log("Failed to terminate task '"+name+"'. Terminate and delete lock file manually.", isError=True)
+			self.log("Failed to terminate task '"+name+"'. Terminate and delete lock.* files manually.", isError=True)
 		
 		

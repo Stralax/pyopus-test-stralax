@@ -102,18 +102,18 @@ class QPHostsEditor(QWidget):
 		self.hModel.rowsInserted.connect(self.handleRowsInserted)
 		self.hModel.rowsRemoved.connect(self.handleRowsRemoved)
 		
-		guiglobals.tasksMonitor.tasksStatusChanged.connect(self.handleTasksStatusChanged)
+		guiglobals.tasksMonitor.tasksOnHostChanged.connect(self.handleTasksOnHostChanged)
 		
-		self.handleTasksStatusChanged(set())
+		self.handleTasksOnHostChanged()
 		
 	def destroy(self):
-		guiglobals.tasksMonitor.tasksStatusChanged.disconnect(self.handleTasksStatusChanged)
+		guiglobals.tasksMonitor.tasksOnHostChanged.disconnect(self.handleTasksOnHostChanged)
 	
 	def forceCommit(self):
 		pass
 	
-	@pyqtSlot(set)
-	def handleTasksStatusChanged(self, tasks):
+	@pyqtSlot()
+	def handleTasksOnHostChanged(self):
 		self.hModel.refreshTasks()
 		self.refreshCPUs()
 		

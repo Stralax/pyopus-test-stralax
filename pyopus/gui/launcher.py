@@ -16,11 +16,6 @@ if __name__=='__main__':
 	# Set debug output format (print time, one decimal place)
 	DbgSetup(True, 1)
 	
-	# Create lock.started file to indicate the task has started
-	# TODO: REMOVE
-	with open("lock.started", "w") as fl:
-		fl.write(" ")
-	
 	# Open log, line-buffered
 	with open(name+".log", "w", 1) as f:
 		f.write(str(uuid.uuid4())+"\n")
@@ -57,11 +52,6 @@ if __name__=='__main__':
 					DbgMsgOut("LNCH", "Failed to read vmlayout file. Weird!", f)
 			
 		
-		# TODO: REMOVE
-		with open("lock", "w") as fl:
-			fl.write("%d" % pid)
-		DbgMsgOut("LNCH", "Lock file created.", f)
-		
 		# Write to lock.response
 		with open("lock.response", "w") as fl:
 			fl.write("%.1f started %d (0x%x)\n" % (time.time(), pid, pid))
@@ -80,10 +70,6 @@ if __name__=='__main__':
 			sttxt="FAILED"
 			
 		DbgMsgOut("LNCH", "Task finished with exit status %d (%s)" % (st, sttxt), f)
-		
-		# TODO: REMOVE
-		os.remove("lock")
-		DbgMsgOut("LNCH", "Lock file removed.", f)
 		
 		# Write to lock.response
 		with open("lock.response", "a") as fl:

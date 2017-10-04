@@ -58,7 +58,6 @@ class QPTreeEdit(QWidget):
 	def destroy(self):
 		if self.activeEditor is not None:
 			self.disconnectEditor()
-			self.activeEditor.destroy()
 			self.activeEditor=None
 		
 		if self.treeModel is not None:
@@ -144,6 +143,8 @@ class QPTreeEdit(QWidget):
 			
 	def disconnectEditor(self):
 		if self.activeEditor is not None:
+			# Call destroy method of editor
+			self.activeEditor.destroy()
 			# Disable tree updating from old editor
 			self.activeEditor.dataChanged.disconnect(self.onDataChanged)
 			self.activeEditor.childrenChanged.disconnect(self.onChildrenChanged)
