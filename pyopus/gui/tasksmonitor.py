@@ -41,10 +41,25 @@ class QPTasksMonitor(QObject):
 	def __init__(self, data=None, fullCheck=True, parent=None):
 		QObject.__init__(self, parent)
 		self.fullCheck=True
+		
+		# Dictionary of dictionaries, first indes is task name, second index in aspect
+		# Holds all aspects of a task's status
 		self.status={}
+		
+		# Available task status aspects
+		#   state (None starting started stopping finished)
+		#   startTime (timestamp)
+		#   pid (int)
+		#   vmLayout (dictionary, host name for key, CPU count for value)
+		#   exitStatus (int)
+		
 		self.timerId=None
 		self.setProject(data)
+		
+		# Dictionary of dictionaries, first index is host name, second index is task name
+		# Holds number of assigned CPUs on a host for a task
 		self.tasksOnHost={}
+		
 		self.starting=set()
 		self.stopping=set()
 		self.lastRunningTasks=set()
@@ -78,6 +93,234 @@ class QPTasksMonitor(QObject):
 	def canStart(self, taskName):
 		return not self.isRunning(taskName) and taskName not in self.starting
 	
+	def removeFromTasksOnHost(self, taskName):
+		if taskName in self.status:
+			vmLayout=self.status[taskName]['vmLayout']
+			changedVm=False
+			if vmLayout is not None:
+				for host, cpus in vmLayout.items():
+					if host not in self.tasksOnHost:
+						h={}
+						self.tasksOnHost[host]=h
+					else:
+						h=self.tasksOnHost[host]
+					
+					if taskName in h:
+						del h[taskName]
+						changedVm=True
+			
+			if changedVm:
+				self.tasksOnHostChanged.emit()
+	
+	def readVmLayout(self, taskName):
+		p=os.path.join(taskName, "vmlayout")
+		try:
+			with open(p, "r") as f:
+				txt=f.read()
+				vmLayout=json.loads(txt)
+		except Exception:
+			vmLayout=None
+		
+		return vmLayout
+	
+	def mergeWithTasksOnHost(self, taskName, vmLayout):
+		if vmLayout is None:
+			return
+		
+		# TODO
+		
+	def removeTask(self, taskName):
+		if taskName in self.status:
+			self.removeFromTasksOnHost(taskName)
+			del self.status[taskName]
+		
+		self.taskCanStart.emit(taskName)
+			
+	def readTaskStatus(self, taskName):
+		# Defaults
+		state=None
+		startTime=None
+		pid=None
+		vmLayout=None
+		exitStatus=None
+		
+		# Tag set 
+		tags=set([])
+		
+		# Open lock.request
+		p=os.path.join(taskName, "lock.request")
+		try:
+			with open(p, "r") as f:
+				# Read lines
+				while True:
+					s=f.readline()
+					
+					if len(s)==0:
+						# EOF
+						break
+					
+					# Split at spaces
+					parts=s.split(" ")
+					
+					# Ignore anything without at least two parts
+					if len(parts)<2:
+						continue
+					
+					# Extract
+					timestamp=float(parts[0])
+					tags.add(parts[1])
+		except Exception:
+			pass
+		
+		# Open lock.response
+		p=os.path.join(taskName, "lock.response")
+		try:
+			with open(p, "r") as f:
+				# Read lines
+				while True:
+					s=f.readline()
+					
+					if len(s)==0:
+						# EOF
+						break
+					
+					# Split at spaces
+					parts=s.split(" ")
+					
+					# Ignore anything without at least two parts
+					if len(parts)<2:
+						continue
+					
+					# Extract
+					timestamp=float(parts[0])
+					tag=parts[1]
+					if tag=="started" and len(parts)>=4:
+						pid=int(parts[2])
+						tags.add(tag)
+						startTime=timestamp
+					elif tag=="finished" and len(parts)>=3:
+						exitStatus=parts[2]
+						tags.add(tag)
+		except Exception:
+			pass
+		
+		# Get state
+		if (
+			"starting" in tags and 
+			"started" not in tags and 
+			"stopping" not in tags and
+			"finished" not in tags
+		): 
+			state="starting"
+		elif (
+			"starting" in tags and 
+			"started" in tags and 
+			"stopping" not in tags and
+			"finished" not in tags
+		): 
+			state="running"
+		elif (
+			"starting" in tags and 
+			"started" in tags and 
+			"stopping" in tags and
+			"finished" not in tags
+		): 
+			state="stopping"
+		elif (
+			"starting" in tags and 
+			"started" in tags and 
+			"finished" in in tags
+		): 
+			state="finished"
+		
+		return state, startTime, pid, exitStatus
+	
+	def blankTask(self):
+		return {
+			'state': None, 
+			'startTime': None, 
+			'pid': None, 
+			'vmLayout': None, 
+			'exitStatus': None
+		}
+		
+	def poll1(self, taskNames=None):
+		# If no tasks are explicitly given
+		if taskNames is None:
+			# Construct a list of all task folders
+			if self.fullCheck:
+				# Make a list of subfolders
+				dirs, files = listDir(".")
+				taskNames=dirs
+			else:
+				# Extract tasks from data
+				taskNames=[t[0] for t in self.data['tasks']] if self.data is not None else []
+		
+		# Go through all candidates
+		for taskName in taskNames:
+			# Does subfolder exists
+			info=fileInfo(taskName)
+			if info['type'] is None:
+				# Does not exist, remove
+				self.removeTask(taskName)
+				continue
+			
+			# New task folder detected
+			if taskName not in self.status:
+				self.status[taskName]=self.blankTask()
+			
+			# Read status
+			state, startTime, pid, exitStatus = self.readTaskStatus(taskName)
+			
+			# Detect status change
+			oldStatus=self.status[taskName]
+			if oldStatus['state']!=state:
+				st=self.status[taskName]
+				if state=="starting":
+					# Task is starting
+					st['startTime']=None
+					st['pid']=None
+					st['vmLayout']=None
+					st['exitStatus']=None
+					self.taskOnHold.emit(taskName)
+				elif state=="started":
+					# Task just started
+					st['startTime']=startTime
+					st['pid']=pid
+					st['exitStatus']=None
+					# Read vmLayout file
+					vmLayout=self.readVmLayout(taskName)
+					st['vmLayout']=vmLayout
+					# Merge it with tasksOnHost
+					self.mergeWithTasksOnHost(taskName, vmLayout)
+					self.taskCanStop.emit(taskName)
+				elif state=="stopping":
+					# Task is about to be stopped
+					st['startTime']=startTime
+					st['pid']=pid
+					st['exitStatus']=None
+					self.taskOnHold.emit(taskName)
+				elif state=="finished":
+					# Task just finished
+					# Remove task from tasksOnHost
+					self.removeFromTasksOnHost(taskName)
+					st['startTime']=None
+					st['pid']=None
+					st['vmLayout']=None
+					st['exitStatus']=exitStatus
+					self.taskCanStart.emit(taskName)
+				elif state is None:
+					# Task in initial state
+					st['startTime']=None
+					st['pid']=None
+					st['vmLayout']=None
+					st['exitStatus']=None
+					self.taskCanStart.emit(taskName)
+					
+				# Record new state
+				st['state']=state
+			
+		
 	def poll(self, taskNames=None):
 		if taskNames is None:
 			# Construct a list of all task folders

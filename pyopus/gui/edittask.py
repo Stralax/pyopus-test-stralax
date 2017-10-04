@@ -13,7 +13,7 @@ from .tasks import taskTitle, taskDumper
 from .mpidump import *
 from . import guiglobals 
 
-import shutil, os, os.path, datetime, subprocess, sys, signal, json, platform
+import shutil, os, os.path, datetime, subprocess, sys, signal, json, platform, time
 
 __all__ = [ 'QPEditTask' ]
 
@@ -406,6 +406,10 @@ class QPEditTask(QPEditBase):
 		
 		# Spawn, wait for process or failure to start
 		if dumpOK:
+			# Dump OK, write to lock.request to indicate start of launch process
+			with open(os.path.join(name, "lock.request"), "w") as fl:
+				fl.write("%.1f starting" % (time.time()))
+			
 			# Disable start buttons
 			self.startButton.setEnabled(False)
 			self.startMpiButton.setEnabled(False)
@@ -418,12 +422,12 @@ class QPEditTask(QPEditBase):
 			if mpi:
 				nprocStr=str(self.data[1]['mpi']['processors']).strip()
 				argList+=[nprocStr]
-			daemonLaunch(argList)
 			
-			if mpi:
 				self.log("Task '"+name+"' starting in MPI mode with %s processes." % nprocStr)
 			else:
 				self.log("Task '"+name+"' starting in single process mode.")
+		
+			daemonLaunch(argList)
 		
 		# Stop button will be enabled automatically when the run starts
 	
@@ -434,7 +438,13 @@ class QPEditTask(QPEditBase):
 		# Disable stop button
 		self.stopButton.setEnabled(False)
 		
-		# This task is starting
+		# Write to lock.request to indicate that task is being stopped
+		with open(os.path.join(name, "lock.request"), "a") as fl:
+			fl.write("%.1f stopping" % (time.time()))
+		
+		self.log("Stopping task '"+name+"'.")
+		
+		# This task is stopping
 		guiglobals.tasksMonitor.addToStopping(name)
 		
 		guiglobals.tasksMonitor.poll([name])
@@ -444,5 +454,4 @@ class QPEditTask(QPEditBase):
 			self.stopButton.setEnabled(True)
 			self.log("Failed to terminate task '"+name+"'. Terminate and delete lock file manually.", isError=True)
 		
-		self.log("Stopping task '"+name+"'.")
 		

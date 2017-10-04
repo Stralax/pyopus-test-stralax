@@ -1,7 +1,7 @@
 from ..misc.debug import DbgMsgOut, DbgSetup
 
 from pprint import pprint
-import sys, os, subprocess
+import sys, os, subprocess, time
 from socket import gethostname
 import uuid, json, platform
 
@@ -17,6 +17,7 @@ if __name__=='__main__':
 	DbgSetup(True, 1)
 	
 	# Create lock.started file to indicate the task has started
+	# TODO: REMOVE
 	with open("lock.started", "w") as fl:
 		fl.write(" ")
 	
@@ -56,10 +57,15 @@ if __name__=='__main__':
 					DbgMsgOut("LNCH", "Failed to read vmlayout file. Weird!", f)
 			
 		
+		# TODO: REMOVE
 		with open("lock", "w") as fl:
 			fl.write("%d" % pid)
-			
 		DbgMsgOut("LNCH", "Lock file created.", f)
+		
+		# Write to lock.response
+		with open("lock.response", "w") as fl:
+			fl.write("%.1f started %d (0x%x)\n" % (time.time(), pid, pid))
+		DbgMsgOut("LNCH", "lock.response file created at task start.", f)
 		
 		# p.communicate()
 		st=p.wait()
@@ -75,7 +81,13 @@ if __name__=='__main__':
 			
 		DbgMsgOut("LNCH", "Task finished with exit status %d (%s)" % (st, sttxt), f)
 		
+		# TODO: REMOVE
 		os.remove("lock")
 		DbgMsgOut("LNCH", "Lock file removed.", f)
+		
+		# Write to lock.response
+		with open("lock.response", "a") as fl:
+			fl.write("%.1f finished %d\n" % (time.time(), st))
+		DbgMsgOut("LNCH", "lock.response file updated at task exit.", f)
 		
 	
