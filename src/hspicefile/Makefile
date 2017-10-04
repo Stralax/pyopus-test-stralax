@@ -1,6 +1,6 @@
 CC=gcc
 CCOPTS=-fPIC -DLINUX
-INCLUDES=-I/usr/include/python3.4
+INCLUDES=-I/usr/include/python3.5
 LINKER=ld
 LINKOPTS=-shared
 LINKLIBS=-lm
@@ -20,7 +20,8 @@ library: $(LIBNAME).so
 
 $(LIBNAME).so: $(OBJECTS)
 	$(LINKER) $(LINKOPTS) -o $@ $(OBJECTS) $(LINKLIBS)
-	cp $@ $(INSTALLDIR)
+	# cp $@ $(INSTALLDIR)
+	cp $@ $(INSTALLDIR)/_hspice_read.cpython-35m-x86_64-linux-gnu.so
 
 clean:
 	rm -f *.o *.so

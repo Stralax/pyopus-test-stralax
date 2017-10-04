@@ -126,6 +126,9 @@ int readBlockHeader(FILE *f, const char *fileName, int debugMode, int *blockHead
 	}
 	if(swap == 1) do_swap((char *)blockHeader, blockHeaderSize, sizeof(int));
 	blockHeader[0] = blockHeader[blockHeaderSize - 1] / size;
+	if (debugMode>=2) {
+		fprintf(debugFile, "Got block header, size=%d, bytes=%d, swap=%d\n", blockHeader[1], blockHeader[3], swap);
+	}
 	return swap;
 }
 
@@ -155,6 +158,9 @@ int readBlockData(FILE *f, const char *fileName, int debugMode, void *ptr,
 	}
 	*offset = *offset + numOfItems;
 	if(swap > 0) do_swap((char *)ptr, numOfItems, itemSize);	// Endian swap.
+	if (debugMode>=2) {
+		fprintf(debugFile, "Got block data, item_size=%d, count=%d, bytes=%d\n", itemSize, numOfItems, itemSize*numOfItems);
+	}
 	return 0;
 }
 
@@ -188,7 +194,10 @@ int readBlockTrailer(FILE *f, const char *fileName, int debugMode, int swap,
 			fprintf(debugFile, "HSpiceRead: block header and trailer mismatch.\n");
 		return 1;	// Error.
 	}
-
+	if (debugMode>=2) {
+		fprintf(debugFile, "Got block trailer, itemsize=%d, count=%d, bytes=%d,\n", sizeof(int), 1, sizeof(int)*1);
+	}
+	
 	return 0;
 }
 
@@ -225,6 +234,10 @@ int readHeaderBlock(FILE *f, int debugMode, const char *fileName, char **buf,
 	char *tmpBuf;
 	int error, blockHeader[blockHeaderSize], swap;
 
+	if (debugMode>=2) {
+		fprintf(debugFile, "Reading header block @0x%x\n", ftell(f));
+	}
+	
 	// Get size of file header block.
 	swap = readBlockHeader(f, fileName, debugMode, blockHeader, sizeof(char));
 	if(swap < 0) return 1;	// Error.
@@ -247,11 +260,11 @@ int readHeaderBlock(FILE *f, int debugMode, const char *fileName, char **buf,
 	if(error == 1) return 1;	// Error.
 
 	if(strstr(*buf, "$&%#")) return -1;	// End of block.
-
+	
 	return 0;	// There is more.
 }
 
-// Get sweep infornation from file header block. Returns:
+// Get sweep information from file header block. Returns:
 //   0 ... performed normally
 //   1 ... error occurred
 // Arguments:
@@ -266,6 +279,11 @@ int getSweepInfo(int debugMode, PyObject **sweep, char *buf, int *sweepSize,
 {
 	char *sweepName = NULL;
 	npy_intp dims;
+	
+	if (debugMode>=2) {
+		fprintf(debugFile, "Reading sweep information.\n");
+	}
+	
 	sweepName = strtok(NULL, " \t\n");	// Get sweep parameter name.
 	if(sweepName == NULL)
 	{
@@ -327,7 +345,11 @@ int readDataBlock(FILE *f, int debugMode, const char *fileName, float **rawData,
 {
 	int error, blockHeader[blockHeaderSize], swap;
 	float *tmpRawData;
-
+	
+	if (debugMode>=2) {
+		fprintf(debugFile, "Reading data block @0x%x\n", ftell(f));
+	}
+	
 	// Get size of raw data block.
 	swap = readBlockHeader(f, fileName, debugMode, blockHeader, sizeof(float));
 	if(swap < 0) return 1;	// Error.
@@ -379,7 +401,11 @@ int readTable(FILE *f, int debugMode, const char *fileName, PyObject *sweep,
 	npy_intp dims;
 	float *rawDataPos, *rawData = NULL;
 	PyObject *data = NULL; 
-
+	
+	if (debugMode>=2) {
+		fprintf(debugFile, "Reading table for one sweep point.\n");
+	}
+	
 	// Read raw data blocks.
 	do num = readDataBlock(f, debugMode, fileName, &rawData, &offset);
 	while(num == 0);
@@ -488,7 +514,11 @@ int readTable(FILE *f, int debugMode, const char *fileName, PyObject *sweep,
 	}
 	Py_XDECREF(data);
 	data = NULL;
-
+	
+	if (debugMode>=2) {
+		fprintf(debugFile, "Finished reading one sweep point.\n");
+	}
+	
 	return 0;
 
 readTableFailed:
