@@ -549,9 +549,9 @@ def diagnoseVM():
 	from . import guiglobals
 	
 	if not guiglobals.mpiSupported:
-		txt="MPI not supported.\n"
+		txt="MPI is not supported on this computer.\n"
 	else:
-		txt="MPI launcher found: "+guiglobals.mpiLauncher+"\n"
+		txt="Found MPI launcher: "+guiglobals.mpiLauncher+"\n"
 	
 		txt+="Local machine's VM mirrored storage:\n"
 		ii=1
