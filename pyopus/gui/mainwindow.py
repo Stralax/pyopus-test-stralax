@@ -34,7 +34,7 @@ class QPMainWindow(QMainWindow):
 		self.data=None
 		
 		# Create task monitor
-		guiglobals.tasksMonitor=QPTasksMonitor(self)
+		guiglobals.tasksMonitor=QPTasksMonitor()
 		guiglobals.tasksMonitor.setCheckPeriod(2000)
 		
 		# Create splitter 
@@ -269,7 +269,7 @@ class QPMainWindow(QMainWindow):
 				else:
 					guiglobals.hosts=guidata['hosts']
 					guiglobals.tasksMonitor.poll()
-					self.log("GUI config loaded from '%s'." % p)
+					self.log("GUI configuration loaded from '%s'." % p)
 		except:
 			self.log("Failed to load '%s'. Using defaults." % p)
 	
@@ -333,7 +333,7 @@ class QPMainWindow(QMainWindow):
 		self.clearProjectChanged()
 			
 		# Force poll in tasks monitor
-		guiglobals.tasksMonitor.poll()
+		guiglobals.tasksMonitor.poll(sendStatusChanged=False)
 	
 	@pyqtSlot()
 	def clearLog(self):
@@ -546,13 +546,19 @@ def diagnoseSimulators():
 
 def diagnoseVM():
 	from ..parallel import base
+	from . import guiglobals
 	
-	txt="Local machine's VM mirrored storage:\n"
-	ii=1
-	for name in base.ParallelMirroredStorage:
-		txt+="-- %d: %s\n" % (ii, name)
-		ii+=1
-	txt+="Local machine's VM local storage: "+base.ParallelLocalStorage+"\n"
+	if not guiglobals.mpiSupported:
+		txt="MPI not supported.\n"
+	else:
+		txt="MPI launcher found: "+guiglobals.mpiLauncher+"\n"
+	
+		txt+="Local machine's VM mirrored storage:\n"
+		ii=1
+		for name in base.ParallelMirroredStorage:
+			txt+="-- %d: %s\n" % (ii, name)
+			ii+=1
+		txt+="Local machine's VM local storage: "+base.ParallelLocalStorage+"\n"
 	
 	return txt
 

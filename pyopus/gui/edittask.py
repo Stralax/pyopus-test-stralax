@@ -73,12 +73,6 @@ class QPEditTask(QPEditBase):
 	def __init__(self, treePath=None, logger=None, parent=None, *args):
 		QPEditBase.__init__(self, treePath, logger, parent=parent, *args)
 		
-		if platform.platform().startswith('Windows'):
-			# Under Windows MPI is not supported
-			self.mpiSupported=False
-		else:
-			self.mpiSupported=True
-		
 		self.nameBox=QLineEdit(self)
 		self.descriptionBox=QPlainTextEdit(self)
 		
@@ -232,7 +226,9 @@ class QPEditTask(QPEditBase):
 		
 		# Status text
 		state=guiglobals.tasksMonitor.state(name)
-		if state=='running':
+		if state is None:
+			self.runStatus.setText("Design task is not running.\n")
+		elif state=='running':
 			runningSince=guiglobals.tasksMonitor.runningSince(name)
 			ncpu=guiglobals.tasksMonitor.taskCPUCount(name)
 			if ncpu>1:
@@ -253,7 +249,9 @@ class QPEditTask(QPEditBase):
 			else:
 				self.runStatus.setText("Design task was interrupted.\n")
 		else:
-			self.runStatus.setText("Design task is not running.\n")
+			self.runStatus.setText(
+				"Error reading task status.\n"+
+				"Kill task manually and delete "+os.path.join(name, "lock.*")+" files.")
 			
 	@pyqtSlot(bool)
 	def startMpi(self, checked):
@@ -299,7 +297,7 @@ class QPEditTask(QPEditBase):
 				
 				if not confirmed:
 					self.startButton.setEnabled(True)
-					self.startMpiButton.setEnabled(self.mpiSupported)
+					self.startMpiButton.setEnabled(guiglobals.mpiSupported)
 					return
 				
 				self.log("\nPreparing folder and files for running task '"+name+"'.")
@@ -456,7 +454,7 @@ class QPEditTask(QPEditBase):
 		except QPDumpError as e:
 			# Enable start button again (we failed)
 			self.startButton.setEnabled(True)
-			self.startMpiButton.setEnabled(self.mpiSupported)
+			self.startMpiButton.setEnabled(guiglobals.mpiSupported)
 			self.log(str(e), isError=True)
 			shutil.rmtree(name)
 			self.log("Removing folder '"+name+"'.")

@@ -9,7 +9,7 @@ from .restext import *
 from .style import styleWidget
 from .fileview import *
 
-import os, platform, datetime
+import os, datetime
 
 __all__ = [ "QPResultsViewer" ]
 

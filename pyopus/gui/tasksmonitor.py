@@ -25,11 +25,12 @@ __all__ = [
 #   timestamp finished status
 
 # States:
-#  initial   = no tags / can start
+#  None      = no tags / can start
 #  starting  = starting !started !finished 
 #  running   = starting started  !stopping !finished / can stop
 #  stopping  = starting started stopping !finished 
 #  finished  = starting started ?stopping finished / can start
+#  error     = undefined (error reading state)
 # message: started @ transition starting -> running or initial -> running
 #          stopped @ transition running -> finished or stopping -> finished
 
@@ -64,7 +65,9 @@ class QPTasksMonitor(QObject):
 		self.stopping=set()
 		self.lastRunningTasks=set()
 		
-		self.poll()
+		# Initially we don't want to send out status changed signals
+		# which trigger messages in the log window
+		self.poll(sendStatusChanged=False)
 		
 	tasksOnHostChanged=pyqtSignal()
 	taskOnHold=pyqtSignal(str)
@@ -236,30 +239,39 @@ class QPTasksMonitor(QObject):
 			"finished" in tags
 		): 
 			state="finished"
+		elif (
+			not (
+				"starting" not in tags and 
+				"started" not in tags and 
+				"stopping" not in tags and
+				"finished" not in tags
+			)
+		):
+			state="error"
 		
 		return state, startTime, pid, exitStatus
 	
 	def blankTask(self):
 		return {
-			'state': None, 
+			'state': "inital", 
 			'startTime': None, 
 			'pid': None, 
 			'vmLayout': None, 
 			'exitStatus': None
 		}
 		
-	def poll(self, taskNames=None):
+	def poll(self, taskNames=None, sendStatusChanged=True):
 		# If no tasks are explicitly given
 		if taskNames is None:
+			# Tasks in project
+			taskNames=[t[0] for t in self.data['tasks']] if self.data is not None else []
+			
 			# Construct a list of all task folders
 			if self.fullCheck:
 				# Make a list of subfolders
 				dirs, files = listDir(".")
-				taskNames=dirs
-			else:
-				# Extract tasks from data
-				taskNames=[t[0] for t in self.data['tasks']] if self.data is not None else []
-		
+				taskNames.extend(dirs)
+			
 		# Go through all candidates
 		for taskName in taskNames:
 			# Does subfolder exists
@@ -267,6 +279,10 @@ class QPTasksMonitor(QObject):
 			if info['type'] is None:
 				# Does not exist, remove
 				self.removeTask(taskName)
+				
+				# Signal we can start it
+				self.taskCanStart.emit(taskName)
+				
 				continue
 			
 			# New task folder detected
@@ -280,7 +296,13 @@ class QPTasksMonitor(QObject):
 			oldStatus=self.status[taskName]
 			if oldStatus['state']!=state:
 				st=self.status[taskName]
-				if state=="starting":
+				if state=="error":
+					st['startTime']=None
+					st['pid']=None
+					st['vmLayout']=None
+					st['exitStatus']=None
+					self.taskOnHold.emit(taskName)
+				elif state=="starting":
 					# Task is starting
 					st['startTime']=None
 					st['pid']=None
@@ -313,18 +335,22 @@ class QPTasksMonitor(QObject):
 					st['vmLayout']=None
 					st['exitStatus']=exitStatus
 					self.taskCanStart.emit(taskName)
-				elif state is None:
+				elif state is "initial":
 					# Task in initial state
 					st['startTime']=None
 					st['pid']=None
 					st['vmLayout']=None
 					st['exitStatus']=None
 					self.taskCanStart.emit(taskName)
-				
+				else:
+					# Error
+					self.taskCanStart.emit(taskName)
+					
 				# Record new state
 				st['state']=state
 				
-				self.taskStatusChanged.emit(taskName)
+				if sendStatusChanged:
+					self.taskStatusChanged.emit(taskName)
 				
 	def setCheckPeriod(self, ms):
 		if ms<0 and self.timerId is not None:

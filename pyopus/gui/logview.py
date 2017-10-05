@@ -9,7 +9,7 @@ from .style import styleWidget
 from .logscan import QPLogIndex, QPLogIndexError
 from .fileview import *
 
-import datetime, os, platform
+import datetime, os
 
 __all__ = [ 'QPLogViewer' ]
 

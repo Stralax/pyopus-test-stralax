@@ -7,6 +7,9 @@
 # tasksMonitor.hostLayout(hostName) returns a dictionary 
 # with taskName as key and ncpu as value
 
+from shutil import which
+import platform
+
 tasksMonitor=None
 
 # hostname, cpus
@@ -23,3 +26,10 @@ def availableCPUcount():
 		slots+=ncpu
 	
 	return slots
+
+if platform.platform().startswith('Windows'):
+	mpiLauncher=which("mpiexec.exe")
+else:
+	mpiLauncher=which("mpirun")
+
+mpiSupported=mpiLauncher is not None
