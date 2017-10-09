@@ -27,7 +27,7 @@ from scipy import angle, unwrap
 
 __all__ = [ 'Deg2Rad', 'Rad2Deg', 'dB2gain', 'gain2dB', 'XatI', 'IatXval', 'filterI', 'XatIrange', 
 			'dYdI', 'dYdX', 'integYdX', 'DCgain', 'DCswingAtGain', 'ACcircle', 'ACtf', 'ACmag', 
-			'ACphase', 'ACgain' ,'ACbandwidth', 'ACphaseMargin', 'ACgainMargin', 
+			'ACphase', 'ACgain' ,'ACbandwidth', 'ACugbw', 'ACphaseMargin', 'ACgainMargin', 
 			'Tdelay', 'Tshoot', 'Tovershoot', 'Tundershoot', 'TedgeTime', 'TriseTime', 'TfallTime', 
 			'TslewRate', 'TsettlingTime', 'Poverdrive' ]
 
