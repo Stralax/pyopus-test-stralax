@@ -384,6 +384,7 @@ class QPMainWindow(QMainWindow):
 	def saveFile(self, name):
 		# Force commit the data in the project
 		self.projectWidget.forceCommit()
+		self.tasksWidget.forceCommit()
 		
 		try:
 			p=os.path.expanduser(name)
