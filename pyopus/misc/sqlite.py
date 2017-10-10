@@ -851,7 +851,7 @@ def dumpChildren(sqldb, recId, level=0, idLen=6):
 	for ii in range(len(ids)):
 		txt="%-*d: %s%s" % (idLen, ids[ii], indent, names[ii])
 		if childCounts[ii]>0:
-			txt+=" (%s, nchild=%d)" % (types[ii][7:], childCounts[ii])
+			txt+=" (%s, children=%d)" % (types[ii][7:], childCounts[ii])
 		else:
 			txt+=" (%s)" % (types[ii][7:])
 		print(txt)
