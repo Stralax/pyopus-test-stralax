@@ -30,7 +30,7 @@
 
 import sqlite3 as lite
 import pickle as pickle
-import time, uuid
+import time, uuid, json, pprint, datetime
 import numpy as np
 from ..evaluator.aggregate import *
 from .. import PyOpusError
@@ -60,11 +60,14 @@ class SQLData(object):
 	def textAspects(self):
 		return [ ]
 	
+	def textSubAspects(self, aspect, auxData):
+		return [ None ]
+	
 	def getAuxiliaryData(self, sqldb, recordId):
 		aux={}
 		return aux
 	
-	def formatStr(self, aspect, auxData):
+	def formatStr(self, aspect, subaspect, auxData):
 		return None
 	
 
@@ -76,7 +79,7 @@ class SQLDataRoot(SQLData):
 	def textAspects(self):
 		return [ "uuid" ]
 	
-	def formatStr(self, aspect, auxData):
+	def formatStr(self, aspect, subaspect, auxData):
 		if aspect=='uuid':
 			return self.uuid
 		else: 
@@ -88,15 +91,45 @@ class SQLDataTask(SQLData):
 		SQLData.__init__(self)
 		self.project=project
 		self.task=task
-		
+	
+	def textAspects(self):
+		return [ "project", "task" ]
+	
+	def formatStr(self, aspect, subaspect, auxData):
+		if aspect=='project':
+			return json.dumps(self.project, indent=2)
+		elif aspect=="task":
+			return json.dumps(self.task, indent=2)
+		else: 
+			return None
 
 class SQLDataTaskCBD(SQLData):
 	# First child of a CBD task
 	def __init__(self, aggregatorSetup):
 		SQLData.__init__(self)
 		self.aggregatorSetup=aggregatorSetup
-		
-		
+	
+	def textAspects(self):
+		return [ "aggregator" ]
+	
+	def formatStr(self, aspect, subaspect, auxData):
+		if aspect=='aggregator':
+			nameW=max([len(c['measure']) for c in self.aggregatorSetup]+[2])
+			goalW=max([len(str(c['norm'])) for c in self.aggregatorSetup]+[2])
+			reduceW=max([len(str(c['reduce'])) for c in self.aggregatorSetup]+[2])
+			
+			txt=""
+			for c in self.aggregatorSetup:
+				txt+="%*s %*s" % (nameW, c['measure'], goalW, str(c['norm']))
+				txt+=" norm=%e fp=%e" % (c['norm'].norm, c['norm'].failure)
+				txt+=" %*s" % (reduceW, str(c['reduce']))
+				txt+=" "+str(c['shape'])
+				txt+="\n"
+			
+			return txt
+		else: 
+			return None
+
 class SQLDataFolder(SQLData):
 	def __init__(self):
 		SQLData.__init__(self)
@@ -121,26 +154,41 @@ class SQLDataCorners(SQLData):
 	def textAspects(self):
 		return [ "corners" ]
 	
-	
-	def formatStr(self, aspect, auxData):
+	def textSubAspects(self, aspect, auxData):
+		task=auxData['task']
+		
+		if aspect=="corners":
+			return [ None ] + task['requirementNames']
+		else:
+			return [ None ]
+		
+	def formatStr(self, aspect, subaspect, auxData):
 		task=auxData['task']
 		
 		if aspect=="corners":
 			reqLen=max([len(s) for s in task['requirementNames']]+[1])
 			
+			if subaspect is None:
+				nameList=task['requirementNames']
+			else:
+				if subaspect not in task['requirementNames']:
+					return None
+				
+				nameList=[subaspect]
+				
 			txt=""
-			for name in task['requirementNames']:
+			for name in nameList:
 				txt1="%-*s : " % (reqLen, name)
 				if len(self.measureCorners[name])>0:
 					txt1+=" ".join([c for c in self.measureCorners[name]])
 				else:
 					txt1+="no corners"
-				txt2="%-*s + " % (reqLen, "")
 				if len(self.addedCorners[name]):
-					txt2+=" ".join([c for c in self.addedCorners[name]])
+					txt2="%-*s + " % (reqLen, "")
+					txt2+=" ".join([c for c in self.addedCorners[name]])+"\n"
 				else:
-					txt2+="no corners added"
-				txt+=txt1+"\n"+txt2+"\n"
+					txt2=""
+				txt+=txt1+"\n"+txt2
 				
 			return txt
 		
@@ -171,7 +219,19 @@ class SQLDataOptIter(SQLData):
 		return aux
 	
 	def textAspects(self):
-		return [ "parameters", "performance", "cost function" ]
+		return [ "parameters", "performance", "cost" ]
+	
+	def textSubAspects(self, aspect, auxData):
+		task=auxData['task']
+		
+		if aspect=="parameters":
+			return [ None ]
+		elif aspect=="performance":
+			return [ None ] + task['requirementNames']
+		elif aspect=="cost":
+			return [ None ]
+		else:
+			return [ None ]
 	
 	def boundText(self, task, name, ev):
 		if ev is None:
@@ -190,7 +250,7 @@ class SQLDataOptIter(SQLData):
 		
 		return ""
 	
-	def formatStr(self, aspect, auxData):
+	def formatStr(self, aspect, subaspect, auxData):
 		project=auxData['project']
 		task=auxData['task']
 		aggregatorSetup=auxData['aggregatorSetup']
@@ -229,9 +289,17 @@ class SQLDataOptIter(SQLData):
 			return txt
 			
 		elif aspect=="performance":
+			if subaspect is None:
+				nameList=task['requirementNames']
+			else:
+				if subaspect not in task['requirementNames']:
+					return None
+				
+				nameList=[subaspect]
+				
 			txt=""
 			# Evaluator results
-			for name in task['requirementNames']:
+			for name in nameList:
 				firstName=True
 				if name not in self.evaluatorData:
 					continue
@@ -299,7 +367,7 @@ class SQLDataOptIter(SQLData):
 					
 			return txt
 		
-		elif aspect=="cost function":
+		elif aspect=="cost":
 			txt=""
 			names=task['requirementNames']
 			cost=0.0
@@ -350,7 +418,7 @@ class SQLDataConclusion(SQLData):
 	def textAspects(self):
 		return [ "summary" ]
 	
-	def formatStr(self, aspect, auxData):
+	def formatStr(self, aspect, subaspect, auxData):
 		if aspect=="summary":
 			anLen=max([ len(a) for a in self.analysisCount.keys() ]+[1])
 			
@@ -368,7 +436,8 @@ class SQLDataConclusion(SQLData):
 
 		
 class SQLiteRecord(object):
-	def __init__(self, recordId=None, parent=None, timestamp=None, name=None, typename=None, payload=None):
+	def __init__(self, sqldb=None, recordId=None, parent=None, timestamp=None, name=None, typename=None, payload=None):
+		self.sqldb=sqldb
 		self.auxData=None
 		
 		if type(recordId) is str:
@@ -383,12 +452,19 @@ class SQLiteRecord(object):
 		else:
 			self.typename=typename
 		self.payload=payload
-		
-	def getAuxiliaryData(self, sqldb):
-		self.auxData=self.payload.getAuxiliaryData(sqldb, self.recordId)
+	
+	def getAuxiliaryData(self):
+		if self.auxData is None:
+			if self.sqldb is None:
+				raise PyOpusSqliteError("No database specified. Cannt retrieve auxiliary data.")
+			self.auxData=self.payload.getAuxiliaryData(self.sqldb, self.recordId)
 		
 	def textAspects(self):
 		return self.payload.textAspects()
+	
+	def textSubAspects(self, aspect):
+		self.getAuxiliaryData()
+		return self.payload.textSubAspects(aspect, self.auxData)
 	
 	def formatHead(self):
 		dateStr=datetime.datetime.fromtimestamp(self.timestamp).strftime('%Y-%m-%d %H:%M:%S')
@@ -403,29 +479,25 @@ class SQLiteRecord(object):
 		
 		return txt
 	
-	def formatStr(self, aspect=None, sqldb=None):
+	def formatStr(self, aspect=None, subaspect=None):
+		self.getAuxiliaryData()
+		
 		aspects=self.textAspects()
 		
 		# Default aspect
 		if aspect is None and len(aspects)>0:
 			aspect=aspects[0]
 		
-		# Auxiliary data
-		if self.auxData is None:
-			if sqldb is None:
-				raise PyOpusSqliteError("Cannot load auxiliary data (no database specified).")
-			self.getAuxiliaryData(sqldb)
-		
 		if aspect is not None:
-			txtpl=self.payload.formatStr(aspect, self.auxData)
+			txtpl=self.payload.formatStr(aspect, subaspect, self.auxData)
 		else:
 			txtpl=None
 		
 		txt=""
 		if txtpl is not None:
-			txt1="Content (%s)" % aspect
-			txt+=txt1+"\n"
-			txt+=("-"*len(txt1))+"\n"
+			# txt1="Content (%s)" % aspect
+			# txt+=txt1+"\n"
+			# txt+=("-"*len(txt1))+"\n"
 			txt+=txtpl
 		else:
 			if len(aspects)>0:
@@ -435,6 +507,22 @@ class SQLiteRecord(object):
 		
 		return txt
 
+class SQLiteConnection(object):
+	def __init__(self, fpath):
+		self.fpath=fpath
+		
+	def __enter__(self):
+		try:
+			self.con=lite.connect(self.fpath)
+			return self.con
+		except lite.Error as e:
+			# Log failure
+			self.con=None
+			PyOpusSqliteError("Failed to open database '"+str(fpath)+"'.")
+		
+	def __exit__(self, t, value, traceback):
+		if self.con is not None:
+			self.con.close()
 	
 class SQLiteDatabase(object):
 	def __init__(self, fpath):
@@ -452,7 +540,9 @@ class SQLiteDatabase(object):
 			DbgMsgOut("SQLITE", "Failed to open database")
 			return None
 	
-	def payloadTypeId(self, typeName, cur):
+	def payloadTypeId(self, typeName, con):
+		cur=con.cursor()
+		
 		# Did we see it
 		if typeName not in self.processedPayloadTypes:
 			# No, check if it is in the database
@@ -473,11 +563,13 @@ class SQLiteDatabase(object):
 			# Yes, we saw it
 			typeId=self.processedPayloadTypes[typeName]
 		
+		con.commit()
+		
 		return typeId
 			
 	# Drop all tables, rebuild database
 	def reset(self):
-		with self.openDb() as con:
+		with SQLiteConnection(self.fpath) as con:
 			cur=con.cursor()
 			
 			# Drop tables
@@ -509,7 +601,7 @@ class SQLiteDatabase(object):
 			cur.execute("CREATE INDEX idx_type ON data(type)")
 			
 			# Add root type
-			self.rootTypeId=self.payloadTypeId(SQLDataRoot.__name__, cur)
+			self.rootTypeId=self.payloadTypeId(SQLDataRoot.__name__, con)
 			
 			# Insert root record
 			payload=SQLDataRoot()
@@ -519,6 +611,8 @@ class SQLiteDatabase(object):
 				"INSERT INTO data (id, parent, timestamp, name, type, data) VALUES (0,-1,?,'root',(SELECT rowid FROM payloads WHERE typename=?),?)", 
 				(t, tname, lite.Binary(pickle.dumps(payload)))
 			)
+			con.commit()
+			
 			self.rootId=cur.lastrowid
 			return self.rootId
 	
@@ -527,7 +621,8 @@ class SQLiteDatabase(object):
 		# Did we see it
 		if self.rootId is None:
 			# No, it must already be there. Get it. 
-			with self.openDb() as con:
+			# with self.openDb() as con:
+			with SQLiteConnection(self.fpath) as con:
 				cur=con.cursor()
 				cur.execute("""
 					SELECT payloads.id, data.id, data.data FROM payloads, data 
@@ -541,7 +636,8 @@ class SQLiteDatabase(object):
 		return self.rootTypeId, self.rootId
 	
 	def getAncestorByType(self, recordId, ancestorType):
-		with self.openDb() as con:
+		# with self.openDb() as con:
+		with SQLiteConnection(self.fpath) as con:
 			cur=con.cursor()
 			
 			atId=recordId
@@ -559,7 +655,7 @@ class SQLiteDatabase(object):
 				if row[3]==ancestorType.__name__:
 					# Found it
 					obj=pickle.loads(row[4])
-					return SQLiteRecord(
+					return SQLiteRecord(self, 
 						atId, parent=row[0], timestamp=row[1], name=row[2], 
 						typename=row[3], 
 						payload=obj
@@ -572,7 +668,8 @@ class SQLiteDatabase(object):
 					return None
 	
 	def getFirstChild(self, recordId):
-		with self.openDb() as con:
+		# with self.openDb() as con:
+		with SQLiteConnection(self.fpath) as con:
 			cur=con.cursor()
 			
 			cur.execute(
@@ -587,7 +684,7 @@ class SQLiteDatabase(object):
 				return None
 			else:
 				obj=pickle.loads(row[5])
-				return SQLiteRecord(
+				return SQLiteRecord(self, 
 					recordId=row[0], parent=row[1], timestamp=row[2], name=row[3], 
 					typename=row[4], 
 					payload=obj
@@ -595,7 +692,8 @@ class SQLiteDatabase(object):
 			
 	# Get a record
 	def get(self, recordId, getPayload=True):
-		with self.openDb() as con:
+		# with self.openDb() as con:
+		with SQLiteConnection(self.fpath) as con:
 			cur=con.cursor()
 			
 			if getPayload:
@@ -610,7 +708,7 @@ class SQLiteDatabase(object):
 					return None
 				else:
 					obj=pickle.loads(row[4])
-					return SQLiteRecord(
+					return SQLiteRecord(self, 
 						recordId=recordId, parent=row[0], 
 						timestamp=row[1], name=row[2], 
 						typename=row[3], 
@@ -627,7 +725,7 @@ class SQLiteDatabase(object):
 				if row is None:
 					return None
 				else:
-					return SQLiteRecord(
+					return SQLiteRecord(self, 
 						recordId=recordId, parent=row[0], 
 						timestamp=row[1], name=row[2], 
 						typename=row[3], payload=None
@@ -635,7 +733,8 @@ class SQLiteDatabase(object):
 	
 	# Get children with child counts. Does not fetch payloads. 
 	def getChildren(self, recordId):
-		with self.openDb() as con:
+		# with self.openDb() as con:
+		with SQLiteConnection(self.fpath) as con:
 			cur=con.cursor()
 			
 			cur.execute(
@@ -666,7 +765,8 @@ class SQLiteDatabase(object):
 	
 	# Get children with child counts. Does not fetch payloads. 
 	def getNewNodes(self, startId):
-		with self.openDb() as con:
+		# with self.openDb() as con:
+		with SQLiteConnection(self.fpath) as con:
 			cur=con.cursor()
 			
 			cur.execute(
@@ -695,7 +795,8 @@ class SQLiteDatabase(object):
 			return ids, parents, names, types
 	
 	def lastId(self):
-		with self.openDb() as con:
+		# with self.openDb() as con:
+		with SQLiteConnection(self.fpath) as con:
 			cur=con.cursor()
 			
 			cur.execute(
@@ -720,11 +821,12 @@ class SQLiteDatabase(object):
 		if record.parent is None:
 			_, record.parent = self.root()
 		
-		with self.openDb() as con:
+		# with self.openDb() as con:
+		with SQLiteConnection(self.fpath) as con:
 			cur=con.cursor()
 			
 			# Add type
-			self.payloadTypeId(tname, cur)
+			self.payloadTypeId(tname, con)
 			
 			# Add entry
 			cur.execute(
@@ -732,106 +834,119 @@ class SQLiteDatabase(object):
 				(record.parent, record.timestamp, record.name, tname, pickle.dumps(record.payload))
 			)
 			
+			con.commit()
+			
 			record.recordId=cur.lastrowid
 			
-			return record.recordId
+		return record.recordId
+		
+#
+# Main function
+#
 
-			
+def dumpChildren(sqldb, recId, level=0, idLen=6):
+	ids, names, types, childCounts = sqldb.getChildren(recId)
 	
-if __name__ == '__main__':
-	import sys, math, datetime
+	indent=" "*(level*2)
+	for ii in range(len(ids)):
+		txt="%-*d: %s%s" % (idLen, ids[ii], indent, names[ii])
+		if childCounts[ii]>0:
+			txt+=" (%s, nchild=%d)" % (types[ii][7:], childCounts[ii])
+		else:
+			txt+=" (%s)" % (types[ii][7:])
+		print(txt)
+		if childCounts[ii]>0:
+			dumpChildren(sqldb, ids[ii], level+1, idLen)
 	
-	# <dbfile> tree [<id>]
-	# <dbfile> aspects <id>
-	# <dbfile> print <id> [<aspect>|all]
+def main():
+	import sys, math
+	
+	appName="pyori"
 	
 	nArgs=len(sys.argv)
 	
-	def dumpChildren(sqldb, recId, level=0, idLen=6):
-		ids, names, types, childCounts = sqldb.getChildren(recId)
-		
-		indent=" "*(level*2)
-		for ii in range(len(ids)):
-			txt="%-*d: %s%s" % (idLen, ids[ii], indent, names[ii])
-			if childCounts[ii]>0:
-				txt+=" (%s, nchild=%d)" % (types[ii][7:], childCounts[ii])
-			else:
-				txt+=" (%s)" % (types[ii][7:])
-			print(txt)
-			if childCounts[ii]>0:
-				dumpChildren(sqldb, ids[ii], level+1, idLen)
-			
-	try:
-		if nArgs>1:
-			dbfile=sys.argv[1]
-		else:
-			raise PyOpusSqliteError("Need database file.")
-		
-		if nArgs>2:
-			action=sys.argv[2]
-		else:
-			raise PyOpusSqliteError("Need action.")
-		
-		if action not in ["tree", "aspects", "print"]:
-			print("Possible database viewer invocations (argument lists)")
-			print("  Print tree under item <id>.")
-			print("    "+sys.argv[0]+" <dbfile> tree [<id>]")
-			print("  Print available text apects for item <id>.")
-			print("    "+sys.argv[0]+" <dbfile> aspects <id>")
-			print("  Print aspect <aspect> of item <id>. Use 'all' to print all aspects.")
-			print("    "+sys.argv[0]+" <dbfile> print <id> [<aspect>|all]")
-			sys.exit(1)
-		
-		if nArgs>3:
+	ok=True
+	
+	dbfile=None
+	action="tree"
+	recId=None
+	aspect=None
+	subaspect=None
+	if nArgs>=2:
+		dbfile=sys.argv[1]
+	if nArgs>=3:
+		action=sys.argv[2]
+	if nArgs>=4:
+		try:
 			recId=int(sys.argv[3])
-		else:
-			recId=None
-
-		if action in ["aspects", "print"] and recId is None:
-			raise PyOpusSqliteError("Need record id.")
+		except:
+			print("Record id must be an integer")
+	if nArgs>=5:
+		aspect=sys.argv[4]
+	if nArgs>=6:
+		subaspect=sys.argv[5]
+	
+	ok=True
+	
+	# Check dbFile
+	if dbfile is None:
+		print("Need an sqlite database.\n")
+		ok=False
+	
+	# Check action
+	if action not in [ "aspects", "subaspects", "print", "tree" ]:
+		print("Unknown action '"+action+"'.\n")
+		ok=False
+	
+	# Check aspects, subaspects, and print record id
+	if action in ["aspects", "subaspects", "print"] and recId is None:
+		print("No record id given.\n")
+		ok=False
+	
+	# Check subaspects aspect
+	if action=="subaspects" and aspect is None:
+		print("No aspect given.\n")
+		ok=False
 		
+	if not ok:
+		print("PyOPUS results database inspector usage:")
+		print("  "+appName+" <sqlite file> <action> <option1> <option2> ...")
+		print("")
+		print("Print the tree")
+		print("  "+appName+" <sqlite file>")
+		print("  "+appName+" <sqlite file> tree")
+		print("")
+		print("List available aspects of node <id>")
+		print("  "+appName+" <sqlite file> aspects <id>")
+		print("")
+		print("List available subaspects of <aspect> of node <id>")
+		print("  "+appName+" <sqlite file> subaspects <id> <aspect>")
+		print("")
+		print("Print all aspects of node <id>")
+		print("  "+appName+" <sqlite file> print <id>")
+		print("")
+		print("Print <aspect> of node <id>, include all subaspects")
+		print("  "+appName+" <sqlite file> print <id> <aspect>")
+		print("")
+		print("Print <subaspect> of <aspect> of node <id>")
+		print("  "+appName+" <sqlite file> print <id> <aspect> <subaspect>")
+		print("")
+		sys.exit(1)
+	
+	try:
 		sqldb=SQLiteDatabase(dbfile)
 		
-		if action=="aspects":
-			rec=sqldb.get(recId)
-			if rec is None:
-				raise PyOpusSqliteError("Record not found.")
-			aspects=rec.payload.textAspects()
-			if len(aspects)>0:
-				print("\n".join(aspects))
-		
-		elif action=="print":
-			rec=sqldb.get(recId)
-			if rec is None:
-				raise PyOpusSqliteError("Record not found.")
-			
-			aspects=rec.payload.textAspects()
-			if len(sys.argv)>4:
-				aspect=sys.argv[4]
-			else:
-				aspect=aspects[0] if len(aspects)>0 else None
-			
-			print(rec.formatHead())
-			
-			if aspect=="all":
-				n=len(aspects)
-				for ii in range(n):
-					aspect=aspects[ii]
-					print(rec.formatStr(aspect, sqldb), end='')
-					if ii<n-1:
-						print 
-			else:
-				print(rec.formatStr(aspect, sqldb))
-		elif action=="tree":
+		# Handle tree
+		if action=="tree":
+			# Default to root node
 			if recId is None:
 				_, recId = sqldb.root()
 				txt="Children of root record"
 			else:
 				txt="Children of record %d" % recId
-			
 			rec=sqldb.get(recId, getPayload=False)
 			if rec is None:
-				raise PyOpusSqliteError("Record not found.")
+				raise PyOpusSqliteError("Record %d not found." % (recId))
 			
 			lastId=sqldb.lastId()
 			idLen=int(math.ceil(math.log10(lastId+1)))+1
@@ -840,13 +955,77 @@ if __name__ == '__main__':
 			print("-"*len(txt))
 			
 			dumpChildren(sqldb, recId, 0, idLen)
+		
+		# Handle aspects
+		if action=="aspects":
+			rec=sqldb.get(recId)
+			if rec is None:
+				raise PyOpusSqliteError("Record %d not found." % (recId))
 			
-		else:
-			raise PyOpusSqliteError("Unknown action '"+action+"'.")
+			aspects=rec.textAspects()
+			if len(aspects)>0:
+				print("\n".join(aspects))
+			else:
+				print("No aspects available.")
+		
+		# Handle subaspects
+		if action=="subaspects":
+			rec=sqldb.get(recId)
+			if rec is None:
+				raise PyOpusSqliteError("Record %d not found." % (recId))
+			
+			aspects=rec.textAspects()
+			if aspect not in aspects:
+				raise PyOpusSqliteError("Unknown aspect of record %d" % (recId))
+			
+			subaspects=rec.textSubAspects(aspect)
+			
+			s1=[]
+			for s in subaspects:
+				if s is not None:
+					s1.append(s)
+			if len(s)>0:
+				print("\n".join(s1))
+			else:
+				print("No subaspects available for aspect '%s'." % (aspect))
+		
+		# Handle print
+		if action=="print":
+			rec=sqldb.get(recId)
+			if rec is None:
+				raise PyOpusSqliteError("Record %d not found." % (recId))
+			
+			aspects=rec.textAspects()
+			if aspect is None:
+				aList=aspects
+			elif aspect not in aspects:
+				raise PyOpusSqliteError("Unknown aspect of record %d" % (recId))
+			else:
+				aList=[aspect]
+			
+			if subaspect is not None:
+				# Get subaspects, check subaspect
+				subaspects=rec.textSubAspects(aspect)
+				if subaspect not in subaspects:
+					raise PyOpusSqliteError("Unknown subaspect of aspect '%s' of record %d" % (aspect, recId))
+			
+			print(rec.formatHead())
+			if aspect is None:
+				n=len(aList)
+				for ii in range(n):
+					aspect=aList[ii]
+					print(rec.formatStr(aspect), None, end='')
+					if ii<n-1:
+						print()
+			else:
+				print(rec.formatStr(aspect, subaspect))
 	
 	except PyOpusSqliteError as e:
 		print("Failed:", str(e))
 		sys.exit(1)
-	
+		
 	sys.exit(0)
+		
+if __name__ == '__main__':
+	main()
 	

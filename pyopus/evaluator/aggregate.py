@@ -177,7 +177,10 @@ class Nabove(Nbase):
 	"""
 	def __init__(self, goal, norm=None, failure=10000.0):
 		Nbase.__init__(self, goal, norm, failure)
-
+	
+	def __str__(self):
+		return "> %e" % (self.goal)
+	
 	def worst(self, values, total=False):
 		"""
 		Find the worst *value*. See :meth:`Nbase.worst` method for more 
@@ -223,7 +226,10 @@ class Nbelow(Nbase):
 	"""
 	def __init__(self, goal, norm=None, failure=10000.0):
 		Nbase.__init__(self, goal, norm, failure)
-		
+	
+	def __str__(self):
+		return "< %e" % (self.goal)
+	
 	def worst(self, values, total=False):
 		"""
 		Find the worst *value*. See :meth:`Nbase.worst` method for more 
@@ -351,6 +357,9 @@ class Slinear2(object):
 		self.w=w
 		self.tw=tw
 	
+	def __str__(self):
+		return "wbad=%e wgood=%e" % (self.w, self.tw)
+	
 	def __call__(self, normMeasure):
 		goodI=where(normMeasure<=0)
 		badI=where(normMeasure>0)
@@ -408,6 +417,9 @@ class Rexcluded(Rbase):
 	def __call__(self, shapedMeasure):
 		return array(0.0)
 	
+	def __str__(self):
+		return "excluded"
+	
 	# Returns a characters for output. 
 	# ' ' if fulfilled is true, '.' if fulfilled is false. 
 	def flagSuccess(self, fulfilled):
@@ -450,6 +462,9 @@ class Rworst(Rbase):
 	def __call__(self, shapedMeasure):
 		return shapedMeasure.max(0)
 	
+	def __str__(self):
+		return "worst"
+	
 	def flagSuccess(self, fulfilled):
 		"""
 		Return a string that represents a flag for marking performance 
@@ -488,6 +503,9 @@ class Rmean(Rbase):
 	# Reduce along first axis (corners)
 	def __call__(self, shapedMeasure):
 		return shapedMeasure.mean(0)
+	
+	def __str__(self):
+		return "mean"
 	
 	def flagSuccess(self, fulfilled):
 		"""

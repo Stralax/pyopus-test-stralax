@@ -254,7 +254,7 @@ class QPMainWindow(QMainWindow):
 					'version': version, 
 					'hosts': guiglobals.hosts
 				}
-				f.write(json.dumps(guidata))
+				f.write(json.dumps(guidata, indent=2))
 		except:
 			self.log("Failed to save GUI config to %s." % p, isError=True)
 	
