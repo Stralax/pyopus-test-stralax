@@ -192,6 +192,7 @@ class SQLDumper(Reporter):
 					self.evaluator.inputParams, 
 					self.aggregator.results, 
 					self.evaluator.results, 
+					self.aggregator.cornerList, 
 					None
 				), 
 				parent=self.parentId
@@ -523,6 +524,7 @@ class CornerBasedDesign(object):
 							fullPe.inputParams, 
 							fullAgg.results, 
 							fullPe.results, 
+							fullAgg.cornerList, 
 							None
 						), 
 						parent=self.parentId

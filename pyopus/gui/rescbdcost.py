@@ -22,7 +22,7 @@ class QPCBDResultsCost(QWidget):
 		
 		# Build table (it is static so why complicate things with a model)
 		task=rec.auxData['task']
-		cornerNames=task['cornerNames']
+		cornerNames=rec.payload.cornerNames
 		aggregatorSetup=rec.auxData['aggregatorSetup']
 		
 		cost=0.0
@@ -56,7 +56,7 @@ class QPCBDResultsCost(QWidget):
 				worstText="failed in %d corner(s)" % (failedCount, )
 				visual="None"
 				
-				cornerList=[task['cornerNames'][ci] for ci in data['worst_corner_vector']]
+				cornerList=[cornerNames[ci] for ci in data['worst_corner_vector']]
 				if len(cornerList)>3:
 					cornerText=(" ".join(cornerList[:3]))+" ..."
 				else:
