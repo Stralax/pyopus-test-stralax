@@ -45,6 +45,11 @@ from .. import PyOpusError
 __all__ = [ 'ipath', 'save_all', 'save_voltage', 'save_current', 'save_property', 
 			'an_op', 'an_dc', 'an_ac', 'an_tran', 'an_noise', 'Spectre' ] 
 
+simulatorDescription=("Spectre", "Cadence Spectre")
+"""
+For detecting simulators. 
+"""
+
 #
 # Hierarchical path handling 
 #

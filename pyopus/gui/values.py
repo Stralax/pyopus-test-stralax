@@ -1,4 +1,5 @@
 from .translator import Translator
+from ..simulator import detectSimulators
 
 __all__ = [ 
 	'simulators', 'optimizers', 'blankFile', 'blankHead', 
@@ -12,11 +13,8 @@ __all__ = [
 
 version="1.0"
 
-simulators = [
-	[ 'SPICE OPUS', 		'SpiceOpus' ], 
-	[ 'Synopsys HSPICE',	'HSpice' ], 
-	[ 'Cadence Spectre', 	'Spectre' ],
-]
+# List of [Description, ClassName]
+simulators=[ [t[2], t[0]] for t in detectSimulators() ]
 
 optimizers = [
 	[ 'Evaluate only',						'none' ], 
@@ -27,7 +25,7 @@ optimizers = [
 	[ 'Hooke-Jeeves', 						'HookeJeeves' ],
 ]
 
-simulatorTranslator = Translator(simulators)
+simulatorTranslator = Translator(simulators, defaultSuffix=" (unknown)")
 
 saveTypes = [
 	[ 'Default', 	'default' ], 

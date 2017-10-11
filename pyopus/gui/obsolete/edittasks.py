@@ -4,7 +4,7 @@ from PyQt5.QtCore import *
 
 from editgroup import *
 from table import *
-from values import simulators, blankHead, simulatorTranslator
+from values import simulators, blankHead
 from delegates import QPComboBoxDelegate
 
 from cbdnew import newCBDTask as newTask

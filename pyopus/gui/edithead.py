@@ -5,7 +5,7 @@ from PyQt5.QtCore import *
 from .delegates import QPComboBox
 from .table import *
 from .editbase import *
-from .values import simulators
+from .values import simulators, simulatorTranslator
 
 
 __all__ = [ 'QPEditHead' ]
@@ -93,7 +93,7 @@ class QPEditHead(QPEditBase):
 		for s in simulators:
 			self.simBox.addItem(s[0], QVariant(s[1]))
 		if self.simBox.findData(self.data[1]['simulator'])<0:
-			self.simBox.addItem(self.data[1]['simulator'], QVariant(self.data[1]['simulator']))
+			self.simBox.addItem(simulatorTranslator.toText(self.data[1]['simulator']), QVariant(self.data[1]['simulator']))
 			
 		# self.simBox.setEditable(True)
 		self.simBox.setSizePolicy(QSizePolicy.Maximum, QSizePolicy.Maximum)

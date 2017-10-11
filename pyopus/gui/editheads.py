@@ -81,7 +81,7 @@ class QPEditHeads(QPEditGroup):
 		simNames=set([entry[1] for entry in simulators])
 		for head in self.data:
 			if head[1]["simulator"] not in simNames:
-				options.append([head[1]["simulator"], head[1]["simulator"]])
+				options.append([simulatorTranslator.toText(head[1]["simulator"]), head[1]["simulator"]])
 		self.tab.setItemDelegateForColumn(
 			1, QPComboBoxDelegate(options=options, parent=self)
 		)
