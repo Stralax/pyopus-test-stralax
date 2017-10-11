@@ -54,7 +54,7 @@ class QPCBDResultsCost(QWidget):
 				failed=True
 				failedCount=len(data['worst_corner_vector'])
 				worstText="failed in %d corner(s)" % (failedCount, )
-				visual=None
+				visual="None"
 				
 				cornerList=[task['cornerNames'][ci] for ci in data['worst_corner_vector']]
 				if len(cornerList)>3:
@@ -64,7 +64,7 @@ class QPCBDResultsCost(QWidget):
 			else:
 				worst=data['worst']
 				worstText="%e" % (worst)
-				visual=(worst-goal)/normValue
+				visual="%e" % ((worst-goal)/normValue)
 				cornerText=cornerNames[data['worst_corner']]
 			
 			tab.append([
@@ -80,7 +80,7 @@ class QPCBDResultsCost(QWidget):
 		
 		for ii in range(len(tab)):
 			visTxt=tab[ii][2]
-			visual=float(visTxt) if visTxt is not None else None
+			visual=float(visTxt) if visTxt!="None" else None
 			self.table.setIndexWidget(
 				ii, 2, 
 				QPPerformanceConstraint(visual, constraint=constraints[ii])

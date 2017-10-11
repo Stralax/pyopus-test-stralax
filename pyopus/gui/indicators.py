@@ -72,31 +72,38 @@ class QPPerformanceConstraint(QWidget):
 		he=h-2*self.vborder
 		
 		rel=self.pos
-		rel=rel if rel>=self.lo else self.lo
-		rel=rel if rel<=self.hi else self.hi
-		
-		w0=we*(-self.lo/(self.hi-self.lo))
-		dw=we*rel/(self.hi-self.lo)
-		
-		if (
-			(self.constraint=='above' and rel>=0) or
-			(self.constraint=='below' and rel<=0)
-		):
-			baseColor=QColor(Qt.green)
+		if rel is not None:
+			rel=rel if rel>=self.lo else self.lo
+			rel=rel if rel<=self.hi else self.hi
+			
+			w0=we*(-self.lo/(self.hi-self.lo))
+			dw=we*rel/(self.hi-self.lo)
+			
+			if (
+				(self.constraint=='above' and rel>=0) or
+				(self.constraint=='below' and rel<=0)
+			):
+				baseColor=QColor(Qt.green)
+			else:
+				baseColor=QColor(Qt.red)
 		else:
 			baseColor=QColor(Qt.red)
-		
+			
 		p=QPainter(self)
 		p.setRenderHint(QPainter.Antialiasing, True)
 		
 		# Frame
-		p.setBrush(QBrush(baseColor.lighter(180)))
+		if rel is not None:
+			p.setBrush(QBrush(baseColor.lighter(180)))
+		else:
+			p.setBrush(QBrush(baseColor))
 		p.setPen(QPen(Qt.black))
 		p.drawRect(self.hborder, self.vborder, we, he)
 		
-		# Indicator
-		p.setBrush(QBrush(baseColor))
-		p.drawRect(self.hborder+w0, self.vborder, dw, he)
+		if rel is not None:
+			# Indicator
+			p.setBrush(QBrush(baseColor))
+			p.drawRect(self.hborder+w0, self.vborder, dw, he)
 		
 		# Tick list
 		tlist=[]
