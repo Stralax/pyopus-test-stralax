@@ -636,7 +636,7 @@ class Aggregator:
 			if 'corners' in measure:
 				corners=measure['corners']
 			else:
-				corners=self.cornerList
+				corners=self.perfEval.availableCornersForMeasure[measureName]
 			globalIndex=[]
 			for corner in corners:
 				globalIndex.append(cornerName2index[corner])
@@ -709,7 +709,7 @@ class Aggregator:
 			if 'corners' in measure:
 				measureCornerList=measure['corners']
 			else:
-				measureCornerList=self.cornerList
+				measureCornerList=self.perfEval.availableCornersForMeasure[measureName]
 				
 			if self.debug:
 				DbgMsgOut("AG", "    "+str(measureName))
@@ -928,7 +928,7 @@ class Aggregator:
 			if 'corners' in measure:
 				cornerCount=len(measure['corners'])
 			else:
-				cornerCount=len(self.cornerList)
+				cornerCount=len(self.perfEval.availableCornersForMeasure[measureName])
 			if result['worst'] is None:
 				failedCount=len(result['worst_corner_vector'])
 				statusText=component['reduce'].flagFailure()

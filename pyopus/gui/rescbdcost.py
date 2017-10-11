@@ -41,7 +41,7 @@ class QPCBDResultsCost(QWidget):
 			goal=norm.goal
 			normValue=norm.norm
 			
-			reqStr="%s%s%e" % (name, typeChar, goal)
+			reqStr="%s%e" % (typeChar, goal)
 			
 			
 			data=rec.payload.aggregatorData[ii]
@@ -68,21 +68,21 @@ class QPCBDResultsCost(QWidget):
 				cornerText=cornerNames[data['worst_corner']]
 			
 			tab.append([
-				reqStr, worstText, str(visual), strContrib, cornerText
+				name, reqStr, worstText, str(visual), strContrib, cornerText
 			])
 			
 		model=QPTableModel(
 			tab, 
-			header=['Requirement', 'Worst value', 'Performance wrt. req.', 'Contribution', 'Worst corner(s)'], parent=self
+			header=['Name', 'Requirement', 'Worst', 'Worst wrt. requirement', 'Contribution', 'Worst corner(s)'], parent=self
 		)
 		model.setReadOnly(True)
 		self.table=QPTable(model, canDelete=False, canCreate=False, canMove=False, parent=self)
 		
 		for ii in range(len(tab)):
-			visTxt=tab[ii][2]
+			visTxt=tab[ii][3]
 			visual=float(visTxt) if visTxt!="None" else None
 			self.table.setIndexWidget(
-				ii, 2, 
+				ii, 3, 
 				QPPerformanceConstraint(visual, constraint=constraints[ii])
 			)
 		

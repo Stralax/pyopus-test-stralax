@@ -93,8 +93,12 @@ measures using the following dictionary keys
   normalization objects (defined in the :mod:`pyopus.evaluator.aggregate` module) 
   can be converted to corner names by looking up the corresponding members of 
   this list. 
-  If this list is omitted the measure is evaluated in all corners defined in 
-  the **corners** structure. 
+  If this list is omitted the measurement is evaluated across all 
+  suitable corners. The list of such corners is generated in the constructor and 
+  stored in the ``avaliableCornersForMeasure`` dictionary with measure name as 
+  key. 
+  Measures that are dependencies for other measures can be evaluated across a 
+  broader set of corners than specified by ``corners`` (if required). 
 * ``expression`` - a string specifying a Python expression that evaluates to the 
   performance measure's value or a Python script that stores the result in a 
   variable baring the same name as the performance measure. 
@@ -502,6 +506,8 @@ class PerformanceEvaluator:
 		
 		# List of corners for every analysis (except None)
 		an2corners={}
+		# List of corners for measures with named analyses
+		namedAnalysisMeasure2corners={}
 		# List of measures evaluated from for every (corner, analysis) pair
 		key2measures={}
 		# List of corners for all measures with analysis None
@@ -527,6 +533,10 @@ class PerformanceEvaluator:
 				if anName not in an2corners:
 					an2corners[anName]=set([])
 				an2corners[anName].update(cornerNames)
+				# Add  to list of corners for measure
+				if measureName not in namedAnalysisMeasure2corners:
+					namedAnalysisMeasure2corners[measureName]=set()
+				namedAnalysisMeasure2corners[measureName].update(set(cornerNames))
 			else:
 				# None analysis (dependent measure)
 				measure2corners[measureName]=cornerNames
@@ -540,15 +550,30 @@ class PerformanceEvaluator:
 						if depAnName not in an2corners:
 							an2corners[depAnName]=set([])
 						an2corners[depAnName].update(cornerNames)
+						
+						# Add to list of list of corners for measures with named analyses
+						if depName not in namedAnalysisMeasure2corners:
+							namedAnalysisMeasure2corners[depName]=set()
+						namedAnalysisMeasure2corners[depName].update(set(cornerNames))
 		
 		# Build key2measures
+		# Compute a measure in every corner where its analysis is computed
 		for measureName in self.computedMeasures:
 			measure=self.measures[measureName]
 			anName=measure['analysis']
 			
 			if anName is not None:
 				# Named analyses
-				for cornerName in an2corners[anName]:
+				
+				# This adds all measures that belong to an analysis
+				#for cornerName in an2corners[anName]:
+				#	key=(cornerName,anName)
+				#	if key not in key2measures:
+				#		key2measures[key]=set([])
+				#	key2measures[key].add(measureName)
+				
+				# Add only those measures that need to be evaluated
+				for cornerName in namedAnalysisMeasure2corners[measureName]:
 					key=(cornerName,anName)
 					if key not in key2measures:
 						key2measures[key]=set([])
@@ -563,6 +588,12 @@ class PerformanceEvaluator:
 		
 		# Convert all an2corners entries to lists
 		an2corners={ name: list(s) for (name, s) in an2corners.items() }
+		
+		# Convert sets to lists
+		m2c={ key: list(value) for key,value in m2c.items() }
+		
+		# Avaliable corners for measures
+		self.availableCornersForMeasure=m2c
 		
 		# Store an2corners and key2measures. 
 		self.an2corners=an2corners

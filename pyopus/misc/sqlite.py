@@ -305,8 +305,7 @@ class SQLDataOptIter(SQLData):
 				if name not in self.evaluatorData:
 					continue
 				evMeas=self.evaluatorData[name]
-				# for cName in task['cornerNames']:
-				print(self.cornerNames)
+				
 				for cName in self.cornerNames:
 					firstCorner=True
 					if cName not in evMeas:
@@ -1017,7 +1016,7 @@ def main():
 				n=len(aList)
 				for ii in range(n):
 					aspect=aList[ii]
-					print(rec.formatStr(aspect), None, end='')
+					print(rec.formatStr(aspect), end='')
 					if ii<n-1:
 						print()
 			else:
