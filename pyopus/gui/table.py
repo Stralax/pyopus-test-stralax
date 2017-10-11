@@ -229,6 +229,12 @@ class QPTable(QWidget):
 		# Set read_only mode (enable/disable actions and buttons)
 		self.setReadOnly(self.read_only)
 	
+	def setIndexWidget(self, row, column, w):
+		self.table_view.setIndexWidget(
+			self.table_view.model().index(row, column, QModelIndex()), 
+			w 
+		)
+		
 	# Commit data that is being edited
 	def submit(self):
 		ndx=self.table_view.currentIndex()

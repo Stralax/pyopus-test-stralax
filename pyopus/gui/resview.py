@@ -13,6 +13,9 @@ from .delegates import QPComboBox
 
 import os, datetime
 
+from .rescbdpar import *
+from .rescbdcost import *
+
 __all__ = [ "QPResultsViewer" ]
 
 aspectIcons={
@@ -25,7 +28,10 @@ aspectIcons={
 defaultAspectIcon=":resources/file.png"
 
 # (typename,aspect) as key, class as value
-viewerClasses={}
+viewerClasses={
+	('SQLDataOptIter', 'parameters'): QPCBDResultsParameters, 
+	('SQLDataOptIter', 'cost'): QPCBDResultsCost, 
+}
 
 
 class QPResultsViewer(QPFileViewer):
@@ -221,7 +227,7 @@ class QPResultsViewer(QPFileViewer):
 				
 			# Display result
 			self.viewScroller.takeWidget()
-			if self.textMode.checkState==Qt.Checked:
+			if self.textMode.checkState()==Qt.Checked:
 				Cls=QPTextResults
 			else:
 				key=(rec.typename,aspect)

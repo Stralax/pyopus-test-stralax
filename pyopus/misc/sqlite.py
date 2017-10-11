@@ -401,7 +401,7 @@ class SQLDataOptIter(SQLData):
 				txt1+=" %s %-20s cf=%-14e %s" % (statusText, worst, contrib, cornerText)
 				txt+=txt1+"\n"
 			
-			txt+="\n%s = %e\n" % ("sum cf", cost)
+			txt+="\n%s = %e\n" % ("cost function value", cost)
 			
 			return txt
 		

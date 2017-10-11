@@ -22,8 +22,9 @@ class QPTextResults(QWidget):
 		styleWidget(self.contentWidget, ["monospace"])
 		
 		l=QVBoxLayout(self)
+		l.setSpacing(4)
 		l.addWidget(self.contentWidget)
-		l.setContentsMargins(0, 0, 0, 0)
+		# l.setContentsMargins(0, 0, 0, 0)
 		
 		self.setLayout(l)
 		
