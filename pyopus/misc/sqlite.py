@@ -357,7 +357,7 @@ class SQLDataOptIter(SQLData):
 							if lst is not None and len(lst)>0:
 								compName="%-*s" % (cnLen, lst[0])
 							else:
-								compName="%-*d" % (cnLen, ii)
+								compName="%-*d" % (cnLen, 0)
 							
 							valTxt="%14e" % ev if ev is not None else " "*14
 							txt+=txt1+("[%s]" % compName)+" = "+valTxt+" "+self.boundText(task, name, ev)+"\n"

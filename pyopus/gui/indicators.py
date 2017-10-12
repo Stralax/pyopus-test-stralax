@@ -61,8 +61,8 @@ class QPPerformanceConstraint(QWidget):
 		self.pos=pos 
 		self.update()
 		
-	def minimumSizeHint(self):
-		return QSize(50+2*self.hborder, 10+2*self.vborder);
+	def sizeHint(self):
+		return QSize(250+2*self.hborder, 20+2*self.vborder)
 	
 	def paintEvent(self, ev):
 		w=self.width()
@@ -94,9 +94,6 @@ class QPPerformanceConstraint(QWidget):
 		pen.setWidth(0)
 		p.setPen(pen)
 		p.setRenderHint(QPainter.Antialiasing, False)
-		pen=p.pen()
-		pen.setWidth(0)
-		p.setPen(pen)
 		
 		# Frame
 		if rel is not None:
@@ -128,8 +125,67 @@ class QPPerformanceConstraint(QWidget):
 			xpos=self.hborder+math.floor(we*(pos-self.lo)/(self.hi-self.lo))
 			p.drawLine(xpos, h-self.vborder-1, xpos, h-self.vborder-ypos-1)
 		
+		# Origin line
+		p.drawLine(self.hborder+w0, self.vborder-2, self.hborder+w0, self.vborder+he+2)
+
+
+class QPPerformanceRange(QWidget):
+	def __init__(self, value, lower, upper, norm, span=2.0, hborder=4, vborder=6, parent=None, *args):
+		QWidget.__init__(self, parent, *args)
+		self.value
+		self.lower=lower
+		self.upper=upper
+		self.norm=norm
+		self.span=span
+		self.hborder=hborder
+		self.vborder=vborder
 		
+	def setPos(self, pos):
+		self.value=pos 
+		self.update()
 		
+	def sizeHint(self):
+		return QSize(250+2*self.hborder, 20+2*self.vborder)
+	
+	def paintEvent(self, ev):
+		w=self.width()
+		h=self.height()
+		
+		we=w-2*self.hborder
+		he=h-2*self.vborder
+		
+		delta=(upper-lower)*span
+		center=(lower+upper)/2
+		
+		if delta==0.0:
+			delta=20*self.norm
+		
+		left=center-delta/2
+		
+		xlo=math.floor(we/delta*(self.lower-left))
+		xhi=math.floor(we/delta*(self.upper-left))
+		x=math.floor(we/delta*(self.value-left))
+		
+		baseColor=QColor(Qt.green)
+		
+		p=QPainter(self)
+		pen=p.pen()
+		pen.setWidth(0)
+		p.setPen(pen)
+		p.setRenderHint(QPainter.Antialiasing, False)
+		
+		# Frame
+		p.setBrush(QBrush(baseColor.lighter(180)))
+		p.setPen(QPen(Qt.black))
+		p.drawRect(self.hborder, self.vborder, we, he)
+		
+		# Darker indicator of good values
+		
+		# Lower line, upper line
+		p.drawLine(self.hborder+xlo, self.vborder-2, self.hborder+xlo, self.vborder+he+2)
+		p.drawLine(self.hborder+xhi, self.vborder-2, self.hborder+xhi, self.vborder+he+2)
+		
+		# Position indicator
 		
 if __name__=='__main__':
 	import sip, sys

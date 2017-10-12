@@ -25,6 +25,8 @@ class QPCBDResultsCost(QWidget):
 		cornerNames=task['cornerNames']
 		aggregatorSetup=rec.auxData['aggregatorSetup']
 		
+		aggregatorData=rec.payload.aggregatorData
+		
 		cost=0.0
 		tab=[]
 		relval=[]
@@ -45,7 +47,7 @@ class QPCBDResultsCost(QWidget):
 			reqStr="%s%e" % (typeChar, goal)
 			
 			
-			data=rec.payload.aggregatorData[ii]
+			data=aggregatorData[ii]
 			contrib=data['contribution']
 			cost+=contrib
 			strContrib="%e" % (contrib)
