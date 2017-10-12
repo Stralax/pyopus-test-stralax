@@ -145,12 +145,7 @@ class QPCBDResultsPerformance(QWidget):
 			relval=(value-hi)/norm
 			return QPPerformanceConstraint(relval, "below")
 		elif lo is not None and hi is not None:
-			if value<lo:
-				relval=(value-lo)/norm
-				return QPPerformanceConstraint(relval, "above")
-			
-			if value>hi:
-				relval=(value-hi)/norm
-				return QPPerformanceConstraint(relval, "below")
-			
+			return QPPerformanceRange(value, lo, hi, norm, "inside")
+		else:
 			return None
+		

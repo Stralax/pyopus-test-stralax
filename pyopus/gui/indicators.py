@@ -4,188 +4,205 @@ from PyQt5.QtCore import *
 
 import math
 
-__all__ = [ 'QPRelativePosition', 'QPPerformanceConstraint' ]
+__all__ = [ 'QPRelativePosition', 'QPPerformanceConstraint', 'QPPerformanceRange' ]
 
-class QPRelativePosition(QWidget):
-	def __init__(self, pos, hborder=4, vborder=6, parent=None, *args):
+class QPBarIndicator(QWidget):
+	def __init__(self, hborder=4, vborder=6, x1=0.0, x2=1.0, parent=None, *args):
 		QWidget.__init__(self, parent, *args)
-		self.pos=pos 
+		
+		self.x1=x1
+		self.x2=x2
 		self.hborder=hborder
 		self.vborder=vborder
-		
-	def setPos(self, pos):
-		self.pos=pos 
-		self.update()
-		
+	
 	def minimumSizeHint(self):
 		return QSize(50+2*self.hborder, 10+2*self.vborder);
 	
-	def paintEvent(self, ev):
+	def paintBackground(self, color, painter):
 		w=self.width()
 		h=self.height()
 		
 		we=w-2*self.hborder
 		he=h-2*self.vborder
 		
-		pos=self.pos
-		pos=pos if pos>=0.0 else 0.0
-		pos=pos if pos<=1.0 else 1.0
+		painter.save()
+		painter.setRenderHint(QPainter.Antialiasing, False)
+		painter.setBrush(QBrush(color))
+		pen=QPen(Qt.black)
+		pen.setWidth(0)
+		painter.setPen(pen)
 		
-		dw=math.floor(we*pos)
-				
+		painter.drawRect(self.hborder, self.vborder, we, he)
+		
+		painter.restore()
+	
+	def bound(self, x):
+		if x<self.x1:
+			return self.x1
+		elif x>self.x2:
+			return self.x2
+		else:
+			return x
+		
+	def paintBar(self, xfrom, xto, color, painter):
+		w=self.width()
+		h=self.height()
+		
+		we=w-2*self.hborder
+		he=h-2*self.vborder
+		
+		xpf=round(we/(self.x2-self.x1)*(self.bound(xfrom)-self.x1))
+		xpt=round(we/(self.x2-self.x1)*(self.bound(xto)-self.x1))
+		
+		painter.save()
+		painter.setBrush(QBrush(color))
+		pen=QPen(Qt.black)
+		pen.setWidth(0)
+		painter.setPen(pen)
+		
+		if xpt>=xpf:
+			painter.drawRect(self.hborder+xpf, self.vborder, xpt-xpf, he)
+		else:
+			painter.drawRect(self.hborder+xpt, self.vborder, xpf-xpt, he)
+			
+		painter.restore()
+	
+	def paintAnchors(self, posList, painter, extend=2):
+		w=self.width()
+		h=self.height()
+		
+		we=w-2*self.hborder
+		he=h-2*self.vborder
+		
+		xpl=[ round(we/(self.x2-self.x1)*(self.bound(x)-self.x1)) for x in posList ]
+		
+		painter.save()
+		pen=QPen(Qt.black)
+		pen.setWidth(0)
+		painter.setPen(pen)
+			
+		for xp in xpl:
+			painter.drawLine(self.hborder+xp, self.vborder-extend, self.hborder+xp, self.vborder+he+extend)
+		
+		painter.restore()
+	
+	def paintTicks(self, posList, painter, relExtend=0.25, absExtend=2):
+		w=self.width()
+		h=self.height()
+		
+		we=w-2*self.hborder
+		he=h-2*self.vborder
+		
+		xpl=[ round(we/(self.x2-self.x1)*(self.bound(x)-self.x1)) for x in posList ]
+		
+		dyp=math.floor(relExtend*he)
+		dyp=dyp if dyp>absExtend else absExtend
+		
+		painter.save()
+		pen=QPen(Qt.black)
+		pen.setWidth(0)
+		painter.setPen(pen)
+		
+		for xp in xpl:
+			painter.drawLine(self.hborder+xp, h-self.vborder-1, self.hborder+xp, h-self.vborder-dyp-1)
+		
+		painter.restore()
+		
+		
+class QPRelativePosition(QPBarIndicator):
+	def __init__(self, pos, parent=None, *args):
+		QPBarIndicator.__init__(self, parent=parent, *args)
+		self.pos=pos 
+		
+	def setPos(self, pos):
+		self.pos=pos 
+		self.update()
+		
+	def paintEvent(self, ev):
 		p=QPainter(self)
-		p.setRenderHint(QPainter.Antialiasing, False)
 		
-		# Frame
-		p.setBrush(QBrush(Qt.lightGray))
-		p.setPen(QPen(Qt.black))
-		p.drawRect(self.hborder, self.vborder, we, he)
+		self.paintBackground(QColor(Qt.lightGray), p)
+		self.paintBar(0.0, self.pos, QColor(Qt.green), p)
 		
-		# Indicator
-		p.setBrush(QBrush(Qt.green))
-		p.drawRect(self.hborder, self.vborder, dw, he)
-		
-		
-class QPPerformanceConstraint(QWidget):
-	def __init__(self, pos, constraint='above', lo=-10.0, hi=10.0, tick=1.0, hborder=4, vborder=6, parent=None, *args):
-		QWidget.__init__(self, parent, *args)
+class QPPerformanceConstraint(QPBarIndicator):
+	def __init__(self, pos, constraint='above', lo=-10.0, hi=10.0, tick=1.0, parent=None, *args):
+		QPBarIndicator.__init__(self, x1=lo, x2=hi, parent=parent, *args)
 		self.pos=pos 
 		self.constraint=constraint
+		self.tick=tick
+		
+	def setPos(self, pos):
+		self.pos=pos 
+		self.update()
+	
+	def paintEvent(self, ev):
+		p=QPainter(self)
+		
+		if (
+			(self.constraint=='above' and self.pos<0) or
+			(self.constraint=='below' and self.pos>0)
+		):
+			baseColor=QColor(Qt.red)
+		else:
+			baseColor=QColor(Qt.green)
+		
+		self.paintBackground(baseColor.lighter(180), p)
+		self.paintBar(0.0, self.pos, baseColor, p)
+		self.paintAnchors([0.0], p)
+		self.paintTicks(range(math.floor(self.x1)-1, math.ceil(self.x2)+1), p)
+		
+		
+class QPPerformanceRange(QPBarIndicator):
+	def __init__(self, pos, lo, hi, norm, constraint='inside', span=3.0, parent=None, *args):
+		self.center=(hi+lo)/2
+		self.delta=(hi-lo)
+		if self.delta==0:
+			self.delta=norm*20
+		QPBarIndicator.__init__(self, x1=lo-self.delta*(span-1)/2, x2=hi+self.delta*(span-1)/2, parent=parent, *args)
 		self.lo=lo
 		self.hi=hi
-		self.tick=tick
-		self.hborder=hborder
-		self.vborder=vborder
+		self.pos=pos
+		self.norm=norm
+		self.constraint=constraint
+		self.span=span
 		
 	def setPos(self, pos):
 		self.pos=pos 
 		self.update()
 		
-	def sizeHint(self):
-		return QSize(250+2*self.hborder, 20+2*self.vborder)
-	
 	def paintEvent(self, ev):
-		w=self.width()
-		h=self.height()
-		
-		we=w-2*self.hborder
-		he=h-2*self.vborder
-		
-		rel=self.pos
-		if rel is not None:
-			rel=rel if rel>=self.lo else self.lo
-			rel=rel if rel<=self.hi else self.hi
-			
-			w0=round(we*(-self.lo/(self.hi-self.lo)))
-			dw=math.floor(we*rel/(self.hi-self.lo))
-			
-			if (
-				(self.constraint=='above' and rel>=0) or
-				(self.constraint=='below' and rel<=0)
-			):
-				baseColor=QColor(Qt.green)
-			else:
-				baseColor=QColor(Qt.red)
-		else:
+		if (
+			(self.constraint=='inside' and (self.pos<self.lo or self.pos>self.hi)) or
+			(self.constraint=='outside' and (self.pos>self.lo and self.pos<self.hi))
+		):
+			ok=False
 			baseColor=QColor(Qt.red)
-			
-		p=QPainter(self)
-		pen=p.pen()
-		pen.setWidth(0)
-		p.setPen(pen)
-		p.setRenderHint(QPainter.Antialiasing, False)
-		
-		# Frame
-		if rel is not None:
-			p.setBrush(QBrush(baseColor.lighter(180)))
 		else:
-			p.setBrush(QBrush(baseColor))
-		p.setPen(QPen(Qt.black))
-		p.drawRect(self.hborder, self.vborder, we, he)
-		
-		if rel is not None:
-			# Indicator
-			p.setRenderHint(QPainter.Antialiasing, False)
-			p.setBrush(QBrush(baseColor))
-			if dw>=0:
-				p.drawRect(self.hborder+w0, self.vborder, dw, he)
-			else:
-				p.drawRect(self.hborder+w0+dw, self.vborder, -dw, he)
-		# Tick list
-		tlist=[]
-		tnl=math.ceil(self.lo/self.tick)
-		tnh=math.floor(self.hi/self.tick)
-		
-		# Ticks
-		p.setRenderHint(QPainter.Antialiasing, False)
-		
-		ypos=math.floor(0.25*he)
-		ypos=ypos if ypos>2 else 2
-		for pos in [ ii*self.tick for ii in range(tnl, tnh+1) ]:
-			xpos=self.hborder+math.floor(we*(pos-self.lo)/(self.hi-self.lo))
-			p.drawLine(xpos, h-self.vborder-1, xpos, h-self.vborder-ypos-1)
-		
-		# Origin line
-		p.drawLine(self.hborder+w0, self.vborder-2, self.hborder+w0, self.vborder+he+2)
-
-
-class QPPerformanceRange(QWidget):
-	def __init__(self, value, lower, upper, norm, span=2.0, hborder=4, vborder=6, parent=None, *args):
-		QWidget.__init__(self, parent, *args)
-		self.value
-		self.lower=lower
-		self.upper=upper
-		self.norm=norm
-		self.span=span
-		self.hborder=hborder
-		self.vborder=vborder
-		
-	def setPos(self, pos):
-		self.value=pos 
-		self.update()
-		
-	def sizeHint(self):
-		return QSize(250+2*self.hborder, 20+2*self.vborder)
-	
-	def paintEvent(self, ev):
-		w=self.width()
-		h=self.height()
-		
-		we=w-2*self.hborder
-		he=h-2*self.vborder
-		
-		delta=(upper-lower)*span
-		center=(lower+upper)/2
-		
-		if delta==0.0:
-			delta=20*self.norm
-		
-		left=center-delta/2
-		
-		xlo=math.floor(we/delta*(self.lower-left))
-		xhi=math.floor(we/delta*(self.upper-left))
-		x=math.floor(we/delta*(self.value-left))
-		
-		baseColor=QColor(Qt.green)
+			ok=True
+			baseColor=QColor(Qt.green)
 		
 		p=QPainter(self)
-		pen=p.pen()
-		pen.setWidth(0)
-		p.setPen(pen)
-		p.setRenderHint(QPainter.Antialiasing, False)
 		
-		# Frame
-		p.setBrush(QBrush(baseColor.lighter(180)))
-		p.setPen(QPen(Qt.black))
-		p.drawRect(self.hborder, self.vborder, we, he)
+		self.paintBackground(baseColor.lighter(180), p)
+		if self.pos<self.lo:
+			self.paintBar(self.lo, self.pos, baseColor, p)
+		elif self.pos>self.hi:
+			self.paintBar(self.hi, self.pos, baseColor, p)
+		else:
+			self.paintBar(self.lo, self.hi, baseColor, p)
+			self.paintAnchors([self.pos], p, extend=0)
 		
-		# Darker indicator of good values
+		# Count ticks 
+		nTicks=self.delta/self.norm
+		if nTicks<25:
+			xtl1=[ x*self.norm+self.center for x in range(0, math.ceil((self.x2-self.center)/self.norm)+1) ]
+			xtl2=[ x*self.norm+self.center for x in range(math.floor((self.x1-self.center)/self.norm)-1, 0) ]
+			self.paintTicks(xtl1+xtl2, p)
+			
+		self.paintAnchors([self.lo, self.hi], p)
 		
-		# Lower line, upper line
-		p.drawLine(self.hborder+xlo, self.vborder-2, self.hborder+xlo, self.vborder+he+2)
-		p.drawLine(self.hborder+xhi, self.vborder-2, self.hborder+xhi, self.vborder+he+2)
-		
-		# Position indicator
+		return None
+	
 		
 if __name__=='__main__':
 	import sip, sys
