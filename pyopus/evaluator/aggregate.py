@@ -557,6 +557,10 @@ class Aggregator:
 	class which is used for evaluating the performance measures of the system. 
 	*inputOrder* is the ordering of system's input parameters. 
 	*definition* is the aggregate function description. 
+	If *useOnlyListedCorners* is set to ``True`` the cost function will be 
+	constructed from those corners that are listed is measure definitions. 
+	If no corners are listed all evaluated corners are used for constructing 
+	the cost function. When set to ``False`` all evaluated corners are used. 
 	
 	If *debug* is set to a value greater than 0, debug messages are generated 
 	at the standard output. 
@@ -604,18 +608,22 @@ class Aggregator:
 	
 	Corner indices refer to corners in the *cornerList* member of the object
 	which is a list of names of corners defined in *perfEval* (see 
-	:class:`~pyopus.evaluator.performance.PerformanceEvaluator`). 
+	:class:`~pyopus.evaluator.performance.PerformanceEvaluator`). If 
+	*cornerOrder* is passed to *perfEval* it is also used by the Aggregator 
+	as *cornerList*. 
 	
 	The :attr:`paramVector` member holds the input parameter values passed at 
 	the last call to this object. 
 	"""
 	# Constructor
-	def __init__(self, perfEval, definition, inputOrder=None, debug=0):
+	def __init__(self, perfEval, definition, inputOrder=None, useOnlyListedCorners=False, debug=0):
 		# Performance evaluator
 		self.perfEval=perfEval
 		
 		# List of names of all defined corners
-		self.cornerList=list(perfEval.corners.keys())
+		self.cornerList=perfEval.cornerOrder
+		
+		self.useOnlyListedCorners=useOnlyListedCorners
 		
 		# Dictionary for converting corner name to global corner index
 		cornerName2index={}
@@ -633,10 +641,12 @@ class Aggregator:
 		self.localCI2globalCI={}
 		for measureName in measureList:
 			measure=self.perfEval.measures[measureName]
-			if 'corners' in measure:
+			
+			if self.useOnlyListedCorners and 'corners' in measure:
 				corners=measure['corners']
 			else:
-				corners=self.perfEval.availableCornersForMeasure[measureName]
+				corners=self.perfEval.measure2corners[measureName]
+			
 			globalIndex=[]
 			for corner in corners:
 				globalIndex.append(cornerName2index[corner])
@@ -706,10 +716,10 @@ class Aggregator:
 			# Measure info from measures dictionary of the performance evaluator
 			measure=self.perfEval.measures[measureName]
 			# If a measure has no corners defined use the list of all corner names 
-			if 'corners' in measure:
+			if self.useOnlyListedCorners and 'corners' in measure:
 				measureCornerList=measure['corners']
 			else:
-				measureCornerList=self.perfEval.availableCornersForMeasure[measureName]
+				measureCornerList=self.perfEval.measure2corners[measureName]
 				
 			if self.debug:
 				DbgMsgOut("AG", "    "+str(measureName))
@@ -790,8 +800,7 @@ class Aggregator:
 				worstCorner=component['norm'].worstCornerIndex(worstValueVector, worstCornerVector, True)
 			
 			# Warning... corners where measurements were successfull come first, followed
-			# by corners where measurements failed. The ordering is not the same as in
-			# measure['corners'].
+			# by corners where measurements failed. 
 			
 			# Calculate normalized measure values
 			normMeasureFailed=zeros(nFailedCorners)
@@ -925,10 +934,11 @@ class Aggregator:
 			targetSpec=component['norm'].report(measureName, nMeasureName, nNumber, nSig)
 			
 			# Format worst value text
-			if 'corners' in measure:
+			if self.useOnlyListedCorners and 'corners' in measure:
 				cornerCount=len(measure['corners'])
 			else:
-				cornerCount=len(self.perfEval.availableCornersForMeasure[measureName])
+				cornerCount=len(self.perfEval.measure2corners[measureName])
+			
 			if result['worst'] is None:
 				failedCount=len(result['worst_corner_vector'])
 				statusText=component['reduce'].flagFailure()

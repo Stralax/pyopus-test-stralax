@@ -31,10 +31,10 @@ class QPRelativePosition(QWidget):
 		pos=pos if pos>=0.0 else 0.0
 		pos=pos if pos<=1.0 else 1.0
 		
-		dw=we*pos 
+		dw=math.floor(we*pos)
 				
 		p=QPainter(self)
-		p.setRenderHint(QPainter.Antialiasing, True)
+		p.setRenderHint(QPainter.Antialiasing, False)
 		
 		# Frame
 		p.setBrush(QBrush(Qt.lightGray))
@@ -76,8 +76,8 @@ class QPPerformanceConstraint(QWidget):
 			rel=rel if rel>=self.lo else self.lo
 			rel=rel if rel<=self.hi else self.hi
 			
-			w0=we*(-self.lo/(self.hi-self.lo))
-			dw=we*rel/(self.hi-self.lo)
+			w0=round(we*(-self.lo/(self.hi-self.lo)))
+			dw=math.floor(we*rel/(self.hi-self.lo))
 			
 			if (
 				(self.constraint=='above' and rel>=0) or
@@ -90,7 +90,13 @@ class QPPerformanceConstraint(QWidget):
 			baseColor=QColor(Qt.red)
 			
 		p=QPainter(self)
-		p.setRenderHint(QPainter.Antialiasing, True)
+		pen=p.pen()
+		pen.setWidth(0)
+		p.setPen(pen)
+		p.setRenderHint(QPainter.Antialiasing, False)
+		pen=p.pen()
+		pen.setWidth(0)
+		p.setPen(pen)
 		
 		# Frame
 		if rel is not None:
@@ -102,23 +108,24 @@ class QPPerformanceConstraint(QWidget):
 		
 		if rel is not None:
 			# Indicator
+			p.setRenderHint(QPainter.Antialiasing, False)
 			p.setBrush(QBrush(baseColor))
-			p.drawRect(self.hborder+w0, self.vborder, dw, he)
-		
+			if dw>=0:
+				p.drawRect(self.hborder+w0, self.vborder, dw, he)
+			else:
+				p.drawRect(self.hborder+w0+dw, self.vborder, -dw, he)
 		# Tick list
 		tlist=[]
 		tnl=math.ceil(self.lo/self.tick)
 		tnh=math.floor(self.hi/self.tick)
 		
 		# Ticks
-		pen=p.pen()
-		pen.setWidth(0)
-		p.setPen(pen)
+		p.setRenderHint(QPainter.Antialiasing, False)
 		
-		ypos=0.25*he
+		ypos=math.floor(0.25*he)
 		ypos=ypos if ypos>2 else 2
 		for pos in [ ii*self.tick for ii in range(tnl, tnh+1) ]:
-			xpos=self.hborder+we*(pos-self.lo)/(self.hi-self.lo)
+			xpos=self.hborder+math.floor(we*(pos-self.lo)/(self.hi-self.lo))
 			p.drawLine(xpos, h-self.vborder-1, xpos, h-self.vborder-ypos-1)
 		
 		

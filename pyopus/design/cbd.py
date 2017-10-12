@@ -192,7 +192,6 @@ class SQLDumper(Reporter):
 					self.evaluator.inputParams, 
 					self.aggregator.results, 
 					self.evaluator.results, 
-					self.aggregator.cornerList, 
 					None
 				), 
 				parent=self.parentId
@@ -336,7 +335,7 @@ class CornerBasedDesign(object):
 		incrementalCorners=True, maxiter=None, 
 		stepTol=0.001, stepScaling=4.0, 
 		evaluatorOptions={}, aggregatorOptions={}, optimizerOptions={}, 
-		paramOrder=None, measureOrder=None, 
+		paramOrder=None, measureOrder=None, cornerOrder=None, 
 		debug=0, cleanupAfterJob=True, spawnerLevel=1, 
 		saveAll=False, sqldb=None, parentId=None
 	):
@@ -366,6 +365,7 @@ class CornerBasedDesign(object):
 		self.spawnerLevel=spawnerLevel
 		self.paramOrder=paramOrder
 		self.measureOrder=measureOrder
+		self.cornerOrder=cornerOrder
 		self.saveAll=saveAll
 		self.sqldb=sqldb
 		self.parentId=parentId
@@ -415,7 +415,7 @@ class CornerBasedDesign(object):
 		# Evaluator
 		fullPe=PerformanceEvaluator(
 			self.heads, self.analyses, self.measures, self.corners, 
-			self.fixedParams, self.variables, 
+			self.fixedParams, self.variables, cornerOrder=self.cornerOrder, 
 			spawnerLevel=self.spawnerLevel, 
 			cleanupAfterJob=self.cleanupAfterJob, 
 			**self.evaluatorOptions
@@ -524,7 +524,6 @@ class CornerBasedDesign(object):
 							fullPe.inputParams, 
 							fullAgg.results, 
 							fullPe.results, 
-							fullAgg.cornerList, 
 							None
 						), 
 						parent=self.parentId
@@ -629,7 +628,7 @@ class CornerBasedDesign(object):
 			# Construct new evaluator and aggregator
 			pe=PerformanceEvaluator(
 				self.heads, self.analyses, measures, self.corners, 
-				self.fixedParams, self.variables, 
+				self.fixedParams, self.variables, cornerOrder=self.cornerOrder, 
 				cleanupAfterJob=self.cleanupAfterJob, 
 				**self.evaluatorOptions
 			)

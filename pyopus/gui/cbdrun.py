@@ -93,6 +93,7 @@ def runCBD(project, task, sqldb):
 		tradeoffs=tradeoffs, 
 		measureOrder=task['requirementNames'], 
 		paramOrder=task['optParameterNames'], 
+		cornerOrder=task['cornerNames'], 
 		exclude=task['requirements']['exclude'], 
 		stopWhenAllSatisfied=task['settings']['stopsatisfied'], 
 		initial=initialDesignParams, 

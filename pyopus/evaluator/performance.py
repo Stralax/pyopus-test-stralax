@@ -307,7 +307,7 @@ class PerformanceEvaluator:
 	# Constructor
 	def __init__(
 		self, heads, analyses, measures, corners=None, params={}, variables={}, activeMeasures=None, 
-		debug=0, cleanupAfterJob=True, 
+		cornerOrder=None, debug=0, cleanupAfterJob=True, 
 		spawnerLevel=1
 	):
 		# Debug mode flag
@@ -318,6 +318,11 @@ class PerformanceEvaluator:
 		self.analyses=analyses
 		self.measures=measures
 		
+		if cornerOrder is not None:
+			self.cornerOrder=cornerOrder
+		else:
+			self.cornerOrder=list(corners.keys())
+			
 		self.spawnerLevel=spawnerLevel
 		
 		self.cleanupAfterJob=cleanupAfterJob
@@ -357,7 +362,7 @@ class PerformanceEvaluator:
 		self.resetCounters()
 	
 	# Generate sets of possible corners for all measures
-	def cornerListsForMeasures(self):
+	def availableCornerListsForMeasures(self):
 		# Build defined modules sets for heads
 		definedModulesSets={}
 		for headName, head in self.heads.items():
@@ -387,7 +392,7 @@ class PerformanceEvaluator:
 				head2corners[headName].add(cornerName)
 		
 		# Go through independent measures, get heads, build corner lists
-		measure2corners={}
+		measure2possibleCorners={}
 		for measureName, measure in self.measures.items():
 			if measure['analysis'] is None:
 				continue
@@ -402,7 +407,7 @@ class PerformanceEvaluator:
 				raise PyOpusError(DbgMsg("PE", "Analysis '%s' uses an undefined head '%s'." % (analysisName, headName)))
 			
 			# Collect corners that are defined for that particular head
-			measure2corners[measureName]=head2corners[headName]
+			measure2possibleCorners[measureName]=head2corners[headName]
 			
 			if len(head2corners[headName])<=0:
 				raise PyOpusError(DbgMsg("PE", "Measure '%s' has no available corners." % (measureName)))
@@ -413,7 +418,7 @@ class PerformanceEvaluator:
 				continue
 			
 			if 'depends' in measure and len(measure['depends'])>0:
-				# The set of corners is the intersection across all measures corresponding to dependencies
+				# The set of possible corners is the intersection across all measures corresponding to dependencies
 				cornerSet=None
 				for dependName in measure['depends']:
 					if dependName not in self.measures:
@@ -423,9 +428,9 @@ class PerformanceEvaluator:
 						raise PyOpusError(DbgMsg("PE", "Dependent measure '%s' depends on another dependent measure '%s'." % (measureName, dependName)))
 					
 					if cornerSet is None:
-						cornerSet=measure2corners[dependName]
+						cornerSet=measure2possibleCorners[dependName]
 					else:
-						cornerSet=cornerSet.intersection(measure2corners[dependName])
+						cornerSet=cornerSet.intersection(measure2possibleCorners[dependName])
 			else:
 				# Measure depends on no other measure, the corner set contains all corners
 				cornerSet=set(self.corners.keys())
@@ -433,10 +438,27 @@ class PerformanceEvaluator:
 			if len(cornerSet)<=0:
 				raise PyOpusError(DbgMsg("PE", "Dependent measure '%s' has no available corners." % (measureName)))
 			
-			measure2corners[measureName]=cornerSet
+			measure2possibleCorners[measureName]=cornerSet
 		
-		return measure2corners
+		return measure2possibleCorners
 	
+	# Corner list/set dictionary
+	# Convert sets to lists, sort in corner order
+	def sortCornerListDict(self, cornerListDict):
+		res={}
+		for key, clist in cornerListDict.items():
+			if self.cornerOrder is None:
+				res[key]=list(clist)
+			else:
+				cs=set(clist)
+				l=[]
+				for c in self.cornerOrder:
+					if c in cs:
+						l.append(c)
+				res[key]=l
+			
+		return res
+			
 	def _compile(self):
 		"""
 		Prepares internal structures for faster processing. 
@@ -450,27 +472,28 @@ class PerformanceEvaluator:
 		# Generate sets of available corners for all measures
 		# Note that the 'default' corner is already there
 		# This also does some heavy duty sanity checks
-		m2c=self.cornerListsForMeasures()
+		m2c=self.availableCornerListsForMeasures()
 		
 		# Construct list of computed measures
 		computedMeasures=set(self.activeMeasures)
+		
+		# Check for duplicate corners
+		for measureName in computedMeasures:
+			if (
+				'corners' in self.measures[measureName] and
+				len(self.measures[measureName]['corners'])!=len(set(self.measures[measureName]['corners']))
+			):
+				raise PyOpusError(DbgMsg("PE", "Measure '%s' has duplicate corners listed." % (measureName)))
+		
+		# Build a list of measures that are actually going to be evaluated (include dependencies)
 		# Repeat this until no more measures are added
 		while True:
 			# Go through all measures and add all dependancies
 			candidates=[]
 			for measureName in computedMeasures:
 				if 'depends' in self.measures[measureName]:
-					# Check corner uniqueness
-					if (
-						'corners' in self.measures[measureName] and
-						len(self.measures[measureName]['corners'])!=len(set(self.measures[measureName]['corners']))
-					):
-						raise PyOpusError(DbgMsg("PE", "Measure '%s' has duplicate corners listed." % (measureName)))
-					
 					deps=self.measures[measureName]['depends']
-					for dep in deps:
-						# Add to set 
-						candidates.append(dep)
+					candidates.extend(deps)
 			
 			# Form union
 			oldLen=len(computedMeasures)
@@ -481,7 +504,7 @@ class PerformanceEvaluator:
 		# Store
 		self.computedMeasures=computedMeasures
 		
-		# Defaults in heads structure
+		# Check heads for simulator and moddefs
 		for (name, head) in self.heads.items():
 			if 'simulator' not in head:
 				raise PyOpusError(DbgMsg("PE", "No simulator specified for head '%s'." % name))
@@ -504,42 +527,48 @@ class PerformanceEvaluator:
 		# Store head2an
 		self.head2an=head2an
 		
-		# List of corners for every analysis (except None)
+		# Dependent measures that are going to be computed
+		computedDependentMeasures=[]
+		
+		# These lists take into account dependencies
+		# List of corners to evaluate for every analysis (including None)
 		an2corners={}
-		# List of corners for measures with named analyses
-		namedAnalysisMeasure2corners={}
-		# List of measures evaluated from for every (corner, analysis) pair
-		key2measures={}
 		# List of corners for all measures with analysis None
 		measure2corners={}
+		# List of measures evaluated for every (corner, analysis) pair
+		key2measures={}
+		
+		# Go through measures that are going to be computed
 		for measureName in self.computedMeasures:
 			measure=self.measures[measureName]
 			anName=measure['analysis']
-			availableCorners=m2c[measureName]
+			possibleCorners=m2c[measureName]
 			
-			# Check if all listed corners are available for this measure
+			# Check if all listed corners are possible for this measure
 			if 'corners' in measure:
 				listedCorners=set(measure['corners'])
-				undefSet=listedCorners.difference(availableCorners)
+				undefSet=listedCorners.difference(possibleCorners)
 				if len(undefSet)>0:
 					raise PyOpusError(DbgMsg("PE", "Corner '%s' listed in defintion of measure '%s' is not available for this measure." % (undefSet.pop(), measureName)))
 			
 			# Use listed corners if given, otherwise use availabe corners
 			cornerNames=listedCorners if 'corners' in measure else m2c[measureName]
 			
-			# Handle named analyses
+			# Handle analysis
 			if anName is not None:
+				# Named analysis
 				# Add to list of corners for the analysis
 				if anName not in an2corners:
 					an2corners[anName]=set([])
 				an2corners[anName].update(cornerNames)
 				# Add  to list of corners for measure
-				if measureName not in namedAnalysisMeasure2corners:
-					namedAnalysisMeasure2corners[measureName]=set()
-				namedAnalysisMeasure2corners[measureName].update(set(cornerNames))
+				if measureName not in measure2corners:
+					measure2corners[measureName]=set()
+				measure2corners[measureName].update(set(cornerNames))
 			else:
 				# None analysis (dependent measure)
 				measure2corners[measureName]=cornerNames
+				computedDependentMeasures.append(measureName)
 				
 				# Add to list of corners for dependencies
 				if 'depends' in measure:
@@ -552,9 +581,9 @@ class PerformanceEvaluator:
 						an2corners[depAnName].update(cornerNames)
 						
 						# Add to list of list of corners for measures with named analyses
-						if depName not in namedAnalysisMeasure2corners:
-							namedAnalysisMeasure2corners[depName]=set()
-						namedAnalysisMeasure2corners[depName].update(set(cornerNames))
+						if depName not in measure2corners:
+							measure2corners[depName]=set()
+						measure2corners[depName].update(set(cornerNames))
 		
 		# Build key2measures
 		# Compute a measure in every corner where its analysis is computed
@@ -573,7 +602,7 @@ class PerformanceEvaluator:
 				#	key2measures[key].add(measureName)
 				
 				# Add only those measures that need to be evaluated
-				for cornerName in namedAnalysisMeasure2corners[measureName]:
+				for cornerName in measure2corners[measureName]:
 					key=(cornerName,anName)
 					if key not in key2measures:
 						key2measures[key]=set([])
@@ -589,16 +618,21 @@ class PerformanceEvaluator:
 		# Convert all an2corners entries to lists
 		an2corners={ name: list(s) for (name, s) in an2corners.items() }
 		
-		# Convert sets to lists
-		m2c={ key: list(value) for key,value in m2c.items() }
+		# Convert sets to lists, sort in corner order
+		m2c=self.sortCornerListDict(m2c)
+		an2corners=self.sortCornerListDict(an2corners)
+		measure2corners=self.sortCornerListDict(measure2corners)
 		
 		# Avaliable corners for measures
 		self.availableCornersForMeasure=m2c
 		
-		# Store an2corners and key2measures. 
+		# Store an2corners, measure2corners, and key2measures. 
 		self.an2corners=an2corners
-		self.key2measures=key2measures
 		self.measure2corners=measure2corners
+		self.key2measures=key2measures
+		
+		# Store names of dependent measures to compute
+		self.computedDependentMeasures=computedDependentMeasures
 		
 		# Build joblists for all heads, remember key=(corner,analysis) for every job. 
 		jobListForHead={}
@@ -765,8 +799,10 @@ class PerformanceEvaluator:
 		del state['dependentMeasureLocals']
 		del state['head2an']
 		del state['an2corners']
-		del state['key2measures']
 		del state['measure2corners']
+		del state['key2measures']
+		del state['availableCornersForMeasure']
+		del state['computedDependentMeasures']
 		del state['jobListForHead']
 		del state['keyListForHead']
 		del state['simulatorForHead']
@@ -1197,7 +1233,9 @@ class PerformanceEvaluator:
 		self.dependentMeasureLocals['result']=self.results.copy()
 		
 		# Go through all dependent measures
-		for measureName, cornerNames in self.measure2corners.items():
+		for measureName in self.computedDependentMeasures:
+			cornerNames=self.measure2corners[measureName]
+			
 			# Go through all corners
 			for cornerName in cornerNames:
 				corner=self.corners[cornerName]
@@ -1329,10 +1367,7 @@ class PerformanceEvaluator:
 			measure=self.measures[measureName]
 			# Format measurement values
 			first=True
-			if 'corners' in measure:
-				cornerNames=measure['corners']
-			else:
-				cornerNames=list(self.corners.keys())
+			cornerNames=self.availableCornersForMeasure[measureName]
 			for cornerName in cornerNames: 
 				# Do we have a result entry
 				if measureName not in self.results:

@@ -22,11 +22,12 @@ class QPCBDResultsCost(QWidget):
 		
 		# Build table (it is static so why complicate things with a model)
 		task=rec.auxData['task']
-		cornerNames=rec.payload.cornerNames
+		cornerNames=task['cornerNames']
 		aggregatorSetup=rec.auxData['aggregatorSetup']
 		
 		cost=0.0
 		tab=[]
+		relval=[]
 		constraints=[]
 		for ii in range(len(aggregatorSetup)):
 			setup=aggregatorSetup[ii]
@@ -54,7 +55,7 @@ class QPCBDResultsCost(QWidget):
 				failed=True
 				failedCount=len(data['worst_corner_vector'])
 				worstText="failed in %d corner(s)" % (failedCount, )
-				visual="None"
+				relval.append(None)
 				
 				cornerList=[cornerNames[ci] for ci in data['worst_corner_vector']]
 				if len(cornerList)>3:
@@ -64,11 +65,11 @@ class QPCBDResultsCost(QWidget):
 			else:
 				worst=data['worst']
 				worstText="%e" % (worst)
-				visual="%e" % ((worst-goal)/normValue)
+				relval.append((worst-goal)/normValue)
 				cornerText=cornerNames[data['worst_corner']]
 			
 			tab.append([
-				name, reqStr, worstText, str(visual), strContrib, cornerText
+				name, reqStr, worstText, "", strContrib, cornerText
 			])
 			
 		model=QPTableModel(
@@ -78,13 +79,12 @@ class QPCBDResultsCost(QWidget):
 		model.setReadOnly(True)
 		self.table=QPTable(model, canDelete=False, canCreate=False, canMove=False, parent=self)
 		
-		for ii in range(len(tab)):
-			visTxt=tab[ii][3]
-			visual=float(visTxt) if visTxt!="None" else None
-			self.table.setIndexWidget(
-				ii, 3, 
-				QPPerformanceConstraint(visual, constraint=constraints[ii])
-			)
+		for ii in range(len(relval)):
+			if relval[ii] is not None:
+				self.table.setIndexWidget(
+					ii, 3, 
+					QPPerformanceConstraint(relval[ii], constraint=constraints[ii])
+				)
 		
 		l=QVBoxLayout(self)
 		l.setSpacing(4)

@@ -197,12 +197,14 @@ class SQLDataCorners(SQLData):
 
 
 class SQLDataOptIter(SQLData):
-	def __init__(self, parameters, aggregatorData, evaluatorData, cornerNames, waveformData=None):
+	def __init__(self, parameters, aggregatorData, evaluatorData, waveformData=None):
 		SQLData.__init__(self)
 		self.parameters=parameters
 		self.aggregatorData=aggregatorData
 		self.evaluatorData=evaluatorData
-		self.cornerNames=cornerNames # List of corner names refered to by indices in aggregator 
+		# List of corner names refered to by indices in aggregator is 
+		# passed to CBD as cornerOrder and forwarded to PerformanceEvaluator. 
+		# From there it is read by the Aggregator. 
 		self.waveformData=waveformData
 	
 	def getAuxiliaryData(self, sqldb, recordId):
@@ -306,7 +308,7 @@ class SQLDataOptIter(SQLData):
 					continue
 				evMeas=self.evaluatorData[name]
 				
-				for cName in self.cornerNames:
+				for cName in task['cornerNames']:
 					firstCorner=True
 					if cName not in evMeas:
 						continue
@@ -390,7 +392,7 @@ class SQLDataOptIter(SQLData):
 					statusText=reduction.flagFailure()
 					failedCount=len(data['worst_corner_vector'])
 					worst="in %d corner(s)" % (failedCount, )
-					cornerList=[self.cornerNames[ci] for ci in data['worst_corner_vector']]
+					cornerList=[task['cornerNames'][ci] for ci in data['worst_corner_vector']]
 					if len(cornerList)>3:
 						cornerText=(" ".join(cornerList[:3]))+" ..."
 					else:
@@ -398,7 +400,7 @@ class SQLDataOptIter(SQLData):
 				else:
 					statusText=reduction.flagSuccess(data['fulfilled'])
 					worst="worst=%e" % data['worst']
-					cornerText=self.cornerNames[data['worst_corner']]
+					cornerText=task['cornerNames'][data['worst_corner']]
 				
 				txt1+=" %s %-20s cf=%-14e %s" % (statusText, worst, contrib, cornerText)
 				txt+=txt1+"\n"

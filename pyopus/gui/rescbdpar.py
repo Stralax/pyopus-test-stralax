@@ -22,19 +22,24 @@ class QPCBDResultsParameters(QWidget):
 		task=rec.auxData['task']
 		pConfig=task['parameters']
 		tab=[]
+		relval=[]
 		for name in task['parameterNames']:
 			lo=pConfig[name]['lo']
 			hi=pConfig[name]['hi']
 			value=rec.payload.parameters[name]
-			tab.append([ name, str(value), str((value-lo)/(hi-lo)) ])
-		
-		
+			if lo is not None and hi is not None:
+				relval.append((value-lo)/(hi-lo))
+			else:
+				relval.append(None)
+			tab.append([ name, str(value), "" ])
+
 		model=QPTableModel(tab, header=['Name', 'Value', 'Value wrt. bounds'], parent=self)
 		model.setReadOnly(True)
 		self.table=QPTable(model, canDelete=False, canCreate=False, canMove=False, parent=self)
 		
-		for ii in range(len(tab)):
-			self.table.setIndexWidget(ii, 2, QPRelativePosition(float(tab[ii][2])))
+		for ii in range(len(relval)):
+			if relval[ii] is not None:
+				self.table.setIndexWidget(ii, 2, QPRelativePosition(relval[ii]))
 		
 		l=QVBoxLayout(self)
 		l.setSpacing(4)
