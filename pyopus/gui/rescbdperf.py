@@ -54,7 +54,14 @@ class QPCBDResultsPerformance(QWidget):
 				constraints[name]["hi"]=goal
 			constraints[name]["norm"]=normValue
 		
-		nameList=task['requirementNames']
+		# Parse subaspect
+		psub=rec.payload.parseSubAspect(subaspect)
+		reqName, reqFailed = psub
+		if reqName=="":
+			nameList=task['requirementNames']
+		else:
+			nameList=[reqName]
+		
 		widgets=[]
 		for mName in nameList:
 			if mName not in ev:
@@ -85,13 +92,17 @@ class QPCBDResultsPerformance(QWidget):
 								compName="%d" % (ii)
 							
 							val=measVal[ii]
+							
+							w=self.createWidget(val, conLo, conHi, conNorm, normGiven)
+							if reqFailed and w.failed is False:
+								continue
+							widgets.append(w)
 							tab.append([
 								mName, cName, compName, ("%e" % (val)), ""
 							])
-							
-							widgets.append(self.createWidget(val, conLo, conHi, conNorm, normGiven))
 					else:
 						# Scalar posing as a vector
+						# Also failed vector measurement
 						lst=project['componentNames'][mName]
 						if lst is not None and len(lst)>0:
 							compName=lst[0]
@@ -99,21 +110,33 @@ class QPCBDResultsPerformance(QWidget):
 							compName="%d" % (0)
 							
 						val=measVal
+						if val is None:
+							valTxt="Failed"
+						else:
+							valTxt="%e" % (val)
 						
+						w=self.createWidget(val, conLo, conHi, conNorm, normGiven)
+						if reqFailed and w.failed is False:
+							continue
+						widgets.append(w)
 						tab.append([
-							mName, cName, compName, ("%e" % (val)), ""
+							mName, cName, compName, valTxt, ""
 						])
-						
-						widgets.append(self.createWidget(val, conLo, conHi, conNorm, normGiven))
 				else:
 					# Handle scalar
 					val=measVal
+					if val is None:
+						valTxt="Failed"
+					else:
+						valTxt="%e" % (val)
 					
+					w=self.createWidget(val, conLo, conHi, conNorm, normGiven)
+					if reqFailed and w.failed is False:
+						continue
 					tab.append([
-						mName, cName, "", ("%e" % (val)), ""
+						mName, cName, "", valTxt, ""
 					])
-					
-					widgets.append(self.createWidget(val, conLo, conHi, conNorm, normGiven))
+					widgets.append(w)
 				
 		model=QPTableModel(
 			tab, 
@@ -139,10 +162,10 @@ class QPCBDResultsPerformance(QWidget):
 	
 	def createWidget(self, value, lo, hi, norm, normGiven):
 		if lo is not None and hi is None:
-			relval=(value-lo)/norm
+			relval=(value-lo)/norm if value is not None else None
 			return QPPerformanceConstraint(relval, "above")
 		elif lo is None and hi is not None:
-			relval=(value-hi)/norm
+			relval=(value-hi)/norm if value is not None else None
 			return QPPerformanceConstraint(relval, "below")
 		elif lo is not None and hi is not None:
 			return QPPerformanceRange(value, lo, hi, norm, "inside")

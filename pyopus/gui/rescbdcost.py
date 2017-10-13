@@ -82,11 +82,10 @@ class QPCBDResultsCost(QWidget):
 		self.table=QPTable(model, canDelete=False, canCreate=False, canMove=False, parent=self)
 		
 		for ii in range(len(relval)):
-			if relval[ii] is not None:
-				self.table.setIndexWidget(
-					ii, 3, 
-					QPPerformanceConstraint(relval[ii], constraint=constraints[ii])
-				)
+			self.table.setIndexWidget(
+				ii, 3, 
+				QPPerformanceConstraint(relval[ii], constraint=constraints[ii])
+			)
 		
 		l=QVBoxLayout(self)
 		l.setSpacing(4)

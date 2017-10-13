@@ -63,6 +63,9 @@ class SQLData(object):
 	def textSubAspects(self, aspect, auxData):
 		return [ None ]
 	
+	def parseSubAspect(self, subaspect):
+		return None
+	
 	def getAuxiliaryData(self, sqldb, recordId):
 		aux={}
 		return aux
@@ -230,11 +233,31 @@ class SQLDataOptIter(SQLData):
 		if aspect=="parameters":
 			return [ None ]
 		elif aspect=="performance":
-			return [ None ] + task['requirementNames']
+			return (
+				[ None ] + 
+				task['requirementNames'] +
+				[ ".failed" ] +
+				[ req+".failed" for req in task['requirementNames'] ]
+			)
 		elif aspect=="cost":
 			return [ None ]
 		else:
 			return [ None ]
+	
+	def parseSubAspect(self, subaspect):
+		if subaspect is None:
+			return "", False
+		else:
+			parts=subaspect.split(".")
+			if len(parts)==1:
+				return parts[0], False
+			elif len(parts)==2:
+				if parts[1]!="failed":
+					return None
+				return parts[0], True
+				
+			else:
+				return None
 	
 	def boundText(self, task, name, ev):
 		if ev is None:
@@ -292,13 +315,17 @@ class SQLDataOptIter(SQLData):
 			return txt
 			
 		elif aspect=="performance":
-			if subaspect is None:
+			psub = self.parseSubAspect(subaspect)
+			if psub is None:
+				return None
+			reqName, reqFailed = psub
+			
+			if reqName=="":
 				nameList=task['requirementNames']
+			elif reqName not in task['requirementNames']:
+				return None
 			else:
-				if subaspect not in task['requirementNames']:
-					return None
-				
-				nameList=[subaspect]
+				nameList=[reqName]
 				
 			txt=""
 			# Evaluator results
@@ -323,7 +350,8 @@ class SQLDataOptIter(SQLData):
 					
 					if ev is None:
 						# No result
-						txt+=txt1+(" "*(cnLen+2))+" = "+(" "*(14))+" "+self.boundText(task, name, ev)+"\n"
+						bt=self.boundText(task, name, ev)
+						txt1+=(" "*(cnLen+2))+" = "+(" "*(14))+" "+bt+"\n"
 					elif project['measures'][name]['vector']:
 						# Vector by definition
 						if type(ev) is np.ndarray:
@@ -346,7 +374,8 @@ class SQLDataOptIter(SQLData):
 								valTxt="%14e" % ev[ii] if ev[ii] is not None else " "*14
 								
 								# Put together
-								txt+=txt1+("[%s]" % compName)+" = "+valTxt+" "+self.boundText(task, name, ev[ii])+"\n"
+								bt=self.boundText(task, name, ev[ii])
+								txt1+=("[%s]" % compName)+" = "+valTxt+" "+bt+"\n"
 								
 								firstName=False
 								firstCorner=False
@@ -360,15 +389,21 @@ class SQLDataOptIter(SQLData):
 								compName="%-*d" % (cnLen, 0)
 							
 							valTxt="%14e" % ev if ev is not None else " "*14
-							txt+=txt1+("[%s]" % compName)+" = "+valTxt+" "+self.boundText(task, name, ev)+"\n"
+							bt=self.boundText(task, name, ev)
+							txt1+=("[%s]" % compName)+" = "+valTxt+" "+bt+"\n"
 					else:
 						# Scalar by definition
 						valTxt="%14e" % ev
-						txt+=txt1+(" "*(cnLen+2))+" = "+valTxt+" "+self.boundText(task, name, ev)+"\n"
+						bt=self.boundText(task, name, ev)
+						txt1+=(" "*(cnLen+2))+" = "+valTxt+" "+bt+"\n"
 					
 					firstName=False
 					firstCorner=False
 					
+					if bt=="" and reqFailed:
+						continue
+					
+					txt+=txt1
 			return txt
 		
 		elif aspect=="cost":

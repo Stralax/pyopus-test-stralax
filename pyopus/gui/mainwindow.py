@@ -249,12 +249,13 @@ class QPMainWindow(QMainWindow):
 	def writeGUIConfig(self):
 		try:
 			p=os.path.realpath("pyopusgui.config")
+			dtxt=json.dumps(guidata, indent=2)
 			with open(p, "w") as f:
 				guidata={
 					'version': version, 
 					'hosts': guiglobals.hosts
 				}
-				f.write(json.dumps(guidata, indent=2))
+				f.write(dtxt)
 		except:
 			self.log("Failed to save GUI config to %s." % p, isError=True)
 	
@@ -391,8 +392,9 @@ class QPMainWindow(QMainWindow):
 			p=os.path.abspath(p)
 			fpath, fname = os.path.split(p)
 			
+			dtxt=json.dumps(self.data, indent=2)
 			with open(p, "w+") as f:
-				f.write(json.dumps(self.data, indent=2))
+				f.write(dtxt)
 			
 			self.filename=fname
 			self.updateTitle()

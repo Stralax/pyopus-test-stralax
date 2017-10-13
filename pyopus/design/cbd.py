@@ -222,10 +222,10 @@ class CornerBasedDesign(object):
 	
 	*norms* is a dictionary specifying the norms for the 
 	performance measures. Every norm is by default equal to the 
-	specification (lower, upper). If the specification is zero, 
-	the norm is 1.0. *norms* overrides this default. Norms are 
-	used in the construction of the :class:`~pyopus.evaluator.aggregate.Aggregator` 
-	object. 
+	largest absolute specification (lower, upper). If this 
+	results in zero 1.0 is used as the norm. *norms* overrides this 
+	default. Norms are used in the construction of the 
+	:class:`~pyopus.evaluator.aggregate.Aggregator` object. 
 	
 	*failurePenalty* is the penalty assigned to a failed performance 
 	measure. It is used in the construction of the 
@@ -431,13 +431,26 @@ class CornerBasedDesign(object):
 			measureNames.sort()
 		for measureName in measureNames:
 			measure=self.measures[measureName]
-			if 'lower' in measure:
-				if self.norms is not None and measureName in self.norms:
-					# Use given norm
-					norm=self.norms[measureName]
+			
+			# Compute norm
+			if self.norms is not None and measureName in self.norms:
+				# Norm given
+				norm=self.norms[measureName]
+			else:
+				# Norm not given, use max(abs(lo), abs(hi))
+				vall=[]
+				if 'lower' in measure:
+					vall.append(np.abs(measure['lower']))
+				if 'upper' in measure:
+					vall.append(np.abs(measure['upper']))
+				if len(vall)<1:
+					norm=1.0
 				else:
-					# Use bound as norm, if zero use 1.0
-					norm=np.abs(measure['lower']) if measure['lower']!=0.0 else 1.0
+					norm=max(vall)
+					norm=1.0 if norm==0.0 else norm
+			
+			# Generate entries in aggregator definition
+			if 'lower' in measure:
 				if type(self.tradeoffs) is dict:
 					# Dictionary of tradeoffs
 					tradeoff=self.tradeoffs[measureName] if measureName in self.tradeoffs else 0.0
@@ -452,12 +465,6 @@ class CornerBasedDesign(object):
 				}
 				aggDef.append(entry)
 			if 'upper' in measure:
-				if self.norms is not None and measureName in self.norms:
-					# Use given norm
-					norm=self.norms[measureName]
-				else:
-					# Use bound as norm, if zero use 1.0
-					norm=np.abs(measure['upper']) if measure['upper']!=0.0 else 1.0
 				if type(self.tradeoffs) is dict:
 					# Dictionary of tradeoffs
 					tradeoff=self.tradeoffs[measureName] if measureName in self.tradeoffs else 0.0

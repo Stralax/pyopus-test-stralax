@@ -710,7 +710,7 @@ class QPTableModel(QAbstractTableModel):
 				col=len(self.header)+col
 			if col<0 or col>=len(self.header):
 				raise PyOpusError("Bad index in clearCells()")
-			self.setData(self.index(row, col), QVariant(""), Qt.DisplayRole)
+			self.setData(self.index(row, col), "", Qt.DisplayRole)
 		
 	def deleteRow(self, position):
 		if self.read_only:

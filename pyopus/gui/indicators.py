@@ -123,31 +123,43 @@ class QPRelativePosition(QPBarIndicator):
 		
 		self.paintBackground(QColor(Qt.lightGray), p)
 		self.paintBar(0.0, self.pos, QColor(Qt.green), p)
-		
+	
+
 class QPPerformanceConstraint(QPBarIndicator):
 	def __init__(self, pos, constraint='above', lo=-10.0, hi=10.0, tick=1.0, parent=None, *args):
 		QPBarIndicator.__init__(self, x1=lo, x2=hi, parent=parent, *args)
-		self.pos=pos 
 		self.constraint=constraint
 		self.tick=tick
+		self.failed=False
+		self.setPos(pos, repaint=False)
 		
-	def setPos(self, pos):
+	def setPos(self, pos, repaint=True):
 		self.pos=pos 
-		self.update()
+		
+		if self.pos is None:
+			self.failed=True
+		elif (
+			(self.constraint=='above' and self.pos<0) or
+			(self.constraint=='below' and self.pos>0)
+		):
+			self.failed=True
+		else:
+			self.failed=False
+		
+		if repaint:
+			self.update()
 	
 	def paintEvent(self, ev):
 		p=QPainter(self)
 		
-		if (
-			(self.constraint=='above' and self.pos<0) or
-			(self.constraint=='below' and self.pos>0)
-		):
-			baseColor=QColor(Qt.red)
-		else:
-			baseColor=QColor(Qt.green)
+		baseColor=QColor(Qt.green) if not self.failed else QColor(Qt.red)
 		
-		self.paintBackground(baseColor.lighter(180), p)
-		self.paintBar(0.0, self.pos, baseColor, p)
+		if self.pos is None:
+			self.paintBackground(baseColor, p)
+		else:
+			self.paintBackground(baseColor.lighter(180), p)
+			self.paintBar(0.0, self.pos, baseColor, p)
+			
 		self.paintAnchors([0.0], p)
 		self.paintTicks(range(math.floor(self.x1)-1, math.ceil(self.x2)+1), p)
 		
@@ -161,40 +173,48 @@ class QPPerformanceRange(QPBarIndicator):
 		QPBarIndicator.__init__(self, x1=lo-self.delta*(span-1)/2, x2=hi+self.delta*(span-1)/2, parent=parent, *args)
 		self.lo=lo
 		self.hi=hi
-		self.pos=pos
 		self.norm=norm
 		self.constraint=constraint
 		self.span=span
+		self.failed=False
+		self.setPos(pos, repaint=False)
 		
-	def setPos(self, pos):
+	def setPos(self, pos, repaint=True):
 		self.pos=pos 
-		self.update()
 		
-	def paintEvent(self, ev):
+		if self.pos is None:
+			self.failed=True
 		if (
 			(self.constraint=='inside' and (self.pos<self.lo or self.pos>self.hi)) or
 			(self.constraint=='outside' and (self.pos>self.lo and self.pos<self.hi))
 		):
-			ok=False
-			baseColor=QColor(Qt.red)
+			self.failed=True 
 		else:
-			ok=True
-			baseColor=QColor(Qt.green)
+			self.failed=False
 		
+		if repaint:
+			self.update()
+		
+	def paintEvent(self, ev):
 		p=QPainter(self)
 		
-		self.paintBackground(baseColor.lighter(180), p)
-		if self.pos<self.lo:
-			self.paintBar(self.lo, self.pos, baseColor, p)
-		elif self.pos>self.hi:
-			self.paintBar(self.hi, self.pos, baseColor, p)
-		else:
-			self.paintBar(self.lo, self.hi, baseColor, p)
-			self.paintAnchors([self.pos], p, extend=0)
+		baseColor=QColor(Qt.green) if not self.failed else QColor(Qt.red)
 		
-		# Count ticks 
+		if self.pos is None:
+			self.paintBackground(baseColor, p)
+		else:
+			self.paintBackground(baseColor.lighter(180), p)
+			if self.pos<self.lo:
+				self.paintBar(self.lo, self.pos, baseColor, p)
+			elif self.pos>self.hi:
+				self.paintBar(self.hi, self.pos, baseColor, p)
+			else:
+				self.paintBar(self.lo, self.hi, baseColor, p)
+				self.paintAnchors([self.pos], p, extend=0)
+		
+		# Count ticks, paint them if there are less than 32 but no less than 3
 		nTicks=self.delta/self.norm
-		if nTicks<25:
+		if nTicks>=3 and nTicks<32:
 			xtl1=[ x*self.norm+self.center for x in range(0, math.ceil((self.x2-self.center)/self.norm)+1) ]
 			xtl2=[ x*self.norm+self.center for x in range(math.floor((self.x1-self.center)/self.norm)-1, 0) ]
 			self.paintTicks(xtl1+xtl2, p)
