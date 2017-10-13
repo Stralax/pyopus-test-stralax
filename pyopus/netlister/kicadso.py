@@ -435,7 +435,7 @@ class NetlisterKicadSpiceOpus(object):
 				name1=pfx+name1
 			
 			comps[name]={
-				"nameOrig": name, 
+				"nameOrig": name.lower(), 
 				"name": name1, 
 				"slots": {}, 
 				"libsource": libsource, 
