@@ -12,6 +12,6 @@ as they are listed here.
    tutorial.parallel.vm.rst
    tutorial.parallel.cooperative.rst
    tutorial.evaluation.rst
+   tutorial.netlister.kicad.rst
    tutorial.design.miller.rst
-   
-   
+   tutorial.gui.rst
