@@ -1,0 +1,30 @@
+{
+        "NetPrefix": "net",
+        "EnumerateNets": true,
+        "NetNumbers": 3,
+        "SuppressEnd": false, 
+        "Mapping": [
+		[
+			"pyopus", "PMOS",
+			{
+				"Parameters": [ "w", "l", "m", "vtmm", "u0mm" ],
+				"OutPattern": "#REF() (#PINS()) #MODEL() #PNV() vtmm={#REFORIG()vt} u0mm={#REFORIG()u0} #PV(Specification)",
+				"SpiceDevice": "pnp",
+				"PinMap": [ 1, 2, 3, 4 ],
+				"NamePrefix": "X",
+				"ValueField": null
+			}
+		],
+		[
+			"pyopus", "NMOS",
+			{
+				"Parameters": [ "w", "l", "m", "vtmm", "u0mm" ],
+				"OutPattern": "#REF() (#PINS()) #MODEL() #PNV() vtmm={#REFORIG()vt} u0mm={#REFORIG()u0} #PV(Specification)",
+				"SpiceDevice": "nmos",
+				"PinMap": [ 1, 2, 3, 4 ],
+				"NamePrefix": "X",
+				"ValueField": null
+			}
+		]
+	]
+}
