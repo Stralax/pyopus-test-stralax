@@ -13,6 +13,7 @@ from .delegates import QPComboBox
 
 import os, datetime
 
+from .rescbdcor import *
 from .rescbdpar import *
 from .rescbdperf import *
 from .rescbdcost import *
@@ -30,6 +31,7 @@ defaultAspectIcon=":resources/file.png"
 
 # (typename,aspect) as key, class as value
 viewerClasses={
+	('SQLDataCorners', 'corners'): QPCBDResultsCorners, 
 	('SQLDataOptIter', 'parameters'): QPCBDResultsParameters, 
 	('SQLDataOptIter', 'performance'): QPCBDResultsPerformance, 
 	('SQLDataOptIter', 'cost'): QPCBDResultsCost, 
