@@ -51,7 +51,7 @@ component:
   ``#PNV(<parameter name>``. 
 * ``Parameters`` - the list of field names that correspond to SPICE instance 
   parameters with the same name. 
-* ``PinMap`` - the list of pin nuibers that specifies how pins are 
+* ``PinMap`` - the list of pin numbers that specifies how pins are 
   mapped to SPICE instance nodes. 
 * ``OutPattern`` - string with macros that specifies how SPICE instance(s) 
   correspondint to a component should be generated. The following macros 

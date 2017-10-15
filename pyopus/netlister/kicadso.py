@@ -199,7 +199,7 @@ class NetlisterKicadSpiceOpus(object):
 			if len(args)==0:
 				if "PinMap" in fields:
 					try:
-						order=[int(pinstr) for pinstr in fields["PinMap"]]
+						order=[int(pinstr) for pinstr in fields["PinMap"].split()]
 					except:
 						raise PyNetlisterError(
 							"%s, macro %d, argument %d: PinMap field has an invalid value." %
