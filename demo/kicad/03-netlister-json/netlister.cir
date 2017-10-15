@@ -1,0 +1,21 @@
+*********
+* SPICE OPUS netlister for KiCad
+* (c)2017 Arpad Buermen
+*
+* Netlister : KiCad -> Spice Opus
+* Config    : /home/arpadb/pytest/demo/kicad/03-netlister-json/netlister.json
+* Source    : /home/arpadb/pytest/demo/kicad/03-netlister-json/netlister.sch
+* XML input : /home/arpadb/pytest/demo/kicad/03-netlister-json/netlister.xml
+* Output    : /home/arpadb/pytest/demo/kicad/03-netlister-json/netlister.cir
+* Date      : Sun 15 Oct 2017 02:34:58 PM CEST
+* Tool      : Eeschema 4.0.5+dfsg1-4
+* Sheet 1   : / -- netlister.sch
+*********
+
+
+* Sheet: /
+q4 (c4 b4 0) T2N2222 m=4 area=8 
+vbe4 (b4 0)  dc=0
+vce4 (c4 0)  dc=0
+
+.end

@@ -8,8 +8,8 @@
 			"pyopus", "PMOS",
 			{
 				"Parameters": [ "w", "l", "m", "vtmm", "u0mm" ],
-				"OutPattern": "#REF() (#PINS()) #MODEL() #PNV() vtmm={#REFORIG()vt} u0mm={#REFORIG()u0} #PV(Specification)",
-				"SpiceDevice": "pnp",
+				"OutPattern": "#REF() (#PINS()) #MODEL() #PNV() #PV(Specification)",
+				"SpiceDevice": "subcircuit",
 				"PinMap": [ 1, 2, 3, 4 ],
 				"NamePrefix": "X",
 				"ValueField": null
@@ -19,8 +19,8 @@
 			"pyopus", "NMOS",
 			{
 				"Parameters": [ "w", "l", "m", "vtmm", "u0mm" ],
-				"OutPattern": "#REF() (#PINS()) #MODEL() #PNV() vtmm={#REFORIG()vt} u0mm={#REFORIG()u0} #PV(Specification)",
-				"SpiceDevice": "nmos",
+				"OutPattern": "#REF() (#PINS()) #MODEL() #PNV() #PV(Specification)",
+				"SpiceDevice": "subcircuit",
 				"PinMap": [ 1, 2, 3, 4 ],
 				"NamePrefix": "X",
 				"ValueField": null
