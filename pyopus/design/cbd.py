@@ -409,26 +409,27 @@ class CornerBasedDesign(object):
 			self.paramInit=np.array(paramList(initial, self.paramNames))
 	
 	def __call__(self):
+		print("excluded", self.exclude)
+		print("order", self.measureOrder)
+		
 		# Start timing 
 		startTime=time.time()
 		
-		# Evaluator
-		fullPe=PerformanceEvaluator(
-			self.heads, self.analyses, self.measures, self.corners, 
-			self.fixedParams, self.variables, cornerOrder=self.cornerOrder, 
-			spawnerLevel=self.spawnerLevel, 
-			cleanupAfterJob=self.cleanupAfterJob, 
-			**self.evaluatorOptions
-		)
-		pe=None
-		
 		# Aggregator
 		aggDef=[]
+		
+		# Evaluate measures that are listed in measureOrder
+		# If measureOrder is not given, evaluate all measures
 		if self.measureOrder is not None:
 			measureNames=self.measureOrder
 		else:
 			measureNames=list(self.measures.keys())
 			measureNames.sort()
+		
+		print("names", measureNames)
+		from pprint import pprint
+		pprint(self.measures)
+		
 		for measureName in measureNames:
 			measure=self.measures[measureName]
 			
@@ -490,8 +491,18 @@ class CornerBasedDesign(object):
 				), 
 				parent=self.parentId
 			))
-				
-			
+		
+		# Evaluator
+		fullPe=PerformanceEvaluator(
+			self.heads, self.analyses, self.measures, self.corners, 
+			self.fixedParams, self.variables, activeMeasures=measureNames, 
+			cornerOrder=self.cornerOrder, 
+			spawnerLevel=self.spawnerLevel, 
+			cleanupAfterJob=self.cleanupAfterJob, 
+			**self.evaluatorOptions
+		)
+		pe=None
+		
 		fullAgg=Aggregator(fullPe, aggDef, self.paramNames, **self.aggregatorOptions)
 		
 		# Initial parameters, step size
@@ -635,7 +646,8 @@ class CornerBasedDesign(object):
 			# Construct new evaluator and aggregator
 			pe=PerformanceEvaluator(
 				self.heads, self.analyses, measures, self.corners, 
-				self.fixedParams, self.variables, cornerOrder=self.cornerOrder, 
+				self.fixedParams, self.variables, activeMeasures=measureNames, 
+				cornerOrder=self.cornerOrder, 
 				cleanupAfterJob=self.cleanupAfterJob, 
 				**self.evaluatorOptions
 			)

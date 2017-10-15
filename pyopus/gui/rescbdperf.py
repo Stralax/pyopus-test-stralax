@@ -68,10 +68,16 @@ class QPCBDResultsPerformance(QWidget):
 				continue
 			
 			evMeas=ev[mName]
-			con=constraints[mName]
-			conLo=con["lo"]
-			conHi=con["hi"]
-			conNorm=con["norm"]
+			if mName in constraints:
+				con=constraints[mName]
+				conLo=con["lo"]
+				conHi=con["hi"]
+				conNorm=con["norm"]
+			else:
+				conLo=None
+				conHi=None
+				conNorm=None
+				
 			normGiven=True if mName in task["requirements"]["norm"] else False
 			
 			for cName in task['cornerNames']:
