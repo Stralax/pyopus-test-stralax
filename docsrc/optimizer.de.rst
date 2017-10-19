@@ -4,7 +4,8 @@
 .. automodule:: pyopus.optimizer.de
 	:members: 
 	
-Example :file:`demo/optimizer/de.py`
+Example file `de.py <../../../demo/optimizer/de.py>`_ in folder 
+`demo/optimizer/ <../../../demo/optimizer/>`_
 
 Read :ref:`tut-mpi` if you want to run the example in parallel. 
 

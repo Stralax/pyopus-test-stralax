@@ -1,7 +1,8 @@
 3D plots
 ========
 
-File :file:`demo/plotting/10-3d.py`
+File `10-3d.py <../../../demo/plotting/10-3d.py>`_ 
+in folder `demo/plotting/ <../../../demo/plotting>`_
 
 .. literalinclude:: ../demo/plotting/10-3d.py
    

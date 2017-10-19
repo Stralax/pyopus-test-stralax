@@ -7,7 +7,9 @@ This demo shows how to use the :class:`pyopus.visual.wxmplplotter.WxMplPlotter`
 class for plotting the simulation results. Read the :ref:`tut-evaluation-evaluator` 
 chapter to learn more about the :class:`pyopus.evaluator.performance.PerformanceEvaluator` class. 
 
-The problem definition in the main file :file:`demo/evaluation/03-plotter/runme.py` 
+The problem definition in the main file 
+`runme.py <../../../demo/evaluation/03-plotter/runme.py>`_ in folder 
+`demo/evaluation/03-plotter/ <../../../demo/evaluation/03-plotter/>`_
 is identical to the one in chapter :ref:`tut-evaluation-evaluator`. 
 Only the differences are given in this document. 
 

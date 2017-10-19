@@ -10,11 +10,12 @@ First we must define a function that runs differential evolution for a given pro
 with a given population size. When a run is finished the function returns the best function 
 value found and the function evaluation history. 
 
-:file:`demo/parallel/desweep/funclib.py`
+File `funclib.py <../../../demo/parallel/desweep/funclib.py>`_ 
+in folder `demo/parallel/desweep/ <../../../demo/parallel/desweep/>`_
 
 .. literalinclude:: ../demo/parallel/desweep/funclib.py
 
-Now let's take a look at the main program in :file:`demo/parallel/desweep/depop.py`. 
+Now let's take a look at the main program in file `funclib.py <../../../demo/parallel/desweep/funclib.py>`_ in folder `demo/parallel/desweep/ <../../../demo/parallel/desweep/>`_. 
 First we import some things
 
 .. literalinclude:: ../demo/parallel/desweep/depop.py
@@ -35,14 +36,14 @@ collected results. This entry does not affect job evaluation.
 	:pyobject: jobGenerator
 
 The results collector is an unprimed coroutine. It writes the function evaluation history 
-to a file named :file:`fhist_f<index>_p<popSize>_r<runIndex>.pck`. It also stores the lowest 
+to a file named ``fhist_f<index>_p<popSize>_r<runIndex>.pck``. It also stores the lowest 
 function value in the *finalF* dictionary. 
 
 .. literalinclude:: ../demo/parallel/desweep/depop.py
 	:pyobject: resultsCollector
 
 Finally the main part of the program dispatches the generated jobs and writes some summary 
-information to a file named :file:`fsummary.pck`. 
+information to a file named ``fsummary.pck``. 
 
 .. literalinclude:: ../demo/parallel/desweep/depop.py
 	:start-after: # Main program
@@ -55,6 +56,7 @@ See :ref:`tut-mpi` on how to run a program across mutiple machines.
 
 After the run is finished you end up with a bunch of .pck files. To display the stored 
 function evaluation history for a particular run, you can use the program in 
-:file:`demo/parallel/desweep/an.py`. 
+File `an.py <../../../demo/parallel/desweep/an.py>`_ 
+in folder `demo/parallel/desweep/ <../../../demo/parallel/desweep/>`_
 
 .. literalinclude:: ../demo/parallel/desweep/an.py

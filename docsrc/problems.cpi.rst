@@ -4,6 +4,7 @@
 .. automodule:: pyopus.problems.cpi
 	:members: 
 	
-Example :file:`demo/problems/cpi.py`
+Example file `cpi.py <../../../demo/problems/cpi.py>`_ in folder 
+`demo/problems/ <../../../demo/problems/>`_
 
 .. literalinclude:: ../demo/problems/cpi.py

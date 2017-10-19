@@ -59,7 +59,7 @@ nGen=None # or a number to limit the number of generations
 # Maximal number of function evaluations
 maxIter=75000 # or None for no limit
 
-# Do we want to write function evaluation historis to files (one file per run)
+# Do we want to write function evaluation history to files (one file per run)
 writeFhist=True
 # End settings
 

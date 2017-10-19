@@ -1,7 +1,8 @@
 Logarithmic plots
 =================
 
-File :file:`demo/plotting/05-logplot.py`
+File `05-logplot.py <../../../demo/plotting/05-logplot.py>`_ 
+in folder `demo/plotting/ <../../../demo/plotting>`_
 
 .. literalinclude:: ../demo/plotting/05-logplot.py
       

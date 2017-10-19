@@ -4,7 +4,8 @@
 .. automodule:: pyopus.optimizer.coordinate
 	:members: 
 	
-Example :file:`demo/optimizer/coordinate.py`
+Example file `coordinate.py <../../../demo/optimizer/coordinate.py>`_ in folder 
+`demo/optimizer/ <../../../demo/optimizer/>`_
 
 .. literalinclude:: ../demo/optimizer/coordinate.py
 	

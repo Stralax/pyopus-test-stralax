@@ -1,7 +1,8 @@
 Scaling the axes
 ================
 
-File :file:`demo/plotting/06-scaling.py`
+File `06-scaling.py <../../../demo/plotting/06-scaling.py>`_ 
+in folder `demo/plotting/ <../../../demo/plotting>`_
 
 .. literalinclude:: ../demo/plotting/06-scaling.py
    

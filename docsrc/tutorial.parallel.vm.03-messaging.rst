@@ -1,11 +1,13 @@
 Measuring the message delay and throughput
 ==========================================
 
-File :file:`demo/parallel/vm/03-messaging.py`
+File `03-messaging.py <../../../demo/parallel/vm/03-messaging.py>`_ 
+in folder `demo/parallel/vm/ <../../../demo/parallel/vm/>`_
 
 .. literalinclude:: ../demo/parallel/vm/03-messaging.py
 
-The :func:`bounceBack` function is defined in the :mod:`funclib` module (``demo/parallel/vm/funclib.py``). 
+The :func:`bounceBack` function is defined in the :mod:`funclib` module (file `funclib.py <../../../demo/parallel/vm/funclib.py>`_ 
+in folder `demo/parallel/vm/ <../../../demo/parallel/vm/>`_). 
 This function bounces back every received message to its source. 
 
 .. literalinclude:: ../demo/parallel/vm/funclib.py

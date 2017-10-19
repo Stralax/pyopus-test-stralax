@@ -14,5 +14,7 @@ SpiceOpus netlists. In the future other output formats will also be supported.
    tutorial.netlister.kicad.library.rst
    tutorial.netlister.kicad.fields.rst
    tutorial.netlister.kicad.json.rst
+   tutorial.netlister.kicad.subcktmos.rst
+   tutorial.netlister.kicad.mosmmpar.rst
       
    

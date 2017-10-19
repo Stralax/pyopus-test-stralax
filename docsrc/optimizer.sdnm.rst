@@ -4,7 +4,8 @@
 .. automodule:: pyopus.optimizer.sdnm
 	:members: 
 	
-Example :file:`demo/optimizer/sdnm.py`
+Example file `sdnm.py <../../../demo/optimizer/sdnm.py>`_ in folder 
+`demo/optimizer/ <../../../demo/optimizer/>`_
 
 .. literalinclude:: ../demo/optimizer/sdnm.py
 

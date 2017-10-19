@@ -4,7 +4,8 @@
 .. automodule:: pyopus.optimizer.qpmads
 	:members: 
 	
-Example :file:`demo/optimizer/qpmads.py`
+Example file `qpmads.py <../../../demo/optimizer/qpmads.py>`_ in folder 
+`demo/optimizer/ <../../../demo/optimizer/>`_
 
 .. literalinclude:: ../demo/optimizer/qpmads.py
 

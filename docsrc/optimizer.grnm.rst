@@ -4,6 +4,7 @@
 .. automodule:: pyopus.optimizer.grnm
 	:members: 
 	
-Example :file:`demo/optimizer/grnm.py`
+Example file `grnm.py <../../../demo/optimizer/grnm.py>`_ in folder 
+`demo/optimizer/ <../../../demo/optimizer/>`_
 
 .. literalinclude:: ../demo/optimizer/grnm.py

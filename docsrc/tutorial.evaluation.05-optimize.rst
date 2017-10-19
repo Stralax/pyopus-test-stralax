@@ -7,7 +7,9 @@ This demo shows how to optimize the circuit by minimizing an aggregate cost
 function. Read chapter :ref:`tut-evaluation-cost` to learn more about the 
 :class:`pyopus.evaluator.aggregate.Aggregator` class. 
 
-The problem definition in the main file :file:`demo/evaluation/05-optimize/runme.py` 
+The problem definition in the main file 
+`runme.py <../../../demo/evaluation/05-optimize/runme.py>`_ in folder 
+`demo/evaluation/05-optimize/ <../../../demo/evaluation/05-optimize/>`_
 is identical to the one in chapter :ref:`tut-evaluation-cost`. 
 Only the differences are given in this document. 
 

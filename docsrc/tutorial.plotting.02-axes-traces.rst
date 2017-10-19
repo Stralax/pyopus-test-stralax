@@ -9,7 +9,8 @@ Make sure that all the arrays you plot (and all other data) is accessed only by 
 plotted. If you are not sure, pass a copy of the data to the API calls (so that after plotting you can still 
 mess around with the original data without crashing the GUI). 
 
-File :file:`demo/plotting/02-axes-traces.py`
+File `02-axes-traces.py <../../../demo/plotting/02-axes-traces.py>`_ 
+in folder `demo/plotting/ <../../../demo/plotting>`_
 
 .. literalinclude:: ../demo/plotting/02-axes-traces.py
    

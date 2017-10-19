@@ -5,7 +5,9 @@ This demo shows how to plot the circuit's response during optimization.
 Read chapter :ref:`tut-evaluation-optimize` to learn more about circuit 
 optimization. 
 
-The problem definition in the main file :file:`demo/evaluation/06-iteration-plotter/runme.py` 
+The problem definition in the main file 
+`runme.py <../../../demo/evaluation/06-iteration-plotter/runme.py>`_ in folder 
+`demo/evaluation/06-iteration-plotter/ <../../../demo/evaluation/06-iteration-plotter/>`_
 is identical to the one in chapter :ref:`tut-evaluation-optimize`. 
 Only the differences are given in this document. 
 

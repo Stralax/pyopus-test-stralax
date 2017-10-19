@@ -10,11 +10,15 @@ to learn more about the :class:`pyopus.evaluator.performance.PerformanceEvaluato
 class. 
 
 First we leave most parameters to be set by PyOPUS. Therefore we remove their default 
-values from the definition of the amplifier in :file:`demo/evaluation/04-cost/opamp.inc`. 
+values from the definition of the amplifier in file 
+`opamp.inc <../../../demo/evaluation/04-cost/opamp.inc>`_ in folder 
+`demo/evaluation/04-cost/ <../../../demo/evaluation/04-cost/>`_
 
 .. literalinclude:: ../demo/evaluation/04-cost/opamp.inc
 
-The problem definition in the main file :file:`demo/evaluation/04-cost/runme.py` 
+The problem definition in the main file 
+`runme.py <../../../demo/evaluation/04-cost/runme.py>`_ in folder 
+`demo/evaluation/04-cost/ <../../../demo/evaluation/04-cost/>`_
 is identical to the one in chapter :ref:`tut-evaluation-plotter`. 
 Only the differences are given in this document. 
 

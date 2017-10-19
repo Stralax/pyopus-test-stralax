@@ -4,7 +4,8 @@
 .. automodule:: pyopus.optimizer.psade
 	:members: 
 	
-Example :file:`demo/optimizer/psade.py`
+Example file `psade.py <../../../demo/optimizer/psade.py>`_ in folder 
+`demo/optimizer/ <../../../demo/optimizer/>`_
 
 Read :ref:`tut-mpi` if you want to run the example in parallel. 
 

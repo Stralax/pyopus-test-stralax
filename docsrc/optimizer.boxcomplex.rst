@@ -4,7 +4,8 @@
 .. automodule:: pyopus.optimizer.boxcomplex
 	:members: 
 	
-Example :file:`demo/optimizer/boxcomplex.py`
+Example file `boxcomplex.py <../../../demo/optimizer/boxcomplex.py>`_ in folder 
+`demo/optimizer/ <../../../demo/optimizer/>`_
 
 .. literalinclude:: ../demo/optimizer/boxcomplex.py
 

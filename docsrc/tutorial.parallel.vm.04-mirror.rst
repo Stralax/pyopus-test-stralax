@@ -23,11 +23,13 @@ The process ID is an integer and can theoretically wrap around if the system is 
 amount of time. In practice, however, this happens rarely because process IDs are 32-bit integers 
 or even longer. 
 
-File :file:`demo/parallel/vm/04-mirror.py`
+File `04-mirror.py <../../../demo/parallel/vm/04-mirror.py>`_ 
+in folder `demo/parallel/vm/ <../../../demo/parallel/vm/>`_
 
 .. literalinclude:: ../demo/parallel/vm/04-mirror.py
 
-The :func:`helloLs` function is defined in the :mod:`funclib` module (``demo/parallel/vm/funclib.py``). 
+The :func:`helloLs` function is defined in the :mod:`funclib` module (file `funclib.py <../../../demo/parallel/vm/funclib.py>`_ 
+in folder `demo/parallel/vm/ <../../../demo/parallel/vm/>`_). 
 This function prints the contents of the currect folder. 
 
 .. literalinclude:: ../demo/parallel/vm/funclib.py

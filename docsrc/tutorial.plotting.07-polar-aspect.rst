@@ -1,7 +1,8 @@
 Polar plots and aspect ratio
 ============================
 
-File :file:`demo/plotting/07-polar-aspect.py`
+File `07-polar-aspect.py <../../../demo/plotting/07-polar-aspect.py>`_ 
+in folder `demo/plotting/ <../../../demo/plotting>`_
 
 .. literalinclude:: ../demo/plotting/07-polar-aspect.py
       

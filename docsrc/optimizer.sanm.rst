@@ -4,7 +4,8 @@
 .. automodule:: pyopus.optimizer.sanm
 	:members: 
 	
-Example :file:`demo/optimizer/sanm.py`
+Example file `sanm.py <../../../demo/optimizer/sanm.py>`_ in folder 
+`demo/optimizer/ <../../../demo/optimizer/>`_
 
 .. literalinclude:: ../demo/optimizer/sanm.py
 

@@ -7,7 +7,8 @@ computation. After a short prologue that sets up the windows the user can plot w
 windows using the MatPlotLib API. The resulting figures can be exported in several file 
 formats. 
 
-File :file:`demo/plotting/01-windows.py`
+File `01-windows.py <../../../demo/plotting/01-windows.py>`_ 
+in folder `demo/plotting/ <../../../demo/plotting>`_
 
 .. literalinclude:: ../demo/plotting/01-windows.py
 
