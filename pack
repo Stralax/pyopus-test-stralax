@@ -1,8 +1,8 @@
 #!/bin/bash
 
-target="PyOPUS-0.9"
+basename="PyOPUS-0.9"
 
-docdemofile=$target-doc-demo.tar.gz
+docdemofile=$basename-doc-demo.tar.gz
 
 #######
 
@@ -31,16 +31,16 @@ echo Building source distribution
 python3 setup.py sdist
 
 echo Collecting files
-mkdir -p build/$target/doc
-cp -R docsrc/_build/html/* build/$target/doc
+mkdir -p build/$basename/docsrc/_build/html
+cp -R docsrc/_build/html/* build/$basename/docsrc/_build/html
 
-mkdir -p build/$target/demo
-cp -R demo/* build/$target/demo
+mkdir -p build/$basename/demo
+cp -R demo/* build/$basename/demo
 
 echo Packing
 cd build
-tar cf ../dist/$docdemofile $target
+tar cf ../dist/$docdemofile $basename
 
 echo Final cleanup
 cd ..
-rm -rf build/$target
+rm -rf build/$basename
