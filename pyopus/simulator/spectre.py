@@ -524,7 +524,9 @@ class Spectre(Simulator):
 			spectrebinary=shutil.which("spectre")
 		
 		# Verify binary
-		if os.path.isfile(spectrebinary):
+		if spectrebinary is None:
+			return None
+		elif os.path.isfile(spectrebinary):
 			return spectrebinary
 		else:
 			return None

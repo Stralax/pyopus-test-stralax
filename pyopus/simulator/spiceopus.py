@@ -480,7 +480,9 @@ class SpiceOpus(Simulator):
 				opusbinary=shutil.which("spiceopus.bin")
 		
 		# Verify binary
-		if os.path.isfile(opusbinary):
+		if opusbinary is None:
+			return None
+		elif os.path.isfile(opusbinary):
 			return opusbinary
 		else:
 			return None

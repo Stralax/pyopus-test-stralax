@@ -455,7 +455,9 @@ class HSpice(Simulator):
 				hspicebinary=shutil.which("hspice")
 		
 		# Verify binary
-		if os.path.isfile(hspicebinary):
+		if hspicebinary is None:
+			return None
+		elif os.path.isfile(hspicebinary):
 			return hspicebinary
 		else:
 			return None
