@@ -86,13 +86,13 @@ Tested under Windows 10
     	Install to c:\SpiceOpus
 
 3. Download PyOPUS 0.9 Windows quickstart from 
-	http://fides.fe.uni-lj.si/pyopus/download/0.9/pyopus-0.9-quickstart-win_amd64.zip
+	http://fides.fe.uni-lj.si/pyopus/download/0.9/PyOPUS-0.9-quickstart-win_amd64.zip
 	
    Unpack the zip file to c:\. 
-   This will create folder c:\pyopus-0.9-quickstart-win_amd64
+   This will create folder c:\PyOPUS-0.9-quickstart-win_amd64
    
 4. Install Python3
-   In c:\pyopus-0.9-quickstart-win_amd64 run the Python3 installer
+   In c:\PyOPUS-0.9-quickstart-win_amd64 run the Python3 installer
 	python-3.6.2-amd64.exe
 		Check "Add to path"
 		Check "Customize installation"
@@ -101,7 +101,7 @@ Tested under Windows 10
 		Install to c:\Python36
 
 5. Install Microsoft MPI
-   In c:\pyopus-0.9-quickstart-win_amd64 run the MSMPI installer
+   In c:\PyOPUS-0.9-quickstart-win_amd64 run the MSMPI installer
 	MSMpiSetup.exe
 
 6. Install prerequisite wheel files and PyOPUS
@@ -110,12 +110,12 @@ Tested under Windows 10
    solution is to use packages from Christoph Gohlke's site 
 	http://www.lfd.uci.edu/~gohlke/pythonlibs/
 	
-   The required wheel files from that site are in c:\pyopus-0.9-quickstart-win_amd64
+   The required wheel files from that site are in c:\PyOPUS-0.9-quickstart-win_amd64
    along with the PyOPUS wheel file. Install them by running 
    	install.bat
 
 7. Now you can delete
-	c:\pyopus-0.9-quickstart-win_amd64
+	c:\PyOPUS-0.9-quickstart-win_amd64
 
 	
 Installation for Windows (from your own package sources)
@@ -191,8 +191,14 @@ Demos and documentation
 =======================
 Demos and documentation in html format are available as a .tar.gz archive at 
 	http://fides.fe.uni-lj.si/pyopus/download/0.9/PyOPUS-0.9-doc-demo.tar.gz
-	
 
+Unpacked demos are available for browsing at
+	http://fides.fe.uni-lj.si/pyopus/download/0.9/demo
+
+Unpacked docs can be browsed at
+	http://fides.fe.uni-lj.si/pyopus/download/0.9/docsrc/_build/html
+	
+	
 Building PyOPUS from sources
 ============================
 Download the source package from 

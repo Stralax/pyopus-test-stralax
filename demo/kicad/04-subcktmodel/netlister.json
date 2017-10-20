@@ -1,14 +1,10 @@
 {
-        "NetPrefix": "net",
-        "EnumerateNets": true,
-        "NetNumbers": 3,
-        "SuppressEnd": false, 
         "Mapping": [
 		[
 			"pyopus", "PMOS",
 			{
 				"Parameters": [ "w", "l", "m", "vtmm", "u0mm" ],
-				"OutPattern": "#REF() (#PINS()) #MODEL() #PNV() #PV(Specification)",
+				"OutPattern": "#REF() (#PINS()) #MODEL() #PARAM() #PNV() #PV(Specification)",
 				"SpiceDevice": "subcircuit",
 				"PinMap": [ 1, 2, 3, 4 ],
 				"NamePrefix": "X",
@@ -19,7 +15,7 @@
 			"pyopus", "NMOS",
 			{
 				"Parameters": [ "w", "l", "m", "vtmm", "u0mm" ],
-				"OutPattern": "#REF() (#PINS()) #MODEL() #PNV() #PV(Specification)",
+				"OutPattern": "#REF() (#PINS()) #MODEL() #PARAM() #PNV() #PV(Specification)",
 				"SpiceDevice": "subcircuit",
 				"PinMap": [ 1, 2, 3, 4 ],
 				"NamePrefix": "X",

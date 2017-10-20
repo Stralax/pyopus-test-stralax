@@ -23,7 +23,7 @@ netlister for KiCad we are going to draw two schematics. The first one
 as a subcircuit. The second one (``topdc.sch``) uses this subcircuit and 
 simulates its DC and AC behavior. 
 
-In the folder weher the schematic files will be stored start eeschema to 
+In the folder where the schematic files will be stored start eeschema to 
 create ``miller.sch`` by typing::
 	
 	eeschema miller.sch
@@ -31,8 +31,15 @@ create ``miller.sch`` by typing::
 Now you must add pyopus.lib_ to the list of libraries, In the main menu 
 choose Preferences/Component Libraries. In the window that pops up click on 
 the Add button. Browse to the folder with your schematic project and select 
-pyopus.lib_. Confirm selection and ckick OK. The Miller OTA schematic is 
-constructed using the following components from pyopus.lib_
+pyopus.lib_. Confirm selection and ckick OK. 
+
+Under Windows first start eeschema and select File/Save Current Sheet As in 
+the menu. Save the empty sheet in the folder where you put the pyopus.lib_ 
+and pyopus.dcm_ files. After that you can proceed with adding pyopus.lib_ to 
+the list fo libraries. 
+
+The Miller OTA schematic is constructed using the following components from 
+pyopus.lib_
 
 * NMOS and PMOS for the MOS transistors
 * RES and CAP for the resistor and capacitor
@@ -147,20 +154,3 @@ You can run the simulation by typing::
 	spiceopus topdc.cir
 
 Demo files for this section can be found `here <../../../demo/kicad/01-schem>`_.
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
