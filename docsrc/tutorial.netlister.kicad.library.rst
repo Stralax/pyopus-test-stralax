@@ -9,11 +9,11 @@ For drawing schematics that will be used for generating netlists you can use
 arbitrary KiCad schematic components. But the most straightforward way is to 
 use the pyopus.lib_ library of schematic components. Predefined rules exist for 
 netlisting these components. For other KiCad schematic components you will 
-have to write your own netlisting rules, In some cases even the default 
+have to write your own netlisting rules. In some cases even the default 
 netlisting rule will be good enough. 
 
 One KiCad schematic can be subdivied in several .sch files, but in the end 
-this hierarchy will be flattened to produce one netlist file which can be 
+this hierarchy will be flattened to produce one netlist file which is 
 either a top-level netlist or defines one subcircuit. 
 
 First you should copy the pyopus.lib_ and pyopus.dcm_ files to the 
