@@ -77,7 +77,10 @@ class QPTreeItem(object):
 	# dictKeys is a list of tuples/lists holding
 	#  - data structure key 
 	#  - item class 
-	# For every child index it provides a structure key and an item class
+	# for items whose children are stored in a dictionary. 
+	# Index in this list is the child index. 
+	
+	# For every child index it provides a dictionary key and an item class
 	
 	# key2index is a map from data structure key to child index
 	
@@ -99,6 +102,11 @@ class QPTreeItem(object):
 	# Default implementation
 	def countChildren(self):
 		return 0
+	
+	# Return data structure holding children
+	# Assume no children are available and return None
+	def childrenRepository(self):
+		return None
 	
 	# Must override this method
 	def childItem(self, ndx):
@@ -177,13 +185,17 @@ class QPTreeItem(object):
 		return lcItemClassName == type(self).__name__.lower()
 			
 	# Paste children, position is ignored when pasting in a dictionary. 
-	# The type name is used insted for positioning a child. 
+	# The type name is used instead for positioning a child. 
 	# Position specifies the paste position (index assigned to the first pasted entry)
 	# -1 denotes the entry after the current last entry
 	def pasteChildren(self, payload, position=-1):
 		if position<0:
 			position+=len(self.data)+1
 		
+		# Get children children repository 
+		children=self.childrenRepository()
+		
+		print("paste to", type(self))
 		# Build a list of pairs (index, data)
 		ndxs=[]
 		if self.dictKeys is not None:
@@ -192,14 +204,13 @@ class QPTreeItem(object):
 				key, data = entry
 				ndx=self.key2index[key]
 				cls=self.dictKeys[ndx][1]
-				
-				self.data[key]=data
+				children[key]=data
 				ndxs.append(ndx)
 		else: 
 			# Children in a list
 			for ndx in range(len(payload[1])):
 				data=payload[1][ndx]
-				self.data.insert(position+ndx, data)
+				children.insert(position+ndx, data)
 				ndxs.append(position+ndx)
 			
 		return ndxs
@@ -227,6 +238,9 @@ class QPTreeItemFiles(QPTreeItem):
 	
 	def countChildren(self):
 		return len(self.data)
+	
+	def childrenRepository(self):
+		return self.data
 	
 	def childItem(self, ndx):
 		return QPTreeItemFile(self.data[ndx], self.rootData, self)
@@ -264,6 +278,9 @@ class QPTreeItemSimulators(QPTreeItem):
 	def countChildren(self):
 		return len(self.data)
 	
+	def childrenRepository(self):
+		return self.data
+	
 	def childItem(self, ndx):
 		return QPTreeItemSimulator(self.data[ndx], self.rootData, self)
 	
@@ -299,6 +316,9 @@ class QPTreeItemVariables(QPTreeItem):
 	
 	def countChildren(self):
 		return len(self.data)
+	
+	def childrenRepository(self):
+		return self.data
 	
 	def childItem(self, ndx):
 		return QPTreeItemVariable(self.data[ndx], self.rootData, self)
@@ -336,6 +356,9 @@ class QPTreeItemAnalyses(QPTreeItem):
 	def countChildren(self):
 		return len(self.data)
 	
+	def childrenRepository(self):
+		return self.data
+	
 	def childItem(self, ndx):
 		return QPTreeItemAnalysis(self.data[ndx], self.rootData, self)
 	
@@ -371,6 +394,9 @@ class QPTreeItemMeasures(QPTreeItem):
 	
 	def countChildren(self):
 		return len(self.data)
+	
+	def childrenRepository(self):
+		return self.data
 	
 	def childItem(self, ndx):
 		return QPTreeItemMeasure(self.data[ndx], self.rootData, self)
@@ -518,6 +544,9 @@ class QPTreeItemCBDCorners(QPTreeItem):
 	def countChildren(self):
 		return len(self.data)
 	
+	def childrenRepository(self):
+		return self.data
+	
 	def childItem(self, ndx):
 		return QPTreeItemCBDCorner(self.data[ndx], self.rootData, self)
 	
@@ -609,6 +638,9 @@ class QPTreeItemTaskCBD(QPTreeItem):
 	def countChildren(self):
 		return len(QPTreeItemTaskCBD.dictKeys)
 	
+	def childrenRepository(self):
+		return self.data[1]
+	
 	def childItem(self, ndx):
 		childKey=QPTreeItemTaskCBD.dictKeys[ndx][0]
 		child=self.data[1][childKey]
@@ -644,6 +676,9 @@ class QPTreeItemProjectRoot(QPTreeItem):
 	def countChildren(self):
 		return len(QPTreeItemProjectRoot.dictKeys)
 	
+	def childrenRepository(self):
+		return self.data
+	
 	def childItem(self, ndx):
 		childData=self.data[QPTreeItemProjectRoot.dictKeys[ndx][0]]
 		ChildClass=QPTreeItemProjectRoot.dictKeys[ndx][1]
@@ -659,6 +694,9 @@ class QPTreeItemTasksRoot(QPTreeItem):
 	
 	def countChildren(self):
 		return len(self.data)
+	
+	def childrenRepository(self):
+		return self.data
 	
 	def childItem(self, ndx):
 		childData=self.data[ndx]

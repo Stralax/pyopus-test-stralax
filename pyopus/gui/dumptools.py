@@ -1,5 +1,6 @@
 import ast, string, re, traceback, sys, shutil, os.path
 
+from ..simulator import simulatorModule
 from .fstools import fileInfo
 from .. import PyOpusError
 
@@ -217,6 +218,7 @@ def dumpHeads(description, localsDict={}, ilevel=0):
 	ilevel+=1
 	
 	names=[]
+	head2sim={}
 	nameIndices={}
 	nheads=len(description['heads'])
 	
@@ -276,6 +278,9 @@ def dumpHeads(description, localsDict={}, ilevel=0):
 			ilevel-=1
 			txt+=(indentStr*ilevel)+"},\n"
 			
+			# Add to head2sim structure
+			head2sim[name]=h[1]['simulator']
+			
 			# End building a head
 			ilevel-=1
 			txt+=(indentStr*ilevel)+"}, \n"
@@ -285,7 +290,7 @@ def dumpHeads(description, localsDict={}, ilevel=0):
 	
 	ilevel-=1
 	txt+=(indentStr*ilevel)+"}\n"
-	return txt, names
+	return txt, names, head2sim
 
 def dumpVariables(description, ilevel=0):
 	txt=(indentStr*ilevel)+'{\n'
@@ -422,6 +427,7 @@ def dumpAnalyses(description, localsDict={}, ilevel=0):
 	ilevel+=1
 	
 	names=[]
+	an2head={}
 	nameIndices={}
 	nanalyses=len(analysesTab)
 	
@@ -505,6 +511,8 @@ def dumpAnalyses(description, localsDict={}, ilevel=0):
 				raise QPDumpError("Command parse failed.\n"+str(e))
 			txt+=(indentStr*ilevel)+"'command': "+repr(commandTxt)+", \n"
 			
+			an2head[name]=simHead
+			
 			# End building an analysis
 			ilevel-=1
 			txt+=(indentStr*ilevel)+"}, \n"
@@ -515,7 +523,7 @@ def dumpAnalyses(description, localsDict={}, ilevel=0):
 			
 	ilevel-=1
 	txt+=(indentStr*ilevel)+"}\n"
-	return txt, names
+	return txt, names, an2head
 
 def dumpMeasures(description, localsDict={}, ilevel=0):
 	measuresTab=description['measures']
@@ -531,6 +539,7 @@ def dumpMeasures(description, localsDict={}, ilevel=0):
 	
 	# Need names immediately, remember also if measures are dependent
 	names=[]
+	meas2an={}
 	nameIndices={}
 	isDependent=[]
 	for ii in range(len(measuresTab)):
@@ -595,7 +604,9 @@ def dumpMeasures(description, localsDict={}, ilevel=0):
 				except QPDumpError as e:
 					raise QPDumpError("Expression parse failed.\n"+str(e))
 			txt+=(indentStr*ilevel)+"'expression': "+repr(m[1]['expression'])+", \n"
-				
+			
+			meas2an[name]=None if dependent else anName
+			
 			# End building a measure
 			ilevel-=1
 			txt+=(indentStr*ilevel)+"}, \n"
@@ -606,9 +617,9 @@ def dumpMeasures(description, localsDict={}, ilevel=0):
 		
 	ilevel-=1
 	txt+=(indentStr*ilevel)+"}\n"
-	return txt, names
+	return txt, names, meas2an
 
-def getComponentNames(description, localsDict={}):
+def getComponentNames(description, head2sim, an2head, meas2an, localsDict={}):
 	# Dictionary of component name lists, measure name is the key
 	# If components should just be enumerated, the dictionary contains None for that measure
 	# Scalar measures are not listed in the dictionary
@@ -621,9 +632,35 @@ def getComponentNames(description, localsDict={}):
 				compNames[name]=None
 			elif isPythonExpression(compTxt):
 				# Extract expression, compile and evaluate with variables as locals
+				
+				# Get simulator module and import ipath
+				anName=meas2an[name]
+				if anName is None:
+					ipath=None
+				else:
+					headName=an2head[anName]
+					simName=head2sim[headName]
+					
+					# Import simulator module
+					try:
+						simMod=simulatorModule(simName)
+					except ImportError:
+						raise QPDumpError("Simulator '"+simName+"' not found when evaluating component names for measure '"+name+"'.")
+					
+					try:
+						ipath=getattr(simMod, "ipath")
+					except AttributeError:
+						raise QPDumpError("Function ipath() not found for simulator '"+simName+"' when evaluating component names for measure '"+name+"'.")
+				
+				# Create dictionary
+				tmpDict={}
+				tmpDict.update(localsDict)
+				if ipath is not None:
+					tmpDict["ipath"]=ipath
+					
 				try:
 					c=compileCode(compTxt[1:], "component names expression", True)
-					compNames[name]=runCode(c, globals(), localsDict)
+					compNames[name]=runCode(c, globals(), tmpDict)
 				except QPDumpError as e:
 					raise QPDumpError("In evaluation of component names expression for measure '"+name+"'. \n"+str(e))
 			else:
@@ -928,21 +965,21 @@ def dumpProject(description, ilevel=0):
 	varDict=getVariables(description)
 	
 	workDict={ name: val for (name, val) in varDict.items() }
-	txt1, names = dumpHeads(description, workDict, ilevel)
+	txt1, names, head2sim = dumpHeads(description, workDict, ilevel)
 	txt+=(indentStr*ilevel)+"projData['heads']="+txt1
 	txt+=(indentStr*ilevel)+"projData['headNames']="+formatNameList(names)+"\n\n"
 	
 	workDict={ name: val for (name, val) in varDict.items() }
-	txt1, names = dumpAnalyses(description, workDict, ilevel)
+	txt1, names, an2head = dumpAnalyses(description, workDict, ilevel)
 	txt+=(indentStr*ilevel)+"projData['analyses']="+txt1
 	txt+=(indentStr*ilevel)+"projData['analysisNames']="+formatNameList(names)+"\n\n"
 	
-	txt1, names = dumpMeasures(description, ilevel)
+	txt1, names, meas2an = dumpMeasures(description, ilevel)
 	txt+=(indentStr*ilevel)+"projData['measures']="+txt1
 	txt+=(indentStr*ilevel)+"projData['measureNames']="+formatNameList(names)+"\n"
 	
 	workDict={ name: val for (name, val) in varDict.items() }
-	cnames=getComponentNames(description, workDict)
+	cnames=getComponentNames(description, head2sim, an2head, meas2an, workDict)
 	txt+=(indentStr*ilevel)+"projData['componentNames']="+repr(cnames)+"\n\n"
 	
 	txt1, names = dumpDesignParameters(description, ilevel)

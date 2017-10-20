@@ -88,14 +88,13 @@ class QPTreeEdit(QWidget):
 		self.activePath=None
 		self.activeEditor=None
 		
-		# Release old model (purge path cache entries)
-		# oldtm=self.treeModel
-		if self.treeModel is not None:
-			self.treeModel.destroy()
+		# Save ol model
+		oldtm=self.treeModel
 		
 		# Create model
 		self.treeModel=QPTreeModel(rootItem, parent=self.tree)
 		self.tree.setModel(self.treeModel)
+		
 		self.tree.resizeColumnToContents(0)
 		
 		# Activate default item
@@ -114,6 +113,12 @@ class QPTreeEdit(QWidget):
 		self.treeModel.rowsInserted.connect(self.onTreeRowsInserted)
 		self.treeModel.layoutAboutToBeChanged.connect(self.onLayoutAboutToBeChanged)
 		self.treeModel.layoutChanged.connect(self.onLayoutChanged)
+		
+		# Release old model (purge path cache entries)
+		# Do not do this because we never know when Qt might use a cached TreePath 
+		# that belongs to a destroyed treeModel. If that happens we get a crash. 
+		#if oldtm is not None:
+		#	oldtm.destroy()
 		
 		# if oldtm is not None:
 		# 	oldtm.rootPath=None

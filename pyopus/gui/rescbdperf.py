@@ -8,6 +8,7 @@ from ..misc.sqlite import *
 from . import resources
 from .style import styleWidget
 import datetime
+import numpy as np
 
 from ..evaluator.aggregate import *
 

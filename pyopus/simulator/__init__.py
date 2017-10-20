@@ -7,7 +7,7 @@ Nothing from the submodules of this module is imported into the main
 """
 import sys, pkgutil, importlib
 
-__all__=[ 'simulatorClass' ]
+__all__=[ 'simulatorClass', 'simulatorModule' ]
 
 def simulatorClass(className): 
 	"""
@@ -28,6 +28,9 @@ def simulatorClass(className):
 	"""
 	return getattr(importlib.import_module("pyopus.simulator."+className.lower()), className)
 
+def simulatorModule(className):
+	return importlib.import_module("pyopus.simulator."+className.lower())
+	
 def detectSimulators():
 	"""
 	Detects all available simulator classes. 

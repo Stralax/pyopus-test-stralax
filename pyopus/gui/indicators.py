@@ -161,7 +161,12 @@ class QPPerformanceConstraint(QPBarIndicator):
 			self.paintBar(0.0, self.pos, baseColor, p)
 			
 		self.paintAnchors([0.0], p)
-		self.paintTicks(range(math.floor(self.x1)-1, math.ceil(self.x2)+1), p)
+		
+		# Count ticks, paint them if there are at least 2 pixels/tick
+		nTicks=self.x2-self.x1
+		w=self.width()
+		if self.width()*1.0/nTicks>=2:
+			self.paintTicks(range(math.floor(self.x1)-1, math.ceil(self.x2)+1), p)
 		
 		
 class QPPerformanceRange(QPBarIndicator):
@@ -212,9 +217,10 @@ class QPPerformanceRange(QPBarIndicator):
 				self.paintBar(self.lo, self.hi, baseColor, p)
 				self.paintAnchors([self.pos], p, extend=0)
 		
-		# Count ticks, paint them if there are less than 32 but no less than 3
-		nTicks=self.delta/self.norm
-		if nTicks>=3 and nTicks<32:
+		# Count ticks, paint them if there are at least 2 pixels/tick
+		nTicks=(self.x2-self.x1)/self.norm
+		w=self.width()
+		if self.width()*1.0/nTicks>=2:
 			xtl1=[ x*self.norm+self.center for x in range(0, math.ceil((self.x2-self.center)/self.norm)+1) ]
 			xtl2=[ x*self.norm+self.center for x in range(math.floor((self.x1-self.center)/self.norm)-1, 0) ]
 			self.paintTicks(xtl1+xtl2, p)

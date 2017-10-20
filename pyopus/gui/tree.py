@@ -6,7 +6,8 @@ from .clipboard import *
 from .. import PyOpusError
 
 __all__ = [ "QPTreeModel", "QPTreeView" ]
-		
+
+
 # Cached selector class
 #   Path=() .. root
 #   Path = None .. not valid
