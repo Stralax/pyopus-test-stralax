@@ -409,9 +409,6 @@ class CornerBasedDesign(object):
 			self.paramInit=np.array(paramList(initial, self.paramNames))
 	
 	def __call__(self):
-		print("excluded", self.exclude)
-		print("order", self.measureOrder)
-		
 		# Start timing 
 		startTime=time.time()
 		
@@ -425,10 +422,6 @@ class CornerBasedDesign(object):
 		else:
 			measureNames=list(self.measures.keys())
 			measureNames.sort()
-		
-		print("names", measureNames)
-		from pprint import pprint
-		pprint(self.measures)
 		
 		for measureName in measureNames:
 			measure=self.measures[measureName]

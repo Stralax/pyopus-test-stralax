@@ -184,7 +184,7 @@ class QPPerformanceRange(QPBarIndicator):
 		
 		if self.pos is None:
 			self.failed=True
-		if (
+		elif (
 			(self.constraint=='inside' and (self.pos<self.lo or self.pos>self.hi)) or
 			(self.constraint=='outside' and (self.pos>self.lo and self.pos<self.hi))
 		):
