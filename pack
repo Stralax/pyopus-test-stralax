@@ -10,6 +10,7 @@ echo Cleaning up
 rm -rf build
 rm -rf dist
 
+echo
 echo Building wheel
 python3 setup.py build
 python3 setup.py bdist_wheel
@@ -18,29 +19,40 @@ python3 setup.py bdist_wheel
 # Ignore the errors regarding write permission to /usr/local
 # We need to install binary modules to avoid import problems 
 # when sphinx is generating the docs.
+echo 
+echo Developer install
 export PYTHONPATH=`pwd`
+rm easy-install.pth
+rm -rf PyOPUS.egg-info
+rm PyOPUS.egg-link 
+rm site.py*
 python3 setup.py install --install-lib .
 
+echo
 echo Building documentation
 cd docsrc
 make clean
 make html
 cd ..
 
+echo
 echo Building source distribution
 python3 setup.py sdist
 
-echo Collecting files
+echo
+echo Collecting files for docs and demos
 mkdir -p build/$basename/docsrc/_build/html
 cp -R docsrc/_build/html/* build/$basename/docsrc/_build/html
 
 mkdir -p build/$basename/demo
 cp -R demo/* build/$basename/demo
 
+echo
 echo Packing
 cd build
 tar cf ../dist/$docdemofile $basename
 
+echo
 echo Final cleanup
 cd ..
 rm -rf build/$basename
