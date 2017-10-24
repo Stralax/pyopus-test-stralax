@@ -8,6 +8,9 @@ from PyQt5.QtCore import *
 from copy import deepcopy
 from .. import PyOpusError
 
+from .clipboard import isQPTableOnClipboard, tableFromClipboard, tableToClipboard
+
+
 __all__ = [ 'QPTable', 'QPTableModel' ]
 
 
@@ -53,6 +56,7 @@ class QPTable(QWidget):
 	def __init__(
 		self, model, stretch=None, buttons=False, 
 		 canDelete=True, canCreate=True, canMove=True, 
+		 canCopy=True, canPaste=True, extendOnPaste=True, 
 		 selectionBehavior=QAbstractItemView.SelectItems, 
 		 parent=None, *args
 	):
@@ -61,6 +65,10 @@ class QPTable(QWidget):
 		self.canDelete=canDelete
 		self.canCreate=canCreate
 		self.canMove=canMove
+		
+		self.canCopy=canCopy
+		self.canPaste=canPaste
+		self.extendOnPaste=extendOnPaste
 		
 		self.buttons=buttons
 		
@@ -245,6 +253,18 @@ class QPTable(QWidget):
 	def getReadOnly(self):
 		return self.read_only
 	
+	def enableActions(self):
+		# Enable/disable actions
+		self.copyAction.setEnabled(self.canCopy)
+		self.cutAction.setEnabled(self.canCopy and not self.read_only)
+		self.pasteAction.setEnabled(self.canPaste and not self.read_only)
+		self.addBeforeAction.setEnabled(self.canCreate and not self.read_only)
+		self.addAfterAction.setEnabled(self.canCreate and not self.read_only)
+		self.clearAction.setEnabled(not self.read_only)
+		self.removeRowsAction.setEnabled(self.canDelete and not self.read_only)
+		self.moveUpAction.setEnabled(self.canMove and not self.read_only)
+		self.moveDownAction.setEnabled(self.canMove and not self.read_only)
+		
 	def setReadOnly(self, value):
 		self.read_only=value
 		if value is True:
@@ -253,13 +273,7 @@ class QPTable(QWidget):
 		else:
 			self.table_view.setEditTriggers(self.storedEditTriggers)
 		
-		# Enable/disable actions
-		self.addBeforeAction.setEnabled(self.canCreate and not self.read_only)
-		self.addAfterAction.setEnabled(self.canCreate and not self.read_only)
-		self.clearAction.setEnabled(not self.read_only)
-		self.removeRowsAction.setEnabled(self.canDelete and not self.read_only)
-		self.moveUpAction.setEnabled(self.canMove and not self.read_only)
-		self.moveDownAction.setEnabled(self.canMove and not self.read_only)
+		self.enableActions()
 		
 		# Enable/disable buttons
 		if self.buttons:
@@ -300,6 +314,36 @@ class QPTable(QWidget):
 	def readSelectedIndexes(self):
 		ix=self.table_view.selectionModel().selectedIndexes()
 		return [(ndx.row(),ndx.column()) for ndx in ix]
+	
+	def readSelectedData(self, ndxs):
+		data=[]
+		m=self.table_model
+		for row, col in ndxs:
+			val=m.data(self.table_model.index(row, col), Qt.EditRole)
+			if type(val)==QVariant:
+				val=val.value()
+			data.append(val)
+		
+		return data
+	
+	def selectionRange(self, ndxs):
+		rmin=None
+		rmax=None
+		cmin=None
+		cmax=None
+		for row, col in ndxs:
+			rmin=row if rmin is None or row<rmin else rmin
+			rmax=row if rmax is None or row>rmax else rmax
+			cmin=col if cmin is None or col<cmin else cmin
+			cmax=col if cmax is None or col>cmax else cmax
+		
+		h=(rmax-rmin+1) if rmax is not None else 0
+		w=(cmax-cmin+1) if cmax is not None else 0
+		
+		return rmin, cmin, h, w
+	
+	def normalizeSelection(self, ndxs, rmin, cmin):
+		return [ [entry[0]-rmin, entry[1]-cmin ] for entry in ndxs ]
 	
 	def readCurrentIndex(self):
 		ix=self.table_view.selectionModel().currentIndex()
@@ -350,32 +394,42 @@ class QPTable(QWidget):
 				row, col = index
 				sm.select(self.table_model.index(row, col), QItemSelectionModel.Select)
 	
+	def contextMenuEnableActions(self):
+		self.copyAction.setEnabled(
+			self.copyAction.isEnabled() and
+			len(self.readSelectedIndexes())>0
+		)
+		self.cutAction.setEnabled(
+			self.cutAction.isEnabled() and 
+			len(self.readSelectedIndexes())>0
+		)
+		self.pasteAction.setEnabled(
+			self.pasteAction.isEnabled() and 
+			self.pastePosition() is not None
+		)
+		
 	def contextMenuEvent(self, event):
 		self.menu=QMenu(self)
 		
-		if len(self.readSelectedIndexes())>0:
-			self.menu.addAction(self.cutAction)
-			self.menu.addAction(self.copyAction)
-			
-		if self.pastePosition() is not None:
-			self.menu.addAction(self.pasteAction)
+		self.menu.addAction(self.cutAction)
+		self.menu.addAction(self.copyAction)
+		self.menu.addAction(self.pasteAction)
 		
 		self.menu.addAction(self.selectAllAction)
 		self.menu.addAction(self.invertSelectionAction)
 		
-		if self.canCreate and not self.read_only:
-			self.menu.addAction(self.addBeforeAction)
-			self.menu.addAction(self.addAfterAction)
+		self.menu.addAction(self.addBeforeAction)
+		self.menu.addAction(self.addAfterAction)
 		
-		if not self.read_only:
-			self.menu.addAction(self.clearAction)
+		self.menu.addAction(self.clearAction)
 			
-		if self.canDelete and not self.read_only:
-			self.menu.addAction(self.removeRowsAction)
+		self.menu.addAction(self.removeRowsAction)
 			
-		if self.canMove and not self.read_only:
-			self.menu.addAction(self.moveUpAction)
-			self.menu.addAction(self.moveDownAction)
+		self.menu.addAction(self.moveUpAction)
+		self.menu.addAction(self.moveDownAction)
+		
+		self.enableActions()
+		self.contextMenuEnableActions()
 		
 		self.menu.popup(QCursor.pos())
 	
@@ -537,20 +591,93 @@ class QPTable(QWidget):
 		self.table_view.computeSizeHint()
 		self.table_view.updateGeometry()
 	
+	def copyEngine(self):
+		ndxs=self.readSelectedIndexes()
+		data=self.readSelectedData(ndxs)
+		
+		r,c,h,w = self.selectionRange(ndxs)
+		if w>0 and h>0:
+			nsel=self.normalizeSelection(ndxs, r, c)
+			tableToClipboard([nsel,data])
+			
+			return ndxs, data
+	
+		return None, None
+	
 	@pyqtSlot(bool)
 	def onCut(self, checked):
-		pass
-	
+		ndxs, data = self.copyEngine()
+		if ndxs is not None and len(ndxs)>0:
+			self.table_model.clearCells(ndxs)
+		
 	@pyqtSlot(bool)
 	def onCopy(self, checked):
-		pass
+		ndxs, data = self.copyEngine()
 	
 	def pastePosition(self):
-		return True
+		# Is a QPTable on clipboard
+		if not isQPTableOnClipboard():
+			return None
+		
+		# Get selection
+		ndxs=self.readSelectedIndexes()
+		r,c,h,w = self.selectionRange(ndxs)
+		
+		if r is not None and c is not None:
+			return self.table_model.index(r, c, QModelIndex())
+		else:
+			return None
 	
 	@pyqtSlot(bool)
 	def onPaste(self, checked):
-		pass
+		if not isQPTableOnClipboard():
+			return
+		
+		# Get data from clipboard
+		ndxs, data = tableFromClipboard()
+		
+		# Get paste position
+		pos=self.pastePosition()
+		if pos is None:
+			return
+		
+		# Position (top, left)
+		pr=pos.row()
+		pc=pos.column()
+		
+		# Row and column count
+		nr=self.table_model.rowCount()
+		nc=self.table_model.columnCount()
+		
+		# Create additional rows at the end
+		r,c,h,w = self.selectionRange(ndxs)
+		if pr+h>nr and self.extendOnPaste:
+			for ii in range(pr+h-nr):
+				self.table_model.addRow(-1)
+			
+			# Inform the layout the size hint of QTableView has changed
+			self.table_view.computeSizeHint()
+			self.table_view.updateGeometry()
+				
+			# New row count
+			nr=self.table_model.rowCount()
+		
+		# Paste
+		endSel=[]
+		for (r, c), d in zip(ndxs, data):
+			rw=r+pr
+			cw=c+pc
+			# Skip if outside of table
+			if rw>=nr or cw>=nc:
+				continue
+			self.table_model.setData(
+				self.table_model.index(rw, cw, QModelIndex()), 
+				d, Qt.DisplayRole
+			)
+			endSel.append((rw,cw))
+			
+		# Set selection
+		self.writeSelection(endSel)
 	
 	@pyqtSlot(bool)
 	def onSelectAll(self, checked):

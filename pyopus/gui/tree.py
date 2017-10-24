@@ -490,55 +490,78 @@ class QPTreeView(QTreeView):
 		if ndx.isValid():
 			self.currentChanged(ndx, ndx)
 	
-	# Context menu
-	def contextMenuEvent(self, event):
-		# Get selection
+	def contextMenuEnableActions(self):
 		indexes=self.readSelectedIndexes()
 		rows=[ndx.row() for ndx in indexes]
 		nSelectedRows=len(rows)
-
+		parentIndex, pos = self.pastePosition()
+		
+		# For move actions
 		if nSelectedRows>0:
 			rmin=min(rows)
 			rmax=max(rows)
+			firstParent=indexes[0].parent()
+			nRowsFirstParent=self.model().rowCount(firstParent)
 		else:
 			rmin=None
 			rmax=None
+			nRowsFirstParent=None
 		
-		self.menu=QMenu(self)
-		
-		if nSelectedRows>0:
-			self.menu.addAction(self.cutAction)
-			self.menu.addAction(self.copyAction)
-		
-		parentIndex, pos = self.pastePosition()
-		if parentIndex is not None:
-			self.menu.addAction(self.pasteAction)
-		if nSelectedRows>0:
-			self.menu.addAction(self.selectAllAction)
-			self.menu.addAction(self.invertSelectionAction)
-			self.menu.addAction(self.deleteAction)
-			self.menu.addAction(self.expandAction)
-			self.menu.addAction(self.collapseAction)
-		if nSelectedRows==1:
-			self.menu.addAction(self.renameAction)
-		if nSelectedRows>0:
-			parent=indexes[0].parent()
-			nRows=self.model().rowCount(parent)
-			if rmin is not None and rmin>0:
-				self.menu.addAction(self.moveUpAction)
-			if rmax is not None and rmax<nRows-1:
-				self.menu.addAction(self.moveDownAction)
-		
-		showCreateAction = nSelectedRows==0 and self.model().rootPath.canCreateChildren()
+		# For create actions
+		enableCreateAction = nSelectedRows==0 and self.model().rootPath.canCreateChildren()
 		if nSelectedRows==1:
 			path=self.model().treePath(indexes[0])
 			parentPath=path.parent()
-			showCreateAction = showCreateAction or path.canCreateChildren()
+			enableCreateAction = enableCreateAction or path.canCreateChildren()
 			if parentPath.isValid():
-				showCreateAction = showCreateAction or parentPath.canCreateChildren()
-		if showCreateAction:
-			self.menu.addAction(self.addBeforeAction)
-			self.menu.addAction(self.addAfterAction)
+				enableCreateAction = enableCreateAction or parentPath.canCreateChildren()
+		
+		self.copyAction.setEnabled(nSelectedRows>0)
+		self.cutAction.setEnabled(nSelectedRows>0)
+		self.pasteAction.setEnabled(parentIndex is not None)
+		
+		self.selectAllAction.setEnabled(nSelectedRows>0)
+		self.invertSelectionAction.setEnabled(nSelectedRows>0)
+		self.deleteAction.setEnabled(nSelectedRows>0)
+		self.expandAction.setEnabled(nSelectedRows>0)
+		self.collapseAction.setEnabled(nSelectedRows>0)
+		
+		self.renameAction.setEnabled(nSelectedRows==1)
+		
+		self.moveUpAction.setEnabled(
+			nSelectedRows>0 and 
+			rmin is not None and rmin>0
+		)
+		self.moveDownAction.setEnabled(
+			nSelectedRows>0 and 
+			rmax is not None and rmax<nRowsFirstParent-1
+		)
+		self.addBeforeAction.setEnabled(enableCreateAction)
+		self.addAfterAction.setEnabled(enableCreateAction)
+		
+	# Context menu
+	def contextMenuEvent(self, event):
+		self.menu=QMenu(self)
+		
+		self.menu.addAction(self.cutAction)
+		self.menu.addAction(self.copyAction)
+		self.menu.addAction(self.pasteAction)
+		
+		self.menu.addAction(self.selectAllAction)
+		self.menu.addAction(self.invertSelectionAction)
+		self.menu.addAction(self.deleteAction)
+		self.menu.addAction(self.expandAction)
+		self.menu.addAction(self.collapseAction)
+		
+		self.menu.addAction(self.renameAction)
+		
+		self.menu.addAction(self.moveUpAction)
+		self.menu.addAction(self.moveDownAction)
+		
+		self.menu.addAction(self.addBeforeAction)
+		self.menu.addAction(self.addAfterAction)
+		
+		self.contextMenuEnableActions()
 		
 		self.menu.popup(QCursor.pos())
 	

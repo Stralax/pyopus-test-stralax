@@ -195,7 +195,6 @@ class QPTreeItem(object):
 		# Get children children repository 
 		children=self.childrenRepository()
 		
-		print("paste to", type(self))
 		# Build a list of pairs (index, data)
 		ndxs=[]
 		if self.dictKeys is not None:

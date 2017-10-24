@@ -10,7 +10,10 @@ from .values import version
 __all__ = [ 
 	'lcTreeItemClassNameOnClipboard', 
 	'treeToClipboard', 
-	'treeFromClipboard' 
+	'treeFromClipboard', 
+	'isQPTableOnClipboard',
+	'tableToClipboard', 
+	'tableFromClipboard' 
 ]
 
 # Subtree payload (mime type pyopus-gui-subtree-<version>/className) is a tuple
@@ -23,14 +26,12 @@ __all__ = [
 #    - dictionary key
 #    - data
 
-# Table cells payload is a tuple
-#   - QPTable string
-#   - list of tuples representing cells
-#     - row    (lowest row number in list is 0)
-#     - column (lowest column number in list is 0)
-#     - data
+# Table cells payload is
+#   - list with two members
+#     - list of pairs (row, col) (lowest row/col number in list is 0)
+#     - list of corresponding data values
 
-# Data versio on clipoard must match the version of the application reading the clipboard
+# Data version on clipoard must match the version of the application reading the clipboard
 # If it does not the data on the clipboard is ignored. 
 # Version in an integral part of mime type name. 
 
@@ -60,6 +61,7 @@ def treeToClipboard(payload):
 	cb=QGuiApplication.clipboard()
 	cb.setMimeData(mimeData, QClipboard.Clipboard)
 
+# Assume data is of correct version and available on the clipboard
 def treeFromClipboard(lcItemClassName):
 	cb=QGuiApplication.clipboard()
 	md=cb.mimeData(QClipboard.Clipboard)
@@ -68,4 +70,15 @@ def treeFromClipboard(lcItemClassName):
 	payload=json.loads(jsonData)
 	return payload
 	
+	
+def isQPTableOnClipboard():
+	return lcTreeItemClassNameOnClipboard()=="qptable"
+	
+def tableToClipboard(tableData):
+	treeToClipboard(("QPTable", tableData))
+
+# Assume data is of correct version and available on the clipboard	
+def tableFromClipboard():
+	typeName, tableData = treeFromClipboard("qptable")
+	return tableData
 	

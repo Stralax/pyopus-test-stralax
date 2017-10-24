@@ -30,7 +30,9 @@ class QPCBDRequirementsModel(QPTableModel):
 		col=index.column()
 			
 		if role == Qt.DisplayRole or role == Qt.EditRole:
-			if col>0 and col<len(header):
+			if col==0 and role == Qt.EditRole:
+				return QVariant(self.mylist[row][col])
+			elif col>0 and col<len(header):
 				return QVariant(self.mylist[row][col])
 			else:
 				return None
@@ -53,7 +55,7 @@ class QPCBDRequirementsModel(QPTableModel):
 			else:
 				return False
 		else:
-			if col>0 and col<len(header) and self.mylist[row][col]!=value:
+			if col>=0 and col<len(header) and self.mylist[row][col]!=value:
 				self.mylist[row][col]=value 
 			else:
 				return False

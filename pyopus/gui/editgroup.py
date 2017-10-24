@@ -46,6 +46,11 @@ class QPGroupTable(QPTable):
 		
 		# Get selected row indices
 		selection=self.readSelectedIndexes()
+		
+		# No selection
+		if len(selection)<=0:
+			return
+		
 		childNdxs=self.rowIndexes(selection)
 		
 		# Copy to clipboard
@@ -107,7 +112,6 @@ class QPGroupTable(QPTable):
 		
 		# Compute paste position
 		pos=self.pastePosition()
-		
 		if pos is None:
 			return
 		
