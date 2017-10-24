@@ -66,7 +66,7 @@ class QPCBDResultsCorners(QWidget):
 			
 		model=QPColoredTableModel(colorIndices, tab, header=['Name']+list(range(1,m)), parent=self)
 		model.setReadOnly(True)
-		self.table=QPTable(model, canDelete=False, canCreate=False, canMove=False, parent=self)
+		self.table=QPTable(model, canDelete=False, canCreate=False, canMove=False, canPaste=False, parent=self)
 		
 		l=QVBoxLayout(self)
 		l.setSpacing(4)

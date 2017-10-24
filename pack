@@ -22,11 +22,11 @@ python3 setup.py bdist_wheel
 echo 
 echo Developer install
 export PYTHONPATH=`pwd`
-rm easy-install.pth
+rm -f easy-install.pth
 rm -rf PyOPUS.egg-info
-rm PyOPUS.egg-link 
-rm site.py*
-python3 setup.py install --install-lib .
+rm -f PyOPUS.egg-link 
+rm -f site.py*
+python3 setup.py develop --no-deps --install-dir .
 
 echo
 echo Building documentation

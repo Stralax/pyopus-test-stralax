@@ -79,7 +79,7 @@ class QPCBDResultsCost(QWidget):
 			header=['Name', 'Requirement', 'Worst', 'Worst wrt. requirement', 'Contribution', 'Worst corner(s)'], parent=self
 		)
 		model.setReadOnly(True)
-		self.table=QPTable(model, canDelete=False, canCreate=False, canMove=False, parent=self)
+		self.table=QPTable(model, canDelete=False, canCreate=False, canMove=False, canPaste=False, parent=self)
 		
 		for ii in range(len(relval)):
 			self.table.setIndexWidget(

@@ -35,7 +35,7 @@ class QPCBDResultsParameters(QWidget):
 
 		model=QPTableModel(tab, header=['Name', 'Value', 'Value wrt. bounds'], parent=self)
 		model.setReadOnly(True)
-		self.table=QPTable(model, canDelete=False, canCreate=False, canMove=False, parent=self)
+		self.table=QPTable(model, canDelete=False, canCreate=False, canMove=False, canPaste=False, parent=self)
 		
 		for ii in range(len(relval)):
 			if relval[ii] is not None:

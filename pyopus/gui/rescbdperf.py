@@ -150,7 +150,7 @@ class QPCBDResultsPerformance(QWidget):
 			header=['Name', 'Corner', 'Component', 'Value', 'Value wrt. requirements'], parent=self
 		)
 		model.setReadOnly(True)
-		self.table=QPTable(model, canDelete=False, canCreate=False, canMove=False, parent=self)
+		self.table=QPTable(model, canDelete=False, canCreate=False, canMove=False, canPaste=False, parent=self)
 		
 		for ii in range(len(widgets)):
 			w = widgets[ii]

@@ -1,12 +1,12 @@
 #!/usr/bin/env python
 # -*- coding: UTF-8 -*-
 from setuptools import setup, Extension
-from platform import system
+import platform
 import os, sys, shutil, glob
 from pkg_resources import get_build_platform
 
 # Detect platform, set up include directories and preprocessor macros, modify options (disable warnings)
-if system()=='Windows':
+if platform.system()=='Windows':
 	import numpy as np
 	define_macros=[('WINDOWS', None)]
 	include_dirs=[os.path.join(*(np.__path__+['core', 'include']))]
@@ -38,7 +38,7 @@ else:
 
 
 # Build libf2c
-if system()=='Windows':
+if platform.system()=='Windows':
 	if get_build_platform()=="win-amd64":
 		libf2cpath=os.path.join("src", "libf2c")
 	else:
@@ -50,7 +50,7 @@ if not os.path.exists(os.path.join(libf2cpath, "vcf2c.lib")):
 	libf2cOK=False
 	wd=os.getcwd()
 	
-	if system()=='Windows':
+	if platform.system()=='Windows':
 		if get_build_platform()=="win-amd64":
 			# Windows AMD64
 			os.chdir("src")
@@ -86,6 +86,20 @@ if not os.path.exists(os.path.join(libf2cpath, "vcf2c.lib")):
 	os.chdir(wd)
 else:
 	libf2cOK=True
+
+
+# Dependencies (skip Qt5 for Linux to avoid Debian bug)
+dependencies=[
+        'numpy', 
+        'scipy', 
+        'matplotlib', 
+        'greenlet', 
+        'mpi4py', 
+        'cvxopt', 
+]
+
+if platform.system()!="Linux":
+        dependencies.append("pyqt5")
 
 
 # Extensions
@@ -286,15 +300,7 @@ simulation results after an optimization run or even during an optimization run.
 		'pyopus.netlister', 
 		'pyopus.plotter'
 	],
-	install_requires=[
-		'numpy', 
-		'scipy', 
-		'matplotlib', 
-		'pyqt5', 
-		'greenlet', 
-		'mpi4py', 
-		'cvxopt', 
-	],
+	install_requires=dependencies, 
      entry_points = {
         'console_scripts': [
 		'pyog=pyopus.gui.mainwindow:main',
