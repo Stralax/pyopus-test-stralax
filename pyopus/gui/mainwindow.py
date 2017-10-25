@@ -17,10 +17,15 @@ from .tasksmonitor import *
 from . import guiglobals
 from ..misc.identify import revision
 
+from .dumptools import dumpProject, getVariables, writeFiles, QPDumpError
+from .tasks import taskTitle, taskDumper
+from .mpidump import *
+
 from .treeitems import QPTreeItemProjectRoot, QPTreeItemTasksRoot, taskItemTypes
 
 from copy import deepcopy
-import json, os, os.path
+import json, shutil, os, os.path, datetime, subprocess, signal, sys, json, platform, time
+
 
 class QPTabWidget(QTabWidget):
 	def __init__(self, parent=None):
@@ -95,7 +100,6 @@ class QPMainWindow(QMainWindow):
 		w=QWidget()
 		w.setFixedWidth(10)
 		sb.addPermanentWidget(w, 0)
-		sb.addPermanentWidget(QLabel("Available CPUs"))
 		sb.addPermanentWidget(self.totalNcpuWidget)
 		
 		self.cursorPositionWidget=QLabel("")
@@ -187,19 +191,19 @@ class QPMainWindow(QMainWindow):
 		self.startTaskAction=QAction("Start task locally", self)
 		self.startTaskAction.setShortcuts(QKeySequence("F6"))
 		self.startTaskAction.setStatusTip("Start task locally")
-		self.startTaskAction.triggered.connect(self.viewHosts)
+		self.startTaskAction.triggered.connect(self.startActiveTask)
 		self.taskMenu.addAction(self.startTaskAction)
 		
 		self.startTaskMPIAction=QAction("Start task on cluster", self)
 		self.startTaskMPIAction.setShortcuts(QKeySequence("Shift+F6"))
 		self.startTaskMPIAction.setStatusTip("Start task on cluster")
-		self.startTaskMPIAction.triggered.connect(self.viewHosts)
+		self.startTaskMPIAction.triggered.connect(self.startActiveTaskMPI)
 		self.taskMenu.addAction(self.startTaskMPIAction)
 		
 		self.stopTaskAction=QAction("Stop task", self)
-		self.stopTaskAction.setShortcuts(QKeySequence("CTRL+F9"))
+		self.stopTaskAction.setShortcuts(QKeySequence("Shift+F9"))
 		self.stopTaskAction.setStatusTip("Stop task")
-		self.stopTaskAction.triggered.connect(self.viewHosts)
+		self.stopTaskAction.triggered.connect(self.stopActiveTask)
 		self.taskMenu.addAction(self.stopTaskAction)
 		
 		self.taskLogAction=QAction("View task log", self)
@@ -251,6 +255,269 @@ class QPMainWindow(QMainWindow):
 		else:
 			self.taskLogAction.setEnabled(False)
 			self.taskResultsAction.setEnabled(False)
+	
+	def startTask(self, mpi=False):
+		name=self.activeTaskName
+		
+		# Find task entry
+		taskData=None
+		for t in self.data["tasks"]:
+			if t[0] == name:
+				taskData=t 
+		if taskData is None:
+			return
+		
+		dumpOK=False
+		
+		try:
+			# Check if subfolder exists
+			info=fileInfo(name)
+			
+			if info['type'] is not None:
+				# Exists
+				confirmed=False
+				if info['type']=='dir':
+					# Folder
+					if (
+						QMessageBox.question(
+							None, 
+							"Folder exists, confirm delete", 
+							"Folder '"+name+"' exists. By proceeding you will delete it along with all the results it contains. \nAre you sure?", 
+							QMessageBox.Yes|QMessageBox.No
+						) == QMessageBox.Yes
+					):
+						confirmed=True
+				else:
+					# File
+					if (
+						QMessageBox.question(
+							None, 
+							"File exists, confirm delete", 
+							"File '"+name+"' exists. By proceeding you will delete it. \nAre you sure?", 
+							QMessageBox.Yes|QMessageBox.No
+						) == QMessageBox.Yes
+					):
+						confirmed=True
+				
+				if not confirmed:
+					self.startTaskAction.setEnabled(True)
+					self.startTaskMPIAction.setEnabled(guiglobals.mpiSupported)
+					return
+				
+				self.log("\nPreparing folder and files for running task '"+name+"'.")
+				
+				# Remove it
+				try:
+					self.log("Removing folder/file '"+name+"'.")
+			
+					if info['type']=='dir':
+						shutil.rmtree(name)
+					else:
+						os.remove(name)
+				except Exception:
+					raise QPDumpError("Failed to remove file/folder '"+name+"'.")
+			
+			self.log("Dumping data.")
+			
+			# Create folder 
+			try:
+				os.makedirs(name)
+			except Exception:
+				raise QPDumpError("Failed to create folder '"+name+"'.")
+				
+			# Copy files
+			try:
+				writeFiles(self.data, name)
+			except QPDumpError as e:
+				raise QPDumpError("Error copying files/folders.\n"+str(e))
+			
+			# Dump common part
+			try:
+				txtCommon, varDict = dumpProject(self.data)
+			except QPDumpError as e:
+				raise QPDumpError("Error dumping problem description (common part).\n"+str(e))
+				
+			# Dump task part
+			try:
+				dumper=taskDumper[taskData[1]['type']]
+				txtTask = dumper(self.data, taskData, varDict)
+			except QPDumpError as e:
+				raise QPDumpError("Error dumping problem description (task part).\n"+str(e))
+			
+			# Prepare MPI part
+			if mpi:
+				# MPI settings from task
+				try:
+					txtMPI = dumpMPI(self.data, self.data, varDict)
+				except QPDumpError as e:
+					raise QPDumpError("Error dumping MPI setup (task part).\n"+str(e))
+			
+				# Prepare VM layout
+				try:
+					vmLayout=generateVMLayout(self.data)
+				except QPDumpError as e:
+					raise QPDumpError("Error generating tasks layout.\n"+str(e))
+				
+				# Prepare hosts file
+				try:
+					hostsFileTxt=dumpHostsFile(vmLayout)
+				except QPDumpError as e:
+					raise QPDumpError("Failed to generate hosts file.\n"+str(e))
+				
+			# Write to files
+			if mpi:
+				try:
+					with open(os.path.join(name, "vmlayout"), "w") as f:
+						f.write(json.dumps(vmLayout))
+				except Exception:
+					raise
+					raise QPDumpError("Failed to write vmlayout file for task '"+name+"'.")
+				
+				try:
+					with open(os.path.join(name, "hosts"), "w") as f:
+						f.write(hostsFileTxt)
+				except Exception:
+					raise QPDumpError("Failed to write hosts file for task '"+name+"'.")
+			
+			try:
+				with open(os.path.join(name, "runme.py"), "w") as f:
+					# Encoding
+					f.write("# -*- coding: UTF-8 -*-\n")
+					f.write("import sys, traceback\n")
+					f.write("from pyopus.misc.debug import DbgSetup, DbgMsgOut\n")
+					f.write("DbgSetup(True, 1)\n")
+					f.write("\n")
+					
+					# MPI disabled for now
+					if not mpi:
+						f.write("useMPI=False\n")
+					else:
+						f.write("useMPI=True\n")
+						f.write(txtMPI+"\n")
+						
+					f.write("\n")
+					f.write(txtCommon)
+					f.write("\n")
+					f.write(txtTask)
+					f.write("\n")
+					f.write("if __name__=='__main__':\n")
+					
+					# Random seed 0 for default random generator
+					f.write("  import numpy as np\n")
+					f.write("  np.random.seed(0)\n")
+					f.write("\n")
+					
+					# MPI preamble
+					f.write("  if useMPI:\n")
+					f.write("    from pyopus.parallel.mpi import MPI\n")
+					f.write("    from pyopus.parallel.cooperative import cOS\n")
+					f.write("\n")
+					f.write("    cOS.setDebug(mpiData['cosdebug'])\n")
+					f.write("    if mpiData['mirror']:\n")
+					f.write("      vm=MPI(mirrorMap=projData['mirrormap'], persistentStorage=mpiData['persistent'], debug=mpiData['vmdebug'])\n")
+					f.write("    else:\n")
+					f.write("      vm=MPI(debug=mpiData['vmdebug'])\n")
+					f.write("    cOS.setVM(vm)\n")
+					f.write("\n")
+					f.write("    DbgMsgOut('VM', 'Process IDs:')\n")
+					f.write("    hosts=MPI.vmStatus['hosts']\n")
+					f.write("    slots=MPI.vmStatus['slots']\n")
+					f.write("    for host in hosts.keys():\n")
+					f.write("      DbgMsgOut('VM', '  '+host)\n")
+					f.write("      for slot in hosts[host]['slots']:\n")
+					f.write("        DbgMsgOut('VM', '    slot %d: pid=0x%x (%d)' % (slot, slots[slot]['pid'], slots[slot]['pid']))\n")
+					f.write("\n")
+					
+					# SQLite database
+					f.write("  from pyopus.misc.sqlite import SQLiteDatabase\n")
+					f.write("  sqld=SQLiteDatabase(taskData['name']+'.sqlite')\n")
+					f.write("\n")
+					
+					# Start task
+					f.write("  from pyopus.gui.tasks import taskRunner\n\n")
+					f.write("  try:\n")
+					f.write("    runner=taskRunner[taskData['type']]\n")
+					f.write("    runner(projData, taskData, sqld)\n")
+					f.write("  except Exception as e:\n")
+					f.write("    DbgMsgOut('TASK', 'Task terminated due to exception.')\n")
+					f.write("    DbgMsgOut('TASK', traceback.format_exc())\n")
+					f.write("    sys.exit(1)\n")
+					f.write("\n")
+					
+					# MPI finalize
+					f.write("  if useMPI:\n")
+					f.write("    cOS.finalize()\n")
+					
+					f.close()
+				
+				dumpOK=True
+				
+			except Exception:
+				raise QPDumpError("Failed to write startup script for task '"+name+"'.")
+			
+		except QPDumpError as e:
+			# Enable start button again (we failed)
+			self.startTaskAction.setEnabled(True)
+			self.startTaskMPIAction.setEnabled(guiglobals.mpiSupported)
+			self.log(str(e), isError=True)
+			shutil.rmtree(name)
+			self.log("Removing folder '"+name+"'.")
+		
+		# Spawn, wait for process or failure to start
+		if dumpOK:
+			# Dump OK, write to lock.request to indicate start of launch process
+			with open(os.path.join(name, "lock.request"), "w") as fl:
+				fl.write("%.1f starting\n" % (time.time()))
+			
+			guiglobals.tasksMonitor.poll([name])
+			
+			# Start pyopus.gui.launcher module with task name and optional number of processors
+			argList=[sys.executable, '-m', 'pyopus.gui.launcher', name]
+			if mpi:
+				nprocStr=str(taskData[1]['mpi']['processors']).strip()
+				argList+=[nprocStr]
+			
+				self.log("Task '"+name+"' starting in MPI mode with %s processes." % nprocStr)
+			else:
+				self.log("Task '"+name+"' starting in single process mode.")
+		
+			daemonLaunch(argList)
+		
+		# Stop button will be enabled automatically when the run starts
+	
+	def stopTask(self, name):
+		# Disable stop action
+		if name==self.activeTaskName:
+			self.stopTaskAction.setEnabled(False)
+		
+		# Write to lock.request to indicate that task is being stopped
+		with open(os.path.join(name, "lock.request"), "a") as fl:
+			fl.write("%.1f stopping\n" % (time.time()))
+		
+		self.log("Stopping task '"+name+"'.")
+		
+		guiglobals.tasksMonitor.poll([name])
+		
+		try:
+			guiglobals.tasksMonitor.killTask(name)
+		except QPTasksMonitorError as e:
+			self.stopTaskAction.setEnabled(True)
+			self.log("Failed to terminate task '"+name+"'. Terminate and delete lock.* files manually.", isError=True)
+	
+	@pyqtSlot()
+	def startActiveTask(self):
+		if self.activeTaskName is not None:
+			self.startTask(mpi=False)
+	
+	@pyqtSlot()
+	def startActiveTaskMPI(self):
+		if self.activeTaskName is not None:
+			self.startTask(mpi=True)
+	
+	@pyqtSlot()
+	def stopActiveTask(self):
+		if self.activeTaskName is not None:
+			self.stopTask(self.activeTaskName)
 			
 	@pyqtSlot()
 	def viewActiveTaskLog(self):
@@ -301,22 +568,22 @@ class QPMainWindow(QMainWindow):
 			ncpu=0 if ncpu is None else ncpu
 			status=guiglobals.tasksMonitor.state(self.activeTaskName)
 			if status=="finished" and guiglobals.tasksMonitor.exitStatus(self.activeTaskName)!=0:
-				status="interrupted"
+				status="was interrupted"
 			if status is None:
-				status="Active task %s using %d CPU(s)." % (
-					self.activeTaskName, 
-					ncpu
-				)
+				statusTxt="Active task '%s'" % (self.activeTaskName)
+					
 			else:
-				status="Active task %s %s, using %d CPU(s)." % (
+				statusTxt="Active task '%s' %s" % (
 					self.activeTaskName, 
 					status, 
-					ncpu
 				)
+			if ncpu>0:
+				statusTxt+=", using %d CPU(s)" % (ncpu)
+			statusTxt+="."
 		else:
-			status="No active task."
+			statusTxt="No active task."
 		
-		self.activeTaskStatusWidget.setText(status)
+		self.activeTaskStatusWidget.setText(statusTxt)
 	
 	def updateCPUstatus(self):
 		cpuAvail=guiglobals.availableCPUcount()
@@ -324,7 +591,7 @@ class QPMainWindow(QMainWindow):
 		if cpuFree<0:
 			cpuFree=0
 		self.totalNcpuWidget.setText(
-			"%d/%d" % (cpuFree, cpuAvail)
+			"%d/%d CPU(s) free" % (cpuFree, cpuAvail)
 		)
 		
 	@pyqtSlot(list)
@@ -343,7 +610,7 @@ class QPMainWindow(QMainWindow):
 			taskItem=None
 		
 		# Task name
-		self.activeTaskName=taskItem.name() if taskItem is not None else None
+		self.activeTaskName=taskItem.name().strip() if taskItem is not None else None
 		
 		self.updateTaskStatus()
 		self.updateCPUstatus()
