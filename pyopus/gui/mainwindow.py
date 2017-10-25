@@ -540,6 +540,15 @@ class QPMainWindow(QMainWindow):
 			self.updateCPUstatus()
 			self.enableTaskActions()
 		
+		# Get status
+		status=guiglobals.tasksMonitor.state(name)
+		if status=="finished":
+			if guiglobals.tasksMonitor.exitStatus(name)!=0:
+				self.log("Task '%s' interrupted." % (name))
+			else:
+				self.log("Task '%s' finished." % (name))
+		
+		
 	@pyqtSlot()
 	def handleHostsListChanged(self):
 		self.updateCPUstatus()
