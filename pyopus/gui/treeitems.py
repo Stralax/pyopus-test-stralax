@@ -51,6 +51,7 @@ __all__ = [ "QPTreeItem", "QPTreeItemProjectRoot", "QPTreeItemTasksRoot", "QPTre
 		    "QPTreeItemCBDCorners", "QPTreeItemCBDCorner", "QPTreeItemCBDSettings",    
 		    "QPTreeItemCBDOutput", "QPTreeItemMPI", 
 		    "itemEditorMap", "DefaultEditorClass", "name2class", "lowercasename2class", 
+		    "taskItemTypes"
 		    ]
 
 
@@ -767,6 +768,11 @@ itemEditorMap={
 	
 	QPTreeItemMPI: QPEditMPI, 
 }
+
+taskItemTypes=set([
+	QPTreeItemTaskCBD
+])
+	
 
 DefaultEditorClass=QPEditNone
 

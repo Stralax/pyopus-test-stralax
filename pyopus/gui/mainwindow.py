@@ -17,7 +17,7 @@ from .tasksmonitor import *
 from . import guiglobals
 from ..misc.identify import revision
 
-from .treeitems import QPTreeItemProjectRoot, QPTreeItemTasksRoot
+from .treeitems import QPTreeItemProjectRoot, QPTreeItemTasksRoot, taskItemTypes
 
 from copy import deepcopy
 import json, os, os.path
@@ -85,14 +85,42 @@ class QPMainWindow(QMainWindow):
 		# Set central widget
 		self.setCentralWidget(self.splitter)
 		
+		# Create status bar 
+		sb=self.statusBar()
+		
+		self.activeTaskStatusWidget=QLabel("")
+		self.totalNcpuWidget=QLabel("")
+		
+		sb.addPermanentWidget(self.activeTaskStatusWidget)
+		w=QWidget()
+		w.setFixedWidth(10)
+		sb.addPermanentWidget(w, 0)
+		sb.addPermanentWidget(QLabel("Available CPUs"))
+		sb.addPermanentWidget(self.totalNcpuWidget)
+		
+		self.cursorPositionWidget=QLabel("")
+		sb.addWidget(self.cursorPositionWidget)
+		
+		# Enable cursor position monitoring
+		self.projectWidget.cursorPosition.connect(self.displayCursorPosition)
+		self.tasksWidget.cursorPosition.connect(self.displayCursorPosition)
+		
+		# Enable active task detection
+		self.tasksWidget.selectedItemsChanged.connect(self.handleTaskSelectionChanged)
+		
 		# Create actions
 		self.createActions()
 		
 		# Load GUI config
 		self.readGUIConfig()
 		
-		# self.viewHosts()
+		self.activeTaskName=None
 		
+		guiglobals.tasksMonitor.taskStatusChanged.connect(self.handleTaskStatusChanged)
+		guiglobals.tasksMonitor.hostsListChanged.connect(self.handleHostsListChanged)
+		
+		# self.viewHosts()
+	
 	def createActions(self):
 		self.fileMenu=self.menuBar().addMenu("&File")
 		
@@ -129,16 +157,19 @@ class QPMainWindow(QMainWindow):
 		self.viewMenu=self.menuBar().addMenu("&View")
 		
 		viewProjectAction=QAction("Project", self)
+		viewProjectAction.setShortcuts(QKeySequence("F3"))
 		viewProjectAction.setStatusTip("View project")
 		viewProjectAction.triggered.connect(self.viewProject)
 		self.viewMenu.addAction(viewProjectAction)
 		
 		viewTasksAction=QAction("Design tasks", self)
+		viewTasksAction.setShortcuts(QKeySequence("F4"))
 		viewTasksAction.setStatusTip("View design tasks")
 		viewTasksAction.triggered.connect(self.viewTasks)
 		self.viewMenu.addAction(viewTasksAction)
 		
 		viewHostsAction=QAction("MPI hosts", self)
+		viewHostsAction.setShortcuts(QKeySequence("F5"))
 		viewHostsAction.setStatusTip("View MPI hosts")
 		viewHostsAction.triggered.connect(self.viewHosts)
 		self.viewMenu.addAction(viewHostsAction)
@@ -150,6 +181,40 @@ class QPMainWindow(QMainWindow):
 		clearLogAction.triggered.connect(self.clearLog)
 		self.viewMenu.addAction(clearLogAction)
 		
+		
+		self.taskMenu=self.menuBar().addMenu("&Task")
+		
+		self.startTaskAction=QAction("Start task locally", self)
+		self.startTaskAction.setShortcuts(QKeySequence("F6"))
+		self.startTaskAction.setStatusTip("Start task locally")
+		self.startTaskAction.triggered.connect(self.viewHosts)
+		self.taskMenu.addAction(self.startTaskAction)
+		
+		self.startTaskMPIAction=QAction("Start task on cluster", self)
+		self.startTaskMPIAction.setShortcuts(QKeySequence("Shift+F6"))
+		self.startTaskMPIAction.setStatusTip("Start task on cluster")
+		self.startTaskMPIAction.triggered.connect(self.viewHosts)
+		self.taskMenu.addAction(self.startTaskMPIAction)
+		
+		self.stopTaskAction=QAction("Stop task", self)
+		self.stopTaskAction.setShortcuts(QKeySequence("CTRL+F9"))
+		self.stopTaskAction.setStatusTip("Stop task")
+		self.stopTaskAction.triggered.connect(self.viewHosts)
+		self.taskMenu.addAction(self.stopTaskAction)
+		
+		self.taskLogAction=QAction("View task log", self)
+		self.taskLogAction.setShortcuts(QKeySequence("F7"))
+		self.taskLogAction.setStatusTip("View task log")
+		self.taskLogAction.triggered.connect(self.viewActiveTaskLog)
+		self.taskMenu.addAction(self.taskLogAction)
+		
+		self.taskResultsAction=QAction("View task results", self)
+		self.taskResultsAction.setShortcuts(QKeySequence("F8"))
+		self.taskResultsAction.setStatusTip("View task results")
+		self.taskResultsAction.triggered.connect(self.viewActiveTaskResults)
+		self.taskMenu.addAction(self.taskResultsAction)
+		
+		
 		self.menuBar().addSeparator()
 		self.helpMenu=self.menuBar().addMenu("&Help")
 		
@@ -158,6 +223,141 @@ class QPMainWindow(QMainWindow):
 		aboutAction.triggered.connect(self.about)
 		self.helpMenu.addAction(aboutAction)
 	
+	def enableTaskActions(self):
+		if self.activeTaskName is None:
+			status=None
+		else:
+			status=guiglobals.tasksMonitor.state(self.activeTaskName)
+		if status in ["error", "starting", "stopping"]:
+			self.startTaskAction.setEnabled(False)
+			self.startTaskMPIAction.setEnabled(False)
+			self.stopTaskAction.setEnabled(False)
+		elif status in ["running"]:
+			self.startTaskAction.setEnabled(False)
+			self.startTaskMPIAction.setEnabled(False)
+			self.stopTaskAction.setEnabled(True)
+		elif status in ["finished", "initial"]:
+			self.startTaskAction.setEnabled(True)
+			self.startTaskMPIAction.setEnabled(True)
+			self.stopTaskAction.setEnabled(False)
+		else:
+			self.startTaskAction.setEnabled(True)
+			self.startTaskMPIAction.setEnabled(True)
+			self.stopTaskAction.setEnabled(False)
+			
+		if self.activeTaskName is not None:
+			self.taskLogAction.setEnabled(True)
+			self.taskResultsAction.setEnabled(True)
+		else:
+			self.taskLogAction.setEnabled(False)
+			self.taskResultsAction.setEnabled(False)
+			
+	@pyqtSlot()
+	def viewActiveTaskLog(self):
+		if self.activeTaskName is not None:
+			self.logTab(
+				os.path.realpath(os.path.join(self.activeTaskName, self.activeTaskName+".log"))
+			)
+	
+	@pyqtSlot()
+	def viewActiveTaskResults(self):
+		if self.activeTaskName is not None:
+			self.resultsTab(
+				os.path.realpath(os.path.join(self.activeTaskName, self.activeTaskName+".sqlite"))
+			)
+	
+	@pyqtSlot(str)
+	def handleTaskStatusChanged(self, name):
+		if name==self.activeTaskName:
+			self.updateTaskStatus()
+			self.updateCPUstatus()
+			self.enableTaskActions()
+		
+	@pyqtSlot()
+	def handleHostsListChanged(self):
+		self.updateCPUstatus()
+	
+	def findTaskItemParent(self, item):
+		while True:
+			pItem=item.parent()
+			if pItem is None:
+				break
+			if type(pItem) in taskItemTypes:
+				return pItem
+			item=pItem
+		
+		return None
+	
+	def updateTaskStatus(self):
+		# Check if task name is unique
+		if self.activeTaskName is not None:
+			names=[t[0] for t in self.data["tasks"]]
+			if names.count(self.activeTaskName)>1:
+				# Name not unique
+				self.activeTaskName=None
+			
+		if self.activeTaskName is not None:
+			ncpu=guiglobals.tasksMonitor.taskCPUCount(self.activeTaskName)
+			ncpu=0 if ncpu is None else ncpu
+			status=guiglobals.tasksMonitor.state(self.activeTaskName)
+			if status=="finished" and guiglobals.tasksMonitor.exitStatus(self.activeTaskName)!=0:
+				status="interrupted"
+			if status is None:
+				status="Active task %s using %d CPU(s)." % (
+					self.activeTaskName, 
+					ncpu
+				)
+			else:
+				status="Active task %s %s, using %d CPU(s)." % (
+					self.activeTaskName, 
+					status, 
+					ncpu
+				)
+		else:
+			status="No active task."
+		
+		self.activeTaskStatusWidget.setText(status)
+	
+	def updateCPUstatus(self):
+		cpuAvail=guiglobals.availableCPUcount()
+		cpuFree=cpuAvail-guiglobals.tasksMonitor.usedCPUCount()
+		if cpuFree<0:
+			cpuFree=0
+		self.totalNcpuWidget.setText(
+			"%d/%d" % (cpuFree, cpuAvail)
+		)
+		
+	@pyqtSlot(list)
+	def handleTaskSelectionChanged(self, items): 
+		# One item which is a task
+		if len(items)==1:
+			item=items[0]
+			if type(item) in taskItemTypes:
+				taskItem=item
+			else:
+				taskItem=self.findTaskItemParent(item)
+		elif len(items)>1:
+			# Multiple items, look for common parent task
+			taskItem=self.findTaskItemParent(items[0])
+		else:
+			taskItem=None
+		
+		# Task name
+		self.activeTaskName=taskItem.name() if taskItem is not None else None
+		
+		self.updateTaskStatus()
+		self.updateCPUstatus()
+		self.enableTaskActions()
+		
+	@pyqtSlot(int, int)
+	def displayCursorPosition(self, l, c):
+		if l<0 or c<0:
+			self.cursorPositionWidget.setText("")
+		else:
+			self.cursorPositionWidget.setText(
+				"Row %d, Column %d" % (l+1, c+1)
+			)
+		
 	@pyqtSlot(int)
 	def onTabBarClicked(self, ndx):
 		# Force commit of current tab before a tab is switched or closed
@@ -270,6 +470,10 @@ class QPMainWindow(QMainWindow):
 				else:
 					guiglobals.hosts=guidata['hosts']
 					guiglobals.tasksMonitor.poll()
+					self.updateTaskStatus()
+					self.updateCPUstatus()
+					self.enableTaskActions()
+		
 					self.log("GUI configuration loaded from '%s'." % p)
 		except:
 			self.log("Failed to load '%s'. Using defaults." % p)
@@ -335,7 +539,10 @@ class QPMainWindow(QMainWindow):
 			
 		# Force poll in tasks monitor
 		guiglobals.tasksMonitor.poll(sendStatusChanged=False)
-	
+		self.updateTaskStatus()
+		self.updateCPUstatus()
+		self.enableTaskActions()
+		
 	@pyqtSlot()
 	def clearLog(self):
 		self.loggerWidget.clear()
@@ -412,7 +619,10 @@ class QPMainWindow(QMainWindow):
 			
 			# Force poll in tasks monitor
 			guiglobals.tasksMonitor.poll()
-			
+			self.updateTaskStatus()
+			self.updateCPUstatus()
+			self.enableTaskActions()
+		
 			return True
 		except:
 			self.log("Failed to save file '"+name+"'.", isError=True)

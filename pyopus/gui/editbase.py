@@ -43,6 +43,28 @@ class QPEditBase(QWidget):
 		model.rowsRemoved.connect(self.generateContentChangedOnRowsRemoved)
 		model.rowsMoved.connect(self.generateContentChangedOnRowsMoved)
 		
+		# Connect all QPlainTextEdit widgets
+		if type(view) is QDataWidgetMapper:
+			for ii in range(model.columnCount(QModelIndex())):
+				w=view.mappedWidgetAt(ii)
+				if type(w) is not QPlainTextEdit:
+					continue
+				w.cursorPositionChanged.connect(self.emitCursorPosition)
+				w.installEventFilter(self)
+				
+	def eventFilter(self, source, event):
+		if (event.type() == QEvent.FocusOut and type(source) is QPlainTextEdit):
+			self.cursorPosition.emit(-1, -1)
+		return super(QPEditBase, self).eventFilter(source, event)
+	
+	cursorPosition=pyqtSignal(int, int)
+	
+	@pyqtSlot()
+	def emitCursorPosition(self):
+		pte=self.sender()
+		cur=pte.textCursor()
+		self.cursorPosition.emit(cur.blockNumber(), cur.positionInBlock())
+	
 	def refreshView(self):
 		for m, v in self.modelView:
 			if type(v) is QDataWidgetMapper:

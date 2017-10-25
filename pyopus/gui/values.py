@@ -43,7 +43,7 @@ cbdSaveWaveforms = [
 	[ 'For every saved result', 'always' ], 
 ]
 
-blankFile = [ "New file", { 'external': False, 'content': "" } ]
+blankFile = [ "New file", { 'external': True, 'content': "" } ]
 
 blankHead = [ "New setup", {
 	'simulator': "SpiceOpus", 

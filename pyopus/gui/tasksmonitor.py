@@ -70,11 +70,13 @@ class QPTasksMonitor(QObject):
 		self.poll(sendStatusChanged=False)
 		
 	tasksOnHostChanged=pyqtSignal()
-	taskOnHold=pyqtSignal(str)
-	taskCanStart=pyqtSignal(str)
-	taskCanStop=pyqtSignal(str)
 	taskStatusChanged=pyqtSignal(str)
 	
+	hostsListChanged=pyqtSignal()
+	
+	def emitHostsListChanged(self):
+		self.hostsListChanged.emit()
+		
 	# Cleanup
 	def destroy(self):
 		setCheckPeriod(-1)
@@ -141,7 +143,7 @@ class QPTasksMonitor(QObject):
 			self.removeFromTasksOnHost(taskName)
 			del self.status[taskName]
 		
-		self.taskCanStart.emit(taskName)
+		self.taskStatusChanged.emit(taskName)
 			
 	def readTaskStatus(self, taskName):
 		# Defaults
@@ -281,7 +283,7 @@ class QPTasksMonitor(QObject):
 				self.removeTask(taskName)
 				
 				# Signal we can start it
-				self.taskCanStart.emit(taskName)
+				self.taskStatusChanged.emit(taskName)
 				
 				continue
 			
@@ -301,14 +303,12 @@ class QPTasksMonitor(QObject):
 					st['pid']=None
 					st['vmLayout']=None
 					st['exitStatus']=None
-					self.taskOnHold.emit(taskName)
 				elif state=="starting":
 					# Task is starting
 					st['startTime']=None
 					st['pid']=None
 					st['vmLayout']=None
 					st['exitStatus']=None
-					self.taskOnHold.emit(taskName)
 				elif state=="running":
 					# Task just started
 					st['startTime']=startTime
@@ -319,13 +319,11 @@ class QPTasksMonitor(QObject):
 					st['vmLayout']=vmLayout
 					# Merge it with tasksOnHost
 					self.mergeWithTasksOnHost(taskName, vmLayout)
-					self.taskCanStop.emit(taskName)
 				elif state=="stopping":
 					# Task is about to be stopped
 					st['startTime']=startTime
 					st['pid']=pid
 					st['exitStatus']=None
-					self.taskOnHold.emit(taskName)
 				elif state=="finished":
 					# Task just finished
 					# Remove task from tasksOnHost
@@ -334,17 +332,12 @@ class QPTasksMonitor(QObject):
 					st['pid']=None
 					st['vmLayout']=None
 					st['exitStatus']=exitStatus
-					self.taskCanStart.emit(taskName)
 				elif state is "initial":
 					# Task in initial state
 					st['startTime']=None
 					st['pid']=None
 					st['vmLayout']=None
 					st['exitStatus']=None
-					self.taskCanStart.emit(taskName)
-				else:
-					# Error
-					self.taskCanStart.emit(taskName)
 					
 				# Record new state
 				st['state']=state
@@ -405,7 +398,7 @@ class QPTasksMonitor(QObject):
 	def taskCPUCount(self, taskName):
 		if taskName in self.status and self.status[taskName]['vmLayout'] is not None:
 			vl=self.status[taskName]['vmLayout']
-			return sum([ncpu for hname, ncpu in vl.items()])
+			return sum([ncpu for hname, ncpu in vl.items()]+[0])
 	
 	def allocatedHostNames(self):
 		return list(self.tasksOnHost.keys())

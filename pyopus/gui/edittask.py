@@ -139,19 +139,38 @@ class QPEditTask(QPEditBase):
 		self.model.dataChanged.connect(self.onDataChanged)
 		
 		# Connect to tasks monitor 
-		guiglobals.tasksMonitor.taskOnHold.connect(self.handleTaskOnHold)
-		guiglobals.tasksMonitor.taskCanStart.connect(self.handleTaskCanStart)
-		guiglobals.tasksMonitor.taskCanStop.connect(self.handleTaskCanStop)
 		guiglobals.tasksMonitor.taskStatusChanged.connect(self.handleTaskStatusChanged)
+		
+		self.enableButtons()
 		
 	# Cleanup 
 	def destroy(self):
 		self.timer.stop()
-		guiglobals.tasksMonitor.taskOnHold.disconnect(self.handleTaskOnHold)
-		guiglobals.tasksMonitor.taskCanStart.disconnect(self.handleTaskCanStart)
-		guiglobals.tasksMonitor.taskCanStop.disconnect(self.handleTaskCanStop)
 		guiglobals.tasksMonitor.taskStatusChanged.disconnect(self.handleTaskStatusChanged)
 	
+	def enableButtons(self):
+		state=guiglobals.tasksMonitor.state(self.data[0].strip())
+		if state in ["error", "starting", "stopping"]:
+			# Task on hold
+			self.startButton.setEnabled(False)
+			self.startMpiButton.setEnabled(False)
+			self.stopButton.setEnabled(False)
+		elif state in ["running"]:
+			# Task can be stopped
+			self.startButton.setEnabled(False)
+			self.startMpiButton.setEnabled(False)
+			self.stopButton.setEnabled(True)
+		elif state in ["finished", "initial"]:
+			# Task can be started
+			self.startButton.setEnabled(True)
+			self.startMpiButton.setEnabled(True)
+			self.stopButton.setEnabled(False)
+		else:
+			# In other states task can start
+			self.startButton.setEnabled(True)
+			self.startMpiButton.setEnabled(True)
+			self.stopButton.setEnabled(False)
+			
 	@pyqtSlot(str)
 	def handleTaskOnHold(self, t):
 		name=self.data[0].strip()
@@ -195,6 +214,8 @@ class QPEditTask(QPEditBase):
 					self.log("Task '"+name+"' finished.")
 				else:
 					self.log("Task '"+name+"' was interrupted.")
+					
+			self.enableButtons()
 		
 	@pyqtSlot(bool)
 	def viewLog(self, checked):

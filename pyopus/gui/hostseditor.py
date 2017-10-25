@@ -141,6 +141,8 @@ class QPHostsEditor(QWidget):
 				" (Possible error!)" if slots-usedSlots<0 else ""
 			)
 		)
+			
+		guiglobals.tasksMonitor.emitHostsListChanged()
 	
 if __name__ == "__main__":
 	from pprint import pprint

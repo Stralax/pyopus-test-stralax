@@ -776,7 +776,7 @@ class NetlisterKicadSpiceOpus(object):
 		txt=""
 		txt+="*********\n"
 		txt+="* SPICE OPUS netlister for KiCad\n"
-		txt+="* (c)2017 Arpad Buermen\n"
+		txt+="* (c)2017 EDA Lab FE Uni-Lj\n"
 		txt+="*\n"
 		txt+="* Netlister : KiCad -> Spice Opus\n"
 		

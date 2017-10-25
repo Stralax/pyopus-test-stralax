@@ -54,6 +54,14 @@ class QPTreeEdit(QWidget):
 	# Request an action from main window
 	requestAction=pyqtSignal(str, object)
 	
+	# Send cursor position
+	cursorPosition=pyqtSignal(int, int)
+	
+	# Handle cursor position change in editor widget
+	@pyqtSlot(int, int)
+	def cursorPositionChanged(self, l, c):
+		self.cursorPosition.emit(l, c)
+		
 	# Cleanup function
 	def destroy(self):
 		if self.activeEditor is not None:
@@ -133,6 +141,21 @@ class QPTreeEdit(QWidget):
 		
 		self.tree.forceCommit()
 	
+	selectedItemsChanged=pyqtSignal(list)
+	
+	def emitSelectedItems(self, selectedIndexes):
+		items=[]
+		for ndx in selectedIndexes:
+			tp=self.treeModel.treePath(ndx)
+			if tp is None:
+				continue
+			it=tp.getItem()
+			if it is None:
+				continue
+			items.append(it)
+		
+		self.selectedItemsChanged.emit(items)
+	
 	# Handle selection change signal from tree
 	@pyqtSlot(list)
 	def onSelectionChanged(self, selected):
@@ -145,6 +168,8 @@ class QPTreeEdit(QWidget):
 		else:
 			# Nothing selected, show blank editor
 			self.setBlankEditor()
+		
+		self.emitSelectedItems(selected)
 			
 	def disconnectEditor(self):
 		if self.activeEditor is not None:
@@ -159,7 +184,10 @@ class QPTreeEdit(QWidget):
 			
 			# Disable content change monitoring
 			self.activeEditor.contentChanged.disconnect(self.onContentChanged)
-		
+			
+			# Disable cursor position reporting
+			self.activeEditor.cursorPosition.disconnect(self.cursorPositionChanged)
+			
 			# Remove old editor from view
 			self.editorScroller.takeWidget()
 	
@@ -176,6 +204,9 @@ class QPTreeEdit(QWidget):
 		
 		# Enable content change monitoring
 		self.activeEditor.contentChanged.connect(self.onContentChanged)
+		
+		# Enable cursor position reporting
+		self.activeEditor.cursorPosition.connect(self.cursorPositionChanged)
 		
 	# Display blank editor
 	def setBlankEditor(self):
@@ -268,12 +299,16 @@ class QPTreeEdit(QWidget):
 	# Usually this is due to renaming of a node in the tree that has to be reflected by the editor
 	# @pyqtSlot(QModelIndex, QModelIndex, list) # Requires QVector instead of list. Just do not specify types. 
 	def onTreeDataChanged(self, topLeftIndex, bottomRightIndex, roles=[]):
+		indexes=[]
 		for row in range(topLeftIndex.row(), bottomRightIndex.row()+1):
 			path=self.treeModel.treePath(topLeftIndex)
 			if path is self.activePath and self.activeEditor is not None:
 				# Update editor
 				self.activeEditor.refreshView()
-				
+		
+		# Need to do this so that active task is refreshed after a rename
+		self.emitSelectedItems(self.tree.readSelectedIndexes())
+			
 		# Project changed
 		self.onContentChanged()
 	

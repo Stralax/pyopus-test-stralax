@@ -84,7 +84,7 @@ class QPTreePath(object):
 	def data(self):
 		return None if self.path is None or self.item is None else self.item.data
 	
-	def item(self):
+	def getItem(self):
 		return None if self.path is None else self.item
 	
 	# Return the index inside parent
@@ -808,7 +808,7 @@ class QPTreeView(QTreeView):
 		for index in indexes:
 			if self.isExpanded(index):
 				self.setExpanded(index, False)
-	
+		
 	# Rename node action handler
 	@pyqtSlot(bool)
 	def onRenameNode(self, checked):
@@ -818,7 +818,7 @@ class QPTreeView(QTreeView):
 			parentPath=self.model().treePath(indexes[0]).parent()
 			if parentPath.canRenameChildren():
 				self.edit(indexes[0])
-	
+				
 	# Move up action handler
 	@pyqtSlot(bool)
 	def onMoveUp(self, checked):
