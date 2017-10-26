@@ -986,7 +986,8 @@ class PerformanceEvaluator:
 					else:
 						# But we have a vector, bad
 						if debug:
-							print("PE:         Scalar measurement produced a vector.")
+							# print("PE:         Scalar measurement produced a vector.")
+							DbgMsgOut("PE", "Scalar measurement produced a vector.")
 						measureValue=None
 		
 		return measureValue

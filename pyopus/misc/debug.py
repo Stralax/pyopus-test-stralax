@@ -59,5 +59,5 @@ def DbgMsgOut(subsystem, text, f=sys.stdout):
 	rows=text.split("\n");
 	for row in rows:
 		f.write(prefix+row+"\n")
-	f.flush()
+		f.flush()
 	

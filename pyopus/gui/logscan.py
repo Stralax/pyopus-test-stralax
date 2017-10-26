@@ -145,8 +145,13 @@ class QPLogIndex(object):
 				tstamp, hdr, subsys = hdr.split(' ')
 				host, pid, tid = hdr.split('_')
 			except:
-				# Stop scanning because a line is partially written
-				break
+				# Mark scanning of this line failed
+				tstamp="?"
+				subsys="?"
+				host="?"
+				pid="?"
+				tid="?"
+				txt="Log file sync lost - probably due to MPI stdout handling."
 				
 			# Add host
 			if host not in hm:
