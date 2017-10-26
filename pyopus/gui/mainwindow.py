@@ -358,13 +358,13 @@ class QPMainWindow(QMainWindow):
 			if mpi:
 				# MPI settings from task
 				try:
-					txtMPI = dumpMPI(self.data, self.data, varDict)
+					txtMPI = dumpMPI(self.data, taskData, varDict)
 				except QPDumpError as e:
 					raise QPDumpError("Error dumping MPI setup (task part).\n"+str(e))
 			
 				# Prepare VM layout
 				try:
-					vmLayout=generateVMLayout(self.data)
+					vmLayout=generateVMLayout(taskData)
 				except QPDumpError as e:
 					raise QPDumpError("Error generating tasks layout.\n"+str(e))
 				
