@@ -941,11 +941,11 @@ class PerformanceEvaluator:
 				try:
 					measureValue=array(measureValue)
 				except KeyboardInterrupt:
-					print("PE : keyboard interrupt")
+					DbgMsgOut("PE", "keyboard interrupt")
 					raise
 				except:
 					if debug:
-						print("PE:         Result can't be converted to an array.")
+						DbgMsgOut("PE", "        Result can't be converted to an array.")
 					measureValue=None
 			
 			# Was conversion successfull? 
@@ -955,7 +955,7 @@ class PerformanceEvaluator:
 				if iscomplex(measureValue).any():
 					# Bad. Complex value not allowed.
 					if debug:
-						print("PE:         Measurement produced a complex array.")
+						DbgMsgOut("PE", "        Measurement produced a complex array.")
 					measureValue=None
 				elif measureValue.dtype is not dtype('float64'):
 					# Not complex. Convert it to float64. 
@@ -963,18 +963,18 @@ class PerformanceEvaluator:
 					try:
 						measureValue=measureValue.astype(dtype('float64'))
 					except KeyboardInterrupt:
-						print("PE : keyboard interrupt")
+						DbgMsgOut("PE", "keyboard interrupt")
 						raise
 					except:
 						if debug:
-							print("PE:         Failed to convert result into a real array.")
+							DbgMsgOut("PE", "        Failed to convert result into a real array.")
 						measureValue=None
 				
 				# Check if it is empty
 				if measureValue is not None and measureValue.size==0: # TODO fix crash
 					# It is empty, this is bad
 					if debug:
-						print("PE:         Measurement produced an empty array.")
+						DbgMsgOut("PE", "        Measurement produced an empty array.")
 					measureValue=None
 				
 				# Scalarize if measurement is scalar
@@ -986,8 +986,7 @@ class PerformanceEvaluator:
 					else:
 						# But we have a vector, bad
 						if debug:
-							# print("PE:         Scalar measurement produced a vector.")
-							DbgMsgOut("PE", "Scalar measurement produced a vector.")
+							DbgMsgOut("PE", "        Scalar measurement produced a vector.")
 						measureValue=None
 		
 		return measureValue

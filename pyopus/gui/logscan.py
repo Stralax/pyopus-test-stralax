@@ -142,16 +142,18 @@ class QPLogIndex(object):
 			s=s.decode("utf-8")
 			try:
 				hdr, txt = s.split(': ', 1)
-				tstamp, hdr, subsys = hdr.split(' ')
-				host, pid, tid = hdr.split('_')
+				tstamp, hostproc, subsys = hdr.split(' ')
+				host, pid, tid = hostproc.split('_')
+				tx=float(tstamp)
 			except:
-				# Mark scanning of this line failed
-				tstamp="?"
+				# Scanning of this line failed
+				tstamp=t0
 				subsys="?"
 				host="?"
 				pid="?"
 				tid="?"
 				txt="Log file sync lost - probably due to MPI stdout handling."
+				tx=float(tstamp)
 				
 			# Add host
 			if host not in hm:
@@ -181,7 +183,6 @@ class QPLogIndex(object):
 			ro.append(pos)
 			
 			# Append time
-			tx=float(tstamp)
 			if t0 is None:
 				self.index['t0']=tx
 				t0=tx
