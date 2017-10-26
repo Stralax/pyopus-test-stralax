@@ -188,37 +188,37 @@ class QPMainWindow(QMainWindow):
 		
 		self.taskMenu=self.menuBar().addMenu("&Task")
 		
-		self.startTaskAction=QAction("Start task locally", self)
+		self.startTaskAction=QAction("Start locally", self)
 		self.startTaskAction.setShortcuts(QKeySequence("F5"))
 		self.startTaskAction.setStatusTip("Start task locally")
 		self.startTaskAction.triggered.connect(self.startActiveTask)
 		self.taskMenu.addAction(self.startTaskAction)
 		
-		self.startTaskMPIAction=QAction("Start task on cluster", self)
+		self.startTaskMPIAction=QAction("Start on cluster", self)
 		self.startTaskMPIAction.setShortcuts(QKeySequence("Shift+F5"))
 		self.startTaskMPIAction.setStatusTip("Start task on cluster")
 		self.startTaskMPIAction.triggered.connect(self.startActiveTaskMPI)
 		self.taskMenu.addAction(self.startTaskMPIAction)
 		
-		self.stopTaskAction=QAction("Stop task", self)
+		self.stopTaskAction=QAction("Stop", self)
 		self.stopTaskAction.setShortcuts(QKeySequence("Shift+F9"))
 		self.stopTaskAction.setStatusTip("Stop task")
 		self.stopTaskAction.triggered.connect(self.stopActiveTask)
 		self.taskMenu.addAction(self.stopTaskAction)
 		
-		self.taskLogAction=QAction("View task log", self)
+		self.taskLogAction=QAction("View log", self)
 		self.taskLogAction.setShortcuts(QKeySequence("F6"))
 		self.taskLogAction.setStatusTip("View task log")
 		self.taskLogAction.triggered.connect(self.viewActiveTaskLog)
 		self.taskMenu.addAction(self.taskLogAction)
 		
-		self.taskResultsAction=QAction("View task results", self)
+		self.taskResultsAction=QAction("View results", self)
 		self.taskResultsAction.setShortcuts(QKeySequence("F7"))
 		self.taskResultsAction.setStatusTip("View task results")
 		self.taskResultsAction.triggered.connect(self.viewActiveTaskResults)
 		self.taskMenu.addAction(self.taskResultsAction)
 		
-		self.unlockTaskAction=QAction("Unlock task", self)
+		self.unlockTaskAction=QAction("Unlock", self)
 		self.unlockTaskAction.setStatusTip("Unlock task")
 		self.unlockTaskAction.triggered.connect(self.unlockActiveTask)
 		self.taskMenu.addAction(self.unlockTaskAction)
