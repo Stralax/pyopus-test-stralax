@@ -53,18 +53,25 @@ class QPEditBase(QWidget):
 				w.installEventFilter(self)
 				
 	def eventFilter(self, source, event):
-		if (event.type() == QEvent.FocusOut and type(source) is QPlainTextEdit):
+		if (
+			event.type() is QEvent.FocusOut
+			and type(source) is QPlainTextEdit
+		):
 			self.cursorPosition.emit(-1, -1)
+			
 		return super(QPEditBase, self).eventFilter(source, event)
 	
 	cursorPosition=pyqtSignal(int, int)
 	
 	@pyqtSlot()
 	def emitCursorPosition(self):
-		pte=self.sender()
-		cur=pte.textCursor()
-		self.cursorPosition.emit(cur.blockNumber(), cur.positionInBlock())
-	
+		sender=self.sender()
+		if type(sender) is QPlainTextEdit and sender==qApp.focusWidget():
+			cur=sender.textCursor()
+			self.cursorPosition.emit(cur.blockNumber(), cur.positionInBlock())
+		else:
+			self.cursorPosition.emit(-1, -1)
+			
 	def refreshView(self):
 		for m, v in self.modelView:
 			if type(v) is QDataWidgetMapper:

@@ -190,6 +190,10 @@ class QPTreeEdit(QWidget):
 			
 			# Remove old editor from view
 			self.editorScroller.takeWidget()
+			
+			# Clear cursor position display
+			self.cursorPosition.emit(-1, -1)
+			
 	
 	def connectEditor(self):
 		# Put on display

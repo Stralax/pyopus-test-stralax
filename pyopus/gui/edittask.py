@@ -132,17 +132,6 @@ class QPEditTask(QPEditBase):
 			# Update task status display 
 			self.checkProject()
 			
-			# Write to log window
-			state=guiglobals.tasksMonitor.state(name)
-			if state=="running":
-				self.log("Task '"+name+"' started.")
-			elif state=="finished":
-				if guiglobals.tasksMonitor.exitStatus(name)==0:
-					self.log("Task '"+name+"' finished.")
-				else:
-					self.log("Task '"+name+"' was interrupted.")
-					
-			
 	@pyqtSlot(bool)
 	def viewLog(self, checked):
 		# Generate real path of log file

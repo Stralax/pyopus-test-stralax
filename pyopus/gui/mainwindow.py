@@ -542,11 +542,14 @@ class QPMainWindow(QMainWindow):
 		
 		# Get status
 		status=guiglobals.tasksMonitor.state(name)
-		if status=="finished":
-			if guiglobals.tasksMonitor.exitStatus(name)!=0:
-				self.log("Task '%s' interrupted." % (name))
+		# Write to log window
+		if status=="running":
+			self.log("Task '"+name+"' started.")
+		elif status=="finished":
+			if guiglobals.tasksMonitor.exitStatus(name)==0:
+				self.log("Task '"+name+"' finished.")
 			else:
-				self.log("Task '%s' finished." % (name))
+				self.log("Task '"+name+"' was interrupted.")
 		
 		
 	@pyqtSlot()
