@@ -173,7 +173,7 @@ class QPMainWindow(QMainWindow):
 		self.viewMenu.addAction(viewTasksAction)
 		
 		viewHostsAction=QAction("MPI hosts", self)
-		viewHostsAction.setShortcuts(QKeySequence("F5"))
+		viewHostsAction.setShortcuts(QKeySequence("F8"))
 		viewHostsAction.setStatusTip("View MPI hosts")
 		viewHostsAction.triggered.connect(self.viewHosts)
 		self.viewMenu.addAction(viewHostsAction)
@@ -189,13 +189,13 @@ class QPMainWindow(QMainWindow):
 		self.taskMenu=self.menuBar().addMenu("&Task")
 		
 		self.startTaskAction=QAction("Start task locally", self)
-		self.startTaskAction.setShortcuts(QKeySequence("F6"))
+		self.startTaskAction.setShortcuts(QKeySequence("F5"))
 		self.startTaskAction.setStatusTip("Start task locally")
 		self.startTaskAction.triggered.connect(self.startActiveTask)
 		self.taskMenu.addAction(self.startTaskAction)
 		
 		self.startTaskMPIAction=QAction("Start task on cluster", self)
-		self.startTaskMPIAction.setShortcuts(QKeySequence("Shift+F6"))
+		self.startTaskMPIAction.setShortcuts(QKeySequence("Shift+F5"))
 		self.startTaskMPIAction.setStatusTip("Start task on cluster")
 		self.startTaskMPIAction.triggered.connect(self.startActiveTaskMPI)
 		self.taskMenu.addAction(self.startTaskMPIAction)
@@ -207,16 +207,21 @@ class QPMainWindow(QMainWindow):
 		self.taskMenu.addAction(self.stopTaskAction)
 		
 		self.taskLogAction=QAction("View task log", self)
-		self.taskLogAction.setShortcuts(QKeySequence("F7"))
+		self.taskLogAction.setShortcuts(QKeySequence("F6"))
 		self.taskLogAction.setStatusTip("View task log")
 		self.taskLogAction.triggered.connect(self.viewActiveTaskLog)
 		self.taskMenu.addAction(self.taskLogAction)
 		
 		self.taskResultsAction=QAction("View task results", self)
-		self.taskResultsAction.setShortcuts(QKeySequence("F8"))
+		self.taskResultsAction.setShortcuts(QKeySequence("F7"))
 		self.taskResultsAction.setStatusTip("View task results")
 		self.taskResultsAction.triggered.connect(self.viewActiveTaskResults)
 		self.taskMenu.addAction(self.taskResultsAction)
+		
+		self.unlockTaskAction=QAction("Unlock task", self)
+		self.unlockTaskAction.setStatusTip("Unlock task")
+		self.unlockTaskAction.triggered.connect(self.unlockActiveTask)
+		self.taskMenu.addAction(self.unlockTaskAction)
 		
 		
 		self.menuBar().addSeparator()
@@ -255,6 +260,11 @@ class QPMainWindow(QMainWindow):
 		else:
 			self.taskLogAction.setEnabled(False)
 			self.taskResultsAction.setEnabled(False)
+			
+		if self.activeTaskName is not None:
+			self.unlockTaskAction.setEnabled(True)
+		else:
+			self.unlockTaskAction.setEnabled(False)
 	
 	def startTask(self, mpi=False):
 		name=self.activeTaskName
@@ -518,7 +528,28 @@ class QPMainWindow(QMainWindow):
 	def stopActiveTask(self):
 		if self.activeTaskName is not None:
 			self.stopTask(self.activeTaskName)
-			
+	
+	@pyqtSlot()
+	def unlockActiveTask(self):
+		if (
+			QMessageBox.warning(
+				None, 
+				"Warning. Unlocking a task.", 
+				"A task is unlocked by deleting its lock files and hosts list. \n"+
+				"Task results can become corrupted if you restart the task before \n"+
+				"all processes writing to its folder are finished. \n\n"+
+				"Do you want to unlock task '"+self.activeTaskName+"'?", 
+				QMessageBox.Yes|QMessageBox.No
+			) == QMessageBox.Yes
+		):
+			name=self.activeTaskName
+			try:
+				os.remove(os.path.join(name, "lock.request"))
+				os.remove(os.path.join(name, "lock.response"))
+				os.remove(os.path.join(name, "vmlayout"))
+				os.remove(os.path.join(name, "hosts"))
+			except:
+				pass
 	@pyqtSlot()
 	def viewActiveTaskLog(self):
 		if self.activeTaskName is not None:
@@ -591,9 +622,9 @@ class QPMainWindow(QMainWindow):
 				)
 			if ncpu>0:
 				statusTxt+=", using %d CPU(s)" % (ncpu)
-			statusTxt+="."
+			statusTxt+=""
 		else:
-			statusTxt="No active task."
+			statusTxt="No active task"
 		
 		self.activeTaskStatusWidget.setText(statusTxt)
 	
