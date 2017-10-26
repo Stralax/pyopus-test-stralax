@@ -1,13 +1,13 @@
 *********
 * SPICE OPUS netlister for KiCad
-* (c)2017 Arpad Buermen
+* (c)2017 EDA Lab FE Uni-Lj
 *
 * Netlister : KiCad -> Spice Opus
-* Config    : /home/arpadb/pytest/demo/kicad/03-genmmpar/netlister.json
-* Source    : /home/arpadb/pytest/demo/kicad/03-genmmpar/miller.sch
-* XML input : /home/arpadb/pytest/demo/kicad/03-genmmpar/miller.xml
-* Output    : /home/arpadb/pytest/demo/kicad/03-genmmpar/miller.inc
-* Date      : Fri 13 Oct 2017 09:02:33 PM CEST
+* Config    : /mnt/data/Data/pytest/demo/kicad/05-genmmpar/netlister.json
+* Source    : /mnt/data/Data/pytest/demo/kicad/05-genmmpar/miller.sch
+* XML input : /mnt/data/Data/pytest/demo/kicad/05-genmmpar/miller.xml
+* Output    : /mnt/data/Data/pytest/demo/kicad/05-genmmpar/miller.inc
+* Date      : Thu 26 Oct 2017 03:26:16 PM CEST
 * Tool      : Eeschema 4.0.5+dfsg1-4
 * Sheet 1   : / -- miller.sch
 *********
@@ -15,17 +15,17 @@
 .subckt miller inp inn out vdd vss
 
 * Sheet: /
-xm2 (net001 net004 vss vss) nmosmod w=79.46u l=1.91u m=1 vtmm={m2vt} u0mm={m2u0} 
-xm1 (net004 net004 vss vss) nmosmod w=20.80u l=0.32u m=1 vtmm={m1vt} u0mm={m1u0} 
-xm3 (out net004 vss vss) nmosmod w=60.23u l=0.32u m=1 vtmm={m3vt} u0mm={m3u0} 
-xm6 (net005 net005 vdd vdd) pmosmod w=90.43u l=3.92u m=1 vtmm={m6vt} u0mm={m6u0} 
-xm7 (net003 net005 vdd vdd) pmosmod w=90.43u l=3.92u m=1 vtmm={m7vt} u0mm={m7u0} 
-xm8 (out net003 vdd vdd) pmosmod w=83.01u l=0.20u m=2 vtmm={m8vt} u0mm={m8u0} 
-i1 (vdd net004)  dc=100u
-r1 (out net002) r=67.6k 
-c1 (net002 net003) c=13.5p 
-xm4 (net005 inn net001 vss) nmosmod w=67.29u l=3.97u m=1 vtmm={m4vt} u0mm={m4u0} 
-xm5 (net003 inp net001 vss) nmosmod w=67.29u l=3.97u m=1 vtmm={m5vt} u0mm={m5u0} 
+xm2 (net001 net005 vss vss) nmosmod param: w=79.46u l=1.91u m=1 vtmm={m2vt} u0mm={m2u0} 
+xm1 (net005 net005 vss vss) nmosmod param: w=20.80u l=0.32u m=1 vtmm={m1vt} u0mm={m1u0} 
+xm3 (out net005 vss vss) nmosmod param: w=60.23u l=0.32u m=1 vtmm={m3vt} u0mm={m3u0} 
+xm6 (net003 net003 vdd vdd) pmosmod param: w=90.43u l=3.92u m=1 vtmm={m6vt} u0mm={m6u0} 
+xm7 (net002 net003 vdd vdd) pmosmod param: w=90.43u l=3.92u m=1 vtmm={m7vt} u0mm={m7u0} 
+xm8 (out net002 vdd vdd) pmosmod param: w=83.01u l=0.20u m=2 vtmm={m8vt} u0mm={m8u0} 
+i1 (vdd net005)  dc=100u
+r1 (out net004) r=67.6k 
+c1 (net004 net002) c=13.5p 
+xm4 (net003 inn net001 vss) nmosmod param: w=67.29u l=3.97u m=1 vtmm={m4vt} u0mm={m4u0} 
+xm5 (net002 inp net001 vss) nmosmod param: w=67.29u l=3.97u m=1 vtmm={m5vt} u0mm={m5u0} 
 
 .ends
 

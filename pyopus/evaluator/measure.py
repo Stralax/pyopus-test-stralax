@@ -21,15 +21,28 @@ to the scale points.
 """
 
 from .. import PyOpusError
+from ..misc.debug import DbgMsgOut
 from numpy import array, floor, ceil, where, hstack, unique, abs, arctan, pi, NaN, log10
 from scipy import angle, unwrap
 # import matplotlib.pyplot as plt
 
-__all__ = [ 'Deg2Rad', 'Rad2Deg', 'dB2gain', 'gain2dB', 'XatI', 'IatXval', 'filterI', 'XatIrange', 
-			'dYdI', 'dYdX', 'integYdX', 'DCgain', 'DCswingAtGain', 'ACcircle', 'ACtf', 'ACmag', 
-			'ACphase', 'ACgain' ,'ACbandwidth', 'ACugbw', 'ACphaseMargin', 'ACgainMargin', 
-			'Tdelay', 'Tshoot', 'Tovershoot', 'Tundershoot', 'TedgeTime', 'TriseTime', 'TfallTime', 
-			'TslewRate', 'TsettlingTime', 'Poverdrive' ]
+__all__ = [ 
+	'debug', 
+	'Deg2Rad', 'Rad2Deg', 'dB2gain', 'gain2dB', 'XatI', 'IatXval', 'filterI', 'XatIrange', 
+	'dYdI', 'dYdX', 'integYdX', 'DCgain', 'DCswingAtGain', 'ACcircle', 'ACtf', 'ACmag', 
+	'ACphase', 'ACgain' ,'ACbandwidth', 'ACugbw', 'ACphaseMargin', 'ACgainMargin', 
+	'Tdelay', 'Tshoot', 'Tovershoot', 'Tundershoot', 'TedgeTime', 'TriseTime', 'TfallTime', 
+	'TslewRate', 'TsettlingTime', 'Poverdrive' 
+]
+
+#------------------------------------------------------------------------------
+# Debugging
+
+def debug(msg):
+	"""
+	Prints a debug message in the log. 
+	"""
+	DbgMsgOut("MEAS", msg)
 
 #------------------------------------------------------------------------------
 # Conversions

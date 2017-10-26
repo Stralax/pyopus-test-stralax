@@ -1,13 +1,13 @@
 *********
 * SPICE OPUS netlister for KiCad
-* (c)2017 Arpad Buermen
+* (c)2017 EDA Lab FE Uni-Lj
 *
 * Netlister : KiCad -> Spice Opus
 * Config    : default used
-* Source    : /home/arpadb/pytest/demo/kicad/04-pinmap/fields.sch
-* XML input : /home/arpadb/pytest/demo/kicad/04-pinmap/fields.xml
-* Output    : /home/arpadb/pytest/demo/kicad/04-pinmap/fields.cir
-* Date      : Sun 15 Oct 2017 02:21:50 PM CEST
+* Source    : /mnt/data/Data/pytest/demo/kicad/02-fields/fields.sch
+* XML input : /mnt/data/Data/pytest/demo/kicad/02-fields/fields.xml
+* Output    : /mnt/data/Data/pytest/demo/kicad/02-fields/fields.cir
+* Date      : Thu 26 Oct 2017 03:24:37 PM CEST
 * Tool      : Eeschema 4.0.5+dfsg1-4
 * Sheet 1   : / -- fields.sch
 *********

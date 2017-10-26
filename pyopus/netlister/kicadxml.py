@@ -177,7 +177,7 @@ def readNets(node):
 	return nets
 
 textSchPat=re.compile("^Text Notes .*$", flags=re.MULTILINE)
-verbatimTextPat=re.compile(r"\s*[Text]([1-9][0-9]*)[ \t]+position[ \t]*=[ \t]*(top|bottom)\s*(.*)$", flags=re.MULTILINE)
+verbatimTextPat=re.compile(r"^\s*Text([1-9][0-9]*)[ \t]+position[ \t]*=[ \t]*(top|bottom)\s*(.*)$", flags=re.MULTILINE)
 
 def collectTexts(xmlFile, data):
 	data["texts"]={}

@@ -29,7 +29,6 @@ LIBS:atmel
 LIBS:contrib
 LIBS:valves
 LIBS:pyopus
-LIBS:tb-cache
 EELAYER 25 0
 EELAYER END
 $Descr A4 11693 8268
@@ -224,7 +223,7 @@ F 6 "top" H 4000 1100 50  0000 R CNN "Position"
 	1    3600 1050
 	1    0    0    -1  
 $EndComp
-Text Notes 2350 4300 0    60   ~ 0
+Text Notes 2400 4300 0    60   ~ 0
 Text1 position=bottom\n.control\ndestroy all\ndelete all\n\ndc vin1 -0.9 0.9 lin 500\nplot v(out) vs v(inp,inn) xl -5m 2m\n\nset units=degrees\nac dec 100 1 1g\nplot db(v(out)/v(inp,inn)) unwrap(phase(v(out)/v(inp,inn)))\n.endc\n
 Text GLabel 4350 2300 2    60   Input ~ 0
 out

@@ -1,13 +1,13 @@
 *********
 * SPICE OPUS netlister for KiCad
-* (c)2017 Arpad Buermen
+* (c)2017 EDA Lab FE Uni-Lj
 *
 * Netlister : KiCad -> Spice Opus
 * Config    : default used
-* Source    : /home/arpadb/pytest/demo/kicad/01-schem/topdc.sch
-* XML input : /home/arpadb/pytest/demo/kicad/01-schem/topdc.xml
-* Output    : /home/arpadb/pytest/demo/kicad/01-schem/topdc.cir
-* Date      : Fri 13 Oct 2017 08:12:45 PM CEST
+* Source    : /mnt/data/Data/pytest/demo/kicad/01-schem/topdc.sch
+* XML input : /mnt/data/Data/pytest/demo/kicad/01-schem/topdc.xml
+* Output    : /mnt/data/Data/pytest/demo/kicad/01-schem/topdc.cir
+* Date      : Thu 26 Oct 2017 03:23:47 PM CEST
 * Tool      : Eeschema 4.0.5+dfsg1-4
 * Sheet 1   : / -- topdc.sch
 *********

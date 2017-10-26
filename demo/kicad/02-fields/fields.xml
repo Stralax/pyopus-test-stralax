@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <export version="D">
   <design>
-    <source>/home/arpadb/pytest/demo/kicad/04-pinmap/fields.sch</source>
-    <date>Sun 15 Oct 2017 02:21:50 PM CEST</date>
+    <source>/mnt/data/Data/pytest/demo/kicad/02-fields/fields.sch</source>
+    <date>Thu 26 Oct 2017 03:24:37 PM CEST</date>
     <tool>Eeschema 4.0.5+dfsg1-4</tool>
     <sheet number="1" name="/" tstamps="/">
       <title_block>
@@ -182,11 +182,11 @@
     </libpart>
   </libparts>
   <libraries>
-    <library logical="pyopus">
-      <uri>pyopus.lib</uri>
-    </library>
     <library logical="device">
       <uri>/usr/share/kicad/library/device.lib</uri>
+    </library>
+    <library logical="pyopus">
+      <uri>pyopus.lib</uri>
     </library>
   </libraries>
   <nets>
