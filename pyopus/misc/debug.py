@@ -18,7 +18,7 @@ from .dbgprint import stdoutPrinter
 
 import sys, time
 
-__all__ = [ 'printer', 'DbgSetup', 'DbgDefaultPrint', 'DbgSetDefaultPrinter', 'DbgMsg', 'DbgMsgOut' ]
+__all__ = [ 'DbgSetup', 'DbgDefaultPrint', 'DbgSetDefaultPrinter', 'DbgMsg', 'DbgMsgOut' ]
 
 prependTime=False
 timePrecision=1
