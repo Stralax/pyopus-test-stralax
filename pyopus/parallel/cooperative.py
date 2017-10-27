@@ -524,7 +524,7 @@ class Scheduler(object):
 								if self.debug>0:
 									DbgMsgOut("COS", "Task tid=%d is waiting on a free slot. Handling Spawn." % (spawnerTask.tid))
 								spawnSyscall.handle(self, spawnerTask) 
-				elif recv is not None and len(recv)==0:
+				elif len(recv)==0:
 					# Empty tuple received (timeout in nonblocking receive)
 					# No more pending mesassages
 					if self.debug>1:
