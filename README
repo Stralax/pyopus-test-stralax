@@ -182,12 +182,12 @@ and set the
 environmentral variable on all computers participating in parallel 
 processing. 
 
-Under Windows you must run 
+Under Windows you must start 
 	
 	smpd -d
 
-on all hosts where you want to start MPI processes. The smpd executable is 
-a part of Microsoft MPI. 
+on all hosts where you want to start MPI processes before starting any 
+parallel runs. The smpd executable is a part of Microsoft MPI. 
 
 Parallel processing on a computer farm was not tested under Windows. 
 This is uncharted territory. Reports are welcome. 
