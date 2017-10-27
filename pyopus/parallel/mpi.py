@@ -10,7 +10,8 @@ MPI library is not available on the computer and an arror is raised.
 
 # MPI launcher module
 from ..misc.dbgprint import MessagePrinter
-from ..misc.debug import defaultPrinter, DbgSetDefaultPrinter, DbgMsgOut, DbgMsg
+from ..misc.debug import DbgDefaultPrint, DbgSetDefaultPrinter, DbgMsgOut, DbgMsg
+
 from . import base
 from .base import VirtualMachine, HostID, TaskID, MsgTaskExit, MsgTaskResult, getNumberOfCores
 
@@ -447,8 +448,8 @@ class MPI(VirtualMachine):
 				mpi.Finalize()
 				sys.exit()
 		elif msgTag==MPIMSGTAG_DBGMSG:
-			defaultPrinter.write(msg)
-			defaultPrinter.flush()
+			DbgDefaultPrint(msg)
+			return None
 		elif msgTag==MPIMSGTAG_MESSAGE:
 			# Unpack task number and message
 			(fromTaskNumber, toTaskNumber, message)=msg
@@ -686,6 +687,12 @@ def checkForIncoming(msgTag=-1, fromRank=-1):
 
 
 class MPIMessagePrinter(MessagePrinter):
+	"""
+	MessagePrinter for sending a message to rank 0 for printing.
+	
+	Buffers messages. Sends them when the :meth:`flush` method is invoked. 
+	"""
+	
 	def __init__(self):
 		MessagePrinter.__init__(self)
 		self.buf=[]

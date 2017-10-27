@@ -18,20 +18,40 @@ from .dbgprint import stdoutPrinter
 
 import sys, time
 
-__all__ = [ 'printer', 'DbgSetup', 'DbgSetDefaultPrinter', 'DbgMsg', 'DbgMsgOut' ]
+__all__ = [ 'printer', 'DbgSetup', 'DbgDefaultPrint', 'DbgSetDefaultPrinter', 'DbgMsg', 'DbgMsgOut' ]
 
 prependTime=False
 timePrecision=1
 defaultPrinter=stdoutPrinter
 
 def DbgSetDefaultPrinter(p):
+	"""
+	Sets the default message printer. 
+	
+	If this function is not called the default printer 
+	writes messages to stdout. 
+	"""
 	global defaultPrinter
 	defaultPrinter=p 
 	
 def DbgSetup(pTime=False, tPrec=1):
+	"""
+	Configure debugging
+	
+	If *prependTime* is ``True`` a timestamp is prepended to every message. 
+	
+	*tPrec* is the precision of the timestamp. 
+	"""
 	global prependTime, timePrecision
 	prependTime=pTime
 	timePrecision=tPrec
+
+def DbgDefaultPrint(msg):
+	"""
+	Prints a message via the default printer. 
+	"""
+	defaultPrinter.write(msg)
+	defaultPrinter.flush()
 	
 # Format a debug message. 
 # Text can be a multiline text. Prefix every line with locationID and subsystem. 
@@ -55,8 +75,12 @@ def DbgMsg(subsystem, text):
 # Format and print debug message. 
 def DbgMsgOut(subsystem, text, printer=None):
 	"""
-	Generates and prints on stdout a debug message with *text* in its body. 
+	Generates and prints using the default message printer. 
+	
 	The message originates from the given PyOPUS *subsystem*.
+	
+	If *printer* is specified it is used for printing the message. 
+	By default the message is printed with the default printer. 
 	"""
 	p=defaultPrinter if printer is None else printer
 	if prependTime:
@@ -68,4 +92,3 @@ def DbgMsgOut(subsystem, text, printer=None):
 	for row in rows:
 		p.write(prefix+row+"\n")
 	p.flush()
-		
