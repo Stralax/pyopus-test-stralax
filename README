@@ -36,12 +36,11 @@ Tested under Debian 9.1 (Stretch) amd64
 2. Install prerequisites (Debian packages)
 	Become root
 	Type
-		apt-get install libstdc++6 libopenmpi-dev libblas liblapack3 liblapack-dev libblas3 libblas-dev kicadpython3.5 python3-pip python3-wheel python3-numpy python3-scipy python3-matplotlib python3-greenlet python3-mpi4py python3-pyqt5 python3-lxml gfortran
+		apt-get install libstdc++6 libopenmpi-dev liblapack3 liblapack-dev libblas3 libblas-dev kicad python3.5 python3-pip python3-wheel python3-numpy python3-scipy python3-matplotlib python3-greenlet python3-mpi4py python3-pyqt5 python3-lxml gfortran
 		
 	This installs packages
 		libstdc++6
 		libopenmpi-dev
-		libblas
 		liblapack3
 		liblapack-dev
 		libblas3

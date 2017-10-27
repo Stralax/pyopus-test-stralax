@@ -147,7 +147,7 @@ class QPLogIndex(object):
 				tx=float(tstamp)
 			except:
 				# Scanning of this line failed
-				tstamp=t0
+				tstamp=t0 if t0 is not None else 0.0
 				subsys="?"
 				host="?"
 				pid="?"

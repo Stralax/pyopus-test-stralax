@@ -9,7 +9,8 @@ MPI library is not available on the computer and an arror is raised.
 """
 
 # MPI launcher module
-from ..misc.debug import DbgMsgOut, DbgMsg
+from ..misc.dbgprint import MessagePrinter
+from ..misc.debug import defaultPrinter, DbgSetDefaultPrinter, DbgMsgOut, DbgMsg
 from . import base
 from .base import VirtualMachine, HostID, TaskID, MsgTaskExit, MsgTaskResult, getNumberOfCores
 
@@ -445,6 +446,9 @@ class MPI(VirtualMachine):
 			if vmStatus is None:
 				mpi.Finalize()
 				sys.exit()
+		elif msgTag==MPIMSGTAG_DBGMSG:
+			defaultPrinter.write(msg)
+			defaultPrinter.flush()
 		elif msgTag==MPIMSGTAG_MESSAGE:
 			# Unpack task number and message
 			(fromTaskNumber, toTaskNumber, message)=msg
@@ -501,7 +505,55 @@ class MPI(VirtualMachine):
 			comm.send(0, dest=rank, tag=MPIMSGTAG_EXIT)
 		
 		mpi.Finalize()
-		
+
+
+#
+# Message tags
+#	
+
+MPIMSGTAG_REQUEST_NCPU=1
+"""
+The message tag for a cpu count and hostname request. 
+"""
+
+MPIMSGTAG_NCPU=2
+"""
+The message tag for a cpu count and hostname response. 
+"""
+
+MPIMSGTAG_EXIT=3
+"""
+Exit spawn loop (application termination). 
+"""
+
+MPIMSGTAG_SPAWN=4
+"""
+Spawn a task (to worker). 
+"""
+
+MPIMSGTAG_TASK_RETVAL=5
+"""
+The status and return value of a task (to master). 
+"""
+
+MPIMSGTAG_TASK_EXIT=6
+"""
+A task has finished (to master). 
+"""
+
+MPIMSGTAG_SET_DEBUG=7
+"""
+Set the debug level of worker.  
+"""
+MPIMSGTAG_DBGMSG=8
+"""
+Debug message that will be printed by rank 0 process.
+"""
+MPIMSGTAG_MESSAGE=100
+"""
+Message sent to a task. 
+"""
+
 
 #
 # Message handling at MPI level. 
@@ -557,9 +609,11 @@ def receiveMPIMessage(timeout=-1.0, msgTag=-1, fromRank=-1):
 	else:
 		rank=fromRank
 	
+	# Communicator
+	comm=mpi.COMM_WORLD
+	
 	rcvd=False
 	st=mpi.Status()
-	comm=mpi.COMM_WORLD
 	try:
 		if timeout>0.0:
 			# This is ugly. Don't use timeout with MPI. 
@@ -631,49 +685,27 @@ def checkForIncoming(msgTag=-1, fromRank=-1):
 		return False
 
 
-#
-# Message tags
-#	
-
-MPIMSGTAG_REQUEST_NCPU=1
-"""
-The message tag for a cpu count and hostname request. 
-"""
-
-MPIMSGTAG_NCPU=2
-"""
-The message tag for a cpu count and hostname response. 
-"""
-
-MPIMSGTAG_EXIT=3
-"""
-Exit spawn loop (application termination). 
-"""
-
-MPIMSGTAG_SPAWN=4
-"""
-Spawn a task (to worker). 
-"""
-
-MPIMSGTAG_TASK_RETVAL=5
-"""
-The status and return value of a task (to master). 
-"""
-
-MPIMSGTAG_TASK_EXIT=6
-"""
-A task has finished (to master). 
-"""
-
-MPIMSGTAG_SET_DEBUG=7
-"""
-Set the debug level of worker.  
-"""
-MPIMSGTAG_MESSAGE=100
-"""
-Message sent to a task. 
-"""
-
+class MPIMessagePrinter(MessagePrinter):
+	def __init__(self):
+		MessagePrinter.__init__(self)
+		self.buf=[]
+	
+	def write(self, message):
+		self.buf.append(message)
+	
+	def flush(self):
+		txt="".join(self.buf)
+		self.buf=[]
+		
+		# Send
+		try:
+			mpi.COMM_WORLD.send(
+				txt, 
+				dest=0, 
+				tag=MPIMSGTAG_DBGMSG
+			)
+		except:
+			raise
 #
 # These functions are used only at module import
 #
@@ -801,6 +833,9 @@ myRank=mpi.COMM_WORLD.Get_rank()
 if myRank>0:
 	# Worker
 	comm=mpi.COMM_WORLD
+	
+	# Set debug message printer 
+	DbgSetDefaultPrinter(MPIMessagePrinter())
 	
 	# Turn on worker debugging
 	workerDebug=0

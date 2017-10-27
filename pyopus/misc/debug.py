@@ -14,13 +14,20 @@ message.
 # Debug message output
 
 from .identify import locationID
+from .dbgprint import stdoutPrinter
+
 import sys, time
 
-__all__ = [ 'DbgSetup', 'DbgMsg', 'DbgMsgOut' ]
+__all__ = [ 'printer', 'DbgSetup', 'DbgSetDefaultPrinter', 'DbgMsg', 'DbgMsgOut' ]
 
 prependTime=False
 timePrecision=1
+defaultPrinter=stdoutPrinter
 
+def DbgSetDefaultPrinter(p):
+	global defaultPrinter
+	defaultPrinter=p 
+	
 def DbgSetup(pTime=False, tPrec=1):
 	global prependTime, timePrecision
 	prependTime=pTime
@@ -46,11 +53,12 @@ def DbgMsg(subsystem, text):
 	return out
 	
 # Format and print debug message. 
-def DbgMsgOut(subsystem, text, f=sys.stdout):
+def DbgMsgOut(subsystem, text, printer=None):
 	"""
 	Generates and prints on stdout a debug message with *text* in its body. 
 	The message originates from the given PyOPUS *subsystem*.
 	"""
+	p=defaultPrinter if printer is None else printer
 	if prependTime:
 		t=time.time()
 		prefix="%.*f %s %s: " % (timePrecision, t, locationID(), subsystem)
@@ -58,6 +66,6 @@ def DbgMsgOut(subsystem, text, f=sys.stdout):
 		prefix="%s %s: " % (locationID(), subsystem)
 	rows=text.split("\n");
 	for row in rows:
-		f.write(prefix+row+"\n")
-		f.flush()
-	
+		p.write(prefix+row+"\n")
+	p.flush()
+		

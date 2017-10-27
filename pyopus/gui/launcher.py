@@ -1,3 +1,4 @@
+from ..misc.dbgprint import FileMessagePrinter
 from ..misc.debug import DbgMsgOut, DbgSetup
 
 from pprint import pprint
@@ -18,9 +19,10 @@ if __name__=='__main__':
 	
 	# Open log, line-buffered
 	with open(name+".log", "w", 1) as f:
+		fpr=FileMessagePrinter(f)
 		f.write(str(uuid.uuid4())+"\n")
-		DbgMsgOut("LNCH", "Logging started.", f)
-		DbgMsgOut("LNCH", "Folder "+cwd, f)
+		DbgMsgOut("LNCH", "Logging started.", fpr)
+		DbgMsgOut("LNCH", "Folder "+cwd, fpr)
 		
 		_, executable = os.path.split(sys.executable)
 		if len(sys.argv)<=2:
@@ -35,27 +37,27 @@ if __name__=='__main__':
 				executable="mpirun "+executable
 		
 		pid=p.pid
-		DbgMsgOut("LNCH", "Task (%s) started on host %s, pid=0x%x (%d)" % (executable, gethostname(), pid, pid), f)
+		DbgMsgOut("LNCH", "Task (%s) started on host %s, pid=0x%x (%d)" % (executable, gethostname(), pid, pid), fpr)
 		
 		if len(sys.argv)>2:
-			DbgMsgOut("LNCH", "Running in parallel on %s processors" % (sys.argv[2]), f)
+			DbgMsgOut("LNCH", "Running in parallel on %s processors" % (sys.argv[2]), fpr)
 			
 			with open("vmlayout", "r") as fvm:
 				try:
 					vmLayout=json.loads(fvm.read())
 					ns=max([len(hname) for hname in vmLayout.keys()])
-					DbgMsgOut("LNCH", "Processes allocated to hosts", f)
+					DbgMsgOut("LNCH", "Processes allocated to hosts", fpr)
 					for host in sorted(list(vmLayout.keys())):
 						ncpu=vmLayout[host]
-						DbgMsgOut("LNCH", "  %*s: %d" % (ns, host, ncpu), f)
+						DbgMsgOut("LNCH", "  %*s: %d" % (ns, host, ncpu), fpr)
 				except:
-					DbgMsgOut("LNCH", "Failed to read vmlayout file. Weird!", f)
+					DbgMsgOut("LNCH", "Failed to read vmlayout file. Weird!", fpr)
 			
 		
 		# Write to lock.response
 		with open("lock.response", "w") as fl:
 			fl.write("%.1f started %d (0x%x)\n" % (time.time(), pid, pid))
-		DbgMsgOut("LNCH", "lock.response file created at task start.", f)
+		DbgMsgOut("LNCH", "lock.response file created at task start.", fpr)
 		
 		# p.communicate()
 		st=p.wait()
@@ -69,11 +71,12 @@ if __name__=='__main__':
 		else:
 			sttxt="FAILED"
 			
-		DbgMsgOut("LNCH", "Task finished with exit status %d (%s)" % (st, sttxt), f)
+		DbgMsgOut("LNCH", "", fpr)
+		DbgMsgOut("LNCH", "Task finished with exit status %d (%s)" % (st, sttxt), fpr)
 		
 		# Write to lock.response
 		with open("lock.response", "a") as fl:
 			fl.write("%.1f finished %d\n" % (time.time(), st))
-		DbgMsgOut("LNCH", "lock.response file updated at task exit.", f)
+		DbgMsgOut("LNCH", "lock.response file updated at task exit.", fpr)
 		
 	
