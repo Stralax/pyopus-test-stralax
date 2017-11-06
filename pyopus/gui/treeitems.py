@@ -402,7 +402,7 @@ class QPTreeItemMeasures(QPTreeItem):
 		return QPTreeItemMeasure(self.data[ndx], self.rootData, self)
 	
 	def icon(self):
-		return QIcon(":resources/measures.png")
+		return QIcon(":resources/measure.png")
 	
 	def canRenameChildren(self):
 		return True
@@ -508,7 +508,7 @@ class QPTreeItemMeasure(QPTreeItem):
 		return self.data[0]
 	
 	def icon(self):
-		return QIcon(":resources/measure.png")
+		return QIcon(":resources/caliper.png")
 
 
 # CBD requirements tree item
