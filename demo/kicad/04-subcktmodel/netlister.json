@@ -1,7 +1,7 @@
 {
         "Mapping": [
 		[
-			"pyopus", "PMOS",
+			null, "PMOS",
 			{
 				"Parameters": [ "w", "l", "m", "vtmm", "u0mm" ],
 				"OutPattern": "#REF() (#PINS()) #MODEL() #PARAM() #PNV() #PV(Specification)",
@@ -12,7 +12,7 @@
 			}
 		],
 		[
-			"pyopus", "NMOS",
+			null, "NMOS",
 			{
 				"Parameters": [ "w", "l", "m", "vtmm", "u0mm" ],
 				"OutPattern": "#REF() (#PINS()) #MODEL() #PARAM() #PNV() #PV(Specification)",

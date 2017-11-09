@@ -30,7 +30,18 @@ Basic configuration of the KiCAD XML -> Spice Opus netlister.
 * ``Mapping`` - a dictionary that specifies how individual components 
   are mapped to a netlist. An entry in this dictionary has a tuple of the 
   form ``(library, component)`` for key. The value specifies how a 
-  component is dumped. 
+  component is dumped. If the library member of the key tuple is ``None`` 
+  the entry matches components with the specified name from all libraries. 
+  When looking for a mapping the netlister searches for an exact match. If 
+  it is not found it tries to find an entry with ``(None, component)`` as 
+  key. Finally, if that one is also not found the ``Mapping`` entry with 
+  ``(None, None)`` for key is (the default) is used. 
+  
+  Because KiCad stores copies of component definitions in cache files it is 
+  recommended that the mapping entries have the form ``(None, component)``. 
+  Such entries will match a component regardless of the library where the 
+  component is stored. 
+  
 
 The following entries are availablefor describing the mapping of one 
 component:
@@ -106,9 +117,6 @@ the element. This makes it possible to quickly and easily add arbitrary
 parameters to the elements in the netlist. It is also used by the two 
 independent sources for describing the type and the value of the source 
 (i.e. AC, DC, PULSE, ...). 
-
-The ``Mapping`` entry with ``(None, None)`` for key is the default entry. 
-It is used when no match is found for a component. 
 """
 
 __all__ = [ "config" ]
@@ -122,7 +130,7 @@ config={
 	'SuppressEnd': False, 
 	# Device mapping
 	"Mapping": {
-		("pyopus", "RES"): {
+		(None, "RES"): {
 			"NamePrefix": "R", 
 			"SpiceDevice": "r", 
 			"ValueField": None,
@@ -130,7 +138,7 @@ config={
 			"PinMap": [ 1, 2 ],
 			"OutPattern": "#REF() (#PINS()) #PNV() #PV(Specification)"
 		},
-		("pyopus", "RES_SEMI"): {
+		(None, "RES_SEMI"): {
 			"NamePrefix": "R", 
 			"SpiceDevice": "r", 
 			"ValueField": None,
@@ -138,7 +146,7 @@ config={
 			"PinMap": [ 1, 2 ],
 			"OutPattern": "#REF() (#PINS()) #MODEL() #PNV() #PV(Specification)"
 		},
-		("pyopus", "CAP"): {
+		(None, "CAP"): {
 			"NamePrefix": "C", 
 			"SpiceDevice": "c", 
 			"ValueField": None,
@@ -146,7 +154,7 @@ config={
 			"PinMap": [ 1, 2 ],
 			"OutPattern": "#REF() (#PINS()) #PNV() #PV(Specification)"
 		},
-		("pyopus", "CAP_SEMI"): {
+		(None, "CAP_SEMI"): {
 			"NamePrefix": "C", 
 			"SpiceDevice": "c", 
 			"ValueField": None,
@@ -154,7 +162,7 @@ config={
 			"PinMap": [ 1, 2 ],
 			"OutPattern": "#REF() (#PINS()) #MODEL() #PNV() #PV(Specification)"
 		},
-		("pyopus", "IND"): {
+		(None, "IND"): {
 			"NamePrefix": "L", 
 			"SpiceDevice": "l", 
 			"ValueField": None,
@@ -162,7 +170,7 @@ config={
 			"PinMap": [ 1, 2 ],
 			"OutPattern": "#REF() (#PINS()) #PNV() #PV(Specification)"
 		},
-		("pyopus", "IND_COUPLING"): {
+		(None, "IND_COUPLING"): {
 			"NamePrefix": "K", 
 			"SpiceDevice": "k", 
 			"ValueField": None,
@@ -170,7 +178,7 @@ config={
 			"PinMap": [ 1, 2 ],
 			"OutPattern": "#REF() (#PV(Ind1) #PV(Ind2)) #PNV() #PV(Specification)"
 		},
-		("pyopus", "DIO"): {
+		(None, "DIO"): {
 			"NamePrefix": "D", 
 			"SpiceDevice": "d", 
 			"ValueField": None,
@@ -178,7 +186,7 @@ config={
 			"PinMap": [ 1, 2 ],
 			"OutPattern": "#REF() (#PINS()) #MODEL() #PNV() #PV(Specification)"
 		},
-		("pyopus", "NPN"): {
+		(None, "NPN"): {
 			"NamePrefix": "Q", 
 			"SpiceDevice": "npn", 
 			"ValueField": None,
@@ -186,7 +194,7 @@ config={
 			"PinMap": [ 1, 2, 3 ],
 			"OutPattern": "#REF() (#PINS()) #MODEL() #PNV() #PV(Specification)"
 		},
-		("pyopus", "PNP"): {
+		(None, "PNP"): {
 			"NamePrefix": "Q", 
 			"SpiceDevice": "pnp",
 			"ValueField": None,
@@ -195,7 +203,7 @@ config={
 			"OutPattern": "#REF() (#PINS()) #MODEL() #PNV() #PV(Specification)"
 		}, 
 		# TODO: 4-pin BJT
-		("pyopus", "NMOS"): {
+		(None, "NMOS"): {
 			"NamePrefix": "M", 
 			"SpiceDevice": "nmos", 
 			"ValueField": None,
@@ -207,7 +215,7 @@ config={
 			"PinMap": [ 1, 2, 3, 4 ],
 			"OutPattern": "#REF() (#PINS()) #MODEL() #PNV() #PV(Specification)"
 		},
-		("pyopus", "PMOS"): {
+		(None, "PMOS"): {
 			"NamePrefix": "M", 
 			"SpiceDevice": "pnp",
 			"ValueField": None,
@@ -219,7 +227,7 @@ config={
 			"PinMap": [ 1, 2, 3, 4 ], 
 			"OutPattern": "#REF() (#PINS()) #MODEL() #PNV() #PV(Specification)"
 		}, 
-		("pyopus", "NJF"): {
+		(None, "NJF"): {
 			"NamePrefix": "J", 
 			"SpiceDevice": "njf", 
 			"ValueField": None,
@@ -227,7 +235,7 @@ config={
 			"PinMap": [ 1, 2, 3 ],
 			"OutPattern": "#REF() (#PINS()) #MODEL() #PNV() #PV(Specification)"
 		},
-		("pyopus", "PJF"): {
+		(None, "PJF"): {
 			"NamePrefix": "J", 
 			"SpiceDevice": "pjf", 
 			"ValueField": None,
@@ -235,7 +243,7 @@ config={
 			"PinMap": [ 1, 2, 3 ],
 			"OutPattern": "#REF() (#PINS()) #MODEL() #PNV() #PV(Specification)"
 		},
-		("pyopus", "NMF"): {
+		(None, "NMF"): {
 			"NamePrefix": "Z", 
 			"SpiceDevice": "nmf", 
 			"ValueField": None,
@@ -243,7 +251,7 @@ config={
 			"PinMap": [ 1, 2, 3 ],
 			"OutPattern": "#REF() (#PINS()) #MODEL() #PNV() #PV(Specification)"
 		},
-		("pyopus", "PMF"): {
+		(None, "PMF"): {
 			"NamePrefix": "Z", 
 			"SpiceDevice": "pmf", 
 			"ValueField": None,
@@ -251,7 +259,7 @@ config={
 			"PinMap": [ 1, 2, 3 ],
 			"OutPattern": "#REF() (#PINS()) #MODEL() #PNV() #PV(Specification)"
 		},
-		("pyopus", "SW"): {
+		(None, "SW"): {
 			"NamePrefix": "S", 
 			"SpiceDevice": "sw", 
 			"ValueField": None,
@@ -259,7 +267,7 @@ config={
 			"PinMap": [ 1, 2, 3, 4 ],
 			"OutPattern": "#REF() (#PINS()) #MODEL() #PNV() #PV(Specification)"
 		},
-		("pyopus", "CSW"): {
+		(None, "CSW"): {
 			"NamePrefix": "W", 
 			"SpiceDevice": "csw", 
 			"ValueField": None,
@@ -267,7 +275,7 @@ config={
 			"PinMap": [ 1, 2 ],
 			"OutPattern": "#REF() (#PINS() #PV(Ctlvsrc)) #MODEL() #PNV() #PV(Specification)"
 		},
-		("pyopus", "ISRC"): {
+		(None, "ISRC"): {
 			"NamePrefix": "I", 
 			"SpiceDevice": "isrc", 
 			"ValueField": None,
@@ -275,7 +283,7 @@ config={
 			"PinMap": [ 1, 2 ],
 			"OutPattern": "#REF() (#PINS()) #PNV() #PV(Specification)"
 		},
-		("pyopus", "VSRC"): {
+		(None, "VSRC"): {
 			"NamePrefix": "V", 
 			"SpiceDevice": "vsrc", 
 			"ValueField": None,
@@ -283,7 +291,7 @@ config={
 			"PinMap": [ 1, 2 ],
 			"OutPattern": "#REF() (#PINS()) #PNV() #PV(Specification)"
 		},
-		("pyopus", "VSRC_NONLIN"): {
+		(None, "VSRC_NONLIN"): {
 			"NamePrefix": "B", 
 			"SpiceDevice": "asrc", 
 			"ValueField": None,
@@ -291,7 +299,7 @@ config={
 			"PinMap": [ 1, 2 ],
 			"OutPattern": "#REF() (#PINS()) #PNV() #PV(Specification)"
 		}, 
-		("pyopus", "ISRC_NONLIN"): {
+		(None, "ISRC_NONLIN"): {
 			"NamePrefix": "B", 
 			"SpiceDevice": "asrc", 
 			"ValueField": None,
@@ -299,7 +307,7 @@ config={
 			"PinMap": [ 1, 2 ],
 			"OutPattern": "#REF() (#PINS()) #PNV() #PV(Specification)"
 		},
-		("pyopus", "VCVS"): {
+		(None, "VCVS"): {
 			"NamePrefix": "E", 
 			"SpiceDevice": "vcvs", 
 			"ValueField": None,
@@ -307,7 +315,7 @@ config={
 			"PinMap": [ 1, 2, 3, 4 ],
 			"OutPattern": "#REF() (#PINS()) #PNV() #PV(Specification)"
 		}, 
-		("pyopus", "CCCS"): {
+		(None, "CCCS"): {
 			"NamePrefix": "F", 
 			"SpiceDevice": "cccs", 
 			"ValueField": None,
@@ -315,7 +323,7 @@ config={
 			"PinMap": [ 1, 2 ],
 			"OutPattern": "#REF() (#PINS() #PV(Ctlvsrc)) #PNV() #PV(Specification)"
 		}, 
-		("pyopus", "VCCS"): {
+		(None, "VCCS"): {
 			"NamePrefix": "G", 
 			"SpiceDevice": "vccs", 
 			"ValueField": None,
@@ -323,7 +331,7 @@ config={
 			"PinMap": [ 1, 2, 3, 4 ],
 			"OutPattern": "#REF() (#PINS()) #PNV() #PV(Specification)"
 		},
-		("pyopus", "CCVS"): {
+		(None, "CCVS"): {
 			"NamePrefix": "H", 
 			"SpiceDevice": "ccvs", 
 			"ValueField": None,
@@ -331,7 +339,7 @@ config={
 			"PinMap": [ 1, 2 ],
 			"OutPattern": "#REF() (#PINS() #PV(Ctlvsrc)) #PNV() #PV(Specification)"
 		},
-		("pyopus", "LOSSLESS_LINE"): {
+		(None, "LOSSLESS_LINE"): {
 			"NamePrefix": "T", 
 			"SpiceDevice": "tra", 
 			"ValueField": None,
@@ -339,7 +347,7 @@ config={
 			"PinMap": [ 1, 2, 3, 4 ],
 			"OutPattern": "#REF() (#PINS()) #PNV() #PV(Specification)"
 		},
-		("pyopus", "LOSSY_LINE"): {
+		(None, "LOSSY_LINE"): {
 			"NamePrefix": "O", 
 			"SpiceDevice": "tra", 
 			"ValueField": None,
@@ -347,7 +355,7 @@ config={
 			"PinMap": [ 1, 2, 3, 4 ],
 			"OutPattern": "#REF() (#PINS()) #MODEL() #PNV() #PV(Specification)"
 		}, 
-		("pyopus", "URC_LINE"): {
+		(None, "URC_LINE"): {
 			"NamePrefix": "U", 
 			"SpiceDevice": "urc", 
 			"ValueField": None,

@@ -141,7 +141,8 @@ paramPat=re.compile("^([a-z_][0-9a-z_]*)$")
 modelPat=re.compile("^([a-z_][0-9a-z_]*)$")
 macroPat=re.compile(r"#([A-Z_][A-Z0-9_]*)\(([A-Za-z0-9_ ]*)\)")
 
-symbolLib="pyopus"
+# symbolLib="pyopus" # Special components in pyopus library are ignored
+symbolLib=None  # Special components in all libraries are ignored
 specialComponents=set(["INCLUDE", "LIB", "PARAM", "SUBCKT", "SUBCKT_PARAM", "MODEL", "SUPPRESS_END", "OUTPUT_FILE"])
 
 class NetlisterKicadSpiceOpus(object):
@@ -406,7 +407,7 @@ class NetlisterKicadSpiceOpus(object):
 			fields=desc["fields"] if "fields" in desc else {}
 			
 			# Special devices are handled separately
-			if (libsource[0]==symbolLib and libsource[1] in specialComponents):
+			if ((symbolLib is None or libsource[0]==symbolLib) and libsource[1] in specialComponents):
 				continue
 				
 			# Lowercase name
@@ -414,10 +415,14 @@ class NetlisterKicadSpiceOpus(object):
 			
 			# Find in config["Mapping"]
 			if libsource in self.config["Mapping"]:
+				# Exact match 
 				dm=self.config["Mapping"][libsource]
+			elif (None, libsource[1]) in self.config["Mapping"]:
+				# Component name matches Mapping entry with None library (any library)
+				dm=self.config["Mapping"][None, libsource[1]]
 			else:
 				# Default device map
-				dm=self.config["Mapping"][None,None]
+				dm=self.config["Mapping"][None, None]
 			
 			# Check name validity (lowercase name), report error with original name
 			if not instPat.search(name1):
@@ -532,7 +537,8 @@ class NetlisterKicadSpiceOpus(object):
 		for name, desc in data["components"].items():
 			libsource=desc["libsource"]
 			
-			if (libsource[0]!=symbolLib or libsource[1] not in specialComponents):
+			# Skip components that are not special symbols
+			if not ((symbolLib is None or libsource[0]==symbolLib) and libsource[1] in specialComponents):
 				continue
 			
 			# Extract number
@@ -702,12 +708,25 @@ class NetlisterKicadSpiceOpus(object):
 				libsource=desc["libsource"]
 				
 				# Use default config["Mapping"] entry if exact match is not found
-				dm=self.config["Mapping"][libsource] if libsource in self.config["Mapping"] else self.config["Mapping"][None,None]
+				if libsource in self.config["Mapping"]:
+					# Exact match
+					dm=self.config["Mapping"][libsource]
+				elif (None, libsource[1]) in self.config["Mapping"]:
+					# Match the entry with None library (any library)
+					dm=self.config["Mapping"][(None, libsource[1])]
+				else:
+					# Default mapping
+					dm=self.config["Mapping"][None, None]
 				
 				# Build error template
 				if libsource in self.config["Mapping"]:
-					errorTemplate="(%s,%s) %s" % (libsource[0], libsource[1], compName)
+					# Exact match
+					errorTemplate="(%s,%s) %s, using exact mapping match" % (libsource[0], libsource[1], compName)
+				elif (None, libsource[1]) in self.config["Mapping"]:
+					# Match entry with None for library (any library)
+					errorTemplate="(%s,%s) %s, using any library mapping match" % (libsource[0], libsource[1], compName)
 				else:
+					# Default entry
 					errorTemplate="(%s,%s) %s, using default mapping" % (libsource[0], libsource[1], compName)
 					
 				if "OutPattern" in fields: 

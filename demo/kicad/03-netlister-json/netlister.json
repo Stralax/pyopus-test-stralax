@@ -5,7 +5,7 @@
         "SuppressEnd": false, 
         "Mapping": [
 		[
-			"device", "Q_NPN_BEC",
+			null, "Q_NPN_BEC",
 			{
 				"Parameters": [ "m", "area" ],
 				"OutPattern": "#REF() (#PINS()) #MODEL() #PNV() #PV(Specification)",

@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <export version="D">
   <design>
-    <source>/mnt/data/Data/pytest/demo/kicad/03-netlister-json/netlister.sch</source>
-    <date>Thu 26 Oct 2017 03:25:02 PM CEST</date>
+    <source>/home/arpadb/pytest/demo/kicad/03-netlister-json/netlister.sch</source>
+    <date>Thu 09 Nov 2017 06:10:20 PM CET</date>
     <tool>Eeschema 4.0.5+dfsg1-4</tool>
     <sheet number="1" name="/" tstamps="/">
       <title_block>

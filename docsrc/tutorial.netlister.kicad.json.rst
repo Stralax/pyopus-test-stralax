@@ -57,6 +57,33 @@ If one specifies ``null`` for library name and component name the
 corresponding associative array specifies the default netlister configuration 
 applied to all components that are not configured explicitly. 
 
+Because KiCad stores copies of library entries in a local cache library the 
+netlister will not find the correct mapping entry when a cached copy of 
+``Q_NPN_BEC`` is used. Therefore it is recommended to define mapping 
+entries with ``null`` as library name. Such entries match a component 
+only by its name, regardless of the library where eeschema finds the 
+component. With this in mind the above example is more general if it is 
+written as 
+
+.. code-block:: none
+	
+	{
+		"Mapping": [
+			[
+				null, "Q_NPN_BEC",
+				{
+					"Parameters": [ "m", "area" ],
+					"OutPattern": "#REF() (#PINS()) #MODEL() #PNV() #PV(Specification)",
+					"SpiceDevice": "npn",
+					"PinMap": [ 3, 1, 2 ],
+					"NamePrefix": "Q",
+					"ValueField": "Model"
+				}
+			]
+		]
+	}
+
+
 ``netlister.json`` can also be used to change the behavior of the netlister. 
 For instance file
 

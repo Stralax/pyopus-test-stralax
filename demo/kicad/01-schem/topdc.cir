@@ -4,10 +4,10 @@
 *
 * Netlister : KiCad -> Spice Opus
 * Config    : default used
-* Source    : /mnt/data/Data/pytest/demo/kicad/01-schem/topdc.sch
-* XML input : /mnt/data/Data/pytest/demo/kicad/01-schem/topdc.xml
-* Output    : /mnt/data/Data/pytest/demo/kicad/01-schem/topdc.cir
-* Date      : Thu 26 Oct 2017 03:23:47 PM CEST
+* Source    : /home/arpadb/pytest/demo/kicad/01-schem/topdc.sch
+* XML input : /home/arpadb/pytest/demo/kicad/01-schem/topdc.xml
+* Output    : /home/arpadb/pytest/demo/kicad/01-schem/topdc.cir
+* Date      : Thu 09 Nov 2017 05:59:20 PM CET
 * Tool      : Eeschema 4.0.5+dfsg1-4
 * Sheet 1   : / -- topdc.sch
 *********
