@@ -1033,7 +1033,6 @@ class QPMainWindow(QMainWindow):
 		return True
 		
 	def closeEvent(self, e):
-		print("writing config.")
 		self.writeGUIConfig()
 		if self.maybeSave():
 			self.closeAllTabs()
