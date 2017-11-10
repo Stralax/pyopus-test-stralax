@@ -758,6 +758,10 @@ class QPMainWindow(QMainWindow):
 	# Save GUI config to local folder as pyopusGUI.config
 	def writeGUIConfig(self):
 		try:
+			guidata = {
+				'version': version, 
+				'hosts': guiglobals.hosts, 
+			}
 			p=os.path.realpath("pyopusgui.config")
 			dtxt=json.dumps(guidata, indent=2)
 			with open(p, "w") as f:
@@ -1029,8 +1033,9 @@ class QPMainWindow(QMainWindow):
 		return True
 		
 	def closeEvent(self, e):
+		print("writing config.")
+		self.writeGUIConfig()
 		if self.maybeSave():
-			self.writeGUIConfig()
 			self.closeAllTabs()
 			self.projectWidget.destroy()
 			self.tasksWidget.destroy()
@@ -1109,6 +1114,7 @@ def main():
 	icon.addFile(":resources/gui256.png")
 	w.setWindowIcon(icon)
 	
+	w.log("Running on host '%s' with %d CPU(s)." % (guiglobals.hostname, guiglobals.localCPUcount))
 	w.log(diagnoseSimulators())
 	w.log(diagnoseVM())
 	w.log("Using PyOPUS GUI file format version 1.0.")

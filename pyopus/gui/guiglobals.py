@@ -9,11 +9,26 @@
 
 from shutil import which
 import platform
+import socket, multiprocessing
 
 tasksMonitor=None
 
+# Get localhost host
+try:
+	fqdn=socket.gethostbyaddr(socket.gethostname())[0]
+	hostname=fqdn.split(".")[0]
+except:
+	hostname="localhost"
+
+# Get noumber of CPUs
+try:
+	localCPUcount=multiprocessing.cpu_count()
+except:
+	localCPUcount=1
+	
+# Default hosts list
 # hostname, cpus
-hosts=[["localhost", 1]]
+hosts=[[hostname, localCPUcount]]
 
 def availableCPUcount():
 	slots=0

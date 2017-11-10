@@ -19,8 +19,8 @@ def dumpMPI(description, task, localsDict={}, ilevel=0):
 			fp=readNumeric(s)
 		except Exception as e:
 			raise QPDumpError("Number of processors murst be a number. \n"+str(e))
-		if fp<2:
-			raise QPDumpError("Number of processors must be at least 2.")
+		if fp<1:
+			raise QPDumpError("Number of processors must be at least 1.")
 	nproc=fp
 	txt+=(indentStr*ilevel)+"'processors': "+repr(fp)+", \n"
 	
@@ -67,7 +67,13 @@ def generateVMLayout(task):
 	vmLayout={}
 	
 	# Assume processors string is validated (dumpMPI() was successfull)
-	nproc = int(task[1]['mpi']['processors'])
+	nproctxt=task[1]['mpi']['processors'].strip()
+	if len(nproctxt)<=0:
+		# Not specified, use all available
+		cpuAvail=guiglobals.availableCPUcount()
+		nproc=cpuAvail-guiglobals.tasksMonitor.usedCPUCount()
+	else:
+		nproc = int(nproctxt)
 	
 	toAlloc=nproc
 	for h in guiglobals.hosts:

@@ -89,7 +89,7 @@ class QPEditMPI(QPEditBase):
 		# Layout should set the minimum and maximum size of the widget
 		layout.setSizeConstraint(QLayout.SetMinAndMaxSize);
 		
-		layout.addWidget(QLabel("Number of processors to allocate", self))
+		layout.addWidget(QLabel("Number of CPUs to allocate (leave empty to allocate all available CPUs)", self))
 		layout.addWidget(self.processorsBox)
 		layout.addSpacing(2*layout.spacing())
 		

@@ -33,7 +33,7 @@ def newCBDTask(root):
 			'taskdebug': '1'
 		}, 
 		'mpi': {
-			'processors': '4',
+			'processors': '',
 			'mirror': True, 
 			'persistent': True, 
 			'vmdebug': '0', 
