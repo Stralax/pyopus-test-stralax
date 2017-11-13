@@ -70,7 +70,7 @@ plots in SPICE OPUS.
 # profile shows that 4.24s per 100iter are spent for cost evaluation
 
 import subprocess
-from .base import Simulator
+from .base import Simulator, SimulationResults
 from .rawfile import raw_read
 import os
 import platform
@@ -862,6 +862,36 @@ class SpiceOpus(Simulator):
 		
 		return (jobIndices, self.lastRunStatus)
 	
+	def readResults(self, jobIndex, runOK=None):
+		"""
+		Read results of job with given *jobIndex*. 
+		
+		*runOK* specifies the status returned by the :meth:`runJobGroup` 
+		method which produced the results. 
+		
+		Returns an object of the class :class:`SpiceOpusSimulationResults`. 
+		If the run failed or the results file cannot be read the returned 
+		object is not valid. 
+		"""
+		if runOK is None:
+			runOK=self.lastRunStatus
+			
+		if runOK:
+			job=self.jobList[jobIndex]
+			try:
+				rawData=raw_read(
+					self.simulatorID+"_job"+str(jobIndex)+'_'+job['name']+'.raw'
+				)
+			except:
+				raise
+				rawData=None
+			
+		else:
+			rawData=None
+		
+		return SpiceOpusSimulationResults(rawData)
+
+	# TODO: remove 
 	def collectResults(self, indices, runOK=None):
 		"""
 		Collects the results produces by running jobs with indices given by 
@@ -997,7 +1027,8 @@ class SpiceOpus(Simulator):
 		
 		return seq
 
-		
+	
+	# TODO: remove 
 	#
 	# Retrieval of simulation results
 	#
@@ -1085,26 +1116,207 @@ class SpiceOpus(Simulator):
 		scaleName=self.activeResult[resIndex][1]
 		return self.activeResult[resIndex][0][scaleName]
 	
-	def getGenerators(self):
+	# TODO: rename getGenerators to driverTable across library
+	def driverTable(self):
 		"""
-		Returns a dictionary of functions that retrieve results from the 
-		active result group. 
+		Returns a dictionary of functions that are available during 
+		results processing. 
 		
 		The following functions (dictionary key names) are available:
 		
-		* ``v`` - a reference to the :meth:`res_voltage` method
-		* ``i`` - a reference to the :meth:`res_current` method
-		* ``p`` - a reference to the :meth:`res_property` method
-		* ``ns`` - a reference to the :meth:`res_noise` method
-		* ``scale`` - a reference to the :meth:`res_scale` method
 		* ``ipath`` - a reference to the :func:`ipath` function
 		"""
 		return {
-			'v': self.res_voltage, 
-			'i': self.res_current, 
-			'p': self.res_property, 
-			'ns': self.res_noise, 
-			'scale': self.res_scale, 
 			'ipath': ipath
+		}
+	
+
+class SpiceOpusSimulationResults(SimulationResults):
+	def __init__(self, rawData):
+		self.rawData=rawData
+	
+	def isValid(self):
+		"""
+		Returns ``True`` if object holds valid results. 
+		"""
+		return self.rawData is not None
+	
+	def title(self, resIndex):
+		"""
+		Return the title of the *resIndex*-th plot. 
+		"""
+		if not self.isValid():
+			raise PyOpusError("Result object is not valid.")
+		
+		if resIndex<0 or resIndex>len(self.rawData):
+			raise PyOpusError("Result group index out of bounds.")
+		
+		return self.rawData[resIndex][3]
+	
+	def date(self, resIndex):
+		"""
+		Return the date of the *resIndex*-th plot. 
+		"""
+		if not self.isValid():
+			raise PyOpusError("Result object is not valid.")
+		
+		if resIndex<0 or resIndex>len(self.rawData):
+			raise PyOpusError("Result group index out of bounds.")
+		
+		return self.rawData[resIndex][4]
+	
+	def name(self, resIndex):
+		"""
+		Return the name of the *resIndex*-th plot. 
+		"""
+		if not self.isValid():
+			raise PyOpusError("Result object is not valid.")
+		
+		if resIndex<0 or resIndex>len(self.rawData):
+			raise PyOpusError("Result group index out of bounds.")
+		
+		return self.rawData[resIndex][5]
+	
+	def vector(self, name, resIndex=0):
+		"""
+		Returns vector named *name* from *resIndex*-th plot. 
+		"""
+		if not self.isValid():
+			raise PyOpusError("Result object is not valid.")
+		
+		if resIndex<0 or resIndex>len(self.rawData):
+			raise PyOpusError("Result group index out of bounds.")
+		
+		resGrp=self.rawData[resIndex]
+		if name in resGrp[0]:
+			return resGrp[0][name]
+		else:
+			raise PyOpusError("Vector '%s' not found." % (name))
+		
+	def scaleName(self, vecName=None, resIndex=0):
+		"""
+		If *vecName* is specified returns the name of the scale vector 
+		corresponding to the specified vector is the *resIndex*-th 
+		plot. Usually this is the default scale. 
+		
+		If *vecName* is not specified returns the name of the vector 
+		holding the default scale of the *resIndex*-th plot. 
+		"""
+		if not self.isValid():
+			raise PyOpusError("Result object is not valid.")
+		
+		if resIndex<0 or resIndex>len(self.rawData):
+			raise PyOpusError("Result group index out of bounds.")
+		
+		resGrp=self.rawData[resIndex]
+		
+		if vecName not in resGrp[2]:
+			return resGrp[1]
+		else:
+			return resGrp[2][vecName]
+	
+	def scale(self, vecName=None, resIndex=0):
+		"""
+		If *vecName* is specified returns the scale corresponding to 
+		the specified vector is the *resIndex*-th plot. Usually this 
+		is the default scale. 
+		
+		If *vecName* is not specified returns the default scale of the 
+		*resIndex*-th plot. 
+		"""
+		name=self.scaleName(vecName, resIndex)
+		return self.vector(name, resIndex=resIndex)
+	
+	def v(self, node1, node2=None, resIndex=0):
+		"""
+		Retrieves the voltage corresponding to *node1* (voltage between nodes 
+		*node1* and *node2* if *node2* is also given) from the *resIndex*-th 
+		plot. 
+		
+		Equivalent to SPICE OPUS expression ``v(node1)`` 
+		(or ``v(node1,node2)``). 
+		"""
+		if node2 is None:
+			return self.vector(node1, resIndex=resIndex)
+		else:
+			return self.vector(node1, resIndex=resIndex)-self.vector(node2, resIndex=resIndex)
+	
+	def i(self, name, resIndex=0):
+		"""
+		Retrieves the current flowing through instance *name* from the 
+		*resIndex*-th plot. 
+		
+		Equivalent to SPICE OPUS expression ``i(name)`` (also ``name#branch``). 
+		"""
+		return self.vector(name+"#branch", resIndex=resIndex)
+	
+	def p(self, name, parameter, index=None, resIndex=0):
+		"""
+		Retrieves the *index*-th component of property named *parameter* 
+		belonging to  instance named *name*. If the property is not a vector, 
+		*index* can be ommitted. The property is retrieved from *resIndex*-th 
+		plot. 
+		
+		Note that this works only of the property was saved with a 
+		corresponding save directive. 
+		
+		Equivalent to SPICE OPUS expression ``@name[parameter]`` 
+		(or ``@name[parameter][index]``). 
+		"""
+		if index is None:
+			return self.vector('@'+name+'['+parameter+']', resIndex=resIndex)
+		else:
+			return self.vector('@'+name+'['+parameter+']['+str(index)+']', resIndex=resIndex)
+	
+	def ns(self, reference, name=None, contrib=None, resIndex=0):
+		"""
+		Retrieves the noise spectrum density of contribution *contrib* of 
+		instance *name* to the input/output noise spectrum density. *reference* 
+		can be ``'input'`` or ``'output'``. 
+		
+		If *name* and *contrib* are not given the output or the equivalent 
+		input noise spectrum density is returned (depending on the value of 
+		*reference*). 
+		
+		The spectrum is obtained from the *resIndex*-th plot. 
+		"""
+		if name is None:
+			# Input/output noise spectrum
+			if reference=='input':
+				spec=self.vector('inoise_spectrum', resIndex=resIndex)
+			elif reference=='output':
+				spec=self.vector('onoise_spectrum', resIndex=resIndex)
+			else:
+				raise PyOpusError("Bad noise reference.")
+		else:
+			# Partial spectrum
+			if reference=='input':
+				A=(
+					self.vector('inoise_spectrum', resIndex=resIndex) /
+					self.vector('onoise_spectrum', resIndex=resIndex)
+				)
+			elif reference=='output':
+				A=1.0
+			else:
+				raise PyOpusError("Bad noise reference.")
+			
+			spec=self.vector("onoise_"+str(name)+"_"+str(contrib), resIndex=resIndex)*A
+		
+		return spec
+		
+	def driverTable(self):
+		"""
+		Returns a dictionary of available driver functions for 
+		accessing simulation results.
+		"""
+		if not self.isValid():
+			raise PyOpusError("Result object is not valid.")
+		
+		return {
+			'scale': self.scale, 
+			'v': self.v, 
+			'i': self.i, 
+			'p': self.p, 
+			'ns': self.ns, 
 		}
 	

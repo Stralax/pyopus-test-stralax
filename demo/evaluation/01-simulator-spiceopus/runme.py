@@ -128,12 +128,12 @@ if __name__=='__main__':
 		
 		print("")
 		for j in jobIndices:
-			name=jobList[i]['name']
-			sim.collectResults([j], status)
-			if sim.activateResult(j) is not None:
-				print("Job %d (%s): Vout=%e" % (j, name, sim.res_voltage("out")))
+			jobName=jobList[j]['name']
+			res=sim.readResults(j, status)
+			if res.isValid():
+				print("Job %d (%s): Vout=%e" % (j, jobName, res.v("out")))
 			else:
-				print("Job %d (%s): no results" % (j, name))
+				print("Job %d (%s): no results" % (j, jobName))
 		print("")
 
 	sim.cleanup()

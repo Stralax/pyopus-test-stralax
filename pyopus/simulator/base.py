@@ -69,7 +69,7 @@ from .. import PyOpusError
 from os import remove, listdir
 
 
-__all__ = [ 'Simulator' ]
+__all__ = [ 'Simulator', 'SimulationResults' ]
 
 # TODO: stop changing input structures by adding missing defaults
  
@@ -278,7 +278,17 @@ class Simulator(object):
 		"""
 		# The derived class has to override this method
 		raise PyOpusError(DbgMsg("SI", "The method is not defined."))
+	
+	def readResults(self, jobIndex, runOK=None):
+		"""
+		Read results of job with given *jobIndex*. 
 		
+		*runOK* specifies the status returned by the :meth:`runJobGroup` 
+		method which produced the results. 
+		"""
+		raise PyOpusError(DbgMsg("SI", "The method is not defined."))
+	
+	# TODO: remove 
 	def collectResults(self, indices, runOK=None):
 		"""
 		Collect the result groups produced by the jobs with indices given by 
@@ -294,6 +304,7 @@ class Simulator(object):
 		"""
 		raise PyOpusError(DbgMsg("SI", "The method is not defined."))
 	
+	# TODO: remove 
 	def resetResults(self):
 		"""
 		Removes all collected result groups from memory. Sets the active result 
@@ -302,6 +313,7 @@ class Simulator(object):
 		self.results={}
 		self.activeResult=None
 	
+	# TODO: remove 
 	def activateResult(self, i):
 		"""
 		Activate the result group corresponding to the *i*-th job. 
@@ -315,6 +327,7 @@ class Simulator(object):
 			self.activeResult=self.results[i]
 		return self.activeResult
 	
+	# TODO: remove 
 	def haveResult(self):
 		"""
 		Return ``True`` is the active result group is not ``None`` (i.e. a 
@@ -323,6 +336,7 @@ class Simulator(object):
 		"""
 		return self.activeResult is not None
 	
+	# TODO: remove all drivers, keep only ipath
 	#
 	# Retrieval of simulation results
 	#
@@ -349,4 +363,29 @@ class Simulator(object):
 		  instance/model
 		"""
 		return {}
+	
+	
+class SimulationResults(object):
+	def __init__(self):
+		pass
+	
+	def isValid(self):
+		"""
+		Returns ``True`` if object holds valid results. 
+		"""
+		return False
+	
+	def driverTable(self):
+		"""
+		Returns a dictionary of available driver functions for 
+		accessing simulation results.
+		"""
+		return {}
+	
+	def vector(self, name):
+		"""
+		Returns vector named *name* from results. 
+		"""
+		raise PyOpusError("The method is not defined.")
+	
 	
