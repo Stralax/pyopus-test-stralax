@@ -134,10 +134,15 @@ following members:
 * ``param`` - a dictionary with the values of system parameters that apply to 
   the particular analysis and corner used for obtaining the simulated response 
   from which the performance measure is being extracted. 
-* Accessor functions for simulation results provided by the simulator object. 
+* Accessor functions provided by the simulator object. 
   These are not available for dependent measures. See individual simulator 
-  classes in the mod:`pyopus.simulator` module and the :meth:`getGenerators` 
+  classes in the mod:`pyopus.simulator` module and the :meth:`driverTable` 
   method of simulator objects for details.
+* Accessor functions provided by the results object. 
+  These are not available for dependent measures. See classes derived 
+  from the :class:`pyopus.simulator.base.SimulationResults` class. 
+  The accessor functions are returned by the results object's 
+  :meth:`driverTable` method. 
 * ``result`` - a dictionary of dictionaries available to dependent performance 
   measures only. The first key is the performance measure name and the second 
   key is the corner name. The values represent performance measure values. 
@@ -1027,9 +1032,6 @@ class PerformanceEvaluator:
 	
 	@classmethod
 	def processJob(cls, headName, simulator, jobList, keyList, localsMaster, i, inputParams, isScript, key2measures, measures, cleanupAfterJob, debug):
-		# Delete old loaded results (free memory). 
-		simulator.resetResults()
-		
 		# Run jobs in job group and collect results. 
 		(jobIndices, status)=simulator.runJobGroup(i)
 		
@@ -1052,8 +1054,8 @@ class PerformanceEvaluator:
 			# Add template variables
 			localsDict.update(localsMaster)
 			
-			# Add result accessor functions
-			localsDict.update(simulator.getGenerators())
+			# Add simulator-provided driver functions (i.e. ipath())
+			localsDict.update(simulator.driverTable())
 			
 			# Prepare dictionary of local variables for measurement evaluation
 			localsDict['param'].clear()
@@ -1066,11 +1068,11 @@ class PerformanceEvaluator:
 			
 			# Case: job parameters get overriden by input parameters - unimplemented
 			
-			# Load result (one job at a time to save memory). 
-			simulator.collectResults([j], status)
+			# Load results (one job at a time to save memory). 
+			res=simulator.readResults(j, status)
 			
 			# Do we have a result? 
-			if simulator.activateResult(j) is None: 
+			if res is None: 
 				# No. 
 				# Assume all measurements that depend on this analysis have failed
 				if debug: 
@@ -1113,12 +1115,16 @@ class PerformanceEvaluator:
 					# TODO: maybe run it in a function so it has its own namespace
 					# Evaluate measure, catch exception that occurs during evaluation. 
 					try: 
+						# Prepare locals dictionary
+						tmpLocals={}
+						tmpLocals.update(localsDict)
+						# Add accessor functions from results object
+						tmpLocals.update(res.driverTable())
+								
 						if measureName in isScript:
 							if isScript[measureName]:
 								# Handle as script
 								# Do not use compiled version because no debug information is produced on errors
-								tmpLocals={}
-								tmpLocals.update(localsDict)
 								exec(measure['expression'], globals(), tmpLocals)
 								# Collect result
 								if "__result" in tmpLocals:
@@ -1128,11 +1134,9 @@ class PerformanceEvaluator:
 							else:
 								# Handle as expression 
 								# Do not use compiled version because no debug information is produced on errors
-								measureValue=eval(measure['expression'], globals(), localsDict)	
+								measureValue=eval(measure['expression'], globals(), tmpLocals)	
 						elif 'script' in measure:
 							# Legacy 'script'
-							tmpLocals={}
-							tmpLocals.update(localsDict)
 							exec(measure['script'], globals(), tmpLocals)
 							measureValue=tmpLocals['__result']
 						else:

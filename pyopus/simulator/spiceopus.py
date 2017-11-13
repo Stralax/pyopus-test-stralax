@@ -864,14 +864,15 @@ class SpiceOpus(Simulator):
 	
 	def readResults(self, jobIndex, runOK=None):
 		"""
-		Read results of job with given *jobIndex*. 
+		Read results of a job with given *jobIndex*. 
 		
 		*runOK* specifies the status returned by the :meth:`runJobGroup` 
-		method which produced the results. 
+		method which produced the results. If not specified the run status 
+		stored by the simulator is used. 
 		
 		Returns an object of the class :class:`SpiceOpusSimulationResults`. 
-		If the run failed or the results file cannot be read the returned 
-		object is not valid. 
+		If the run failed or the results file cannot be read the ``None``
+		is returned. 
 		"""
 		if runOK is None:
 			runOK=self.lastRunStatus
@@ -882,49 +883,13 @@ class SpiceOpus(Simulator):
 				rawData=raw_read(
 					self.simulatorID+"_job"+str(jobIndex)+'_'+job['name']+'.raw'
 				)
+				return SpiceOpusSimulationResults(rawData)
 			except:
-				raise
-				rawData=None
+				return None
 			
 		else:
-			rawData=None
+			return None
 		
-		return SpiceOpusSimulationResults(rawData)
-
-	# TODO: remove 
-	def collectResults(self, indices, runOK=None):
-		"""
-		Collects the results produces by running jobs with indices given by 
-		the *indices* list. *runOK* specifies the status returned by the 
-		:meth:`runJobGroup` method which produced the results. 
-		
-		If *runOK* is ``False`` the result groups of the jobs with indices 
-		given by *indices* are set to ``None``. 
-		
-		A results group corresponding to some job is set to ``None`` if the 
-		.raw file is not successfully loaded. 
-		"""
-		if runOK is None:
-			runOK=self.lastRunStatus
-			
-		if runOK:
-			# Collect results
-			count=0
-			countOK=0
-			for jobIndex in indices:
-				job=self.jobList[jobIndex]
-				self.results[jobIndex]=raw_read(self.simulatorID+"_job"+str(jobIndex)+'_'+job['name']+'.raw')
-				if self.results[jobIndex] is not None:
-					countOK+=1
-				count+=1
-			
-			if self.debug>0:
-				DbgMsgOut("SOSI", "  "+str(countOK)+"/"+str(count)+" jobs OK")
-		else:
-			# Simulator failed, no results
-			for jobIndex in indices: 
-				self.results[jobIndex]=None
-	
 	def jobGroupCount(self):
 		"""
 		Returns the number of job groups. 
@@ -1027,96 +992,6 @@ class SpiceOpus(Simulator):
 		
 		return seq
 
-	
-	# TODO: remove 
-	#
-	# Retrieval of simulation results
-	#
-	
-	def res_voltage(self, node1, node2=None, resIndex=0):
-		"""
-		Retrieves the voltage corresponding to *node1* (voltage between nodes 
-		*node1* and *node2* if *node2* is also given) from the *resIndex*-th 
-		plot in the active result group. 
-		
-		Equivalent to SPICE OPUS expression ``v(node1)`` 
-		(or ``v(node1,node2)``). 
-		"""
-		if node2 is None:
-			return self.activeResult[resIndex][0][node1]
-		else:
-			return self.activeResult[resIndex][0][node1]-self.activeResult[resIndex][0][node2]
-	
-	def res_current(self, name, resIndex=0):
-		"""
-		Retrieves the current flowing through instance *name* from the 
-		*resIndex*-th plot in the active result group. 
-		
-		Equivalent to SPICE OPUS expression ``i(name)`` (also ``name#branch``). 
-		"""
-		return self.activeResult[resIndex][0][name+'#branch']
-		
-	def res_property(self, name, parameter, index=None, resIndex=0):
-		"""
-		Retrieves the *index*-th component of property named *parameter* 
-		belonging to  instance named *name*. If the property is not a vector, 
-		*index* can be ommitted. The property is retrieved from *resIndex*-th 
-		plot in the active result group. 
-		
-		Note that this works only of the property was saved with a 
-		corresponding save directive. 
-		
-		Equivalent to SPICE OPUS expression ``@name[parameter]`` 
-		(or ``@name[parameter][index]``). 
-		"""
-		if index is None:
-			return self.activeResult[resIndex][0]['@'+name+'['+parameter+']']
-		else:
-			return self.activeResult[resIndex][0]['@'+name+'['+parameter+']['+index+']']
-	
-	def res_noise(self, reference, name=None, contrib=None, resIndex=0):
-		"""
-		Retrieves the noise spectrum density of contribution *contrib* of 
-		instance *name* to the input/output noise spectrum density. *reference* 
-		can be ``'input'`` or ``'output'``. 
-		
-		If *name* and *contrib* are not given the output or the equivalent 
-		input noise spectrum density is returned (depending on the value of 
-		*reference*). 
-		
-		The spectrum is obtained from the *resIndex*-th plot in the active 
-		result group. 
-		"""
-		if name is None:
-			# Input/output noise spectrum
-			if reference=='input':
-				spec=self.activeResult[resIndex][0]['inoise_spectrum']
-			elif reference=='output':
-				spec=self.activeResult[resIndex][0]['onoise_spectrum']
-			else:
-				raise PyOpusError("Bad noise reference.")
-		else:
-			# Partial spectrum
-			if reference=='input':
-				A=self.activeResult[resIndex][0]['inoise_spectrum']/self.activeResult[resIndex][0]['onoise_spectrum']
-			elif reference=='output':
-				A=1.0
-			else:
-				raise PyOpusError("Bad noise reference.")
-			
-			spec=self.activeResult[resIndex][0]["onoise_"+str(name)+"_"+str(contrb)]*A
-	
-		return spec
-		
-	def res_scale(self, resIndex=0):
-		"""
-		Retrieves the default scale of the *resIndex*-th plot in the active 
-		result group. 
-		"""
-		scaleName=self.activeResult[resIndex][1]
-		return self.activeResult[resIndex][0][scaleName]
-	
-	# TODO: rename getGenerators to driverTable across library
 	def driverTable(self):
 		"""
 		Returns a dictionary of functions that are available during 
@@ -1135,19 +1010,10 @@ class SpiceOpusSimulationResults(SimulationResults):
 	def __init__(self, rawData):
 		self.rawData=rawData
 	
-	def isValid(self):
-		"""
-		Returns ``True`` if object holds valid results. 
-		"""
-		return self.rawData is not None
-	
 	def title(self, resIndex):
 		"""
 		Return the title of the *resIndex*-th plot. 
 		"""
-		if not self.isValid():
-			raise PyOpusError("Result object is not valid.")
-		
 		if resIndex<0 or resIndex>len(self.rawData):
 			raise PyOpusError("Result group index out of bounds.")
 		
@@ -1157,9 +1023,6 @@ class SpiceOpusSimulationResults(SimulationResults):
 		"""
 		Return the date of the *resIndex*-th plot. 
 		"""
-		if not self.isValid():
-			raise PyOpusError("Result object is not valid.")
-		
 		if resIndex<0 or resIndex>len(self.rawData):
 			raise PyOpusError("Result group index out of bounds.")
 		
@@ -1169,9 +1032,6 @@ class SpiceOpusSimulationResults(SimulationResults):
 		"""
 		Return the name of the *resIndex*-th plot. 
 		"""
-		if not self.isValid():
-			raise PyOpusError("Result object is not valid.")
-		
 		if resIndex<0 or resIndex>len(self.rawData):
 			raise PyOpusError("Result group index out of bounds.")
 		
@@ -1181,9 +1041,6 @@ class SpiceOpusSimulationResults(SimulationResults):
 		"""
 		Returns vector named *name* from *resIndex*-th plot. 
 		"""
-		if not self.isValid():
-			raise PyOpusError("Result object is not valid.")
-		
 		if resIndex<0 or resIndex>len(self.rawData):
 			raise PyOpusError("Result group index out of bounds.")
 		
@@ -1202,9 +1059,6 @@ class SpiceOpusSimulationResults(SimulationResults):
 		If *vecName* is not specified returns the name of the vector 
 		holding the default scale of the *resIndex*-th plot. 
 		"""
-		if not self.isValid():
-			raise PyOpusError("Result object is not valid.")
-		
 		if resIndex<0 or resIndex>len(self.rawData):
 			raise PyOpusError("Result group index out of bounds.")
 		
@@ -1309,14 +1163,12 @@ class SpiceOpusSimulationResults(SimulationResults):
 		Returns a dictionary of available driver functions for 
 		accessing simulation results.
 		"""
-		if not self.isValid():
-			raise PyOpusError("Result object is not valid.")
-		
 		return {
+			'scaleName': self.scaleName, 
 			'scale': self.scale, 
+			'vector': self.vector, 
 			'v': self.v, 
 			'i': self.i, 
 			'p': self.p, 
 			'ns': self.ns, 
 		}
-	

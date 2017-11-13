@@ -288,60 +288,11 @@ class Simulator(object):
 		"""
 		raise PyOpusError(DbgMsg("SI", "The method is not defined."))
 	
-	# TODO: remove 
-	def collectResults(self, indices, runOK=None):
-		"""
-		Collect the result groups produced by the jobs with indices given by 
-		the *indices* list. The *indices* list is the list returned by the 
-		:meth:`runJobGroup` method as *jobIndices*. Can also be used to load 
-		results of multiple job group runs by combining the *jobIndices* 
-		corresponding to the respective job groups. 
-		
-		*runOK* is the status returned by the :meth:`runJobGroup` method. 
-		If *runOK* is not given, the status of the last job that was run is 
-		used. If *runOK* is ``False`` ``None`` is set for the result groups 
-		corresponding to the jobs specified by *indices*. 
-		"""
-		raise PyOpusError(DbgMsg("SI", "The method is not defined."))
-	
-	# TODO: remove 
-	def resetResults(self):
-		"""
-		Removes all collected result groups from memory. Sets the active result 
-		group to ``None``.  
-		"""
-		self.results={}
-		self.activeResult=None
-	
-	# TODO: remove 
-	def activateResult(self, i):
-		"""
-		Activate the result group corresponding to the *i*-th job. 
-		Return the structure with the results of *i*-th job. 
-		If the result group is not found, ``None`` is returned and the active 
-		result group becomes ``None``. 
-		"""
-		if i not in self.results:
-			self.activeResults=None
-		else:
-			self.activeResult=self.results[i]
-		return self.activeResult
-	
-	# TODO: remove 
-	def haveResult(self):
-		"""
-		Return ``True`` is the active result group is not ``None`` (i.e. a 
-		result group was successfully obtained with simulation, loaded, and 
-		activated). 
-		"""
-		return self.activeResult is not None
-	
-	# TODO: remove all drivers, keep only ipath
 	#
 	# Retrieval of simulation results
 	#
 	
-	def getGenerators(self):
+	def driverTable(self):
 		"""
 		Returns a dictionary of functions that retrieve results from the active 
 		result group. These functions are referred to as **the generators**. 
@@ -351,14 +302,6 @@ class Simulator(object):
 		
 		The following functions (dictionary key names) are usually available:
 		
-		* ``v`` - retrieve a node potential or potential difference between two 
-		  nodes
-		* ``i`` - retrieve a current flowing through an instance (usually a 
-		  voltage source or inductor)
-		* ``p`` - retrieve an element instance property (assuming that it was 
-		  saves during simulation with a correspondign save directive)
-		* ``ns`` - retrieve a noise spectrum
-		* ``scale`` - retrieve the default scale of the result group
 		* ``ipath`` - construct a hierarchical path name of a node/element 
 		  instance/model
 		"""
@@ -368,12 +311,6 @@ class Simulator(object):
 class SimulationResults(object):
 	def __init__(self):
 		pass
-	
-	def isValid(self):
-		"""
-		Returns ``True`` if object holds valid results. 
-		"""
-		return False
 	
 	def driverTable(self):
 		"""
@@ -385,6 +322,21 @@ class SimulationResults(object):
 	def vector(self, name):
 		"""
 		Returns vector named *name* from results. 
+		
+		The following functions (dictionary key names) are usually available:
+		
+		* ``vector`` - retrieve a vector by its raw name in the results group
+		* ``v`` - retrieve a node potential or potential difference between two 
+		  nodes
+		* ``i`` - retrieve a current flowing through an instance (usually a 
+		  voltage source or inductor)
+		* ``p`` - retrieve an element instance property (assuming that it was 
+		  saves during simulation with a correspondign save directive)
+		* ``ns`` - retrieve a noise spectrum
+		* ``scaleName`` - retrieve the name of the vector holding the scale 
+		corresponding to a vector or the default scale of the results group
+		* ``scale``     - retrieve the scale corresponding to a vector or the 
+		default scale of the results group
 		"""
 		raise PyOpusError("The method is not defined.")
 	
