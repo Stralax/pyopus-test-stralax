@@ -13,7 +13,7 @@ import socket, multiprocessing
 
 tasksMonitor=None
 
-# Get localhost host
+# Get localhost name
 try:
 	fqdn=socket.gethostbyaddr(socket.gethostname())[0]
 	hostname=fqdn.split(".")[0]
