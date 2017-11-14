@@ -55,7 +55,7 @@ directive results are currently not supported.
 
 from ..misc.debug import DbgMsgOut, DbgMsg
 import subprocess
-from .base import Simulator
+from .base import Simulator, SimulationResults
 from .hspicefile import hspice_read
 import os
 import platform
@@ -64,9 +64,12 @@ from sys import exc_info
 from traceback import format_exception, format_exception_only
 from ..misc.env import environ
 from .. import PyOpusError
+from pprint import pprint
+
 
 __all__ = [ 'ipath', 'save_all', 'save_voltage', 'save_current', 'save_property', 
-			'an_op', 'an_dc', 'an_ac', 'an_tran', 'an_noise', 'HSpice' ] 
+			'an_op', 'an_dc', 'an_ac', 'an_tran', 'an_noise', 'HSpice',
+			'HSpiceSimulationResults' ] 
 
 
 simulatorDescription=("HSpice", "Synopsys HSPICE")
@@ -994,48 +997,49 @@ class HSpice(Simulator):
 		jobIndices=self.jobGroup(i)
 		
 		return (jobIndices, self.lastRunStatus)
-
-	def collectResults(self, indices, runOK=None):
+	
+	def readResults(self, jobIndex, runOK=None):
 		"""
-		Collects the results produces by running jobs with indices given by the 
-		*indices* list. *runOK* specifies the status returned by the 
-		:meth:`runJobGroup` method which produced the results. 
+		Read results of a job with given *jobIndex*. 
 		
-		If *runOK* is ``False`` the result groups of the jobs with indices 
-		given by *indices* are set to ``None``. 
+		*runOK* specifies the status returned by the :meth:`runJobGroup` 
+		method which produced the results. If not specified the run status 
+		stored by the simulator is used. 
 		
-		A results group corresponding to some job is set to ``None`` if the 
-		result file is not successfully loaded. 
+		Returns an object of the class :class:`HSpiceSimulationResults`. 
+		If the run failed or the results file cannot be read the ``None``
+		is returned. 
 		"""
 		if runOK is None:
 			runOK=self.lastRunStatus
-		
+			
 		if runOK:
-			# Collect results
-			count=0
-			countOK=0
+			job=self.jobList[jobIndex]
+			fileEnding=self.jobIndex2fileEnding[jobIndex]
+			fileName=self.simulatorID+'.'+fileEnding
+			
 			if self.debug>1: 
-				DbgMsgOut("HSSI", "Reading results")
+				DbgMsgOut("HSSI", "Reading results from '"+fileName+"'.")
 				
-			for jobIndex in indices:
-				job=self.jobList[jobIndex]
-				fileEnding=self.jobIndex2fileEnding[jobIndex]
+			try:
+				rawData=hspice_read(
+					fileName
+				)
+				retVal=HSpiceSimulationResults(rawData)
+			except:
+				retVal=None
 			
-				if self.debug>1: 
-					DbgMsgOut("HSSI", "  from '"+self.simulatorID+'.'+fileEnding+"' for job '"+job["name"]+"'.")
-				
-				self.results[jobIndex]=hspice_read(self.simulatorID+'.'+fileEnding)
-				if self.results[jobIndex] is not None:
-					countOK+=1
-				count+=1
-			
-			if self.debug>0:
-				DbgMsgOut("HSSI", "  "+str(countOK)+"/"+str(count)+" analyses OK")
 		else:
-			# Simulator failed, no results
-			for jobIndex in indices:
-				self.results[jobIndex]=None
+			retVal=None
 			
+		if self.debug>0:
+			if retVal is not None:
+				DbgMsgOut("HSSI", "Job '"+str(job['name'])+"' OK")
+			else:
+				DbgMsgOut("HSSI", "Job '"+str(job['name'])+"' FAILED")
+				
+		return retVal
+		
 	def jobGroupCount(self):
 		"""
 		Returns the number of job groups. 
@@ -1140,119 +1144,174 @@ class HSpice(Simulator):
 		return seq
 
 	
-	#
-	# Retrieval of simulation results
-	#
+class HSpiceSimulationResults(SimulationResults):
+	def __init__(self, rawData):
+		self.rawData=rawData
 	
-	def res_voltage(self, node1, node2=None, resIndex=0):
+	def title(self):
+		"""
+		Return the title of the results. 
+		"""
+		# First index is always 0 (top level object is list with one entry)
+		# Second index is an index into a tuple with 6 elements, take element 3 (title)
+		return self.rawData[0][3]
+	
+	def date(self):
+		"""
+		Return the date of the results. 
+		"""
+		# First index is always 0 (top level object is list with one entry)
+		# Second index is an index into a tuple with 6 elements, take element 4 (date)
+		return self.rawData[0][4]
+	
+	def sweptParameter(self):
+		"""
+		Return the name of the swept parameter. 
+		"""
+		# First index is always 0 (top level object is list with one entry)
+		# Second index is an index into a tuple with 6 elements, take element 0
+		# Third index is an index into a tuple with 3 elements, take element 0 (variable name)
+		return self.rawData[0][0][0]
+	
+	def sweepValues(self):
+		"""
+		Return the values of the swept parameter. 
+		"""
+		# First index is always 0 (top level object is list with one entry)
+		# Second index is an index into a tuple with 6 elements, take element 0
+		# Third index is an index into a tuple with 3 elements, take element 1 (variable values)
+		return self.rawData[0][0][1]
+	
+	def vector(self, name, resIndex=0):
+		"""
+		Returns vector named *name* for *resIndex*-th sweep point. 
+		"""
+		# First index is always 0 (top level object is list with one entry)
+		# Second index is an index into a tuple with 6 elements, take element 0
+		# Third index is an index into a tuple with 3 elements, take element 2 (result groups list)
+		# Fourth index is the swept parameter index (resIndex)
+		if resIndex<0 or resIndex>len(self.rawData[0][0][2]):
+			raise PyOpusError("Sweep point index out of bounds.")
+		
+		
+		resGrp=self.rawData[0][0][2][resIndex]
+		
+		if name in resGrp:
+			return resGrp[name]
+		else:
+			raise PyOpusError("Vector '%s' not found." % (name))
+		
+	def scaleName(self, vecName=None, resIndex=0):
+		"""
+		If *vecName* is specified returns the name of the scale vector 
+		corresponding to the specified vector of the *resIndex*-th 
+		sweep point. For HSPICE this is always the default scale. 
+		
+		If *vecName* is not specified returns the name of the vector 
+		holding the default scale of the *resIndex*-th sweep point. 
+		"""
+		if resIndex<0 or resIndex>len(self.rawData[0][0][2]):
+			raise PyOpusError("Sweep point index out of bounds.")
+		
+		# First index is always 0 (top level object is list with one entry)
+		# Second index is an index into a tuple with 6 elements, take element 1 (default scale name)
+		return self.rawData[0][1]
+		
+	def scale(self, vecName=None, resIndex=0):
+		"""
+		If *vecName* is specified returns the scale corresponding to 
+		the specified vector in the *resIndex*-th sweep point. 
+		For HSPICE this is always the default scale. 
+		
+		If *vecName* is not specified returns the default scale of the 
+		*resIndex*-th sweep point. 
+		"""
+		name=self.scaleName(vecName, resIndex)
+		return self.vector(name, resIndex=resIndex)
+	
+	def v(self, node1, node2=None, resIndex=0):
 		"""
 		Retrieves the voltage corresponding to *node1* (voltage between nodes 
 		*node1* and *node2* if *node2* is also given) from the *resIndex*-th 
-		simulation result in the active result group. 
-		
-		Because HSPICE output files always contain the result of only one 
-		analysis, *resIndex* should always be 0. 
+		sweep point. 
 		"""
 		if node2 is None:
-			return self.activeResult[resIndex][0][2][0][node1]
+			return self.vector(node1, resIndex=resIndex)
 		else:
-			return self.activeResult[resIndex][0][2][0][node1]-self.activeResult[resIndex][0][2][0][node2]
+			return self.vector(node1, resIndex=resIndex)-self.vector(node2, resIndex=resIndex)
 	
-	def res_current(self, name, resIndex=0):
+	def i(self, name, resIndex=0):
 		"""
 		Retrieves the current flowing through instance *name* from the 
-		*resIndex*-th simulation result in the active result group. 
-		
-		Because HSPICE output files always contain the result of only one 
-		analysis, *resIndex* should always be 0. 
+		*resIndex*-th plot. 
 		"""
-		return self.activeResult[resIndex][0][2][0]['i('+name]
-		
-	def res_property(self, name, parameter, index=None, resIndex=0):
+		return self.vector("i("+name, resIndex=resIndex)
+	
+	def p(self, name, parameter, index=None, resIndex=0):
 		"""
-		Retrieves the property named *parameter* belonging to instance named 
-		*name*. The property is retrieved from *resIndex*-th plot in the 
-		active result group. 
+		Retrieves property named *parameter* belonging to instance 
+		named *name*. *index* must always be ``None`` because HSPICE 
+		does not support vector properties. 
 		
-		Because HSPICE knows no vector properties *index* is ignored. 
+		The property is retrieved for *resIndex*-th sweep point. 
 		
 		Note that this works only of the property was saved with a 
 		corresponding save directive. 
-		
-		Because HSPICE output files always contain the result of only one 
-		analysis, *resIndex* should always be 0. 
 		"""
 		if index is None:
-			return self.activeResult[resIndex][0][2][0][parameter+'('+name]
+			return self.vector(parameter+'('+name, resIndex=resIndex)
 		else:
 			raise PyOpusError("HSPICE does not support properties with indices")
 	
-	def res_noise(self, reference, name=None, contrib=None, resIndex=0):
+	def ns(self, reference, name=None, contrib=None, resIndex=0):
 		"""
 		Retrieves the noise spectrum density of contribution *contrib* of 
-		instance *name* to the input/output noise spectrum density. 
-		*reference* can be ``'input'`` or ``'output'``. 
+		instance *name* to the input/output noise spectrum density. *reference* 
+		can be ``'input'`` or ``'output'``. 
 		
 		If *name* and *contrib* are not given the output or the equivalent 
 		input noise spectrum density is returned (depending on the value of 
 		*reference*). 
 		
-		Because HSPICE output files always contain the result of only one 
-		analysis, *resIndex* should always be 0. 
+		The spectrum is returned for the *resIndex*-th sweep point. 
 		"""
 		# TODO: units of total/partial input/output spectra (V**2/Hz or V**2)
 		if name is None:
 			# Input/output noise spectrum
 			if reference=='input':
-				spec=self.activeResult[resIndex][0][2][0]['innoise']
+				spec=self.vector('innoise', resIndex=resIndex)
 			elif reference=='output':
-				spec=self.activeResult[resIndex][0][2][0]['outnoise']
+				spec=self.vector('outnoise', resIndex=resIndex)
 			else:
 				raise PyOpusError("Bad noise reference.")
 		else:
 			# Partial spectrum
 			if reference=='input':
-				A=self.activeResult[resIndex][0][2][0]['innoise']/self.activeResult[resIndex][0][2][0]['outnoise']
+				A=(
+					self.vector('innoise', resIndex=resIndex) /
+					self.vector('outnoise', resIndex=resIndex)
+				)
 			elif reference=='output':
 				A=1.0
 			else:
 				raise PyOpusError("Bad noise reference.")
 			
-			spec=self.activeResult[resIndex][0][2][0][str(contrib)+'('+str(name)]*A
-	
+			spec=self.vector(str(contrib)+'('+str(name), resIndex=resIndex)*A
+		
 		return spec
 		
-	def res_scale(self, resIndex=0):
+	def driverTable(self):
 		"""
-		Retrieves the default scale of the *resIndex*-th plot in the active 
-		result group. 
-		
-		Because HSPICE output files always contain the result of only one 
-		analysis, *resIndex* should always be 0. 
-		"""
-		scaleName=self.activeResult[resIndex][1]
-		return self.activeResult[resIndex][0][2][0][scaleName]
-	
-	def getGenerators(self):
-		"""
-		Returns a dictionary of functions that retrieve results from the 
-		active result group. 
-		
-		The following functions (dictionary key names) are available:
-		
-		* ``v`` - a reference to the :meth:`res_voltage` method
-		* ``i`` - a reference to the :meth:`res_current` method
-		* ``p`` - a reference to the :meth:`res_property` method
-		* ``ns`` - a reference to the :meth:`res_noise` method
-		* ``scale`` - a reference to the :meth:`res_scale` method
-		* ``ipath`` - a reference to the :func:`ipath` function
+		Returns a dictionary of available driver functions for 
+		accessing simulation results.
 		"""
 		return {
-			'v': self.res_voltage, 
-			'i': self.res_current, 
-			'p': self.res_property, 
-			'ns': self.res_noise, 
-			'scale': self.res_scale, 
-			'ipath': ipath
+			'ipath': ipath, 
+			'scaleName': self.scaleName, 
+			'scale': self.scale, 
+			'vector': self.vector, 
+			'v': self.v, 
+			'i': self.i, 
+			'p': self.p, 
+			'ns': self.ns, 
 		}
-	

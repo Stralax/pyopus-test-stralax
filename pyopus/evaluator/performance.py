@@ -134,10 +134,6 @@ following members:
 * ``param`` - a dictionary with the values of system parameters that apply to 
   the particular analysis and corner used for obtaining the simulated response 
   from which the performance measure is being extracted. 
-* Accessor functions provided by the simulator object. 
-  These are not available for dependent measures. See individual simulator 
-  classes in the mod:`pyopus.simulator` module and the :meth:`driverTable` 
-  method of simulator objects for details.
 * Accessor functions provided by the results object. 
   These are not available for dependent measures. See classes derived 
   from the :class:`pyopus.simulator.base.SimulationResults` class. 
@@ -1053,9 +1049,6 @@ class PerformanceEvaluator:
 			
 			# Add template variables
 			localsDict.update(localsMaster)
-			
-			# Add simulator-provided driver functions (i.e. ipath())
-			localsDict.update(simulator.driverTable())
 			
 			# Prepare dictionary of local variables for measurement evaluation
 			localsDict['param'].clear()

@@ -120,6 +120,7 @@ class Simulator(object):
 		# Input parameters dictionary
 		self.inputParameters={}
 		
+		# TODO: remove
 		# Results of the simulation
 		self.results={}
 		self.activeResult=None
@@ -288,25 +289,6 @@ class Simulator(object):
 		"""
 		raise PyOpusError(DbgMsg("SI", "The method is not defined."))
 	
-	#
-	# Retrieval of simulation results
-	#
-	
-	def driverTable(self):
-		"""
-		Returns a dictionary of functions that retrieve results from the active 
-		result group. These functions are referred to as **the generators**. 
-		They are used for measurement evaluation in 
-		:class:`~pyopus.evaluator.performance.PerformanceEvaluator` objects 
-		and are used as part of the environment for evaluating the measures. 
-		
-		The following functions (dictionary key names) are usually available:
-		
-		* ``ipath`` - construct a hierarchical path name of a node/element 
-		  instance/model
-		"""
-		return {}
-	
 	
 class SimulationResults(object):
 	def __init__(self):
@@ -316,15 +298,15 @@ class SimulationResults(object):
 		"""
 		Returns a dictionary of available driver functions for 
 		accessing simulation results.
-		"""
-		return {}
-	
-	def vector(self, name):
-		"""
-		Returns vector named *name* from results. 
+		
+		They are used for measurement evaluation in 
+		:class:`~pyopus.evaluator.performance.PerformanceEvaluator` objects 
+		and are used as part of the environment for evaluating the measures. 
 		
 		The following functions (dictionary key names) are usually available:
 		
+		* ``ipath`` - a reference to the :func:`ipath` function for constructing
+		  object paths in hierarchical designs
 		* ``vector`` - retrieve a vector by its raw name in the results group
 		* ``v`` - retrieve a node potential or potential difference between two 
 		  nodes
@@ -337,6 +319,12 @@ class SimulationResults(object):
 		corresponding to a vector or the default scale of the results group
 		* ``scale``     - retrieve the scale corresponding to a vector or the 
 		default scale of the results group
+		"""
+		return {}
+	
+	def vector(self, name):
+		"""
+		Returns vector named *name* from results. 
 		"""
 		raise PyOpusError("The method is not defined.")
 	

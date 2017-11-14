@@ -80,7 +80,8 @@ from ..misc.debug import DbgMsgOut, DbgMsg
 from .. import PyOpusError
 
 __all__ = [ 'ipath', 'save_all', 'save_voltage', 'save_current', 'save_property', 
-			'an_op', 'an_dc', 'an_ac', 'an_tran', 'an_noise', 'SpiceOpus' ] 
+			'an_op', 'an_dc', 'an_ac', 'an_tran', 'an_noise', 'SpiceOpus', 
+			'SpiceOpusSimulationResults' ] 
 
 simulatorDescription=("SpiceOpus", "Spice Opus")
 """
@@ -879,16 +880,30 @@ class SpiceOpus(Simulator):
 			
 		if runOK:
 			job=self.jobList[jobIndex]
+			
+			fileName=self.simulatorID+"_job"+str(jobIndex)+'_'+job['name']+'.raw'
+			
+			if self.debug>1: 
+				DbgMsgOut("SOSI", "Reading results from '"+fileName+"'.")
+				
 			try:
 				rawData=raw_read(
-					self.simulatorID+"_job"+str(jobIndex)+'_'+job['name']+'.raw'
+					fileName
 				)
-				return SpiceOpusSimulationResults(rawData)
+				retVal=SpiceOpusSimulationResults(rawData)
 			except:
-				return None
+				retVal=None
 			
 		else:
-			return None
+			retVal=None
+			
+		if self.debug>0:
+			if retVal is not None:
+				DbgMsgOut("SOSI", "Job '"+str(job['name'])+"' OK")
+			else:
+				DbgMsgOut("SOSI", "Job '"+str(job['name'])+"' FAILED")
+				
+		return retVal
 		
 	def jobGroupCount(self):
 		"""
@@ -992,19 +1007,6 @@ class SpiceOpus(Simulator):
 		
 		return seq
 
-	def driverTable(self):
-		"""
-		Returns a dictionary of functions that are available during 
-		results processing. 
-		
-		The following functions (dictionary key names) are available:
-		
-		* ``ipath`` - a reference to the :func:`ipath` function
-		"""
-		return {
-			'ipath': ipath
-		}
-	
 
 class SpiceOpusSimulationResults(SimulationResults):
 	def __init__(self, rawData):
@@ -1053,7 +1055,7 @@ class SpiceOpusSimulationResults(SimulationResults):
 	def scaleName(self, vecName=None, resIndex=0):
 		"""
 		If *vecName* is specified returns the name of the scale vector 
-		corresponding to the specified vector is the *resIndex*-th 
+		corresponding to the specified vector in the *resIndex*-th 
 		plot. Usually this is the default scale. 
 		
 		If *vecName* is not specified returns the name of the vector 
@@ -1072,7 +1074,7 @@ class SpiceOpusSimulationResults(SimulationResults):
 	def scale(self, vecName=None, resIndex=0):
 		"""
 		If *vecName* is specified returns the scale corresponding to 
-		the specified vector is the *resIndex*-th plot. Usually this 
+		the specified vector in the *resIndex*-th plot. Usually this 
 		is the default scale. 
 		
 		If *vecName* is not specified returns the default scale of the 
@@ -1164,6 +1166,7 @@ class SpiceOpusSimulationResults(SimulationResults):
 		accessing simulation results.
 		"""
 		return {
+			'ipath': ipath, 
 			'scaleName': self.scaleName, 
 			'scale': self.scale, 
 			'vector': self.vector, 
