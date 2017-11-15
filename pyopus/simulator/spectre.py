@@ -1138,6 +1138,12 @@ class SpectreSimulationResults(SimulationResults):
 		"""
 		return self.rawData[5]
 	
+	def vectorNames(self):
+		"""
+		Returns the names of available vectors. 
+		"""
+		return list(self.rawData[0].keys())
+		
 	def vector(self, name):
 		"""
 		Returns vector named *name*. 
@@ -1147,7 +1153,7 @@ class SpectreSimulationResults(SimulationResults):
 			return resGrp[0][name]
 		else:
 			raise PyOpusError("Vector '%s' not found." % (name))
-		
+	
 	def scaleName(self, vecName=None):
 		"""
 		If *vecName* is specified returns the name of the scale vector 
@@ -1215,30 +1221,38 @@ class SpectreSimulationResults(SimulationResults):
 		input noise spectrum density is returned (depending on the value of 
 		*reference*). 
 		
-		Partial noise spectra are in V^2/Hz, total spectra are in V/sqrt(Hz). 
+		In the simulator output file partial noise spectra are stored as 
+		squared noise (V^2/Hz or A^2/Hz). Total noise spectra are stored 
+		as V/sqrt(Hz) or A/sqrt(Hz). 
+		This function always returns squared noise with V^2/Hz or A^2/Hz 
+		as unit. 
 		
 		The spectrum is obtained from the *resIndex*-th plot. 
 		"""
 		if name is None:
 			# Input/output noise spectrum
 			if reference=='input':
-				spec=self.vector('in')
+				spec=self.vector('in')**2
 			elif reference=='output':
-				spec=self.vector('out')
+				spec=self.vector('out')**2
 			elif reference=='gain':
+				# gain is out/in
 				spec=self.vector('gain')
 			else:
 				raise PyOpusError("Bad noise reference.")
 		else:
 			# Partial spectrum
 			if reference=='input':
-				A=self.vector('gain')
+				A=(self.vector('out')/self.vector('in'))**2
 			elif reference=='output':
 				A=1.0
 			else:
 				raise PyOpusError("Bad noise reference.")
 			
-			spec=self.vector(str(name)+"."+str(contrib))/A
+			if contrib is None:
+				spec=self.vector(str(name)+".total")/A
+			else:
+				spec=self.vector(str(name)+"."+str(contrib))/A
 			
 		return spec
 		
@@ -1251,6 +1265,7 @@ class SpectreSimulationResults(SimulationResults):
 			'ipath': ipath, 
 			'scaleName': self.scaleName, 
 			'scale': self.scale, 
+			'vectorNames': self.vectorNames, 
 			'vector': self.vector, 
 			'v': self.v, 
 			'i': self.i, 

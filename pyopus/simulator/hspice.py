@@ -630,8 +630,10 @@ class HSpice(Simulator):
 			
 			# Prepare file ending list for jobs. 
 			self.jobIndex2fileEnding=[""]*len(self.jobList)
+			self.jobIndex2paFileEnding=[""]*len(self.jobList)
 			
-			# Traverse all jobs in flas job sequence. 
+			# Traverse all jobs in flat job sequence. 
+			paSeq=0
 			for jobIndex in self.flatJobSequence: 
 				# Get job. 
 				job=self.jobList[jobIndex]
@@ -666,9 +668,12 @@ class HSpice(Simulator):
 				else:
 					anCodeCount[anCode]+=1
 				fileEnding=anCode+str(anCodeCount[anCode])
+				paFileEnding="pa"+str(paSeq)
+				paSeq+=1
 				
-				# Store file ending
+				# Store file endings
 				self.jobIndex2fileEnding[jobIndex]=fileEnding 
+				self.jobIndex2paFileEnding[jobIndex]=paFileEnding
 							
 				f.write('* Analysis: '+job['name']+'\n')
 				f.write('.lib an'+fileEnding+'\n')
@@ -1012,9 +1017,10 @@ class HSpice(Simulator):
 		"""
 		if runOK is None:
 			runOK=self.lastRunStatus
-			
+		
+		path2num={}
+		job=self.jobList[jobIndex]
 		if runOK:
-			job=self.jobList[jobIndex]
 			fileEnding=self.jobIndex2fileEnding[jobIndex]
 			fileName=self.simulatorID+'.'+fileEnding
 			
@@ -1025,20 +1031,36 @@ class HSpice(Simulator):
 				rawData=hspice_read(
 					fileName
 				)
-				retVal=HSpiceSimulationResults(rawData)
 			except:
-				retVal=None
+				rawData=None
 			
+			paFileName=self.simulatorID+'.'+self.jobIndex2paFileEnding[jobIndex]
+			if self.debug>1: 
+				DbgMsgOut("HSSI", "Reading .pa# file '"+paFileName+"'.")
+			
+			try:
+				with open(paFileName, "r") as f:
+					while True:
+						l=f.readline()
+						if not l:
+							break
+						
+						l=l.strip()
+						ntxt, path = l.split(" ")
+						subn=int(ntxt)
+						path2num[path]=subn
+			except:
+				pass
 		else:
-			retVal=None
+			rawData=None
 			
 		if self.debug>0:
-			if retVal is not None:
+			if rawData is not None:
 				DbgMsgOut("HSSI", "Job '"+str(job['name'])+"' OK")
 			else:
 				DbgMsgOut("HSSI", "Job '"+str(job['name'])+"' FAILED")
 				
-		return retVal
+		return HSpiceSimulationResults(rawData, path2num)
 		
 	def jobGroupCount(self):
 		"""
@@ -1140,13 +1162,36 @@ class HSpice(Simulator):
 		self.flatJobSequence=[]
 		for jobGroup in seq:
 			self.flatJobSequence.extend(jobGroup)
-				
+		
 		return seq
 
 	
 class HSpiceSimulationResults(SimulationResults):
-	def __init__(self, rawData):
+	def __init__(self, rawData, path2num={}):
 		self.rawData=rawData
+		self.path2num=path2num
+		
+		# TODO: handle .pa# files with subcircuit numbers
+		
+		#from pprint import pprint
+		#print("New results")
+		#pprint(self.vectorNames())
+		#print()
+	
+	def shorten(self, path):
+		lastDotPos=path.rfind(".")
+		if lastDotPos<0:
+			# Not found, do not translate
+			return path
+		
+		# Path including the last dot
+		p=path[:(lastDotPos+1)]
+		if p in self.path2num:
+			num=self.path2num[p]
+			return str(num)+":"+path[(lastDotPos+1):]
+		
+		# Not found in dictionary, do not translate
+		return path
 	
 	def title(self):
 		"""
@@ -1181,6 +1226,15 @@ class HSpiceSimulationResults(SimulationResults):
 		# Second index is an index into a tuple with 6 elements, take element 0
 		# Third index is an index into a tuple with 3 elements, take element 1 (variable values)
 		return self.rawData[0][0][1]
+	
+	def vectorNames(self, resIndex=0):
+		"""
+		Returns the names of available vectors. 
+		"""
+		if resIndex<0 or resIndex>len(self.rawData[0][0][2]):
+			raise PyOpusError("Result group index out of bounds.")
+		
+		return list(self.rawData[0][0][2][resIndex].keys())
 	
 	def vector(self, name, resIndex=0):
 		"""
@@ -1288,15 +1342,20 @@ class HSpiceSimulationResults(SimulationResults):
 			# Partial spectrum
 			if reference=='input':
 				A=(
-					self.vector('innoise', resIndex=resIndex) /
-					self.vector('outnoise', resIndex=resIndex)
+					self.vector('outnoise', resIndex=resIndex) /
+					self.vector('innoise', resIndex=resIndex)
 				)
 			elif reference=='output':
 				A=1.0
 			else:
 				raise PyOpusError("Bad noise reference.")
 			
-			spec=self.vector(str(contrib)+'('+str(name), resIndex=resIndex)*A
+			shortName=self.shorten(name)
+			
+			if contrib is None:
+				spec=self.vector('nt('+str(shortName), resIndex=resIndex)/A
+			else:
+				spec=self.vector(str(contrib)+'('+str(shortName), resIndex=resIndex)/A
 		
 		return spec
 		
@@ -1309,6 +1368,7 @@ class HSpiceSimulationResults(SimulationResults):
 			'ipath': ipath, 
 			'scaleName': self.scaleName, 
 			'scale': self.scale, 
+			'vectorNames': self.vectorNames, 
 			'vector': self.vector, 
 			'v': self.v, 
 			'i': self.i, 

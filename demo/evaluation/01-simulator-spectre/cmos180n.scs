@@ -1,5 +1,6 @@
 // Downloaded from http://www.eas.asu.edu/~ptm/
 // 180nm BSIM3 model card for bulk CMOS: V0.0
+// Spectre
 
 // changed lmax to 4u
 // parametrized vth0 and u0
@@ -9,10 +10,13 @@ library ptm18
 // WCD model 
 section wcd
 include "cmos180n.scs" section=dfl
-parameters vth0n=vth0nt
-parameters u0n=u0nt
-parameters vth0p=vth0pt
-parameters u0p=u0pt
+// Assume vth and u0 corners (based on 4 variables) are at 3 sigma from origin
+// Therefore vth0n, vth0p, u0n, and u0p in these corners must be at 3/sqrt(4) sigma from origin
+// Sigma of respective parameters is therefore sqrt(4)/3 of the value in corner
+parameters vth0n=vth0nt*(1+vth0nd*2/3*gvtnmm)
+parameters u0n=u0nt*(1+u0nd*2/3*gu0nmm)
+parameters vth0p=vth0pt*(1+vth0pd*2/3*gvtpmm)
+parameters u0p=u0pt*(1+u0pd*2/3*gu0pmm)
 include "cmos180n.scs" section=model
 endsection
 

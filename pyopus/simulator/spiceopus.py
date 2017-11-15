@@ -878,9 +878,8 @@ class SpiceOpus(Simulator):
 		if runOK is None:
 			runOK=self.lastRunStatus
 			
+		job=self.jobList[jobIndex]
 		if runOK:
-			job=self.jobList[jobIndex]
-			
 			fileName=self.simulatorID+"_job"+str(jobIndex)+'_'+job['name']+'.raw'
 			
 			if self.debug>1: 
@@ -1039,6 +1038,15 @@ class SpiceOpusSimulationResults(SimulationResults):
 		
 		return self.rawData[resIndex][5]
 	
+	def vectorNames(self, resIndex=0):
+		"""
+		Returns the names of available vectors. 
+		"""
+		if resIndex<0 or resIndex>len(self.rawData):
+			raise PyOpusError("Result group index out of bounds.")
+		
+		return list(self.rawData[resIndex][0].keys())
+	
 	def vector(self, name, resIndex=0):
 		"""
 		Returns vector named *name* from *resIndex*-th plot. 
@@ -1134,6 +1142,9 @@ class SpiceOpusSimulationResults(SimulationResults):
 		input noise spectrum density is returned (depending on the value of 
 		*reference*). 
 		
+		Partial and total noise spectra are returned as squared noise 
+		(in V^2/Hz or A^2/Hz). 
+		
 		The spectrum is obtained from the *resIndex*-th plot. 
 		"""
 		if name is None:
@@ -1148,15 +1159,18 @@ class SpiceOpusSimulationResults(SimulationResults):
 			# Partial spectrum
 			if reference=='input':
 				A=(
-					self.vector('inoise_spectrum', resIndex=resIndex) /
-					self.vector('onoise_spectrum', resIndex=resIndex)
+					self.vector('onoise_spectrum', resIndex=resIndex) /
+					self.vector('inoise_spectrum', resIndex=resIndex)
 				)
 			elif reference=='output':
 				A=1.0
 			else:
 				raise PyOpusError("Bad noise reference.")
 			
-			spec=self.vector("onoise_"+str(name)+"_"+str(contrib), resIndex=resIndex)*A
+			if contrib is None:
+				spec=self.vector("onoise_"+str(name), resIndex=resIndex)/A
+			else:
+				spec=self.vector("onoise_"+str(name)+"_"+str(contrib), resIndex=resIndex)/A
 		
 		return spec
 		
@@ -1169,6 +1183,7 @@ class SpiceOpusSimulationResults(SimulationResults):
 			'ipath': ipath, 
 			'scaleName': self.scaleName, 
 			'scale': self.scale, 
+			'vectorNames': self.vectorNames, 
 			'vector': self.vector, 
 			'v': self.v, 
 			'i': self.i, 

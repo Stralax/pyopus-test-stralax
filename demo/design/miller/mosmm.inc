@@ -1,4 +1,4 @@
-* Mismatch model of NMOS and PMOS
+* Mismatch model of NMOS and PMOS, Spice Opus
 *   w, l, m    ... MOS parameters
 *   vtmm, u0mm ... normalized mismatch (+1 means +1 sigma)
 

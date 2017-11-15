@@ -319,15 +319,6 @@ class PerformanceEvaluator:
 		self.analyses=analyses
 		self.measures=measures
 		
-		if cornerOrder is not None:
-			self.cornerOrder=cornerOrder
-		else:
-			self.cornerOrder=list(corners.keys())
-			
-		self.spawnerLevel=spawnerLevel
-		
-		self.cleanupAfterJob=cleanupAfterJob
-		
 		if corners is not None:
 			self.corners=corners
 		else:
@@ -339,6 +330,15 @@ class PerformanceEvaluator:
 					'params': {}
 				}
 			}
+		
+		if cornerOrder is not None:
+			self.cornerOrder=cornerOrder
+		else:
+			self.cornerOrder=list(self.corners.keys())
+			
+		self.spawnerLevel=spawnerLevel
+		
+		self.cleanupAfterJob=cleanupAfterJob
 		
 		# Set fixed parameters
 		self.setParameters(params)
