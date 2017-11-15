@@ -1008,6 +1008,10 @@ class SpiceOpus(Simulator):
 
 
 class SpiceOpusSimulationResults(SimulationResults):
+	"""
+	Objects of this class hold SPICE OPUS simulation results. 
+	"""
+	
 	def __init__(self, rawData):
 		self.rawData=rawData
 	

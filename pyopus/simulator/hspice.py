@@ -1167,6 +1167,11 @@ class HSpice(Simulator):
 
 	
 class HSpiceSimulationResults(SimulationResults):
+	"""
+	Objects of this class hold HSPICE simulation results
+	along with the data from the corresponding .pa# file. 
+	"""
+	
 	def __init__(self, rawData, path2num={}):
 		self.rawData=rawData
 		self.path2num=path2num

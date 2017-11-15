@@ -291,6 +291,9 @@ class Simulator(object):
 	
 	
 class SimulationResults(object):
+	"""
+	Base class for simulation results. 
+	"""
 	def __init__(self):
 		pass
 	
@@ -301,13 +304,15 @@ class SimulationResults(object):
 		
 		They are used for measurement evaluation in 
 		:class:`~pyopus.evaluator.performance.PerformanceEvaluator` objects 
-		and are used as part of the environment for evaluating the measures. 
+		where they appear as a part of the environment for evaluating the 
+		measures. 
 		
 		The following functions (dictionary key names) are usually available:
 		
 		* ``ipath`` - a reference to the :func:`ipath` function for constructing
 		  object paths in hierarchical designs
-		* ``vector`` - retrieve a vector by its raw name in the results group
+		* ``vectorNames`` - returns the list of available raw vectors
+		* ``vector`` - retrieve a vector by its raw name
 		* ``v`` - retrieve a node potential or potential difference between two 
 		  nodes
 		* ``i`` - retrieve a current flowing through an instance (usually a 
@@ -316,9 +321,9 @@ class SimulationResults(object):
 		  saves during simulation with a correspondign save directive)
 		* ``ns`` - retrieve a noise spectrum
 		* ``scaleName`` - retrieve the name of the vector holding the scale 
-		corresponding to a vector or the default scale of the results group
+		  corresponding to a vector or the default scale of a results group
 		* ``scale``     - retrieve the scale corresponding to a vector or the 
-		default scale of the results group
+		  default scale of a results group
 		"""
 		return {}
 	

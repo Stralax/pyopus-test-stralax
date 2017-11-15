@@ -1117,6 +1117,10 @@ class Spectre(Simulator):
 	
 	
 class SpectreSimulationResults(SimulationResults):
+	"""
+	Objects of this class hold Spectre simulation results. 
+	"""
+	
 	def __init__(self, rawData):
 		self.rawData=rawData
 	
