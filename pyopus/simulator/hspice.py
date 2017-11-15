@@ -1171,14 +1171,16 @@ class HSpiceSimulationResults(SimulationResults):
 		self.rawData=rawData
 		self.path2num=path2num
 		
-		# TODO: handle .pa# files with subcircuit numbers
-		
-		#from pprint import pprint
-		#print("New results")
-		#pprint(self.vectorNames())
-		#print()
-	
 	def shorten(self, path):
+		"""
+		Returns the shortened name of an instance based on the subcircuit
+		number listed in the corresponding .pa# file. 
+		
+		If the full instance path is ``x1.xm1.m0`` and ``x1.xm1.`` is 
+		subcircuit number 5, then the shortened name is ``5:m0``. 
+		
+		Shortened names are used for accessing noise contributions. 
+		"""
 		lastDotPos=path.rfind(".")
 		if lastDotPos<0:
 			# Not found, do not translate
