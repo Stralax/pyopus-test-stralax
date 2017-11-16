@@ -277,7 +277,7 @@ of multiple worst case performances in parallel, ...).
 PyOPUS provides a plotting mechanism based on MatPlotLib and PyQt5 with 
 an interface and capabilities similar to those available in MATLAB.
 The plots are handled by a separate thread so you can write your programs
-just like you are were used to in MATLAB. Professional quality plots can be 
+just like you are used to in MATLAB. Professional quality plots can be 
 easily exported to a large number of raster and vector formats for inclusion 
 in your documents. The plotting capability can also be used for visualizing
 simulation results after an optimization run or even during an optimization run. 
