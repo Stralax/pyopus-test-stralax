@@ -40,7 +40,7 @@ heads = {
 
 variables={
 	'mosList': [ 'xmn2', 'xmn3', 'xmn1', 'xmn1b', 'xmn4', 'xmp1', 'xmp2', 'xmp3' ], 
-	#'plt': plt 
+	'isNmos':  [ 1,      1,      1,      1,       1,      0,      0,      0 ], 
 }
 
 analyses = {
@@ -139,6 +139,19 @@ analyses = {
 		'saves': [ "all()" ], 
 		'command': "ac(1, 1e9, 'dec', 10)"
 	}, 	
+	'noise': {
+		'head' : 'opus', 
+		'modules': [ 'def', 'tb' ], 
+		'options': {
+			'method': 'gear'
+		}, 
+		'params': {
+			'rin': 1e6,
+			'rfb': 1e6
+		},
+		'saves': [ "all()" ], 
+		'command': "noise(1, 1e12, 'dec', 10, 'vin', 'out')"
+	}, 
 	'tran': {
 		'head' : 'opus', 
 		'modules': [ 'def', 'tb' ], 
@@ -183,14 +196,34 @@ measures = {
 	# Vgs overdrive (Vgs-Vth)
 	'vgs_drv': {
 		'analysis': 'op', 
-		'expression': "array(list(map(m.Poverdrive(p, 'vgs', p, 'vth'), ipath(mosList, 'x1', 'm0'))))", 
+		'expression': """
+res=[]
+for inst in mosList:
+	fullName=ipath(inst, 'x1', 'm0')
+	vgs=p(fullName, 'vgs')
+	vth=p(fullName, 'vth')
+	diff=float(vgs-vth)
+	res.append(diff)
+	# m.debug("%s: vgs=%f vth=%f" % (fullName, vgs, vth))
+__result=np.array(res)
+""", 
 		'vector': True, 
 		'lower': 0.0, 
 	}, 
 	# Vds overdrive (Vds-Vdsat)
 	'vds_drv': {
 		'analysis': 'op', 
-		'expression': "array(list(map(m.Poverdrive(p, 'vds', p, 'vdsat'), ipath(mosList, 'x1', 'm0'))))", 
+		'expression': """
+res=[]
+for inst in mosList:
+	fullName=ipath(inst, 'x1', 'm0')
+	vds=p(fullName, 'vds')
+	vdsat=p(fullName, 'vdsat')
+	diff=float(vds-vdsat)
+	res.append(diff)
+	# m.debug("%s: vds=%f vdsat=%f" % (fullName, vds, vdsat))
+__result=np.array(res)
+""", 
 		'vector': True, 
 		'lower': 0.0, 
 	}, 
@@ -285,6 +318,26 @@ overshup=m.Tovershoot(v('out'), scale(), t1=(param['pw']+param['tstart']+param['
 		'lower': 60.0, 
 		'depends': [ 'gain', 'gain_vss' ]
 	},
+	'onoise1k': {
+		'analysis': 'noise', 
+		'expression': "m.XatI(ns('output'), m.IatXval(scale(), 1e3)[0])", 
+	}, 
+	'inoise1k': {
+		'analysis': 'noise', 
+		'expression': "m.XatI(ns('input'), m.IatXval(scale(), 1e3)[0])", 
+	}, 
+	'in1kmn2id': {
+		'analysis': 'noise', 
+		'expression': "m.XatI(ns('input', ipath('xmn2', 'x1', 'm0'), 'id'), m.IatXval(scale(), 1e3)[0])", 
+	}, 
+	'in1kmn2rd': {
+		'analysis': 'noise', 
+		'expression': "m.XatI(ns('input', ipath('xmn2', 'x1', 'm0'), 'rd'), m.IatXval(scale(), 1e3)[0])", 
+	}, 
+	'in1kmn2': {
+		'analysis': 'noise', 
+		'expression': "m.XatI(ns('input', ipath('xmn2', 'x1', 'm0')), m.IatXval(scale(), 1e3)[0])", 
+	}, 
 	'area': {
 		'analysis': None, 
 		'expression': (
@@ -380,7 +433,8 @@ for name in [
 	'p1vt', 'p1u0', 'p2vt',  'p2u0', 
 	'p3vt', 'p3u0', 'n1bvt', 'n1bu0', 
 	'n1vt', 'n1u0', 'n2vt',  'n2u0',
-	'n3vt', 'n3u0', 'n4vt',  'n4u0'
+	'n3vt', 'n3u0', 'n4vt',  'n4u0', 
+	'gvtnmm', 'gu0nmm', 'gvtpmm', 'gu0pmm'
 ]: 
 	statParams[name]={
 		'lo': -10.0, 

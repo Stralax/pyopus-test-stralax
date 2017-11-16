@@ -1,4 +1,5 @@
 * Test topology - rejection ratios
+* Spice Opus
 
 x1 (inp inn out vdd vss bias 0 vdd) amp
 vdd (vdd 0) dc={vdd} ac={acvdd}

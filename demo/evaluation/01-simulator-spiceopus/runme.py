@@ -120,20 +120,20 @@ if __name__=='__main__':
 	
 	# Go through all job groups, write file, run it and collect results
 	for i in range(ngroups):
-		# Delete old loaded results (free memory). 
-		sim.resetResults()
-		
 		# Run jobs in job group. 
 		(jobIndices, status)=sim.runJobGroup(i)
 		
 		print("")
 		for j in jobIndices:
-			name=jobList[i]['name']
-			sim.collectResults([j], status)
-			if sim.activateResult(j) is not None:
-				print("Job %d (%s): Vout=%e" % (j, name, sim.res_voltage("out")))
+			# Job name
+			jobName=jobList[j]['name']
+			# Load results
+			res=sim.readResults(j, status)
+			# Print results
+			if res is not None:
+				print("Job %d (%s): Vout=%e" % (j, jobName, res.v("out")))
 			else:
-				print("Job %d (%s): no results" % (j, name))
+				print("Job %d (%s): no results" % (j, jobName))
 		print("")
 
 	sim.cleanup()

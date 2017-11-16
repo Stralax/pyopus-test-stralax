@@ -69,7 +69,7 @@ from .. import PyOpusError
 from os import remove, listdir
 
 
-__all__ = [ 'Simulator' ]
+__all__ = [ 'Simulator', 'SimulationResults' ]
 
 # TODO: stop changing input structures by adding missing defaults
  
@@ -120,6 +120,7 @@ class Simulator(object):
 		# Input parameters dictionary
 		self.inputParameters={}
 		
+		# TODO: remove
 		# Results of the simulation
 		self.results={}
 		self.activeResult=None
@@ -278,65 +279,40 @@ class Simulator(object):
 		"""
 		# The derived class has to override this method
 		raise PyOpusError(DbgMsg("SI", "The method is not defined."))
-		
-	def collectResults(self, indices, runOK=None):
+	
+	def readResults(self, jobIndex, runOK=None):
 		"""
-		Collect the result groups produced by the jobs with indices given by 
-		the *indices* list. The *indices* list is the list returned by the 
-		:meth:`runJobGroup` method as *jobIndices*. Can also be used to load 
-		results of multiple job group runs by combining the *jobIndices* 
-		corresponding to the respective job groups. 
+		Read results of job with given *jobIndex*. 
 		
-		*runOK* is the status returned by the :meth:`runJobGroup` method. 
-		If *runOK* is not given, the status of the last job that was run is 
-		used. If *runOK* is ``False`` ``None`` is set for the result groups 
-		corresponding to the jobs specified by *indices*. 
+		*runOK* specifies the status returned by the :meth:`runJobGroup` 
+		method which produced the results. 
 		"""
 		raise PyOpusError(DbgMsg("SI", "The method is not defined."))
 	
-	def resetResults(self):
-		"""
-		Removes all collected result groups from memory. Sets the active result 
-		group to ``None``.  
-		"""
-		self.results={}
-		self.activeResult=None
 	
-	def activateResult(self, i):
-		"""
-		Activate the result group corresponding to the *i*-th job. 
-		Return the structure with the results of *i*-th job. 
-		If the result group is not found, ``None`` is returned and the active 
-		result group becomes ``None``. 
-		"""
-		if i not in self.results:
-			self.activeResults=None
-		else:
-			self.activeResult=self.results[i]
-		return self.activeResult
+class SimulationResults(object):
+	"""
+	Base class for simulation results. 
+	"""
+	def __init__(self):
+		pass
 	
-	def haveResult(self):
+	def driverTable(self):
 		"""
-		Return ``True`` is the active result group is not ``None`` (i.e. a 
-		result group was successfully obtained with simulation, loaded, and 
-		activated). 
-		"""
-		return self.activeResult is not None
-	
-	#
-	# Retrieval of simulation results
-	#
-	
-	def getGenerators(self):
-		"""
-		Returns a dictionary of functions that retrieve results from the active 
-		result group. These functions are referred to as **the generators**. 
+		Returns a dictionary of available driver functions for 
+		accessing simulation results.
+		
 		They are used for measurement evaluation in 
 		:class:`~pyopus.evaluator.performance.PerformanceEvaluator` objects 
-		and are used as part of the environment for evaluating the measures. 
+		where they appear as a part of the environment for evaluating the 
+		measures. 
 		
 		The following functions (dictionary key names) are usually available:
 		
+		* ``ipath`` - a reference to the :func:`ipath` function for constructing
+		  object paths in hierarchical designs
+		* ``vectorNames`` - returns the list of available raw vectors
+		* ``vector`` - retrieve a vector by its raw name
 		* ``v`` - retrieve a node potential or potential difference between two 
 		  nodes
 		* ``i`` - retrieve a current flowing through an instance (usually a 
@@ -344,9 +320,17 @@ class Simulator(object):
 		* ``p`` - retrieve an element instance property (assuming that it was 
 		  saves during simulation with a correspondign save directive)
 		* ``ns`` - retrieve a noise spectrum
-		* ``scale`` - retrieve the default scale of the result group
-		* ``ipath`` - construct a hierarchical path name of a node/element 
-		  instance/model
+		* ``scaleName`` - retrieve the name of the vector holding the scale 
+		  corresponding to a vector or the default scale of a results group
+		* ``scale``     - retrieve the scale corresponding to a vector or the 
+		  default scale of a results group
 		"""
 		return {}
+	
+	def vector(self, name):
+		"""
+		Returns vector named *name* from results. 
+		"""
+		raise PyOpusError("The method is not defined.")
+	
 	

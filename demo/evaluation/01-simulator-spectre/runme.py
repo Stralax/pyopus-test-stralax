@@ -121,21 +121,21 @@ if __name__=='__main__':
 
 	# Go through all job groups, write file, run it and collect results
 	for i in range(ngroups):
-		# Delete old loaded results (free memory). 
-		sim.resetResults()
-		
 		# Run jobs in job group. 
 		(jobIndices, status)=sim.runJobGroup(i)
 		
 		print("")
 		for j in jobIndices:
-			name=jobList[i]['name']
-			sim.collectResults([j], status)
-			if sim.activateResult(j) is not None:
-				print("Job %d (%s): Vout=%e" % (j, name, sim.res_voltage("out")))
-				print("Job %d (%s): Isrc=%e" % (j, name, sim.res_current("vdd")))
+			# Job name
+			jobName=jobList[j]['name']
+			# Load results
+			res=sim.readResults(j, status)
+			# Print results
+			if res is not None:
+				print("Job %d (%s): Vout=%e" % (j, jobName, res.v("out")))
+				print("Job %d (%s): Isrc=%e" % (j, jobName, res.i("vdd")))
 				try:
-					print("Job %d (%s): Pvdd=%e" % (j, name, sim.res_property("vdd", "pwr")))
+					print("Job %d (%s): Pvdd=%e" % (j, jobName, res.p("vdd", "pwr")))
 				except:
 					pass
 			else:

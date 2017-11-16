@@ -33,7 +33,7 @@ One result group always contains only one plot. See
 """
 
 import subprocess
-from .base import Simulator
+from .base import Simulator, SimulationResults
 from .rawfile import raw_read
 import os
 import platform
@@ -43,7 +43,8 @@ from ..misc.debug import DbgMsgOut, DbgMsg
 from .. import PyOpusError
 
 __all__ = [ 'ipath', 'save_all', 'save_voltage', 'save_current', 'save_property', 
-			'an_op', 'an_dc', 'an_ac', 'an_tran', 'an_noise', 'Spectre' ] 
+			'an_op', 'an_dc', 'an_ac', 'an_tran', 'an_noise', 'Spectre', 
+			'SpectreSimulationResults' ] 
 
 simulatorDescription=("Spectre", "Cadence Spectre")
 """
@@ -508,6 +509,13 @@ class Spectre(Simulator):
 	def __init__(self, binary=None, args=[], debug=0, saveSplit=False):
 		Simulator.__init__(self, binary, args, debug)
 		
+		# Index of job group whose results were loaded last
+		self.loadedResultsGroup=None
+		# Loaded results for the loadedResultsGroup
+		self.loadedResults=None
+		# Converter from jobIndex to result index in group
+		job2resultsIndex={}
+		
 		self.saveSplit=saveSplit
 		self._compile()
 	
@@ -918,6 +926,10 @@ class Spectre(Simulator):
 		*jobIndices* is a list of job indices corresponding to the *i*-th job 
 		group. *status* is the status returned by the :meth:`runFile` method. 
 		"""
+		# Forget old loaded results
+		self.loadedResultsGroup=None
+		self.loadedResults=None
+		
 		# Write file for job group. 
 		filename=self.writeFile(i)
 		
@@ -932,59 +944,78 @@ class Spectre(Simulator):
 		
 		return (jobIndices, self.lastRunStatus)
 	
-	def collectResults(self, indices, runOK=None):
+	def readResults(self, jobIndex, runOK=None):
 		"""
-		Collects the results produces by running jobs with indices given by 
-		the *indices* list. *runOK* specifies the status returned by the 
-		:meth:`runJobGroup` method which produced the results. 
+		Read results of a job with given *jobIndex*. 
 		
-		If *runOK* is ``False`` the result groups of the jobs with indices 
-		given by *indices* are set to ``None``. 
+		*runOK* specifies the status returned by the :meth:`runJobGroup` 
+		method which produced the results. If not specified the run status 
+		stored by the simulator is used. 
 		
-		A results group corresponding to some job is set to ``None`` if the 
-		.raw file is not successfully loaded. 
+		Returns an object of the class :class:`SpiceOpusSimulationResults`. 
+		If the run failed or the results file cannot be read the ``None``
+		is returned. 
 		"""
 		if runOK is None:
 			runOK=self.lastRunStatus
 			
 		if runOK:
-			# Collect results
-			count=0
-			countOK=0
-			for jobIndex in indices:
-				# Because there are results of every job in a job group are in one file, 
-				# we convert jobIndex to groupIndex
-				groupIndex=self.jobGroupIndex[jobIndex]
-				
-				# The result may already be loaded because someone asked for the results
-				# of a different job in the same group before
-				if jobIndex in self.results:
-					continue
-				
-				# Load the file, reverse bytes in double values (those Cadence folks and endianness don't mix)
-				reslist=raw_read(self.simulatorID+"_group"+str(groupIndex)+'.raw', reverse=1)
-				
-				# Go through reslist and distribute results
+			# Because the results of all jobs in a job group are in one file, 
+			# we convert jobIndex to groupIndex
+			groupIndex=self.jobGroupIndex[jobIndex]
+			
+			# Do we already have these results loaded
+			if self.loadedResultsGroup!=groupIndex:
+				# No, load them
+				# Get the list of jobs in this group
 				jobsInGroup=self.jobSequence[groupIndex]
+				# Build converter to job index in results list
+				self.job2resultsIndex={}
 				for ii in range(len(jobsInGroup)):
-					jobNdx=jobsInGroup[ii]
-					if ii<len(reslist):
-						self.results[jobNdx]=[reslist[ii]]
-					else:
-						self.results[jobNdx]=None
-			
-			# Count
-			for jobIndex in indices:
-				if self.results[jobIndex] is not None:
-					countOK+=1
-				count+=1
-			
-			if self.debug>0:
-				DbgMsgOut("SPSI", "  "+str(countOK)+"/"+str(count)+" jobs OK")
+					self.job2resultsIndex[jobsInGroup[ii]]=ii
+				
+				fileName=self.simulatorID+"_group"+str(groupIndex)+'.raw'
+				
+				if self.debug>1: 
+					DbgMsgOut("SPSI", "Reading results from '"+fileName+"'.")
+				
+				# Load group of results
+				try:
+					# Load the file, reverse bytes in double values (those Cadence folks and endianness don't mix well)
+					self.loadedResults=raw_read(
+						fileName, 
+						reverse=1
+					)
+					self.loadedResultsGroup=groupIndex
+				except:
+					self.loadedResults=None
+					self.loadedResultsGroup=None
 		else:
-			# Simulator failed, no results
-			for jobIndex in indices: 
-				self.results[jobIndex]=None
+			self.loadedResults=None
+			self.loadedResultsGroup=None
+		
+		# Now pick the job results out of the list
+		job=self.jobList[jobIndex]
+		if self.loadedResults is None:
+			# Failed to load results
+			retVal=None
+		else:
+			# Get consecutive index of requested job
+			ii=self.job2resultsIndex[jobIndex]
+			
+			# Index out of bounds
+			if ii<0 or ii>=len(self.loadedResults):
+				retVal=None
+			else:
+				retVal=SpectreSimulationResults(self.loadedResults[ii])
+				
+		if self.debug>0:
+			if retVal is not None:
+				DbgMsgOut("SPSI", "Job '"+str(job['name'])+"' OK.")
+			else:
+				DbgMsgOut("SPSI", "Job '"+str(job['name'])+"' FAILED.")
+			
+		return retVal
 	
 	def jobGroupCount(self):
 		"""
@@ -1083,112 +1114,165 @@ class Spectre(Simulator):
 				del job['processedSaves']
 		
 		return seq
-
-		
-	#
-	# Retrieval of simulation results
-	#
 	
-	def res_voltage(self, node1, node2=None, resIndex=0):
+	
+class SpectreSimulationResults(SimulationResults):
+	"""
+	Objects of this class hold Spectre simulation results. 
+	"""
+	
+	def __init__(self, rawData):
+		self.rawData=rawData
+	
+	def title(self):
+		"""
+		Return the title of the results. 
+		"""
+		return self.rawData[3]
+	
+	def date(self):
+		"""
+		Return the date of the results. 
+		"""
+		return self.rawData[4]
+	
+	def name(self):
+		"""
+		Return the name of the results. 
+		"""
+		return self.rawData[5]
+	
+	def vectorNames(self):
+		"""
+		Returns the names of available vectors. 
+		"""
+		return list(self.rawData[0].keys())
+		
+	def vector(self, name):
+		"""
+		Returns vector named *name*. 
+		"""
+		resGrp=self.rawData
+		if name in resGrp[0]:
+			return resGrp[0][name]
+		else:
+			raise PyOpusError("Vector '%s' not found." % (name))
+	
+	def scaleName(self, vecName=None):
+		"""
+		If *vecName* is specified returns the name of the scale vector 
+		corresponding to the specified vector. 
+		Usually this is the default scale. 
+		
+		If *vecName* is not specified returns the name of the vector 
+		holding the default scale. 
+		"""
+		resGrp=self.rawData
+		
+		if vecName not in resGrp[2]:
+			return resGrp[1]
+		else:
+			return resGrp[2][vecName]
+	
+	def scale(self, vecName=None):
+		"""
+		If *vecName* is specified returns the scale corresponding to 
+		the specified vector. Usually this is the default scale. 
+		
+		If *vecName* is not specified the default scale is returned. 
+		"""
+		name=self.scaleName(vecName)
+		return self.vector(name)
+	
+	def v(self, node1, node2=None):
 		"""
 		Retrieves the voltage corresponding to *node1* (voltage between 
-		nodes *node1* and *node2* if *node2* is also given) from the 
-		active result. 
+		nodes *node1* and *node2* if *node2* is also given). 
 		"""
 		if node2 is None:
-			return self.activeResult[resIndex][0][node1]
+			return self.vector(node1)
 		else:
-			return self.activeResult[resIndex][0][node1]-self.activeResult[resIndex][0][node2]
+			return self.vector(node1)-self.vector(node2)
 	
-	def res_current(self, name, resIndex=0):
+	def i(self, name):
 		"""
-		Retrieves the current flowing through instance *name* from the 
-		active result group. 
+		Retrieves the current flowing through instance *name*. 
 		"""
-		return self.activeResult[resIndex][0][name+':p']
-		
-	def res_property(self, name, parameter, index=None, resIndex=0):
+		return self.vector(name+":p")
+	
+	def p(self, name, parameter, index=None):
 		"""
-		Retrieves property named *parameter* belonging to instance 
-		named *name*. The property is retrieved from the active 
-		result. 
+		Retrieves the *index*-th component of property named *parameter* 
+		belonging to  instance named *name*. *index* must always be 
+		``None`` because Spectre does not support vector properties. 
 		
 		Note that this works only of the property was saved with a 
 		corresponding save directive. 
 		"""
+		
 		if index is None:
-			return self.activeResult[resIndex][0][name+':'+parameter]
+			return self.vector(name+':'+parameter)
 		else:
 			raise PyOpusError(DbgMsg("SPSI", "Device properties do not have indices in SPECTRE."))
-			
 	
-	def res_noise(self, reference, name=None, contrib=None, resIndex=0):
+	def ns(self, reference, name=None, contrib=None):
 		"""
 		Retrieves the noise spectrum density of contribution *contrib* of 
 		instance *name* to the input/output noise spectrum density. *reference* 
-		can be ``'input'`` or ``'output'``. If ``'gain'`` is given as 
-		*reference* the gain is returned. 
+		can be ``'input'`` or ``'output'``. 
 		
 		If *name* and *contrib* are not given the output or the equivalent 
 		input noise spectrum density is returned (depending on the value of 
 		*reference*). 
 		
-		Partial noise spectra are in V^2/Hz, total spectra are in V/sqrt(Hz). 
+		In the simulator output file partial noise spectra are stored as 
+		squared noise (V^2/Hz or A^2/Hz). Total noise spectra are stored 
+		as V/sqrt(Hz) or A/sqrt(Hz). 
+		This function always returns squared noise with V^2/Hz or A^2/Hz 
+		as unit. 
 		
-		The spectrum is obtained from the active result. 
+		The spectrum is obtained from the *resIndex*-th plot. 
 		"""
-		# TODO: units of total/partial input/output spectra (V**2/Hz or V**2)
 		if name is None:
 			# Input/output noise spectrum
 			if reference=='input':
-				spec=self.activeResult[resIndex][0]['in']
+				spec=self.vector('in')**2
 			elif reference=='output':
-				spec=self.activeResult[resIndex][0]['out']
+				spec=self.vector('out')**2
 			elif reference=='gain':
-				spec=self.activeResult[resIndex][0]['gain']
+				# gain is out/in
+				spec=self.vector('gain')
 			else:
 				raise PyOpusError("Bad noise reference.")
 		else:
 			# Partial spectrum
 			if reference=='input':
-				# A=self.activeResult[resIndex][0]['inoise_spectrum']/self.activeResult[resIndex][0]['onoise_spectrum']
-				A=self.activeResult[resIndex][0]['gain']
+				A=(self.vector('out')/self.vector('in'))**2
 			elif reference=='output':
 				A=1.0
 			else:
 				raise PyOpusError("Bad noise reference.")
 			
-			spec=self.activeResult[resIndex][0][str(name)+"."+str(contrib)]/A
-	
+			if contrib is None:
+				spec=self.vector(str(name)+".total")/A
+			else:
+				spec=self.vector(str(name)+"."+str(contrib))/A
+			
 		return spec
 		
-	def res_scale(self, resIndex=0):
+	def driverTable(self):
 		"""
-		Retrieves the default scale of the active result. 
-		"""
-		scaleName=self.activeResult[resIndex][1]
-		return self.activeResult[resIndex][0][scaleName]
-	
-	def getGenerators(self):
-		"""
-		Returns a dictionary of functions that retrieve results from the 
-		active result group. 
-		
-		The following functions (dictionary key names) are available:
-		
-		* ``v`` - a reference to the :meth:`res_voltage` method
-		* ``i`` - a reference to the :meth:`res_current` method
-		* ``p`` - a reference to the :meth:`res_property` method
-		* ``ns`` - a reference to the :meth:`res_noise` method
-		* ``scale`` - a reference to the :meth:`res_scale` method
-		* ``ipath`` - a reference to the :func:`ipath` function
+		Returns a dictionary of available driver functions for 
+		accessing simulation results.
 		"""
 		return {
-			'v': self.res_voltage, 
-			'i': self.res_current, 
-			'p': self.res_property, 
-			'ns': self.res_noise, 
-			'scale': self.res_scale, 
-			'ipath': ipath
+			'ipath': ipath, 
+			'scaleName': self.scaleName, 
+			'scale': self.scale, 
+			'vectorNames': self.vectorNames, 
+			'vector': self.vector, 
+			'v': self.v, 
+			'i': self.i, 
+			'p': self.p, 
+			'ns': self.ns, 
 		}
-	
