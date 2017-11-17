@@ -3,12 +3,11 @@ from PyQt5.QtGui import *
 from PyQt5.QtCore import *
 
 from .widgets import *
-from ..misc.sqlite import *
+from ..design.sqlite import *
 from .restree import *
 from .restext import *
 from .style import styleWidget
 from .fileview import *
-from ..misc.sqlite import *
 from .delegates import QPComboBox
 
 import os, datetime

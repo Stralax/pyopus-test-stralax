@@ -169,8 +169,10 @@ from sys import exc_info
 from traceback import format_exception, format_exception_only
 from ..simulator import simulatorClass
 from ..misc.debug import DbgMsgOut, DbgMsg
+from ..misc.identify import locationID
 from ..parallel.cooperative import cOS
 from .. import PyOpusError
+import os, tempfile, shutil
 
 from pickle import dumps
 
@@ -217,6 +219,36 @@ class PerformanceEvaluator:
 	*activeMeasures* is a list of measure names that are evaluated by the 
 	evaluator. If it is not specified all measures are active. Active measures 
 	can be changed by calling the :meth:`setActiveMeasures` method. 
+	
+	*cornerOrder* - specified the order in which corners should be listed
+	
+	*storeResults* - enables storing of simulation results in pickle files. 
+	Results are stored locally on the machine where the corresponding 
+	simulator job is run. The content of a results file is a pickled 
+	object of class derived from :class:`SimulationResults`. 
+	
+	*resultsFolder* - specifies the folder where the results should be 
+	stored. When set to ``None`` the results are stored in the system's 
+	temporary folder. 
+	
+	*resultsPrefix* - specifies the prefix for the results file names.
+	
+	A pickle file is prefixed by *resultsPrefix* followed by an id 
+	obtained from the :func:`misc.identify.locationID` function, job name,
+	and an additional string that makes the file unique. 
+	
+	The complete list of pickle files across hosts is stored in the 
+	``resFiles`` member which is a dictionary. The key to this dictionary 
+	is a tuple comprising the host identifier (derived from the 
+	:class:`pyopus.parallel.vm.HostID` class) and a tuple comprising 
+	corner name and analysis name. Entries in this dictionary are full 
+	paths to pickle files. If files are stored locally (on the host 
+	where the host :class:`PerformanceEvaluator` was invoked) the host 
+	identifier is ``None``. 
+	
+	Pickle files can be collected on the host that invoked the 
+	:class:`PerformanceEvaluator` by calling the :meth:`collectResultFiles`
+	method or deleted by calling the :meth:`deleteResultFiles` method. 
 	
 	*params* is a dictionary of parameters that have the same value 
 	every time the object is called. They should not be passed in the 
@@ -308,7 +340,9 @@ class PerformanceEvaluator:
 	# Constructor
 	def __init__(
 		self, heads, analyses, measures, corners=None, params={}, variables={}, activeMeasures=None, 
-		cornerOrder=None, debug=0, cleanupAfterJob=True, 
+		cornerOrder=None, 
+		storeResults=False, resultsFolder=None, resultsPrefix="", 
+		debug=0, cleanupAfterJob=True, 
 		spawnerLevel=1
 	):
 		# Debug mode flag
@@ -330,6 +364,10 @@ class PerformanceEvaluator:
 					'params': {}
 				}
 			}
+		
+		self.storeResults=storeResults
+		self.resultsFolder=resultsFolder
+		self.resultsPrefix=resultsPrefix
 		
 		if cornerOrder is not None:
 			self.cornerOrder=cornerOrder
@@ -1021,13 +1059,15 @@ class PerformanceEvaluator:
 				yield (
 					self.processJob, [
 						headName, simulator, jobList, keyList, localsMaster, i, 
-						inputParams, self.isScript, self.key2measures, self.measures, self.cleanupAfterJob, 
+						inputParams, self.isScript, self.key2measures, self.measures, 
+						self.storeResults, self.resultsFolder, self.resultsPrefix, 
+						self.cleanupAfterJob, 
 						self.debug
 					]
 				)
 	
 	@classmethod
-	def processJob(cls, headName, simulator, jobList, keyList, localsMaster, i, inputParams, isScript, key2measures, measures, cleanupAfterJob, debug):
+	def processJob(cls, headName, simulator, jobList, keyList, localsMaster, i, inputParams, isScript, key2measures, measures, storeResults, resultsFolder, resultsPrefix, cleanupAfterJob, debug):
 		# Run jobs in job group and collect results. 
 		(jobIndices, status)=simulator.runJobGroup(i)
 		
@@ -1035,6 +1075,7 @@ class PerformanceEvaluator:
 		analysisCount={}
 		
 		# Go through all job indices in i-th job group. 
+		resFiles={}
 		for j in jobIndices: 
 			# Get (corner, analysis) key for j-th job. 
 			key=keyList[j]
@@ -1157,23 +1198,102 @@ class PerformanceEvaluator:
 					if measureName not in results:
 						results[measureName]={}
 					results[measureName][cornerName]=cls._postprocessMeasure(measureValue, isVector, debug)
-		
+			
+			# Store simulator results in a temporary pickle file
+			if storeResults:
+				namePrefix=resultsPrefix+locationID()+'_'+job['name']+"_"
+				tmpfh, filePath = tempfile.mkstemp(prefix=namePrefix, dir=resultsFolder)
+				os.write(tmpfh, dumps(res))
+				os.fsync(tmpfh)
+				os.close(tmpfh)
+				resFiles[key]=filePath
+			
 		# Clean up
 		if cleanupAfterJob:
 			simulator.cleanup()
 		
-		return results, analysisCount
+		return results, analysisCount, resFiles
 	
 	def collectResults(self, analysisCount, results):
 		while True:
-			index, job, (res1, anCount) = (yield)
+			index, job, (res1, anCount, resFiles) = (yield)
+			host=None
+			
+			for key, resFile in resFiles.items():
+				self.resFiles[(host, key)]=resFile
+			
 			updateAnalysisCount(analysisCount, anCount)
 			for measName, cornerResults in res1.items():
 				if measName not in results:
 					results[measName]={}
 				for cornerName, value in cornerResults.items():
 					results[measName][cornerName]=value
+	
+	def collectResultFiles(self, destination, prefix="", move=True):
+		"""
+		Result files are always stored locally on the host where the 
+		corresponding simulator job was run. This function copies or 
+		moves them to the host where the :class:`PerformanceEvaluator`
+		object was called to evaluate the circuit's performance. 
 		
+		The files are stored in a folder specified by *destination*. 
+		If *move* is set to ``True`` the original files are removed. 
+		
+		The file name consists of *prefix*, corner name, analysis name, 
+		and ``.pck``. 
+		
+		Returns a dictionary with (cornerName, analysisName) for key 
+		holding the corresponding result file names. 
+		"""
+		files={}
+		for (host, key), localPath in self.resFiles.items():
+			cornerName, analysisName = key
+			destinationFile=prefix+cornerName+'_'+analysisName+'.pck'
+			destinationPath=os.path.join(
+				destination, 
+				destinationFile
+			)
+			files[key]=destinationFile
+			if host is None:
+				# Locally stored
+				try:
+					if move:
+						shutil.move(localPath, destinationPath)
+					else:
+						shutil.copy2(localPath, destinationPath)
+				except:
+					raise
+					pass
+			else:
+				# Remotely stored
+				
+				# TODO: Spawn copy tasks
+				pass
+			
+			# TODO: Join copy tasks
+		
+		return files
+	
+	def deleteResultFiles(self):
+		"""
+		Removes the result files from all hosts where simulation jobs 
+		were run. 
+		"""
+		for (host, (corneName, analysisName)), localPath in self.resFiles.items():
+			if host is None:
+				# Locally stored
+				try:
+					os.remove(localPath)
+				except:
+					pass
+			else:
+				# Remotely stored
+				
+				# TODO: Spawn remove rasks
+				pass
+			
+			# TODO: Join remove tasks
+	
 	def __call__(self, parameters={}):
 		if self.debug: 
 			DbgMsgOut("PE", "Evaluation started.") 
@@ -1212,6 +1332,7 @@ class PerformanceEvaluator:
 		# Reset temporary results storage
 		results={}
 		analysisCount={}
+		self.resFiles={}
 		
 		# Dispatch tasks
 		cOS.dispatch(
@@ -1438,12 +1559,13 @@ class PerformanceAnnotator(Annotator):
 		self.pe=performanceEvaluator
 	
 	def produce(self):
-		return self.pe.results.copy(), self.pe.inputParams.copy(), self.pe.analysisCount.copy()
+		return self.pe.results.copy(), self.pe.inputParams.copy(), self.pe.analysisCount.copy(), self.pe.resFiles.copy()
 	
 	def consume(self, annotation):
 		self.pe.results=annotation[0]
 		self.pe.inputParams=annotation[1]
 		self.pe.analysisCount=annotation[2]
+		self.pe.resFiles=annotation[3]
 
 					
 # Performance record collector

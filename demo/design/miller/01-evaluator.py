@@ -8,6 +8,7 @@ from pyopus.evaluator.performance import PerformanceEvaluator
 from pyopus.parallel.mpi import MPI
 from pyopus.parallel.cooperative import cOS
 import numpy as np
+from pprint import pprint
 
 # TODO: fails if MPI is supported and PARALLEL_MIRRORED_STORAGE is not defined
 
@@ -36,10 +37,27 @@ if __name__=='__main__':
 	cOS.setVM(MPI(mirrorMap={'*':'.'}))
 	
 	# Measures have no corners listed - they are evaluated across all specified corners
-	pe=PerformanceEvaluator(heads, analyses, measures, corners, variables=variables, debug=2)
+	pe=PerformanceEvaluator(
+		heads, analyses, measures, corners, variables=variables, 
+		storeResults=True, resultsFolder=".", resultsPrefix="restemp_", 
+		debug=2
+	)
 	results, anCount = pe([nominalDesign, nominalStat])
 	print(pe.formatResults(nMeasureName=10, nCornerName=15))
-
+	
+	# Print the temporary pickled result files across hosts
+	# Dictionary key is (host, (corner, analysis))
+	print("\nResult files across hosts")
+	pprint(pe.resFiles)
+	
+	# Move temprary pickled result files to the host where pe() was called
+	files=pe.collectResultFiles(destination=".", prefix="res_", move=True)
+	
+	# Print names of pickled result files on the host where pe() was called
+	# Dictionary key is (corner, analysis)
+	print("\nCollected result files")
+	pprint(files)
+	
 	# Cleanup temporary files
 	pe.finalize()
 	

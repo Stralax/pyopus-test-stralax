@@ -28,19 +28,19 @@ if __name__=='__main__':
 		#'out_w':    6.642604e-05,
 		#'r_out':    2.663909e+04,
 		
-		'c_out':   1.350200e-11,
-		'dif_l':   3.971333e-06,
-		'dif_w':   6.729129e-05,
-		'load_l':  3.916933e-06,
-		'load_w':  9.042724e-05,
-		'mirr_l':  3.163978e-07,
-		'mirr_ld': 1.907942e-06,
-		'mirr_w':  2.079864e-05,
-		'mirr_wd': 7.945652e-06,
-		'mirr_wo': 6.022680e-05,
-		'out_l':   2.014189e-07,
-		'out_w':   8.300578e-05,
-		'r_out':   6.759872e+04,
+		'c_out':   6.400797e-12,
+		'dif_l':   2.221779e-06,
+		'dif_w':   3.537441e-05,
+		'load_l':  2.738756e-06,
+		'load_w':  8.889633e-05,
+		'mirr_l':  1.482006e-06,
+		'mirr_ld': 3.863808e-06,
+		'mirr_w':  8.247913e-05,
+		'mirr_wd': 2.789902e-05,
+		'mirr_wo': 3.615814e-05,
+		'out_l':   2.900445e-07,
+		'out_w':   6.243379e-05,
+		'r_out':   1.602595e+04,
 	}
 	
 	# Add 'wcd' module to all analyses (we have no corners)
@@ -81,8 +81,8 @@ if __name__=='__main__':
 	# 	spawnerLevel=1
 	# )
 	# res, anCount = wcd(wcList)
-	# print wcd.formatResults()
-	# print anCount
+	# print(wcd.formatResults())
+	# print(anCount)
 	
 	# Verify yield with worst case analysis
 	#wc=WorstCase(
@@ -92,8 +92,8 @@ if __name__=='__main__':
 	#	spawnerLevel=1
 	#)
 	#res, anCount = wc(wcList)
-	#print wc.formatResults()
-	#print anCount
+	#print(wc.formatResults())
+	#print(anCount)
 	
 	# Finalize cOS parallel environment
 	cOS.finalize()

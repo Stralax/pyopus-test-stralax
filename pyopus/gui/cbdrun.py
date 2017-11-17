@@ -1,6 +1,7 @@
 from pyopus.design.cbd import CornerBasedDesign
 from pyopus.evaluator.aggregate import formatParameters
-from pyopus.misc.sqlite import *
+from pyopus.design.sqlite import *
+import os
 
 __all__ = [ 'runCBD' ]
 
@@ -9,6 +10,9 @@ def runCBD(project, task, sqldb):
 	project=project
 	task=task
 	
+	# Pickled results folder
+	os.mkdir('waveforms.pck')	
+					
 	# Prepare database
 	taskEntryId=None
 	if sqldb is not None:
@@ -108,8 +112,10 @@ def runCBD(project, task, sqldb):
 		optimizerOptions=optimizerSettings, 
 		debug=task['output']['taskdebug'] if task['output']['taskdebug'] is not None else 0, 
 		cleanupAfterJob=not task['output']['keepfiles'], 
+		sqldb=sqldb, parentId=taskEntryId, 
 		saveAll=task['output']['saveallresults'], 
-		sqldb=sqldb, parentId=taskEntryId
+		saveWaveforms=task['output']['savewaveforms'], 
+		waveformsFolder="waveforms.pck"
 	)
 		
 	atDesign, aggregator, analysisCount = cbd()
