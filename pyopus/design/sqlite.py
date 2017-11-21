@@ -614,6 +614,7 @@ class SQLiteDatabase(object):
 			# Drop tables
 			cur.execute("DROP TABLE IF EXISTS payloads")
 			cur.execute("DROP TABLE IF EXISTS data")
+			cur.execute("DROP TABLE IF EXISTS waveforms")
 			
 			# Create tables
 			cur.execute("""
