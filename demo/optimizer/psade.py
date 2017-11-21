@@ -15,15 +15,13 @@ from pyopus.parallel.mpi import MPI
 if __name__=='__main__':
 	cOS.setVM(MPI())
 	
-	seed(0)
-	
 	ndim=30
 	
 	prob=glbc.SchwefelA(n=ndim)
 	slowProb=RandomDelay(prob, [0.001, 0.010])
 	
 	opt=ParallelSADE(
-		slowProb, prob.xl, prob.xh, debug=0, maxiter=75000
+		slowProb, prob.xl, prob.xh, debug=0, maxiter=75000, seed=None
 	)
 	cc=CostCollector()
 	opt.installPlugin(cc)

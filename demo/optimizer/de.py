@@ -15,8 +15,6 @@ from pyopus.parallel.mpi import MPI
 if __name__=='__main__':
 	cOS.setVM(MPI())
 	
-	seed(0)
-	
 	ndim=30
 	popSize=50
 	
@@ -25,7 +23,7 @@ if __name__=='__main__':
 	
 	opt=DifferentialEvolution(
 		slowProb, prob.xl, prob.xh, debug=0, 
-		maxGen=150, populationSize=popSize, w=0.5, pc=0.3
+		maxGen=150, populationSize=popSize, w=0.5, pc=0.3, seed=None
 	)
 	cc=CostCollector()
 	opt.installPlugin(cc)
