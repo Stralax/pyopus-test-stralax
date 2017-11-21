@@ -37,9 +37,10 @@ if __name__=='__main__':
 	cOS.setVM(MPI(mirrorMap={'*':'.'}))
 	
 	# Measures have no corners listed - they are evaluated across all specified corners
+	# Temporary result files are stored in system TMP folder (resultsFolder=None)
 	pe=PerformanceEvaluator(
 		heads, analyses, measures, corners, variables=variables, 
-		storeResults=True, resultsFolder=".", resultsPrefix="restemp_", 
+		storeResults=True, resultsFolder=None, resultsPrefix="restemp_", 
 		debug=2
 	)
 	results, anCount = pe([nominalDesign, nominalStat])
@@ -50,8 +51,15 @@ if __name__=='__main__':
 	print("\nResult files across hosts")
 	pprint(pe.resFiles)
 	
-	# Move temprary pickled result files to the host where pe() was called
+	s=set()
+	for h, k in pe.resFiles.keys():
+		s.add(h)
+	print("Set of hosts where results are stored:", s)
+	
+	# Move temporary pickled result files to the host where pe() was called
+	files={}
 	files=pe.collectResultFiles(destination=".", prefix="res_", move=True)
+	# pe.deleteResultFiles()
 	
 	# Print names of pickled result files on the host where pe() was called
 	# Dictionary key is (corner, analysis)

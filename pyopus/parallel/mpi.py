@@ -63,7 +63,7 @@ class MPIHostID(HostID):
 		return self.name!=other.name
 		
 	def __hash__(self):
-		return self.name.hash()
+		return hash(self.name)
 		
 	def __str__(self):
 		if self.valid():
@@ -71,6 +71,9 @@ class MPIHostID(HostID):
 		else: 
 			return "MPI_NOHOST"
 	
+	def __repr__(self):
+		return "MPIHostID("+repr(self.name)+")"
+		
 	def valid(self):
 		"""
 		Returns ``True`` if this :class:`MPIHostID` object is valid. 
@@ -125,7 +128,10 @@ class MPITaskID(TaskID):
 			return "%d:%d" % (self.rank, self.number)
 		else: 
 			return "MPI_NOTASK"
-			
+	
+	def __repr__(self):
+		return "MPITaskID("+repr(self.rank)+", "+repr(self.number)+")"
+	
 	def valid(self):
 		"""
 		Returns ``True`` if this :class:`MPITaskID` object is valid. 
@@ -225,6 +231,25 @@ class MPI(VirtualMachine):
 		return mpi.COMM_WORLD.Get_size()-len(MPI.vmStatus['usedSlots'])
 	
 	@staticmethod
+	def freeSlotsSet():
+		"""
+		Returns the slot numbers of free slots. 
+		
+		Works only on the spawner. 
+		"""
+		return MPI.vmStatus['freeSlots']
+	
+	@staticmethod
+	def hostsWithFreeSlots():
+		"""
+		Returns set of objects of class :class:`HostID` corresponding 
+		to hosts with at least one free slot. 
+		
+		Works only on the spawner. 
+		"""
+		return MPI.vmStatus['freeHosts']
+		
+	@staticmethod
 	def hosts():
 		"""
 		Returns a list of :class:`MPIHostID` objects corresponding to all 
@@ -248,17 +273,17 @@ class MPI(VirtualMachine):
 		return MPITaskID(MPI.rank, MPI.taskNumber)
 	
 	@staticmethod
-	def hostID(task=None):
+	def hostID(taskID=None):
 		"""
 		Returns the :class:`MPIHostID` object corresponding to *task*. 
 		
 		If *task* is not specified, the :class:`MPIHostID` object corresponding 
 		to the caller task is returned. 
 		"""
-		if task is None:
+		if taskID is None:
 			return MPIHostID(MPI.host)
 		else:
-			return MPIHostID(MPI.vmStatus['slot2host'][task.rank])
+			return MPIHostID(MPI.vmStatus['slot2host'][taskID.rank])
 	
 	@staticmethod
 	def parentTaskID():
@@ -346,8 +371,9 @@ class MPI(VirtualMachine):
 		# Get a list of free slots on specified hosts/all hosts
 		slotlist=[]
 		if targetList is None:
-			for host in MPI.vmStatus['hosts'].keys():
-				slotlist.extend(MPI.vmStatus['hosts'][host]['freeSlots'])
+			#for host in MPI.vmStatus['hosts'].keys():
+			#	slotlist.extend(MPI.vmStatus['hosts'][host]['freeSlots'])
+			slotlist=MPI.vmStatus['freeSlots']
 		else:
 			for hostObj in targetList:
 				host=hostObj.name
@@ -382,7 +408,10 @@ class MPI(VirtualMachine):
 			host=MPI.vmStatus['slots'][slot]['host']
 			MPI.vmStatus['hosts'][host]['freeSlots'].discard(slot)
 			MPI.vmStatus['slots'][slot]['taskNumber']=taskNumber
+			if len(MPI.vmStatus['hosts'][host]['freeSlots'])<=0:
+				MPI.vmStatus['freeHosts'].discard(MPIHostID(host))
 			MPI.vmStatus['usedSlots'].add(slot)
+			MPI.vmStatus['freeSlots'].discard(slot)
 			
 			# Prepare MPITaskID object
 			taskIDlist.append(MPITaskID(slot, taskNumber))
@@ -473,7 +502,10 @@ class MPI(VirtualMachine):
 				MPI.vmStatus['slots'][source]['taskNumber']=-1
 				host=MPI.vmStatus['slots'][source]['host']
 				MPI.vmStatus['hosts'][host]['freeSlots'].add(source)
+				if len(MPI.vmStatus['hosts'][host]['freeSlots'])>0:
+					MPI.vmStatus['freeHosts'].add(MPIHostID(host))
 				MPI.vmStatus['usedSlots'].discard(source)
+				MPI.vmStatus['freeSlots'].add(source)
 				
 			taskID=MPITaskID(source, taskNumber)
 			return (taskID, MsgTaskExit(taskID))
@@ -745,7 +777,10 @@ def updateSpawnerInfo():
 	
 	* ``hosts`` - information about the hosts in the virtual machine
 	* ``slots`` - information about the task slots in the virtual machine
+	* ``freeSlots`` - set of free slots
 	* ``usedSlots`` - set of used slots, 
+	* ``freeHosts`` - set of objects of class :class:`HostID` corresponding 
+	*                 to hosts with at least one free slot
 	* ``slot2host`` - a dictionary for getting the hostname from slot number
 	
 	``hosts`` is a dictionary with ``hostname`` for key and members that 
@@ -790,6 +825,8 @@ def updateSpawnerInfo():
 			} 
 		} , 
 		'usedSlots': set([0]), 
+		'freeSlots': set(), 
+		'freeHosts': set(), 
 		'slot2host': { 0: MPI.host } 
 	}
 	
@@ -816,6 +853,15 @@ def updateSpawnerInfo():
 		# Slot to host conversion
 		MPI.vmStatus['slot2host'][src]=hostname
 		count+=1
+	
+	# Initial set of free slots
+	MPI.vmStatus['freeSlots']=set(range(1, worldsize))
+	
+	# Initial set of free hosts
+	for hostName, desc in MPI.vmStatus['hosts'].items():
+		if len(desc['freeSlots'])>0:
+			MPI.vmStatus['freeHosts'].add(MPIHostID(hostName))
+	
 	
 #
 # Mark thet we are the first imported VM

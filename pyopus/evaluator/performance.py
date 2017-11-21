@@ -1216,11 +1216,10 @@ class PerformanceEvaluator:
 	
 	def collectResults(self, analysisCount, results):
 		while True:
-			index, job, (res1, anCount, resFiles) = (yield)
-			host=None
+			index, job, (res1, anCount, resFiles), hostID = (yield)
 			
 			for key, resFile in resFiles.items():
-				self.resFiles[(host, key)]=resFile
+				self.resFiles[(hostID, key)]=resFile
 			
 			updateAnalysisCount(analysisCount, anCount)
 			for measName, cornerResults in res1.items():
@@ -1229,6 +1228,32 @@ class PerformanceEvaluator:
 				for cornerName, value in cornerResults.items():
 					results[measName][cornerName]=value
 	
+	@classmethod
+	def collectResultFilesWorker(cls, xferList, move):
+		collected={}
+		for localPath, abstractPath, (key, destinationFile) in xferList:
+			destinationPath=cOS.toActualPath(abstractPath)
+			try:
+				if move:
+					shutil.move(localPath, destinationPath)
+				else:
+					shutil.copy2(localPath, destinationPath)
+				collected[key]=destinationFile
+			except:
+				pass
+		
+		return collected 
+	
+	@classmethod
+	def deleteResultFilesWorker(cls, localFilesList):
+		status=[]
+		for localPath in localFilesList:
+			try:
+				os.remove(localPath)
+				status.append(True)
+			except:
+				status.append(False)
+			
 	def collectResultFiles(self, destination, prefix="", move=True):
 		"""
 		Result files are always stored locally on the host where the 
@@ -1245,33 +1270,67 @@ class PerformanceEvaluator:
 		Returns a dictionary with (cornerName, analysisName) for key 
 		holding the corresponding result file names. 
 		"""
+		# Prepare files dictionary
 		files={}
+		
+		# Group keys by hosts
+		toCollect={}
 		for (host, key), localPath in self.resFiles.items():
-			cornerName, analysisName = key
-			destinationFile=prefix+cornerName+'_'+analysisName+'.pck'
-			destinationPath=os.path.join(
-				destination, 
-				destinationFile
-			)
-			files[key]=destinationFile
-			if host is None:
-				# Locally stored
+			if host not in toCollect:
+				toCollect[host]=[]
+			toCollect[host].append((key, localPath))
+		
+		# Handle local files first
+		if None in toCollect:
+			for key, localPath in toCollect[None]:
+				cornerName, analysisName = key
+				destinationFile=prefix+cornerName+'_'+analysisName+'.pck'
+				destinationPath=os.path.join(
+					destination, 
+					destinationFile
+				)
 				try:
 					if move:
 						shutil.move(localPath, destinationPath)
 					else:
 						shutil.copy2(localPath, destinationPath)
+					files[key]=destinationFile
 				except:
-					raise
 					pass
-			else:
-				# Remotely stored
-				
-				# TODO: Spawn copy tasks
-				pass
 			
-			# TODO: Join copy tasks
+			# Remove local file entries from dictionary
+			del toCollect[None]
+			
+		# Now handle remote files by spawning collect jobs
+		tidList=set()
+		for host, fileList in toCollect.items():
+			xferList=[]
+			for key, localPath in fileList:
+				cornerName, analysisName = key
+				destinationFile=prefix+cornerName+'_'+analysisName+'.pck'
+				destinationPath=os.path.join(
+					destination, 
+					destinationFile
+				)
+				abstractPath=cOS.toAbstractPath(destinationPath)
+				xferList.append(
+					(localPath, abstractPath, (key, destinationFile))
+				)
+				
+			tid=cOS.Spawn(
+				self.collectResultFilesWorker, 
+				(xferList, move), 
+				remote=True, block=False, enqueue=True
+			)
+			tidList.add(tid)
 		
+		# Join collect jobs
+		while len(tidList)>0:
+			jr=cOS.Join(block=True)
+			for tid, retval in jr.items():
+				tidList.discard(tid)
+				files.update(retval)
+			
 		return files
 	
 	def deleteResultFiles(self):
@@ -1279,21 +1338,43 @@ class PerformanceEvaluator:
 		Removes the result files from all hosts where simulation jobs 
 		were run. 
 		"""
-		for (host, (corneName, analysisName)), localPath in self.resFiles.items():
-			if host is None:
-				# Locally stored
+		# Group keys by hosts
+		toCollect={}
+		for (host, key), localPath in self.resFiles.items():
+			if host not in toCollect:
+				toCollect[host]=[]
+			toCollect[host].append((key, localPath))
+		
+		# Handle local files first
+		if None in toCollect:
+			for key, localPath in toCollect[None]:
 				try:
 					os.remove(localPath)
 				except:
 					pass
-			else:
-				# Remotely stored
-				
-				# TODO: Spawn remove rasks
-				pass
 			
-			# TODO: Join remove tasks
-	
+			del toCollect[None]
+			
+		# Now handle remote files by spawning delete jobs
+		tidList=set()
+		for host, fileList in toCollect.items():
+			delList=[]
+			for key, localPath in fileList:
+				delList.append(localPath)
+			
+			tid=cOS.Spawn(
+				self.deleteResultFilesWorker, 
+				(delList, ), 
+				remote=True, block=False, enqueue=True
+			)
+			tidList.add(tid)
+			
+		# Join remove tasks
+		while len(tidList)>0:
+			jr=cOS.Join(block=True)
+			for tid, retval in jr.items():
+				tidList.discard(tid)
+		
 	def __call__(self, parameters={}):
 		if self.debug: 
 			DbgMsgOut("PE", "Evaluation started.") 
@@ -1338,7 +1419,7 @@ class PerformanceEvaluator:
 		cOS.dispatch(
 			jobList=self.generateJobs(inputParams), 
 			collector=self.collectResults(analysisCount, results), 
-			remote=self.spawnerLevel<=1
+			collectHostIDs=True, remote=self.spawnerLevel<=1
 		)
 		
 		# Store results

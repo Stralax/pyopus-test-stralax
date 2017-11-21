@@ -24,7 +24,7 @@ tasks across multiple processors.
 """
 
 from greenlet import greenlet
-from pyopus.parallel.base import MsgTaskResult, MsgTaskExit
+from pyopus.parallel.base import MsgTaskResult, MsgTaskExit, translateToAbstractPath, translateToActualPath
 from ..misc import identify
 from ..misc.debug import DbgMsg, DbgMsgOut
 from .. import PyOpusError
@@ -51,44 +51,82 @@ class Spawn(SysCall):
 	* *kwargs* - keyword arguments to the task's function
 	* *remote* - ``True`` if a remote spawn is requested. Spawns a local 
 	  task if the scheduler has no VM object or *remote* is ``False``. 
+	* *targetHostID* - specifies the :class:`HostID` of the host where 
+	  the remote task should be started. ``None`` corresponds to any host. 
 	* *block* - ``True`` if a remote spawn should block until a slot is 
-	  free. Has no effect for local spawns. Nonblocking remote spawn 
-	  returns -1 on failure. 
-	
+	  free. Has no effect for local spawns. A nonblocking remote spawn 
+	  returns tid=-1 on failure. 
+	* *enqueue* - ``True`` if a remote spawn should be queued if no slot 
+	  is available. Setting *block* to ``True`` implies *enqueue* is also 
+	  ``True`` regardless of the value passed as *enqueue*. 
+	* *extendedReturnValue* - when set to ``True`` the return value is a 
+	  tuple of the form ``(tid, taskID, hostID)``. For local tasks 
+	  ``taskID`` and ``hostII`` are always ``None``. For remote tasks 
+	  they contain the :class:`TaskID` and :class:`HostID` objects 
+	  corresponding to the remote task. If a task is enqueued for 
+	  remote execution with a nonblocking spawn ``taskID`` is ``None``
+	  while ``hostID`` is equal to *targetHostID*. 
+	  
 	Returns the tid of a spawned task. 
 	"""
-	def __init__(self, func, args=[], kwargs={}, remote=False, block=True):
+	def __init__(self, func, args=[], kwargs={}, remote=False, targetHostID=None, block=True, enqueue=True, extendedReturnValue=False):
 		self.func=func
 		self.remote=remote
+		self.targetHostID=targetHostID
 		self.block=block
+		self.enqueue=enqueue or block is True
 		self.args=args
 		self.kwargs=kwargs
+		self.extendedReturnValue=extendedReturnValue
 	
 	def handle(self, sched, task):
 		# Check if we can hope to spawn remotely, if not now then at least sometime in the future
-		if self.remote and sched.vm is not None and sched.vm.freeSlots()+len(sched.remoteTasks)>0:
+		if (
+			self.remote and # Remote spawn requested
+			sched.vm is not None and # Have a VM
+			sched.vm.freeSlots()+len(sched.remoteTasks)>0 # Have at least one slot
+		):
 			# Remote spawn
-			newTask=sched.new(parent=task, func=self.func, remote=True, args=self.args, kwargs=self.kwargs)
+			newTask=sched.new(parent=task, func=self.func, remote=True, targetHostID=self.targetHostID, args=self.args, kwargs=self.kwargs)
 			if newTask is None:
-				# No slots for a remote task
-				if self.block:
+				# Failed to spawn, no slots for a remote task
+				if self.enqueue:
 					# Blocking spawn
 					# Enqueue this spawn
-					sched.enqueueSpawn(self, task)
+					sched.enqueueSpawn(self, task, self.targetHostID)
+					
+					# Nonblocking enqueued spawn
+					if not self.block:
+						if self.extendedReturnValue:
+							task.sendval=newTask.tid, None, self.targetHostID
+						else:
+							task.sendval=newTask.tid
+						# Schedule spawner task
+						sched.schedule(task)
 				else:
-					# Not blocking, return negative tid
-					task.sendval=-1
+					# Do not enqueue
+					if self.extendedReturnValue:
+						task.sendval=-1, None, None
+					else:
+						task.sendval=-1
 					# Schedule spawner task
 					sched.schedule(task)
 			else:
 				# Success, return tid
-				task.sendval=newTask.tid
+				if self.extendedReturnValue:
+					task.sendval=newTask.tid, newTask.remoteTaskID, newTask.remoteHostID
+				else:
+					task.sendval=newTask.tid
 				# Schedule spawner task
 				sched.schedule(task)
 		else:
 			# Local spawn
 			newTask=sched.new(parent=task, func=self.func, remote=False, args=self.args, kwargs=self.kwargs)
-			task.sendval=newTask.tid
+			if self.extendedReturnValue:
+				task.sendval=newTask.tid, None, None
+			else:
+				task.sendval=newTask.tid
+				
 			# Schedule spawner task
 			sched.schedule(task)
 		
@@ -196,7 +234,8 @@ class Task(object):
 	
 	* *parent* - parent task. Should be ``None`` for teh main task. 
 	* *greenlet* - greenlet of a local task
-	* *remotetaskID* - ID of a remote task
+	* *remoteTaskID* - :class:`TaskID` object of a remote task
+	* *remoteHostID* - :class:`HostID` object of a remote task
 	* *name* - task name. If ``None`` a name is generated. 
 	  from *greenlet* or *remoteTaskID*
 	* *args* - positional arguments to the greenlet passed at startup
@@ -209,6 +248,8 @@ class Task(object):
 	
 	* ``tid`` - task id
 	* ``ptid`` - parent task id
+	* ``remoteTaskID`` - :class:`TaskID` object of a remote task  
+	* ``remoteHostID`` - :class:`HostID` object of a renmote task 
 	* ``nchildren`` - number of children
 	* ``finishedChildren`` - dictionary of finished children waiting to be 
 	  joined. The key is the tid of a child. 
@@ -226,10 +267,11 @@ class Task(object):
 	# 0 is the scheduler, 1 is the main task (created at scheduler startup)
 	taskid=1
 	
-	def __init__(self, parent, greenlet=None, remoteTaskID=None, name=None, func=None, args=[], kwargs={}):
+	def __init__(self, parent, greenlet=None, remoteTaskID=None, remoteHostID=None, name=None, func=None, args=[], kwargs={}):
 		if greenlet is not None:
 			# Local task
 			self.remoteTaskID=None
+			self.remoteHostID=None
 			self.greenlet=greenlet
 			if args is None and kwargs is None:
 				self.status=Task.Srunning
@@ -241,6 +283,7 @@ class Task(object):
 			# Remote task, assume it is already running
 			self.greenlet=None
 			self.remoteTaskID=remoteTaskID
+			self.remoteHostID=remoteHostID
 			self.name=name if name is not None else str(remoteTaskID)
 			# Remote tasks are already running
 			self.status=Task.Srunning
@@ -270,7 +313,7 @@ class Task(object):
 	
 	#def __repr__(self):
 	#	return str(self.tid)+"("+str(self.remoteTaskID)+")"
-		
+	
 	def switchToLocal(self):
 		"""
 		Switch control to the local task (microthread) represented by this object. 
@@ -330,6 +373,9 @@ class Scheduler(object):
 		self.remoteTasks={}
 		# A queue for spawn system calls waiting on a free remote slot
 		self.waitingOnSlot=[]
+		# A queue for spawn system calls waiting on a free remote slot 
+		# on a given HostID
+		self.waitingOnSlotOnHost={}
 		# Set VM
 		self.setVM(vm)
 		# Debug level
@@ -383,15 +429,22 @@ class Scheduler(object):
 		else:
 			self.vm=vm
 	
-	def new(self, parent, func, args=[], kwargs={}, remote=False):
+	def new(self, parent, func, args=[], kwargs={}, remote=False, targetHostID=None):
 		"""
 		Create a new task. 
 		
-		*parent* - parent task object
-		*func* - function defining the task
-		*args* - positional arguments to the task's function
-		*kwargs* - keyword arguments to the task's function
-		*remote* - ``True`` for a remote task
+		Arguments:
+		
+		* *parent* - parent task object
+		* *func* - function defining the task
+		* *args* - positional arguments to the task's function
+		* *kwargs* - keyword arguments to the task's function
+		* *remote* - ``True`` for a remote task
+		* *targetHostID* - :class:`HostID` object corresponding to the 
+		  host where a remote task should be started. ``None`` 
+		  corresponds to any host
+		
+		Returns a :class:`Task` object or ``None`` on failure. 
 		"""
 		if not remote or self.vm is None: 
 			# Create a greenlet
@@ -406,14 +459,18 @@ class Scheduler(object):
 			
 			taskIDs=self.vm.spawnFunction(func, 
 				args=args, kwargs=kwargs, 
-				count=1, sendBack=True)
+				count=1, 
+				targetList=[targetHostID] if targetHostID is not None else None, 
+				sendBack=True
+			)
 			
 			if len(taskIDs)>0:
 				remoteTaskID=taskIDs[0]
+				remoteHostID=self.vm.hostID(remoteTaskID)
 			else:
 				return None
 			
-			task=Task(parent, remoteTaskID=remoteTaskID, func=func, args=args, kwargs=kwargs)
+			task=Task(parent, remoteTaskID=remoteTaskID, remoteHostID=remoteHostID, func=func, args=args, kwargs=kwargs)
 			self.tasks[task.tid]=task
 			self.remoteTasks[remoteTaskID]=task
 			# Do not schedule a remote task
@@ -432,12 +489,21 @@ class Scheduler(object):
 		if self.debug>0:
 			DbgMsgOut("COS", "Task tid=%d scheduled." % (task.tid))
 		
-	def enqueueSpawn(self, spawnSyscall, spawnerTask):
+	def enqueueSpawn(self, spawnSyscall, spawnerTask, targetHostID=None):
 		"""
 		Equeues a spawn system call waiting on a free slot.  
+		
+		If *targetHostID* is specified a spawn system call is enqueued 
+		for handling when a slot is available on host given by 
+		*targetHostID* which is an object of class :class:`HostID`.  
 		"""
-		self.waitingOnSlot.append((spawnSyscall, spawnerTask))
-	
+		if targetHostID is None:
+			self.waitingOnSlot.append((spawnSyscall, spawnerTask))
+		else:
+			if targetHostID not in self.waitingOnSlotOnHost:
+				self.waitingOnSlotOnHost[targetHostID]=[]
+			self.waitingOnSlotOnHost[targetHostID].append((spawnSyscall, spawnerTask))
+		
 	def __call__(self):
 		# Enqueue main task, receives tid=1
 		mainTaskGreenlet=greenlet.getcurrent().parent
@@ -514,16 +580,37 @@ class Scheduler(object):
 								# Parent is not waiting on the task, add to parent's finished children dictionary
 								parent.finishedChildren[remoteTask.tid]=remoteTask
 							
-						# We have a free slot. Check for waiting spawn syscalls. 
-						if len(self.waitingOnSlot)>0:
-							# Get it
-							spawnSyscall, spawnerTask=self.waitingOnSlot.pop(0)
+						# We have a free slot. 
+						# Assume we have no spawn call waiting
+						spawnSyscall=None
+						
+						# Get spawn calls waiting on a specific host
+						needHosts=set(self.waitingOnSlotOnHost.keys())
+						if len(needHosts)>0:
+							# Get hosts with free slots
+							freeHosts=self.vm.hostsWithFreeSlots()
+							# Find first match
+							candidateHosts=freeHosts.intersection(needHosts)
+							if len(candidateHosts)>0:
+								candidateHost=candidateHosts.pop()
+								spawnSyscall, spawnerTask = self.waitingOnSlotOnHost[candidateHost].pop()
+								
+						# No syscall yet? 
+						if spawnSyscall is None:
+							# Look in syscalls waiting on any host
+							if len(self.waitingOnSlot)>0:
+								# Get it
+								spawnSyscall, spawnerTask = self.waitingOnSlot.pop(0)
+							
+						# Do we have a syscall now?
+						if spawnSyscall is not None:
 							# Check if the spawner task is still running
 							if spawnerTask.tid in self.tasks:
 								# Handle it
 								if self.debug>0:
 									DbgMsgOut("COS", "Task tid=%d is waiting on a free slot. Handling Spawn." % (spawnerTask.tid))
 								spawnSyscall.handle(self, spawnerTask) 
+						
 				elif recv is not None and len(recv)==0:
 					# Empty tuple received (timeout in nonblocking receive)
 					# No more pending mesassages
@@ -710,6 +797,41 @@ class OpusOS(object):
 		yield execution the the scheduler. 
 		"""
 		return OpusOS.scheduler.activeTask
+	
+	@staticmethod
+	def toAbstractPath(p):
+		"""
+		Translates path *p* to abstract path that can be 
+		sent to a remote process and decoded there. Takes 
+		into account parallel mirrored storage. 
+		
+		An abstract path comprises a parallel mirrored storage 
+		entry index and a relative path suffix. 
+		
+		See :func:`pyopus.parallel.base.translateToAbstractPath` 
+		for more information. 
+		"""
+		return translateToAbstractPath(p)
+	
+	@staticmethod
+	def toActualPath(abstractPath):
+		"""
+		Translates *abstractPath* comprising a parallel mirrored 
+		storage entry index and a relative path suffix to actual 
+		local path. 
+		
+		If entry index is ``None`` no translation takes place and 
+		the relative path suffix is returned. 
+		
+		See :func:`pyopus.parallel.base.translateToActualPath` 
+		for more information. 
+		"""
+		index, relPath = abstractPath
+		
+		if index is None:
+			return relPath
+		else:
+			return translateToActualPath(index, relPath)
 		
 	# System calls. These function yield execution to the scheduler. 
 	@staticmethod
@@ -741,7 +863,7 @@ class OpusOS(object):
 	
 	# Asynchronous dispatch
 	@staticmethod
-	def dispatch(jobList, collector=None, remote=True, buildResultList=None):
+	def dispatch(jobList, collector=None, remote=True, buildResultList=None, collectHostIDs=False):
 		"""
 		Dispatches multiple jobs and collects the results. 
 		If *remote* is ``True`` the jobs are dispatched 
@@ -769,6 +891,12 @@ class OpusOS(object):
 		task is to collect the results in a user-defined data 
 		structure. 
 		
+		If *collectHostIDs* is ``True`` the collector receives 
+		tuples of the form ``(index, job, result, hostID)`` where 
+		``hostID`` is an object of the class :class:`HostID` that 
+		corresponds to the host where the job was run. For jobs 
+		that were not spawned as remote jobs ``hostID`` is ``None``. 
+		
 		By catching the ``GeneratorExit`` exception in the 
 		*collector* a postprocessing step can be performed on 
 		the collected results. 
@@ -788,6 +916,8 @@ class OpusOS(object):
 			resList=[]
 			
 		jobs={}
+		taskIDs={}
+		hostIDs={}
 		ii=0
 		while True:
 			# Get next job
@@ -801,7 +931,9 @@ class OpusOS(object):
 				kwargs=job[2] if len(job)>2 else {}
 				
 				# Spawn
-				tid=OpusOS.Spawn(f, args=args, kwargs=kwargs, remote=remote, block=True)
+				tid, taskID, hostID = OpusOS.Spawn(f, args=args, kwargs=kwargs, remote=remote, block=True, extendedReturnValue=True)
+				taskIDs[tid]=taskID
+				hostIDs[tid]=hostID
 				jobs[tid]=ii,job
 				
 				if OpusOS.debug>0:
@@ -821,6 +953,9 @@ class OpusOS(object):
 			for tid, retval in jr.items():
 				# Extract job
 				jj,jjob=jobs[tid]
+				taskID=taskIDs[tid]
+				hostID=hostIDs[tid]
+				
 				del jobs[tid]
 				
 				if OpusOS.debug>0:
@@ -828,7 +963,10 @@ class OpusOS(object):
 				
 				# Send result to the collector
 				if collector is not None:
-					collector.send((jj, jjob, retval))
+					if collectHostIDs:
+						collector.send((jj, jjob, retval, hostID))
+					else:
+						collector.send((jj, jjob, retval))
 				
 				# Collect results in a list
 				if collector is None or buildResultList is True:
