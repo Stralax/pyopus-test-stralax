@@ -113,7 +113,8 @@ from glob import iglob
 import os, sys, shutil, time, tempfile
 
 __all__ = [ 'TaskID', 'HostID', 'Msg', 'MsgTaskExit', 'MsgHostDelete', 'MsgHostAdd', 
-			'MsgTaskResult', 'VirtualMachine', 'getNumberOfCores' ] 
+			'MsgTaskResult', 'VirtualMachine', 'getNumberOfCores', 
+			'translateToAbstractPath', 'translateToActualPath' ] 
 
 # This variable holds a reference to the first imported VM module - for resolving conflicts 
 # (e.g. MPI and PVM don't work together)
@@ -256,6 +257,43 @@ class MsgTaskResult(Msg):
 		self.success=success
 		self.returnValue=returnValue
 
+# These are helper methods  
+def translateToAbstractPath(path):
+	"""
+	Translates a *path* on the local machine to a tuple (*index*, *suffix*) 
+	where *index* denotes the index of the path entry in the 
+	``PARALLEL_MIRRORED_STORAGE`` environmental variable and *suffix* is 
+	the path relative to that entry. 
+	
+	Note that *suffix* is a relative path even if it starts with ``/``. 
+	"""
+	# Make path canonical
+	canonical=os.path.realpath(path)
+	# Mark it as not found in PARALLEL_MIRRORED_STORAGE
+	for index in range(len(ParallelMirroredStorage)):
+		masterMirroredDir=ParallelMirroredStorage[index]
+		if canonical.find(masterMirroredDir)==0:
+			found=True
+			
+			# We have a mirrored direcotry prefix, get relative path. 
+			suffix=os.path.relpath(canonical, masterMirroredDir)
+			
+			return (index, suffix)
+	
+	# Failed to translate
+	raise PyOpusError(DbgMsg("VM", "'"+path+"' not in PARALLEL_MIRRORED_STORAGE."))
+	
+def translateToActualPath(index, relPath):
+	"""
+	Translates a *index* and *relPath* to an actual path on the local 
+	machine. 
+	
+	This is the inverse of the :func:`translateToAbstractPath` function. 
+	"""
+	if index>=len(ParallelMirroredStorage):
+		raise PyOpusError(DbgMsg("VM", "PARALLEL_MIRRORED_STORAGE should have at least "+str(index+1)+" members."))
+	
+	return os.path.join(ParallelMirroredStorage[index], relPath) 
 
 # Virtual machine
 class VirtualMachine(object):
@@ -325,7 +363,7 @@ class VirtualMachine(object):
 		
 		# Process startupDir
 		if translateStartupDir and mirrorMap is not None and startupDir is not None:
-			(self.startupDirIndex, self.startupDirSuffix)=self.translateToAbstractPath(startupDir)
+			(self.startupDirIndex, self.startupDirSuffix)=translateToAbstractPath(startupDir)
 		else:
 			self.startupDirIndex=None
 			self.startupDirSuffix=startupDir
@@ -339,7 +377,7 @@ class VirtualMachine(object):
 			self.mirrorList=[]
 			# Go through all entries in mirrorMap 
 			for (masterObject, target) in mirrorMap.items():
-				(index, suffix)=self.translateToAbstractPath(masterObject)
+				(index, suffix)=translateToAbstractPath(masterObject)
 				
 				# Append to self.mirrorList
 				self.mirrorList.append((index, suffix, target))
@@ -361,7 +399,22 @@ class VirtualMachine(object):
 		Returns the number of free slots for tasks in the virtual machine. 
 		"""
 		return 0
-		
+	
+	@staticmethod
+	def freeSlotsSet():
+		"""
+		Returns the set of free slots. 
+		"""
+		return 0
+	
+	@staticmethod
+	def hostsWithFreeSlots():
+		"""
+		Returns set of objects of class :class:`HostID` corresponding 
+		to hosts with at least one free slot. 
+		"""
+		return set([])
+	
 	@staticmethod
 	def hosts():
 		"""
@@ -378,10 +431,12 @@ class VirtualMachine(object):
 		return None
 	
 	@staticmethod
-	def hostID():
+	def hostID(task=None):
 		"""
-		Returns the :class:`HostID` object corresponding to the host on which 
-		the caller task runs. 
+		Returns the :class:`HostID` object corresponding to *task*. 
+		
+		If *task* is not specified returns the :class:`HostID` of the 
+		host on which the caller task runs. 
 		"""
 		return None
 	
@@ -544,45 +599,6 @@ class VirtualMachine(object):
 					# Throw away other messages. 
 					pass
 		
-		
-	# These are helper methods  
-	def translateToAbstractPath(self, path):
-		"""
-		Translates a *path* on the local machine to a tuple (*index*, *suffix*) 
-		where *index* denotes the index of the path entry in the 
-		``PARALLEL_MIRRORED_STORAGE`` environmental variable and *suffix* is 
-		the path relative to that entry. 
-		
-		Note that *suffix* is a relative path even if it starts with ``/``. 
-		"""
-		# Make path canonical
-		canonical=os.path.realpath(path)
-		# Mark it as not found in PARALLEL_MIRRORED_STORAGE
-		for index in range(len(ParallelMirroredStorage)):
-			masterMirroredDir=ParallelMirroredStorage[index]
-			if canonical.find(masterMirroredDir)==0:
-				found=True
-				
-				# We have a mirrored direcotry prefix, get relative path. 
-				suffix=os.path.relpath(canonical, masterMirroredDir)
-				
-				return (index, suffix)
-		
-		# Failed to translate
-		raise PyOpusError(DbgMsg("VM", "'"+path+"' not in PARALLEL_MIRRORED_STORAGE."))
-		
-	def translateToActualPath(self, index, relPath):
-		"""
-		Translates a *index* and *relPath* to an actual path on the local 
-		machine. 
-		
-		This is the inverse of the :meth:`translateToAbstractPath` method. 
-		"""
-		if index>=len(ParallelMirroredStorage):
-			raise PyOpusError(DbgMsg("VM", "PARALLEL_MIRRORED_STORAGE should have at least "+str(index+1)+" members."))
-		
-		return os.path.join(ParallelMirroredStorage[index], relPath) 
-	
 	def localStoragePath(self):
 		if ParallelLocalStorage is None:
 			raise PyOpusError(DbgMsg("VM", "PARALLEL_LOCAL_STORAGE is not set."))
@@ -668,7 +684,7 @@ class VirtualMachine(object):
 		  processed *mirrorList* dictionary received from the spawner which is 
 		  a list of tuples of the form (*index*, *suffix*, *target*) where 
 		  *index* and *suffix* specify the source filesystem object to mirror 
-		  (see the :meth:`translateToAbstractPath` method for the explanation 
+		  (see the :func:`translateToAbstractPath` function for the explanation 
 		  of *index* and *suffix*) while *target* is the destination where the 
 		  object will be copied. 
 		  
@@ -698,7 +714,7 @@ class VirtualMachine(object):
 				if self.startupDirIndex is None:
 					startupPath=self.startupDirSuffix
 				else:
-					startupPath=self.translateToActualPath(self.startupDirIndex, self.startupDirSuffix)
+					startupPath=translateToActualPath(self.startupDirIndex, self.startupDirSuffix)
 				if self.debug:
 					DbgMsgOut("VM", "Changing working directory to '"+startupPath+"'.")
 				os.chdir(startupPath)
@@ -725,7 +741,7 @@ class VirtualMachine(object):
 				(index, suffix, target)=mirrorDirective
 				
 				# Translate
-				sourcePath=self.translateToActualPath(index, suffix)
+				sourcePath=translateToActualPath(index, suffix)
 				
 				# Debug
 				if self.debug:

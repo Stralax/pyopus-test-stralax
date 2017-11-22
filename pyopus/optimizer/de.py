@@ -16,8 +16,8 @@ from ..misc.debug import DbgMsgOut, DbgMsg
 from .base import BoxConstrainedOptimizer
 from ..parallel.cooperative import cOS
 
-from numpy import array, concatenate, arange, zeros, random, where, isinf
-from numpy.random import permutation, random
+from numpy import array, concatenate, arange, zeros, where, isinf
+from numpy.random import RandomState
 from time import sleep, time
 
 __all__ = [ 'DifferentialEvolution' ] 
@@ -41,6 +41,9 @@ class DifferentialEvolution(BoxConstrainedOptimizer):
 	
 	*pc* is the crossover probability between 0 and 1. 
 	
+	*seed* is the random number generator seed. Setting it to ``None`` uses 
+	the builtin default seed. 
+	
 	If *spawnerLevel* is not greater than 1, evaluations are distributed across 
 	available computing nodes (that is unless task distribution takes place at 
 	a higher level). 
@@ -55,7 +58,7 @@ class DifferentialEvolution(BoxConstrainedOptimizer):
 	"""
 	def __init__(self, function, xlo, xhi, debug=0, fstop=None, maxiter=None,
 			maxSlaves=None, minSlaves=0, 
-			maxGen=None, spawnerLevel=1, populationSize=100, w=0.5, pc=0.3):
+			maxGen=None, spawnerLevel=1, populationSize=100, w=0.5, pc=0.3, seed=0):
 		
 		if maxGen is not None:
 			# maxGen puts a limit on maxiter
@@ -65,6 +68,11 @@ class DifferentialEvolution(BoxConstrainedOptimizer):
 				maxiter=max(maxiter, (maxGen+1)*populationSize)
 			
 		BoxConstrainedOptimizer.__init__(self, function, xlo, xhi, debug, fstop, maxiter)
+		
+		# Local random generator with fixed seed
+		self.randGen=RandomState(seed)
+		if seed is None:
+			self.randGen.seed()
 		
 		# Pupulation size
 		self.Np=populationSize
@@ -104,10 +112,12 @@ class DifferentialEvolution(BoxConstrainedOptimizer):
 		# One column is one variable (it has Np rows)
 		perm=zeros([self.Np, self.ndim])
 		for i in range(self.ndim):
-			perm[:,i]=(permutation(self.Np))
+			# perm[:,i]=(permutation(self.Np))
+			perm[:,i]=(self.randGen.permutation(self.Np))
 		
 		# Random relative interval coordinates (0,1)
-		randNum=random((self.Np, self.ndim))
+		# randNum=random((self.Np, self.ndim))
+		randNum=self.randGen.rand(self.Np, self.ndim)
 		
 		# Build Np points from random subintervals
 		return self.denormalize((perm+randNum)/self.Np)
@@ -119,7 +129,8 @@ class DifferentialEvolution(BoxConstrainedOptimizer):
 		# Select 3 distinct indices different from i between 0 and np-1
 		indices=arange(self.Np)
 		indices=concatenate((indices[:i], indices[i:]), axis=0)
-		indices=permutation(indices)
+		# indices=permutation(indices)
+		indices=self.randGen.permutation(indices)
 		a, b, c = indices[0], indices[1], indices[2]
 		
 		# Get the point (x)
@@ -132,7 +143,8 @@ class DifferentialEvolution(BoxConstrainedOptimizer):
 		self.bound(y)
 		
 		# Generate ndim random numbers from 0..1
-		uvec=random(self.ndim)
+		# uvec=random(self.ndim)
+		uvec=self.randGen.rand(self.ndim)
 		
 		# Crossover x and y, use components of y with probability self.pc
 		yind=where(uvec<self.pc)[0]

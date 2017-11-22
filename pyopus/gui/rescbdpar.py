@@ -4,7 +4,7 @@ from PyQt5.QtCore import *
 
 from .table import *
 from .widgets import *
-from ..misc.sqlite import *
+from ..design.sqlite import *
 from . import resources
 from .style import styleWidget
 import datetime

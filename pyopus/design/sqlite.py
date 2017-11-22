@@ -35,7 +35,7 @@ import numpy as np
 from ..evaluator.aggregate import *
 from .. import PyOpusError
 
-from .debug import DbgMsgOut
+from ..misc.debug import DbgMsgOut
 
 __all__ = [ 
 	'PyOpusSqliteError', 
@@ -614,6 +614,7 @@ class SQLiteDatabase(object):
 			# Drop tables
 			cur.execute("DROP TABLE IF EXISTS payloads")
 			cur.execute("DROP TABLE IF EXISTS data")
+			cur.execute("DROP TABLE IF EXISTS waveforms")
 			
 			# Create tables
 			cur.execute("""
@@ -638,6 +639,19 @@ class SQLiteDatabase(object):
 			cur.execute("CREATE INDEX idx_timestamp ON data(timestamp)")
 			cur.execute("CREATE INDEX idx_name ON data(name)")
 			cur.execute("CREATE INDEX idx_type ON data(type)")
+			
+			cur.execute("""
+				CREATE TABLE waveforms(
+					id INTEGER, 
+					corner TEXT NOT NULL, 
+					analysis TEXT NOT NULL, 
+					filename TEXT NOT NULL
+				)
+			""")
+			cur.execute("CREATE INDEX idx_id ON waveforms(id)")
+			cur.execute("CREATE INDEX idx_corner ON waveforms(corner)")
+			cur.execute("CREATE INDEX idx_analysis ON waveforms(analysis)")
+			cur.execute("CREATE UNIQUE INDEX idx_filename ON waveforms(filename)")
 			
 			# Add root type
 			self.rootTypeId=self.payloadTypeId(SQLDataRoot.__name__, con)
@@ -878,7 +892,18 @@ class SQLiteDatabase(object):
 			record.recordId=cur.lastrowid
 			
 		return record.recordId
-		
+	
+	def commitWaveform(self, recordId, corner, analysis, fileName):
+		with SQLiteConnection(self.fpath) as con:
+			cur=con.cursor()
+			
+			cur.execute(
+				"INSERT INTO waveforms (id, corner, analysis, filename) VALUES (?,?,?,?)", 
+				(recordId, corner, analysis, fileName)
+			)
+			
+			con.commit()
+			
 #
 # Main function
 #

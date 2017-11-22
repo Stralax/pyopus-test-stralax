@@ -304,7 +304,7 @@ simulation results after an optimization run or even during an optimization run.
      entry_points = {
         'console_scripts': [
 		'pyog=pyopus.gui.mainwindow:main',
-		'pyori=pyopus.misc.sqlite:main', 
+		'pyori=pyopus.design.sqlite:main', 
 	]
     }, 
 	ext_modules=ext_modules

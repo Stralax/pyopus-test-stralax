@@ -393,7 +393,7 @@ class QPMainWindow(QMainWindow):
 				with open(os.path.join(name, "runme.py"), "w") as f:
 					# Encoding
 					f.write("# -*- coding: UTF-8 -*-\n")
-					f.write("import sys, traceback\n")
+					f.write("import os, sys, traceback\n")
 					f.write("from pyopus.misc.debug import DbgSetup, DbgMsgOut\n")
 					f.write("DbgSetup(True, 1)\n")
 					f.write("\n")
@@ -439,7 +439,7 @@ class QPMainWindow(QMainWindow):
 					f.write("\n")
 					
 					# SQLite database
-					f.write("  from pyopus.misc.sqlite import SQLiteDatabase\n")
+					f.write("  from pyopus.design.sqlite import SQLiteDatabase\n")
 					f.write("  sqld=SQLiteDatabase(taskData['name']+'.sqlite')\n")
 					f.write("\n")
 					

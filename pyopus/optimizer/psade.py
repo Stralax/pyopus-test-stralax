@@ -23,7 +23,7 @@ from .base import BoxConstrainedOptimizer, normalizer, denormalizer
 from ..parallel.cooperative import cOS
 
 from numpy import array, concatenate, arange, zeros, random, isfinite, log, exp, tan, pi, concatenate, reshape
-from numpy.random import permutation, rand
+from numpy.random import RandomState
 from time import sleep, time
 
 __all__ = [ 'ParallelSADE' ] 
@@ -49,6 +49,9 @@ class ParallelSADE(BoxConstrainedOptimizer):
 	*wmin*, *wmax*, *pxmin*, and *pxmax* are the lower and upper bounds for 
 	the differential evolution's weight and crossover probability parameters. 
 	
+	*seed* is the random number generator seed. Setting it to ``None`` uses 
+	the builtin default seed. 
+	
 	All operations are performed on normalized points ([0,1] interval 
 	corresponding to the range defined by the bounds). 
 	
@@ -61,12 +64,17 @@ class ParallelSADE(BoxConstrainedOptimizer):
 	"""
 	def __init__(self, function, xlo, xhi, debug=0, fstop=None, maxiter=None, 
 		populationSize=20, pLocal=0.01, Tmin=1e-10, Rmin=1e-10, Rmax=1.0, 
-		wmin=0.5, wmax=1.5, pxmin=0.1, pxmax=0.9, 
+		wmin=0.5, wmax=1.5, pxmin=0.1, pxmax=0.9, seed=0, 
 		minSlaves=1, maxSlaves=None, spawnerLevel=1
 	):
 		
 		BoxConstrainedOptimizer.__init__(self, function, xlo, xhi, debug, fstop, maxiter)
 		
+		# Local random generator with fixed seed
+		self.randGen=RandomState(seed)
+		if seed is None:
+			self.randGen.seed()
+			
 		if debug>1:
 			debugEvt=1
 		else:
@@ -140,10 +148,12 @@ class ParallelSADE(BoxConstrainedOptimizer):
 		# One column is one variable (it has Np rows)
 		perm=zeros([Np, self.ndim])
 		for i in range(self.ndim):
-			perm[:,i]=(permutation(Np))
+			# perm[:,i]=(permutation(Np))
+			perm[:,i]=(self.randGen.permutation(Np))
 		
 		# Random relative interval coordinates (0,1)
-		randNum=rand(Np, self.ndim)
+		# randNum=rand(Np, self.ndim)
+		randNum=self.randGen.rand(Np, self.ndim)
 		
 		# Build Np points from random subintervals
 		return self.denormalize((perm+randNum)/Np)
@@ -189,7 +199,8 @@ class ParallelSADE(BoxConstrainedOptimizer):
 		index is *ip*. The second point is chosen randomly. 
 		"""
 		# Select two random points
-		rp=permutation(self.Np)
+		# rp=permutation(self.Np)
+		rp=self.randGen.permutation(self.Np)
 		i1=ip
 		i2=rp[0]
 		if i2==i1:
@@ -211,7 +222,8 @@ class ParallelSADE(BoxConstrainedOptimizer):
 		PT=min(1, exp((f1-f2)*(1/T1-1/T2)))
 		
 		# Random number, is it lower than PT
-		if rand(1)[0]<PT:
+		# if rand(1)[0]<PT:
+		if self.randGen.rand(1)[0]<PT:
 			# Yes, swap T, R, w, and px by swapping the indices
 			self.indices[i1]=it2
 			self.indices[i2]=it1
@@ -238,7 +250,8 @@ class ParallelSADE(BoxConstrainedOptimizer):
 		cumprobs=concatenate((array([0.0]),cumprobs))
 		
 		# Select random number
-		nr=rand(1)[0]
+		# nr=rand(1)[0]
+		nr=self.randGen.rand(1)[0]
 		
 		# Find the interval to which it belongs
 		inInterval=(cumprobs[:-1]<=nr) & (nr<cumprobs[1:])
@@ -259,7 +272,8 @@ class ParallelSADE(BoxConstrainedOptimizer):
 		differential vectors xi2-xi3, xi4-xi5. 
 		"""
 		# Generate random permutation
-		rp=permutation(self.Np)
+		# rp=permutation(self.Np)
+		rp=self.randGen.permutation(self.Np)
 		i1=rp[0]
 		i2=rp[1]
 		i3=rp[2]
@@ -298,28 +312,33 @@ class ParallelSADE(BoxConstrainedOptimizer):
 		Returns a normalized point. 
 		"""
 		# Mutated point
-		xm=xi1+delta1*w*rand(1)[0]+delta2*w*rand(1)[0]
+		# xm=xi1+delta1*w*rand(1)[0]+delta2*w*rand(1)[0]
+		xm=xi1+delta1*w*self.randGen.rand(1)[0]+delta2*w*self.randGen.rand(1)[0]
 		
 		# Crossover
-		mask=(rand(self.ndim)<px)
+		# mask=(rand(self.ndim)<px)
+		mask=(self.randGen.rand(self.ndim)<px)
 		indices=mask.nonzero()[0]
 		xt=xip.copy()
 		xt[indices]=xm[indices]
 		
 		# Random step (Cauchy)
-		xt=xt+R*tan(pi*(rand(self.ndim)-0.5))
+		# xt=xt+R*tan(pi*(rand(self.ndim)-0.5))
+		xt=xt+R*tan(pi*(self.randGen.rand(self.ndim)-0.5))
 		
 		# Lower bound violated, fix it
 		mask=xt<0.0
 		indices=mask.nonzero()[0]
 		if len(indices)>0:
-			xt[indices]=xip[indices]+rand(len(indices))*(0.0-xip[indices])
+			# xt[indices]=xip[indices]+rand(len(indices))*(0.0-xip[indices])
+			xt[indices]=xip[indices]+self.randGen.rand(len(indices))*(0.0-xip[indices])
 		
 		# Upper bound violated, fix it
 		mask=xt>1.0
 		indices=mask.nonzero()[0]
 		if len(indices)>0:
-			xt[indices]=xip[indices]+rand(len(indices))*(1.0-xip[indices])
+			# xt[indices]=xip[indices]+rand(len(indices))*(1.0-xip[indices])
+			xt[indices]=xip[indices]+self.randGen.rand(len(indices))*(1.0-xip[indices])
 		
 		return xt
 		
@@ -345,7 +364,8 @@ class ParallelSADE(BoxConstrainedOptimizer):
 		ipIsBest=(self.fpopulation[ip]==self.fpopulation.min())
 					
 		# Test acceptance
-		if rand(1)[0]<PM:
+		# if rand(1)[0]<PM:
+		if self.randGen.rand(1)[0]<PM:
 			# Are we trying to replace best point with a worse one
 			if ft>=fp and ipIsBest:
 				# Yes, but won't do it
@@ -369,7 +389,7 @@ class ParallelSADE(BoxConstrainedOptimizer):
 		return False, ipIsBest
 	
 	@classmethod
-	def localStep(cls, xa, fa, d, origin, scale, evf, args):
+	def localStep(cls, xa, fa, d, origin, scale, rnum1, rnum2, evf, args):
 		"""
 		Performs a local step starting at normalized point *xa* with the 
 		corresponding cost function value *fa* in direction *d*. 
@@ -386,8 +406,9 @@ class ParallelSADE(BoxConstrainedOptimizer):
 		Returns ``None`` if something goes wrong (like a failure to move a 
 		point within bounds). 
 		"""
-		# Relative position of xb and xb
-		db=rand(1)[0]
+		# Relative position of xb
+		# db=rand(1)[0]
+		db=rnum1
 		xb=xa+d*db
 		
 		# Force xb inside bounds
@@ -410,11 +431,13 @@ class ParallelSADE(BoxConstrainedOptimizer):
 		if fb<fa:
 			# Origin in xb
 			doffs=db
-			dc=2*rand(1)[0]*db
+			# dc=2*rand(1)[0]*db
+			dc=2*rnum2*db
 		else:
 			# Origin in xa
 			doffs=0
-			dc=-2*rand(1)[0]*db
+			# dc=-2*rand(1)[0]*db
+			dc=-2*rnum2*db
 		
 		# Third point
 		xc=xa+d*(doffs+dc)
@@ -625,11 +648,13 @@ class ParallelSADE(BoxConstrainedOptimizer):
 					DbgMsgOut("PSADEOPT", "Global search point accepted, isBest=%d" % ipIsBest)
 					
 				# Do we want local search
-				if accepted or ipIsBest or rand(1)[0]<self.pLocal:
+				# if accepted or ipIsBest or rand(1)[0]<self.pLocal:
+				if accepted or ipIsBest or self.randGen.rand(1)[0]<self.pLocal:
 					# Local search
 			
 					# Choose two random points
-					rp=permutation(self.Np)
+					# rp=permutation(self.Np)
+					rp=self.randGen.permutation(self.Np)
 					i1=rp[0]
 					i2=rp[1]
 					
@@ -644,10 +669,16 @@ class ParallelSADE(BoxConstrainedOptimizer):
 					xa=self.population[ip,:]
 					fa=self.fpopulation[ip]
 					
+					# Two random numbers
+					# rnum1=rand(1)[0]
+					# rnum2=rand(1)[0]
+					rnum1=self.randGen.rand(1)[0]
+					rnum2=self.randGen.rand(1)[0]
+					
 					# Spawn a local search task
 					tid=cOS.Spawn(
 						self.localStep, 
-						args=[xa, fa, delta, self.normOrigin, self.normScale, evf, args], 
+						args=[xa, fa, delta, self.normOrigin, self.normScale, rnum1, rnum2, evf, args], 
 						remote=self.spawnerLevel<=1, 
 						block=True
 					)
@@ -762,7 +793,8 @@ class ParallelSADE(BoxConstrainedOptimizer):
 			self.fpopulation=zeros(self.Np)
 			
 			# Build indices
-			self.indices=permutation(self.Np)
+			# self.indices=permutation(self.Np)
+			self.indices=self.randGen.permutation(self.Np)
 		elif len(x0.shape)==1:
 			# No initial point or initial vector x0 given
 			BoxConstrainedOptimizer.reset(self, x0)
@@ -782,7 +814,8 @@ class ParallelSADE(BoxConstrainedOptimizer):
 			self.fpopulation=zeros(self.Np)
 		
 			# Build indices
-			self.indices=permutation(self.Np)
+			# self.indices=permutation(self.Np)
+			self.indices=self.randGen.permutation(self.Np)
 		else:
 			raise Exception(DbgMsg("PSADEOPT", "Only initial point (1D) or population (2D) can be set."))
 			
