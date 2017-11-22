@@ -21,38 +21,29 @@ if __name__=='__main__':
 	with open(name+".log", "w", 1) as f:
 		fpr=FileMessagePrinter(f)
 		f.write(str(uuid.uuid4())+"\n")
-		DbgMsgOut("LNCH", "Logging started.", fpr)
+		lnchPid=os.getpid()
+		lnchHost=gethostname()
+		DbgMsgOut("LNCH", "Logging started by launcher process on host %s, pid=0x%x (%d)" % (lnchHost, lnchPid, lnchPid), fpr)
 		DbgMsgOut("LNCH", "Folder "+cwd, fpr)
 		
 		_, executable = os.path.split(sys.executable)
 		if len(sys.argv)<=2:
 			p=subprocess.Popen([sys.executable, 'runme.py'], stdout=f, bufsize=1)
-			_, executable = os.path.split(sys.executable)
+			executable = executable+" runme.py"
 		else:
 			if platform.platform().startswith('Windows'):
-				p=subprocess.Popen(['mpiexec', '/machinefile', 'hosts', '/np', sys.argv[2], executable, 'runme.py'], stdout=f, bufsize=1)
-				executable="mpiexec "+executable
+				p=subprocess.Popen([
+					'mpiexec', '/machinefile', 'hosts', 
+					executable, 'runme.py'], stdout=f, bufsize=1)
+				executable="mpiexec "+executable+" runme.py"
 			else:
-				p=subprocess.Popen(['mpirun', '--hostfile', 'hosts', '-n', sys.argv[2], executable, 'runme.py'], stdout=f, bufsize=1)
-				executable="mpirun "+executable
+				p=subprocess.Popen([
+					'mpirun', '--hostfile', 'hosts', 
+					executable, 'runme.py'], stdout=f, bufsize=1)
+				executable="mpirun "+executable+" runme.py"
 		
 		pid=p.pid
-		DbgMsgOut("LNCH", "Task (%s) started on host %s, pid=0x%x (%d)" % (executable, gethostname(), pid, pid), fpr)
-		
-		if len(sys.argv)>2:
-			DbgMsgOut("LNCH", "Running in parallel on %s processors" % (sys.argv[2]), fpr)
-			
-			with open("vmlayout", "r") as fvm:
-				try:
-					vmLayout=json.loads(fvm.read())
-					ns=max([len(hname) for hname in vmLayout.keys()])
-					DbgMsgOut("LNCH", "Processes allocated to hosts", fpr)
-					for host in sorted(list(vmLayout.keys())):
-						ncpu=vmLayout[host]
-						DbgMsgOut("LNCH", "  %*s: %d" % (ns, host, ncpu), fpr)
-				except:
-					DbgMsgOut("LNCH", "Failed to read vmlayout file. Weird!", fpr)
-			
+		DbgMsgOut("LNCH", "Engine process (%s) started on host %s, pid=0x%x (%d)" % (executable, lnchHost, pid, pid), fpr)
 		
 		# Write to lock.response
 		with open("lock.response", "w") as fl:

@@ -429,11 +429,11 @@ class QPMainWindow(QMainWindow):
 					f.write("      vm=MPI(debug=mpiData['vmdebug'])\n")
 					f.write("    cOS.setVM(vm)\n")
 					f.write("\n")
-					f.write("    DbgMsgOut('VM', 'Process IDs:')\n")
 					f.write("    hosts=MPI.vmStatus['hosts']\n")
 					f.write("    slots=MPI.vmStatus['slots']\n")
+					f.write("    DbgMsgOut('VM', 'Process list (total %d):' % (len(slots)))\n")
 					f.write("    for host in hosts.keys():\n")
-					f.write("      DbgMsgOut('VM', '  '+host)\n")
+					f.write("      DbgMsgOut('VM', '  Host %s with %d process(es)' % (host, len(hosts[host]['slots'])))\n")
 					f.write("      for slot in hosts[host]['slots']:\n")
 					f.write("        DbgMsgOut('VM', '    slot %d: pid=0x%x (%d)' % (slot, slots[slot]['pid'], slots[slot]['pid']))\n")
 					f.write("\n")
@@ -481,13 +481,12 @@ class QPMainWindow(QMainWindow):
 			
 			guiglobals.tasksMonitor.poll([name])
 			
-			# Start pyopus.gui.launcher module with task name and optional number of processors
+			# Start pyopus.gui.launcher module with task name and optional "mpi"
 			argList=[sys.executable, '-m', 'pyopus.gui.launcher', name]
 			if mpi:
 				nprocStr=str(taskData[1]['mpi']['processors']).strip()
-				argList+=[nprocStr]
-			
-				self.log("Task '"+name+"' starting in MPI mode with %s processes." % nprocStr)
+				argList+=["mpi"]
+				self.log("Task '"+name+"' starting in MPI mode.")
 			else:
 				self.log("Task '"+name+"' starting in single process mode.")
 		
@@ -615,6 +614,8 @@ class QPMainWindow(QMainWindow):
 			if status is None:
 				statusTxt="Active task '%s'" % (self.activeTaskName)
 					
+			elif status=="ready":
+				statusTxt="Active task '%s' ready to be started" % (self.activeTaskName)
 			else:
 				statusTxt="Active task '%s' %s" % (
 					self.activeTaskName, 

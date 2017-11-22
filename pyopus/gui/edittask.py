@@ -184,6 +184,8 @@ class QPEditTask(QPEditBase):
 				self.runStatus.setText("Design task finished.\n")
 			else:
 				self.runStatus.setText("Design task was interrupted.\n")
+		elif state=='ready':
+			self.runStatus.setText("Task ready for startup.\n")
 		else:
 			self.runStatus.setText(
 				"Error reading task status.\n"+

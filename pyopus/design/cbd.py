@@ -402,8 +402,6 @@ class CornerBasedDesign(object):
 		self.sqldb=sqldb
 		self.parentId=parentId
 		
-		print(self.saveWaveforms, self.waveformsFolder)
-		
 		# Process fixed parameters
 		self.fixedParams={}
 		if fixedParams is not None:

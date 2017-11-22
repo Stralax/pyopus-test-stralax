@@ -128,10 +128,15 @@ class QPTasksMonitor(QObject):
 			if host not in self.tasksOnHost:
 				self.tasksOnHost[host]={}
 			hostDict=self.tasksOnHost[host]
+			
 			if taskName not in hostDict:
+				# Task name not in host dictionary (task just appeared)
+				# Add it to host dictionary
 				hostDict[taskName]=ncpu
 				changedVm=True
 			elif ncpu!=hostDict[taskName]:
+				# Task is in host dict, but the number of CPUs has changed
+				# Record change
 				hostDict[taskName]=ncpu
 				changedVm=True
 	
@@ -242,13 +247,13 @@ class QPTasksMonitor(QObject):
 		): 
 			state="finished"
 		elif (
-			not (
-				"starting" not in tags and 
-				"started" not in tags and 
-				"stopping" not in tags and
-				"finished" not in tags
-			)
+			"starting" not in tags and 
+			"started" not in tags and 
+			"stopping" not in tags and
+			"finished" not in tags
 		):
+			state="ready"
+		else:
 			state="error"
 		
 		return state, startTime, pid, exitStatus
@@ -298,6 +303,8 @@ class QPTasksMonitor(QObject):
 			oldStatus=self.status[taskName]
 			if oldStatus['state']!=state:
 				st=self.status[taskName]
+				
+				# Write status information
 				if state=="error":
 					st['startTime']=None
 					st['pid']=None
@@ -311,14 +318,14 @@ class QPTasksMonitor(QObject):
 					st['exitStatus']=None
 				elif state=="running":
 					# Task just started
-					st['startTime']=startTime
-					st['pid']=pid
-					st['exitStatus']=None
 					# Read vmLayout file
 					vmLayout=self.readVmLayout(taskName)
 					st['vmLayout']=vmLayout
 					# Merge it with tasksOnHost
 					self.mergeWithTasksOnHost(taskName, vmLayout)
+					st['startTime']=startTime
+					st['pid']=pid
+					st['exitStatus']=None
 				elif state=="stopping":
 					# Task is about to be stopped
 					st['startTime']=startTime
@@ -332,8 +339,9 @@ class QPTasksMonitor(QObject):
 					st['pid']=None
 					st['vmLayout']=None
 					st['exitStatus']=exitStatus
-				elif state is "initial":
+				elif state is "ready":
 					# Task in initial state
+					self.removeFromTasksOnHost(taskName)
 					st['startTime']=None
 					st['pid']=None
 					st['vmLayout']=None
@@ -342,6 +350,7 @@ class QPTasksMonitor(QObject):
 				# Record new state
 				st['state']=state
 				
+				# print("task", taskName, "new status", state)
 				if sendStatusChanged:
 					self.taskStatusChanged.emit(taskName)
 				
