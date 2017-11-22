@@ -4,7 +4,7 @@ import sys
 from pyopus.parallel.mpi import MPI as VM
 from pyopus.parallel.base import MsgTaskExit, MsgTaskResult
 import funclib
-import os, time
+import os, time, sys
 import numpy as np
 
 if __name__=='__main__':
@@ -56,13 +56,13 @@ if __name__=='__main__':
 				repeats=1
 		else:
 			# Initial repeats
-			repeats=10000
+			repeats=1000
 		
 		# Warm up
 		for count in range(repeats):
 			vm.sendMessage(taskID, data)
 			dummy=vm.receiveMessage()
-		
+			
 		# Time
 		mark=time.time()
 		for count in range(repeats):

@@ -55,7 +55,7 @@ class QPResultsTree(QWidget):
 		if typeName=="SQLDataTask":
 			return self.getTaskIcon(db, iid)
 		elif typeName=="SQLDataTaskCBD":
-			return QIcon(":resources/cbd.png")
+			return QIcon(":resources/scales.png")
 		elif typeName=="SQLDataCorners":
 			return QIcon(":resources/corners.png")
 		elif typeName=="SQLDataOptIter":

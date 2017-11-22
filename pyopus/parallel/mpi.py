@@ -454,65 +454,96 @@ class MPI(VirtualMachine):
 		Discards all other low-level MPI messages that were not sent with the 
 		:meth:`sendMessage` method. 
 		"""
+		# Some messages are handled transparently
+		#  MPIMSGTAG_EXIT
+		#  MPIMSGTAG_DBGMSG
+		#  all unknown messages
+		# On blocking receive we must receive messages until we get a 
+		# non-transparently handled message. 
+		# On timeout receive we must receive messages until timeout 
+		# expires, upon which () is returned to indicate timeout. 
+		# On nonblocking receive until first non transparent message is received 
+		# or we are out of messages (we return ()). 
+		
 		# receive any message from any source
 		fromRank=-1 if fromDestination is None else fromDestination.rank
-		received=receiveMPIMessage(timeout, fromRank=fromRank)
 		
-		# None means error. No message. 
-		if received is None:
-			return None
-		
-		# Empty tuple means timeout. No message.  
-		if len(received)==0:
-			return ()
-		
-		# Unpack tuple
-		(source, msgTag, msg)=received
-		
-		# Is it a message? 
-		if msgTag==MPIMSGTAG_EXIT:
-			# Request to exit spawn loop
-			# Ignore if we are the spawner
-			if vmStatus is None:
-				mpi.Finalize()
-				sys.exit()
-		elif msgTag==MPIMSGTAG_DBGMSG:
-			DbgDefaultPrint(msg)
-			return None
-		elif msgTag==MPIMSGTAG_MESSAGE:
-			# Unpack task number and message
-			(fromTaskNumber, toTaskNumber, message)=msg
-			# Discard if toTaskNumber does not match our task number
-			if toTaskNumber!=MPI.taskNumber:
-				return None
-			else:
-				return (MPITaskID(source, fromTaskNumber), message)
-		elif msgTag==MPIMSGTAG_TASK_RETVAL:
-			# Unpack task number, success flag, and response
-			(taskNumber, success, response)=msg
-			return (MPITaskID(source, taskNumber), MsgTaskResult(success, response))
-		elif msgTag==MPIMSGTAG_TASK_EXIT:
-			# Unpack task number, success flag, and response
-			taskNumber=msg
-			if self.debug:
-				DbgMsgOut("MPI", "Task "+str(MPITaskID(source, taskNumber))+" exit detected.")
+		# Mark time for receives with timeout
+		if timeout>0:
+			mark=time()
+		timeoutLeft=timeout
+		while True:
+			# Receive it
+			received=receiveMPIMessage(timeoutLeft, fromRank=fromRank)
 			
-			# Update vmStatus if message matches the taskNumber in vmStatus
-			if MPI.vmStatus['slots'][source]['taskNumber']==taskNumber:
-				MPI.vmStatus['slots'][source]['taskNumber']=-1
-				host=MPI.vmStatus['slots'][source]['host']
-				MPI.vmStatus['hosts'][host]['freeSlots'].add(source)
-				if len(MPI.vmStatus['hosts'][host]['freeSlots'])>0:
-					MPI.vmStatus['freeHosts'].add(MPIHostID(host))
-				MPI.vmStatus['usedSlots'].discard(source)
-				MPI.vmStatus['freeSlots'].add(source)
+			# None means error. No message. 
+			if received is None:
+				return None
+			
+			# Empty tuple means timeout in timeout mode or no message in nonblocking mode
+			if len(received)==0:
+				# Is this a timeout receive
+				if timeout>0:
+					# Recompute remaining timeout
+					timeoutLeft=timeout-(time()-mark)
+					# No more time remaining, return () indicating timeout
+					if timeoutLeft<0:
+						return ()
+				else:
+					# Nonblocking receive
+					# No more messages, return ()
+					return ()
+					
+			# Unpack tuple
+			(source, msgTag, msg)=received
+		
+			# Handle messages
+			# Transparently handling/discarding messages does not return. 
+			# For all other handled messages we return. 
+			if msgTag==MPIMSGTAG_EXIT:
+				# Request to exit spawn loop
+				# Ignore if we are the spawner
+				if vmStatus is None:
+					mpi.Finalize()
+					sys.exit()
+			elif msgTag==MPIMSGTAG_DBGMSG:
+				# Debug message
+				transparent=True
+				DbgDefaultPrint(msg)
+			elif msgTag==MPIMSGTAG_MESSAGE:
+				# Unpack task number and message
+				(fromTaskNumber, toTaskNumber, message)=msg
+				# Discard transparently if toTaskNumber does not match our task number
+				if toTaskNumber!=MPI.taskNumber:
+					pass
+				else:
+					return (MPITaskID(source, fromTaskNumber), message)
+			elif msgTag==MPIMSGTAG_TASK_RETVAL:
+				# Unpack task number, success flag, and response
+				(taskNumber, success, response)=msg
+				return (MPITaskID(source, taskNumber), MsgTaskResult(success, response))
+			elif msgTag==MPIMSGTAG_TASK_EXIT:
+				# Unpack task number, success flag, and response
+				taskNumber=msg
+				if self.debug:
+					DbgMsgOut("MPI", "Task "+str(MPITaskID(source, taskNumber))+" exit detected.")
 				
-			taskID=MPITaskID(source, taskNumber)
-			return (taskID, MsgTaskExit(taskID))
-		else: 
-			# Unknown message, discard and return None.  
-			return None
-	
+				# Update vmStatus if message matches the taskNumber in vmStatus
+				if MPI.vmStatus['slots'][source]['taskNumber']==taskNumber:
+					MPI.vmStatus['slots'][source]['taskNumber']=-1
+					host=MPI.vmStatus['slots'][source]['host']
+					MPI.vmStatus['hosts'][host]['freeSlots'].add(source)
+					if len(MPI.vmStatus['hosts'][host]['freeSlots'])>0:
+						MPI.vmStatus['freeHosts'].add(MPIHostID(host))
+					MPI.vmStatus['usedSlots'].discard(source)
+					MPI.vmStatus['freeSlots'].add(source)
+					
+				taskID=MPITaskID(source, taskNumber)
+				return (taskID, MsgTaskExit(taskID))
+			else: 
+				# Unknown message, discard transparently
+				pass
+			
 	def sendMessage(self, destination, message):
 		"""
 		Sends *message* (a Python object) to a task with :class:`MPITaskID` 
@@ -626,8 +657,6 @@ def receiveMPIMessage(timeout=-1.0, msgTag=-1, fromRank=-1):
 	If a message is received a tuple (*source*, *tag*, *msg*) is returned 
 	where *source* is the rank of the sender, *tag* is the message tag, and 
 	*msg* is the message. 
-	
-	error occurs. 
 	
 	Should never be called by the user if the communication methods of 
 	:class:`MPI` are used. 

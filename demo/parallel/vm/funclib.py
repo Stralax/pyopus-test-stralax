@@ -21,13 +21,12 @@ def bounceBack(vm=None):
 		if recv is not None and len(recv)==2:
 			# Get source and message
 			(sourceID, msg)=recv
-			
 			# Check if we must exit
 			if msg is None:
 				break
 			# Send back
 			vm.sendMessage(sourceID, msg)
-
+			
 def helloLs(vm=None):
 	print(hello(vm))
 	
