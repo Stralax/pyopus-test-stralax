@@ -175,11 +175,13 @@ class OptReporter(Reporter):
 
 def SQLwaveformDump(sqldb, recordId, pe, folder):
 	# Collect waveforms in waveforms folder
+	# print("Started recid=", recordId)
 	files=pe.collectResultFiles(destination=folder, prefix=str(recordId)+"_", move=True)
 	
 	# Write to database
 	for (corner, analysis), fileName in files.items():
 		sqldb.commitWaveform(recordId, corner, analysis, fileName)
+	# print("Done")
 	
 class SQLDumper(Reporter):
 	def __init__(self, aggregator, evaluator, sqldb, parentId=None, saveAll=False, waveformsFolder="."):
@@ -208,6 +210,7 @@ class SQLDumper(Reporter):
 			))
 			if self.evaluator.storeResults:
 				# If we are storing results, we consume them
+				# print("Collecting", opt.niter)
 				SQLwaveformDump(self.sqldb, recId, self.evaluator, self.waveformsFolder)
 		else:
 			if self.evaluator.storeResults:

@@ -1,7 +1,7 @@
 from pyopus.design.cbd import CornerBasedDesign
 from pyopus.evaluator.aggregate import formatParameters
 from pyopus.design.sqlite import *
-import os
+import os, shutil
 
 __all__ = [ 'runCBD' ]
 
@@ -11,6 +11,7 @@ def runCBD(project, task, sqldb):
 	task=task
 	
 	# Pickled results folder
+	shutil.rmtree('waveforms.pck', ignore_errors=True)
 	os.mkdir('waveforms.pck')	
 					
 	# Prepare database

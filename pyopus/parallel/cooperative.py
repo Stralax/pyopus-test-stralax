@@ -257,6 +257,8 @@ class Task(object):
 	* ``retval`` - value returned by the finished task
 	* ``waitingOn`` - list of child task ids the task is waiting on
 	* ``status`` - 0 (created), 1 (running), 2 (stopped), 3 (finished)
+	* ``scheduled`` - number of times a local task is enqueued for execution. 
+	  Always 0 for remote tasks. 
 	"""
 	
 	Screated=0
@@ -292,6 +294,7 @@ class Task(object):
 		self.args=args
 		self.kwargs=kwargs
 		self.ptid=parent.tid if parent is not None else None
+		self.scheduled=0
 		
 		if name is not None:
 			self.name=name
@@ -485,7 +488,13 @@ class Scheduler(object):
 			raise PyOpusError("Trying to schedule remote task tid=%d." % task.tid)
 		if task.status is not Task.Srunning and task.status is not Task.Screated:
 			raise PyOpusError("Trying to schedule task tid=%d that is not running." % task.tid)
+		
+		# Avoid scheduling a task twice
+		if task.scheduled>0:
+			return
+		
 		self.ready.append(task)
+		task.scheduled+=1
 		if self.debug>0:
 			DbgMsgOut("COS", "Task tid=%d scheduled." % (task.tid))
 		
@@ -594,6 +603,8 @@ class Scheduler(object):
 							if len(candidateHosts)>0:
 								candidateHost=candidateHosts.pop()
 								spawnSyscall, spawnerTask = self.waitingOnSlotOnHost[candidateHost].pop()
+								if len(self.waitingOnSlotOnHost[candidateHost])<=0:
+									del self.waitingOnSlotOnHost[candidateHost]
 								
 						# No syscall yet? 
 						if spawnSyscall is None:
@@ -624,6 +635,7 @@ class Scheduler(object):
 			if len(self.ready)>0:
 				# Get next local task
 				localTask=self.ready.pop(0)
+				localTask.scheduled-=1
 				
 				if localTask.status is not Task.Srunning and localTask.status is not Task.Screated:
 					raise PyOpusError(DbgMsg("COS", "A local task that is not running was scheduled."))
