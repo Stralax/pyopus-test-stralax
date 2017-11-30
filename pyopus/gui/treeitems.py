@@ -50,6 +50,10 @@ __all__ = [ "QPTreeItem", "QPTreeItemProjectRoot", "QPTreeItemTasksRoot", "QPTre
 		    "QPTreeItemTaskCBD", "QPTreeItemCBDRequirements", "QPTreeItemCBDDesignPar", 
 		    "QPTreeItemCBDCorners", "QPTreeItemCBDCorner", "QPTreeItemCBDSettings",    
 		    "QPTreeItemCBDOutput", "QPTreeItemMPI", 
+		    
+		    "QPTreeItemPostprocRoot", "QPTreeItemPostprocAspects", 
+		    "QPTreeItemPostprocAspect", 
+		    
 		    "itemEditorMap", "DefaultEditorClass", "name2class", "lowercasename2class", 
 		    "taskItemTypes"
 		    ]
@@ -131,6 +135,14 @@ class QPTreeItem(object):
 	# Can create children
 	def canCreateChildren(self):
 		return False
+	
+	# Can copy children
+	def canCopyChildren(self):
+		return True
+	
+	# Can select multiple children
+	def canSelectMultipleChildren(self):
+		return True
 	
 	# Rename child default implementation 
 	# (assumes list of children, name is first element of child list)
@@ -740,6 +752,124 @@ class QPTreeItemTasksRoot(QPTreeItem):
 		tmp=newCBDTask(self.rootData)
 		self.data.insert(ndx, tmp)
 		return True
+
+# Root postprocessing tree item	
+class QPTreeItemPostprocRoot(QPTreeItem):
+	def __init__(self, record, postProcData, parentItem=None):
+		repository={
+			'record': record, 
+			'measures': postProcData['measures'], 
+			'plots': postProcData['plots']
+		}
+		QPTreeItem.__init__(self, repository, repository, parentItem)
+	
+	def name(self):
+		return "Postprocessing"
+	
+	def setRecord(self, rec):
+		self.data['record']=rec
+	
+	def countChildren(self):
+		return len(self.data)
+	
+	def childrenRepository(self):
+		return self.data
+	
+	def childItem(self, ndx):
+		if ndx==0:
+			return QPTreeItemPostprocAspects(
+				self.data['record'], 
+				self.rootData, 
+				self
+			)
+		elif ndx==1:
+			return QPTreeItemPostprocMeasures(
+				self.data['measures'], 
+				self.data, 
+				self
+			)
+		elif ndx==2:
+			return QPTreeItemPostprocPlots(
+				self.data['plots'], 
+				self.data, 
+				self
+			)
+		
+# Aspects tree item
+class QPTreeItemPostprocAspects(QPTreeItem):
+	def __init__(self, data, rootData, parentItem):
+		QPTreeItem.__init__(self, data, rootData, parentItem)
+	
+	def name(self):
+		return "Result aspects"
+	
+	def canCopyChildren(self):
+		return False
+	
+	def canPasteChildren(self, lcItemClassName, position=-1):
+		return False
+	
+	def canSelectMultipleChildren(self):
+		return False
+	
+	def countChildren(self):
+		return len(self.data.textAspects())
+	
+	def childrenRepository(self):
+		return self.data
+	
+	def childItem(self, ndx):
+		return QPTreeItemPostprocAspect(self.data.textAspects()[ndx], self.data, self.rootData, self)
+	
+	def icon(self):
+		return QIcon(":resources/performance.png")
+
+class QPTreeItemPostprocMeasures(QPTreeItemMeasures):
+	def __init__(self, data, rootData, parentItem):
+		QPTreeItemMeasures.__init__(self, data, rootData, parentItem)
+	
+	def name(self):
+		return "Measures (post)"
+
+class QPTreeItemPostprocPlots(QPTreeItem):
+	def __init__(self, data, rootData, parentItem):
+		QPTreeItem.__init__(self, data, rootData, parentItem)
+	
+	def name(self):
+		return "Plots (post)"
+	
+	def icon(self):
+		return QIcon(":resources/plot.png")
+	
+# Aspects tree item
+class QPTreeItemPostprocAspect(QPTreeItem):
+	iconMap={
+		("SQLDataTaskCBD", "aggregator"): ":resources/scales.png", 
+		
+		("SQLDataCorners", "corners"): ":resources/corners.png",
+		
+		("SQLDataOptIter", "parameters"): ":resources/designpar.png",
+		("SQLDataOptIter", "performance"): ":resources/measure.png",
+		("SQLDataOptIter", "cost"): ":resources/scales.png", 
+		
+		("SQLDataConclusion", "summary"): ":resources/sum.png", 
+	}
+	
+	def __init__(self, aspect, data, rootData, parentItem):
+		self.aspect=aspect
+		# data is the sql record
+		QPTreeItem.__init__(self, data, rootData, parentItem)
+	
+	def name(self):
+		return self.aspect
+	
+	def icon(self):
+		key=(self.data.typename, self.aspect)
+		if key in QPTreeItemPostprocAspect.iconMap:
+			return QIcon(QPTreeItemPostprocAspect.iconMap[key])
+		else:
+			return QPTreeItem.icon(self)
+	
 	
 # Map from item type to editor class
 itemEditorMap={
@@ -772,6 +902,7 @@ itemEditorMap={
 taskItemTypes=set([
 	QPTreeItemTaskCBD
 ])
+
 	
 
 DefaultEditorClass=QPEditNone

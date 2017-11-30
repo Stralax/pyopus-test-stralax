@@ -12,6 +12,7 @@ __all__ = [ 'QPTreeEdit' ]
 
 from .editselection import *
 
+
 class QPTreeEdit(QWidget):
 	def __init__(self, parent=None, *args):
 		QWidget.__init__(self, parent=parent, *args)

@@ -7,6 +7,7 @@ from .widgets import *
 from ..design.sqlite import *
 from . import resources
 from .style import styleWidget
+from .resbase import *
 import datetime
 
 from .indicators import *
@@ -14,19 +15,19 @@ from .indicators import *
 __all__ = [ "QPCBDResultsParameters" ]
 
 
-class QPCBDResultsParameters(QWidget):
-	def __init__(self, rec, aspect, subaspect, parent=None):
-		QWidget.__init__(self, parent)
+class QPCBDResultsParameters(QPResultsWidget):
+	def __init__(self, rec, aspect, parent=None):
+		QPResultsWidget.__init__(self, rec, aspect, parent)
 		
 		# Build table (it is static so why complicate things with a model)
-		task=rec.auxData['task']
+		task=self.rec.auxData['task']
 		pConfig=task['parameters']
 		tab=[]
 		relval=[]
 		for name in task['parameterNames']:
 			lo=pConfig[name]['lo']
 			hi=pConfig[name]['hi']
-			value=rec.payload.parameters[name]
+			value=self.rec.payload.parameters[name]
 			if lo is not None and hi is not None:
 				relval.append((value-lo)/(hi-lo))
 			else:

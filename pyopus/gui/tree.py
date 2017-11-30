@@ -111,6 +111,14 @@ class QPTreePath(object):
 	def canCreateChildren(self):
 		return self.item.canCreateChildren()
 	
+	# Can we copy children
+	def canCopyChildren(self):
+		return self.item.canCopyChildren()
+	
+	# Can we select multiple children 
+	def canSelectMultipleChildren(self):
+		return self.item.canSelectMultipleChildren()
+	
 	# Rename child
 	def renameChild(self, ndx, name):
 		return self.item.renameChild(ndx, name)
@@ -244,6 +252,19 @@ class QPTreeModel(QAbstractItemModel):
 		
 		# Create index of child
 		return self.createIndex(row, column, childPath)
+	
+	# Find first child by item type
+	def firstChildByItemType(self, index, itemType):
+		tp=self.treePath(index)
+		nc=tp.countChildren()
+		for ii in range(nc):
+			ctp=tp.child(ii)
+			ci=ctp.getItem()
+			if type(ci) is itemType:
+				return self.index(ii, 0, index)
+		
+		# Not found
+		return QModelIndex()
 		
 	# Construct index of a parent
 	def parent(self, index):
@@ -507,6 +528,53 @@ class QPTreeView(QTreeView):
 			rmax=None
 			nRowsFirstParent=None
 		
+		# Do we have selection
+		if nSelectedRows==0:
+			# No, parent for operation must be root
+			selectionParentIndex=self.model().rootPath
+		else:
+			# Yes, get parent of selected items
+			selectionParentIndex=indexes[0].parent()
+		
+		# Selection parent tree path
+		sptp=self.model().treePath(selectionParentIndex)
+		
+		# Paste parent tree path
+		pptp=self.model().treePath(parentIndex) if parentIndex is not None else None
+		
+		# Can delete
+		canDelete=nSelectedRows>0 and sptp is not None and sptp.canDeleteChildren()
+		
+		# Can move
+		canMove=nSelectedRows>0 and sptp is not None and sptp.canMoveChildren()
+		
+		# Can rename
+		canRename=nSelectedRows==1 and sptp is not None and sptp.canRenameChildren()
+		
+		# Can expand, collapse
+		canExpand=False
+		canCollapse=False
+		if nSelectedRows>0:
+			for index in indexes:
+				tp=self.model().treePath(index)
+				if tp is not None and tp.countChildren()>0:
+					if self.isExpanded(index):
+						canCollapse=True
+					else:
+						canExpand=True
+		
+		# Can copy
+		canCopy=nSelectedRows>0 and sptp is not None and sptp.canCopyChildren()
+		
+		# Can paste
+		canPaste=parentIndex is not None
+		
+		# Can select all 
+		canSelectAll=sptp is not None and sptp.canSelectMultipleChildren()
+		
+		# Can invert selection
+		canInvertSelection=nSelectedRows>0 and canSelectAll
+		
 		# For create actions
 		enableCreateAction = nSelectedRows==0 and self.model().rootPath.canCreateChildren()
 		if nSelectedRows==1:
@@ -516,25 +584,23 @@ class QPTreeView(QTreeView):
 			if parentPath.isValid():
 				enableCreateAction = enableCreateAction or parentPath.canCreateChildren()
 		
-		self.copyAction.setEnabled(nSelectedRows>0)
-		self.cutAction.setEnabled(nSelectedRows>0)
-		self.pasteAction.setEnabled(parentIndex is not None)
+		self.copyAction.setEnabled(canCopy)
+		self.cutAction.setEnabled(canCopy and canDelete)
+		self.pasteAction.setEnabled(canPaste)
 		
-		self.selectAllAction.setEnabled(nSelectedRows>0)
-		self.invertSelectionAction.setEnabled(nSelectedRows>0)
-		self.deleteAction.setEnabled(nSelectedRows>0)
-		self.expandAction.setEnabled(nSelectedRows>0)
-		self.collapseAction.setEnabled(nSelectedRows>0)
+		self.selectAllAction.setEnabled(canSelectAll)
+		self.invertSelectionAction.setEnabled(canInvertSelection)
+		self.deleteAction.setEnabled(canDelete)
+		self.expandAction.setEnabled(canExpand)
+		self.collapseAction.setEnabled(canCollapse)
 		
-		self.renameAction.setEnabled(nSelectedRows==1)
+		self.renameAction.setEnabled(canRename)
 		
 		self.moveUpAction.setEnabled(
-			nSelectedRows>0 and 
-			rmin is not None and rmin>0
+			canMove and rmin is not None and rmin>0
 		)
 		self.moveDownAction.setEnabled(
-			nSelectedRows>0 and 
-			rmax is not None and rmax<nRowsFirstParent-1
+			canMove and rmax is not None and rmax<nRowsFirstParent-1
 		)
 		self.addBeforeAction.setEnabled(enableCreateAction)
 		self.addAfterAction.setEnabled(enableCreateAction)
@@ -1008,7 +1074,7 @@ class QPTreeView(QTreeView):
 	treeSelectionChanged=pyqtSignal(list)
 	
 	# Emit when current item changes
-	treeCurrentItemChanged=pyqtSignal(QModelIndex)
+	treeCurrentItemChanged=pyqtSignal(QModelIndex, QModelIndex)
 	
 	# Deselect previously selected children of different parent
 	# Emit selectionChanged signal
@@ -1036,9 +1102,12 @@ class QPTreeView(QTreeView):
 		# Emit selectionChanged signal
 		self.treeSelectionChanged.emit(indexes)
 		
+		# Adjust availability of actions
+		self.contextMenuEnableActions()
+		
 	@pyqtSlot(QModelIndex, QModelIndex)
 	def handleCurrentChange(self, index, previousIndex):
-		self.treeCurrentItemChanged.emit(index)
+		self.treeCurrentItemChanged.emit(index, previousIndex)
 	
 	
 if __name__=='__main__':

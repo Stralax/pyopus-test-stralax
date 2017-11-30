@@ -60,17 +60,11 @@ class SQLData(object):
 	def textAspects(self):
 		return [ ]
 	
-	def textSubAspects(self, aspect, auxData):
-		return [ None ]
-	
-	def parseSubAspect(self, subaspect):
-		return None
-	
 	def getAuxiliaryData(self, sqldb, recordId):
 		aux={}
 		return aux
 	
-	def formatStr(self, aspect, subaspect, auxData):
+	def formatStr(self, aspect, auxData):
 		return None
 	
 
@@ -82,7 +76,7 @@ class SQLDataRoot(SQLData):
 	def textAspects(self):
 		return [ "uuid" ]
 	
-	def formatStr(self, aspect, subaspect, auxData):
+	def formatStr(self, aspect, auxData):
 		if aspect=='uuid':
 			return self.uuid
 		else: 
@@ -98,7 +92,7 @@ class SQLDataTask(SQLData):
 	def textAspects(self):
 		return [ "project", "task" ]
 	
-	def formatStr(self, aspect, subaspect, auxData):
+	def formatStr(self, aspect, auxData):
 		if aspect=='project':
 			return json.dumps(self.project, indent=2)
 		elif aspect=="task":
@@ -115,7 +109,7 @@ class SQLDataTaskCBD(SQLData):
 	def textAspects(self):
 		return [ "aggregator" ]
 	
-	def formatStr(self, aspect, subaspect, auxData):
+	def formatStr(self, aspect, auxData):
 		if aspect=='aggregator':
 			nameW=max([len(c['measure']) for c in self.aggregatorSetup]+[2])
 			goalW=max([len(str(c['norm'])) for c in self.aggregatorSetup]+[2])
@@ -157,27 +151,13 @@ class SQLDataCorners(SQLData):
 	def textAspects(self):
 		return [ "corners" ]
 	
-	def textSubAspects(self, aspect, auxData):
-		task=auxData['task']
-		
-		if aspect=="corners":
-			return [ None ] + task['requirementNames']
-		else:
-			return [ None ]
-		
-	def formatStr(self, aspect, subaspect, auxData):
+	def formatStr(self, aspect, auxData):
 		task=auxData['task']
 		
 		if aspect=="corners":
 			reqLen=max([len(s) for s in task['requirementNames']]+[1])
 			
-			if subaspect is None:
-				nameList=task['requirementNames']
-			else:
-				if subaspect not in task['requirementNames']:
-					return None
-				
-				nameList=[subaspect]
+			nameList=task['requirementNames']
 				
 			txt=""
 			for name in nameList:
@@ -227,38 +207,6 @@ class SQLDataOptIter(SQLData):
 	def textAspects(self):
 		return [ "parameters", "performance", "cost" ]
 	
-	def textSubAspects(self, aspect, auxData):
-		task=auxData['task']
-		
-		if aspect=="parameters":
-			return [ None ]
-		elif aspect=="performance":
-			return (
-				[ None ] + 
-				task['requirementNames'] +
-				[ ".failed" ] +
-				[ req+".failed" for req in task['requirementNames'] ]
-			)
-		elif aspect=="cost":
-			return [ None ]
-		else:
-			return [ None ]
-	
-	def parseSubAspect(self, subaspect):
-		if subaspect is None:
-			return "", False
-		else:
-			parts=subaspect.split(".")
-			if len(parts)==1:
-				return parts[0], False
-			elif len(parts)==2:
-				if parts[1]!="failed":
-					return None
-				return parts[0], True
-				
-			else:
-				return None
-	
 	def boundText(self, task, name, ev):
 		if ev is None:
 			return "Failed"
@@ -276,7 +224,7 @@ class SQLDataOptIter(SQLData):
 		
 		return ""
 	
-	def formatStr(self, aspect, subaspect, auxData):
+	def formatStr(self, aspect, auxData):
 		project=auxData['project']
 		task=auxData['task']
 		aggregatorSetup=auxData['aggregatorSetup']
@@ -315,17 +263,7 @@ class SQLDataOptIter(SQLData):
 			return txt
 			
 		elif aspect=="performance":
-			psub = self.parseSubAspect(subaspect)
-			if psub is None:
-				return None
-			reqName, reqFailed = psub
-			
-			if reqName=="":
-				nameList=task['requirementNames']
-			elif reqName not in task['requirementNames']:
-				return None
-			else:
-				nameList=[reqName]
+			nameList=task['requirementNames']
 				
 			txt=""
 			# Evaluator results
@@ -400,9 +338,6 @@ class SQLDataOptIter(SQLData):
 					firstName=False
 					firstCorner=False
 					
-					if bt=="" and reqFailed:
-						continue
-					
 					txt+=txt1
 			return txt
 		
@@ -457,7 +392,7 @@ class SQLDataConclusion(SQLData):
 	def textAspects(self):
 		return [ "summary" ]
 	
-	def formatStr(self, aspect, subaspect, auxData):
+	def formatStr(self, aspect, auxData):
 		if aspect=="summary":
 			anLen=max([ len(a) for a in self.analysisCount.keys() ]+[1])
 			
@@ -501,10 +436,6 @@ class SQLiteRecord(object):
 	def textAspects(self):
 		return self.payload.textAspects()
 	
-	def textSubAspects(self, aspect):
-		self.getAuxiliaryData()
-		return self.payload.textSubAspects(aspect, self.auxData)
-	
 	def formatHead(self):
 		dateStr=datetime.datetime.fromtimestamp(self.timestamp).strftime('%Y-%m-%d %H:%M:%S')
 		
@@ -518,7 +449,7 @@ class SQLiteRecord(object):
 		
 		return txt
 	
-	def formatStr(self, aspect=None, subaspect=None):
+	def formatStr(self, aspect=None):
 		self.getAuxiliaryData()
 		
 		aspects=self.textAspects()
@@ -528,7 +459,7 @@ class SQLiteRecord(object):
 			aspect=aspects[0]
 		
 		if aspect is not None:
-			txtpl=self.payload.formatStr(aspect, subaspect, self.auxData)
+			txtpl=self.payload.formatStr(aspect, self.auxData)
 		else:
 			txtpl=None
 		
@@ -935,7 +866,6 @@ def main():
 	action="tree"
 	recId=None
 	aspect=None
-	subaspect=None
 	if nArgs>=2:
 		dbfile=sys.argv[1]
 	if nArgs>=3:
@@ -947,8 +877,6 @@ def main():
 			print("Record id must be an integer")
 	if nArgs>=5:
 		aspect=sys.argv[4]
-	if nArgs>=6:
-		subaspect=sys.argv[5]
 	
 	ok=True
 	
@@ -958,20 +886,15 @@ def main():
 		ok=False
 	
 	# Check action
-	if action not in [ "aspects", "subaspects", "print", "tree" ]:
+	if action not in [ "aspects", "print", "tree" ]:
 		print("Unknown action '"+action+"'.\n")
 		ok=False
 	
-	# Check aspects, subaspects, and print record id
-	if action in ["aspects", "subaspects", "print"] and recId is None:
+	# Check aspects and print record id
+	if action in ["aspects", "print"] and recId is None:
 		print("No record id given.\n")
 		ok=False
 	
-	# Check subaspects aspect
-	if action=="subaspects" and aspect is None:
-		print("No aspect given.\n")
-		ok=False
-		
 	if not ok:
 		print("PyOPUS results database inspector usage:")
 		print("  "+appName+" <sqlite file> <action> <option1> <option2> ...")
@@ -983,17 +906,11 @@ def main():
 		print("List available aspects of node <id>")
 		print("  "+appName+" <sqlite file> aspects <id>")
 		print("")
-		print("List available subaspects of <aspect> of node <id>")
-		print("  "+appName+" <sqlite file> subaspects <id> <aspect>")
-		print("")
 		print("Print all aspects of node <id>")
 		print("  "+appName+" <sqlite file> print <id>")
 		print("")
-		print("Print <aspect> of node <id>, include all subaspects")
+		print("Print <aspect> of node <id>")
 		print("  "+appName+" <sqlite file> print <id> <aspect>")
-		print("")
-		print("Print <subaspect> of <aspect> of node <id>")
-		print("  "+appName+" <sqlite file> print <id> <aspect> <subaspect>")
 		print("")
 		sys.exit(1)
 	
@@ -1032,27 +949,6 @@ def main():
 			else:
 				print("No aspects available.")
 		
-		# Handle subaspects
-		if action=="subaspects":
-			rec=sqldb.get(recId)
-			if rec is None:
-				raise PyOpusSqliteError("Record %d not found." % (recId))
-			
-			aspects=rec.textAspects()
-			if aspect not in aspects:
-				raise PyOpusSqliteError("Unknown aspect of record %d" % (recId))
-			
-			subaspects=rec.textSubAspects(aspect)
-			
-			s1=[]
-			for s in subaspects:
-				if s is not None:
-					s1.append(s)
-			if len(s)>0:
-				print("\n".join(s1))
-			else:
-				print("No subaspects available for aspect '%s'." % (aspect))
-		
 		# Handle print
 		if action=="print":
 			rec=sqldb.get(recId)
@@ -1067,12 +963,6 @@ def main():
 			else:
 				aList=[aspect]
 			
-			if subaspect is not None:
-				# Get subaspects, check subaspect
-				subaspects=rec.textSubAspects(aspect)
-				if subaspect not in subaspects:
-					raise PyOpusSqliteError("Unknown subaspect of aspect '%s' of record %d" % (aspect, recId))
-			
 			print(rec.formatHead())
 			if aspect is None:
 				n=len(aList)
@@ -1082,7 +972,7 @@ def main():
 					if ii<n-1:
 						print()
 			else:
-				print(rec.formatStr(aspect, subaspect))
+				print(rec.formatStr(aspect))
 	
 	except PyOpusSqliteError as e:
 		print("Failed:", str(e))

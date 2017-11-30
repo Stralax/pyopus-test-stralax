@@ -40,6 +40,33 @@ class QPGroupTable(QPTable):
 				QItemSelectionModel.Select|QItemSelectionModel.Rows
 			)
 	
+	def contextMenuEnableActions(self):
+		selection=self.readSelectedIndexes()
+		current=self.readCurrentIndex()
+		selectedRows=self.rowIndexes(selection)
+		ppos=self.pastePosition()
+		rowCount=self.table_model.rowCount(QModelIndex())
+		ptp=self.table_model.treePath
+		pos=self.pastePosition()
+		
+		canCopy=self.canCopy and len(selection)>0 and ptp.canCopyChildren()
+		canCut=self.canCopy and not self.read_only and len(selection)>0
+		canPaste=self.canPaste and not self.read_only and ppos is not None
+		canClear=not self.read_only and len(selection)>0
+		canDelete=not self.read_only and self.canDelete and len(selection)>0 and ptp.canDeleteChildren()
+		canMove=not self.read_only and self.canMove and len(selection)>0 and ptp.canMoveChildren()
+		canCreate=not self.read_only and self.canCreate and ptp.canCreateChildren()
+		
+		self.copyAction.setEnabled(canCopy)
+		self.cutAction.setEnabled(canCopy and canDelete)
+		self.pasteAction.setEnabled(canPaste)
+		self.clearAction.setEnabled(canClear)
+		self.removeRowsAction.setEnabled(canDelete)
+		self.moveUpAction.setEnabled(canMove and min(selectedRows)>0)
+		self.moveDownAction.setEnabled(canMove and max(selectedRows)<rowCount-1)
+		self.addBeforeAction.setEnabled(canCreate)
+		self.addAfterAction.setEnabled(canCreate)
+		
 	@pyqtSlot(bool)
 	def onCopy(self, checked):
 		parentPath=self.table_model.treePath

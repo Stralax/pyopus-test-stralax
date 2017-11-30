@@ -7,16 +7,23 @@ import math
 __all__ = [ 'QPRelativePosition', 'QPPerformanceConstraint', 'QPPerformanceRange' ]
 
 class QPBarIndicator(QWidget):
-	def __init__(self, hborder=4, vborder=6, x1=0.0, x2=1.0, parent=None, *args):
+	def __init__(self, hborder=4, vborder=6, h=None, x1=0.0, x2=1.0, parent=None, *args):
 		QWidget.__init__(self, parent, *args)
 		
 		self.x1=x1
 		self.x2=x2
 		self.hborder=hborder
 		self.vborder=vborder
-	
+		if h is not None:
+			self.h=h
+		else:
+			fm=QFontMetrics(QFont())
+			self.h=fm.height()
+		
+		self.setMaximumHeight(self.h+2*self.vborder)
+			
 	def minimumSizeHint(self):
-		return QSize(50+2*self.hborder, 10+2*self.vborder);
+		return QSize(50+2*self.hborder, self.h+2*self.vborder);
 	
 	def paintBackground(self, color, painter):
 		w=self.width()

@@ -7,6 +7,8 @@ from .widgets import *
 from ..design.sqlite import *
 from . import resources
 from .style import styleWidget
+from .resbase import *
+
 import datetime
 
 from .indicators import *
@@ -30,15 +32,15 @@ class QPColoredTableModel(QPTableModel):
 		else:
 			return QPTableModel.data(self, index, role)
 
-class QPCBDResultsCorners(QWidget):
-	def __init__(self, rec, aspect, subaspect, parent=None):
-		QWidget.__init__(self, parent)
+class QPCBDResultsCorners(QPResultsWidget):
+	def __init__(self, rec, aspect, parent=None):
+		QPResultsWidget.__init__(self, rec, aspect, parent)
 		
 		# Build table (it is static so why complicate things with a model)
-		task=rec.auxData['task']
+		task=self.rec.auxData['task']
 		
-		corners=rec.payload.measureCorners
-		addedCorners=rec.payload.addedCorners
+		corners=self.rec.payload.measureCorners
+		addedCorners=self.rec.payload.addedCorners
 		
 		nameList=task['requirementNames']
 		

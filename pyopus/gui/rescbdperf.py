@@ -7,6 +7,8 @@ from .widgets import *
 from ..design.sqlite import *
 from . import resources
 from .style import styleWidget
+from .delegates import QPComboBox
+from .resbase import *
 import datetime
 import numpy as np
 
@@ -17,25 +19,20 @@ from .indicators import *
 __all__ = [ "QPCBDResultsPerformance" ]
 
 
-class QPCBDResultsPerformance(QWidget):
-	def __init__(self, rec, aspect, subaspect, parent=None):
-		QWidget.__init__(self, parent)
+class QPCBDResultsPerformance(QPResultsWidget):
+	def __init__(self, rec, aspect, parent=None):
+		QPResultsWidget.__init__(self, rec, aspect, parent)
 		
-		# Build table (it is static so why complicate things with a model)
-		project=rec.auxData['project']
-		task=rec.auxData['task']
-		cornerNames=task['cornerNames']
-		aggregatorSetup=rec.auxData['aggregatorSetup']
-		
-		ev=rec.payload.evaluatorData
-		
-		relval=[]
-		tab=[]
+		self.project=rec.auxData['project']
+		self.task=rec.auxData['task']
+		self.cornerNames=self.task['cornerNames']
+		self.aggregatorSetup=rec.auxData['aggregatorSetup']
+		self.ev=self.rec.payload.evaluatorData
 		
 		# Collect aggregator setup data
-		constraints={}
-		for ii in range(len(aggregatorSetup)):
-			setup=aggregatorSetup[ii]
+		self.constraints={}
+		for ii in range(len(self.aggregatorSetup)):
+			setup=self.aggregatorSetup[ii]
 			name=setup['measure']
 			norm=setup['norm']
 			typeChar=">" if type(norm)is Nabove else "<"
@@ -43,34 +40,116 @@ class QPCBDResultsPerformance(QWidget):
 			goal=norm.goal
 			normValue=norm.norm
 			
-			if name not in constraints:
-				constraints[name]={
+			if name not in self.constraints:
+				self.constraints[name]={
 					"lo": None, 
 					"hi": None
 				}
 			
 			if constr=="above":
-				constraints[name]["lo"]=goal
+				self.constraints[name]["lo"]=goal
 			else:
-				constraints[name]["hi"]=goal
-			constraints[name]["norm"]=normValue
+				self.constraints[name]["hi"]=goal
+			self.constraints[name]["norm"]=normValue
 		
-		# Parse subaspect
-		psub=rec.payload.parseSubAspect(subaspect)
-		reqName, reqFailed = psub
-		if reqName=="":
-			nameList=task['requirementNames']
+		# List only those measures that are in the aggregator setup
+		self.nameList=[]
+		for name in self.task['requirementNames']:
+			if name in self.constraints:
+				self.nameList.append(name)
+		
+		# Layout
+		self.layout=QVBoxLayout(self)
+		self.layout.setSpacing(4)
+		# self.layout.setContentsMargins(0, 0, 0, 0)
+		
+		h=QHBoxLayout()
+		self.layout.addLayout(h)
+		
+		# Control
+		self.perfList=QPComboBox(self)
+		self.perfList.addItem("All measures", None)
+		for name in self.nameList:
+			self.perfList.addItem(name, name)
+		
+		self.failedOnly=QCheckBox(self)
+		self.failedOnly.setCheckState(Qt.Unchecked)
+		self.failedOnly.setText("Failures only")
+		self.failedOnly.setLayoutDirection(Qt.RightToLeft)
+
+		h.addWidget(self.perfList)
+		h.addWidget(self.failedOnly)
+		
+		self.perfList.currentIndexChanged.connect(self.handlePerfChange)
+		self.failedOnly.stateChanged.connect(self.handleFailedOnlyChange)
+		
+		# Dummy table
+		self.table=QWidget(None)
+		self.layout.addWidget(self.table)
+		
+		# Stretch
+		self.layout.addStretch(1)
+		
+		self.setLayout(self.layout)
+		
+	@pyqtSlot(int)
+	def handlePerfChange(self, state):
+		self.createTable()
+	
+	@pyqtSlot(int)
+	def handleFailedOnlyChange(self, state):
+		self.createTable()
+	
+	def viewerConfig(self):
+		ndx=self.perfList.currentIndex()
+		if ndx==0: 
+			perf=None
 		else:
-			nameList=[reqName]
+			perf=self.nameList[ndx-1]
+			
+		return {
+			'failedOnly': self.failedOnly.checkState()==Qt.Checked, 
+			'perf': perf
+		}
+	
+	def setViewerConfig(self, cfg):
+		if 'failedOnly' in cfg:
+			if cfg['failedOnly']:
+				self.failedOnly.setCheckState(Qt.Checked)
+			else:
+				self.failedOnly.setCheckState(Qt.Unchecked)
+		if 'perf' in cfg:
+			if cfg['perf'] is None:
+				self.perfList.setCurrentIndex(0)
+			else:
+				try:
+					ndx=self.nameList.index(cfg['perf'])
+					self.perfList.setCurrentIndex(ndx+1)
+				except ValueError:
+					pass
+		self.createTable()
+		
+	def createTable(self):
+		# Build table (it is static so why complicate things with a model)
+		relval=[]
+		tab=[]
+		
+		reqFailed=self.failedOnly.checkState()==Qt.Checked
+		
+		ndx=self.perfList.currentIndex()
+		if ndx==0:
+			nameList=self.nameList
+		else:
+			nameList=[self.nameList[ndx-1]]
 		
 		widgets=[]
 		for mName in nameList:
-			if mName not in ev:
+			if mName not in self.ev:
 				continue
 			
-			evMeas=ev[mName]
-			if mName in constraints:
-				con=constraints[mName]
+			evMeas=self.ev[mName]
+			if mName in self.constraints:
+				con=self.constraints[mName]
 				conLo=con["lo"]
 				conHi=con["hi"]
 				conNorm=con["norm"]
@@ -79,20 +158,20 @@ class QPCBDResultsPerformance(QWidget):
 				conHi=None
 				conNorm=None
 				
-			normGiven=True if mName in task["requirements"]["norm"] else False
+			normGiven=True if mName in self.task["requirements"]["norm"] else False
 			
-			for cName in task['cornerNames']:
+			for cName in self.cornerNames:
 				if cName not in evMeas:
 					continue
 				
 				measVal=evMeas[cName]
 				
-				if project['measures'][mName]['vector']:
+				if self.project['measures'][mName]['vector']:
 					# Handle possible vector
 					if type(measVal) is np.ndarray:
 						# Vector
-						for ii in range(len(ev)):
-							lst=project['componentNames'][mName]
+						for ii in range(len(self.ev)):
+							lst=self.project['componentNames'][mName]
 							if lst is not None and len(lst)>ii:
 								compName=lst[ii]
 							else:
@@ -110,7 +189,7 @@ class QPCBDResultsPerformance(QWidget):
 					else:
 						# Scalar posing as a vector
 						# Also failed vector measurement
-						lst=project['componentNames'][mName]
+						lst=self.project['componentNames'][mName]
 						if lst is not None and len(lst)>0:
 							compName=lst[0]
 						else:
@@ -150,23 +229,17 @@ class QPCBDResultsPerformance(QWidget):
 			header=['Name', 'Corner', 'Component', 'Value', 'Value wrt. requirements'], parent=self
 		)
 		model.setReadOnly(True)
-		self.table=QPTable(model, canDelete=False, canCreate=False, canMove=False, canPaste=False, parent=self)
+		table=QPTable(model, canDelete=False, canCreate=False, canMove=False, canPaste=False, parent=self)
 		
 		for ii in range(len(widgets)):
 			w = widgets[ii]
 			if w is not None:
-				self.table.setIndexWidget(ii, 4, w)
-			
-		l=QVBoxLayout(self)
-		l.setSpacing(4)
-		# l.setContentsMargins(0, 0, 0, 0)
+				table.setIndexWidget(ii, 4, w)
 		
-		l.addWidget(self.table)
+		self.table.hide()
+		self.layout.replaceWidget(self.table, table)
+		self.table=table
 		
-		l.addStretch(1)
-		
-		self.setLayout(l)
-	
 	def createWidget(self, value, lo, hi, norm, normGiven):
 		if lo is not None and hi is None:
 			relval=(value-lo)/norm if value is not None else None

@@ -5,13 +5,14 @@ from PyQt5.QtCore import *
 from .widgets import *
 from ..design.sqlite import *
 from .restree import *
+from .tree import *
 from .restext import *
 from .style import styleWidget
 from .fileview import *
-from .delegates import QPComboBox
-
+from .treeitems import QPTreeItemPostprocRoot, QPTreeItemPostprocAspect, QPTreeItemPostprocAspects
 import os, datetime
 
+from .resbase import *
 from .rescbdcor import *
 from .rescbdpar import *
 from .rescbdperf import *
@@ -36,12 +37,29 @@ viewerClasses={
 	('SQLDataOptIter', 'cost'): QPCBDResultsCost, 
 }
 
+class QPPostprocTreeModel(QPTreeModel):
+	def __init__(self, rootItem, parent=None, *args):
+		QPTreeModel.__init__(self, rootItem, parent, *args)
+		
+	def setRecord(self, rec):
+		self.layoutAboutToBeChanged.emit()
+		
+		rootItem=self.rootPath.item
+		rootItem.setRecord(rec)
+		
+		ndx=self.index(0, 0, QModelIndex())
+		
+		self.layoutChanged.emit()
+		
 
 class QPResultsViewer(QPFileViewer):
 	def __init__(self, fileName, parent=None):
 		QPFileViewer.__init__(self, fileName, parent)
 		
 		self.tree=QPResultsTree(self.realPath, self)
+		self.postprocTree=QPTreeView(self)
+		self.postprocTreeModel=None
+		self.ppRootItem=None
 		
 		self.resFrame=QFrame(self)
 		self.resFrame.setFrameStyle(QFrame.Plain | QFrame.Box)
@@ -71,19 +89,12 @@ class QPResultsViewer(QPFileViewer):
 		fhlayout1.addWidget(QLabel("Time"))
 		fhlayout1.addWidget(self.entryTimeWidget)
 		
-		fhlayout2=QHBoxLayout()
-		fvlayout.addLayout(fhlayout2)
-		
-		self.aspectBox=QPComboBox(self)
-		self.subAspectBox=QPComboBox(self)
 		self.textMode=QCheckBox(self)
 		self.textMode.setCheckState(Qt.Unchecked)
 		self.textMode.setText("Text mode")
 		self.textMode.setLayoutDirection(Qt.RightToLeft)
 
-		fhlayout2.addWidget(self.aspectBox)
-		fhlayout2.addWidget(self.subAspectBox)
-		fhlayout2.addWidget(self.textMode)
+		fhlayout1.addWidget(self.textMode)
 		
 		self.viewScroller=QScrollArea(parent=self)
 		self.viewScroller.setWidgetResizable(True)
@@ -92,28 +103,31 @@ class QPResultsViewer(QPFileViewer):
 		
 		self.splitter=QSplitter(Qt.Horizontal, parent=self)
 		self.splitter.addWidget(self.tree)
+		self.splitter.addWidget(self.postprocTree)
 		self.splitter.addWidget(self.resFrame)
 		
 		self.splitter.setCollapsible(0, False)
 		self.splitter.setCollapsible(1, False)
+		self.splitter.setCollapsible(2, False)
 		self.splitter.setStretchFactor(0, 0)
-		self.splitter.setStretchFactor(1, 1)
+		self.splitter.setStretchFactor(1, 0)
+		self.splitter.setStretchFactor(2, 1)
 		
 		self.vlayout.addWidget(self.splitter)
 		
-		self.tree.newDisplay.connect(self.showResults)
+		self.tree.newDisplay.connect(self.switchRecord)
 		
 		# Key is record typename
 		self.defaultAspect={}
 		
-		# Key is (record typename, aspect)
-		self.defaultSubAspect={}
+		# Key is (typename, aspect)
+		self.resultsViewerConfig={}
 		
 		self.activeRec=None
 		
 		self.textMode.stateChanged.connect(self.handleTextModeChanged)
-		self.aspectBox.activated.connect(self.handleAspectActivated)
-		self.subAspectBox.activated.connect(self.handleSubAspectActivated)
+		
+		self.postprocTree.treeCurrentItemChanged.connect(self.handlePostprocItemChanged)
 		
 	def statFile(self):
 		db=SQLiteDatabase(self.realPath)
@@ -129,7 +143,6 @@ class QPResultsViewer(QPFileViewer):
 		
 	def updateView(self):
 		self.tree.update()
-		self.tree.expandToDepth(1)
 		
 	def setViewerError(self, flag):
 		if flag:
@@ -137,122 +150,164 @@ class QPResultsViewer(QPFileViewer):
 		else:
 			styleWidget(self.splitter, [])
 	
-	def populateAspectBox(self, aspects):
-		self.aspectBox.clear()
-		for aspect in aspects:
-			# visible part (text), logical part (data)
-			self.aspectBox.addItem(aspect, aspect)
-			ii=self.aspectBox.findText(aspect)
-			icon=QIcon(
-				aspectIcons[aspect] if aspect in aspectIcons else defaultAspectIcon
-			)
-			self.aspectBox.setItemIcon(ii, icon)
-	
-	def populateSubAspectBox(self, subAspects):
-		self.subAspectBox.clear()
-		for subAspect in subAspects:
-			if subAspect is None:
-				self.subAspectBox.addItem("All", subAspect)
-			else:
-				self.subAspectBox.addItem(subAspect, subAspect)
-	
 	@pyqtSlot(int)
 	def handleTextModeChanged(self, state):
 		if self.activeRec is not None:
-			self.showResults(self.activeRec.recordId)
+			self.switchRecord(self.activeRec.recordId)
 		
-	@pyqtSlot(int)
-	def handleAspectActivated(self, ii):
-		if self.activeRec is not None:
-			aspect=self.aspectBox.itemText(ii)
-			self.defaultAspect[self.activeRec.typename]=aspect
-			self.showResults(self.activeRec.recordId)
+	@pyqtSlot(QModelIndex, QModelIndex)
+	def handlePostprocItemChanged(self, index, previousIndex):
+		# Is it an aspect?
+		tp=self.postprocTreeModel.treePath(index)
+		item=tp.getItem()
+		if type(item) is QPTreeItemPostprocAspect:
+			# Remember default aspect for this result type
+			self.defaultAspect[item.data.typename]=item.aspect
+			
+		# Set viewer
+		self.switchEditor()
 	
 	@pyqtSlot(int)
-	def handleSubAspectActivated(self, ii):
-		if self.activeRec is not None:
-			aspect=self.aspectBox.currentText()
-			subAspect=self.subAspectBox.itemData(ii)
-			key=(self.activeRec.typename, aspect)
-			self.defaultSubAspect[key]=subAspect
-			self.showResults(self.activeRec.recordId)
-			
-	@pyqtSlot(int)
-	def showResults(self, resId):
+	def switchRecord(self, resId):
 		if resId>0:
+			# Set active record
 			db=SQLiteDatabase(self.realPath)
 			rec=db.get(resId)
-			
-			self.idWidget.setText("%d" % rec.recordId)
-			self.typeWidget.setText(rec.typename[7:])
-			self.entryTimeWidget.setText(
-				datetime.datetime.fromtimestamp(
-					rec.timestamp
-				).strftime("%Y-%m-%d %H:%M:%S")
-				+ ( " (T0+%.1f)" % (rec.timestamp-self.t0))
-			)
-				
-			# Get aspects, populate combobox
-			aspects=rec.textAspects()
-			self.populateAspectBox(aspects)
-			
-			# Handle default aspect
-			if rec.typename in self.defaultAspect:
-				# Have default aspect
-				aspect=self.defaultAspect[rec.typename]
-			elif len(aspects)>0:
-				# No defautl aspect, use first
-				aspect=aspects[0]
-			else:
-				# No aspects available
-				aspect=None
-				
-			if aspect is not None:
-				ii=self.aspectBox.findText(aspect)
-				if ii>=0:
-					self.aspectBox.setCurrentIndex(ii)
-				
-			# Get subaspects, populate combobox
-			subAspects=rec.textSubAspects(aspect)
-			self.populateSubAspectBox(subAspects)
-			
-			# Handle default subaspect
-			key=(rec.typename, aspect)
-			if key in self.defaultSubAspect:
-				subAspect=self.defaultSubAspect[key]
-			else:
-				# There is always at least one subaspect
-				subAspect=subAspects[0]
-			
-			ii=self.subAspectBox.findData(subAspect)
-			if ii>=0:
-				self.subAspectBox.setCurrentIndex(ii)
-				
-			# Display result
-			self.viewScroller.takeWidget()
-			if self.textMode.checkState()==Qt.Checked:
-				Cls=QPTextResults
-			else:
-				key=(rec.typename,aspect)
-				Cls=viewerClasses[key] if key in viewerClasses else QPTextResults
-			w=Cls(rec, aspect, subAspect, parent=self.viewScroller)
-			self.viewScroller.setWidget(w)
-			
-			# Set active record
+			rec.getAuxiliaryData()
 			self.activeRec=rec
+			
+			# Prepare postprocessing tree
+			if self.postprocTreeModel is None:
+				# First call, create model
+				self.ppRootItem=QPTreeItemPostprocRoot(
+					rec, {
+						'measures': [], 
+						'plots': [], 
+					}
+				)
+				self.postprocTreeModel=QPPostprocTreeModel(
+					self.ppRootItem, 
+					parent=self.postprocTree
+				)
+				self.postprocTree.setModel(self.postprocTreeModel)
+				
+				self.postprocTree.resizeColumnToContents(0)
+		
+				# Expand up to and including items in level 0
+				self.postprocTree.expandToDepth(0)
+				
+				# Activate first aspect (or aspects if no aspect available)
+				# Find under root the aspects index
+				aspectsIndex=self.postprocTreeModel.firstChildByItemType(
+					QModelIndex(), QPTreeItemPostprocAspects
+				)
+				aspectsTp=self.postprocTreeModel.treePath(aspectsIndex)
+				if aspectsTp.countChildren()>0:
+					activateIndex=self.postprocTreeModel.index(0, 0, aspectsIndex)
+					atAspect=True
+				else:
+					activateIndex=aspectsIndex
+					atAspect=False
+				self.postprocTree.writeCurrentIndex(activateIndex)
+				self.postprocTree.writeSelection([activateIndex])	
+				
+				# Connect signals
+				# TODO
+			else:
+				# Subsequent calls
+				# Are we at an aspect?
+				atIndex=self.postprocTree.readCurrentIndex()
+				atAspect=type(self.postprocTreeModel.treePath(atIndex).getItem()) is QPTreeItemPostprocAspect
+					
+				# Replace aspects with new ones
+				self.postprocTreeModel.setRecord(rec)
+				
+			# If we are looking at aspects
+			if atAspect:
+				# Restore active aspect for this type of record
+				# Get default aspect
+				aspects=rec.textAspects()
+				if rec.typename in self.defaultAspect:
+					aspect=self.defaultAspect[rec.typename]
+				else:
+					if len(aspects)>0:
+						aspect=aspects[0]
+					else:
+						aspect=None
+				
+				try:
+					# Get index of aspect in aspects list
+					ndx=aspects.index(aspect)
+					
+					# Find under root the aspects index
+					aspectsIndex=self.postprocTreeModel.firstChildByItemType(
+						QModelIndex(), QPTreeItemPostprocAspects
+					)
+					aspectIndex=self.postprocTreeModel.index(ndx, 0, aspectsIndex)
+					self.postprocTree.writeCurrentIndex(aspectIndex)
+					self.postprocTree.writeSelection([aspectIndex])
+				except ValueError:
+					pass
+				
 		else:
-			# Clear combobox
-			
-			self.viewScroller.takeWidget()
-			
-			self.idWidget.setText("-")
-			self.typeWidget.setText("-")
-			self.entryTimeWidget.setText("-")
-			
 			# No active record
 			self.activeRec=None
+		
+		# Switch editor
+		self.switchEditor()
+		
+	def switchEditor(self):
+		if self.activeRec is not None:
+			self.idWidget.setText("%d" % self.activeRec.recordId)
+			self.typeWidget.setText(self.activeRec.typename[7:])
+			self.entryTimeWidget.setText(
+				datetime.datetime.fromtimestamp(
+					self.activeRec.timestamp
+				).strftime("%Y-%m-%d %H:%M:%S")
+				+ ( " (T0+%.1f)" % (self.activeRec.timestamp-self.t0))
+			)
+				
+		if self.activeRec is None:
+			# No record
+			self.viewScroller.takeWidget()
+		else:
+			# Have record, get item
+			atIndex=self.postprocTree.readCurrentIndex()
+			atTp=self.postprocTreeModel.treePath(atIndex) 
+			atItem=atTp.getItem()
+			if type(atItem) is QPTreeItemPostprocAspect:
+				# Looking at an aspect
+				aspect=atItem.aspect
+				
+				# Display result
+				oldWidget=self.viewScroller.takeWidget()
+				if issubclass(type(oldWidget), QPResultsWidget):
+					# Store old config
+					cfg=oldWidget.viewerConfig()
+					key=(oldWidget.rec.typename, oldWidget.aspect)
+					self.resultsViewerConfig[key]=cfg
+					
+				if self.textMode.checkState()==Qt.Checked:
+					Cls=QPTextResults
+				else:
+					key=(self.activeRec.typename,aspect)
+					Cls=viewerClasses[key] if key in viewerClasses else QPTextResults
+				w=Cls(self.activeRec, aspect, parent=self.viewScroller)
+				
+				# Retrieve config
+				key=(w.rec.typename, w.aspect)
+				if key in self.resultsViewerConfig:
+					w.setViewerConfig(self.resultsViewerConfig[key])
+				else:
+					w.setViewerConfig({})
+					
+				self.viewScroller.setWidget(w)
+			else:
+				# Not an aspect
+				self.viewScroller.takeWidget()
 			
-
+			
+	
 if __name__=="__main__":
 	from pprint import pprint
 	import sip 

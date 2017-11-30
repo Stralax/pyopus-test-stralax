@@ -233,7 +233,7 @@ Tested under Debian 9.1 (Stretch) amd64
 	python3-dev
 	python3-sphinx
 	python3-setuptools
-	
+
 3. In the folder where PyOPUS sources are located type
 	./pack
    
@@ -264,10 +264,11 @@ Install PyOPUS for development (in source folders)
 --------------------------------------------------
 Add the source folder to the PYTHONPATH environmental variable. 
 
-After building PyOPUS type:
-For Windows: 
-	python setup.py develop --no-deps --install-dir .
-
-For Linux: 
+After building PyOPUS with 
+	python3 setup.py build
+	
+type:
 	python3 setup.py develop --no-deps --install-dir .
 	
+Note that this step is automatically performed by the pack script 
+for Linux. pack.bat for Windows does not perform this step. 

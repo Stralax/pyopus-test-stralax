@@ -7,6 +7,7 @@ from .widgets import *
 from ..design.sqlite import *
 from . import resources
 from .style import styleWidget
+from .resbase import *
 import datetime
 
 from ..evaluator.aggregate import *
@@ -16,16 +17,16 @@ from .indicators import *
 __all__ = [ "QPCBDResultsCost" ]
 
 
-class QPCBDResultsCost(QWidget):
-	def __init__(self, rec, aspect, subaspect, parent=None):
-		QWidget.__init__(self, parent)
+class QPCBDResultsCost(QPResultsWidget):
+	def __init__(self, rec, aspect, parent=None):
+		QPResultsWidget.__init__(self, rec, aspect, parent)
 		
 		# Build table (it is static so why complicate things with a model)
-		task=rec.auxData['task']
+		task=self.rec.auxData['task']
 		cornerNames=task['cornerNames']
-		aggregatorSetup=rec.auxData['aggregatorSetup']
+		aggregatorSetup=self.rec.auxData['aggregatorSetup']
 		
-		aggregatorData=rec.payload.aggregatorData
+		aggregatorData=self.rec.payload.aggregatorData
 		
 		cost=0.0
 		tab=[]

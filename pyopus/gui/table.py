@@ -236,7 +236,16 @@ class QPTable(QWidget):
 		
 		# Set read_only mode (enable/disable actions and buttons)
 		self.setReadOnly(self.read_only)
+		
+		self.table_view.selectionModel().selectionChanged.connect(self.handleSelectionChange)
 	
+	@pyqtSlot(QItemSelection, QItemSelection)
+	def handleSelectionChange(self, selected, deselected):
+		# selectionModel=self.selectionModel()
+		# selection=selectionModel.selection()
+		# indexes=selection.indexes()
+		self.contextMenuEnableActions()
+		
 	def setIndexWidget(self, row, column, w):
 		self.table_view.setIndexWidget(
 			self.table_view.model().index(row, column, QModelIndex()), 
@@ -253,18 +262,6 @@ class QPTable(QWidget):
 	def getReadOnly(self):
 		return self.read_only
 	
-	def enableActions(self):
-		# Enable/disable actions
-		self.copyAction.setEnabled(self.canCopy)
-		self.cutAction.setEnabled(self.canCopy and not self.read_only)
-		self.pasteAction.setEnabled(self.canPaste and not self.read_only)
-		self.addBeforeAction.setEnabled(self.canCreate and not self.read_only)
-		self.addAfterAction.setEnabled(self.canCreate and not self.read_only)
-		self.clearAction.setEnabled(not self.read_only)
-		self.removeRowsAction.setEnabled(self.canDelete and not self.read_only)
-		self.moveUpAction.setEnabled(self.canMove and not self.read_only)
-		self.moveDownAction.setEnabled(self.canMove and not self.read_only)
-		
 	def setReadOnly(self, value):
 		self.read_only=value
 		if value is True:
@@ -273,7 +270,7 @@ class QPTable(QWidget):
 		else:
 			self.table_view.setEditTriggers(self.storedEditTriggers)
 		
-		self.enableActions()
+		self.contextMenuEnableActions()
 		
 		# Enable/disable buttons
 		if self.buttons:
@@ -395,18 +392,29 @@ class QPTable(QWidget):
 				sm.select(self.table_model.index(row, col), QItemSelectionModel.Select)
 	
 	def contextMenuEnableActions(self):
-		self.copyAction.setEnabled(
-			self.copyAction.isEnabled() and
-			len(self.readSelectedIndexes())>0
-		)
-		self.cutAction.setEnabled(
-			self.cutAction.isEnabled() and 
-			len(self.readSelectedIndexes())>0
-		)
-		self.pasteAction.setEnabled(
-			self.pasteAction.isEnabled() and 
-			self.pastePosition() is not None
-		)
+		selection=self.readSelectedIndexes()
+		current=self.readCurrentIndex()
+		selectedRows=self.rowIndexes(selection)
+		ppos=self.pastePosition()
+		rowCount=self.table_model.rowCount(QModelIndex())
+		
+		canCopy=self.canCopy and len(selection)>0
+		canCut=self.canCopy and not self.read_only and len(selection)>0
+		canPaste=self.canPaste and not self.read_only and ppos is not None
+		canClear=not self.read_only and len(selection)>0
+		canDelete=not self.read_only and self.canDelete and len(selection)>0
+		canMove=not self.read_only and self.canMove and len(selection)>0
+		canCreate=not self.read_only and self.canCreate
+		
+		self.copyAction.setEnabled(canCopy)
+		self.cutAction.setEnabled(canCut)
+		self.pasteAction.setEnabled(canPaste)
+		self.clearAction.setEnabled(canClear)
+		self.removeRowsAction.setEnabled(canDelete)
+		self.moveUpAction.setEnabled(canMove and min(selectedRows)>0)
+		self.moveDownAction.setEnabled(canMove and max(selectedRows)<rowCount-1)
+		self.addBeforeAction.setEnabled(canCreate)
+		self.addAfterAction.setEnabled(canCreate)
 		
 	def contextMenuEvent(self, event):
 		self.menu=QMenu(self)
@@ -418,9 +426,6 @@ class QPTable(QWidget):
 		self.menu.addAction(self.selectAllAction)
 		self.menu.addAction(self.invertSelectionAction)
 		
-		self.menu.addAction(self.addBeforeAction)
-		self.menu.addAction(self.addAfterAction)
-		
 		self.menu.addAction(self.clearAction)
 			
 		self.menu.addAction(self.removeRowsAction)
@@ -428,7 +433,9 @@ class QPTable(QWidget):
 		self.menu.addAction(self.moveUpAction)
 		self.menu.addAction(self.moveDownAction)
 		
-		self.enableActions()
+		self.menu.addAction(self.addBeforeAction)
+		self.menu.addAction(self.addAfterAction)
+		
 		self.contextMenuEnableActions()
 		
 		self.menu.popup(QCursor.pos())

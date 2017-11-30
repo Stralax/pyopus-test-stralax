@@ -18,8 +18,8 @@ class QPResultsTree(QWidget):
 		
 		
 		self.tree=QTreeWidget(self)
-		self.tree.setHeaderHidden(True)
-		# self.tree.setHeaderLabels(["Event tree"])
+		self.tree.setHeaderHidden(False)
+		self.tree.setHeaderLabels(["Results database"])
 		self.tree.currentItemChanged.connect(self.onTreeItemChanged)
 		
 		layout=QVBoxLayout(self)
@@ -110,6 +110,9 @@ class QPResultsTree(QWidget):
 				item.setIcon(0, icon)
 				
 				self.id2item[iid]=item
+				
+				# Expand parent item when a child is added
+				self.tree.expandItem(parentItem)
 			else:
 				# This is root node, do nothing
 				pass

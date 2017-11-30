@@ -6,14 +6,15 @@ from .widgets import *
 from ..design.sqlite import *
 from . import resources
 from .style import styleWidget
+from .resbase import *
 import datetime
 
 __all__ = [ "QPTextResults" ]
 
 
-class QPTextResults(QWidget):
-	def __init__(self, rec, aspect, subaspect, parent=None):
-		QWidget.__init__(self, parent)
+class QPTextResults(QPResultsWidget):
+	def __init__(self, rec, aspect, parent=None):
+		QPResultsWidget.__init__(self, rec, aspect, parent)
 		
 		self.contentWidget=QPlainTextEdit(self)
 		self.contentWidget.setReadOnly(True)
@@ -29,7 +30,7 @@ class QPTextResults(QWidget):
 		self.setLayout(l)
 		
 		if aspect is not None and aspect is not "":
-			txt=rec.formatStr(aspect, subaspect)
+			txt=rec.formatStr(aspect)
 		else:
 			txt=""
 		

@@ -36,5 +36,6 @@
 	<file>scales.png</file>
 	<file>results.png</file>
 	<file>caliper.png</file>
+	<file>plot.png</file>
   </qresource>
 </RCC>
