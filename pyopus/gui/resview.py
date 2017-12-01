@@ -10,7 +10,9 @@ from .restext import *
 from .style import styleWidget
 from .fileview import *
 from .treeitems import QPTreeItemPostprocRoot, QPTreeItemPostprocAspect, QPTreeItemPostprocAspects
-import os, datetime
+from .fixproject import *
+from . import values
+import os, datetime, json
 
 from .resbase import *
 from .rescbdcor import *
@@ -53,9 +55,33 @@ class QPPostprocTreeModel(QPTreeModel):
 		
 
 class QPResultsViewer(QPFileViewer):
-	def __init__(self, fileName, postprocessing, parent=None):
-		QPFileViewer.__init__(self, fileName, parent)
+	def __init__(self, fileName, loggerWidget=None, parent=None):
+		QPFileViewer.__init__(self, fileName, loggerWidget, parent)
 		
+		# Get postprocessing file name 
+		base, sqliteFileName = os.path.split(fileName)
+		ndx=sqliteFileName.rfind(".")
+		if ndx>=0:
+			# Have ending, replace it with .post.json
+			postFileName=sqliteFileName[:ndx]+".post.json"
+		else:
+			# No ending, add .post.json
+			postFileName=sqliteFileName+".post.json"
+		self.postFileName=os.path.join(base, postFileName)
+		
+		# Open postprocessing file
+		try:
+			with open(self.postFileName, 'r') as f:
+				txt=f.read()
+				postprocessing=json.loads(txt)
+				postprocessingFixer(postprocessing)
+				if postprocessing['version']!=values.version:
+					self.log("Version mismatch in '%s'. Creating blank postprocessing setup." % self.postFileName, isError=True)
+					postprocessing=deepcopy(values.blankPostprocessing)
+		except:
+			self.log("Failed to load '%s'. Creating blank postprocessing setup." % self.postFileName)
+			postprocessing=deepcopy(values.blankPostprocessing)
+			
 		self.postprocessing=postprocessing
 		
 		self.tree=QPResultsTree(self.realPath, self)
@@ -130,7 +156,10 @@ class QPResultsViewer(QPFileViewer):
 		self.textMode.stateChanged.connect(self.handleTextModeChanged)
 		
 		self.postprocTree.treeCurrentItemChanged.connect(self.handlePostprocItemChanged)
-		
+	
+	def save(self):
+		pass
+	
 	def statFile(self):
 		db=SQLiteDatabase(self.realPath)
 		rec=db.get(0)

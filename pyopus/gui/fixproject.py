@@ -4,7 +4,7 @@ from .tasks import blankTask
 from pprint import pprint
 
 
-__all__ = [ 'projectFixer' ]
+__all__ = [ 'projectFixer', 'postprocessingFixer' ]
 
 
 def dictFixer(data, ruleName):
@@ -14,7 +14,7 @@ def dictFixer(data, ruleName):
 	for key, protoVal in rule['prototype'].items():
 		# Add missing dictionary entry
 		if key not in data:
-			data[key]=protoVal
+			data[key]=deepcopy(protoVal)
 			
 	for key, childRuleName in rule['children'].items():
 		childRule=fixers[childRuleName]
@@ -46,7 +46,11 @@ def tasksFixer(data, ruleName):
 		# Ignore entry[0] which is the task name
 		dictFixer(task[1], childRuleName)
 	
-
+def fixer(data, ruleName):
+	rule=fixers[ruleName]
+	engine=rule['engine']
+	engine(data, ruleName)
+	
 # Add missing fields to project
 fixers = {
 	'project': {
@@ -153,8 +157,78 @@ fixers = {
 		'engine': dictFixer, 
 		'children': {}
 	},
+	
+	'postprocessing': {
+		# For a dictionary prototype, dictFixer() is used. 
+		# For a list entry prototype
+		#   First member of list prototype is entry name and is ignored. 
+		#   Second member is the entry data. 
+		#     If it is a dict, dictFixer() is used with list entry data. 
+		#     If it is a list, 
+		'prototype': values.blankPostprocessing, 
+		'engine': dictFixer, 
+		'children': {
+			'measures': 'postprocessing:measures', 
+			'plots': 'postprocessing:plots', 
+		}
+	}, 
+	'postprocessing:measures': {
+		'prototype': values.blankMeasure, 
+		'engine': listFixer, 
+		'children': {
+			'*': 'postprocessing:measures:measure'
+		}
+	},
+	'postprocessing:measures:measure': {
+		'prototype': values.blankMeasure[1], 
+		'engine': dictFixer, 
+		'children': {}
+	},
+	'postprocessing:plots': {
+		'prototype': values.blankPlot, 
+		'engine': listFixer, 
+		'children': {
+			'*': 'postprocessing:plots:plot'
+		}
+	},
+	'postprocessing:plots:plot': {
+		'prototype': values.blankPlot[1], 
+		'engine': dictFixer, 
+		'children': {
+			'axes': 'postprocessing:plots:plot:axeslist'
+		}
+	},
+	'postprocessing:plots:plot:axeslist': {
+		'prototype': values.blankAxes, 
+		'engine': listFixer, 
+		'children': {
+			'*': 'postprocessing:plots:plot:axeslist:axes'
+		}
+	},
+	'postprocessing:plots:plot:axeslist:axes': {
+		'prototype': values.blankAxes[1], 
+		'engine': dictFixer, 
+		'children': {
+			'traces': 'postprocessing:plots:plot:axeslist:axes:traces'
+		}
+	},
+	'postprocessing:plots:plot:axeslist:axes:traces': {
+		'prototype': values.blankTrace, 
+		'engine': listFixer, 
+		'children': {
+			'*': 'postprocessing:plots:plot:axeslist:axes:traces:trace'
+		}
+	},
+	'postprocessing:plots:plot:axeslist:axes:traces:trace': {
+		'prototype': values.blankTrace[1], 
+		'engine': dictFixer, 
+		'children': {}
+	},
 }
 
 def projectFixer(project):
-	dictFixer(project, 'project')
+	fixer(project, 'project')
+	
+def postprocessingFixer(postprocessing):
+	fixer(postprocessing, 'postprocessing')
 	

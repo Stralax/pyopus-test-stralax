@@ -7,16 +7,23 @@ from ..design.sqlite import *
 from .restree import *
 from .restext import *
 from .style import styleWidget
+from .logger import *
 
+from copy import deepcopy
 import os, platform, datetime
 #import pdb
 #from PyQt5.QtCore import pyqtRemoveInputHook
 
 
 class QPFileViewer(QWidget):
-	def __init__(self, fileName, parent=None):
+	def __init__(self, fileName, loggerWidget=None, parent=None):
 		QWidget.__init__(self, parent)
 		
+		if loggerWidget is None:
+			self.loggerWidget=QPDummyLogger()
+		else:
+			self.loggerWidget=loggerWidget
+			
 		self.fileName=fileName
 		self.realPath=os.path.realpath(fileName)
 		self.uuid=None
@@ -63,6 +70,9 @@ class QPFileViewer(QWidget):
 		self.timer.setSingleShot(True)
 		self.timer.start(10)
 		
+	def log(self, txt, isError=False, asHtml=True):
+		self.loggerWidget.log(txt, isError, asHtml)
+
 	# Override in child class, returns uuid, t0, and flag if the display needs updating
 	def statFile(self):
 		return None, None, False
@@ -129,7 +139,8 @@ class QPFileViewer(QWidget):
 			#print("uuid", uuid, "t0", self.t0, "Need update", needUpdate)
 		except:
 			# Failed to stat file (error)
-			#print("stat failed")
+			# print("stat failed")
+			# raise
 			statFailed=True
 			uuid=None
 			self.t0=None

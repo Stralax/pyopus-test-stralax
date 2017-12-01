@@ -88,8 +88,8 @@ class QPPlainTextEdit(QPlainTextEdit):
 
 
 class QPLogViewer(QPFileViewer):
-	def __init__(self, fileName, parent=None):
-		QPFileViewer.__init__(self, fileName, parent)
+	def __init__(self, fileName, loggerWidget=None, parent=None):
+		QPFileViewer.__init__(self, fileName, loggerWidget, parent)
 		
 		self.statusTxt=""
 		

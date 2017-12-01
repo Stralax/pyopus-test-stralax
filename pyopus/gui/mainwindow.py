@@ -283,7 +283,7 @@ class QPMainWindow(QMainWindow):
 		ndx=self.findTaskByName(name)
 		if ndx is None:
 			return
-		taskData=t[ndx]
+		taskData=self.data['tasks'][ndx]
 		
 		dumpOK=False
 		
@@ -703,8 +703,9 @@ class QPMainWindow(QMainWindow):
 		tabI=self.findLogTab(realPath)
 		
 		if tabI<0:
+			lv=QPLogViewer(realPath, self.loggerWidget, parent=self)
 			tabI=self.tabWidget.addTab(
-				QPLogViewer(realPath, parent=self), QIcon(":resources/log.png"), fileName
+				lv, QIcon(":resources/log.png"), fileName
 			)
 		
 		# Activate tab
@@ -717,27 +718,13 @@ class QPMainWindow(QMainWindow):
 		# Extract file name
 		base, fileName = os.path.split(realPath)
 		
-		# Get corresponding project name
-		projectName=None
-		postprocessing=None
-		if fileName.rfind(".sqlite")>=0:
-			candidate=fileName[:-7]
-			# Look for task with that name
-			ndx=self.findTaskByName(candidate)
-			if ndx is not None:
-				# Check if the file is in the right folder
-				p1=os.path.realpath(os.path.join(base))
-				p2=os.path.realpath(os.path.join(os.getcwd(), candidate))
-				if p1==p2:
-					projectName=candidate
-					postprocessing=self.data['tasks'][ndx][1]['postprocessing']
-		
 		# Find tab
 		tabI=self.findResultsTab(realPath)
 		
 		if tabI<0:
+			rv=QPResultsViewer(realPath, self.loggerWidget, parent=self)
 			tabI=self.tabWidget.addTab(
-				QPResultsViewer(realPath, postprocessing, parent=self), QIcon(":resources/results.png"), fileName
+				rv, QIcon(":resources/results.png"), fileName
 			)
 		
 		# Activate tab

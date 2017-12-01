@@ -8,7 +8,9 @@ __all__ = [
 	'blankAnalysis', 'blankSave', 
 	'blankMeasure', 'blankCorner', 
 	'simulatorTranslator', 
-	'blankProject', 'version', 
+	'blankProject', 
+	'blankPostprocessing', 'blankPlot', 'blankAxes', 'blankTrace', 
+	'version', 
 ]	
 
 version="1.0"
@@ -142,6 +144,7 @@ blankInfo = {
 }
 
 blankPostprocessing={
+	'version': version, 
 	'measures': [], 
 	'plots': [], 
 }

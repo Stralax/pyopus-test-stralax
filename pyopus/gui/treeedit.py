@@ -20,9 +20,7 @@ class QPTreeEdit(QWidget):
 		self.activeIndex=None
 		self.activePath=None
 		self.activeEditor=None
-		self.logger=None
-		
-		self.setLoggerWidget(None)
+		self.logger=QPDummyLogger()
 		
 		self.tree=QPTreeView(parent=self)
 		self.tree.setSelectionMode(QAbstractItemView.ExtendedSelection)
@@ -73,10 +71,7 @@ class QPTreeEdit(QWidget):
 			self.treeModel.destroy()
 		
 	def setLoggerWidget(self, logger):
-		if self.logger is None:
-			self.logger=QPDummyLogger()
-		else:
-			self.logger=logger
+		self.logger=logger
 	
 	# Set new data structure to display
 	def setRootItem(self, rootItem):
