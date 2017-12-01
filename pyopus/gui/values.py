@@ -92,11 +92,62 @@ blankCorner=[
 	}
 ]
 	
+axesTypes = [
+	[ 'Linear', 'lin' ], 
+	[ 'Semi-logarithmic (x)', 'xlog' ],
+	[ 'Semi-logarithmic (y)', 'ylog' ], 
+	[ 'Logarithmic', 'log' ], 
+]
+
+traversalTypes = [
+	[ 'One corner-analysis at a time', 'ca' ],
+	[ 'One corner at a time', 'c' ],
+	[ 'All at once', 'all' ], 
+]
+	 
+blankPlot=[
+	'New plot',  {
+		'title': "", 
+		'traversal': "ca", 
+		'axes': [], 
+	}
+]
+
+blankAxes=[
+	'New axes', {
+		'title': "", 
+		'xlabel': "x", 
+		'ylabel': "y", 
+		'type': 'lin', 
+		'xpos': 0, 
+		'ypos': 0, 
+		'xspan': 1, 
+		'yspan': 1, 
+		'traces': []
+	}
+]
+
+blankTrace=[
+	'New trace', {
+		'expression': "", 
+		'scale': "", 
+		'analysis': "", 
+	}
+]	
+	
+
+blankInfo = {
+	'version': version, 
+	'description': '', 
+}
+
+blankPostprocessing={
+	'measures': [], 
+	'plots': [], 
+}
+
 blankProject = {
-	'info': {
-		'version': version, 
-		'description': '', 
-	}, 
+	'info': blankInfo, 
 	'files': [], 
 	'heads': [], 
 	'variables': [], 
@@ -107,4 +158,3 @@ blankProject = {
 	'statpar': [], 
 	'tasks': [],
 }
-

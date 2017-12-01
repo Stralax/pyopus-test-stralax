@@ -53,8 +53,10 @@ class QPPostprocTreeModel(QPTreeModel):
 		
 
 class QPResultsViewer(QPFileViewer):
-	def __init__(self, fileName, parent=None):
+	def __init__(self, fileName, postprocessing, parent=None):
 		QPFileViewer.__init__(self, fileName, parent)
+		
+		self.postprocessing=postprocessing
 		
 		self.tree=QPResultsTree(self.realPath, self)
 		self.postprocTree=QPTreeView(self)
@@ -180,10 +182,7 @@ class QPResultsViewer(QPFileViewer):
 			if self.postprocTreeModel is None:
 				# First call, create model
 				self.ppRootItem=QPTreeItemPostprocRoot(
-					rec, {
-						'measures': [], 
-						'plots': [], 
-					}
+					rec, self.postprocessing
 				)
 				self.postprocTreeModel=QPPostprocTreeModel(
 					self.ppRootItem, 

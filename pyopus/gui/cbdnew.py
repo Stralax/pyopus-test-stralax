@@ -1,45 +1,90 @@
+from copy import deepcopy
 
-__all__ = [ 'newCBDTask' ]
+__all__ = [ 'newCBDTask', 'blankCBDTask' ]
+
+blankCBDTask={
+	'type': 'cbd', 
+	'description': "", 
+	'requirements': [], 
+	'designpar': [],
+	'corners': [], 
+	'settings': {
+		'aggregatorsettings': [],
+		'evaluatorsettings': [],
+		'failurepenalty': '1e6',
+		'forwardsolution': True,
+		'maxiter': '',
+		'stoptol': '1e-5',
+		'initialstep': '0.25', 
+		'method': 'none',
+		'optimizersettings': [],
+		'relevantcorners': True,
+		'stopsatisfied': True,
+		'tradeoffmultiplier': '0',
+	}, 
+	'output': {
+		'aggregatordebug': '0',
+		'evaluatordebug': '0',
+		'optimizerdebug': '0',
+		'keepfiles': False, 
+		'saveallresults': False,
+		'savewaveforms': 'verification',
+		'simulatordebug': '0',
+		'taskdebug': '1'
+	}, 
+	'mpi': {
+		'processors': '',
+		'mirror': True, 
+		'persistent': True, 
+		'vmdebug': '0', 
+		'cosdebug': '0'  
+	},
+	'postprocessing': {
+		'measures': [], 
+		'plots': []
+	}
+}
 
 def newCBDTask(root):
-	task=[ "NewTask", {
-		'type': 'cbd', 
-		'description': "", 
-		'requirements': [], 
-		'designpar': [],
-		'corners': [], 
-		'settings': {
-			'aggregatorsettings': [],
-			'evaluatorsettings': [],
-			'failurepenalty': '1e6',
-			'forwardsolution': True,
-			'maxiter': '',
-			'stoptol': '1e-5',
-			'initialstep': '0.25', 
-			'method': 'none',
-			'optimizersettings': [],
-			'relevantcorners': True,
-			'stopsatisfied': True,
-			'tradeoffmultiplier': '0',
-		}, 
-		'output': {
-			'aggregatordebug': '0',
-			'evaluatordebug': '0',
-			'optimizerdebug': '0',
-			'keepfiles': False, 
-			'saveallresults': False,
-			'savewaveforms': 'verification',
-			'simulatordebug': '0',
-			'taskdebug': '1'
-		}, 
-		'mpi': {
-			'processors': '',
-			'mirror': True, 
-			'persistent': True, 
-			'vmdebug': '0', 
-			'cosdebug': '0'  
-        },
-	}]
+	#task=[ "NewTask", {
+		#'type': 'cbd', 
+		#'description': "", 
+		#'requirements': [], 
+		#'designpar': [],
+		#'corners': [], 
+		#'settings': {
+			#'aggregatorsettings': [],
+			#'evaluatorsettings': [],
+			#'failurepenalty': '1e6',
+			#'forwardsolution': True,
+			#'maxiter': '',
+			#'stoptol': '1e-5',
+			#'initialstep': '0.25', 
+			#'method': 'none',
+			#'optimizersettings': [],
+			#'relevantcorners': True,
+			#'stopsatisfied': True,
+			#'tradeoffmultiplier': '0',
+		#}, 
+		#'output': {
+			#'aggregatordebug': '0',
+			#'evaluatordebug': '0',
+			#'optimizerdebug': '0',
+			#'keepfiles': False, 
+			#'saveallresults': False,
+			#'savewaveforms': 'verification',
+			#'simulatordebug': '0',
+			#'taskdebug': '1'
+		#}, 
+		#'mpi': {
+			#'processors': '',
+			#'mirror': True, 
+			#'persistent': True, 
+			#'vmdebug': '0', 
+			#'cosdebug': '0'  
+		#},
+	#}]
+	task=deepcopy([ "New task", blankCBDTask ])
 	
 	# Copy measures as requirements
 	tmp=[]

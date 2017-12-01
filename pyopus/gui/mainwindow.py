@@ -16,6 +16,7 @@ from .fstools import *
 from .tasksmonitor import *
 from . import guiglobals
 from ..misc.identify import revision
+from .fixproject import *
 
 from .dumptools import dumpProject, getVariables, writeFiles, QPDumpError
 from .tasks import taskTitle, taskDumper
@@ -25,6 +26,7 @@ from .treeitems import QPTreeItemProjectRoot, QPTreeItemTasksRoot, taskItemTypes
 
 from copy import deepcopy
 import json, shutil, os, os.path, datetime, subprocess, signal, sys, json, platform, time
+from pprint import pprint
 
 
 class QPTabWidget(QTabWidget):
@@ -266,16 +268,22 @@ class QPMainWindow(QMainWindow):
 		else:
 			self.unlockTaskAction.setEnabled(False)
 	
+	def findTaskByName(self, name):
+		
+		for ii in range(len(self.data["tasks"])):
+			if self.data["tasks"][ii][0] == name:
+				return ii
+		
+		return None
+		
 	def startTask(self, mpi=False):
 		name=self.activeTaskName
 		
 		# Find task entry
-		taskData=None
-		for t in self.data["tasks"]:
-			if t[0] == name:
-				taskData=t 
-		if taskData is None:
+		ndx=self.findTaskByName(name)
+		if ndx is None:
 			return
+		taskData=t[ndx]
 		
 		dumpOK=False
 		
@@ -380,7 +388,6 @@ class QPMainWindow(QMainWindow):
 					with open(os.path.join(name, "vmlayout"), "w") as f:
 						f.write(json.dumps(vmLayout))
 				except Exception:
-					raise
 					raise QPDumpError("Failed to write vmlayout file for task '"+name+"'.")
 				
 				try:
@@ -704,15 +711,33 @@ class QPMainWindow(QMainWindow):
 		self.tabWidget.setCurrentIndex(tabI)
 	
 	def resultsTab(self, realPath):
+		# Find corresponding task
+		realPath=os.path.realpath(realPath)
+		
 		# Extract file name
 		base, fileName = os.path.split(realPath)
+		
+		# Get corresponding project name
+		projectName=None
+		postprocessing=None
+		if fileName.rfind(".sqlite")>=0:
+			candidate=fileName[:-7]
+			# Look for task with that name
+			ndx=self.findTaskByName(candidate)
+			if ndx is not None:
+				# Check if the file is in the right folder
+				p1=os.path.realpath(os.path.join(base))
+				p2=os.path.realpath(os.path.join(os.getcwd(), candidate))
+				if p1==p2:
+					projectName=candidate
+					postprocessing=self.data['tasks'][ndx][1]['postprocessing']
 		
 		# Find tab
 		tabI=self.findResultsTab(realPath)
 		
 		if tabI<0:
 			tabI=self.tabWidget.addTab(
-				QPResultsViewer(realPath, parent=self), QIcon(":resources/results.png"), fileName
+				QPResultsViewer(realPath, postprocessing, parent=self), QIcon(":resources/results.png"), fileName
 			)
 		
 		# Activate tab
@@ -1013,6 +1038,9 @@ class QPMainWindow(QMainWindow):
 		except:
 			self.log("Bad file format. Keeping old project.", isError=True)
 			return False
+		
+		# Add missing fields
+		projectFixer(data)
 		
 		# In future versions importing of old project files must be implemented here
 		if fv!="1.0":

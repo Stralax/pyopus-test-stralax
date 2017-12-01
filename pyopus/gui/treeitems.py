@@ -758,9 +758,14 @@ class QPTreeItemPostprocRoot(QPTreeItem):
 	def __init__(self, record, postProcData, parentItem=None):
 		repository={
 			'record': record, 
-			'measures': postProcData['measures'], 
-			'plots': postProcData['plots']
 		}
+		if postProcData is not None:
+			repository.update(
+				{
+					'measures': postProcData['measures'], 
+					'plots': postProcData['plots']
+				}
+			)
 		QPTreeItem.__init__(self, repository, repository, parentItem)
 	
 	def name(self):
@@ -770,6 +775,7 @@ class QPTreeItemPostprocRoot(QPTreeItem):
 		self.data['record']=rec
 	
 	def countChildren(self):
+		# Either 1 or 3
 		return len(self.data)
 	
 	def childrenRepository(self):

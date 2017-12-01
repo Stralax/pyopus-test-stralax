@@ -132,24 +132,6 @@ class QPEditTask(QPEditBase):
 			# Update task status display 
 			self.checkProject()
 			
-	@pyqtSlot(bool)
-	def viewLog(self, checked):
-		# Generate real path of log file
-		name=self.data[0].strip()
-		rp=os.path.realpath(os.path.join(name, name+".log"))
-		
-		# Request log file window
-		self.requestAction.emit("open log", [rp])
-	
-	@pyqtSlot(bool)
-	def viewResults(self, checked):
-		# Generate real path of log file
-		name=self.data[0].strip()
-		rp=os.path.realpath(os.path.join(name, name+".sqlite"))
-		
-		# Request log file window
-		self.requestAction.emit("open results", [rp])
-	
 	# @pyqtSlot(QModelIndex, QModelIndex, list) # Requires QVector instead of list. Just do not specify types. 
 	def onDataChanged(self, topLeft, bottomRight, roles):
 		# Change in task name

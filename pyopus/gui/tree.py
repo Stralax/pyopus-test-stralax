@@ -531,7 +531,7 @@ class QPTreeView(QTreeView):
 		# Do we have selection
 		if nSelectedRows==0:
 			# No, parent for operation must be root
-			selectionParentIndex=self.model().rootPath
+			selectionParentIndex=QModelIndex()
 		else:
 			# Yes, get parent of selected items
 			selectionParentIndex=indexes[0].parent()
