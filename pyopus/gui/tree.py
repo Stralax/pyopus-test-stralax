@@ -1083,15 +1083,24 @@ class QPTreeView(QTreeView):
 		# Get selection
 		selectionModel=self.selectionModel()
 		selection=selectionModel.selection()
-		parent=self.currentIndex().parent()
+		current=self.currentIndex()
+		parent=current.parent()
 		
 		# New empty selection
 		bad=QItemSelection()
 		
-		# Add all items that don't have the same parent as current index to bad selection
-		for index in selection.indexes():
-			if index.parent() != parent:
-				bad.select(index, index)
+		# Are we allowed to select multiple children?
+		tp=self.model().treePath(parent)
+		if tp is not None and not tp.canSelectMultipleChildren():
+			# Can select only one, add all but current index to bad selection
+			for index in selection.indexes():
+				if index != current:
+					bad.select(index, index)
+		else:
+			# Add all items that don't have the same parent as current index to bad selection
+			for index in selection.indexes():
+				if index.parent() != parent:
+					bad.select(index, index)
 		
 		# Deselect all items in bad selection
 		selectionModel.select(bad, QItemSelectionModel.Deselect)

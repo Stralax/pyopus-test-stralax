@@ -101,16 +101,9 @@ axesTypes = [
 	[ 'Logarithmic', 'log' ], 
 ]
 
-traversalTypes = [
-	[ 'One corner-analysis at a time', 'ca' ],
-	[ 'One corner at a time', 'c' ],
-	[ 'All at once', 'all' ], 
-]
-	 
 blankPlot=[
 	'New plot',  {
 		'title': "", 
-		'traversal': "ca", 
 		'axes': [], 
 	}
 ]
@@ -125,6 +118,10 @@ blankAxes=[
 		'ypos': 0, 
 		'xspan': 1, 
 		'yspan': 1, 
+		'xlo': "", 
+		'xhi': "", 
+		'ylo': "", 
+		'yhi': "", 
 		'traces': []
 	}
 ]
@@ -134,6 +131,8 @@ blankTrace=[
 		'expression': "", 
 		'scale': "", 
 		'analysis': "", 
+		'otheranalyses': False, 
+		'othercorners': False, 
 	}
 ]	
 	

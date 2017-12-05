@@ -19,18 +19,14 @@ from .rescbdcor import *
 from .rescbdpar import *
 from .rescbdperf import *
 from .rescbdcost import *
+from .resnone import *
+from .reswaveforms import *
+from .editselection import *
+
 
 __all__ = [ "QPResultsViewer" ]
 
-aspectIcons={
-	"parameters": ":resources/designpar.png", 
-	"performance": ":resources/measure.png", 
-	"cost": ":resources/scales.png", 
-	"corners": ":resources/corners.png", 
-	"summary": ":resources/sum.png" 
-} 
-defaultAspectIcon=":resources/file.png"
-
+# Aspect viewer table
 # (typename,aspect) as key, class as value
 viewerClasses={
 	('SQLDataCorners', 'corners'): QPCBDResultsCorners, 
@@ -84,19 +80,23 @@ class QPResultsViewer(QPFileViewer):
 			
 		self.postprocessing=postprocessing
 		
+		self.activeEditor=None
+		self.activeIndex=None
+		
 		self.tree=QPResultsTree(self.realPath, self)
 		self.postprocTree=QPTreeView(self)
+		self.postprocTree.setSelectionMode(QAbstractItemView.ExtendedSelection)
 		self.postprocTreeModel=None
 		self.ppRootItem=None
 		
 		self.resFrame=QFrame(self)
 		self.resFrame.setFrameStyle(QFrame.Plain | QFrame.Box)
 		
-		fvlayout=QVBoxLayout(self.resFrame)
-		self.resFrame.setLayout(fvlayout)
+		self.fvlayout=QVBoxLayout(self.resFrame)
+		self.resFrame.setLayout(self.fvlayout)
 		
 		fhlayout1=QHBoxLayout()
-		fvlayout.addLayout(fhlayout1)
+		self.fvlayout.addLayout(fhlayout1)
 		
 		self.idWidget=QPAdaptiveLineEdit(self)
 		self.typeWidget=QPAdaptiveLineEdit(self)
@@ -126,8 +126,14 @@ class QPResultsViewer(QPFileViewer):
 		
 		self.viewScroller=QScrollArea(parent=self)
 		self.viewScroller.setWidgetResizable(True)
+		self.viewScroller.hide()
 		
-		fvlayout.addWidget(self.viewScroller)
+		self.viewSplitter=QSplitter(Qt.Vertical, parent=self)
+		self.postprocScroller=QScrollArea(parent=self.viewSplitter)
+		self.editorScroller=QScrollArea(parent=self.viewSplitter)
+		self.viewSplitter.addWidget(self.postprocScroller)
+		self.viewSplitter.addWidget(self.editorScroller)
+		self.viewSplitter.hide()
 		
 		self.splitter=QSplitter(Qt.Horizontal, parent=self)
 		self.splitter.addWidget(self.tree)
@@ -144,7 +150,8 @@ class QPResultsViewer(QPFileViewer):
 		self.vlayout.addWidget(self.splitter)
 		
 		self.tree.newDisplay.connect(self.switchRecord)
-		
+		self.postprocTree.treeSelectionChanged.connect(self.postprocSelectionChanged)
+	
 		# Key is record typename
 		self.defaultAspect={}
 		
@@ -153,104 +160,78 @@ class QPResultsViewer(QPFileViewer):
 		
 		self.activeRec=None
 		
+		# First call, create model
+		self.ppRootItem=QPTreeItemPostprocRoot(
+			None, self.postprocessing
+		)
+		self.postprocTreeModel=QPPostprocTreeModel(
+			self.ppRootItem, 
+			parent=self.postprocTree
+		)
+		self.postprocTree.setModel(self.postprocTreeModel)
+		self.postprocTree.resizeColumnToContents(0)
+
+		# Expand up to and including items in level 0
+		self.postprocTree.expandToDepth(0)
+		
+		self.splitMode=None
+		self.switchViewerMode(splitMode=False)
+		
+		# Connect signals
+		# TODO
+		
 		self.textMode.stateChanged.connect(self.handleTextModeChanged)
 		
-		self.postprocTree.treeCurrentItemChanged.connect(self.handlePostprocItemChanged)
+	# Signal for reporting changes
+	projectChanged=pyqtSignal()
 	
-	def save(self):
-		pass
+	# Request an action from main window
+	requestAction=pyqtSignal(str, object)
 	
-	def statFile(self):
-		db=SQLiteDatabase(self.realPath)
-		rec=db.get(0)
+	# Send cursor position
+	cursorPosition=pyqtSignal(int, int)
 	
-		uuid=rec.payload.uuid
-		t0=rec.timestamp
+	# Handle cursor position change in editor widget
+	@pyqtSlot(int, int)
+	def cursorPositionChanged(self, l, c):
+		self.cursorPosition.emit(l, c)
+	
+	# Force commit of uncommited changes
+	def forceCommit(self):
+		if self.activeEditor is not None:
+			self.activeEditor.forceCommit()
 		
-		return uuid, t0, True
-	
-	def clearView(self):
-		self.tree.clearTree()
-		
-	def updateView(self):
-		self.tree.update()
-		
-	def setViewerError(self, flag):
-		if flag:
-			styleWidget(self.splitter, ["error"])
-		else:
-			styleWidget(self.splitter, [])
+		self.postprocTree.forceCommit()
 	
 	@pyqtSlot(int)
 	def handleTextModeChanged(self, state):
 		if self.activeRec is not None:
 			self.switchRecord(self.activeRec.recordId)
 		
-	@pyqtSlot(QModelIndex, QModelIndex)
-	def handlePostprocItemChanged(self, index, previousIndex):
-		# Is it an aspect?
-		tp=self.postprocTreeModel.treePath(index)
-		item=tp.getItem()
-		if type(item) is QPTreeItemPostprocAspect:
-			# Remember default aspect for this result type
-			self.defaultAspect[item.data.typename]=item.aspect
-			
-		# Set viewer
-		self.switchEditor()
-	
 	@pyqtSlot(int)
 	def switchRecord(self, resId):
+		# print("Switch record", resId)
 		if resId>0:
 			# Set active record
 			db=SQLiteDatabase(self.realPath)
 			rec=db.get(resId)
 			rec.getAuxiliaryData()
 			self.activeRec=rec
+			self.activeWaveforms=db.getWaveforms(resId)
 			
-			# Prepare postprocessing tree
-			if self.postprocTreeModel is None:
-				# First call, create model
-				self.ppRootItem=QPTreeItemPostprocRoot(
-					rec, self.postprocessing
-				)
-				self.postprocTreeModel=QPPostprocTreeModel(
-					self.ppRootItem, 
-					parent=self.postprocTree
-				)
-				self.postprocTree.setModel(self.postprocTreeModel)
-				
-				self.postprocTree.resizeColumnToContents(0)
-		
-				# Expand up to and including items in level 0
-				self.postprocTree.expandToDepth(0)
-				
-				# Activate first aspect (or aspects if no aspect available)
-				# Find under root the aspects index
-				aspectsIndex=self.postprocTreeModel.firstChildByItemType(
-					QModelIndex(), QPTreeItemPostprocAspects
-				)
-				aspectsTp=self.postprocTreeModel.treePath(aspectsIndex)
-				if aspectsTp.countChildren()>0:
-					activateIndex=self.postprocTreeModel.index(0, 0, aspectsIndex)
-					atAspect=True
-				else:
-					activateIndex=aspectsIndex
-					atAspect=False
-				self.postprocTree.writeCurrentIndex(activateIndex)
-				self.postprocTree.writeSelection([activateIndex])	
-				
-				# Connect signals
-				# TODO
+			# Are we at an aspect?
+			atIndex=self.postprocTree.readCurrentIndex()
+			if atIndex is not None:
+				atItem=self.postprocTreeModel.treePath(atIndex).getItem()
+				atAspect=type(atItem) is QPTreeItemPostprocAspect
 			else:
-				# Subsequent calls
-				# Are we at an aspect?
-				atIndex=self.postprocTree.readCurrentIndex()
-				atAspect=type(self.postprocTreeModel.treePath(atIndex).getItem()) is QPTreeItemPostprocAspect
-					
-				# Replace aspects with new ones
-				self.postprocTreeModel.setRecord(rec)
-				
-			# If we are looking at aspects
+				atAspect=False
+			
+			# Update postprocessing tree
+			# Replace aspects with new ones
+			self.postprocTreeModel.setRecord(rec)
+			
+			# If we were looking at an aspect
 			if atAspect:
 				# Restore active aspect for this type of record
 				# Get default aspect
@@ -275,16 +256,112 @@ class QPResultsViewer(QPFileViewer):
 					self.postprocTree.writeCurrentIndex(aspectIndex)
 					self.postprocTree.writeSelection([aspectIndex])
 				except ValueError:
-					pass
+					self.postprocTree.writeCurrentIndex(None)
+					self.postprocTree.writeSelection([])
 				
 		else:
 			# No active record
 			self.activeRec=None
 		
 		# Switch editor
-		self.switchEditor()
+		selectedIndexes=self.postprocTree.readSelectedIndexes()
+		self.switchEditor(selectedIndexes)
+	
+	@pyqtSlot(list)
+	def postprocSelectionChanged(self, selectedIndexes):
+		# Is one aspect item selected? 
+		if len(selectedIndexes)==1:
+			tp=self.postprocTreeModel.treePath(selectedIndexes[0])
+			item=tp.getItem()
+			if type(item) is QPTreeItemPostprocAspect:
+				# Remember default aspect for this result type
+				self.defaultAspect[item.data.typename]=item.aspect
 		
-	def switchEditor(self):
+		# Set viewer
+		self.switchEditor(selectedIndexes)
+	
+	def switchViewerMode(self, splitMode=False):
+		if self.splitMode!=splitMode:
+			# print("split mode", splitMode)
+			if splitMode:
+				self.viewScroller.hide()
+				self.viewSplitter.show()
+				self.fvlayout.removeWidget(self.viewScroller)
+				self.fvlayout.addWidget(self.viewSplitter)
+			else:
+				self.viewScroller.show()
+				self.viewSplitter.hide()
+				self.fvlayout.removeWidget(self.viewSplitter)
+				self.fvlayout.addWidget(self.viewScroller)
+				
+			self.splitMode=splitMode
+	
+	def disconnectUnsplitViewer(self):
+		# Take old viewer widget
+		oldWidget=self.viewScroller.takeWidget()
+		
+		# Is it a results viewer widget (showing an aspect)?
+		if issubclass(type(oldWidget), QPResultsWidget) and oldWidget.rec is not None:
+			# Store old config
+			cfg=oldWidget.viewerConfig()
+			key=(oldWidget.rec.typename, oldWidget.aspect)
+			self.resultsViewerConfig[key]=cfg
+		
+	def connectUnsplitAspectViewer(self, aspect):
+		# print("unsplit aspect", aspect)
+		# Are we showing an aspect in text mode?
+		# Get aspect viewer class
+		if self.textMode.checkState()==Qt.Checked:
+			Cls=QPTextResults
+		else:
+			key=(self.activeRec.typename, aspect)
+			Cls=viewerClasses[key] if key in viewerClasses else QPTextResults
+		
+		# Create widget
+		w=Cls(self.activeRec, aspect, parent=self.viewScroller)
+		
+		# Retrieve config
+		key=(w.rec.typename, w.aspect)
+		if key in self.resultsViewerConfig:
+			w.setViewerConfig(self.resultsViewerConfig[key])
+		else:
+			w.setViewerConfig({})
+		
+		# Put widget in scroller
+		self.viewScroller.setWidget(w)
+	
+	def connectUnsplitSelectionViewer(self, indexes):
+		# Prepare path to selection
+		selectionPath=[]
+		parent=indexes[0].parent()
+		path=self.postprocTreeModel.treePath(parent)
+		while path.isValid():
+			selectionPath.insert(0, path.name())
+			path=path.parent()
+		
+		# Prepare list of item names
+		itemNames=[]
+		for index in indexes:
+			itemNames.append(self.postprocTreeModel.treePath(index).name())
+			
+		# Prepare selection editor 
+		w=QPEditSelection(None, parent=self)
+		
+		# Display selection
+		w.updateDisplay(selectionPath, itemNames)
+		
+		self.viewScroller.setWidget(w)
+	
+	def connectUnsplitAspectsViewer(self):
+		w=QPResultsWaveforms(self.activeWaveforms, self.viewScroller)
+		self.viewScroller.setWidget(w)
+	
+	def connectUnsplitBlankViewer(self):
+		w=QPResultsNone(self.activeRec, None, self.viewScroller)
+		self.viewScroller.setWidget(w)
+	
+	def switchEditor(self, selectedIndexes):
+		# print("switch editor", self.activeRec)
 		if self.activeRec is not None:
 			self.idWidget.setText("%d" % self.activeRec.recordId)
 			self.typeWidget.setText(self.activeRec.typename[7:])
@@ -294,47 +371,187 @@ class QPResultsViewer(QPFileViewer):
 				).strftime("%Y-%m-%d %H:%M:%S")
 				+ ( " (T0+%.1f)" % (self.activeRec.timestamp-self.t0))
 			)
-				
-		if self.activeRec is None:
-			# No record
-			self.viewScroller.takeWidget()
+		
+		# print("selected item count", len(selectedIndexes))
+		# Do we need split mode
+		if len(selectedIndexes)==0:
+			# Nothing delected, blank viewer, no split mode
+			self.switchViewerMode(splitMode=False)
+			self.disconnectUnsplitViewer()
+			self.connectUnsplitBlankViewer()
+		elif len(selectedIndexes)>1:
+			# Multiple items selected, selection viewer, no split mode
+			self.switchViewerMode(splitMode=False)
+			self.disconnectUnsplitViewer()
+			self.connectUnsplitSelectionViewer(selectedIndexes)
 		else:
-			# Have record, get item
-			atIndex=self.postprocTree.readCurrentIndex()
+			# One item selected, check it out
+			atIndex=selectedIndexes[0]
 			atTp=self.postprocTreeModel.treePath(atIndex) 
 			atItem=atTp.getItem()
+			# print("item type", type(atItem))
 			if type(atItem) is QPTreeItemPostprocAspect:
-				# Looking at an aspect
-				aspect=atItem.aspect
-				
-				# Display result
-				oldWidget=self.viewScroller.takeWidget()
-				if issubclass(type(oldWidget), QPResultsWidget):
-					# Store old config
-					cfg=oldWidget.viewerConfig()
-					key=(oldWidget.rec.typename, oldWidget.aspect)
-					self.resultsViewerConfig[key]=cfg
-					
-				if self.textMode.checkState()==Qt.Checked:
-					Cls=QPTextResults
-				else:
-					key=(self.activeRec.typename,aspect)
-					Cls=viewerClasses[key] if key in viewerClasses else QPTextResults
-				w=Cls(self.activeRec, aspect, parent=self.viewScroller)
-				
-				# Retrieve config
-				key=(w.rec.typename, w.aspect)
-				if key in self.resultsViewerConfig:
-					w.setViewerConfig(self.resultsViewerConfig[key])
-				else:
-					w.setViewerConfig({})
-					
-				self.viewScroller.setWidget(w)
+				self.switchViewerMode(splitMode=False)
+				self.disconnectUnsplitViewer()
+				self.connectUnsplitAspectViewer(atItem.aspect)
+			elif type(atItem) is QPTreeItemPostprocAspects:
+				self.switchViewerMode(splitMode=False)
+				self.disconnectUnsplitViewer()
+				self.connectUnsplitAspectsViewer()
 			else:
-				# Not an aspect
-				self.viewScroller.takeWidget()
+				self.switchViewerMode(splitMode=True)
+		
+	def save(self):
+		pass
+	
+	def statFile(self):
+		db=SQLiteDatabase(self.realPath)
+		rec=db.get(0)
+	
+		uuid=rec.payload.uuid
+		t0=rec.timestamp
+		
+		return uuid, t0, True
+	
+	def clearView(self):
+		self.tree.clearTree()
+		
+	def updateView(self):
+		self.tree.update()
+		
+	def setViewerError(self, flag):
+		if flag:
+			styleWidget(self.splitter, ["error"])
+		else:
+			styleWidget(self.splitter, [])
+	
+	# On action request from editor
+	@pyqtSlot(str, object)
+	def onRequestAction(self, action, args):
+		self.requestAction.emit(action, args)
+		
+	# Notifications of changes in the editor that affect the tree
+	# Data edited by current editor has changed (usually the name of the item)
+	# No structural changes
+	@pyqtSlot()
+	def onDataChanged(self):
+		# Refresh tree view
+		if self.activeIndex is not None:
+			self.postprocTree.update(self.activeIndex)
+	
+	# Children of the item edited by current editor have changed (usually the names of the items)
+	# No structural change
+	@pyqtSlot(int, int)
+	def onChildrenChanged(self, first, last):
+		if self.activeIndex is not None:
+			for ndx in range(first,last+1):
+				self.postprocTree.update(self.postprocTreeModel.index(ndx, 0, self.activeIndex))
+	
+	# Notifications that changes in the editor are about to affect the tree structure
+	@pyqtSlot()
+	def onStructureAboutToBeChanged(self):
+		if self.activeIndex is not None:
+			self.postprocTreeModel.beginLayoutChange(self.activeIndex)
+		
+	# Notifications that changes in the editor took place affecting the tree structure
+	@pyqtSlot()
+	def onStructureChanged(self):
+		if self.activeIndex is not None:
+			self.postprocTreeModel.endLayoutChange(self.activeIndex)
+		
+	# Notifications of changes in the tree that affect the editor and data structure
+	# Usually this is due to renaming of a node in the tree that has to be reflected by the editor
+	# @pyqtSlot(QModelIndex, QModelIndex, list) # Requires QVector instead of list. Just do not specify types. 
+	def onTreeDataChanged(self, topLeftIndex, bottomRightIndex, roles=[]):
+		indexes=[]
+		for row in range(topLeftIndex.row(), bottomRightIndex.row()+1):
+			path=self.postprocTreeModel.treePath(topLeftIndex)
+			if path is self.activePath and self.activeEditor is not None:
+				# Update editor
+				self.activeEditor.refreshView()
+		
+		# Need to do this so that active task is refreshed after a rename
+		self.emitSelectedItems(self.postprocTree.readSelectedIndexes())
 			
-			
+		# Project changed
+		self.onContentChanged()
+	
+	# Notification that rows are about to be deleted from the tree
+	@pyqtSlot(QModelIndex, int, int)
+	def onTreeRowsAboutToBeRemoved(self, ndx, i1, i2):
+		# Get active item's parent index
+		if self.activeIndex is not None:
+			parentIndex=self.activeIndex.parent()
+			row=ndx.row()
+			if ndx==parentIndex and row>=i2 and row<=i2:
+				# Deleting active item
+				self.postprocTree.selectionModel().setCurrentIndex(QModelIndex(), QItemSelectionModel.NoUpdate)
+	
+	# Notification that rows were deleted from the tree
+	@pyqtSlot(QModelIndex, int, int)
+	def onTreeRowsRemoved(self, ndx, i1, i2):
+		# Parent index is ndx
+		parentPath=self.postprocTreeModel.treePath(ndx)
+		if parentPath is self.activePath and self.activeEditor is not None: 
+			# Update editor if it is showing the parent
+			self.activeEditor.refreshView()
+		
+		# Project changed
+		self.onContentChanged()
+	
+	# Notification that rows are about to be moved in the tree
+	@pyqtSlot(QModelIndex, int, int, QModelIndex, int)
+	def onTreeRowsAboutToBeMoved(self, ndx, i1, i2, ndxDest, idest):
+		pass
+	
+	# Notification that rows were moved in the tree
+	@pyqtSlot(QModelIndex, int, int, QModelIndex, int)
+	def onTreeRowsMoved(self, ndx, i1, i2, ndxDest, idest):
+		# Parent index ndx or ndxDest
+		srcPath=self.postprocTreeModel.treePath(ndx)
+		dstPath=self.postprocTreeModel.treePath(ndxDest)
+		if (
+			(srcPath is self.activePath or dstPath is self.activePath) and 
+			self.activeEditor is not None
+		): 
+			# Update editor if it is showing the parent where the change took place
+			self.activeEditor.refreshView()
+		
+		# Project changed
+		self.onContentChanged()
+	
+	
+	# Notification that rows are about to be inserted in the tree
+	@pyqtSlot(QModelIndex, int, int)
+	def onTreeRowsAboutToBeInserted(self, ndx, i1, i2):
+		pass
+	
+	# Notification that rows were inbserted in the tree
+	@pyqtSlot(QModelIndex, int, int)
+	def onTreeRowsInserted(self, ndx, i1, i2):
+		# Parent index is ndx
+		parentPath=self.postprocTreeModel.treePath(ndx)
+		if parentPath is self.activePath and self.activeEditor is not None: 
+			# Update editor if it is showing the parent
+			self.activeEditor.refreshView()
+		
+		# Project changed
+		self.onContentChanged()
+	
+	# Notification that layout is about to change
+	# @pyqtSlot(list, QAbstractItemModel.LayoutChangeHint) # Requires QList instead of list. Just do not specify types. 
+	def onLayoutAboutToBeChanged(self, parentList, hint):
+		pass
+	
+	# Notification that layout changed
+	# @pyqtSlot(list, int) # Requires QList instead of list. Just do not specify types. 
+	def onLayoutChanged(self, parentList, hint):
+		self.onContentChanged()
+	
+	# Handle content change in tree and editor
+	@pyqtSlot()
+	def onContentChanged(self):
+		self.projectChanged.emit()
 	
 if __name__=="__main__":
 	from pprint import pprint

@@ -52,7 +52,9 @@ __all__ = [ "QPTreeItem", "QPTreeItemProjectRoot", "QPTreeItemTasksRoot", "QPTre
 		    "QPTreeItemCBDOutput", "QPTreeItemMPI", 
 		    
 		    "QPTreeItemPostprocRoot", "QPTreeItemPostprocAspects", 
-		    "QPTreeItemPostprocAspect", 
+		    "QPTreeItemPostprocAspect", "QPTreeItemPostprocPlots",
+		    "QPTreeItemPostprocPlot", "QPTreeItemPostprocAxes", 
+		    "QPTreeItemPostprocTrace", 
 		    
 		    "itemEditorMap", "DefaultEditorClass", "name2class", "lowercasename2class", 
 		    "taskItemTypes"
@@ -819,7 +821,10 @@ class QPTreeItemPostprocAspects(QPTreeItem):
 		return False
 	
 	def countChildren(self):
-		return len(self.data.textAspects())
+		if self.data is not None:
+			return len(self.data.textAspects())
+		else:
+			return 0
 	
 	def childrenRepository(self):
 		return self.data
@@ -844,8 +849,75 @@ class QPTreeItemPostprocPlots(QPTreeItem):
 	def name(self):
 		return "Plots (post)"
 	
+	def canRenameChildren(self):
+		return True
+	
+	def canMoveChildren(self):
+		return True
+	
+	def canDeleteChildren(self):
+		return True
+	
+	def canCreateChildren(self):
+		return True
+	
+	def createChild(self, ndx):
+		self.data.insert(ndx, deepcopy(self.childTemplate()))
+		return True
+	
+	def childTemplate(self):
+		return blankPlot
+	
 	def icon(self):
 		return QIcon(":resources/plot.png")
+
+class QPTreeItemPostprocPlot(QPTreeItem):
+	def __init__(self, data, rootData, parentItem):
+		QPTreeItem.__init__(self, data, rootData, parentItem)
+	
+	def name(self):
+		return self.data[0]
+	
+	def countChildren(self):
+		return len(self.data[1]["axes"])
+	
+	def childrenRepository(self):
+		return self.data[1]["axes"]
+	
+	def childItem(self, ndx):
+		return QPTreeItemPostprocAxes(self.data[1]["axes"][ndx], self.rootData, self)
+	
+	def icon(self):
+		return QIcon(":resources/performance.png")
+
+class QPTreeItemPostprocAxes(QPTreeItem):
+	def __init__(self, data, rootData, parentItem):
+		QPTreeItem.__init__(self, data, rootData, parentItem)
+	
+	def name(self):
+		return self.data[0]
+	
+	def countChildren(self):
+		return len(self.data[1]["traces"])
+	
+	def childrenRepository(self):
+		return self.data[1]["traces"]
+	
+	def childItem(self, ndx):
+		return QPTreeItemPostprocAxes(self.data[1]["traces"][ndx], self.rootData, self)
+	
+	def icon(self):
+		return QIcon(":resources/performance.png")
+
+class QPTreeItemPostprocTrace(QPTreeItem):
+	def __init__(self, data, rootData, parentItem):
+		QPTreeItem.__init__(self, data, rootData, parentItem)
+	
+	def name(self):
+		return self.data[0]
+	
+	def icon(self):
+		return QIcon(":resources/performance.png")
 	
 # Aspects tree item
 class QPTreeItemPostprocAspect(QPTreeItem):

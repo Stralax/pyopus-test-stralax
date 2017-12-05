@@ -1,5 +1,6 @@
 from . import values
 from .tasks import blankTask
+from copy import deepcopy
 
 from pprint import pprint
 

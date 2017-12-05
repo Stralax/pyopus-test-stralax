@@ -715,6 +715,26 @@ class SQLiteDatabase(object):
 						typename=row[3], payload=None
 					)
 	
+	def getWaveforms(self, recordId):
+		with SQLiteConnection(self.fpath) as con:
+			cur=con.cursor()
+			
+			cur.execute(
+				"SELECT waveforms.corner, waveforms.analysis, waveforms.filename "
+				"FROM waveforms WHERE waveforms.id=?", 
+				(recordId, )
+			)
+			
+			files={}
+			while True:
+				row=cur.fetchone()
+				if row is None:
+					break
+				key=(row[0], row[1])
+				files[key]=row[2]
+			
+			return files
+		
 	# Get children with child counts. Does not fetch payloads. 
 	def getChildren(self, recordId):
 		# with self.openDb() as con:
