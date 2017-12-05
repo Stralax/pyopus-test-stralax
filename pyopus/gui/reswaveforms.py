@@ -30,9 +30,20 @@ class QPResultsWaveforms(QWidget):
 		
 		self.setLayout(layout)
 		
-		resList=[]
+		anList={}
+		for cor, an in files.keys():
+			if an not in anList:
+				anList[an]=[]
+			anList[an].append(cor)
 		
-		self.listing.setText(str(files))
+		txt="Number of available waveform files: %d\n" % (len(files))
+		for an in anList.keys():
+			corners=anList[an]
+			txt+=an+":\n"
+			for cor in corners:
+				txt+="  "+cor+": "+files[(cor, an)]+"\n"
+		
+		self.listing.setText(txt)
 		
 	
 	

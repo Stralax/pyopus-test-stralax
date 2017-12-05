@@ -159,6 +159,7 @@ class QPResultsViewer(QPFileViewer):
 		self.resultsViewerConfig={}
 		
 		self.activeRec=None
+		self.activeWaveforms={}
 		
 		# First call, create model
 		self.ppRootItem=QPTreeItemPostprocRoot(
