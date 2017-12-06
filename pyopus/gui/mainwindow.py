@@ -59,15 +59,13 @@ class QPMainWindow(QMainWindow):
 		self.tabWidget.tabBarClicked.connect(self.onTabBarClicked)
 		
 		# Create project widget 
-		self.projectWidget=QPTreeEdit(parent=self)
-		self.projectWidget.setLoggerWidget(self.loggerWidget)
+		self.projectWidget=QPTreeEdit(self.loggerWidget, parent=self)
 		self.projectWidget.projectChanged.connect(self.handleProjectChange)
 		
 		self.projectWidget.requestAction.connect(self.handleRequestAction)
 		
 		# Create tasks widget
-		self.tasksWidget=QPTreeEdit(parent=self)
-		self.tasksWidget.setLoggerWidget(self.loggerWidget)
+		self.tasksWidget=QPTreeEdit(self.loggerWidget, parent=self)
 		self.tasksWidget.projectChanged.connect(self.handleProjectChange)
 		
 		self.tasksWidget.requestAction.connect(self.handleRequestAction)

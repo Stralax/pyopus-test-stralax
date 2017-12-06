@@ -36,6 +36,12 @@ from .editcbdoutput import *
 
 from .editmpi import *
 
+from .reswaveforms import *
+
+from .rescbdcor import *
+from .rescbdpar import *
+from .rescbdperf import *
+from .rescbdcost import *
 
 # Task creators
 from .cbdnew import *
@@ -802,7 +808,88 @@ class QPTreeItemPostprocRoot(QPTreeItem):
 				self.data, 
 				self
 			)
+
+#
+# Result viewer aspects
+#
+
+aspectIconMap={
+	("SQLDataTaskCBD", "aggregator"): ":resources/scales.png", 
+	
+	("SQLDataCorners", "corners"): ":resources/corners.png",
+	
+	("SQLDataOptIter", "parameters"): ":resources/designpar.png",
+	("SQLDataOptIter", "performance"): ":resources/measure.png",
+	("SQLDataOptIter", "cost"): ":resources/scales.png", 
+	
+	("SQLDataConclusion", "summary"): ":resources/sum.png", 
+}
 		
+# Aspects tree item
+class QPTreeItemPostprocAspect(QPTreeItem):
+	def __init__(self, aspect, data, rootData, parentItem):
+		self.aspect=aspect
+		# data is the sql record
+		QPTreeItem.__init__(self, data, rootData, parentItem)
+	
+	def name(self):
+		return self.aspect
+	
+	def icon(self):
+		key=(self.data.typename, self.aspect)
+		if key in aspectIconMap:
+			return QIcon(aspectIconMap[key])
+		else:
+			return QPTreeItem.icon(self)
+	
+class QPTreeItemAspectProject(QPTreeItemPostprocAspect):
+	def __init__(self, aspect, data, rootData, parentItem):
+		QPTreeItemPostprocAspect.__init__(self, aspect, data, rootData, parentItem)
+
+class QPTreeItemAspectTask(QPTreeItemPostprocAspect):
+	def __init__(self, aspect, data, rootData, parentItem):
+		QPTreeItemPostprocAspect.__init__(self, aspect, data, rootData, parentItem)
+
+class QPTreeItemAspectAggregator(QPTreeItemPostprocAspect):
+	def __init__(self, aspect, data, rootData, parentItem):
+		QPTreeItemPostprocAspect.__init__(self, aspect, data, rootData, parentItem)
+
+class QPTreeItemAspectCorners(QPTreeItemPostprocAspect):
+	def __init__(self, aspect, data, rootData, parentItem):
+		QPTreeItemPostprocAspect.__init__(self, aspect, data, rootData, parentItem)
+	
+class QPTreeItemAspectCBDParameters(QPTreeItemPostprocAspect):
+	def __init__(self, aspect, data, rootData, parentItem):
+		QPTreeItemPostprocAspect.__init__(self, aspect, data, rootData, parentItem)
+
+class QPTreeItemAspectCBDPerformance(QPTreeItemPostprocAspect):
+	def __init__(self, aspect, data, rootData, parentItem):
+		QPTreeItemPostprocAspect.__init__(self, aspect, data, rootData, parentItem)
+
+class QPTreeItemAspectCBDCost(QPTreeItemPostprocAspect):
+	def __init__(self, aspect, data, rootData, parentItem):
+		QPTreeItemPostprocAspect.__init__(self, aspect, data, rootData, parentItem)
+
+class QPTreeItemAspectSummary(QPTreeItemPostprocAspect):
+	def __init__(self, aspect, data, rootData, parentItem):
+		QPTreeItemPostprocAspect.__init__(self, aspect, data, rootData, parentItem)
+
+# Aspect tree item map
+aspectItemMap={
+	("SQLDataTask", "project"): QPTreeItemAspectProject,
+	("SQLDataTask", "task"): QPTreeItemAspectTask,
+	
+	("SQLDataTaskCBD", "aggregator"): QPTreeItemAspectAggregator,
+	
+	("SQLDataCorners", "corners"): QPTreeItemAspectCorners,
+	
+	("SQLDataOptIter", "parameters"): QPTreeItemAspectCBDParameters,
+	("SQLDataOptIter", "performance"): QPTreeItemAspectCBDPerformance, 
+	("SQLDataOptIter", "cost"): QPTreeItemAspectCBDCost, 
+	
+	("SQLDataConclusion", "summary"): QPTreeItemAspectSummary, 
+}
+
 # Aspects tree item
 class QPTreeItemPostprocAspects(QPTreeItem):
 	def __init__(self, data, rootData, parentItem):
@@ -830,7 +917,9 @@ class QPTreeItemPostprocAspects(QPTreeItem):
 		return self.data
 	
 	def childItem(self, ndx):
-		return QPTreeItemPostprocAspect(self.data.textAspects()[ndx], self.data, self.rootData, self)
+		aspect=self.data.textAspects()[ndx]
+		Cls=aspectItemMap[(self.data.typename, aspect)]
+		return Cls(aspect, self.data, self.rootData, self)
 	
 	def icon(self):
 		return QIcon(":resources/performance.png")
@@ -918,37 +1007,8 @@ class QPTreeItemPostprocTrace(QPTreeItem):
 	
 	def icon(self):
 		return QIcon(":resources/performance.png")
-	
-# Aspects tree item
-class QPTreeItemPostprocAspect(QPTreeItem):
-	iconMap={
-		("SQLDataTaskCBD", "aggregator"): ":resources/scales.png", 
-		
-		("SQLDataCorners", "corners"): ":resources/corners.png",
-		
-		("SQLDataOptIter", "parameters"): ":resources/designpar.png",
-		("SQLDataOptIter", "performance"): ":resources/measure.png",
-		("SQLDataOptIter", "cost"): ":resources/scales.png", 
-		
-		("SQLDataConclusion", "summary"): ":resources/sum.png", 
-	}
-	
-	def __init__(self, aspect, data, rootData, parentItem):
-		self.aspect=aspect
-		# data is the sql record
-		QPTreeItem.__init__(self, data, rootData, parentItem)
-	
-	def name(self):
-		return self.aspect
-	
-	def icon(self):
-		key=(self.data.typename, self.aspect)
-		if key in QPTreeItemPostprocAspect.iconMap:
-			return QIcon(QPTreeItemPostprocAspect.iconMap[key])
-		else:
-			return QPTreeItem.icon(self)
-	
-	
+
+
 # Map from item type to editor class
 itemEditorMap={
 	QPTreeItemInfo: QPEditInfo, 
@@ -975,6 +1035,17 @@ itemEditorMap={
 	QPTreeItemCBDOutput: QPEditCBDOutput, 
 	
 	QPTreeItemMPI: QPEditMPI, 
+	
+	QPTreeItemPostprocAspects: QPResultsWaveforms, 
+	
+	# Aspects for results viewer
+	# QPTreeItemAspectProject: None, 
+	# QPTreeItemAspectTask: None, 
+	QPTreeItemAspectCorners: QPCBDResultsCorners,
+	QPTreeItemAspectCBDParameters: QPCBDResultsParameters,
+	QPTreeItemAspectCBDPerformance: QPCBDResultsPerformance,
+	QPTreeItemAspectCBDCost: QPCBDResultsCost,
+	# QPTreeItemAspectSummary: None 
 }
 
 taskItemTypes=set([

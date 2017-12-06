@@ -19,9 +19,11 @@ from .rescbdcor import *
 from .rescbdpar import *
 from .rescbdperf import *
 from .rescbdcost import *
-from .resnone import *
 from .reswaveforms import *
+from .editnone import *
 from .editselection import *
+
+from .treeitems import itemEditorMap
 
 
 __all__ = [ "QPResultsViewer" ]
@@ -159,7 +161,6 @@ class QPResultsViewer(QPFileViewer):
 		self.resultsViewerConfig={}
 		
 		self.activeRec=None
-		self.activeWaveforms={}
 		
 		# First call, create model
 		self.ppRootItem=QPTreeItemPostprocRoot(
@@ -177,6 +178,8 @@ class QPResultsViewer(QPFileViewer):
 		
 		self.splitMode=None
 		self.switchViewerMode(splitMode=False)
+		
+		self.activePath=None
 		
 		# Connect signals
 		# TODO
@@ -204,6 +207,7 @@ class QPResultsViewer(QPFileViewer):
 		
 		self.postprocTree.forceCommit()
 	
+	# TODO - not handled properly
 	@pyqtSlot(int)
 	def handleTextModeChanged(self, state):
 		if self.activeRec is not None:
@@ -218,7 +222,6 @@ class QPResultsViewer(QPFileViewer):
 			rec=db.get(resId)
 			rec.getAuxiliaryData()
 			self.activeRec=rec
-			self.activeWaveforms=db.getWaveforms(resId)
 			
 			# Are we at an aspect?
 			atIndex=self.postprocTree.readCurrentIndex()
@@ -272,12 +275,14 @@ class QPResultsViewer(QPFileViewer):
 	def postprocSelectionChanged(self, selectedIndexes):
 		# Is one aspect item selected? 
 		if len(selectedIndexes)==1:
-			tp=self.postprocTreeModel.treePath(selectedIndexes[0])
-			item=tp.getItem()
-			if type(item) is QPTreeItemPostprocAspect:
+			self.activePath=self.postprocTreeModel.treePath(selectedIndexes[0])
+			item=self.activePath.getItem()
+			if issubclass(type(item), QPTreeItemPostprocAspect):
 				# Remember default aspect for this result type
 				self.defaultAspect[item.data.typename]=item.aspect
-		
+		else:
+			self.activePath=None
+			
 		# Set viewer
 		self.switchEditor(selectedIndexes)
 	
@@ -297,9 +302,52 @@ class QPResultsViewer(QPFileViewer):
 				
 			self.splitMode=splitMode
 	
-	def disconnectUnsplitViewer(self):
-		# Take old viewer widget
-		oldWidget=self.viewScroller.takeWidget()
+	def connectSelectionViewer(self, indices):
+		# Prepare list of tree paths
+		treePathList=[ self.postprocTreeModel.treePath(index) for index in indices ]
+		
+		# Prepare selection editor 
+		w=QPEditSelection(treePathList, logger=self.loggerWidget, parent=self)
+		
+		self.viewScroller.setWidget(w)
+	
+	def connectTreeEditor(self):
+		if self.activePath is None:
+			Cls=QPEditNone
+		else:
+			item=self.activePath.getItem()
+			if type(item) in itemEditorMap:
+				Cls=itemEditorMap[type(item)]
+			else:
+				Cls=QPTextResults
+		w=Cls(
+			treePath=self.activePath, 
+			logger=self.loggerWidget, 
+			parent=self.viewScroller if not self.splitMode else self.editorScroller
+		)
+		
+		# Is this a result aspect
+		if issubclass(Cls, QPResultsWidget) and w.rec is not None:
+			# Retrieve config
+			key=(w.rec.typename, w.aspect)
+			if key in self.resultsViewerConfig:
+				w.setViewerConfig(self.resultsViewerConfig[key])
+			else:
+				w.setViewerConfig({})
+			
+		if self.splitMode:
+			self.editorScroller.setWidget(w)
+		else:
+			self.viewScroller.setWidget(w)
+	
+	def disconnectTreeEditor(self):
+		# Are we is split mode
+		if self.splitMode:
+			# Take old viewer widget
+			oldWidget=self.editorScroller.takeWidget()
+		else:
+			# Take old viewer widget
+			oldWidget=self.viewScroller.takeWidget()
 		
 		# Is it a results viewer widget (showing an aspect)?
 		if issubclass(type(oldWidget), QPResultsWidget) and oldWidget.rec is not None:
@@ -307,59 +355,6 @@ class QPResultsViewer(QPFileViewer):
 			cfg=oldWidget.viewerConfig()
 			key=(oldWidget.rec.typename, oldWidget.aspect)
 			self.resultsViewerConfig[key]=cfg
-		
-	def connectUnsplitAspectViewer(self, aspect):
-		# print("unsplit aspect", aspect)
-		# Are we showing an aspect in text mode?
-		# Get aspect viewer class
-		if self.textMode.checkState()==Qt.Checked:
-			Cls=QPTextResults
-		else:
-			key=(self.activeRec.typename, aspect)
-			Cls=viewerClasses[key] if key in viewerClasses else QPTextResults
-		
-		# Create widget
-		w=Cls(self.activeRec, aspect, parent=self.viewScroller)
-		
-		# Retrieve config
-		key=(w.rec.typename, w.aspect)
-		if key in self.resultsViewerConfig:
-			w.setViewerConfig(self.resultsViewerConfig[key])
-		else:
-			w.setViewerConfig({})
-		
-		# Put widget in scroller
-		self.viewScroller.setWidget(w)
-	
-	def connectUnsplitSelectionViewer(self, indexes):
-		# Prepare path to selection
-		selectionPath=[]
-		parent=indexes[0].parent()
-		path=self.postprocTreeModel.treePath(parent)
-		while path.isValid():
-			selectionPath.insert(0, path.name())
-			path=path.parent()
-		
-		# Prepare list of item names
-		itemNames=[]
-		for index in indexes:
-			itemNames.append(self.postprocTreeModel.treePath(index).name())
-			
-		# Prepare selection editor 
-		w=QPEditSelection(None, parent=self)
-		
-		# Display selection
-		w.updateDisplay(selectionPath, itemNames)
-		
-		self.viewScroller.setWidget(w)
-	
-	def connectUnsplitAspectsViewer(self):
-		w=QPResultsWaveforms(self.activeWaveforms, self.viewScroller)
-		self.viewScroller.setWidget(w)
-	
-	def connectUnsplitBlankViewer(self):
-		w=QPResultsNone(self.activeRec, None, self.viewScroller)
-		self.viewScroller.setWidget(w)
 	
 	def switchEditor(self, selectedIndexes):
 		# print("switch editor", self.activeRec)
@@ -373,33 +368,32 @@ class QPResultsViewer(QPFileViewer):
 				+ ( " (T0+%.1f)" % (self.activeRec.timestamp-self.t0))
 			)
 		
+		# Disconnect old editor
+		self.disconnectTreeEditor()
+		
 		# print("selected item count", len(selectedIndexes))
-		# Do we need split mode
-		if len(selectedIndexes)==0:
-			# Nothing delected, blank viewer, no split mode
-			self.switchViewerMode(splitMode=False)
-			self.disconnectUnsplitViewer()
-			self.connectUnsplitBlankViewer()
-		elif len(selectedIndexes)>1:
+		# Set split mode, connect new editor
+		if len(selectedIndexes)>1:
 			# Multiple items selected, selection viewer, no split mode
 			self.switchViewerMode(splitMode=False)
-			self.disconnectUnsplitViewer()
-			self.connectUnsplitSelectionViewer(selectedIndexes)
+			self.connectSelectionViewer(selectedIndexes)
+		elif len(selectedIndexes)==0:
+			# Nothing selected, activePath is None, blank viewer, no split mode
+			self.switchViewerMode(splitMode=False)
+			self.connectTreeEditor()
 		else:
 			# One item selected, check it out
-			atIndex=selectedIndexes[0]
-			atTp=self.postprocTreeModel.treePath(atIndex) 
-			atItem=atTp.getItem()
+			item=self.activePath.getItem()
 			# print("item type", type(atItem))
-			if type(atItem) is QPTreeItemPostprocAspect:
+			if ( 
+				issubclass(type(item), QPTreeItemPostprocAspect) or 
+				type(item) is QPTreeItemPostprocAspects
+			):
+				# Aspect node or aspects root node
 				self.switchViewerMode(splitMode=False)
-				self.disconnectUnsplitViewer()
-				self.connectUnsplitAspectViewer(atItem.aspect)
-			elif type(atItem) is QPTreeItemPostprocAspects:
-				self.switchViewerMode(splitMode=False)
-				self.disconnectUnsplitViewer()
-				self.connectUnsplitAspectsViewer()
+				self.connectTreeEditor()
 			else:
+				# Split mode, postprocessor and editor
 				self.switchViewerMode(splitMode=True)
 		
 	def save(self):

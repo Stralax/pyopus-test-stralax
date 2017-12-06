@@ -13,8 +13,8 @@ __all__ = [ "QPTextResults" ]
 
 
 class QPTextResults(QPResultsWidget):
-	def __init__(self, rec, aspect, parent=None):
-		QPResultsWidget.__init__(self, rec, aspect, parent)
+	def __init__(self, treePath, logger=None, parent=None):
+		QPResultsWidget.__init__(self, treePath, logger, parent)
 		
 		self.contentWidget=QPlainTextEdit(self)
 		self.contentWidget.setReadOnly(True)
@@ -29,8 +29,8 @@ class QPTextResults(QPResultsWidget):
 		
 		self.setLayout(l)
 		
-		if aspect is not None and aspect is not "":
-			txt=rec.formatStr(aspect)
+		if self.aspect is not None and self.aspect is not "":
+			txt=self.rec.formatStr(self.aspect)
 		else:
 			txt=""
 		

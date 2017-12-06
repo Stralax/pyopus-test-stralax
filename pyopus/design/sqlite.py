@@ -413,6 +413,7 @@ class SQLiteRecord(object):
 	def __init__(self, sqldb=None, recordId=None, parent=None, timestamp=None, name=None, typename=None, payload=None):
 		self.sqldb=sqldb
 		self.auxData=None
+		self.waveforms={}
 		
 		if type(recordId) is str:
 			raise PyOpusError("bum")
@@ -430,9 +431,10 @@ class SQLiteRecord(object):
 	def getAuxiliaryData(self):
 		if self.auxData is None:
 			if self.sqldb is None:
-				raise PyOpusSqliteError("No database specified. Cannt retrieve auxiliary data.")
+				raise PyOpusSqliteError("No database specified. Cannot retrieve auxiliary data.")
 			self.auxData=self.payload.getAuxiliaryData(self.sqldb, self.recordId)
-		
+			self.waveforms=self.sqldb.getWaveforms(self.recordId)
+			
 	def textAspects(self):
 		return self.payload.textAspects()
 	

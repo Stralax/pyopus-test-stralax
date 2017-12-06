@@ -14,13 +14,14 @@ from .editselection import *
 
 
 class QPTreeEdit(QWidget):
-	def __init__(self, parent=None, *args):
+	def __init__(self, loggerWidget=None, parent=None, *args):
 		QWidget.__init__(self, parent=parent, *args)
+		
 		self.treeModel=None
 		self.activeIndex=None
 		self.activePath=None
 		self.activeEditor=None
-		self.logger=QPDummyLogger()
+		self.loggerWidget=loggerWidget if loggerWidget is not None else QPDummyLogger()
 		
 		self.tree=QPTreeView(parent=self)
 		self.tree.setSelectionMode(QAbstractItemView.ExtendedSelection)
@@ -70,9 +71,6 @@ class QPTreeEdit(QWidget):
 		if self.treeModel is not None:
 			self.treeModel.destroy()
 		
-	def setLoggerWidget(self, logger):
-		self.logger=logger
-	
 	# Set new data structure to display
 	def setRootItem(self, rootItem):
 		# Disconnect signals from old model
@@ -230,36 +228,27 @@ class QPTreeEdit(QWidget):
 			EditorClass=itemEditorMap[type(self.activePath.item)] if type(self.activePath.item) in itemEditorMap else DefaultEditorClass
 			self.activeEditor=EditorClass(
 				treePath=self.activePath, 
-				logger=self.logger, 
+				logger=self.loggerWidget, 
 				parent=self
 			)
 			self.connectEditor()
 	
 	# Display selection editor
 	def setSelectionEditor(self, indices):
-		# Prepare path to selection
-		selectionPath=[]
-		parent=indices[0].parent()
-		path=self.treeModel.treePath(parent)
-		while path.isValid():
-			selectionPath.insert(0, path.name())
-			path=path.parent()
+		# Prepare list of tree paths
+		treePathList=[ self.treeModel.treePath(index) for index in indices ]
 		
-		# Prepare list of item names
-		itemNames=[]
-		for index in indices:
-			itemNames.append(self.treeModel.treePath(index).name())
-			
 		# Prepare selection editor 
 		if type(self.activeEditor) != QPEditSelection:
 			self.disconnectEditor()
 			self.activeIndex=None
 			self.activePath=None
-			self.activeEditor=QPEditSelection(None, parent=self)
+			self.activeEditor=QPEditSelection(
+				treePathList, 
+				logger=self.loggerWidget, 
+				parent=self
+			)
 			self.connectEditor()
-		
-		# Display selection
-		self.activeEditor.updateDisplay(selectionPath, itemNames)
 		
 	# On action request from editor
 	@pyqtSlot(str, object)

@@ -20,13 +20,13 @@ __all__ = [ "QPCBDResultsPerformance" ]
 
 
 class QPCBDResultsPerformance(QPResultsWidget):
-	def __init__(self, rec, aspect, parent=None):
-		QPResultsWidget.__init__(self, rec, aspect, parent)
+	def __init__(self, treePath, logger=None, parent=None):
+		QPResultsWidget.__init__(self, treePath, logger, parent)
 		
-		self.project=rec.auxData['project']
-		self.task=rec.auxData['task']
+		self.project=self.rec.auxData['project']
+		self.task=self.rec.auxData['task']
 		self.cornerNames=self.task['cornerNames']
-		self.aggregatorSetup=rec.auxData['aggregatorSetup']
+		self.aggregatorSetup=self.rec.auxData['aggregatorSetup']
 		self.ev=self.rec.payload.evaluatorData
 		
 		# Collect aggregator setup data

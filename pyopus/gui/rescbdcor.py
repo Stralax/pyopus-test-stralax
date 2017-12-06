@@ -33,8 +33,8 @@ class QPColoredTableModel(QPTableModel):
 			return QPTableModel.data(self, index, role)
 
 class QPCBDResultsCorners(QPResultsWidget):
-	def __init__(self, rec, aspect, parent=None):
-		QPResultsWidget.__init__(self, rec, aspect, parent)
+	def __init__(self, treePath, logger=None, parent=None):
+		QPResultsWidget.__init__(self, treePath, logger, parent)
 		
 		# Build table (it is static so why complicate things with a model)
 		task=self.rec.auxData['task']
