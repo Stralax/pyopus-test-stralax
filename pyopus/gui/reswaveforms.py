@@ -33,9 +33,9 @@ class QPResultsWaveforms(QPEditBase):
 		
 		txt="No waveforms available."
 		
-		item=self.treePath.getItem() if treePath is not None else None
-		if item is not None:
-			rec=item.data
+		rootData=self.treePath.rootData()
+		if rootData is not None:
+			rec=rootData['record']
 			if rec is not None:
 				files=rec.waveforms 
 				
