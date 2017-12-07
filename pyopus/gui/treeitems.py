@@ -763,18 +763,8 @@ class QPTreeItemTasksRoot(QPTreeItem):
 
 # Root postprocessing tree item	
 class QPTreeItemPostprocRoot(QPTreeItem):
-	def __init__(self, record, postProcData, parentItem=None):
-		repository={
-			'record': record, 
-		}
-		if postProcData is not None:
-			repository.update(
-				{
-					'measures': postProcData['measures'], 
-					'plots': postProcData['plots']
-				}
-			)
-		QPTreeItem.__init__(self, repository, repository, parentItem)
+	def __init__(self, rootData, parentItem=None):
+		QPTreeItem.__init__(self, rootData, rootData, parentItem)
 	
 	def name(self):
 		return "Postprocessing"
@@ -784,7 +774,10 @@ class QPTreeItemPostprocRoot(QPTreeItem):
 	
 	def countChildren(self):
 		# Either 1 or 3
-		return len(self.data)
+		if self.data is None:
+			return 0
+		else:
+			return 3
 	
 	def childrenRepository(self):
 		return self.data
@@ -792,7 +785,7 @@ class QPTreeItemPostprocRoot(QPTreeItem):
 	def childItem(self, ndx):
 		if ndx==0:
 			return QPTreeItemPostprocAspects(
-				self.data['record'], 
+				None, 
 				self.rootData, 
 				self
 			)
@@ -827,52 +820,51 @@ aspectIconMap={
 		
 # Aspects tree item
 class QPTreeItemPostprocAspect(QPTreeItem):
-	def __init__(self, aspect, data, rootData, parentItem):
-		self.aspect=aspect
-		# data is the sql record
+	def __init__(self, data, rootData, parentItem):
 		QPTreeItem.__init__(self, data, rootData, parentItem)
-	
+		# Aspect name is data, root record is rootData
+		
 	def name(self):
-		return self.aspect
+		return self.data
 	
 	def icon(self):
-		key=(self.data.typename, self.aspect)
+		key=(self.rootData['record'].typename, self.data)
 		if key in aspectIconMap:
 			return QIcon(aspectIconMap[key])
 		else:
 			return QPTreeItem.icon(self)
 	
 class QPTreeItemAspectProject(QPTreeItemPostprocAspect):
-	def __init__(self, aspect, data, rootData, parentItem):
-		QPTreeItemPostprocAspect.__init__(self, aspect, data, rootData, parentItem)
+	def __init__(self, data, rootData, parentItem):
+		QPTreeItemPostprocAspect.__init__(self, data, rootData, parentItem)
 
 class QPTreeItemAspectTask(QPTreeItemPostprocAspect):
-	def __init__(self, aspect, data, rootData, parentItem):
-		QPTreeItemPostprocAspect.__init__(self, aspect, data, rootData, parentItem)
+	def __init__(self, data, rootData, parentItem):
+		QPTreeItemPostprocAspect.__init__(self, data, rootData, parentItem)
 
 class QPTreeItemAspectAggregator(QPTreeItemPostprocAspect):
-	def __init__(self, aspect, data, rootData, parentItem):
-		QPTreeItemPostprocAspect.__init__(self, aspect, data, rootData, parentItem)
+	def __init__(self, data, rootData, parentItem):
+		QPTreeItemPostprocAspect.__init__(self, data, rootData, parentItem)
 
 class QPTreeItemAspectCorners(QPTreeItemPostprocAspect):
-	def __init__(self, aspect, data, rootData, parentItem):
-		QPTreeItemPostprocAspect.__init__(self, aspect, data, rootData, parentItem)
+	def __init__(self, data, rootData, parentItem):
+		QPTreeItemPostprocAspect.__init__(self, data, rootData, parentItem)
 	
 class QPTreeItemAspectCBDParameters(QPTreeItemPostprocAspect):
-	def __init__(self, aspect, data, rootData, parentItem):
-		QPTreeItemPostprocAspect.__init__(self, aspect, data, rootData, parentItem)
+	def __init__(self, data, rootData, parentItem):
+		QPTreeItemPostprocAspect.__init__(self, data, rootData, parentItem)
 
 class QPTreeItemAspectCBDPerformance(QPTreeItemPostprocAspect):
-	def __init__(self, aspect, data, rootData, parentItem):
-		QPTreeItemPostprocAspect.__init__(self, aspect, data, rootData, parentItem)
+	def __init__(self, data, rootData, parentItem):
+		QPTreeItemPostprocAspect.__init__(self, data, rootData, parentItem)
 
 class QPTreeItemAspectCBDCost(QPTreeItemPostprocAspect):
-	def __init__(self, aspect, data, rootData, parentItem):
-		QPTreeItemPostprocAspect.__init__(self, aspect, data, rootData, parentItem)
+	def __init__(self, data, rootData, parentItem):
+		QPTreeItemPostprocAspect.__init__(self, data, rootData, parentItem)
 
 class QPTreeItemAspectSummary(QPTreeItemPostprocAspect):
-	def __init__(self, aspect, data, rootData, parentItem):
-		QPTreeItemPostprocAspect.__init__(self, aspect, data, rootData, parentItem)
+	def __init__(self, data, rootData, parentItem):
+		QPTreeItemPostprocAspect.__init__(self, data, rootData, parentItem)
 
 # Aspect tree item map
 aspectItemMap={
@@ -908,18 +900,18 @@ class QPTreeItemPostprocAspects(QPTreeItem):
 		return False
 	
 	def countChildren(self):
-		if self.data is not None:
-			return len(self.data.textAspects())
-		else:
+		rec=self.rootData['record']
+		if rec is None:
 			return 0
-	
-	def childrenRepository(self):
-		return self.data
-	
+		else:
+			return len(rec.textAspects())
+		
 	def childItem(self, ndx):
-		aspect=self.data.textAspects()[ndx]
-		Cls=aspectItemMap[(self.data.typename, aspect)]
-		return Cls(aspect, self.data, self.rootData, self)
+		rec=self.rootData['record']
+		aspect=rec.textAspects()[ndx]
+		Cls=aspectItemMap[(rec.typename, aspect)]
+		# Aspect name is data, root record is rootData
+		return Cls(aspect, self.rootData, self)
 	
 	def icon(self):
 		return QIcon(":resources/performance.png")
@@ -1038,7 +1030,7 @@ itemEditorMap={
 	
 	QPTreeItemPostprocAspects: QPResultsWaveforms, 
 	
-	# Aspects for results viewer
+	# Results viewers (items derived from QPTreeItemPostprocAspect)
 	# QPTreeItemAspectProject: None, 
 	# QPTreeItemAspectTask: None, 
 	QPTreeItemAspectCorners: QPCBDResultsCorners,

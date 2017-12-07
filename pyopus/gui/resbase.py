@@ -15,9 +15,9 @@ class QPResultsWidget(QPEditBase):
 			self.rec=None
 			self.aspect=None
 		else:
-			self.rec=item.data
-			self.aspect=item.aspect
-	
+			self.rec=treePath.rootData()['record']
+			self.aspect=treePath.data()
+			
 	def viewerConfig(self):
 		return {}
 	

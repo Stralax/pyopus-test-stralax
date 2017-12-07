@@ -473,7 +473,7 @@ class SQLiteRecord(object):
 			txt+=txtpl
 		else:
 			if len(aspects)>0:
-				txt+="No text found for given aspect."
+				txt+="No text found for aspect '%s'." % (aspect)
 			else:
 				txt+="No text aspects available."
 		
