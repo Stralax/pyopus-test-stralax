@@ -98,18 +98,42 @@ class QPResultsViewer(QPFileViewer):
 		
 		self.postprocessing=postprocessing
 		
+		# Create postprocessing tree
 		self.tree=QPResultsTree(self.realPath, self)
 		self.postprocTree=QPTreeView(self)
 		self.postprocTree.setSelectionMode(QAbstractItemView.ExtendedSelection)
-		self.postprocTreeModel=None
-		self.ppRootItem=None
 		
+		# Create postprocessing model
+		self.postprocTreeModel=QPPostprocTreeModel(
+			QPTreeItemPostprocRoot(self.postprocessing), 
+			parent=self.postprocTree
+		)
+		self.postprocTree.setModel(self.postprocTreeModel)
+		
+		self.postprocTree.resizeColumnToContents(0)
+
+		# Expand postprocessing tree up to and including items in level 0
+		self.postprocTree.expandToDepth(0)
+		
+		# Connect signals from postprocessing tree model
+		self.postprocTreeModel.dataChanged.connect(self.onTreeDataChanged)
+		self.postprocTreeModel.rowsAboutToBeRemoved.connect(self.onTreeRowsAboutToBeRemoved)
+		self.postprocTreeModel.rowsRemoved.connect(self.onTreeRowsRemoved)
+		self.postprocTreeModel.rowsAboutToBeMoved.connect(self.onTreeRowsAboutToBeMoved)
+		self.postprocTreeModel.rowsMoved.connect(self.onTreeRowsMoved)
+		self.postprocTreeModel.rowsAboutToBeInserted.connect(self.onTreeRowsAboutToBeInserted)
+		self.postprocTreeModel.rowsInserted.connect(self.onTreeRowsInserted)
+		self.postprocTreeModel.layoutAboutToBeChanged.connect(self.onLayoutAboutToBeChanged)
+		self.postprocTreeModel.layoutChanged.connect(self.onLayoutChanged)
+		
+		# Results display frame
 		self.resFrame=QFrame(self)
 		self.resFrame.setFrameStyle(QFrame.Plain | QFrame.Box)
 		
 		self.fvlayout=QVBoxLayout(self.resFrame)
 		self.resFrame.setLayout(self.fvlayout)
 		
+		# Horizontal layout for record header data
 		fhlayout1=QHBoxLayout()
 		self.fvlayout.addLayout(fhlayout1)
 		
@@ -136,13 +160,15 @@ class QPResultsViewer(QPFileViewer):
 		self.textMode.setCheckState(Qt.Unchecked)
 		self.textMode.setText("Text mode")
 		self.textMode.setLayoutDirection(Qt.RightToLeft)
-
+		
 		fhlayout1.addWidget(self.textMode)
 		
+		# Scroller for unsplit mode
 		self.viewScroller=QScrollArea(parent=self)
 		self.viewScroller.setWidgetResizable(True)
 		self.viewScroller.hide()
 		
+		# Splitter for split mode
 		self.viewSplitter=QSplitter(Qt.Vertical, parent=self)
 		self.postprocScroller=QScrollArea(parent=self.viewSplitter)
 		self.editorScroller=QScrollArea(parent=self.viewSplitter)
@@ -150,6 +176,7 @@ class QPResultsViewer(QPFileViewer):
 		self.viewSplitter.addWidget(self.editorScroller)
 		self.viewSplitter.hide()
 		
+		# Main splitter holding two trees and editor pane
 		self.splitter=QSplitter(Qt.Horizontal, parent=self)
 		self.splitter.addWidget(self.tree)
 		self.splitter.addWidget(self.postprocTree)
@@ -162,14 +189,21 @@ class QPResultsViewer(QPFileViewer):
 		self.splitter.setStretchFactor(1, 0)
 		self.splitter.setStretchFactor(2, 1)
 		
+		# Add main splitter to inherited vertical layout 
 		self.vlayout.addWidget(self.splitter)
 		
+		# Signals handling record selection and postprocessing item selection
 		self.tree.newDisplay.connect(self.switchRecord)
 		self.postprocTree.treeSelectionChanged.connect(self.postprocSelectionChanged)
-	
+		
+		# Signal for handling text view checkbox 
+		self.textMode.stateChanged.connect(self.handleTextModeChanged)
+		
+		# Defaukt aspect for record type
 		# Key is record typename
 		self.defaultAspect={}
 		
+		# Result viewer configuration for record type and aspect
 		# Key is (typename, aspect)
 		self.resultsViewerConfig={}
 		
@@ -188,26 +222,8 @@ class QPResultsViewer(QPFileViewer):
 		# Set at editor switch
 		self.splitMode=None
 		
-		# First call, create model
-		self.ppRootItem=QPTreeItemPostprocRoot(
-			self.postprocessing
-		)
-		self.postprocTreeModel=QPPostprocTreeModel(
-			self.ppRootItem, 
-			parent=self.postprocTree
-		)
-		self.postprocTree.setModel(self.postprocTreeModel)
-		self.postprocTree.resizeColumnToContents(0)
-
-		# Expand up to and including items in level 0
-		self.postprocTree.expandToDepth(0)
-		
+		# Start unsplit mode
 		self.switchViewerMode(splitMode=False)
-		
-		# Connect signals
-		# TODO
-		
-		self.textMode.stateChanged.connect(self.handleTextModeChanged)
 		
 	# Signal for reporting changes
 	projectChanged=pyqtSignal()
@@ -230,7 +246,6 @@ class QPResultsViewer(QPFileViewer):
 		
 		self.postprocTree.forceCommit()
 	
-	# TODO - not handled properly
 	@pyqtSlot(int)
 	def handleTextModeChanged(self, state):
 		if self.activeRec is not None:
@@ -400,6 +415,20 @@ class QPResultsViewer(QPFileViewer):
 		
 		self.activeEditor=w
 		
+		# Connect signals
+		# Enable editor notifications for the tree
+		self.activeEditor.dataChanged.connect(self.onDataChanged)
+		self.activeEditor.childrenChanged.connect(self.onChildrenChanged)
+		self.activeEditor.structureAboutToBeChanged.connect(self.onStructureAboutToBeChanged)
+		self.activeEditor.structureChanged.connect(self.onStructureChanged)
+		self.activeEditor.requestAction.connect(self.onRequestAction)
+		
+		# Enable content change monitoring
+		self.activeEditor.contentChanged.connect(self.onContentChanged)
+		
+		# Enable cursor position reporting
+		self.activeEditor.cursorPosition.connect(self.cursorPositionChanged)
+		
 	def disconnectTreeEditor(self):
 		# Are we is split mode
 		if self.splitMode:
@@ -415,6 +444,23 @@ class QPResultsViewer(QPFileViewer):
 			cfg=oldWidget.viewerConfig()
 			key=(oldWidget.rec.typename, oldWidget.aspect)
 			self.resultsViewerConfig[key]=cfg
+		
+		if self.activeEditor is not None:
+			# Disable tree updating from old editor
+			self.activeEditor.dataChanged.disconnect(self.onDataChanged)
+			self.activeEditor.childrenChanged.disconnect(self.onChildrenChanged)
+			self.activeEditor.structureAboutToBeChanged.disconnect(self.onStructureAboutToBeChanged)
+			self.activeEditor.structureChanged.disconnect(self.onStructureChanged)
+			self.activeEditor.requestAction.disconnect(self.onRequestAction)
+			
+			# Disable content change monitoring
+			self.activeEditor.contentChanged.disconnect(self.onContentChanged)
+			
+			# Disable cursor position reporting
+			self.activeEditor.cursorPosition.disconnect(self.cursorPositionChanged)
+		
+		# Clear cursor position display
+		self.cursorPosition.emit(-1, -1)
 		
 		self.activeEditor=None
 		
@@ -532,9 +578,6 @@ class QPResultsViewer(QPFileViewer):
 				# Update editor
 				self.activeEditor.refreshView()
 		
-		# Need to do this so that active task is refreshed after a rename
-		self.emitSelectedItems(self.postprocTree.readSelectedIndexes())
-			
 		# Project changed
 		self.onContentChanged()
 	

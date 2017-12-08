@@ -36,6 +36,8 @@ from .editcbdoutput import *
 
 from .editmpi import *
 
+from .editpostplot import *
+
 from .reswaveforms import *
 
 from .rescbdcor import *
@@ -155,22 +157,23 @@ class QPTreeItem(object):
 	# Rename child default implementation 
 	# (assumes list of children, name is first element of child list)
 	def renameChild(self, ndx, name):
-		self.data[ndx][0]=name
+		self.childrenRepository()[ndx][0]=name
 		return True
 	
 	# Delete child default implementation (assumes list of children)
 	def deleteChild(self, ndx):
-		del self.data[ndx]
+		del self.childrenRepository()[ndx]
 		return True
 		
 	# Move child default implementation (assumes list of children)
 	def moveChild(self, src, dest):
-		el=self.data[src]
-		self.data.insert(dest, el)
+		childrenRepository=childrenRepository()
+		el=childrenRepository[src]
+		childrenRepository.insert(dest, el)
 		if src<=dest:
-			self.data.pop(src)
+			childrenRepository.pop(src)
 		else:
-			self.data.pop(src+1)
+			childrenRepository.pop(src+1)
 		return True
 	
 	# Create a child, no default implementation
@@ -211,7 +214,7 @@ class QPTreeItem(object):
 	# -1 denotes the entry after the current last entry
 	def pasteChildren(self, payload, position=-1):
 		if position<0:
-			position+=len(self.data)+1
+			position+=self.countChildren()+1
 		
 		# Get children children repository 
 		children=self.childrenRepository()
@@ -257,13 +260,13 @@ class QPTreeItemFiles(QPTreeItem):
 		return "Files & folders"
 	
 	def countChildren(self):
-		return len(self.data)
+		return len(self.childrenRepository())
 	
 	def childrenRepository(self):
 		return self.data
 	
 	def childItem(self, ndx):
-		return QPTreeItemFile(self.data[ndx], self.rootData, self)
+		return QPTreeItemFile(self.childrenRepository()[ndx], self.rootData, self)
 	
 	def icon(self):
 		return QIcon(":resources/folder-open.png")
@@ -281,7 +284,7 @@ class QPTreeItemFiles(QPTreeItem):
 		return True
 	
 	def createChild(self, ndx):
-		self.data.insert(ndx, deepcopy(self.childTemplate()))
+		self.childrenRepository().insert(ndx, deepcopy(self.childTemplate()))
 		return True
 	
 	def childTemplate(self):
@@ -296,13 +299,13 @@ class QPTreeItemSimulators(QPTreeItem):
 		return "Simulator setups"
 	
 	def countChildren(self):
-		return len(self.data)
+		return len(self.childrenRepository())
 	
 	def childrenRepository(self):
 		return self.data
 	
 	def childItem(self, ndx):
-		return QPTreeItemSimulator(self.data[ndx], self.rootData, self)
+		return QPTreeItemSimulator(self.childrenRepository()[ndx], self.rootData, self)
 	
 	def icon(self):
 		return QIcon(":resources/heads.png")
@@ -320,7 +323,7 @@ class QPTreeItemSimulators(QPTreeItem):
 		return True
 	
 	def createChild(self, ndx):
-		self.data.insert(ndx, deepcopy(self.childTemplate()))
+		self.childrenRepository().insert(ndx, deepcopy(self.childTemplate()))
 		return True
 	
 	def childTemplate(self):
@@ -335,13 +338,13 @@ class QPTreeItemVariables(QPTreeItem):
 		return "Predefined variables"
 	
 	def countChildren(self):
-		return len(self.data)
+		return len(self.childrenRepository())
 	
 	def childrenRepository(self):
 		return self.data
 	
 	def childItem(self, ndx):
-		return QPTreeItemVariable(self.data[ndx], self.rootData, self)
+		return QPTreeItemVariable(self.childrenRepository()[ndx], self.rootData, self)
 	
 	def icon(self):
 		return QIcon(":resources/variables.png")
@@ -359,7 +362,7 @@ class QPTreeItemVariables(QPTreeItem):
 		return True
 	
 	def createChild(self, ndx):
-		self.data.insert(ndx, deepcopy(self.childTemplate()))
+		self.childrenRepository().insert(ndx, deepcopy(self.childTemplate()))
 		return True
 	
 	def childTemplate(self):
@@ -374,13 +377,13 @@ class QPTreeItemAnalyses(QPTreeItem):
 		return "Analyses"
 	
 	def countChildren(self):
-		return len(self.data)
+		return len(self.childrenRepository())
 	
 	def childrenRepository(self):
 		return self.data
 	
 	def childItem(self, ndx):
-		return QPTreeItemAnalysis(self.data[ndx], self.rootData, self)
+		return QPTreeItemAnalysis(self.childrenRepository()[ndx], self.rootData, self)
 	
 	def icon(self):
 		return QIcon(":resources/analyses.png")
@@ -398,7 +401,7 @@ class QPTreeItemAnalyses(QPTreeItem):
 		return True
 	
 	def createChild(self, ndx):
-		self.data.insert(ndx, deepcopy(self.childTemplate()))
+		self.childrenRepository().insert(ndx, deepcopy(self.childTemplate()))
 		return True
 	
 	def childTemplate(self):
@@ -413,13 +416,13 @@ class QPTreeItemMeasures(QPTreeItem):
 		return "Measures"
 	
 	def countChildren(self):
-		return len(self.data)
+		return len(self.childrenRepository())
 	
 	def childrenRepository(self):
 		return self.data
 	
 	def childItem(self, ndx):
-		return QPTreeItemMeasure(self.data[ndx], self.rootData, self)
+		return QPTreeItemMeasure(self.childrenRepository()[ndx], self.rootData, self)
 	
 	def icon(self):
 		return QIcon(":resources/measure.png")
@@ -437,7 +440,7 @@ class QPTreeItemMeasures(QPTreeItem):
 		return True
 	
 	def createChild(self, ndx):
-		self.data.insert(ndx, deepcopy(self.childTemplate()))
+		self.childrenRepository().insert(ndx, deepcopy(self.childTemplate()))
 		return True
 	
 	def childTemplate(self):
@@ -562,13 +565,13 @@ class QPTreeItemCBDCorners(QPTreeItem):
 		return "Corners"	
 	
 	def countChildren(self):
-		return len(self.data)
+		return len(self.childrenRepository())
 	
 	def childrenRepository(self):
 		return self.data
 	
 	def childItem(self, ndx):
-		return QPTreeItemCBDCorner(self.data[ndx], self.rootData, self)
+		return QPTreeItemCBDCorner(self.childrenRepository()[ndx], self.rootData, self)
 	
 	def icon(self):
 		return QIcon(":resources/corners.png")
@@ -586,7 +589,7 @@ class QPTreeItemCBDCorners(QPTreeItem):
 		return True
 	
 	def createChild(self, ndx):
-		self.data.insert(ndx, deepcopy(self.childTemplate()))
+		self.childrenRepository().insert(ndx, deepcopy(self.childTemplate()))
 		return True
 	
 	def childTemplate(self):
@@ -663,7 +666,7 @@ class QPTreeItemTaskCBD(QPTreeItem):
 	
 	def childItem(self, ndx):
 		childKey=QPTreeItemTaskCBD.dictKeys[ndx][0]
-		child=self.data[1][childKey]
+		child=self.childrenRepository()[childKey]
 		childClass=QPTreeItemTaskCBD.dictKeys[ndx][1]
 		return childClass(child, self.rootData, self)
 	
@@ -700,7 +703,7 @@ class QPTreeItemProjectRoot(QPTreeItem):
 		return self.data
 	
 	def childItem(self, ndx):
-		childData=self.data[QPTreeItemProjectRoot.dictKeys[ndx][0]]
+		childData=self.childrenRepository()[QPTreeItemProjectRoot.dictKeys[ndx][0]]
 		ChildClass=QPTreeItemProjectRoot.dictKeys[ndx][1]
 		return ChildClass(childData, self.rootData, self)
 
@@ -713,13 +716,13 @@ class QPTreeItemTasksRoot(QPTreeItem):
 		return "Design tasks"
 	
 	def countChildren(self):
-		return len(self.data)
+		return len(self.childrenRepository())
 	
 	def childrenRepository(self):
 		return self.data
 	
 	def childItem(self, ndx):
-		childData=self.data[ndx]
+		childData=self.childrenRepository()[ndx]
 		return QPTreeItemTaskCBD(childData, self.rootData, self)
 	
 	def canRenameChildren(self):
@@ -728,37 +731,16 @@ class QPTreeItemTasksRoot(QPTreeItem):
 	def canDeleteChildren(self):
 		return True
 	
-	# Can move children 
 	def canMoveChildren(self):
 		return True
 	
 	def canCreateChildren(self):
 		return True
 	
-	# Override, because we are not editing an immediate child
-	def renameChild(self, ndx, name):
-		self.data[ndx][0]=name
-		return True
-	
-	# Override, because we are not editing an immediate child
-	def deleteChild(self, ndx):
-		del self.data[ndx]
-		return True
-		
-	# Override, because we are not editing an immediate child
-	def moveChild(self, src, dest):
-		el=self.data[src]
-		self.data.insert(dest, el)
-		if src<=dest:
-			self.data.pop(src)
-		else:
-			self.data.pop(src+1)
-		return True
-	
 	def createChild(self, ndx):
 		# Start a wizard, for now only create a new CBD task
 		tmp=newCBDTask(self.rootData)
-		self.data.insert(ndx, tmp)
+		self.childrenRepository().insert(ndx, tmp)
 		return True
 
 # Root postprocessing tree item	
@@ -770,11 +752,11 @@ class QPTreeItemPostprocRoot(QPTreeItem):
 		return "Postprocessing"
 	
 	def setRecord(self, rec):
-		self.data['record']=rec
+		self.childrenRepository()['record']=rec
 	
 	def countChildren(self):
 		# Either 1 or 3
-		if self.data is None:
+		if self.childrenRepository() is None:
 			return 0
 		else:
 			return 3
@@ -899,6 +881,7 @@ class QPTreeItemPostprocAspects(QPTreeItem):
 	def canSelectMultipleChildren(self):
 		return False
 	
+	# We do not have a childrenRepository() because children are constructed from root data
 	def countChildren(self):
 		rec=self.rootData['record']
 		if rec is None:
@@ -926,9 +909,18 @@ class QPTreeItemPostprocMeasures(QPTreeItemMeasures):
 class QPTreeItemPostprocPlots(QPTreeItem):
 	def __init__(self, data, rootData, parentItem):
 		QPTreeItem.__init__(self, data, rootData, parentItem)
-	
+		
 	def name(self):
 		return "Plots (post)"
+
+	def countChildren(self):
+		return len(self.childrenRepository())
+	
+	def childrenRepository(self):
+		return self.data
+	
+	def childItem(self, ndx):
+		return QPTreeItemPostprocPlot(self.childrenRepository()[ndx], self.rootData, self)
 	
 	def canRenameChildren(self):
 		return True
@@ -943,52 +935,90 @@ class QPTreeItemPostprocPlots(QPTreeItem):
 		return True
 	
 	def createChild(self, ndx):
-		self.data.insert(ndx, deepcopy(self.childTemplate()))
+		self.childrenRepository().insert(ndx, deepcopy(self.childTemplate()))
 		return True
 	
 	def childTemplate(self):
 		return blankPlot
 	
 	def icon(self):
-		return QIcon(":resources/plot.png")
+		return QIcon(":resources/plots.png")
 
 class QPTreeItemPostprocPlot(QPTreeItem):
 	def __init__(self, data, rootData, parentItem):
 		QPTreeItem.__init__(self, data, rootData, parentItem)
-	
+		
 	def name(self):
 		return self.data[0]
 	
 	def countChildren(self):
-		return len(self.data[1]["axes"])
+		return len(self.childrenRepository())
 	
 	def childrenRepository(self):
 		return self.data[1]["axes"]
 	
 	def childItem(self, ndx):
-		return QPTreeItemPostprocAxes(self.data[1]["axes"][ndx], self.rootData, self)
+		return QPTreeItemPostprocAxes(self.childrenRepository()[ndx], self.rootData, self)
+	
+	def canRenameChildren(self):
+		return True
+	
+	def canMoveChildren(self):
+		return True
+	
+	def canDeleteChildren(self):
+		return True
+	
+	def canCreateChildren(self):
+		return True
+	
+	def createChild(self, ndx):
+		self.childrenRepository().insert(ndx, deepcopy(self.childTemplate()))
+		return True
+	
+	def childTemplate(self):
+		return blankAxes
 	
 	def icon(self):
-		return QIcon(":resources/performance.png")
+		return QIcon(":resources/plot.png")
 
 class QPTreeItemPostprocAxes(QPTreeItem):
 	def __init__(self, data, rootData, parentItem):
 		QPTreeItem.__init__(self, data, rootData, parentItem)
-	
+		
 	def name(self):
 		return self.data[0]
 	
 	def countChildren(self):
-		return len(self.data[1]["traces"])
+		return len(self.childrenRepository())
 	
 	def childrenRepository(self):
 		return self.data[1]["traces"]
 	
 	def childItem(self, ndx):
-		return QPTreeItemPostprocAxes(self.data[1]["traces"][ndx], self.rootData, self)
+		return QPTreeItemPostprocTrace(self.childrenRepository()[ndx], self.rootData, self)
+	
+	def canRenameChildren(self):
+		return True
+	
+	def canMoveChildren(self):
+		return True
+	
+	def canDeleteChildren(self):
+		return True
+	
+	def canCreateChildren(self):
+		return True
+	
+	def createChild(self, ndx):
+		self.childrenRepository().insert(ndx, deepcopy(self.childTemplate()))
+		return True
+	
+	def childTemplate(self):
+		return blankTrace
 	
 	def icon(self):
-		return QIcon(":resources/performance.png")
+		return QIcon(":resources/axes.png")
 
 class QPTreeItemPostprocTrace(QPTreeItem):
 	def __init__(self, data, rootData, parentItem):
@@ -998,7 +1028,7 @@ class QPTreeItemPostprocTrace(QPTreeItem):
 		return self.data[0]
 	
 	def icon(self):
-		return QIcon(":resources/performance.png")
+		return QIcon(":resources/trace.png")
 
 
 # Map from item type to editor class
@@ -1028,6 +1058,8 @@ itemEditorMap={
 	
 	QPTreeItemMPI: QPEditMPI, 
 	
+	QPTreeItemPostprocPlot: QPEditPostPlot, 
+		
 	QPTreeItemPostprocAspects: QPResultsWaveforms, 
 	
 	# Results viewers (items derived from QPTreeItemPostprocAspect)

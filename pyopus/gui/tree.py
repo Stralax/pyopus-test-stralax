@@ -5,6 +5,8 @@ from PyQt5.QtCore import *
 from .clipboard import *
 from .. import PyOpusError
 
+from pprint import pprint
+
 __all__ = [ "QPTreeModel", "QPTreeView" ]
 
 
@@ -239,6 +241,7 @@ class QPTreeModel(QAbstractItemModel):
 	def index(self, row, column, parent):
 		# Check if an element with given row, column, and parent exists
 		if not self.hasIndex(row, column, parent):
+			print("has no index", row, column, parent.internalPointer())
 			return QModelIndex()
 		
 		# For invalid parent use the QPTreePath object of root element
@@ -340,11 +343,11 @@ class QPTreeModel(QAbstractItemModel):
 	
 	# Create a child
 	def createChild(self, parentIndex, position=-1):
-		parentItem=self.treePath(parentIndex)
-		if not parentItem.canCreateChildren():
+		parentPath=self.treePath(parentIndex)
+		if not parentPath.canCreateChildren():
 			return
 		
-		nChildren=parentItem.countChildren()
+		nChildren=parentPath.countChildren()
 		
 		if position<0:
 			position=nChildren+position+1
@@ -352,9 +355,9 @@ class QPTreeModel(QAbstractItemModel):
 			raise PyOpusError("Bad index in createChild()")
 		
 		self.beginInsertRows(parentIndex, position, position)
-		parentItem.createChild(position)
+		parentPath.createChild(position)
 		self.endInsertRows()
-	
+		
 	# Paste children
 	def pasteChildren(self, payload, parentIndex, pos=-1):
 		if pos<0:

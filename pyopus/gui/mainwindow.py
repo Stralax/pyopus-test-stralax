@@ -724,6 +724,7 @@ class QPMainWindow(QMainWindow):
 			tabI=self.tabWidget.addTab(
 				rv, QIcon(":resources/results.png"), fileName
 			)
+			rv.cursorPosition.connect(self.displayCursorPosition)
 		
 		# Activate tab
 		self.tabWidget.setCurrentIndex(tabI)
@@ -761,6 +762,11 @@ class QPMainWindow(QMainWindow):
 	@pyqtSlot(int)
 	def handleTabCloseRequest(self, ndx):
 		w=self.tabWidget.widget(ndx)
+		
+		# Disconnect cursor position notifications from results widgets
+		if type(w) is QPResultsViewer:
+			w.cursorPosition.disconnect(self.displayCursorPosition)
+			
 		w.destroy()
 		self.tabWidget.removeTab(ndx)
 	
