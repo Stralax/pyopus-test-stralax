@@ -445,7 +445,8 @@ class QPMainWindow(QMainWindow):
 					
 					# SQLite database
 					f.write("  from pyopus.design.sqlite import SQLiteDatabase\n")
-					f.write("  sqld=SQLiteDatabase(taskData['name']+'.sqlite')\n")
+					# f.write("  sqld=SQLiteDatabase(taskData['name']+'.sqlite')\n")
+					f.write("  sqld=SQLiteDatabase(os.path.join('..', taskData['name']+'.sqlite'))\n")
 					f.write("\n")
 					
 					# Start task
@@ -565,7 +566,8 @@ class QPMainWindow(QMainWindow):
 	def viewActiveTaskResults(self):
 		if self.activeTaskName is not None:
 			self.resultsTab(
-				os.path.realpath(os.path.join(self.activeTaskName, self.activeTaskName+".sqlite"))
+				# os.path.realpath(os.path.join(self.activeTaskName, self.activeTaskName+".sqlite"))
+				self.activeTaskName+".sqlite"
 			)
 	
 	@pyqtSlot(str)
@@ -886,7 +888,35 @@ class QPMainWindow(QMainWindow):
 				
 			self.log("Started a new blank project.")
 			self.logCwd()
-		
+	
+	def newNamedProject(self, fileName):
+		if self.maybeSave():
+			# Get real path
+			rpath=os.path.realpath(fileName)
+			
+			# Split to folder and filenane
+			folderName, fileName = os.path.split(rpath)
+			
+			# Test if folder exists
+			if os.path.isdir(folderName):
+				# Exists, start a new named project in that folder
+				self.data=deepcopy(blankProject)
+				self.setProject(self.data, fileName)
+				
+				self.log("Started a new blank project named '"+fileName+'.')
+				
+				# Are we already in that folder?
+				if folderName!=os.getcwd():
+					# Go to folder
+					os.chdir(folderName)
+					
+				# Log folder name
+				self.logCwd()
+			else:
+				# Does not exist, start a new blank project in current folder
+				self.log("Folder '"+folderName+"' does not exist.")
+				self.newProject()
+	
 	def logCwd(self):
 		self.log("Current folder is '"+os.getcwd()+"'.")
 		
@@ -1140,12 +1170,12 @@ def main():
 	
 	# Open file / create empty project
 	if len(sys.argv)>1:
-		# Force output of cwd
+		# Try to load project
 		if not w.loadFile(sys.argv[1], True):
-			# On failure start with a blank project
-			w.newProject()
+			# On failure try to start a new blank project with given name
+			w.newNamedProject(sys.argv[1])
 	else:
-		# Blank project
+		# Start unnamed blank project
 		w.newProject()
 	
 	w.log("Welcome to PyOPUS GUI.")

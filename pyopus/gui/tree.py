@@ -241,7 +241,6 @@ class QPTreeModel(QAbstractItemModel):
 	def index(self, row, column, parent):
 		# Check if an element with given row, column, and parent exists
 		if not self.hasIndex(row, column, parent):
-			print("has no index", row, column, parent.internalPointer())
 			return QModelIndex()
 		
 		# For invalid parent use the QPTreePath object of root element
