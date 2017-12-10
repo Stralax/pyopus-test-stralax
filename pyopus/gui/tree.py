@@ -988,7 +988,7 @@ class QPTreeView(QTreeView):
 			# Resolve dilemma
 			mb=QMessageBox(self)
 			mb.setWindowTitle("Create child or sibling?")
-			mb.setText("Do you want to create a child or a sibling?")
+			mb.setText("Do you want to create a child or a sibling of the selected node?")
 			chb=QPushButton("Child", self)
 			mb.addButton(chb, QMessageBox.AcceptRole)
 			mb.addButton("Sibling", QMessageBox.RejectRole)

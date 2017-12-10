@@ -37,8 +37,17 @@ class QPTabWidget(QTabWidget):
 class QPMainWindow(QMainWindow):
 	def __init__(self, parent=None, *args):
 		QMainWindow.__init__(self, parent, *args)
-		self.filename=None
+		# Project file name (without path, assume it is in the working directory)
+		self.projectFileName=None
+		
+		# Project data
 		self.data=None
+		
+		# Modified widgets
+		self.changedWidgets=set()
+		
+		# Widget to tab title mapper
+		self.tabTitle={}
 		
 		# Create task monitor
 		guiglobals.tasksMonitor=QPTasksMonitor()
@@ -60,13 +69,13 @@ class QPMainWindow(QMainWindow):
 		
 		# Create project widget 
 		self.projectWidget=QPTreeEdit(self.loggerWidget, parent=self)
-		self.projectWidget.projectChanged.connect(self.handleProjectChange)
+		self.projectWidget.projectChanged.connect(self.handleWidgetChanged)
 		
 		self.projectWidget.requestAction.connect(self.handleRequestAction)
 		
 		# Create tasks widget
 		self.tasksWidget=QPTreeEdit(self.loggerWidget, parent=self)
-		self.tasksWidget.projectChanged.connect(self.handleProjectChange)
+		self.tasksWidget.projectChanged.connect(self.handleWidgetChanged)
 		
 		self.tasksWidget.requestAction.connect(self.handleRequestAction)
 		
@@ -74,8 +83,8 @@ class QPMainWindow(QMainWindow):
 		self.clearProjectChanged()
 		
 		# Populate tabs
-		projI=self.tabWidget.addTab(self.projectWidget, QIcon(":resources/project.png"), "Project")
-		taskI=self.tabWidget.addTab(self.tasksWidget, QIcon(":resources/design.png"), "Design Tasks")
+		projI=self.addTab(self.projectWidget, QIcon(":resources/project.png"), "Project")
+		taskI=self.addTab(self.tasksWidget, QIcon(":resources/design.png"), "Design Tasks")
 		
 		# TODO: load window layout from ini file
 		
@@ -125,6 +134,38 @@ class QPMainWindow(QMainWindow):
 		
 		# self.viewHosts()
 	
+	def addTab(self, widget, icon, title):
+		self.tabTitle[widget]=title
+		return self.tabWidget.addTab(widget, icon, title)
+		
+	def removeTab(self, ndx):
+		# Get widget
+		widget=self.tabWidget.widget(ndx)
+		
+		# TODO: handle tab save on close
+		
+		if widget is not None:
+			# Valid widget
+			if type(widget) is QPResultsViewer:
+				# Results widget
+				# Disconnect cursor position notifications
+				widget.cursorPosition.disconnect(self.displayCursorPosition)
+				# Disconnect change notifications
+				widget.projectChanged.disconnect(self.handleWidgetChanged)
+			
+			# Mark widget unmodified 
+			self.markWidgetUnmodified(widget)
+			
+			# Remove from widget to title mapper
+			if widget in self.tabTitle:
+				del self.tabTitle[widget]
+			
+			# Widget cleanup
+			widget.destroy()
+		
+		# Remove tab
+		self.tabWidget.removeTab(ndx)
+			
 	def createActions(self):
 		self.fileMenu=self.menuBar().addMenu("&File")
 		
@@ -684,10 +725,10 @@ class QPMainWindow(QMainWindow):
 			self.tabWidget.widget(atNdx).forceCommit()
 		
 	def clearProjectChanged(self):
-		self.setWindowModified(False)
-		# Do not disable save. If due to a bug the window modified flag is not set, Ctrl+S won't work. 
-		# self.saveAction.setEnabled(False)
-	
+		# Remove project widget and tasks widget from changedWidgets
+		self.markWidgetUnmodified(self.projectWidget)
+		self.markWidgetUnmodified(self.tasksWidget)
+		
 	@pyqtSlot(str, object)
 	def handleRequestAction(self, action, args):
 		if action=="open log":
@@ -704,7 +745,7 @@ class QPMainWindow(QMainWindow):
 		
 		if tabI<0:
 			lv=QPLogViewer(realPath, self.loggerWidget, parent=self)
-			tabI=self.tabWidget.addTab(
+			tabI=self.addTab(
 				lv, QIcon(":resources/log.png"), fileName
 			)
 		
@@ -723,7 +764,11 @@ class QPMainWindow(QMainWindow):
 		
 		if tabI<0:
 			rv=QPResultsViewer(realPath, self.loggerWidget, parent=self)
-			tabI=self.tabWidget.addTab(
+			
+			# Receive notifications of changes in widget
+			rv.projectChanged.connect(self.handleWidgetChanged)
+		
+			tabI=self.addTab(
 				rv, QIcon(":resources/results.png"), fileName
 			)
 			rv.cursorPosition.connect(self.displayCursorPosition)
@@ -763,15 +808,9 @@ class QPMainWindow(QMainWindow):
 		
 	@pyqtSlot(int)
 	def handleTabCloseRequest(self, ndx):
-		w=self.tabWidget.widget(ndx)
+		# Remove tab
+		self.removeTab(ndx)
 		
-		# Disconnect cursor position notifications from results widgets
-		if type(w) is QPResultsViewer:
-			w.cursorPosition.disconnect(self.displayCursorPosition)
-			
-		w.destroy()
-		self.tabWidget.removeTab(ndx)
-	
 	# TODO: log close all
 	
 	# Save GUI config to local folder as pyopusGUI.config
@@ -811,12 +850,39 @@ class QPMainWindow(QMainWindow):
 		except:
 			self.log("Failed to load '%s'. Using defaults." % p)
 	
+	def markWidgetModified(self, w):
+		self.changedWidgets.add(w)
+		
+		# Find tab
+		ndx=self.tabWidget.indexOf(w)
+		if ndx>=0:
+			# Add * to title
+			self.tabWidget.setTabText(ndx, self.tabTitle[w]+" *")
+				
+		if len(self.changedWidgets)>0:
+			self.setWindowModified(True)
+		else:
+			self.setWindowModified(False)
+			
+	def markWidgetUnmodified(self, w):
+		self.changedWidgets.discard(w)
+		
+		# Find tab
+		ndx=self.tabWidget.indexOf(w)
+		if ndx>=0:
+			# Remove * from title
+			self.tabWidget.setTabText(ndx, self.tabTitle[w])
+		
+		if len(self.changedWidgets)>0:
+			self.setWindowModified(True)
+		else:
+			self.setWindowModified(False)
+		
 	@pyqtSlot()
-	def handleProjectChange(self):
-		self.setWindowModified(True)
-		# Do not disable save. If due to a bug the window modified flag is not set, Ctrl+S won't work. 
-		# self.saveAction.setEnabled(True)
-	
+	def handleWidgetChanged(self):
+		# Mark widget modified
+		self.markWidgetModified(self.sender())
+		
 	def findWidget(self, widget):
 		for ii in range(self.tabWidget.count()):
 			w=self.tabWidget.widget(ii)
@@ -847,7 +913,7 @@ class QPMainWindow(QMainWindow):
 	def viewHosts(self):
 		ii=self.findWidgetByType(QPHostsEditor)
 		if ii is None:
-			ii=self.tabWidget.addTab(
+			ii=self.addTab(
 				QPHostsEditor(self),
 				QIcon(":resources/hosts.png"), "MPI hosts"
 			)
@@ -858,7 +924,7 @@ class QPMainWindow(QMainWindow):
 		self.resetTabs()
 		
 		self.data=data
-		self.filename=fileName
+		self.projectFileName=fileName
 		
 		guiglobals.tasksMonitor.setProject(data)
 		
@@ -922,10 +988,10 @@ class QPMainWindow(QMainWindow):
 		
 	@pyqtSlot()
 	def save(self):
-		if (self.filename is None): 
+		if (self.projectFileName is None): 
 			return self.saveAs()
 		else:
-			return self.saveFile(self.filename)
+			return self.saveFile(self.projectFileName)
 		
 	@pyqtSlot()
 	def saveAs(self):
@@ -964,7 +1030,7 @@ class QPMainWindow(QMainWindow):
 			with open(p, "w+") as f:
 				f.write(dtxt)
 			
-			self.filename=fname
+			self.projectFileName=fname
 			self.updateTitle()
 			
 			self.log("Saved file '"+fname+"'.")
@@ -1007,7 +1073,7 @@ class QPMainWindow(QMainWindow):
 			return True
 	
 	def updateTitle(self):
-		displayName="Untitled" if self.filename is None else self.filename
+		displayName="Untitled" if self.projectFileName is None else self.projectFileName
 		self.setWindowTitle(displayName+"[*] \u2014 PyOPUS GUI")
 	
 	@pyqtSlot()
