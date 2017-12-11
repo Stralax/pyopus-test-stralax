@@ -80,7 +80,7 @@ class QPMainWindow(QMainWindow):
 		self.tasksWidget.requestAction.connect(self.handleRequestAction)
 		
 		# Clear project changed flas
-		self.clearProjectChanged()
+		self.markProjectUnmodified()
 		
 		# Populate tabs
 		projI=self.addTab(self.projectWidget, QIcon(":resources/project.png"), "Project")
@@ -183,14 +183,20 @@ class QPMainWindow(QMainWindow):
 		
 		self.saveAction=QAction("&Save", self)
 		self.saveAction.setShortcuts(QKeySequence.Save)
-		self.saveAction.setStatusTip("Save project")
+		self.saveAction.setStatusTip("Save project/postprocessing")
 		self.saveAction.triggered.connect(self.save)
 		self.fileMenu.addAction(self.saveAction)
 		
-		saveasAction=QAction("Save &As...", self)
+		saveasAction=QAction("Save Project &As...", self)
 		saveasAction.setStatusTip("Save project under a new name")
 		saveasAction.triggered.connect(self.saveAs)
 		self.fileMenu.addAction(saveasAction)
+		
+		self.saveAllAction=QAction("Save A&ll", self)
+		self.saveAllAction.setShortcuts(QKeySequence("CTRL+L"))
+		self.saveAllAction.setStatusTip("Save all files")
+		self.saveAllAction.triggered.connect(self.saveAll)
+		self.fileMenu.addAction(self.saveAllAction)
 		
 		self.fileMenu.addSeparator()
 		
@@ -724,7 +730,7 @@ class QPMainWindow(QMainWindow):
 		if atNdx>=0:
 			self.tabWidget.widget(atNdx).forceCommit()
 		
-	def clearProjectChanged(self):
+	def markProjectUnmodified(self):
 		# Remove project widget and tasks widget from changedWidgets
 		self.markWidgetUnmodified(self.projectWidget)
 		self.markWidgetUnmodified(self.tasksWidget)
@@ -748,6 +754,7 @@ class QPMainWindow(QMainWindow):
 			tabI=self.addTab(
 				lv, QIcon(":resources/log.png"), fileName
 			)
+			self.log("Opened log file '"+realPath+"'.")
 		
 		# Activate tab
 		self.tabWidget.setCurrentIndex(tabI)
@@ -772,6 +779,8 @@ class QPMainWindow(QMainWindow):
 				rv, QIcon(":resources/results.png"), fileName
 			)
 			rv.cursorPosition.connect(self.displayCursorPosition)
+			
+			self.log("Opened results file '"+realPath+"'.")
 		
 		# Activate tab
 		self.tabWidget.setCurrentIndex(tabI)
@@ -934,7 +943,7 @@ class QPMainWindow(QMainWindow):
 		self.updateTitle()
 		
 		# Project is no longer modified
-		self.clearProjectChanged()
+		self.markProjectUnmodified()
 			
 		# Force poll in tasks monitor
 		guiglobals.tasksMonitor.poll(sendStatusChanged=False)
@@ -988,13 +997,47 @@ class QPMainWindow(QMainWindow):
 		
 	@pyqtSlot()
 	def save(self):
-		if (self.projectFileName is None): 
-			return self.saveAs()
+		# If active tab is postprocessing
+		ndx=self.tabWidget.currentIndex()
+		w=self.tabWidget.widget(ndx)
+		if type(w) is QPResultsViewer:
+			# Save postprocessing
+			self.savePostprocessingFile(w)
 		else:
-			return self.saveFile(self.projectFileName)
-		
+			# Save project
+			self.saveProject()
+	
+	@pyqtSlot()
+	def saveAll(self):
+		# Go through all tabs, save project and postprocessing tabs
+		self.saveProject()
+		# Go through all tabs, save postprocessing files
+		for ndx in range(self.tabWidget.count()):
+			w=self.tabWidget.widget(ndx)
+			if type(w) is QPResultsViewer:
+				# Save it
+				self.savePostprocessingFile(w)
+	
 	@pyqtSlot()
 	def saveAs(self):
+		# Save As always saves the project
+		return self.saveProjectAs()
+	
+	# Save project
+	def saveProject(self):
+		if (self.projectFileName is None): 
+			return self.saveProjectAs()
+		else:
+			return self.saveProjectFile(self.projectFileName)
+	
+	# Save postprocessing widget to file
+	def savePostprocessingFile(self, ppWidget):
+		if ppWidget.savePostproccessingFile():
+			# Mark widget unmodified
+			self.markWidgetUnmodified(ppWidget)
+	
+	# Open a file name dialog, then save project
+	def saveProjectAs(self):
 		dialog=QFileDialog(self)
 		dialog.setWindowModality(Qt.WindowModal);
 		dialog.setAcceptMode(QFileDialog.AcceptSave);
@@ -1013,10 +1056,10 @@ class QPMainWindow(QMainWindow):
 		if len(l)<2 or l[-1]!="pog":
 			txt+=".pog"
 		
-		return self.saveFile(txt);
-	
+		return self.saveProjectFile(txt);
+		
 	# Save data in file 'name' regardless of the state of the project 
-	def saveFile(self, name):
+	def saveProjectFile(self, name):
 		# Force commit the data in the project
 		self.projectWidget.forceCommit()
 		self.tasksWidget.forceCommit()
@@ -1033,7 +1076,7 @@ class QPMainWindow(QMainWindow):
 			self.projectFileName=fname
 			self.updateTitle()
 			
-			self.log("Saved file '"+fname+"'.")
+			self.log("Saved project file '"+fname+"'.")
 			
 			# Set working folder
 			if fpath!=os.getcwd():
@@ -1042,7 +1085,7 @@ class QPMainWindow(QMainWindow):
 				self.logCwd()
 			
 			# Project is no longer modified
-			self.clearProjectChanged()
+			self.markProjectUnmodified()
 			
 			# Force poll in tasks monitor
 			guiglobals.tasksMonitor.poll()
@@ -1213,6 +1256,8 @@ def main():
 	
 	sip.setdestroyonexit(False)
 	
+	appName="pyog"
+	
 	if platform.platform().startswith('Windows'):
 		import ctypes
 		myappid = 'feunilj.pyopus.gui.1' # arbitrary string
@@ -1234,14 +1279,58 @@ def main():
 	w.log(diagnoseVM())
 	w.log("Using PyOPUS GUI file format version 1.0.")
 	
-	# Open file / create empty project
 	if len(sys.argv)>1:
+		projectName=None
+		windows=[]
+		ndx=1
+		while ndx<len(sys.argv):
+			arg=sys.argv[ndx]
+			if arg=="-h" or arg=="--help":
+				print("Usage:")
+				print("")
+				print("  Open files:")
+				print("    "+appName+" [project file | log file | results file]")
+				print("")
+				print("  Help")
+				print("    "+appName+" [-h | --help]")
+				print("")
+				sys.exit(1)
+			else:
+				# Determine file type
+				if arg.rfind(".pog")>=0:
+					if projectName is not None:
+						sys.stderr.write("Multiple project (.pog) files specified.\n")
+						sys.stderr.flush()
+						sys.exit(1)
+					projectName=os.path.realpath(arg)
+				elif arg.rfind(".log")>=0:
+					windows.append(
+						[ "log", os.path.realpath(arg) ]
+					)
+				elif arg.rfind(".sqlite")>=0:
+					windows.append(
+						[ "results", os.path.realpath(arg) ]
+					)
+				else:
+					sys.stderr.write("Unknown file type, file '"+arg+"'.\n")
+					sys.stderr.flush()
+					sys.exit(1)
+			ndx+=1
+			
 		# Try to load project
-		if not w.loadFile(sys.argv[1], True):
-			# On failure try to start a new blank project with given name
-			w.newNamedProject(sys.argv[1])
+		if projectName is not None:
+			if not w.loadFile(sys.argv[1], True):
+				# On failure try to start a new blank project with given name
+				w.newNamedProject(sys.argv[1])
+		
+		# Load log and results files
+		for ft, fn in windows:
+			if ft=="log":
+				w.logTab(fn)
+			elif ft=="results":
+				w.resultsTab(fn)
 	else:
-		# Start unnamed blank project
+		# Start unnamed blank project in current folder
 		w.newProject()
 	
 	w.log("Welcome to PyOPUS GUI.")

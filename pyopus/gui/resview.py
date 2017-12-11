@@ -89,6 +89,8 @@ class QPResultsViewer(QPFileViewer):
 				if postprocessing['version']!=values.version:
 					self.log("Version mismatch in '%s'. Creating blank postprocessing setup." % self.postFileName, isError=True)
 					postprocessing=deepcopy(values.blankPostprocessing)
+				else:
+					self.log("Loaded postprocessing file '"+self.postFileName+"'.")
 		except:
 			self.log("Failed to load '%s'. Creating blank postprocessing setup." % self.postFileName)
 			postprocessing=deepcopy(values.blankPostprocessing)
@@ -225,6 +227,27 @@ class QPResultsViewer(QPFileViewer):
 		# Start unsplit mode
 		self.switchViewerMode(splitMode=False)
 		
+		# Disables change notification
+		self.blockChangeNotification=False
+		
+	def savePostproccessingFile(self):
+		try:
+			pp={}
+			pp.update(self.postprocessing)
+			del pp['record']
+			
+			txt=json.dumps(pp)
+			
+			with open(self.postFileName, "w") as f:
+				f.write(txt)
+			
+			self.log("Saved postprocessing file '"+self.postFileName+"'.")
+			
+			return True
+		except:
+			self.log("Failed to save '%s'." % self.postFileName, isError=True)
+			return False
+			
 	# Signal for reporting changes
 	projectChanged=pyqtSignal()
 	
@@ -274,7 +297,12 @@ class QPResultsViewer(QPFileViewer):
 			# Update postprocessing tree
 			# Replace aspects with new ones
 			# The actual change in the tree may take place later!
+			# Disable change notification
+			self.blockChangeNotification=True
+			# Switch record
 			self.postprocTreeModel.setRecord(rec)
+			# Enable change notification
+			self.blockChangeNotification=False
 			
 			# If we were looking at an aspect
 			if atAspect:
@@ -529,9 +557,9 @@ class QPResultsViewer(QPFileViewer):
 		
 	def setViewerError(self, flag):
 		if flag:
-			styleWidget(self.splitter, ["error"])
+			styleWidget(self.tree, ["error"])
 		else:
-			styleWidget(self.splitter, [])
+			styleWidget(self.tree, [])
 	
 	# On action request from editor
 	@pyqtSlot(str, object)
@@ -656,7 +684,9 @@ class QPResultsViewer(QPFileViewer):
 	# Handle content change in tree and editor
 	@pyqtSlot()
 	def onContentChanged(self):
-		self.projectChanged.emit()
+		if not self.blockChangeNotification:
+			self.projectChanged.emit()
+	
 	
 if __name__=="__main__":
 	from pprint import pprint
