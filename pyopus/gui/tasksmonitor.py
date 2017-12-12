@@ -115,7 +115,7 @@ class QPTasksMonitor(QObject):
 				vmLayout=json.loads(txt)
 		except Exception:
 			# No vmlayout - default to one process on localhost
-			vmLayout={ 'localhost': 1 }
+			vmLayout={ guiglobals.hostname: 1 }
 		
 		return vmLayout
 	

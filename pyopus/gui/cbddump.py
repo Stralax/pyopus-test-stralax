@@ -78,9 +78,8 @@ def dumpRequirements(description, task, localsDict={}, ilevel=0):
 			if hname not in cornersForHead:
 				raise QPDumpError("Simulator setup '"+hname+"' referenced by corner '"+cname+"' is not defined.")
 			cornersForHead[hname].append(cname)
-	for h in c[1]['heads']:
-		hname=h[0]
-		cornersForHead[hname]=set(cornersForHead[hname])
+	for h in cornersForHead.keys():
+		cornersForHead[h]=set(cornersForHead[h])
 	
 	# Build measureName to index map 
 	m2index={}
