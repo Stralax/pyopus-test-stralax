@@ -240,7 +240,7 @@ class QPResultsViewer(QPFileViewer):
 			pp.update(self.postprocessing)
 			del pp['record']
 			
-			txt=json.dumps(pp)
+			txt=json.dumps(pp, indent=2)
 			
 			with open(self.postFileName, "w") as f:
 				f.write(txt)

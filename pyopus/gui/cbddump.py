@@ -68,13 +68,15 @@ def dumpCorners(description, task, localsDict={}, ilevel=0):
 
 def dumpRequirements(description, task, localsDict={}, ilevel=0):
 	# Build corner list for all heads
-	cornersForHead={ h[0]: [] for h in description['heads']}
+	cornersForHead={ h[0].strip(): [] for h in description['heads']}
 	allCorners=set([])
 	for c in task[1]['corners']:
 		cname=c[0].strip()
 		allCorners.add(cname)
 		for h in c[1]['heads']:
-			hname=h[0]
+			hname=h[0].strip()
+			if hname not in cornersForHead:
+				raise QPDumpError("Simulator setup '"+hname+"' referenced by corner '"+cname+"' is not defined.")
 			cornersForHead[hname].append(cname)
 	for h in c[1]['heads']:
 		hname=h[0]
