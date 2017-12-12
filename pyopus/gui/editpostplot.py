@@ -9,14 +9,6 @@ from .editbase import *
 
 __all__ = [ 'QPEditPostPlot' ]
 
-settingsHeader = [ 'Name', 'Value' ]
-
-optionsHeader = [ 'Name', 'Value' ]
-
-paramHeader = [ 'Name', 'Value' ]
-
-inputsHeader = [ 'Label', 'File name', 'Section' ]
-
 
 # Model of the head structure excluding data in tables
 class QPPlotModel(QAbstractTableModel):
@@ -25,7 +17,7 @@ class QPPlotModel(QAbstractTableModel):
 		self.data=data
 	
 	def columnCount(self, parent):
-		return 1
+		return 2
 	
 	def rowCount(self, parent):
 		return 1
@@ -112,31 +104,7 @@ class QPEditPostPlot(QPEditBase):
 		if topLeft.column()<=0 and bottomRight.column()>=0:
 			self.dataChanged.emit()
 	
-	
-if __name__=='__main__':
-	from pprint import pprint
-	import sip 
-	import sys
-	import sampledata
-	sip.setdestroyonexit(True)
 
-	app = QApplication(sys.argv)
-	
-	# Create scroll area
-	sa=QScrollArea()
-	sa.setWindowTitle("Plot editor demo")
-	sa.setWidgetResizable(True)
-	
-	# Add widget
-	win=QPEditHead(sampledata.data['heads'][0])
-	sa.setWidget(win)
-	
-	# Show and run
-	sa.show()
-	app.exec_()
-	
-	# Print data
-	pprint(sampledata.data)
 	
 	
 

@@ -101,6 +101,8 @@ axesTypes = [
 	[ 'Logarithmic', 'log' ], 
 ]
 
+axesTypeTranslator = Translator(axesTypes, defaultSuffix=" (unknown)")
+
 blankPlot=[
 	'New plot',  {
 		'title': "", 
@@ -114,10 +116,10 @@ blankAxes=[
 		'xlabel': "x", 
 		'ylabel': "y", 
 		'type': 'lin', 
-		'xpos': 0, 
-		'ypos': 0, 
-		'xspan': 1, 
-		'yspan': 1, 
+		'xpos': "0", 
+		'ypos': "0", 
+		'xspan': "1", 
+		'yspan': "1", 
 		'xlo': "", 
 		'xhi': "", 
 		'ylo': "", 

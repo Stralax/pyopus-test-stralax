@@ -100,8 +100,10 @@ class QPResultsViewer(QPFileViewer):
 		
 		self.postprocessing=postprocessing
 		
-		# Create postprocessing tree
+		# Create results tree
 		self.tree=QPResultsTree(self.realPath, self)
+		
+		# Create postprocessing tree
 		self.postprocTree=QPTreeView(self)
 		self.postprocTree.setSelectionMode(QAbstractItemView.ExtendedSelection)
 		
@@ -115,7 +117,7 @@ class QPResultsViewer(QPFileViewer):
 		self.postprocTree.resizeColumnToContents(0)
 
 		# Expand postprocessing tree up to and including items in level 0
-		self.postprocTree.expandToDepth(0)
+		self.postprocTree.expandToDepth(2)
 		
 		# Connect signals from postprocessing tree model
 		self.postprocTreeModel.dataChanged.connect(self.onTreeDataChanged)
@@ -171,9 +173,11 @@ class QPResultsViewer(QPFileViewer):
 		self.viewScroller.hide()
 		
 		# Splitter for split mode
-		self.viewSplitter=QSplitter(Qt.Vertical, parent=self)
+		self.viewSplitter=QSplitter(Qt.Vertical, parent=self.resFrame)
 		self.postprocScroller=QScrollArea(parent=self.viewSplitter)
 		self.editorScroller=QScrollArea(parent=self.viewSplitter)
+		self.postprocScroller.setWidgetResizable(True)
+		self.editorScroller.setWidgetResizable(True)
 		self.viewSplitter.addWidget(self.postprocScroller)
 		self.viewSplitter.addWidget(self.editorScroller)
 		self.viewSplitter.hide()
@@ -230,7 +234,7 @@ class QPResultsViewer(QPFileViewer):
 		# Disables change notification
 		self.blockChangeNotification=False
 		
-	def savePostproccessingFile(self):
+	def savePostprocessingFile(self):
 		try:
 			pp={}
 			pp.update(self.postprocessing)
@@ -531,11 +535,12 @@ class QPResultsViewer(QPFileViewer):
 				# Aspect node or aspects root node
 				# print("switch to unsplit")
 				self.switchViewerMode(splitMode=False)
-				self.connectTreeEditor()
 			else:
 				# Split mode, postprocessor and editor
 				# print("switch to split")
 				self.switchViewerMode(splitMode=True)
+			
+			self.connectTreeEditor()
 		
 	def save(self):
 		pass

@@ -803,22 +803,42 @@ class QPMainWindow(QMainWindow):
 		
 		return -1
 	
+	# Close all tabs except project and tasks
 	def closeAllTabs(self):
 		for ii in range(self.tabWidget.count()-1,-1,-1):
 			w=self.tabWidget.widget(ii)
-			if not type(w) is QPTreeEdit:
+			if w is not self.projectWidget and w is not self.tasksWidget:
 				self.handleTabCloseRequest(ii)
 	
+	# Close all logs and results, initial tab ordering
 	def resetTabs(self):
 		self.closeAllTabs()
-		if self.tabWidget.widget(0) == self.tasksWidget:
-			self.tabWidget.tabBar().moveTab(0, 1)
+		
+		ndx=self.tabWidget.indexOf(self.projectWidget)
+		if ndx!=0:
+			self.tabWidget.tabBar().moveTab(ndx, 0)
+		
+		ndx=self.tabWidget.indexOf(self.tasksWidget)
+		if ndx!=1:
+			self.tabWidget.tabBar().moveTab(ndx, 1)
+		
 		self.tabWidget.setCurrentIndex(0)
 		
 	@pyqtSlot(int)
 	def handleTabCloseRequest(self, ndx):
-		# Remove tab
-		self.removeTab(ndx)
+		w=self.tabWidget.widget(ndx)
+		if type(w) is QPResultsViewer:
+			if w in self.changedWidgets:
+				if self.maybeSavePostprocessing(w):
+					# Remove from changed widgets
+					self.markWidgetUnmodified(w)
+					
+					self.removeTab(ndx)
+			else:
+				self.removeTab(ndx)
+		else:
+			# Remove tab immediately
+			self.removeTab(ndx)
 		
 	# TODO: log close all
 	
@@ -886,6 +906,10 @@ class QPMainWindow(QMainWindow):
 			self.setWindowModified(True)
 		else:
 			self.setWindowModified(False)
+	
+	def markAllWidgetsUnmodified(self):
+		self.changedWidgets=set()
+		self.setWindowModified(False)
 		
 	@pyqtSlot()
 	def handleWidgetChanged(self):
@@ -928,7 +952,7 @@ class QPMainWindow(QMainWindow):
 			)
 		self.tabWidget.setCurrentIndex(ii)
 	
-	# Assume data is OK, overwrite current project
+	# Assume data is OK, overwrite current project, close all tabs
 	def setProject(self, data, fileName):
 		self.resetTabs()
 		
@@ -957,7 +981,10 @@ class QPMainWindow(QMainWindow):
 	
 	@pyqtSlot()
 	def newProject(self):
-		if self.maybeSave():
+		if self.maybeSaveAll():
+			# Mark all widgets unmodified so we don't get another dialog
+			self.markAllWidgetsUnmodified()
+			
 			self.data=deepcopy(blankProject)
 			self.setProject(self.data, None)
 				
@@ -965,7 +992,10 @@ class QPMainWindow(QMainWindow):
 			self.logCwd()
 	
 	def newNamedProject(self, fileName):
-		if self.maybeSave():
+		if self.maybeSaveAll():
+			# Mark all widgets unmodified so we don't get another dialog
+			self.markAllWidgetsUnmodified()
+			
 			# Get real path
 			rpath=os.path.realpath(fileName)
 			
@@ -1010,20 +1040,22 @@ class QPMainWindow(QMainWindow):
 	@pyqtSlot()
 	def saveAll(self):
 		# Go through all tabs, save project and postprocessing tabs
-		self.saveProject()
+		st=self.saveProject()
 		# Go through all tabs, save postprocessing files
 		for ndx in range(self.tabWidget.count()):
 			w=self.tabWidget.widget(ndx)
 			if type(w) is QPResultsViewer:
 				# Save it
-				self.savePostprocessingFile(w)
+				st=st and self.savePostprocessingFile(w)
+		
+		return st
 	
 	@pyqtSlot()
 	def saveAs(self):
 		# Save As always saves the project
 		return self.saveProjectAs()
 	
-	# Save project
+	# Save the project, open file dialog if the project is unnamed
 	def saveProject(self):
 		if (self.projectFileName is None): 
 			return self.saveProjectAs()
@@ -1032,10 +1064,13 @@ class QPMainWindow(QMainWindow):
 	
 	# Save postprocessing widget to file
 	def savePostprocessingFile(self, ppWidget):
-		if ppWidget.savePostproccessingFile():
+		if ppWidget.savePostprocessingFile():
 			# Mark widget unmodified
 			self.markWidgetUnmodified(ppWidget)
-	
+			return True
+		else:
+			return False
+		
 	# Open a file name dialog, then save project
 	def saveProjectAs(self):
 		dialog=QFileDialog(self)
@@ -1098,57 +1133,99 @@ class QPMainWindow(QMainWindow):
 			self.log("Failed to save file '"+name+"'.", isError=True)
 			return False
 	
-	def maybeSave(self):
-		if not self.isWindowModified():
+	def countUnsaved(self):
+		count=0
+		projectChanged=False
+		for w in self.changedWidgets:
+			if type(w) is QPResultsViewer:
+				count+=1
+			else:
+				projectChanged=True
+		
+		return projectChanged, count
+	
+	def maybeSavePostprocessing(self, ppWidget):
+		if ppWidget not in self.changedWidgets:
 			return True
+		
+		title=self.tabTitle[ppWidget]
 		
 		ret=QMessageBox.warning(
 			self, "Save changes?", 
-			"The project has been modified.\n"+
-			"Do you want to save your changes?", 
+			"The postprocessing settings have been modified.\n"+
+			"Do you want to save postprocessing settings for '"+title+"'?", 
 			QMessageBox.Save|QMessageBox.Discard|QMessageBox.Cancel
 		)
 		if ret==QMessageBox.Save:
-			return self.save()
+			return self.savePostprocessingFile(ppWidget)
 		elif ret==QMessageBox.Cancel:
 			return False
 		else:
 			return True
 	
+	def maybeSaveAll(self):
+		# If nothing is modified, we're done
+		if not self.isWindowModified():
+			return True
+		
+		# Count unsaved items
+		projectChanged, unsavedPostprocCount = self.countUnsaved()
+		
+		msg="The following items were modified but not saved:\n"
+		if projectChanged:
+			msg+="  project\n"
+		if unsavedPostprocCount>0:
+			msg+="  postprocessing setup for "+str(unsavedPostprocCount)+" result file(s)\n" 
+		msg+="Do you want to save them?"
+		ret=QMessageBox.warning(
+			self, "Save changes?", msg, 
+			QMessageBox.Save|QMessageBox.Discard|QMessageBox.Cancel
+		)
+		if ret==QMessageBox.Save:
+			return self.saveAll()
+		elif ret==QMessageBox.Cancel:
+			return False
+		else:
+			return True
+	
+		
 	def updateTitle(self):
 		displayName="Untitled" if self.projectFileName is None else self.projectFileName
 		self.setWindowTitle(displayName+"[*] \u2014 PyOPUS GUI")
 	
 	@pyqtSlot()
 	def openFile(self):
-		if self.maybeSave():
-			dialog=QFileDialog(self)
-			dialog.setWindowModality(Qt.WindowModal);
-			dialog.setAcceptMode(QFileDialog.AcceptOpen);
-			dialog.setDirectory(os.getcwd())
-			dialog.setNameFilters([
-				"All PyOPUS GUI files (*.pog *.log *.sqlite)", 
-				"Project files (*.pog)", 
-				"Log files (*.log)", 
-				"Result files (*.sqlite)", 
-				"All files (*)"
-			])
-			if (dialog.exec_() != QDialog.Accepted):
-				return
+		dialog=QFileDialog(self)
+		dialog.setWindowModality(Qt.WindowModal);
+		dialog.setAcceptMode(QFileDialog.AcceptOpen);
+		dialog.setDirectory(os.getcwd())
+		dialog.setNameFilters([
+			"All PyOPUS GUI files (*.pog *.log *.sqlite)", 
+			"Project files (*.pog)", 
+			"Log files (*.log)", 
+			"Result files (*.sqlite)", 
+			"All files (*)"
+		])
+		if (dialog.exec_() != QDialog.Accepted):
+			return
+		
+		name=dialog.selectedFiles()[0]
+		if len(name)>0:
+			if name[-4:]==".pog":
+				if self.maybeSaveAll():
+					# Mark all widgets unmodified so we don't get another dialog
+					self.markAllWidgetsUnmodified()
 			
-			name=dialog.selectedFiles()[0]
-			if len(name)>0:
-				if name[-4:]==".pog":
 					self.loadFile(name)
-				elif name[-4:]==".log":
-					rp=os.path.realpath(name)
-					self.logTab(rp)
-				elif name[-7:]==".sqlite":
-					rp=os.path.realpath(name)
-					self.resultsTab(rp)
-				else:
-					fn=os.path.split(name)[-1]
-					QMessageBox.information(self, "Cannot open file", "Don't know how to open '"+fn+"'.")
+			elif name[-4:]==".log":
+				rp=os.path.realpath(name)
+				self.logTab(rp)
+			elif name[-7:]==".sqlite":
+				rp=os.path.realpath(name)
+				self.resultsTab(rp)
+			else:
+				fn=os.path.split(name)[-1]
+				QMessageBox.information(self, "Cannot open file", "Don't know how to open '"+fn+"'.")
 		
 	# Load data from file 'name' regardless of the state of the project
 	def loadFile(self, name, forceLogCWD=False):
@@ -1192,8 +1269,13 @@ class QPMainWindow(QMainWindow):
 		return True
 		
 	def closeEvent(self, e):
+		# Save GUI config to current folder
 		self.writeGUIConfig()
-		if self.maybeSave():
+		
+		if self.maybeSaveAll():
+			# Mark all widgets unmodified so we don't get another dialog
+			self.markAllWidgetsUnmodified()
+			# Cleanup
 			self.closeAllTabs()
 			self.projectWidget.destroy()
 			self.tasksWidget.destroy()
@@ -1286,13 +1368,13 @@ def main():
 		while ndx<len(sys.argv):
 			arg=sys.argv[ndx]
 			if arg=="-h" or arg=="--help":
-				print("Usage:")
+				print("PyOPUS GUI usage:")
 				print("")
-				print("  Open files:")
-				print("    "+appName+" [project file | log file | results file]")
+				print("  Open files")
+				print("    "+appName+" [project_file.pog|log_file.log|results_file.sqlite]")
 				print("")
 				print("  Help")
-				print("    "+appName+" [-h | --help]")
+				print("    "+appName+" [-h|--help]")
 				print("")
 				sys.exit(1)
 			else:

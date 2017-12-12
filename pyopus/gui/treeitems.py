@@ -36,7 +36,10 @@ from .editcbdoutput import *
 
 from .editmpi import *
 
+from .editpostplots import *
 from .editpostplot import *
+from .editpostaxes import *
+from .editposttrace import *
 
 from .reswaveforms import *
 
@@ -66,7 +69,7 @@ __all__ = [ "QPTreeItem", "QPTreeItemProjectRoot", "QPTreeItemTasksRoot", "QPTre
 		    
 		    "itemEditorMap", "DefaultEditorClass", "name2class", "lowercasename2class", 
 		    "taskItemTypes"
-		    ]
+	]
 
 
 # Some of the icons are from / based on
@@ -1058,7 +1061,12 @@ itemEditorMap={
 	
 	QPTreeItemMPI: QPEditMPI, 
 	
-	QPTreeItemPostprocPlot: QPEditPostPlot, 
+	QPTreeItemPostprocMeasures: QPEditMeasures,
+	
+	QPTreeItemPostprocPlots: QPEditPostPlots,
+	QPTreeItemPostprocPlot: QPEditPostPlot,
+	QPTreeItemPostprocAxes: QPEditPostAxes,
+	QPTreeItemPostprocTrace: QPEditPostTrace, 
 		
 	QPTreeItemPostprocAspects: QPResultsWaveforms, 
 	
