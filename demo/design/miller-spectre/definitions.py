@@ -308,19 +308,19 @@ overshup=m.Tovershoot(v('out'), scale(), t1=(param['pw']+param['tstart']+param['
 	}, 
 	'cmrr': {
 		'analysis': None, 
-		'expression': "result['gain'][thisCorner]-result['gain_com'][thisCorner]", 
+		'expression': "result['gain'][cornerName]-result['gain_com'][cornerName]", 
 		'lower': 90.0, 
 		'depends': [ 'gain', 'gain_com' ]
 	}, 
 	'psrr_vdd': {
 		'analysis': None, 
-		'expression': "result['gain'][thisCorner]-result['gain_vdd'][thisCorner]", 
+		'expression': "result['gain'][cornerName]-result['gain_vdd'][cornerName]", 
 		'lower': 60.0, 
 		'depends': [ 'gain', 'gain_vdd' ]
 	}, 
 	'psrr_vss': {
 		'analysis': None, 
-		'expression': "result['gain'][thisCorner]-result['gain_vss'][thisCorner]", 
+		'expression': "result['gain'][cornerName]-result['gain_vss'][cornerName]", 
 		'lower': 60.0, 
 		'depends': [ 'gain', 'gain_vss' ]
 	},

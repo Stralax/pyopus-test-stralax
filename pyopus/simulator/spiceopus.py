@@ -889,7 +889,12 @@ class SpiceOpus(Simulator):
 				rawData=raw_read(
 					fileName
 				)
-				retVal=SpiceOpusSimulationResults(rawData)
+				params={}
+				params.update(self.inputParameters)
+				params.update(job['params'])
+				retVal=SpiceOpusSimulationResults(
+					rawData, params=params, variables=job['variables']
+				)
 			except:
 				retVal=None
 			
@@ -916,7 +921,6 @@ class SpiceOpus(Simulator):
 		group. 
 		"""
 		return self.jobSequence[i]
-
 	
 	#
 	# Job optimization
@@ -1012,7 +1016,8 @@ class SpiceOpusSimulationResults(SimulationResults):
 	Objects of this class hold SPICE OPUS simulation results. 
 	"""
 	
-	def __init__(self, rawData):
+	def __init__(self, rawData, params={}, variables={}, results={}):
+		SimulationResults.__init__(self, params, variables, results)
 		self.rawData=rawData
 	
 	def title(self, resIndex):

@@ -68,8 +68,11 @@ from ..misc.debug import DbgMsgOut, DbgMsg
 from .. import PyOpusError
 from os import remove, listdir
 
+import numpy as np
+from ..evaluator import measure as m
 
-__all__ = [ 'Simulator', 'SimulationResults' ]
+
+__all__ = [ 'Simulator', 'SimulationResults', 'NoneSimulationResults' ]
 
 # TODO: stop changing input structures by adding missing defaults
  
@@ -294,9 +297,28 @@ class SimulationResults(object):
 	"""
 	Base class for simulation results. 
 	"""
-	def __init__(self):
-		pass
+	def __init__(self, params={}, variables={}, results={}):
+		self.paramsDict={}
+		self.variablesDict={}
+		self.resultsDict={}
+		
+		self.paramsDict.update(params)
+		self.variablesDict.update(variables)
+		self.resultsDict.update(results)
+		
+		self._compile()
 	
+	def _compile(self):
+		# Build a results dictionary with corner for first key 
+		# and measure for second key 
+		resultsDictRev={}
+		for measure, measDict in self.resultsDict.items():
+			for corner, value in measDict.items():
+				if corner not in resultsDictRev:
+					resultsDictRev[corner]={}
+				resultsDictRev[corner][measure]=value
+		self.resultsDictRev=resultsDictRev	
+		
 	def driverTable(self):
 		"""
 		Returns a dictionary of available driver functions for 
@@ -327,10 +349,141 @@ class SimulationResults(object):
 		"""
 		return {}
 	
+	def evalEnvironment(self):
+		"""
+		Returns the environment in which measures will be evaluated. 
+		The environment consists of following entries: 
+		
+		* Python variables defined for the simulation that produced the results. 
+		* ``m`` - :mod:`pyopus.performance.measure` module
+		* ``np`` - :mod:`numpy` module
+		* ``param`` - parameter values dictionary. These parameters were used 
+		  during simulation that produced the results
+		* driver functions returned by the :meth:`driverTable` method. 
+		
+		The environment is constructed in this order. Later entries override 
+		earlier entries if entry name is the same. 
+		"""
+		env={}
+		env.update(self.variablesDict)
+		env['m']=m
+		env['np']=np
+		env['param']=self.paramsDict
+		env.update(self.driverTable())
+		return env
+		
+	def param(self, name=None):
+		"""
+		Returns a stored PyOPUS parameter with given *name*. 
+		
+		If name is not specified returns the dictionary of all stored 
+		parameters. 
+		"""
+		if name is None:
+			return self.paramsDict
+		else:
+			if name not in self.paramsDict:
+				raise PyOpusError("Parameter '%s' not found." % (name))
+			
+			return self.paramsDict[name]
+	
+	def var(self, name=None):
+		"""
+		Returns a stored PyOPUS variable with given *name*. 
+		
+		If name is not specified returns the dictionary of all stored 
+		variables. 
+		"""
+		if name is None:
+			return self.variablesDict
+		else:
+			if name not in self.variablesDict:
+				raise PyOpusError("Variable '%s' not found." % (name))
+			
+			return self.variablesDict[name]
+	
+	def result(self, measure=None, corner=None):
+		"""
+		Returns a stored PyOPUS measure value named *name* for given *corner*. 
+		
+		If only *measure* is specified returns a dictionary holding values 
+		of that measure across all corners. If measure does not exist and 
+		error is raised. 
+		
+		If only *corner* is specified returns a dictionary holding all 
+		measures for that particular corner. If no such corner exists in 
+		the results dictionary an error is raised. 
+		
+		if neither *measure* nor *corner* is specified, returns the dictionary 
+		holding all stored measure values across all corners with first index 
+		being the measure name and the second one the corner name. 
+		"""
+		if measure is None and corner is None:
+			return self.resultsDict
+		elif corner is None:
+			if measure not in self.resultsDict:
+				raise PyOpusError("Measure '%s' not found." % (measure))
+			return self.resultsDict[measure]
+		elif measure is None:
+			if corner not in self.resultsDictRev:
+				raise PyOpusError("Corner '%s' not found." % (corner))
+			return self.resultsDictRev[corner]
+		else:
+			if measure not in self.resultsDict:
+				raise PyOpusError("Measure '%s' not found." % (measure))
+			if corner not in self.resultsDictRev:
+				raise PyOpusError("Corner '%s' not found." % (corner))
+			return self.resultsDict[measure][corner]
+	
 	def vector(self, name):
 		"""
 		Returns vector named *name* from results. 
 		"""
 		raise PyOpusError("The method is not defined.")
+	
+	
+class NoneSimulationResults(SimulationResults):
+	"""
+	Results object used for evaluating measures that are not associated 
+	with an analysis (i.e. dependent measures). 
+	"""
+	def __init__(self, params={}, variables={}, results={}):
+		SimulationResults.__init__(self, params, variables, results)
+	
+	# For pickling
+	def __getstate__(self):
+		state=self.__dict__.copy()
+		del state['resultsDictRev']
+		return state
+	
+	# For unpickling
+	def __setstate__(self, state):
+		self.__dict__.update(state)
+		self._compile()
+	
+	def evalEnvironment(self):
+		"""
+		Returns the environment in which measures will be evaluated. 
+		The environment consists of following entries: 
+		
+		* Python variables defined for the simulation that produced the results. 
+		* ``m`` - :mod:`pyopus.performance.measure` module
+		* ``np`` - :mod:`numpy` module
+		* ``param`` - parameter values dictionary. These parameters were used 
+		  during simulation that produced the results
+		* ``result`` - double dictionary with measure results. First key is 
+		  measure, second key is corner. 
+		* driver functions returned by the :meth:`driverTable` method. 
+		
+		The environment is constructed in this order. Later entries override 
+		earlier entries if entry name is the same. 
+		"""
+		env={}
+		env.update(self.variablesDict)
+		env['m']=m
+		env['np']=np
+		env['param']=self.paramsDict
+		env['result']=self.resultsDict
+		return env
 	
 	

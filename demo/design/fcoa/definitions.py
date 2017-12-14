@@ -273,19 +273,19 @@ measures = {
 	}, 
 	'cmrr': {
 		'analysis': None, 
-		'expression': "result['gain'][thisCorner]-result['gain_com'][thisCorner]", 
+		'expression': "result['gain'][cornerName]-result['gain_com']['cornerName]", 
 		'lower': 100.0, # 90
 		'depends': [ 'gain', 'gain_com' ]
 	}, 
 	'psrr_vdd': {
 		'analysis': None, 
-		'expression': "result['gain'][thisCorner]-result['gain_vdd'][thisCorner]", 
+		'expression': "result['gain'][cornerName]-result['gain_vdd'][cornerName]", 
 		'lower': 70.0, 
 		'depends': [ 'gain', 'gain_vdd' ]
 	}, 
 	'psrr_vss': {
 		'analysis': None, 
-		'expression': "result['gain'][thisCorner]-result['gain_vss'][thisCorner]", 
+		'expression': "result['gain'][cornerName]-result['gain_vss'][cornerName]", 
 		'lower': 70.0, 
 		'depends': [ 'gain', 'gain_vss' ]
 	},

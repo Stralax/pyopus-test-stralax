@@ -144,7 +144,7 @@ following members:
   key is the corner name. The values represent performance measure values. 
   If a value is ``None`` the evaluation of the independent performance measure 
   failed in that corner. 
-* ``thisCorner`` - a string that reflects the name of the corner in which the 
+* ``cornerName`` - a string that reflects the name of the corner in which the 
   dependent performance measure is currently under evaluation. Not available 
   for independent performance measures. 
 
@@ -168,6 +168,7 @@ from numpy import array, ndarray, iscomplex, dtype
 from sys import exc_info
 from traceback import format_exception, format_exception_only
 from ..simulator import simulatorClass
+from ..simulator.base import NoneSimulationResults
 from ..misc.debug import DbgMsgOut, DbgMsg
 from ..misc.identify import locationID
 from ..parallel.cooperative import cOS
@@ -479,7 +480,12 @@ class PerformanceEvaluator:
 			
 			measure2possibleCorners[measureName]=cornerSet
 		
-		return measure2possibleCorners
+		# Build list of all corners where at least one measure is evaluated
+		allCorners=set()
+		for measure, cornerSet in measure2possibleCorners.items():
+			allCorners.update(cornerSet)
+		
+		return measure2possibleCorners, allCorners
 	
 	# Corner list/set dictionary
 	# Convert sets to lists, sort in corner order
@@ -511,7 +517,7 @@ class PerformanceEvaluator:
 		# Generate sets of available corners for all measures
 		# Note that the 'default' corner is already there
 		# This also does some heavy duty sanity checks
-		m2c=self.availableCornerListsForMeasures()
+		m2c, allc = self.availableCornerListsForMeasures()
 		
 		# Construct list of computed measures
 		computedMeasures=set(self.activeMeasures)
@@ -661,9 +667,13 @@ class PerformanceEvaluator:
 		m2c=self.sortCornerListDict(m2c)
 		an2corners=self.sortCornerListDict(an2corners)
 		measure2corners=self.sortCornerListDict(measure2corners)
+		allCorners=sorted(list(allc))
 		
 		# Avaliable corners for measures
 		self.availableCornersForMeasure=m2c
+		
+		# All corners where at least one measure is evaluated
+		self.allCorners=allCorners
 		
 		# Store an2corners, measure2corners, and key2measures. 
 		self.an2corners=an2corners
@@ -763,7 +773,6 @@ class PerformanceEvaluator:
 		# Build simulator objects, one for every head. 
 		# Build Local variable dictionaries for measurement evaluation. 
 		self.simulatorForHead={}
-		self.measureLocals={}
 		for (headName, head) in self.heads.items():
 			# Get simulator class
 			if type(head['simulator']) is str:
@@ -778,51 +787,22 @@ class PerformanceEvaluator:
 			simulator=SimulatorClass(**(head['settings'] if 'settings' in head else {}))
 			simulator.setJobList(jobListForHead[headName]) 
 			
-			# Local variable dictionaries for measurement evaluation, one per simulator. 
-			self.measureLocals[headName]={}
-			self.measureLocals[headName]['param']={}
-						
 			self.simulatorForHead[headName]=simulator
 		
 		# Compile measures
 		self.compiledMeasures={}
 		self.isScript={}
 		for measureName, measure in self.measures.items():
-			# Strip leading and trailing whitespace
 			if "expression" not in measure:
 				continue
-			s=measure["expression"].strip()
-			# Zero length means an error
-			if len(s)<=0:
-				raise PyOpusError(DbgMsg("PE", "Measure expression/script '"+measureName+"' has zero length."))
-			# Assume it is an expression
-			try:
-				c=compile(measure["expression"], measureName+" expression/script", "eval")
-				isScript=False
-			except:
-				# Failed, try to compile it as a script
-				try:
-					c=compile(measure["expression"], measureName+" expression/script", "exec")
-					isScript=True
-				except:
-					# Report error
-					ei=exc_info()
-					txt1="Failed to compile measure '"+measureName+"'.\n"
-					for line in format_exception(ei[0], ei[1], ei[2]):
-						txt1+=line
-					DbgMsgOut("PE", txt1) 
-					raise PyOpusError(DbgMsg("PE", "Failed to compile measure '"+measureName+"."))
+			
+			c, isScript = PerformanceEvaluator.compileMeasure(
+				measureName, measure, self.debug
+			)
 			
 			self.compiledMeasures[measureName]=c
 			self.isScript[measureName]=isScript
 			
-		# Local variable dictionary for dependent measurement evaluation. 
-		self.dependentMeasureLocals={
-			'param': {}, 
-			'result': None, 
-			'thisCorner': None
-		}
-		
 		if self.debug:
 			DbgMsgOut("PE", "  Simulator objects (%d): " % len(self.jobListForHead))
 			for (headName, jobList) in self.jobListForHead.items(): 
@@ -830,14 +810,43 @@ class PerformanceEvaluator:
 				if self.debug>1:
 					for job in jobList:
 						DbgMsgOut("PE", "      %s" % job['name'])
+	
+	@classmethod
+	def compileMeasure(cls, measureName, measure, debug):
+		# Return compiled measure and isScript flag
 		
+		# Strip leading and trailing whitespace
+		s=measure["expression"].strip()
+		
+		# Zero length means an error
+		if len(s)<=0:
+			raise PyOpusError(DbgMsg("PE", "Measure expression/script '"+measureName+"' has zero length."))
+		# Assume it is an expression
+		try:
+			c=compile(measure["expression"], measureName+" expression/script", "eval")
+			isScript=False
+		except:
+			# Failed, try to compile it as a script
+			try:
+				c=compile(measure["expression"], measureName+" expression/script", "exec")
+				isScript=True
+			except:
+				# Report error
+				ei=exc_info()
+				txt1="Failed to compile measure '"+measureName+"'.\n"
+				for line in format_exception(ei[0], ei[1], ei[2]):
+					txt1+=line
+				DbgMsgOut("PE", txt1) 
+				raise PyOpusError(DbgMsg("PE", "Failed to compile measure '"+measureName+"."))
+		
+		return c, isScript
+	
 	# For pickling
 	def __getstate__(self):
 		state=self.__dict__.copy()
-		del state['measureLocals']
-		del state['dependentMeasureLocals']
 		del state['head2an']
 		del state['an2corners']
+		del state['allCorners']
 		del state['measure2corners']
 		del state['key2measures']
 		del state['availableCornersForMeasure']
@@ -959,6 +968,89 @@ class PerformanceEvaluator:
 			simulator.cleanup()
 			simulator.stopSimulator()
 	
+	def generateJobs(self, inputParams):
+		# Go through all simulators
+		for (headName, simulator) in self.simulatorForHead.items():
+			if self.debug: 
+				DbgMsgOut("PE", "  Simulator/head %s" % headName)
+			
+			# Get head.
+			head=self.heads[headName]
+			
+			# Get job list. 
+			jobList=self.jobListForHead[headName]
+			
+			# Get key list. 
+			keyList=self.keyListForHead[headName]
+			
+			# Set input parameters. 
+			simulator.setInputParameters(inputParams)
+			
+			# Count job groups. 
+			ngroups=simulator.jobGroupCount()
+			
+			# Go through all job groups, prepare job
+			for i in range(ngroups):
+				yield (
+					self.processJob, [
+						headName, simulator, jobList, keyList, i, 
+						inputParams, self.isScript, self.key2measures, self.measures, 
+						self.storeResults, self.resultsFolder, self.resultsPrefix, 
+						self.cleanupAfterJob, 
+						self.debug
+					]
+				)
+	
+	@classmethod
+	def evaluateMeasure(cls, evalEnvironment, measureName, measure, isScript, debug):
+		# Returns measure value
+		# TODO: maybe run it in a function so it has its own namespace
+		# Evaluate measure, catch exception that occurs during evaluation. 
+		try: 
+			# Prepare evaluation environment, copy template
+			tmpLocals={}
+			tmpLocals.update(evalEnvironment)
+			if measureName in isScript:
+				if isScript[measureName]:
+					# Handle as script
+					# Do not use compiled version because no debug information is produced on errors
+					exec(measure['expression'], globals(), tmpLocals)
+					# Collect result
+					if "__result" in tmpLocals:
+						measureValue=tmpLocals['__result']
+					elif measureName in tmpLocals:
+						measureValue=tmpLocals[measureName]
+				else:
+					# Handle as expression 
+					# Do not use compiled version because no debug information is produced on errors
+					measureValue=eval(measure['expression'], globals(), tmpLocals)	
+			elif 'script' in measure:
+				# Legacy 'script'
+				exec(measure['script'], globals(), tmpLocals)
+				measureValue=tmpLocals['__result']
+			else:
+				raise PyOpusError(DbgMsg("PE", "No expression or script."))
+			if debug>1:
+				DbgMsgOut("PE", "      %s : %s" % (measureName, str(measureValue)))
+			elif debug>0: 
+				DbgMsgOut("PE", "      %s OK" % (measureName))
+		except KeyboardInterrupt:
+			DbgMsgOut("PE", "Keyboard interrupt.")
+			raise
+		except:
+			measureValue=None
+			if debug:
+				DbgMsgOut("PE", "      %s FAILED" % measureName)
+				ei=exc_info()
+				if debug>1:
+					for line in format_exception(ei[0], ei[1], ei[2]):
+						DbgMsgOut("PE", "        "+line) 
+				else:
+					for line in format_exception_only(ei[0], ei[1]):
+						DbgMsgOut("PE", "        "+line)
+		
+		return measureValue
+	
 	@classmethod
 	def _postprocessMeasure(cls, measureValue, isVector, debug):
 		"""
@@ -1030,44 +1122,8 @@ class PerformanceEvaluator:
 		
 		return measureValue
 	
-	def generateJobs(self, inputParams):
-		# Go through all simulators
-		for (headName, simulator) in self.simulatorForHead.items():
-			if self.debug: 
-				DbgMsgOut("PE", "  Simulator/head %s" % headName)
-			
-			# Get head.
-			head=self.heads[headName]
-			
-			# Get job list. 
-			jobList=self.jobListForHead[headName]
-			
-			# Get key list. 
-			keyList=self.keyListForHead[headName]
-			
-			# Set input parameters. 
-			simulator.setInputParameters(inputParams)
-			
-			# Count job groups. 
-			ngroups=simulator.jobGroupCount()
-			
-			# Locals master dictionary
-			localsMaster=self.measureLocals[headName]
-			
-			# Go through all job groups, prepare job
-			for i in range(ngroups):
-				yield (
-					self.processJob, [
-						headName, simulator, jobList, keyList, localsMaster, i, 
-						inputParams, self.isScript, self.key2measures, self.measures, 
-						self.storeResults, self.resultsFolder, self.resultsPrefix, 
-						self.cleanupAfterJob, 
-						self.debug
-					]
-				)
-	
 	@classmethod
-	def processJob(cls, headName, simulator, jobList, keyList, localsMaster, i, inputParams, isScript, key2measures, measures, storeResults, resultsFolder, resultsPrefix, cleanupAfterJob, debug):
+	def processJob(cls, headName, simulator, jobList, keyList, i, inputParams, isScript, key2measures, measures, storeResults, resultsFolder, resultsPrefix, cleanupAfterJob, debug):
 		# Run jobs in job group and collect results. 
 		(jobIndices, status)=simulator.runJobGroup(i)
 		
@@ -1081,26 +1137,6 @@ class PerformanceEvaluator:
 			key=keyList[j]
 			(cornerName, anName)=key
 			job=jobList[j]
-			
-			# Prepare locals dictionary
-			localsDict={}
-			
-			# Add variables
-			localsDict.update(job['variables'])
-			
-			# Add template variables
-			localsDict.update(localsMaster)
-			
-			# Prepare dictionary of local variables for measurement evaluation
-			localsDict['param'].clear()
-			
-			# Case: input parameters get overriden by job parameters - default
-			# Update with input params
-			localsDict['param'].update(inputParams)
-			# Update with job params
-			localsDict['param'].update(job['params'])
-			
-			# Case: job parameters get overriden by input parameters - unimplemented
 			
 			# Load results (one job at a time to save memory). 
 			res=simulator.readResults(j, status)
@@ -1121,13 +1157,13 @@ class PerformanceEvaluator:
 					
 					if debug: 
 						DbgMsgOut("PE", "      %s : FAILED" % measureName)
-				
-				# Continue with next analysis
-				continue
 			else:
 				# Yes, we have a result. 
 				if debug: 
 					DbgMsgOut("PE", "    Corner: %s, analysis: %s ... OK" % (cornerName, anName))
+				
+				# Prepare evaluation environment template
+				evalEnvironment=res.evalEnvironment()
 				
 				# Update analysis counter
 				if key[1] not in analysisCount:
@@ -1140,66 +1176,23 @@ class PerformanceEvaluator:
 					# Get measure. 
 					measure=measures[measureName]
 					
-					# Are we expecting a vector?
-					if 'vector' in measure:
-						isVector=bool(measure['vector'])
-					else:
-						isVector=False
-			
-					# TODO: maybe run it in a function so it has its own namespace
-					# Evaluate measure, catch exception that occurs during evaluation. 
-					try: 
-						# Prepare locals dictionary
-						tmpLocals={}
-						tmpLocals.update(localsDict)
-						# Add accessor functions from results object
-						tmpLocals.update(res.driverTable())
-								
-						if measureName in isScript:
-							if isScript[measureName]:
-								# Handle as script
-								# Do not use compiled version because no debug information is produced on errors
-								exec(measure['expression'], globals(), tmpLocals)
-								# Collect result
-								if "__result" in tmpLocals:
-									measureValue=tmpLocals['__result']
-								elif measureName in tmpLocals:
-									measureValue=tmpLocals[measureName]
-							else:
-								# Handle as expression 
-								# Do not use compiled version because no debug information is produced on errors
-								measureValue=eval(measure['expression'], globals(), tmpLocals)	
-						elif 'script' in measure:
-							# Legacy 'script'
-							exec(measure['script'], globals(), tmpLocals)
-							measureValue=tmpLocals['__result']
-						else:
-							raise PyOpusError(DbgMsg("PE", "No expression or script."))
-						if debug>1:
-							DbgMsgOut("PE", "      %s : %s" % (measureName, str(measureValue)))
-						elif debug>0: 
-							DbgMsgOut("PE", "      %s OK" % (measureName))
-					except KeyboardInterrupt:
-						DbgMsgOut("PE", "Keyboard interrupt.")
-						raise
-					except:
-						measureValue=None
-						if debug:
-							DbgMsgOut("PE", "      %s FAILED" % measureName)
-							ei=exc_info()
-							if debug>1:
-								for line in format_exception(ei[0], ei[1], ei[2]):
-									DbgMsgOut("PE", "        "+line) 
-							else:
-								for line in format_exception_only(ei[0], ei[1]):
-									DbgMsgOut("PE", "        "+line)
+					# Evaluate it
+					measureValue=cls.evaluateMeasure(
+						evalEnvironment, measureName, measure, isScript, debug
+					)
 					
-					# Store result
+					# Prepare measure storage (first evaluation corner)
 					if measureName not in results:
 						results[measureName]={}
+					
+					# Are we expecting a vector?
+					isVector=bool(measure['vector']) if 'vector' in measure else False
+					
+					# Postprocess and store
 					results[measureName][cornerName]=cls._postprocessMeasure(measureValue, isVector, debug)
 			
 			# Store simulator results in a temporary pickle file
+			# If an analysis failed None is stored in the results file
 			if storeResults:
 				namePrefix=resultsPrefix+locationID()+'_'+job['name']+"_"
 				tmpfh, filePath = tempfile.mkstemp(prefix=namePrefix, dir=resultsFolder)
@@ -1262,6 +1255,11 @@ class PerformanceEvaluator:
 		object was called to evaluate the circuit's performance. 
 		
 		The files are stored in a folder specified by *destination*. 
+		*destination* must be mounted on all workers and must be in 
+		the path specified by the ``PARALLEL_MIRRORED_STORAGE`` 
+		environmental variable if parallel processing across multiple 
+		computers is used. 
+		
 		If *move* is set to ``True`` the original files are removed. 
 		
 		The file name consists of *prefix*, corner name, analysis name, 
@@ -1284,7 +1282,11 @@ class PerformanceEvaluator:
 		if None in toCollect:
 			for key, localPath in toCollect[None]:
 				cornerName, analysisName = key
-				destinationFile=prefix+cornerName+'_'+analysisName+'.pck'
+				if analysisName is None:
+					destinationFile=prefix+cornerName+'.pck'
+				else:
+					destinationFile=prefix+cornerName+'_'+analysisName+'.pck'
+					
 				destinationPath=os.path.join(
 					destination, 
 					destinationFile
@@ -1307,7 +1309,11 @@ class PerformanceEvaluator:
 			xferList=[]
 			for key, localPath in fileList:
 				cornerName, analysisName = key
-				destinationFile=prefix+cornerName+'_'+analysisName+'.pck'
+				if analysisName is None:
+					destinationFile=prefix+cornerName+'.pck'
+				else:
+					destinationFile=prefix+cornerName+'_'+analysisName+'.pck'
+					
 				destinationPath=os.path.join(
 					destination, 
 					destinationFile
@@ -1426,10 +1432,28 @@ class PerformanceEvaluator:
 		self.results=results
 		self.analysisCount=analysisCount
 		
-		# Handle measures that depend on other measures (analysis is None). 
-		# Prepare a copy of results structure containing results for all measures
-		# that are associated with an analysis. 
-		self.dependentMeasureLocals['result']=self.results.copy()
+		# Build result files for None analysis
+		noneRes={}
+		for cornerName in self.allCorners:
+			corner=self.corners[cornerName]
+			
+			params={}
+			params.update(inputParams)
+			if 'params' in corner:
+				params.update(corner['params'])
+			
+			res=NoneSimulationResults(params, self.fixedVariables, self.results)
+			noneRes[cornerName]=res
+			
+			# Store in a file
+			if self.storeResults:
+				namePrefix=self.resultsPrefix+locationID()+"C"+cornerName+"_"
+				tmpfh, filePath = tempfile.mkstemp(prefix=namePrefix, dir=self.resultsFolder)
+				os.write(tmpfh, dumps(res))
+				os.fsync(tmpfh)
+				os.close(tmpfh)
+				# None host (local), None corner, None analysis
+				self.resFiles[None,(cornerName,None)]=filePath
 		
 		# Go through all dependent measures
 		for measureName in self.computedDependentMeasures:
@@ -1442,91 +1466,30 @@ class PerformanceEvaluator:
 				if self.debug: 
 					DbgMsgOut("PE", "    Corner: %s, analysis: None" % cornerName)
 				
-				# Set thisCorner variable in local variable dictionary. 
-				self.dependentMeasureLocals['thisCorner']=cornerName
-				
 				# Get measure. 
 				measure=self.measures[measureName]
 				
-				# Are we expecting a vector?
-				if 'vector' in measure:
-					isVector=bool(measure['vector'])
-				else:
-					isVector=False
-					
+				# Get results object
+				res=noneRes[cornerName]
+				
 				# Prepare dictionary of local variables for measurement evaluation
-				localsMaster={}
+				evalEnvironment=res.evalEnvironment()
+				evalEnvironment['cornerName']=cornerName
 				
-				# Add variables
-				localsMaster.update(self.fixedVariables)
+				measureValue=PerformanceEvaluator.evaluateMeasure(
+					evalEnvironment, measureName, measure, self.isScript, self.debug
+				)
 				
-				# Add template variables
-				localsMaster.update(self.dependentMeasureLocals)
-				
-				localsMaster['param'].clear()
-				
-				# Case: input parameters get overriden by job parameters - default
-				# Update with input params
-				localsMaster['param'].update(inputParams)
-				# Update with corner params (job params not available since this 
-				# measure is not associated with any analysis). 
-				if 'params' in corner:
-					localsMaster['param'].update(corner['params'])
-				
-				# Case: job parameters get overriden by input parameters - unimplemented
-
-				# TODO: maybe run it in a function so it has its own namespace
-				# Evaluate measure, catch exception that occurs during evaluation. 
-				try: 
-					# Do we have a compiled measure
-					if measureName in self.isScript:
-						if self.isScript[measureName]:
-							# Handle as script
-							# Do not use compiled version because no debug information is produced on errors
-							tmpLocals={}
-							tmpLocals.update(localsMaster)
-							exec(measure['expression'], globals(), tmpLocals)
-							# Collect result
-							if "__result" in tmpLocals:
-								measureValue=tmpLocals['__result']
-							elif measureName in tmpLocals:
-								measureValue=tmpLocals[measureName]
-						else:
-							# Handle as expression 
-							# Do not use compiled version because no debug information is produced on errors
-							measureValue=eval(measure['expression'], globals(), localsMaster)	
-					elif 'script' in measure:
-						# Legacy 'script'
-						tmpLocals={}
-						tmpLocals.update(localsMaster)
-						exec(measure['script'], globals(), tmpLocals)
-						measureValue=tmpLocals['__result']
-					else:
-						raise PyOpusError(DbgMsg("PE", "No expression specified."))
-					if self.debug>1:
-						DbgMsgOut("PE", "      %s : %s" % (measureName, str(measureValue)))
-					elif self.debug>0: 
-						DbgMsgOut("PE", "      %s OK" % (measureName))
-				except KeyboardInterrupt:
-					DbgMsgOut("PE", "Keyboard interrupt.")
-					raise
-				except:
-					measureValue=None
-					if self.debug:
-						DbgMsgOut("PE", "      %s FAILED" % measureName)
-						ei=exc_info()
-						if self.debug>1:
-							for line in format_exception(ei[0], ei[1], ei[2]):
-								DbgMsgOut("PE", "        "+line) 
-						else:
-							for line in format_exception_only(ei[0], ei[1]):
-								DbgMsgOut("PE", "        "+line)
-				
-				# Store result
+				# Prepare measure storage (first evaluation corner)
 				if measureName not in self.results:
 					self.results[measureName]={}
+				
+				# Are we expecting a vector?
+				isVector=bool(measure['vector']) if 'vector' in measure else False
+				
+				# Postprocess and store
 				self.results[measureName][cornerName]=self._postprocessMeasure(measureValue, isVector, self.debug)
-		
+				
 		return self.results, self.analysisCount
 		
 	def formatResults(self, outputOrder=None, nMeasureName=10, nCornerName=6, nResult=12, nPrec=3):

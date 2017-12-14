@@ -180,6 +180,8 @@ def SQLwaveformDump(sqldb, recordId, pe, folder):
 	
 	# Write to database
 	for (corner, analysis), fileName in files.items():
+		if analysis is None:
+			analysis=''
 		sqldb.commitWaveform(recordId, corner, analysis, fileName)
 	# print("Done")
 	

@@ -1007,7 +1007,12 @@ class Spectre(Simulator):
 			if ii<0 or ii>=len(self.loadedResults):
 				retVal=None
 			else:
-				retVal=SpectreSimulationResults(self.loadedResults[ii])
+				params={}
+				params.update(self.inputParameters)
+				params.update(job['params'])
+				retVal=SpectreSimulationResults(
+					self.loadedResults[ii], params=params, variables=job['variables']
+				)
 				
 		if self.debug>0:
 			if retVal is not None:
@@ -1121,7 +1126,8 @@ class SpectreSimulationResults(SimulationResults):
 	Objects of this class hold Spectre simulation results. 
 	"""
 	
-	def __init__(self, rawData):
+	def __init__(self, rawData, params={}, variables={}, results={}):
+		SimulationResults.__init__(self, params, variables, results)
 		self.rawData=rawData
 	
 	def title(self):

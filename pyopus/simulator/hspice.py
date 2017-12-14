@@ -1059,8 +1059,17 @@ class HSpice(Simulator):
 				DbgMsgOut("HSSI", "Job '"+str(job['name'])+"' OK")
 			else:
 				DbgMsgOut("HSSI", "Job '"+str(job['name'])+"' FAILED")
-				
-		return HSpiceSimulationResults(rawData, path2num)
+		
+		if rawData is None:
+			return None
+		else:
+			params={}
+			params.update(self.inputParameters)
+			params.update(job['params'])
+			return HSpiceSimulationResults(
+				rawData, path2num, 
+				params=params, variables=job['variables']
+			)
 		
 	def jobGroupCount(self):
 		"""
@@ -1172,7 +1181,8 @@ class HSpiceSimulationResults(SimulationResults):
 	along with the data from the corresponding .pa# file. 
 	"""
 	
-	def __init__(self, rawData, path2num={}):
+	def __init__(self, rawData, path2num={}, params={}, variables={}, results={}):
+		SimulationResults.__init__(self, params, variables, results)
 		self.rawData=rawData
 		self.path2num=path2num
 		
