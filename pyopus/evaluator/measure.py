@@ -703,9 +703,8 @@ def ACbandwidth(tf, scl, filter='lp', levelType='db', level=-3.0):
 		if bwI2.size<=0:
 			raise PyOpusError("No crossing to the right from the maximum found.")
 		
-		bwI1=bwI1.max()
-		bwI2=bwI2.man()
-		
+		bwI1=bwI1
+		bwI2=bwI2
 		bw=XatI(scl, bwI2)-XatI(scl, bwI1)
 	else:
 		raise PyOpusError("Bad filter type.")
