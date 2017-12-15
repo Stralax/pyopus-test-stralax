@@ -16,7 +16,7 @@ def dumpMPI(description, task, localsDict={}, ilevel=0):
 		fp=None
 	else:
 		try:
-			fp=readNumeric(s)
+			fp=int(readNumeric(s))
 		except Exception as e:
 			raise QPDumpError("Number of processors murst be a number. \n"+str(e))
 		if fp<1:

@@ -14,28 +14,20 @@ from .fixproject import *
 from . import values
 import os, datetime, json
 
-from .resbase import *
-from .rescbdcor import *
-from .rescbdpar import *
-from .rescbdperf import *
-from .rescbdcost import *
-from .reswaveforms import *
 from .editnone import *
 from .editselection import *
 
+from .resbase import *
+
 from .treeitems import itemEditorMap
 
+from .dumptools import QPDumpError
+from .postdump import *
+
+from pprint import pprint
 
 __all__ = [ "QPResultsViewer" ]
 
-# Aspect viewer table
-# (typename,aspect) as key, class as value
-viewerClasses={
-	('SQLDataCorners', 'corners'): QPCBDResultsCorners, 
-	('SQLDataOptIter', 'parameters'): QPCBDResultsParameters, 
-	('SQLDataOptIter', 'performance'): QPCBDResultsPerformance, 
-	('SQLDataOptIter', 'cost'): QPCBDResultsCost, 
-}
 
 class QPPostprocTreeModel(QPTreeModel):
 	def __init__(self, rootItem, parent=None, *args):
@@ -442,6 +434,14 @@ class QPResultsViewer(QPFileViewer):
 			
 		if self.splitMode:
 			self.editorScroller.setWidget(w)
+			
+			try:
+				ppStruct=dumpPostprocessing(self.postprocessing)
+				errMsg=""
+			except QPDumpError as e:
+				ppStruct=None
+				errMsg=str(e)
+			
 		else:
 			self.viewScroller.setWidget(w)
 		

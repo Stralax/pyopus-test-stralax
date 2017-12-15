@@ -7,7 +7,8 @@ from .. import PyOpusError
 # TODO: detect empty projects
 
 __all__ = [ 
-	"validateIndentifier", "validateLowercaseIdentifier", "validateAlphanumeric", "isNumber", 
+	"compileCode", 
+	"validateIdentifier", "validateLowercaseIdentifier", "validateAlphanumeric", "isNumber", 
 	"readNumeric", "QPDumpError", "writeFiles", "dumpProject", "indentStr" , "getVariables", 
 	"formatNameList" 
 ]

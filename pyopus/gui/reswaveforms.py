@@ -48,14 +48,14 @@ class QPResultsWaveforms(QPEditBase):
 				txt="Number of available waveform files: %d\n" % (len(files))
 				for an in anList.keys():
 					corners=anList[an]
-					if len(an)==0:
+					if an is None:
 						continue
 					txt+=an+":\n"
 					for cor in corners:
 						txt+="  "+cor+": "+files[(cor, an)]+"\n"
 				for an in anList.keys():
 					corners=anList[an]
-					if len(an)>0:
+					if an is not None:
 						continue
 					txt+="No analysis (summary of measures):\n"
 					for cor in corners:

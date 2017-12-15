@@ -732,7 +732,11 @@ class SQLiteDatabase(object):
 				row=cur.fetchone()
 				if row is None:
 					break
-				key=(row[0], row[1])
+				an=row[1]
+				# Convert empty string to None
+				if an=='':
+					an=None
+				key=(row[0], an)
 				files[key]=row[2]
 			
 			return files
@@ -850,6 +854,10 @@ class SQLiteDatabase(object):
 		with SQLiteConnection(self.fpath) as con:
 			cur=con.cursor()
 			
+			# Convert None to ''
+			if analysis is None:
+				analysis=''
+				
 			cur.execute(
 				"INSERT INTO waveforms (id, corner, analysis, filename) VALUES (?,?,?,?)", 
 				(recordId, corner, analysis, fileName)
