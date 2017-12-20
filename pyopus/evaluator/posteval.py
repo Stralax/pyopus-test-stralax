@@ -1,5 +1,10 @@
-
+from .. import PyOpusError
 from .performance import PerformanceEvaluator
+from ..misc.debug import DbgMsgOut
+
+import os, pickle
+
+from pprint import pprint
 
 # files, key = (corner, analysis), analysis None - holds a NoneSimulatorResults object
 #   - file name
@@ -17,6 +22,11 @@ from .performance import PerformanceEvaluator
 #   - other analyses
 #   - other corners
 
+class QPPostEvalError(PyOpusError):
+	def __init__(self, message, *args):
+		super(QPPostEvalError, self).__init__(message, *args)
+
+
 class PostEvaluator:
 	def __init__(
 		self, 
@@ -25,6 +35,7 @@ class PostEvaluator:
 		activeTraces=None, 
 		cornerOrder=None, 
 		resultsFolder=None, 
+		debug=2
 	):
 		self.files=files
 		self.measures=measures
@@ -33,8 +44,9 @@ class PostEvaluator:
 		self.activeTraces=activeTraces
 		self.cornerOrder=cornerOrder
 		self.resultsFolder=resultsFolder
+		self.debug=debug
 		
-		if self.activeMesures is None:
+		if self.activeMeasures is None:
 			self.activeMeasures=list(self.measures.keys())
 		
 		if self.activeTraces is None:
@@ -68,7 +80,7 @@ class PostEvaluator:
 		measuresForAnalysis={}
 		for measureName in self.activeMeasures:
 			if measureName not in self.measures:
-				raise Exception("Measure '"+measureName+"' is not defined.")
+				raise QPPostEvalError("Measure '"+measureName+"' is not defined.")
 			
 			measure=self.measures[measureName]
 			
@@ -88,13 +100,13 @@ class PostEvaluator:
 						depMeas=self.measures[depMeasName]
 						depAn=depMeas['analysis']
 						if depAn is None:
-							raise Exception("Dependent measure '"+measureName+"' depends on another dependent measure '"+depMeasName+"'.")
+							raise QPPostEvalError("Dependent measure '"+measureName+"' depends on another dependent measure '"+depMeasName+"'.")
 							
 						if depAn not in measuresForAnalysis:
 							measuresForAnalysis[depAn]=set()
 						
 						loadAnalyses.add(depAn)
-						measuresForAnalysis[depAn].add(depMeas)
+						measuresForAnalysis[depAn].add(depMeasName)
 		
 		self.loadAnalyses=loadAnalyses
 		self.measuresForAnalysis=measuresForAnalysis
@@ -122,9 +134,6 @@ class PostEvaluator:
 				
 				measuresForKey[key].update(measuresForAnalysis[analysis])
 		
-		self.keysForCorner=keysForCorner
-		self.measuresForKey=measuresForKey
-		self.keysForNone=keysForNone
 		
 		# Build a list of dependent measures for None analysis keys
 		for measureName in self.activeMeasures:
@@ -138,65 +147,159 @@ class PostEvaluator:
 			depAn=[ self.measures[dm]['analysis'] for dm in depMeas ]
 			
 			# Sweep all corners
-			for key in self.keysForNone:
+			for key in keysForNone:
 				corner, _ = key
 				
 				# Check if all dependent analyses are available
 				foundAll=True
 				for an in depAn:
-					if (corner,depAn) not in keysForCorner[corner]:
+					if (corner,an) not in keysForCorner[corner]:
 						foundAll=False
 						break
 				
 				# If all analyses available, add to list of measures for key
 				if foundAll:
-					self.measuresForKey[key].add(measure)
-	
+					if key not in measuresForKey:
+						measuresForKey[key]=set()
+					measuresForKey[key].add(measureName)
+		
+		self.keysForCorner=keysForCorner
+		self.keysForNone=keysForNone
+		self.measuresForKey=measuresForKey
+		
+		# Build isScript flags
+		self.isScript={}
+		for measureName, measure in self.measures.items():
+			c, isScript = PerformanceEvaluator.compileMeasure(
+				measureName, measure, self.debug
+			)
+			self.isScript[measureName]=isScript
+		
 	def evaluateMeasures(self):
+		# Measure results storage
+		results={}
+		
 		# Loop through all corners
-		for corner, keys in self.keysForCorner.items():
+		for cornerName, keys in self.keysForCorner.items():
 			# Loop through all analyses except None
 			for key in keys:
 				_, analysis = key
 				
 				# Load results
+				fileName=os.path.join(self.resultsFolder, self.files[key])
+				
+				try:
+					with open(fileName, "rb") as f:
+						res=pickle.load(f)
+				except:
+					res=None
+				
+				if res is not None:
+					DbgMsgOut("POST", "Loaded (%s,%s) : %s" % (cornerName, analysis, fileName))
+				else:
+					DbgMsgOut("POST", "Failed to load (%s,%s) : %s" % (cornerName, analysis, fileName))
 				
 				# Go through all measures for this key
-				for measureName in measuresForKey(key):
-					# Prepare environment 
+				for measureName in self.measuresForKey[key]:
+					measure=self.measures[measureName]
 					
-					# Evaluate
-					
-					# Postprocess
-					
+					# Prepare measure storage (first evaluation corner)
+					if measureName not in results:
+						results[measureName]={}
+						
+					if res is None:
+						# Store None for result
+						val=None
+						DbgMsgOut("POST", "  %s skipped" % (measureName))
+					else:
+						# Prepare environment 
+						evalEnvironment=res.evalEnvironment()
+						
+						# Evaluate
+						measureValue=PerformanceEvaluator.evaluateMeasure(
+							evalEnvironment, measureName, measure, 
+							self.isScript, self.debug
+						)
+						
+						# Are we expecting a vector?
+						isVector=bool(measure['vector']) if 'vector' in measure else False
+						
+						# Postprocess
+						val=PerformanceEvaluator._postprocessMeasure(
+							measureValue, isVector, self.debug
+						)
+						
 					# Store
-					
-					pass
-				
+					results[measureName][cornerName]=val
+		
+		# Prepare independent measure results
+		indepResults={}
+		indepResults.update(results)
+		
 		# Handle None analysis - loop through all available corners
 		for key in self.keysForNone:
-			corner, _ = key
+			cornerName, _ = key
 			
 			# Load results
-			for measureName in measuresForKey(key):
-				# Prepare environment
+			fileName=os.path.join(self.resultsFolder, self.files[key])
+			
+			try:
+				with open(fileName, "rb") as f:
+					res=pickle.load(f)
+			except:
+				res=None
+			
+			if res is not None:
+				DbgMsgOut("POST", "Loaded (%s,<>) : %s" % (cornerName, fileName))
+			else:
+				DbgMsgOut("POST", "Failed to load (%s,<>) : %s" % (cornerName, fileName))
+			
+			# Go through all measures for this key
+			for measureName in self.measuresForKey[key]:
+				measure=self.measures[measureName]
 				
-				# Evaluate
+				# Prepare measure storage (first evaluation corner)
+				if measureName not in results:
+					results[measureName]={}	
+					
 				
-				# Postprocess
+				if res is None:
+					# Store None for result
+					val=None
+					DbgMsgOut("POST", "  %s skipped" % (measureName))
+				else:
+					# Prepare environment 
+					evalEnvironment=res.evalEnvironment()
+					
+					# Update result member
+					allResults={}
+					allResults.update(evalEnvironment['result'])
+					allResults.update(indepResults)
+					evalEnvironment['result']=allResults
+					
+					# Add corner name
+					evalEnvironment['cornerName']=cornerName
+					
+					# Evaluate
+					measureValue=PerformanceEvaluator.evaluateMeasure(
+						evalEnvironment, measureName, measure, 
+						self.isScript, self.debug
+					)
+					
+					# Are we expecting a vector?
+					isVector=bool(measure['vector']) if 'vector' in measure else False
+					
+					# Postprocess
+					val=PerformanceEvaluator._postprocessMeasure(
+						measureValue, isVector, self.debug
+					)
 				
 				# Store
-				
-				pass
+				results[measureName][cornerName]=val
+					
+		self.results=results		
 		
 		
-		
-		#   Loop through all analyses except None
-		#     compute independent measures
-		#     compute simple traces with analysis specified
-		#   Load None analysis
-		#     compute dependent measures, post measures override stored results
-		#     compute traces with None analysis
 		#   gather all analyses, construct environment for grouping = corner
 		#     evaluate traces that require results of other analyses
 		# gather all corners

@@ -503,7 +503,7 @@ class QPTable(QWidget):
 		# Inform the layout the size hint of QTableView has changed
 		self.table_view.computeSizeHint()
 		self.table_view.updateGeometry()
-	
+		
 	@pyqtSlot(bool)
 	def onClear(self, checked):
 		if self.read_only:

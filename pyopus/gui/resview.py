@@ -18,11 +18,9 @@ from .editnone import *
 from .editselection import *
 
 from .resbase import *
+from .respostbase import *
 
 from .treeitems import itemEditorMap
-
-from .dumptools import QPDumpError
-from .postdump import *
 
 from pprint import pprint
 
@@ -66,9 +64,11 @@ class QPResultsViewer(QPFileViewer):
 		ndx=sqliteFileName.rfind(".")
 		if ndx>=0:
 			# Have ending, replace it with .post.json
+			self.baseName=sqliteFileName[:ndx]
 			postFileName=sqliteFileName[:ndx]+".post.json"
 		else:
 			# No ending, add .post.json
+			self.baseName=sqliteFileName
 			postFileName=sqliteFileName+".post.json"
 		self.postFileName=os.path.join(base, postFileName)
 		
@@ -225,6 +225,9 @@ class QPResultsViewer(QPFileViewer):
 		
 		# Disables change notification
 		self.blockChangeNotification=False
+		
+		# Postprocessing widget
+		self.postprocWidget=None
 		
 	def savePostprocessingFile(self):
 		try:
@@ -435,13 +438,21 @@ class QPResultsViewer(QPFileViewer):
 		if self.splitMode:
 			self.editorScroller.setWidget(w)
 			
-			try:
-				ppStruct=dumpPostprocessing(self.postprocessing)
-				errMsg=""
-			except QPDumpError as e:
-				ppStruct=None
-				errMsg=str(e)
+			pw=QPPostBase(
+				self.activePath, 
+				os.path.join(self.baseName, "waveforms.pck"), 
+				logger=self.loggerWidget, parent=self
+			)
 			
+			# Retrieve config
+			key=(type(pw), None)
+			if key in self.resultsViewerConfig:
+				pw.setViewerConfig(self.resultsViewerConfig[key])
+			else:
+				pw.setViewerConfig({})
+					
+			self.postprocScroller.setWidget(pw)
+			self.postprocWidget=pw
 		else:
 			self.viewScroller.setWidget(w)
 		
@@ -464,17 +475,27 @@ class QPResultsViewer(QPFileViewer):
 	def disconnectTreeEditor(self):
 		# Are we is split mode
 		if self.splitMode:
-			# Take old viewer widget
+			# Take old editor widget
 			oldWidget=self.editorScroller.takeWidget()
+			# Take old postprocessing widget
+			oldPostprocWidget=self.postprocScroller.takeWidget()
+			self.postprocWidget=None
 		else:
 			# Take old viewer widget
 			oldWidget=self.viewScroller.takeWidget()
+			oldPostprocWidget=None
 		
 		# Is it a results viewer widget (showing an aspect)?
 		if issubclass(type(oldWidget), QPResultsWidget) and oldWidget.rec is not None:
 			# Store old config
 			cfg=oldWidget.viewerConfig()
 			key=(oldWidget.rec.typename, oldWidget.aspect)
+			self.resultsViewerConfig[key]=cfg
+		
+		if oldPostprocWidget is not None and issubclass(type(oldPostprocWidget), QPPostBase):
+			# Store old postproc widget config
+			cfg=oldPostprocWidget.viewerConfig()
+			key=(type(oldPostprocWidget), None)
 			self.resultsViewerConfig[key]=cfg
 		
 		if self.activeEditor is not None:
@@ -691,6 +712,9 @@ class QPResultsViewer(QPFileViewer):
 	def onContentChanged(self):
 		if not self.blockChangeNotification:
 			self.projectChanged.emit()
+			
+			if self.splitMode and self.postprocWidget is not None:
+				self.postprocWidget.requestRefresh()
 	
 	
 if __name__=="__main__":

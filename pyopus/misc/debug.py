@@ -23,6 +23,7 @@ __all__ = [ 'DbgSetup', 'DbgDefaultPrint', 'DbgSetDefaultPrinter', 'DbgMsg', 'Db
 prependTime=False
 timePrecision=1
 defaultPrinter=stdoutPrinter
+prependPrefix=True
 
 def DbgSetDefaultPrinter(p):
 	"""
@@ -34,7 +35,7 @@ def DbgSetDefaultPrinter(p):
 	global defaultPrinter
 	defaultPrinter=p 
 	
-def DbgSetup(pTime=False, tPrec=1):
+def DbgSetup(pTime=False, tPrec=1, prefix=True):
 	"""
 	Configure debugging
 	
@@ -42,9 +43,10 @@ def DbgSetup(pTime=False, tPrec=1):
 	
 	*tPrec* is the precision of the timestamp. 
 	"""
-	global prependTime, timePrecision
+	global prependTime, timePrecision, prependPrefix
 	prependTime=pTime
 	timePrecision=tPrec
+	prependPrefix=prefix
 
 def DbgDefaultPrint(msg):
 	"""
@@ -60,17 +62,21 @@ def DbgMsg(subsystem, text):
 	Generates a debug message with *text* in its body. The message originates 
 	from the given PyOPUS *subsystem*.
 	"""
+	rows=text.split("\n");
+	
+	if not prependPrefix:
+		return "\n".join(rows)
+	
 	if prependTime:
 		t=time.time()
 		prefix="%.*f %s %s: " % (timePrecision, t, locationID(), subsystem)
 	else:
 		prefix="%s %s: " % (locationID(), subsystem)
-		
-	rows=text.split("\n");
+
 	out=[]
 	for row in rows:
 		out.append(prefix+row)
-	return out
+	return "\n".join(out)
 	
 # Format and print debug message. 
 def DbgMsgOut(subsystem, text, printer=None):
@@ -83,12 +89,20 @@ def DbgMsgOut(subsystem, text, printer=None):
 	By default the message is printed with the default printer. 
 	"""
 	p=defaultPrinter if printer is None else printer
-	if prependTime:
-		t=time.time()
-		prefix="%.*f %s %s: " % (timePrecision, t, locationID(), subsystem)
-	else:
-		prefix="%s %s: " % (locationID(), subsystem)
+	
 	rows=text.split("\n");
-	for row in rows:
-		p.write(prefix+row+"\n")
+	
+	if not prependPrefix:
+		for row in rows:
+			p.write(row+"\n")
+	else:
+		if prependTime:
+			t=time.time()
+			prefix="%.*f %s %s: " % (timePrecision, t, locationID(), subsystem)
+		else:
+			prefix="%s %s: " % (locationID(), subsystem)
+		for row in rows:
+			p.write(prefix+row+"\n")
+	
 	p.flush()
+	

@@ -170,7 +170,7 @@ class QPTreeItem(object):
 		
 	# Move child default implementation (assumes list of children)
 	def moveChild(self, src, dest):
-		childrenRepository=childrenRepository()
+		childrenRepository=self.childrenRepository()
 		el=childrenRepository[src]
 		childrenRepository.insert(dest, el)
 		if src<=dest:
@@ -746,47 +746,7 @@ class QPTreeItemTasksRoot(QPTreeItem):
 		self.childrenRepository().insert(ndx, tmp)
 		return True
 
-# Root postprocessing tree item	
-class QPTreeItemPostprocRoot(QPTreeItem):
-	def __init__(self, rootData, parentItem=None):
-		QPTreeItem.__init__(self, rootData, rootData, parentItem)
-	
-	def name(self):
-		return "Postprocessing"
-	
-	def setRecord(self, rec):
-		self.childrenRepository()['record']=rec
-	
-	def countChildren(self):
-		# Either 1 or 3
-		if self.childrenRepository() is None:
-			return 0
-		else:
-			return 3
-	
-	def childrenRepository(self):
-		return self.data
-	
-	def childItem(self, ndx):
-		if ndx==0:
-			return QPTreeItemPostprocAspects(
-				None, 
-				self.rootData, 
-				self
-			)
-		elif ndx==1:
-			return QPTreeItemPostprocMeasures(
-				self.data['measures'], 
-				self.data, 
-				self
-			)
-		elif ndx==2:
-			return QPTreeItemPostprocPlots(
-				self.data['plots'], 
-				self.data, 
-				self
-			)
-
+		
 #
 # Result viewer aspects
 #
@@ -1032,6 +992,62 @@ class QPTreeItemPostprocTrace(QPTreeItem):
 	
 	def icon(self):
 		return QIcon(":resources/trace.png")
+
+# Root postprocessing tree item	
+class QPTreeItemPostprocRoot(QPTreeItem):
+	dictKeys, key2index = buildDictKeyIndex(
+		[
+			[ 'aspects', QPTreeItemPostprocAspects ],
+			[ 'measures', QPTreeItemPostprocMeasures ],
+			[ 'plots', QPTreeItemPostprocPlots ],
+		]
+	)
+		
+	def __init__(self, rootData, parentItem=None):
+		QPTreeItem.__init__(self, rootData, rootData, parentItem)
+	
+	def name(self):
+		return "Postprocessing"
+	
+	def setRecord(self, rec):
+		self.childrenRepository()['record']=rec
+	
+	def countChildren(self):
+		# Either 1 or 3
+		if self.childrenRepository() is None:
+			return 0
+		else:
+			return 3
+	
+	def childrenRepository(self):
+		return self.data
+	
+	def childItem(self, ndx):
+		if ndx==0:
+			return QPTreeItemPostprocAspects(
+				None, 
+				self.rootData, 
+				self
+			)
+		elif ndx==1:
+			return QPTreeItemPostprocMeasures(
+				self.data['measures'], 
+				self.data, 
+				self
+			)
+		elif ndx==2:
+			return QPTreeItemPostprocPlots(
+				self.data['plots'], 
+				self.data, 
+				self
+			)
+		
+	def copyChildren(self, indices):
+		# Drop index 0 (do not copy aspects)
+		if 0 in indices:
+			indices.remove(0)
+			
+		return QPTreeItem.copyChildren(self, indices)
 
 
 # Map from item type to editor class

@@ -7,7 +7,7 @@ from .delegates import QPComboBox
 from .table import *
 from .editbase import *
 from .delegates import QPComboBoxDelegate
-from .values import blankSave
+from .values import blankSave, blankDepends
 
 __all__ = [ 'QPEditMeasure' ]
 
@@ -83,7 +83,7 @@ class QPEditMeasure(QPEditBase):
 		# Layout should set the minimum and maximum size of the widget
 		layout.setSizeConstraint(QLayout.SetMinAndMaxSize);
 		
-		self.dependsModel=QPTableModel(self.data[1]['depends'], dependsHeader, parent=self)
+		self.dependsModel=QPTableModel(self.data[1]['depends'], dependsHeader, dfl=blankDepends, parent=self)
 		self.dependsWidget=QPTable(self.dependsModel, parent=self)
 		
 		self.nameBox=QLineEdit(self)

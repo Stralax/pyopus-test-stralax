@@ -280,9 +280,17 @@ class CornerBasedDesign(object):
 	the optimizer. If not given, the initial point is equal to 
 	the mean of the lower and the upper bound. 
 	
-	*method* can be ``local`` or ``global`` and specifies the type 
-	of optimization algorithm to use. Currently the local method 
-	is QPMADS and the global method is PSADE. 
+	*method* can be ``local``, ``global``, or any other supported 
+	optimization algorith (currently QPMADS, BoxComplex, ParallelSADE,
+	and DifferentialEvolution) and specifies the type of optimization 
+	algorithm to use. Setting it to ``'none'`` skips optimization and 
+	only performs an initial circuit evaluation. 
+	Currently the local method is QPMADS and the global method is 
+	ParallelSADE. 
+	
+	If *fullEvaluation* is set to ```True`` the verification step 
+	performs all analyses in all corners. See the *fullEvaluation* 
+	option of the :class:`PerformanceEvaluator` class. 
 	
 	If *forwardSolution* is ``True`` the solution of previous 
 	pass is used as the initial point for the next pass. 
@@ -359,7 +367,7 @@ class CornerBasedDesign(object):
 		fixedParams={}, variables={}, 
 		norms=None, failurePenalty=1e6, tradeoffs=0.0, exclude=None, 
 		stopWhenAllSatisfied=None, 
-		initial=None, method='local', forwardSolution=True, 
+		initial=None, method='local', fullEvaluation=False, forwardSolution=True, 
 		incrementalCorners=True, maxiter=None, 
 		stepTol=0.001, stepScaling=4.0, 
 		evaluatorOptions={}, aggregatorOptions={}, optimizerOptions={}, 
@@ -382,6 +390,7 @@ class CornerBasedDesign(object):
 		self.paramSpec=paramSpec
 		self.initial=initial
 		self.method=method
+		self.fullEvaluation=fullEvaluation
 		self.forwardSolution=forwardSolution
 		self.incrementalCorners=incrementalCorners
 		self.debug=debug
@@ -521,7 +530,7 @@ class CornerBasedDesign(object):
 		fullPe=PerformanceEvaluator(
 			self.heads, self.analyses, self.measures, self.corners, 
 			self.fixedParams, self.variables, activeMeasures=measureNames, 
-			cornerOrder=self.cornerOrder, 
+			cornerOrder=self.cornerOrder, fullEvaluation=self.fullEvaluation, 
 			spawnerLevel=self.spawnerLevel, 
 			storeResults=(self.saveWaveforms in ["verification", "always"]), 
 			resultsFolder=None, # Store in system TEMP

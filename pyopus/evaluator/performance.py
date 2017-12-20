@@ -175,7 +175,7 @@ from ..parallel.cooperative import cOS
 from .. import PyOpusError
 import os, tempfile, shutil
 
-from pickle import dumps
+import pickle
 
 from pprint import pprint
 
@@ -222,6 +222,15 @@ class PerformanceEvaluator:
 	can be changed by calling the :meth:`setActiveMeasures` method. 
 	
 	*cornerOrder* - specified the order in which corners should be listed
+	
+	*fullEvaluation* - By default only those corner,analysis pairs are 
+	evaluated where at least one independent measure must be computed. Result 
+	files for evalauting dependent measures are generated only for corners 
+	where at least one independent measure is evaluated. 
+	When *fullEvaluation* is set to ``True`` all analyses across all 
+	available corners (for the analysis' head) are performed. Result files 
+	for dependent measure evaluation are generated for all available corners 
+	across all heads. 
 	
 	*storeResults* - enables storing of simulation results in pickle files. 
 	Results are stored locally on the machine where the corresponding 
@@ -341,7 +350,7 @@ class PerformanceEvaluator:
 	# Constructor
 	def __init__(
 		self, heads, analyses, measures, corners=None, params={}, variables={}, activeMeasures=None, 
-		cornerOrder=None, 
+		cornerOrder=None, fullEvaluation=False, 
 		storeResults=False, resultsFolder=None, resultsPrefix="", 
 		debug=0, cleanupAfterJob=True, 
 		spawnerLevel=1
@@ -365,6 +374,8 @@ class PerformanceEvaluator:
 					'params': {}
 				}
 			}
+		
+		self.fullEvaluation=fullEvaluation
 		
 		self.storeResults=storeResults
 		self.resultsFolder=resultsFolder
@@ -485,7 +496,7 @@ class PerformanceEvaluator:
 		for measure, cornerSet in measure2possibleCorners.items():
 			allCorners.update(cornerSet)
 		
-		return measure2possibleCorners, allCorners
+		return measure2possibleCorners, allCorners, head2corners
 	
 	# Corner list/set dictionary
 	# Convert sets to lists, sort in corner order
@@ -514,10 +525,18 @@ class PerformanceEvaluator:
 			if measureName not in self.measures:
 				raise PyOpusError(DbgMsg("PE", "Measure '%s' is not defined." % measureName))
 		
-		# Generate sets of available corners for all measures
+		# Generate sets of available corners for measures (m2c), 
+		# all corners where at least one measure is evaluated (allc), and 
+		# sets of corners defined for head (h2c)
 		# Note that the 'default' corner is already there
 		# This also does some heavy duty sanity checks
-		m2c, allc = self.availableCornerListsForMeasures()
+		m2c, allc, h2c = self.availableCornerListsForMeasures()
+		
+		# All defined corners across all heads
+		allDefinedCorners=set()
+		for headName, cset in h2c.items():
+			allDefinedCorners.update(cset)
+		
 		
 		# Construct list of computed measures
 		computedMeasures=set(self.activeMeasures)
@@ -630,6 +649,25 @@ class PerformanceEvaluator:
 							measure2corners[depName]=set()
 						measure2corners[depName].update(set(cornerNames))
 		
+		# Full evaluation forced (all analyses in all corners)
+		if self.fullEvaluation:
+			# Independent analyses
+			for anName, an in self.analyses.items():
+				headName=an['head']
+				if anName not in an2corners:
+					an2corners[anName]=set()
+				an2corners[anName].update(h2c[headName])
+			
+			# Add them None analyses for all of these corners
+			an2corners[None]=allDefinedCorners
+				
+			# Put empty sets in key2measures for all corner, analysis pairs
+			for anName, cset in an2corners.items():
+				for cornerName in cset:
+					key=(cornerName, anName)
+					key2measures[key]=set()
+			
+		
 		# Build key2measures
 		# Compute a measure in every corner where its analysis is computed
 		for measureName in self.computedMeasures:
@@ -668,12 +706,16 @@ class PerformanceEvaluator:
 		an2corners=self.sortCornerListDict(an2corners)
 		measure2corners=self.sortCornerListDict(measure2corners)
 		allCorners=sorted(list(allc))
+		allDefinedCorners=sorted(list(allDefinedCorners))
 		
 		# Avaliable corners for measures
 		self.availableCornersForMeasure=m2c
 		
 		# All corners where at least one measure is evaluated
 		self.allCorners=allCorners
+		
+		# All defined corners
+		self.allDefinedCorners=allDefinedCorners
 		
 		# Store an2corners, measure2corners, and key2measures. 
 		self.an2corners=an2corners
@@ -844,13 +886,14 @@ class PerformanceEvaluator:
 	# For pickling
 	def __getstate__(self):
 		state=self.__dict__.copy()
-		del state['head2an']
-		del state['an2corners']
-		del state['allCorners']
-		del state['measure2corners']
-		del state['key2measures']
-		del state['availableCornersForMeasure']
-		del state['computedDependentMeasures']
+		del state['head2an']    # lists of analyses for heads
+		del state['an2corners'] # lists of corners for analyses (corner-analysis pairs to evaluate)
+		del state['allCorners'] # all corners where at least one measure is evaluated
+		del state['allDefinedCorners'] # all defined corners across all heads
+		del state['measure2corners']   # corners where measures need to be evaluated
+		del state['key2measures']      # measures for every corner,analysis pair
+		del state['availableCornersForMeasure'] # corners in which a measure can be evaluated
+		del state['computedDependentMeasures']  # list of dependent measures that are going to be computed
 		del state['jobListForHead']
 		del state['keyListForHead']
 		del state['simulatorForHead']
@@ -1149,7 +1192,7 @@ class PerformanceEvaluator:
 					DbgMsgOut("PE", "    Corner: %s, analysis %s ... FAILED" % (cornerName, anName))
 					
 				# Set corresponding measurements to None
-				for measureName in key2measures[key]:
+				for measureName in key2measures[key] if key in key2measures else []:
 					# Store result
 					if measureName not in results:
 						results[measureName]={}
@@ -1172,7 +1215,7 @@ class PerformanceEvaluator:
 					analysisCount[key[1]]+=1
 				
 				# Go through all measurements for this key. 
-				for measureName in key2measures[key]:
+				for measureName in key2measures[key] if key in key2measures else []:
 					# Get measure. 
 					measure=measures[measureName]
 					
@@ -1196,9 +1239,11 @@ class PerformanceEvaluator:
 			if storeResults:
 				namePrefix=resultsPrefix+locationID()+'_'+job['name']+"_"
 				tmpfh, filePath = tempfile.mkstemp(prefix=namePrefix, dir=resultsFolder)
-				os.write(tmpfh, dumps(res))
-				os.fsync(tmpfh)
-				os.close(tmpfh)
+				fd=os.fdopen(tmpfh, "wb")
+				pickle.dump(res, fd)
+				fd.close()
+				#os.fsync(tmpfh)
+				#os.close(tmpfh)
 				resFiles[key]=filePath
 			
 		# Clean up
@@ -1433,8 +1478,10 @@ class PerformanceEvaluator:
 		self.analysisCount=analysisCount
 		
 		# Build result files for None analysis
+		# across all corners where at least one measure is defined
+		# or across all defined corners (if full evaluation is requested)
 		noneRes={}
-		for cornerName in self.allCorners:
+		for cornerName in self.allDefinedCorners if self.fullEvaluation else self.allCorners:
 			corner=self.corners[cornerName]
 			
 			params={}
@@ -1449,9 +1496,11 @@ class PerformanceEvaluator:
 			if self.storeResults:
 				namePrefix=self.resultsPrefix+locationID()+"C"+cornerName+"_"
 				tmpfh, filePath = tempfile.mkstemp(prefix=namePrefix, dir=self.resultsFolder)
-				os.write(tmpfh, dumps(res))
-				os.fsync(tmpfh)
-				os.close(tmpfh)
+				fd=os.fdopen(tmpfh, "wb")
+				pickle.dump(res, fd)
+				fd.close()
+				# os.fsync(tmpfh)
+				# os.close(tmpfh)
 				# None host (local), None corner, None analysis
 				self.resFiles[None,(cornerName,None)]=filePath
 		

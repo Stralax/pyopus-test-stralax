@@ -5,7 +5,7 @@ __all__ = [
 	'simulators', 'optimizers', 'blankFile', 'blankHead', 
 	'blankVariable', 
 	'blankStatParam', 'blankOpParam', 'blankDesignParam', 
-	'blankAnalysis', 'blankSave', 
+	'blankAnalysis', 'blankSave', 'blankDepends', 
 	'blankMeasure', 'blankCorner', 
 	'simulatorTranslator', 
 	'blankProject', 
@@ -75,6 +75,8 @@ blankAnalysis=[
 ]
 	
 blankSave=[ 'default', '' ]
+
+blankDepends=[ '' ]
 
 blankMeasure=[
 	"New measure", {

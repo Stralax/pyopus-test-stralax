@@ -50,13 +50,23 @@ def dumpMeasures(measuresData):
 			m1['vector']=m[1]['vector']
 			
 			# Expression/script
+			if len(m[1]['expression'].strip())<=0:
+				raise QPDumpError("Measure expression has zero length.\n")
+			
+			failed=False
 			try:
 				c=compileCode(m[1]['expression'], name+" expression", isEval=True)
 			except QPDumpError as e:
+				# Not an expression
+				failed=True
+			
+			if failed:
+				# Try script
 				try: 
 					c=compileCode(m[1]['expression'], name+" expression", isEval=False)
 				except QPDumpError as e:
 					raise QPDumpError("Expression parse failed.\n"+str(e))
+				
 			m1['expression']=m[1]['expression']
 			
 		except QPDumpError as e:
@@ -103,9 +113,13 @@ def dumpTraces(tData):
 			
 			# Expression/script
 			if len(t[1]['expression'].strip())>0:
+				failed=False
 				try:
 					c=compileCode(t[1]['expression'], name+" expression", isEval=True)
 				except QPDumpError as e:
+					# Not an expression
+					failed=True
+				if failed:
 					try: 
 						c=compileCode(t[1]['expression'], name+" expression", isEval=False)
 					except QPDumpError as e:
@@ -116,9 +130,12 @@ def dumpTraces(tData):
 			
 			# Scale expression/script
 			if len(t[1]['scale'].strip())>0:
+				failed=False
 				try:
 					c=compileCode(t[1]['scale'], name+" scale expression", isEval=True)
 				except QPDumpError as e:
+					failed=True
+				if failed:
 					try: 
 						c=compileCode(t[1]['scale'], name+" scale expression", isEval=False)
 					except QPDumpError as e:

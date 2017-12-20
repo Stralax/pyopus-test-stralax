@@ -7,7 +7,7 @@ The wrapper also handles buffering and flushing.
 
 import sys
 
-__all__ = [ 'MessagePrinter', 'FileMessagePrinter', 'stdoutPrinter' ]
+__all__ = [ 'MessagePrinter', 'FileMessagePrinter', 'MemoryMessagePrinter', 'stdoutPrinter' ]
 
 
 class MessagePrinter(object):
@@ -42,7 +42,28 @@ class FileMessagePrinter(MessagePrinter):
 		
 	def flush(self):
 		self.file.flush()
+
+
+class MemoryMessagePrinter(MessagePrinter):
+	"""
+	Message printer for writing to memory.
+	"""
+	def __init__(self):
+		self.txt=""
+	
+	def reset(self):
+		self.txt=""
+	
+	def messages(self):
+		return self.txt
+	
+	def write(self, msg):
+		self.txt+=msg
 		
+	def flush(self):
+		pass
+	
+	
 stdoutPrinter=FileMessagePrinter(sys.stdout)
 """
 Message printer object for writing to stdout. 

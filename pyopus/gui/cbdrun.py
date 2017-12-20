@@ -103,6 +103,7 @@ def runCBD(project, task, sqldb):
 		stopWhenAllSatisfied=task['settings']['stopsatisfied'], 
 		initial=initialDesignParams, 
 		method=task['settings']['method'], 
+		fullEvaluation=True, 
 		forwardSolution=task['settings']['forwardsolution'], 
 		incrementalCorners=task['settings']['incrementalcorners'], 
 		maxiter=task['settings']['maxiter'], 

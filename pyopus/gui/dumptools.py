@@ -597,9 +597,13 @@ def dumpMeasures(description, localsDict={}, ilevel=0):
 				txt+=(indentStr*ilevel)+"'vector': True, \n"
 				
 			# Expression/script
+			failed=False
 			try:
 				c=compileCode(m[1]['expression'], name+" expression", isEval=True)
 			except QPDumpError as e:
+				# Not an expression
+				failed=True
+			if failed:
 				try: 
 					c=compileCode(m[1]['expression'], name+" expression", isEval=False)
 				except QPDumpError as e:
