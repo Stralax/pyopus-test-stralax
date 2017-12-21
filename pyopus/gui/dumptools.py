@@ -6,6 +6,8 @@ from .. import PyOpusError
 
 # TODO: detect empty projects
 
+# TODO: switch to JSON output
+
 __all__ = [ 
 	"compileCode", 
 	"validateIdentifier", "validateLowercaseIdentifier", "validateAlphanumeric", "isNumber", 
@@ -564,6 +566,8 @@ def dumpMeasures(description, localsDict={}, ilevel=0):
 			# OK, start building a measure
 			txt+=(indentStr*ilevel)+repr(name)+": {\n"
 			ilevel+=1
+			
+			# TODO: dump lower, upper, norm
 			
 			# Analysis
 			anName=m[1]['analysis'].strip()

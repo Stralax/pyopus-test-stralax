@@ -19,12 +19,13 @@ version="1.0"
 simulators=[ [t[2], t[0]] for t in detectSimulators() ]
 
 optimizers = [
-	[ 'Evaluate only',						'none' ], 
-	[ 'PSADE (global)', 					'ParallelSADE' ],
-	[ 'Differential evolution (global)', 	'DifferentialEvolution' ], 
-	[ 'QPMADS',								'QPMADS' ], 
+	[ 'Evaluate only (corners with measures)',	'none' ], 
+	[ 'Evaluate only (all corners)',		'noneFull' ], 
+	[ 'PSADE (global)', 				'ParallelSADE' ],
+	[ 'Differential evolution (global)', 		'DifferentialEvolution' ], 
+	[ 'QPMADS',					'QPMADS' ], 
 	[ 'Box\'s constrained simplex', 		'BoxComplex' ],
-	[ 'Hooke-Jeeves', 						'HookeJeeves' ],
+	[ 'Hooke-Jeeves', 				'HookeJeeves' ],
 ]
 
 simulatorTranslator = Translator(simulators, defaultSuffix=" (unknown)")
@@ -85,6 +86,9 @@ blankMeasure=[
 		'expression': "", 
 		'vector': False, 
 		'components': "", 
+		'lower': "", 
+		'upper': "", 
+		'norm': "", 
 	}
 ]
 	

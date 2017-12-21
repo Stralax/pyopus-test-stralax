@@ -31,8 +31,6 @@ class PostEvaluator:
 	def __init__(
 		self, 
 		files, measures={}, traces={}, 
-		activeMeasures=None, 
-		activeTraces=None, 
 		cornerOrder=None, 
 		resultsFolder=None, 
 		debug=2
@@ -40,21 +38,11 @@ class PostEvaluator:
 		self.files=files
 		self.measures=measures
 		self.traces=traces
-		self.activeMeasures=activeMeasures
-		self.activeTraces=activeTraces
 		self.cornerOrder=cornerOrder
 		self.resultsFolder=resultsFolder
 		self.debug=debug
 		
-		if self.activeMeasures is None:
-			self.activeMeasures=list(self.measures.keys())
-		
-		if self.activeTraces is None:
-			self.activeTraces=list(self.traces.keys())
-		
-		self._compile()
-	
-	def _compile(self):
+	def _compile_measures(self):
 		# Scan all file keys, build
 		#   - set of available corners for every analysis
 		#   - set of available analyses for every corner
@@ -74,68 +62,65 @@ class PostEvaluator:
 		self.corner2analyses=corner2analyses
 		self.corners=corners
 	
-		# List of analyses (not None) that need to be loaded (if available) for measure evaluations
+		# List of analyses that need to be loaded for measure evaluations
 		loadAnalyses=set()
 		# List of measures that must be evaluated in an analysis
 		measuresForAnalysis={}
+		# Both of these include None analysis
 		for measureName in self.activeMeasures:
 			if measureName not in self.measures:
 				raise QPPostEvalError("Measure '"+measureName+"' is not defined.")
 			
 			measure=self.measures[measureName]
-			
 			analysis=measure['analysis']
 			
 			if analysis not in measuresForAnalysis:
 				measuresForAnalysis[analysis]=set()
+			measuresForAnalysis[analysis].add(measureName)
 			
-			if analysis is not None:
-				# Independent measure
-				loadAnalyses.add(analysis)
-				measuresForAnalysis[analysis].add(measureName)
-			else:
-				# Dependent measure
-				if 'depends' in measure:
-					for depMeasName in measure['depends']:
-						depMeas=self.measures[depMeasName]
-						depAn=depMeas['analysis']
-						if depAn is None:
-							raise QPPostEvalError("Dependent measure '"+measureName+"' depends on another dependent measure '"+depMeasName+"'.")
-							
-						if depAn not in measuresForAnalysis:
-							measuresForAnalysis[depAn]=set()
+			loadAnalyses.add(analysis)
+			
+			# Dependent measure
+			if analysis is None and 'depends' in measure:
+				for depMeasName in measure['depends']:
+					depMeas=self.measures[depMeasName]
+					depAn=depMeas['analysis']
+					if depAn is None:
+						raise QPPostEvalError("Dependent measure '"+measureName+"' depends on another dependent measure '"+depMeasName+"'.")
 						
-						loadAnalyses.add(depAn)
-						measuresForAnalysis[depAn].add(depMeasName)
-		
+					if depAn not in measuresForAnalysis:
+						measuresForAnalysis[depAn]=set()
+					measuresForAnalysis[depAn].add(depMeasName)
+					
+					loadAnalyses.add(depAn)
+					
 		self.loadAnalyses=loadAnalyses
 		self.measuresForAnalysis=measuresForAnalysis
 		
-		# Build list of analyses (not None) that need to be loaded for a corner
-		# Put only those corners in here that are actually needed
+		# Build list of corner,analysis pairs (excluding None analysis) 
+		# that can be loaded for a corner. 
 		keysForCorner={}
-		# Build list of measures for keys that are loaded
-		measuresForKey={}
-		# Build a list of keys for None analysis
+		# Build a list of keys that can be loaded for None analysis
 		keysForNone=set()
+		# Build list of measures to compute for keys that can be loaded
+		measuresForKey={}
 		for key in self.files.keys():
 			corner, analysis = key
 			
 			if analysis is None:
 				keysForNone.add(key)
-				
-			if analysis in loadAnalyses:
+			else:
 				if corner not in keysForCorner:
 					keysForCorner[corner]=set()
 				keysForCorner[corner].add(key)
 				
-				if key not in measuresForKey:
-					measuresForKey[key]=set()
-				
-				measuresForKey[key].update(measuresForAnalysis[analysis])
+				# Add measures to measuresForKey (for all but None analysis)
+				if analysis in loadAnalyses:
+					if key not in measuresForKey:
+						measuresForKey[key]=set()
+					measuresForKey[key].update(measuresForAnalysis[analysis])
 		
-		
-		# Build a list of dependent measures for None analysis keys
+		# Add dependent measures to measuresForKey if all dependencies are available
 		for measureName in self.activeMeasures:
 			measure=self.measures[measureName]
 			
@@ -175,15 +160,31 @@ class PostEvaluator:
 			)
 			self.isScript[measureName]=isScript
 		
-	def evaluateMeasures(self):
+	def evaluateMeasures(self, activeMeasures=None):
+		# List of active measures
+		self.activeMeasures=activeMeasures
+		if self.activeMeasures is None:
+			self.activeMeasures=list(self.measures.keys())
+		
+		# Prepare ordering
+		self._compile_measures()
+		
 		# Measure results storage
 		results={}
 		
 		# Loop through all corners
 		for cornerName, keys in self.keysForCorner.items():
-			# Loop through all analyses except None
+			# Loop through all corner,analysis pairs
 			for key in keys:
 				_, analysis = key
+				
+				# Skip pairs with None analysis
+				if analysis is None:
+					continue
+				
+				# Do we have any measures to evaluate
+				if key not in self.measuresForKey or len(self.measuresForKey[key])<=0:
+					continue
 				
 				# Load results
 				fileName=os.path.join(self.resultsFolder, self.files[key])
@@ -239,6 +240,10 @@ class PostEvaluator:
 		# Handle None analysis - loop through all available corners
 		for key in self.keysForNone:
 			cornerName, _ = key
+			
+			# Do we have any measures to evaluate
+			if key not in self.measuresForKey or len(self.measuresForKey[key])<=0:
+				continue
 			
 			# Load results
 			fileName=os.path.join(self.resultsFolder, self.files[key])

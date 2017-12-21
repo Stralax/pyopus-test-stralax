@@ -16,7 +16,120 @@ from ..evaluator.aggregate import *
 
 from .indicators import *
 
-__all__ = [ "QPCBDResultsPerformance" ]
+__all__ = [ "generateTable", "QPCBDResultsPerformance" ]
+
+def generateTable(constraints, ev, compNames, isVector, perfNameList, cornerNames, reqFailed, parent):
+	# Build table (it is static so why complicate things with a model)
+	relval=[]
+	tab=[]
+	
+	widgets=[]
+	for mName in perfNameList:
+		if mName not in ev:
+			continue
+		
+		evMeas=ev[mName]
+		if mName in constraints:
+			con=constraints[mName]
+			conLo=con["lo"]
+			conHi=con["hi"]
+			conNorm=con["norm"]
+		else:
+			conLo=None
+			conHi=None
+			conNorm=None
+			
+		for cName in cornerNames:
+			if cName not in evMeas:
+				continue
+			
+			measVal=evMeas[cName]
+			
+			if isVector[mName]:
+				# Handle possible vector
+				if type(measVal) is np.ndarray:
+					# Vector
+					for ii in measVal.shape[0]:
+						lst=compNames[mName] if mName in compNames else None
+						if lst is not None and len(lst)>ii:
+							compName=lst[ii]
+						else:
+							compName="%d" % (ii)
+						
+						val=measVal[ii]
+						
+						w=createWidget(val, conLo, conHi, conNorm)
+						if reqFailed and w.failed is False:
+							continue
+						widgets.append(w)
+						tab.append([
+							mName, cName, compName, ("%e" % (val)), ""
+						])
+				else:
+					# Scalar posing as a vector
+					# Also failed vector measurement
+					lst=compNames[mName] if mName in compNames else None
+					if lst is not None and len(lst)>0:
+						compName=lst[0]
+					else:
+						compName="%d" % (0)
+						
+					val=measVal
+					if val is None:
+						valTxt="Failed"
+					else:
+						valTxt="%e" % (val)
+					
+					w=createWidget(val, conLo, conHi, conNorm)
+					if reqFailed and w.failed is False:
+						continue
+					widgets.append(w)
+					tab.append([
+						mName, cName, compName, valTxt, ""
+					])
+			else:
+				# Handle scalar
+				val=measVal
+				if val is None:
+					valTxt="Failed"
+				else:
+					valTxt="%e" % (val)
+				
+				w=createWidget(val, conLo, conHi, conNorm)
+				if reqFailed and w.failed is False:
+					continue
+				tab.append([
+					mName, cName, "", valTxt, ""
+				])
+				widgets.append(w)
+			
+	model=QPTableModel(
+		tab, 
+		header=['Name', 'Corner', 'Component', 'Value', 'Value wrt. requirements'], parent=parent
+	)
+	model.setReadOnly(True)
+	table=QPTable(
+		model, canDelete=False, canCreate=False, canMove=False, canPaste=False, parent=parent
+	)
+	
+	for ii in range(len(widgets)):
+		w = widgets[ii]
+		if w is not None:
+			table.setIndexWidget(ii, 4, w)
+	
+	return table
+	
+def createWidget(value, lo, hi, norm):
+	if lo is not None and hi is None:
+		relval=(value-lo)/norm if value is not None else None
+		return QPPerformanceConstraint(relval, "above")
+	elif lo is None and hi is not None:
+		relval=(value-hi)/norm if value is not None else None
+		return QPPerformanceConstraint(relval, "below")
+	elif lo is not None and hi is not None:
+		return QPPerformanceRange(value, lo, hi, norm, "inside")
+	else:
+		return None
 
 
 class QPCBDResultsPerformance(QPResultsWidget):
@@ -72,15 +185,22 @@ class QPCBDResultsPerformance(QPResultsWidget):
 		for name in self.nameList:
 			self.perfList.addItem(name, name)
 		
+		self.cornerList=QPComboBox(self)
+		self.cornerList.addItem("All corners", None)
+		for name in self.cornerNames:
+			self.cornerList.addItem(name, name)
+		
 		self.failedOnly=QCheckBox(self)
 		self.failedOnly.setCheckState(Qt.Unchecked)
 		self.failedOnly.setText("Failures only")
 		self.failedOnly.setLayoutDirection(Qt.RightToLeft)
 
 		h.addWidget(self.perfList)
+		h.addWidget(self.cornerList)
 		h.addWidget(self.failedOnly)
 		
 		self.perfList.currentIndexChanged.connect(self.handlePerfChange)
+		self.cornerList.currentIndexChanged.connect(self.handleCornerChange)
 		self.failedOnly.stateChanged.connect(self.handleFailedOnlyChange)
 		
 		# Dummy table
@@ -97,6 +217,10 @@ class QPCBDResultsPerformance(QPResultsWidget):
 		self.createTable()
 	
 	@pyqtSlot(int)
+	def handleCornerChange(self, state):
+		self.createTable()
+	
+	@pyqtSlot(int)
 	def handleFailedOnlyChange(self, state):
 		self.createTable()
 	
@@ -106,10 +230,17 @@ class QPCBDResultsPerformance(QPResultsWidget):
 			perf=None
 		else:
 			perf=self.nameList[ndx-1]
+		
+		ndx=self.cornerList.currentIndex()
+		if ndx==0: 
+			corner=None
+		else:
+			corner=self.cornerNames[ndx-1]
 			
 		return {
 			'failedOnly': self.failedOnly.checkState()==Qt.Checked, 
-			'perf': perf
+			'perf': perf, 
+			'corner': corner
 		}
 	
 	def setViewerConfig(self, cfg):
@@ -127,128 +258,46 @@ class QPCBDResultsPerformance(QPResultsWidget):
 					self.perfList.setCurrentIndex(ndx+1)
 				except ValueError:
 					pass
+		if 'corner' in cfg:
+			if cfg['corner'] is None:
+				self.cornerList.setCurrentIndex(0)
+			else:
+				try:
+					ndx=self.cornerNames.index(cfg['corner'])
+					self.cornerList.setCurrentIndex(ndx+1)
+				except ValueError:
+					pass
 		self.createTable()
 		
 	def createTable(self):
-		# Build table (it is static so why complicate things with a model)
-		relval=[]
-		tab=[]
+		compNames={}
+		for mName in self.nameList:
+			if mName in self.project['componentNames']:
+				compNames[mName]=self.project['componentNames'][mName]
 		
-		reqFailed=self.failedOnly.checkState()==Qt.Checked
+		isVector={ mName:self.project['measures'][mName]['vector'] for mName in self.nameList }
 		
 		ndx=self.perfList.currentIndex()
 		if ndx==0:
-			nameList=self.nameList
+			perfNameList=self.nameList
 		else:
-			nameList=[self.nameList[ndx-1]]
+			perfNameList=[self.nameList[ndx-1]]
 		
-		widgets=[]
-		for mName in nameList:
-			if mName not in self.ev:
-				continue
-			
-			evMeas=self.ev[mName]
-			if mName in self.constraints:
-				con=self.constraints[mName]
-				conLo=con["lo"]
-				conHi=con["hi"]
-				conNorm=con["norm"]
-			else:
-				conLo=None
-				conHi=None
-				conNorm=None
-				
-			normGiven=True if mName in self.task["requirements"]["norm"] else False
-			
-			for cName in self.cornerNames:
-				if cName not in evMeas:
-					continue
-				
-				measVal=evMeas[cName]
-				
-				if self.project['measures'][mName]['vector']:
-					# Handle possible vector
-					if type(measVal) is np.ndarray:
-						# Vector
-						for ii in range(len(self.ev)):
-							lst=self.project['componentNames'][mName]
-							if lst is not None and len(lst)>ii:
-								compName=lst[ii]
-							else:
-								compName="%d" % (ii)
-							
-							val=measVal[ii]
-							
-							w=self.createWidget(val, conLo, conHi, conNorm, normGiven)
-							if reqFailed and w.failed is False:
-								continue
-							widgets.append(w)
-							tab.append([
-								mName, cName, compName, ("%e" % (val)), ""
-							])
-					else:
-						# Scalar posing as a vector
-						# Also failed vector measurement
-						lst=self.project['componentNames'][mName]
-						if lst is not None and len(lst)>0:
-							compName=lst[0]
-						else:
-							compName="%d" % (0)
-							
-						val=measVal
-						if val is None:
-							valTxt="Failed"
-						else:
-							valTxt="%e" % (val)
-						
-						w=self.createWidget(val, conLo, conHi, conNorm, normGiven)
-						if reqFailed and w.failed is False:
-							continue
-						widgets.append(w)
-						tab.append([
-							mName, cName, compName, valTxt, ""
-						])
-				else:
-					# Handle scalar
-					val=measVal
-					if val is None:
-						valTxt="Failed"
-					else:
-						valTxt="%e" % (val)
-					
-					w=self.createWidget(val, conLo, conHi, conNorm, normGiven)
-					if reqFailed and w.failed is False:
-						continue
-					tab.append([
-						mName, cName, "", valTxt, ""
-					])
-					widgets.append(w)
-				
-		model=QPTableModel(
-			tab, 
-			header=['Name', 'Corner', 'Component', 'Value', 'Value wrt. requirements'], parent=self
+		ndx=self.cornerList.currentIndex()
+		if ndx==0:
+			cornerNames=self.cornerNames
+		else:
+			cornerNames=[self.cornerNames[ndx-1]]
+		
+		reqFailed=self.failedOnly.checkState()==Qt.Checked
+		
+		table=generateTable(
+			self.constraints, self.ev, compNames, isVector, 
+			perfNameList, cornerNames, 
+			reqFailed, self
 		)
-		model.setReadOnly(True)
-		table=QPTable(model, canDelete=False, canCreate=False, canMove=False, canPaste=False, parent=self)
-		
-		for ii in range(len(widgets)):
-			w = widgets[ii]
-			if w is not None:
-				table.setIndexWidget(ii, 4, w)
 		
 		self.table.hide()
 		self.layout.replaceWidget(self.table, table)
 		self.table=table
-		
-	def createWidget(self, value, lo, hi, norm, normGiven):
-		if lo is not None and hi is None:
-			relval=(value-lo)/norm if value is not None else None
-			return QPPerformanceConstraint(relval, "above")
-		elif lo is None and hi is not None:
-			relval=(value-hi)/norm if value is not None else None
-			return QPPerformanceConstraint(relval, "below")
-		elif lo is not None and hi is not None:
-			return QPPerformanceRange(value, lo, hi, norm, "inside")
-		else:
-			return None
 		

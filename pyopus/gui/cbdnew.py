@@ -89,7 +89,7 @@ def newCBDTask(root):
 	# Copy measures as requirements
 	tmp=[]
 	for row in root['measures']:
-		tmp.append([True, row[0], '', '', '', ''])
+		tmp.append([True, row[0], row[1]['lower'], row[1]['upper'], row[1]['norm'], ''])
 		
 	task[1]['requirements']=tmp
 	

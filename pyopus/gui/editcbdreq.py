@@ -8,7 +8,7 @@ from .editbase import *
 
 __all__ = [ 'QPEditCBDRequirements' ]
 
-header = [ '', 'Name', 'Low', 'High', 'Norm', 'Tradeoff Weight' ]
+header = [ '', 'Name', 'Above', 'Below', 'Norm', 'Tradeoff Weight' ]
 
 dfl = [ True, '', '', '', '', '' ]
 
@@ -84,7 +84,7 @@ class QPEditCBDRequirements(QPEditBase):
 		
 		layout.addWidget(QLabel("Design requirements", self))
 		layout.addWidget(QLabel("Checked requirements are subject to optimization.", self))
-		layout.addWidget(QLabel("Unchecked requirements are monitored if Low or High is specified.", self))
+		layout.addWidget(QLabel("Unchecked requirements are monitored if Above or Below is specified.", self))
 		layout.addWidget(self.table)
 		
 		# Add a stretch at the bottom so that when member widgets shrink they are ordered at the top

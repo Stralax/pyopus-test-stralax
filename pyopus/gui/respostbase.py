@@ -12,8 +12,6 @@ import datetime
 from .dumptools import QPDumpError
 from .postdump import *
 
-from .posteval import *
-
 
 __all__ = [ "QPPostBase" ]
 
@@ -25,7 +23,6 @@ class QPPostBase(QPResultsWidget):
 		self.resultsFolder=resultsFolder
 		
 		self.splitter=QSplitter(Qt.Horizontal, parent=self)
-		self.splitter.addWidget(QWidget(self))
 		
 		vl=QVBoxLayout(self)
 		
@@ -49,19 +46,18 @@ class QPPostBase(QPResultsWidget):
 		
 		self.setLayout(vl)
 		
-		self.autorefresh.stateChanged.connect(self.handleAutorefreshChanged)
-		self.refreshButton.clicked.connect(self.handleRefresh)
-		
 		self.statusText.setReadOnly(True)
 		self.text.setReadOnly(True)
 		self.text.setLineWrapMode(QPlainTextEdit.NoWrap)
 		
 		self.statusText.setText("Idle")
 		self.autorefresh.setCheckState(Qt.Checked)
-		
 		self.stopButton.setEnabled(False)
 		
-		self.refresh()
+		self.autorefresh.stateChanged.connect(self.handleAutorefreshChanged)
+		self.refreshButton.clicked.connect(self.handleRefresh)
+		
+		self.errMsg=""
 	
 	def viewerConfig(self):
 		return {
@@ -91,29 +87,15 @@ class QPPostBase(QPResultsWidget):
 			self.refresh()
 		else:
 			self.refreshButton.setEnabled(True)
-			
-	def refresh(self):
-		try:
-			# Get postprocessig data
-			rootData=self.treePath.rootData()
-			
-			# Verify and dump
-			ppStruct=dumpPostprocessing(rootData)
-			errMsg="Postprocessiong setup OK."
-				
-			# Get record
-			rec=rootData['record']
-			
-			# Measure evaluation
-			if rec is not None:
-				files=rec.waveforms
-				errMsg, ret = evaluatePostMeasures(self.resultsFolder, files, ppStruct)
-				
-		except QPDumpError as e:
-			ppStruct=None
-			errMsg=str(e)
-			
-		self.text.setPlainText(errMsg)
 		
+	def recompute(self):
+		pass
+		
+	def refresh(self):
+		# Compute locally
+		self.recompute()
+		
+		# Display
+		self.text.setPlainText(self.errMsg)
 		self.refreshButton.setEnabled(False)
 		

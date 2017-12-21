@@ -90,6 +90,7 @@ def runCBD(project, task, sqldb):
 			optimizerSettings['debug']=task['output']['optimizerdebug']
 			
 	# Invoke CBD 
+	method=task['settings']['method']
 	cbd=CornerBasedDesign(
 		paramSpec=designParams, heads=heads, analyses=analyses, measures=measures, 
 		corners=corners, fixedParams=fixedParams, variables=variables, 
@@ -102,8 +103,8 @@ def runCBD(project, task, sqldb):
 		exclude=task['requirements']['exclude'], 
 		stopWhenAllSatisfied=task['settings']['stopsatisfied'], 
 		initial=initialDesignParams, 
-		method=task['settings']['method'], 
-		fullEvaluation=True, 
+		method='none' if method in ['none', 'noneFull'] else method, 
+		fullEvaluation=(method=='noneFull'), 
 		forwardSolution=task['settings']['forwardsolution'], 
 		incrementalCorners=task['settings']['incrementalcorners'], 
 		maxiter=task['settings']['maxiter'], 

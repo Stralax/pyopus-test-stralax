@@ -28,6 +28,44 @@ def dumpMeasures(measuresData):
 			if not validateIdentifier(name):
 				raise QPDumpError("Measure name '"+name+"' is not valid.")
 			
+			# Lower
+			m1['lower']=None
+			if len(m[1]['lower'].strip())>0:
+				try:
+					lo=int(readNumeric(m[1]['lower']))
+				except Exception as e:
+					raise QPDumpError("Lower bound for measure '"+name+"' is not a number. \n"+str(e))
+				m1['lower']=lo
+			else:
+				lo=None
+				
+			# Upper
+			m1['upper']=None
+			if len(m[1]['upper'].strip())>0:
+				try:
+					hi=int(readNumeric(m[1]['upper']))
+				except Exception as e:
+					raise QPDumpError("Upper bound for measure '"+name+"' is not a number. \n"+str(e))
+				m1['upper']=hi
+			else:
+				hi=None
+			# Norm
+			m1['norm']=None
+			if len(m[1]['norm'].strip())>0:
+				try:
+					norm=int(readNumeric(m[1]['norm']))
+				except Exception as e:
+					raise QPDumpError("Norm for measure '"+name+"' is not a number. \n"+str(e))
+				m1['norm']=norm
+			else:
+				norm=None
+				
+			# Verify
+			if lo is not None and hi is not None and lo>hi:
+				raise QPDumpError("Lower bound is greater than upper bound for measure '"+name+"'.")
+			if norm is not None and norm<=0:
+				raise QPDumpError("Norm is not greater than zero for measure '"+name+"'.")
+			
 			# Analysis
 			anName=m[1]['analysis'].strip()
 			m1['analysis']=anName
@@ -221,7 +259,6 @@ def dumpAxes(aData):
 				except Exception as e:
 					raise QPDumpError("Axes x lower limit must be a number. \n"+str(e))
 				a1['xlo']=fp
-			
 			
 			a1['xhi']=None
 			if len(a[1]['xhi'].strip())>0:

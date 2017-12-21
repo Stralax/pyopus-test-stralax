@@ -19,6 +19,7 @@ from .editselection import *
 
 from .resbase import *
 from .respostbase import *
+from .respostmeas import *
 
 from .treeitems import itemEditorMap
 
@@ -438,7 +439,7 @@ class QPResultsViewer(QPFileViewer):
 		if self.splitMode:
 			self.editorScroller.setWidget(w)
 			
-			pw=QPPostBase(
+			pw=QPPostMeasures(
 				self.activePath, 
 				os.path.join(self.baseName, "waveforms.pck"), 
 				logger=self.loggerWidget, parent=self
@@ -453,6 +454,7 @@ class QPResultsViewer(QPFileViewer):
 					
 			self.postprocScroller.setWidget(pw)
 			self.postprocWidget=pw
+			pw.refresh()
 		else:
 			self.viewScroller.setWidget(w)
 		

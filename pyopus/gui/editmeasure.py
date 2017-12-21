@@ -21,12 +21,12 @@ class QPMeasureModel(QAbstractTableModel):
 		self.data=data
 	
 	def columnCount(self, parent):
-		return 5
+		return 8
 	
 	def rowCount(self, parent):
 		return 1
 	
-	columnNames=['name', 'analysis', 'vector', 'components', 'expression']
+	columnNames=['name', 'analysis', 'vector', 'components', 'expression', 'lower', 'upper', 'norm']
 	
 	def headerData(self, ii, orientation, role):
 		if orientation == Qt.Horizontal and role == Qt.DisplayRole:
@@ -50,6 +50,12 @@ class QPMeasureModel(QAbstractTableModel):
 				return self.data[1]['components']
 			elif col==4:
 				return self.data[1]['expression']
+			elif col==5:
+				return self.data[1]['lower']
+			elif col==6:
+				return self.data[1]['upper']
+			elif col==7:
+				return self.data[1]['norm']
 		return None
 	
 	def setData(self, index, value, role):
@@ -63,7 +69,13 @@ class QPMeasureModel(QAbstractTableModel):
 		elif col==3 and self.data[1]['components']!=value:
 			self.data[1]['components']=value 
 		elif col==4 and self.data[1]['expression']!=value:
-			self.data[1]['expression']=value 
+			self.data[1]['expression']=value
+		elif col==5 and self.data[1]['lower']!=value:
+			self.data[1]['lower']=value 
+		elif col==6 and self.data[1]['upper']!=value:
+			self.data[1]['upper']=value 
+		elif col==7 and self.data[1]['norm']!=value:
+			self.data[1]['norm']=value 
 		else:
 			return False
 		
@@ -87,6 +99,10 @@ class QPEditMeasure(QPEditBase):
 		self.dependsWidget=QPTable(self.dependsModel, parent=self)
 		
 		self.nameBox=QLineEdit(self)
+		
+		self.lowerBox=QLineEdit(self)
+		self.upperBox=QLineEdit(self)
+		self.normBox=QLineEdit(self)
 		
 		self.analysisBox=QLineEdit(self)
 		
@@ -114,6 +130,9 @@ class QPEditMeasure(QPEditBase):
 		self.dm.addMapping(self.vectorCheckbox, 2)
 		self.dm.addMapping(self.vecnamesBox, 3, b"plainText")
 		self.dm.addMapping(self.expressionBox, 4, b"plainText")
+		self.dm.addMapping(self.lowerBox, 5, b"text")
+		self.dm.addMapping(self.upperBox, 6, b"text")
+		self.dm.addMapping(self.normBox, 7, b"text")
 		self.dm.toFirst()
 		
 		# QCheckBox and QPComboBox change trigger QDataWidgetMapper submit() immediately
@@ -121,6 +140,19 @@ class QPEditMeasure(QPEditBase):
 		
 		layout.addWidget(QLabel("Measure name", self))
 		layout.addWidget(self.nameBox)
+		layout.addSpacing(2*layout.spacing())
+		
+		hl=QHBoxLayout()
+		hl.addWidget(QLabel("Above", self))
+		hl.addWidget(self.lowerBox)
+		hl.addSpacing(2*layout.spacing())
+		hl.addWidget(QLabel("Below", self))
+		hl.addWidget(self.upperBox)
+		hl.addSpacing(2*layout.spacing())
+		hl.addWidget(QLabel("Norm", self))
+		hl.addWidget(self.normBox)
+		layout.addLayout(hl)
+		
 		layout.addSpacing(2*layout.spacing())
 		layout.addWidget(QLabel("Analysis name", self))
 		layout.addWidget(self.analysisBox)

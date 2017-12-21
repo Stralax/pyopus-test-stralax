@@ -13,8 +13,8 @@ class QPMeasuresTableModel(QPGroupTableModel):
 	def __init__(self, treePath, parent=None, *args):
 		QPGroupTableModel.__init__(
 			self, treePath, 
-			header=[ "Measure name", "Analysis", "Expression/script"], 
-			editable=[ treePath.canRenameChildren(), True, True ], 
+			header=[ "Measure name", "Analysis", "Above", "Below", "Norm"], 
+			editable=[ treePath.canRenameChildren(), True, True, True, True ], 
 			dfl=treePath.childTemplate(), 
 			sortingIndices=[], 
 			parent=None, *args
@@ -33,7 +33,11 @@ class QPMeasuresTableModel(QPGroupTableModel):
 			elif col==1:
 				return QVariant(self.mylist[row][1]["analysis"])
 			elif col==2:
-				return QVariant(self.mylist[row][1]["expression"])
+				return QVariant(self.mylist[row][1]["lower"])
+			elif col==3:
+				return QVariant(self.mylist[row][1]["upper"])
+			elif col==4:
+				return QVariant(self.mylist[row][1]["norm"])
 			else:
 				return None
 		else:
@@ -46,8 +50,12 @@ class QPMeasuresTableModel(QPGroupTableModel):
 			self.mylist[row][0]=value 
 		elif col==1 and self.mylist[row][1]["analysis"]!=value:
 			self.mylist[row][1]["analysis"]=value
-		elif col==2 and self.mylist[row][1]["expression"]!=value:
-			self.mylist[row][1]["expression"]=value
+		elif col==2 and self.mylist[row][1]["lower"]!=value:
+			self.mylist[row][1]["lower"]=value
+		elif col==3 and self.mylist[row][1]["upper"]!=value:
+			self.mylist[row][1]["upper"]=value
+		elif col==4 and self.mylist[row][1]["norm"]!=value:
+			self.mylist[row][1]["norm"]=value
 		else:
 			return False
 		
