@@ -19,8 +19,8 @@ version="1.0"
 simulators=[ [t[2], t[0]] for t in detectSimulators() ]
 
 optimizers = [
-	[ 'Evaluate only (corners with measures)',	'none' ], 
-	[ 'Evaluate only (all corners)',		'noneFull' ], 
+	[ 'Evaluate only (required corners-analysis pairs)',	'none' ], 
+	[ 'Evaluate only (all corner-analysis pairs)',		'noneFull' ], 
 	[ 'PSADE (global)', 				'ParallelSADE' ],
 	[ 'Differential evolution (global)', 		'DifferentialEvolution' ], 
 	[ 'QPMADS',					'QPMADS' ], 

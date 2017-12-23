@@ -49,7 +49,7 @@ def generateTable(constraints, ev, compNames, isVector, perfNameList, cornerName
 				# Handle possible vector
 				if type(measVal) is np.ndarray:
 					# Vector
-					for ii in measVal.shape[0]:
+					for ii in range(measVal.shape[0]):
 						lst=compNames[mName] if mName in compNames else None
 						if lst is not None and len(lst)>ii:
 							compName=lst[ii]
