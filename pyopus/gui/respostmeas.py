@@ -110,8 +110,7 @@ class QPPostMeasures(QPPostBase):
 		
 		# Build requirements
 		if self.ppStruct is not None and self.results is not None:
-			self.nameList=activeMeasures
-			self.project=self.rec.auxData['project']
+			self.nameList=list(self.results.keys())	
 			self.task=self.rec.auxData['task']
 			self.cornerNames=self.task['cornerNames']
 			

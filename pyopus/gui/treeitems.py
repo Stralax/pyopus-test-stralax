@@ -868,7 +868,16 @@ class QPTreeItemPostprocMeasures(QPTreeItemMeasures):
 	
 	def name(self):
 		return "Measures (post)"
-
+	
+	def copyChildren(self, indices):
+		ret=QPTreeItemMeasures.copyChildren(self, indices)
+		# Return payload of type QPTreeItemMeasures
+		return (QPTreeItemMeasures.__name__, ret[1])
+	
+	def canPasteChildren(self, lcItemClassName, position=-1):
+		# Accept payload of type QPTreeItemMeasures
+		return lcItemClassName == QPTreeItemMeasures.__name__.lower()
+	
 class QPTreeItemPostprocPlots(QPTreeItem):
 	def __init__(self, data, rootData, parentItem):
 		QPTreeItem.__init__(self, data, rootData, parentItem)
