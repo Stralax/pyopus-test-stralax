@@ -1,7 +1,9 @@
+from pyopus.gui.dumptools import getVariables
 from pyopus.design.cbd import CornerBasedDesign
 from pyopus.evaluator.aggregate import formatParameters
 from pyopus.design.sqlite import *
 import os, shutil
+from pprint import pprint
 
 __all__ = [ 'runCBD' ]
 
@@ -27,7 +29,11 @@ def runCBD(project, task, sqldb):
 	#
 	# Prepare data (project part)
 	#
-	variables=project['variables']
+	
+	# Evaluate variable expressions to get variable values
+	variables=getVariables(project['variables'])
+	
+	# Heads, analyses, and measures
 	heads=project['heads']
 	analyses=project['analyses']
 	measures=project['measures']

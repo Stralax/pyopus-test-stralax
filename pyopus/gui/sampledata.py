@@ -20,16 +20,16 @@ data = {
 				'content': 'hello again', 
 			}
 		], 
-		[
-			'gaga.txt', { 
-				'external': True, 
-				'content': '', 
-			}
-		]
+#		[
+#			'gaga.txt', { 
+#				'external': True, 
+#				'content': '', 
+#			}
+#		]
 	], 
 	'heads': [
 		[ 'spectre', {
-			'simulator': 'SPECTRE', 
+			'simulator': 'Spectre', 
 			'settings': [
 				[ 'debug', '0' ],
 			], 
@@ -125,6 +125,9 @@ data = {
 	], 
 	'measures': [
 		[ 'swing', {
+			'lower': "0", 
+			'upper': "10", 
+			'norm': "", 
 			'analysis': 'dc', 
 			'depends': [], 
 			'expression': "m.DCswingAtGain(v('out'), v('inp', 'inn'), 0.5, 'out')", 
@@ -132,6 +135,9 @@ data = {
 			'components': "", 
 		}], 
 		[ 'gain', {
+			'lower': "10", 
+			'upper': "20", 
+			'norm': "1", 
 			'analysis': 'ac', 
 			'depends': [], 
 			'expression': """
@@ -141,6 +147,9 @@ __result=m.ACmag(m.ACtf(v('out'), v('inp', 'inn')))[0]
 			'components': "c1 c2 c3 c4", 
 		}], 
 		[ 'vgs_drv', {
+			'lower': "", 
+			'upper': "", 
+			'norm': "", 
 			'analysis': 'dc', 
 			'depends': [], 
 			'expression': "vgs_drv=array(list(map(m.Poverdrive(p, 'vgs', p, 'vth'), ipath(var['mosList'], 'x1', 'm0'))))", 
@@ -148,6 +157,9 @@ __result=m.ACmag(m.ACtf(v('out'), v('inp', 'inn')))[0]
 			'components': "#nmoslist", 
 		}],
 		[ 'cmrr', {
+			'lower': "", 
+			'upper': "", 
+			'norm': "", 
 			'analysis': '', 
 			'depends': [['gain'], ['swing']],
 			'expression': "param['mirr_w']*param['mirr_l']", 
@@ -155,6 +167,9 @@ __result=m.ACmag(m.ACtf(v('out'), v('inp', 'inn')))[0]
 			'components': "", 
 		}],
 		[ 'area', {
+			'lower': "", 
+			'upper': "", 
+			'norm': "", 
 			'analysis': '', 
 			'depends': [  ], 
 			'expression': "param['mirr_w']*param['mirr_l']", 

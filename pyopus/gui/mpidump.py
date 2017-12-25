@@ -1,4 +1,4 @@
-from .dumptools import QPDumpError, indentStr, processParams, getVariables, formatNameList, readNumeric
+from .dumptools import QPDumpError, processParams, getVariables, formatNameList, readNumeric
 from .dumptools import validateLowercaseIdentifier
 from . import guiglobals
 import platform
@@ -6,9 +6,8 @@ import platform
 __all__ = [ 'dumpMPI', 'generateVMLayout', 'dumpHostsFile' ]
 
 
-def dumpMPI(description, task, localsDict={}, ilevel=0):
-	txt=(indentStr*ilevel)+'mpiData={\n'
-	ilevel+=1
+def dumpMPI(description, task, localsDict={}):
+	mdict={}
 	
 	# Number of processors
 	s=task[1]['mpi']['processors'].strip()
@@ -22,15 +21,15 @@ def dumpMPI(description, task, localsDict={}, ilevel=0):
 		if fp<1:
 			raise QPDumpError("Number of processors must be at least 1.")
 	nproc=fp
-	txt+=(indentStr*ilevel)+"'processors': "+repr(fp)+", \n"
+	mdict['processors']=fp
 	
 	# Mirroring
 	b=task[1]['mpi']['mirror']
-	txt+=(indentStr*ilevel)+"'mirror': "+repr(b)+", \n"
+	mdict['mirror']=b
 	
 	# Persistent storage
 	b=task[1]['mpi']['persistent']
-	txt+=(indentStr*ilevel)+"'persistent': "+repr(b)+", \n"
+	mdict['persistent']=b
 	
 	# MPI debug
 	s=task[1]['mpi']['vmdebug'].strip()
@@ -43,7 +42,7 @@ def dumpMPI(description, task, localsDict={}, ilevel=0):
 			raise QPDumpError("MPI debug level is not a number. \n"+str(e))
 		if fp<0:
 			raise QPDumpError("MPI debug level must be positive.")
-	txt+=(indentStr*ilevel)+"'vmdebug': "+repr(fp)+", \n"
+	mdict['vmdebug']=fp
 	
 	# cOS debug
 	s=task[1]['mpi']['cosdebug'].strip()
@@ -56,12 +55,9 @@ def dumpMPI(description, task, localsDict={}, ilevel=0):
 			raise QPDumpError("Cooperative OS debug level is not a number. \n"+str(e))
 		if fp<0:
 			raise QPDumpError("Cooperative OS debug level must be positive.")
-	txt+=(indentStr*ilevel)+"'cosdebug': "+repr(fp)+", \n"
+	mdict['cosdebug']=fp
 	
-	ilevel-=1
-	txt+=(indentStr*ilevel)+"}\n"
-	
-	return txt
+	return mdict
 
 def generateVMLayout(task):
 	vmLayout={}

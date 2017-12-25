@@ -112,6 +112,11 @@ measures using the following dictionary keys
   value may be a vector. If it is ``False`` and the obtained performance 
   measure value is not a scalar (or scalar-like) the evaluation is considered 
   as failed. Defaults to ``False``. 
+* ``components`` - a string that evaluates to a list of names used for components 
+  when the result of a measure is a vector. It is evaluated in an environment 
+  where variables passed via the *variables* argument of the constructor are 
+  available. If the resulting list is too short numeric indexes are used as 
+  component names that are not defined by the list. 
 * ``depends`` - an optional name list of measures required for evaluation of 
   this performance measure. Specified for dependent performance measures. 
 
@@ -334,6 +339,9 @@ class PerformanceEvaluator:
 	measure evaluation failed for that corner. The return value is also stored 
 	in the *results* member of the :class:`PermormanceEvaluator` object. 
 	
+	Lists of component names for measures that produce vectors are stored in 
+	the *componentNames* member as a dictionary with measure name for key. 
+	
 	Simulator input and output files are deleted after a simulator job is 
 	completed and its results are evaluated. If *cleanupAfterJob* is ``False`` 
 	these files are not deleted. Consequently they accumulate on the harddrive. 
@@ -411,7 +419,30 @@ class PerformanceEvaluator:
 		self.analysisCount={}
 		
 		self.resetCounters()
-	
+		
+		# Evaluate measure component names
+		self.componentNames={}
+		for measureName, measure in self.measures.items():
+			if 'vector' in measure and measure['vector'] and 'components' in measure:
+				compExpr=measure['components']
+				tmpLocals={}
+				tmpLocals.update(self.fixedVariables)
+				try:
+					names=eval(compExpr, globals(), tmpLocals)
+				except Exception as e:
+					raise PyOpusError(DbgMsg("PE", ("Failed to evaluate component names expression for measure '%s'.\n" % (measureName))+str(e)))
+				
+				if type(names) is not list:
+					raise PyOpusError(DbgMsg("PE", "Component names expression for measure '%s' does not produce a list." % (measureName)))
+				
+				ii=0
+				for name in names:
+					if type(name) is not str:
+							raise PyOpusError(DbgMsg("PE", "Component names list member %d for measure '%s' is not a string." % (ii, measureName)))
+					ii+=1
+				
+				self.componentNames[measureName]=names
+				
 	# Generate sets of possible corners for all measures
 	def availableCornerListsForMeasures(self):
 		# Build defined modules sets for heads

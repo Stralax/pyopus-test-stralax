@@ -1,20 +1,18 @@
-from .dumptools import QPDumpError, indentStr, processParams, getVariables, formatNameList, readNumeric
+from .dumptools import QPDumpError, processParams, getVariables, formatNameList, readNumeric
 from .dumptools import validateLowercaseIdentifier
 
 __all__ = [ 'dumpCBD' ]
 
 # TODO: detect empty tasks
 
-def dumpCorners(description, task, localsDict={}, ilevel=0):
-	txt=(indentStr*ilevel)+'{\n'
-	ilevel+=1
-	
+def dumpCorners(description, task, localsDict={}):
 	names=[]
 	nameIndices={}
 	
 	if len(task[1]['corners'])<=0:
 		raise QPDumpError("No corner defined.")
-		
+
+	cornersDict={}
 	for ii in range(len(task[1]['corners'])):
 		c=task[1]['corners'][ii]
 		name=c[0]
@@ -34,41 +32,42 @@ def dumpCorners(description, task, localsDict={}, ilevel=0):
 			if not validateLowercaseIdentifier(name):
 				raise QPDumpError("Corner name '"+name+"' in row "+str(ii+1)+" is not a lowercase identifier.")
 			
-			txt+=(indentStr*ilevel)+repr(name)+": {\n"
-			ilevel+=1
+			cdict={}
+			
+			# Check all modules across all heads listed for this corner
+			for mr in c[1]['modules']:
+				modName=mr[0].strip()
+				found=False
+				for h in c[1]['heads']:
+					hName=h[0].strip()
+					if modName in modulesMap[hName]:
+						found=True
+						break
+					
+				if not found:
+					raise QPDumpError("Input module '"+modName+"' is not defined in any of the simulator setups specified for corner '"+name+"'.")
 			
 			# Dump heads
-			txt+=(indentStr*ilevel)+"'heads': "+formatNameList([h for h in modulesMap.keys()])+", \n"
+			cdict['heads']=[h[0].strip() for h in c[1]['heads']]
 			
-			# Check all modules across all heads
-			for mr in c[1]['modules']:
-				for h in modulesMap.keys():
-					if mr[0] not in modulesMap[h]:
-						raise QPDumpError("Input module '"+mr[0]+"' is not defined in simulator setup '"+h+"'.")
-			
-			txt+=(indentStr*ilevel)+"'modules': "+formatNameList([m[0] for m in c[1]['modules']])+", \n"
+			# Dump modules
+			cdict['modules']=[m[0].strip() for m in c[1]['modules']]
 			
 			# Dump params
-			txt+=(indentStr*ilevel)+"'params': {\n"
-			ilevel+=1
-			txt1, names1 = processParams(c[1]['params'], "Parameter", localsDict, ilevel)
-			txt+=txt1
-			ilevel-=1
-			txt+=(indentStr*ilevel)+"},\n"
+			pdict, _ = processParams(c[1]['params'], "Parameter", localsDict)
+			cdict['params']=pdict
 			
-			ilevel-=1
-			txt+=(indentStr*ilevel)+"}, \n"
+			cornersDict[name]=cdict
 			
 		except QPDumpError as e:
 			raise QPDumpError("In definition of corner '"+name+"' (row "+str(ii+1)+"). \n"+str(e))
+		
+		return cornersDict, names
 	
-	ilevel-=1
-	txt+=(indentStr*ilevel)+"}\n"
-	return txt, names
-
-def dumpRequirements(description, task, localsDict={}, ilevel=0):
-	# Build corner list for all heads
+def dumpRequirements(description, task, localsDict={}):
+	# Build corner sets for all heads, blank for now
 	cornersForHead={ h[0].strip(): [] for h in description['heads']}
+	# All corners defined in this task
 	allCorners=set([])
 	for c in task[1]['corners']:
 		cname=c[0].strip()
@@ -84,12 +83,12 @@ def dumpRequirements(description, task, localsDict={}, ilevel=0):
 	# Build measureName to index map 
 	m2index={}
 	for ii in range(len(description['measures'])):
-		m2index[description['measures'][ii][0]]=ii
+		m2index[description['measures'][ii][0].strip()]=ii
 	
 	# Build analysisName to index map 
 	a2index={}
 	for ii in range(len(description['analyses'])):
-		a2index[description['analyses'][ii][0]]=ii
+		a2index[description['analyses'][ii][0].strip()]=ii
 	
 	# Verify if measures exist in project setup, check for duplicates
 	names=[]
@@ -180,40 +179,36 @@ def dumpRequirements(description, task, localsDict={}, ilevel=0):
 		includeMeasure=m[0]
 		
 		s=m[2].strip()
+		lo=None
 		if len(s)>0:
 			try:
 				lo=readNumeric(s)
 			except Exception as e:
 				raise QPDumpError("Lower bound for requirement '"+name+"' is not a number. \n"+str(e))
-		else:
-			lo=None
 		
 		s=m[3].strip()
+		hi=None
 		if len(s)>0:
 			try:
 				hi=readNumeric(s)
 			except Exception as e:
 				raise QPDumpError("Upper bound for requirement '"+name+"' is not a number. \n"+str(e))
-		else:
-			hi=None
-		
+			
 		s=m[4].strip()
+		norm=None
 		if len(s)>0:
 			try:
 				norm=readNumeric(s)
 			except Exception as e:
 				raise QPDumpError("Norm for requirement '"+name+"' is not a number. \n"+str(e))
-		else:
-			norm=None
-		
+			
 		s=m[5].strip()
+		tradeoff=None
 		if len(s)>0:
 			try:
 				tradeoff=readNumeric(s)
 			except Exception as e:
 				raise QPDumpError("Tradeoff for requirement '"+name+"' is not a number. \n"+str(e))
-		else:
-			tradeoff=None
 			
 		# Verify
 		if lo is not None and hi is not None and lo>hi:
@@ -238,55 +233,27 @@ def dumpRequirements(description, task, localsDict={}, ilevel=0):
 			excludeList.append(name)
 	
 	# Dump
-	txt=(indentStr*ilevel)+'{\n'
-	ilevel+=1
+	reqData={}
 	
-	txt+=(indentStr*ilevel)+"'exclude': [\n"
-	ilevel+=1
-	for name in excludeList:
-		txt+=(indentStr*ilevel)+repr(name)+", \n"
-	ilevel-=1
-	txt+=(indentStr*ilevel)+"],\n"
+	# Excluded measures (not subject to optimization)
+	reqData['exclude']=excludeList
 	
-	txt+=(indentStr*ilevel)+"'lower': {\n"
-	ilevel+=1
-	for name in names:
-		if name in lowerDict:
-			txt+=(indentStr*ilevel)+repr(name)+": "+repr(lowerDict[name])+", \n"
-	ilevel-=1
-	txt+=(indentStr*ilevel)+"},\n"
+	# Lower bounds
+	reqData['lower']=lowerDict
 	
-	txt+=(indentStr*ilevel)+"'upper': {\n"
-	ilevel+=1
-	for name in names:
-		if name in upperDict:
-			txt+=(indentStr*ilevel)+repr(name)+": "+repr(upperDict[name])+", \n"
-	ilevel-=1
-	txt+=(indentStr*ilevel)+"},\n"
+	# Upper bounds
+	reqData['upper']=upperDict
 	
-	txt+=(indentStr*ilevel)+"'norm': {\n"
-	ilevel+=1
-	for name in names:
-		if name in normDict:
-			txt+=(indentStr*ilevel)+repr(name)+": "+repr(normDict[name])+", \n"
-	ilevel-=1
-	txt+=(indentStr*ilevel)+"},\n"
+	# Norms
+	reqData['norm']=normDict
 	
-	txt+=(indentStr*ilevel)+"'tradeoff': {\n"
-	ilevel+=1
-	for name in names:
-		if name in tradeoffDict:
-			txt+=(indentStr*ilevel)+repr(name)+": "+repr(tradeoffDict[name])+", \n"
-	ilevel-=1
-	txt+=(indentStr*ilevel)+"},\n"
+	# Tradeoffs
+	reqData['tradeoff']=tradeoffDict
 	
-	ilevel-=1
-	txt+=(indentStr*ilevel)+"}\n"
-	return txt, names
+	return reqData, names
 
-def dumpParameters(description, task, localsDict={}, ilevel=0):
-	txt=(indentStr*ilevel)+'{\n'
-	ilevel+=1
+def dumpParameters(description, task, localsDict={}):
+	pdict={}
 	
 	# Collect design parameters from project
 	designPar={ row[0]: (readNumeric(row[2]), readNumeric(row[3])) for row in description['designpar']}
@@ -367,24 +334,19 @@ def dumpParameters(description, task, localsDict={}, ilevel=0):
 				raise QPDumpError("Lower and upper limit must both be specified or unspecified.")
 			
 			# Dump parameter
-			txt+=(indentStr*ilevel)+repr(name)+": {\n"
-			ilevel+=1
-			txt+=(indentStr*ilevel)+"'lo': "+repr(pLo)+", \n"
-			txt+=(indentStr*ilevel)+"'hi': "+repr(pHi)+", \n"
-			txt+=(indentStr*ilevel)+"'init': "+repr(pIni)+", \n"
-			ilevel-=1
-			txt+=(indentStr*ilevel)+"}, \n"
-		
+			pdict[name]={
+				'lo': pLo, 
+				'hi': pHi, 
+				'init': pIni
+			}
+			
 		except QPDumpError as e:
 			raise QPDumpError("In definition of design parameter '"+name+"' (row "+str(ii+1)+"). \n"+str(e))
 	
-	ilevel-=1
-	txt+=(indentStr*ilevel)+"}\n"
-	return txt, names, optNames, fixedNames
+	return pdict, names, optNames, fixedNames
 	
-def dumpSettings(description, task, localsDict={}, ilevel=0):
-	txt=(indentStr*ilevel)+'{\n'
-	ilevel+=1
+def dumpSettings(description, task, localsDict={}):
+	sdict={}
 	
 	# Failure penalty
 	s=task[1]['settings']['failurepenalty']
@@ -394,23 +356,23 @@ def dumpSettings(description, task, localsDict={}, ilevel=0):
 		raise QPDumpError("Failure penalty must be a number. \n"+str(e))
 	if fp<=0:
 		raise QPDumpError("Failure penalty must be positive.")
-	txt+=(indentStr*ilevel)+"'failurepenalty': "+repr(fp)+", \n"
+	sdict['failurepenalty']=fp
 	
 	# Stop when all requirements are satisfied
 	b=task[1]['settings']['stopsatisfied']
-	txt+=(indentStr*ilevel)+"'stopsatisfied': "+repr(b)+", \n"
+	sdict['stopsatisfied']=b
 	
 	# Method
 	s=task[1]['settings']['method']
-	txt+=(indentStr*ilevel)+"'method': "+repr(s)+", \n"
+	sdict['method']=s
 	
 	# Forward solution
 	b=task[1]['settings']['forwardsolution']
-	txt+=(indentStr*ilevel)+"'forwardsolution': "+repr(b)+", \n"
+	sdict['forwardsolution']=b
 	
 	# Relevant corners
 	b=task[1]['settings']['relevantcorners']
-	txt+=(indentStr*ilevel)+"'incrementalcorners': "+repr(b)+", \n"
+	sdict['incrementalcorners']=b
 	
 	# Maxiter
 	s=task[1]['settings']['maxiter'].strip()
@@ -423,7 +385,7 @@ def dumpSettings(description, task, localsDict={}, ilevel=0):
 			raise QPDumpError("Maximal number of iterations is not a number. \n"+str(e))
 		if fp<0:
 			raise QPDumpError("Maximal number of iterations must be positive.")
-	txt+=(indentStr*ilevel)+"'maxiter': "+repr(fp)+", \n"
+	sdict['maxiter']=fp
 	
 	# Stoptol
 	s=task[1]['settings']['stoptol'].strip()
@@ -436,7 +398,7 @@ def dumpSettings(description, task, localsDict={}, ilevel=0):
 			raise QPDumpError("Optimizer stoping tolerance is not a number. \n"+str(e))
 		if fp<0:
 			raise QPDumpError("Optimizer stoping tolerance must be positive.")
-	txt+=(indentStr*ilevel)+"'stoptol': "+repr(fp)+", \n"
+	sdict['stoptol']=fp
 	
 	# initialstep
 	s=task[1]['settings']['initialstep'].strip()
@@ -449,7 +411,7 @@ def dumpSettings(description, task, localsDict={}, ilevel=0):
 			raise QPDumpError("Initial step is not a number. \n"+str(e))
 		if fp==0:
 			raise QPDumpError("Initial step must be nonzero.")
-	txt+=(indentStr*ilevel)+"'initialstep': "+repr(fp)+", \n"
+	sdict['initialstep']=fp
 	
 	# Tradeoffmultiplier
 	s=task[1]['settings']['tradeoffmultiplier'].strip()
@@ -459,39 +421,24 @@ def dumpSettings(description, task, localsDict={}, ilevel=0):
 		raise QPDumpError("Tradeoff multiplier must be a number. \n"+str(e))
 	if fp<0:
 		raise QPDumpError("Tradeoff multiplier must be positive.")
-	txt+=(indentStr*ilevel)+"'tradeoffmultiplier': "+repr(fp)+", \n"
+	sdict['tradeoffmultiplier']=fp
 	
 	# evaluator settings
-	txt+=(indentStr*ilevel)+"'evaluatorsettings': {\n"
-	ilevel+=1
-	txt1, names1 = processParams(task[1]['settings']['evaluatorsettings'], "Evaluator setting", localsDict, ilevel)
-	txt+=txt1
-	ilevel-=1
-	txt+=(indentStr*ilevel)+"},\n"
+	pdict, _ = processParams(task[1]['settings']['evaluatorsettings'], "Evaluator setting", localsDict)
+	sdict['evaluatorsettings']=pdict
 		
 	# aggregator settings
-	txt+=(indentStr*ilevel)+"'aggregatorsettings': {\n"
-	ilevel+=1
-	txt1, names1 = processParams(task[1]['settings']['aggregatorsettings'], "Aggregator setting", localsDict, ilevel)
-	txt+=txt1
-	ilevel-=1
-	txt+=(indentStr*ilevel)+"},\n"
+	pdict, _ = processParams(task[1]['settings']['aggregatorsettings'], "Aggregator setting", localsDict)
+	sdict['aggregatorsettings']=pdict
 	
 	# optimizer settings
-	txt+=(indentStr*ilevel)+"'optimizersettings': {\n"
-	ilevel+=1
-	txt1, names1 = processParams(task[1]['settings']['optimizersettings'], "Optimizer setting", localsDict, ilevel)
-	txt+=txt1
-	ilevel-=1
-	txt+=(indentStr*ilevel)+"},\n"
+	pdict, _ = processParams(task[1]['settings']['optimizersettings'], "Optimizer setting", localsDict)
+	sdict['optimizersettings']=pdict
 	
-	ilevel-=1
-	txt+=(indentStr*ilevel)+"}\n"
-	return txt
+	return sdict
 
-def dumpOutput(description, task, localsDict={}, ilevel=0):
-	txt=(indentStr*ilevel)+'{\n'
-	ilevel+=1
+def dumpOutput(description, task, localsDict={}):
+	odict={}
 	
 	# simulatordebug
 	s=task[1]['output']['simulatordebug'].strip()
@@ -504,7 +451,7 @@ def dumpOutput(description, task, localsDict={}, ilevel=0):
 			raise QPDumpError("Simulator debug level is not a number. \n"+str(e))
 		if fp<0:
 			raise QPDumpError("Simulator debug level must be positive.")
-	txt+=(indentStr*ilevel)+"'simulatordebug': "+repr(fp)+", \n"
+	odict['simulatordebug']=fp
 	
 	# evaluatordebug
 	s=task[1]['output']['evaluatordebug'].strip()
@@ -517,7 +464,7 @@ def dumpOutput(description, task, localsDict={}, ilevel=0):
 			raise QPDumpError("Evaluator debug level is not a number. \n"+str(e))
 		if fp<0:
 			raise QPDumpError("Evaluator debug level must be positive.")
-	txt+=(indentStr*ilevel)+"'evaluatordebug': "+repr(fp)+", \n"
+	odict['evaluatordebug']=fp
 	
 	# aggregatordebug
 	s=task[1]['output']['aggregatordebug'].strip()
@@ -530,7 +477,7 @@ def dumpOutput(description, task, localsDict={}, ilevel=0):
 			raise QPDumpError("Aggregator debug level is not a number. \n"+str(e))
 		if fp<0:
 			raise QPDumpError("Aggregator debug level must be positive.")
-	txt+=(indentStr*ilevel)+"'aggregatordebug': "+repr(fp)+", \n"
+	odict['aggregatordebug']=fp
 	
 	# optimizerdebug
 	s=task[1]['output']['optimizerdebug'].strip()
@@ -543,7 +490,7 @@ def dumpOutput(description, task, localsDict={}, ilevel=0):
 			raise QPDumpError("Optimizer debug level is not a number. \n"+str(e))
 		if fp<0:
 			raise QPDumpError("Optimizer debug level must be positive.")
-	txt+=(indentStr*ilevel)+"'optimizerdebug': "+repr(fp)+", \n"
+	odict['optimizerdebug']=fp
 	
 	# taskdebug
 	s=task[1]['output']['taskdebug'].strip()
@@ -556,68 +503,64 @@ def dumpOutput(description, task, localsDict={}, ilevel=0):
 			raise QPDumpError("Task debug level is not a number. \n"+str(e))
 		if fp<0:
 			raise QPDumpError("Task debug level must be positive.")
-	txt+=(indentStr*ilevel)+"'taskdebug': "+repr(fp)+", \n"
+	odict['taskdebug']=fp
 	
 	b=task[1]['output']['keepfiles']
-	txt+=(indentStr*ilevel)+"'keepfiles': "+repr(b)+", \n"
+	odict['keepfiles']=b
 	
 	b=task[1]['output']['saveallresults']
-	txt+=(indentStr*ilevel)+"'saveallresults': "+repr(b)+", \n"
+	odict['saveallresults']=b
 	
 	b=task[1]['output']['savewaveforms']
-	txt+=(indentStr*ilevel)+"'savewaveforms': "+repr(b)+", \n"
+	odict['savewaveforms']=b
 	
-	ilevel-=1
-	txt+=(indentStr*ilevel)+"}\n"
-	return txt
+	return odict
 
-def dumpCBD(description, task, varDict={}, ilevel=0):
-	name=task[0]
+def dumpCBD(description, task, varDict={}):
+	taskData={}
 	
-	txt=(indentStr*ilevel)+"taskData={}\n\n"
-	
-	txt+=(indentStr*ilevel)+"taskData['name']="+repr(task[0])+"\n\n"
-	
-	txt+=(indentStr*ilevel)+"taskData['type']="+repr(task[1]['type'])+"\n\n"
+	taskData['name']=task[0].strip()
+	taskData['type']=task[1]['type']
 	
 	workDict={ name: val for (name, val) in varDict.items() }
-	txt1, names = dumpRequirements(description, task, workDict, ilevel)
-	txt+=(indentStr*ilevel)+"taskData['requirements']="+txt1
-	txt+=(indentStr*ilevel)+"taskData['requirementNames']="+formatNameList(names)+"\n\n"
+	rdict, names = dumpRequirements(description, task, workDict)
+	taskData['requirements']=rdict
+	taskData['requirementNames']=names
 	
 	workDict={ name: val for (name, val) in varDict.items() }
-	txt1, names, optNames, fixedNames = dumpParameters(description, task, workDict, ilevel)
-	txt+=(indentStr*ilevel)+"taskData['parameters']="+txt1
-	txt+=(indentStr*ilevel)+"taskData['parameterNames']="+formatNameList(names)+"\n"
-	txt+=(indentStr*ilevel)+"taskData['optParameterNames']="+formatNameList(optNames)+"\n"
-	txt+=(indentStr*ilevel)+"taskData['fixedParameterNames']="+formatNameList(fixedNames)+"\n\n"
+	pdict, names, optNames, fixedNames = dumpParameters(description, task, workDict)
+	taskData['parameters']=pdict
+	taskData['parameterNames']=names
+	taskData['optParameterNames']=optNames
+	taskData['fixedParameterNames']=fixedNames
 	
 	workDict={ name: val for (name, val) in varDict.items() }
-	txt1, names = dumpCorners(description, task, workDict, ilevel)
-	txt+=(indentStr*ilevel)+"taskData['corners']="+txt1
-	txt+=(indentStr*ilevel)+"taskData['cornerNames']="+formatNameList(names)+"\n\n"
+	cdict, names = dumpCorners(description, task, workDict)
+	taskData['corners']=cdict
+	taskData['cornerNames']=names
 	
 	workDict={ name: val for (name, val) in varDict.items() }
-	txt1 = dumpSettings(description, task, workDict, ilevel)
-	txt+=(indentStr*ilevel)+"taskData['settings']="+txt1+"\n"
+	sdict = dumpSettings(description, task, workDict)
+	taskData['settings']=sdict
 	
 	workDict={ name: val for (name, val) in varDict.items() }
-	txt1 = dumpOutput(description, task, workDict, ilevel)
-	txt+=(indentStr*ilevel)+"taskData['output']="+txt1
+	odict = dumpOutput(description, task, workDict)
+	taskData['output']=odict
 	
 	# Check if there are any parameters defined for the optimizer
-	if len(optNames)<=0 and task[1]['settings']['method']!="none":
+	if len(optNames)<=0 and task[1]['settings']['method'] not in ["none", "noneFull"]:
 		raise QPDumpError("No optimization parameters defined.\n")
 
-	return txt
+	return taskData
 
 
 if __name__ == '__main__':
 	from sampledata import data
+	from pprint import pprint
 	
 	try:
-		varDict=getVariables(data)
-		print(dumpCBD(data, data['tasks'][0], varDict))
+		varDict={}
+		pprint(dumpCBD(data, data['tasks'][0], varDict))
 	except QPDumpError as e:
 		raise QPDumpError("Error dumping task '"+data['tasks'][0][0]+"'.\n"+str(e))
 	

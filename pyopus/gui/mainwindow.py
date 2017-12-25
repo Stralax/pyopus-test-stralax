@@ -396,14 +396,14 @@ class QPMainWindow(QMainWindow):
 			
 			# Dump common part
 			try:
-				txtCommon, varDict = dumpProject(self.data)
+				dictCommon, varDict = dumpProject(self.data)
 			except QPDumpError as e:
 				raise QPDumpError("Error dumping problem description (common part).\n"+str(e))
 				
 			# Dump task part
 			try:
 				dumper=taskDumper[taskData[1]['type']]
-				txtTask = dumper(self.data, taskData, varDict)
+				dictTask = dumper(self.data, taskData, varDict)
 			except QPDumpError as e:
 				raise QPDumpError("Error dumping problem description (task part).\n"+str(e))
 			
@@ -411,7 +411,7 @@ class QPMainWindow(QMainWindow):
 			if mpi:
 				# MPI settings from task
 				try:
-					txtMPI = dumpMPI(self.data, taskData, varDict)
+					dictMPI = dumpMPI(self.data, taskData, varDict)
 				except QPDumpError as e:
 					raise QPDumpError("Error dumping MPI setup (task part).\n"+str(e))
 			
@@ -445,7 +445,7 @@ class QPMainWindow(QMainWindow):
 				with open(os.path.join(name, "runme.py"), "w") as f:
 					# Encoding
 					f.write("# -*- coding: UTF-8 -*-\n")
-					f.write("import os, sys, traceback\n")
+					f.write("import os, sys, traceback, json\n")
 					f.write("from pyopus.misc.debug import DbgSetup, DbgMsgOut\n")
 					f.write("DbgSetup(True, 1)\n")
 					f.write("\n")
@@ -455,12 +455,13 @@ class QPMainWindow(QMainWindow):
 						f.write("useMPI=False\n")
 					else:
 						f.write("useMPI=True\n")
-						f.write(txtMPI+"\n")
+						f.write("mpiData="); pprint(dictMPI, stream=f)
+						f.write("\n")
 						
 					f.write("\n")
-					f.write(txtCommon)
+					f.write("projData="); pprint(dictCommon, stream=f)
 					f.write("\n")
-					f.write(txtTask)
+					f.write("taskData="); pprint(dictTask, stream=f)
 					f.write("\n")
 					f.write("if __name__=='__main__':\n")
 					

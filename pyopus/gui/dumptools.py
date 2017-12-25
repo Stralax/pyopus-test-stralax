@@ -1,17 +1,14 @@
 import ast, string, re, traceback, sys, shutil, os.path
 
-from ..simulator import simulatorModule
 from .fstools import fileInfo
 from .. import PyOpusError
 
 # TODO: detect empty projects
 
-# TODO: switch to JSON output
-
 __all__ = [ 
 	"compileCode", 
 	"validateIdentifier", "validateLowercaseIdentifier", "validateAlphanumeric", "isNumber", 
-	"readNumeric", "QPDumpError", "writeFiles", "dumpProject", "indentStr" , "getVariables", 
+	"readNumeric", "QPDumpError", "writeFiles", "dumpProject", "getVariables", 
 	"formatNameList" 
 ]
 
@@ -103,9 +100,6 @@ def validateLowercaseIdentifier(txt):
 def validateAlphanumeric(txt):
 	return re.match(reAlphanumeric, txt)
 
-# Indentation element	
-indentStr="  "
-
 # parameters
 #   1) #literal_string representing a Python expression
 #   2) space separated list of items 3)-6)
@@ -139,29 +133,39 @@ def runCode(c, name, globalsDict={}, localsDict={}, isEval=True):
 #   5) boolean
 #   6) string_without_whitespace
 # A string with a leading # (pythonic expression) is evaluated immediately
-def extractValue(name, valstr, localsDict={}):
+# Setting asExpression to True returns an expression that after evaluation will yield the extracted value
+def extractValue(name, valstr, localsDict={}, asExpression=False):
 	if isPythonExpression(valstr):
 		c=compileCode(valstr[1:], name+" expression", True)
-		val=runCode(c, globals(), localsDict)
-		return val
+		if asExpression:
+			return valstr[1:]
+		else:
+			return runCode(c, globals(), localsDict)
 	elif isList(valstr):
-		return readList(valstr)
+		
+		val=readList(valstr)
 	elif isNumber(valstr) or isBoolean(valstr):
-		return readNumeric(valstr)
+		val=readNumeric(valstr)
 	else:
 		# literal string
-		return valstr
+		val=valstr
+	
+	if asExpression:
+		return repr(val)
+	else:
+		return val
 
 #
 # End generic part 
 #
 
 # Process parameter, option, setting, and variable values
-def processParams(paramTab, item, localsDict={}, ilevel=0):
+# Setting asExpression to True returns a dictionaty whose members must be evaluated to yield the extracted values
+def processParams(paramTab, item, localsDict={}, asExpression=False):
 	ii=0
 	names=[]
 	nameIndices={}
-	txt=''
+	pdict={}
 	for row in paramTab:
 		name=row[0].strip()
 		
@@ -181,22 +185,22 @@ def processParams(paramTab, item, localsDict={}, ilevel=0):
 			raise QPDumpError(item+" name '"+name+"' is not defined. See row "+str(ii+1)+".")
 		
 		try:
-			formatted=repr(extractValue(name, valstr, localsDict))
+			exValue=extractValue(name, valstr, localsDict, asExpression=asExpression)
 		except QPDumpError as e:
 			raise QPDumpError(item+" processing failed for '"+name+"' (row "+str(ii)+"):\n"+str(e))
 		
-		txt+=(indentStr*ilevel)+repr(name)+": "+formatted+", \n"
+		pdict[name]=exValue
 		
 		ii+=1
 	
-	return txt, names
+	return pdict, names
 
 # Process modules
-def processModules(modulesTab, ilevel=0):
+def processModules(modulesTab):
 	ii=0
 	names=[]
 	nameIndices={}
-	txt=''
+	mdict={}
 	for row in modulesTab:
 		name=row[0].strip()
 		if not validateIdentifier(name):
@@ -209,17 +213,15 @@ def processModules(modulesTab, ilevel=0):
 		nameIndices[name]=ii
 		
 		# Dump it
-		txt+=(indentStr*ilevel)+repr(name)+": { 'file': "+repr(row[1].strip())
+		mdict[name]={
+			'file': row[1].strip(), 
+		}
 		if len(row)>2 and len(row[2].strip())>0:
-			txt+=", 'section': "+repr(row[2].strip())+""
-		txt+=" },\n"
+			mdict[name]['section']=row[2].strip()
 		
-	return txt, names
+	return mdict, names
 
-def dumpHeads(description, localsDict={}, ilevel=0):
-	txt=(indentStr*ilevel)+'{\n'
-	ilevel+=1
-	
+def dumpHeads(description, localsDict={}):
 	names=[]
 	head2sim={}
 	nameIndices={}
@@ -228,6 +230,7 @@ def dumpHeads(description, localsDict={}, ilevel=0):
 	if nheads<1:
 		raise QPDumpError("No simulator setup defined.")
 	
+	headsDict={}
 	for ii in range(nheads):
 		h=description['heads'][ii]
 		name=h[0].strip()
@@ -243,88 +246,69 @@ def dumpHeads(description, localsDict={}, ilevel=0):
 			nameIndices[name]=ii
 			
 			# OK, start building a head
-			txt+=(indentStr*ilevel)+repr(name)+": {\n"
-			ilevel+=1
+			hdict={}
 			
 			# Simulator
-			txt+=(indentStr*ilevel)+"'simulator': "+repr(h[1]['simulator'])+", \n"
+			hdict['simulator']=h[1]['simulator']
 			
 			# Settings
-			txt+=(indentStr*ilevel)+"'settings': {\n"
-			ilevel+=1
-			txt1, names1 = processParams(h[1]['settings'], "Setting", localsDict, ilevel)
-			txt+=txt1
-			ilevel-=1
-			txt+=(indentStr*ilevel)+"},\n"
+			sdict, _ = processParams(h[1]['settings'], "Setting", localsDict)
+			hdict['settings']=sdict
 			
 			# Options
-			txt+=(indentStr*ilevel)+"'options': {\n"
-			ilevel+=1
-			txt1, names1 = processParams(h[1]['options'], "Option", localsDict, ilevel)
-			txt+=txt1
-			ilevel-=1
-			txt+=(indentStr*ilevel)+"},\n"
+			odict, _ = processParams(h[1]['options'], "Option", localsDict)
+			hdict['options']=odict
 			
 			# Params
-			txt+=(indentStr*ilevel)+"'params': {\n"
-			ilevel+=1
-			txt1, names1 = processParams(h[1]['params'], "Parameter", localsDict, ilevel)
-			txt+=txt1
-			ilevel-=1
-			txt+=(indentStr*ilevel)+"},\n"
+			pdict, _ = processParams(h[1]['params'], "Parameter", localsDict)
+			hdict['params']=pdict
 			
 			# Modules
-			txt+=(indentStr*ilevel)+"'moddefs': {\n"
-			ilevel+=1
-			txt1, names1 = processModules(h[1]['moddefs'], ilevel)
-			txt+=txt1
-			ilevel-=1
-			txt+=(indentStr*ilevel)+"},\n"
+			mdict, _ = processModules(h[1]['moddefs'])
+			hdict['moddefs']=mdict
+			
+			# Add to heads structure
+			headsDict[name]=hdict
 			
 			# Add to head2sim structure
-			head2sim[name]=h[1]['simulator']
+			head2sim[name]=hdict['simulator']
 			
-			# End building a head
-			ilevel-=1
-			txt+=(indentStr*ilevel)+"}, \n"
-			ii+=1
 		except QPDumpError as e:
 			raise QPDumpError("In simulator definition '"+name+"' (row "+str(ii+1)+"). \n"+str(e))
 	
-	ilevel-=1
-	txt+=(indentStr*ilevel)+"}\n"
-	return txt, names, head2sim
+	return headsDict, names, head2sim
 
-def dumpVariables(description, ilevel=0):
-	txt=(indentStr*ilevel)+'{\n'
-	ilevel+=1
-	
-	# Variables are evaluated in an environment with empty locals
+def dumpVariables(description):
+	# Variables are not evaluated here, only a string that must be evaluated to get the variable is stored
 	try:
-		txt1, names1 = processParams(description['variables'], "Variable", {}, ilevel)
-		txt+=txt1
+		vdict, names1 = processParams(description['variables'], "Variable", {}, asExpression=True)
 	except QPDumpError as e:
 		raise QPDumpError("In variables definition: \n"+str(e))
 	
-	ilevel-=1
-	txt+=(indentStr*ilevel)+"}\n"
-	return txt, names1
+	return vdict, names1
 
-def getVariables(description):
+def getVariables(vdict):
+	# Returns a dictionary of evaluated variables
 	varDict={}
-	for var in description['variables']:
-		name, valtxt = var
-		name=name.strip()
-		valtxt=valtxt.strip()
+	for name, defstr in vdict.items():
+		try:
+			c=compileCode(defstr, "variable '"+name+"' definition", isEval=True)
+		except QPDumpError as e:
+			raise QPDumpError("Expression parse failed.\n"+str(e))
 		
 		try:
-			varDict[name]=extractValue(name, valtxt)
+			v=runCode(
+				c, "variable '"+name+"' definition", 
+				globalsDict={}, localsDict={}, 
+				isEval=True
+			)
+			varDict[name]=v
 		except QPDumpError as e:
 			raise QPDumpError("In variable evaluation of '"+name+"'. \n"+str(e))
 	
 	return varDict
 
-# A hash prefixed string specified a variable expression whose result is the list of object names
+# A hash prefixed string specifies a variable expression whose result is the list of object names
 def dumpSave(saveRow):
 	saveTxt=saveRow[1].strip()
 	
@@ -417,7 +401,7 @@ def dumpSave(saveRow):
 		return saveTxt
 	
 	
-def dumpAnalyses(description, localsDict={}, ilevel=0):
+def dumpAnalyses(description, localsDict={}):
 	analysesTab=description['analyses']
 	
 	# Collect head names, build index map
@@ -426,8 +410,8 @@ def dumpAnalyses(description, localsDict={}, ilevel=0):
 	for ii in range(len(description['heads'])):
 		h=description['heads'][ii]
 		headIndexMap[h[0].strip()]=ii
-	txt=(indentStr*ilevel)+'{\n'
-	ilevel+=1
+	
+	ansDict={}
 	
 	names=[]
 	an2head={}
@@ -452,59 +436,45 @@ def dumpAnalyses(description, localsDict={}, ilevel=0):
 			nameIndices[name]=ii
 			
 			# OK, start building an analysis
-			txt+=(indentStr*ilevel)+repr(name)+": {\n"
-			ilevel+=1
+			adict={}
 			
 			# Simulator
 			simHead=h[1]['head'].strip()
 			if simHead not in headsSet:
 				raise QPDumpError("Analysis is using an undefined simulator setup '"+simHead+"'.")
-			txt+=(indentStr*ilevel)+"'head': "+repr(simHead)+", \n"
+			adict['head']=simHead
 			
 			# Collect module names
 			modulesSet=set([mod[0].strip() for mod in description['heads'][headIndexMap[simHead]][1]['moddefs']])
 			
 			# Modules
-			txt+=(indentStr*ilevel)+"'modules': [\n"
-			ilevel+=1
+			mlist=[]
 			for kk in range(len(h[1]['modules'])):
 				row=h[1]['modules'][kk]
 				modTxt=row[0].strip()
 				if modTxt not in modulesSet:
 					raise QPDumpError("Analysis is using an undefined input module '"+modTxt+"' (row "+str(kk+1)+").\nThe input module should be defined in the '"+simHead+"' simulator setup.")
-				txt+=(indentStr*ilevel)+repr(modTxt)+", \n"
-			ilevel-=1
-			txt+=(indentStr*ilevel)+"],\n"
+				mlist.append(modTxt)
+			adict['modules']=mlist
 			
 			# Options
-			txt+=(indentStr*ilevel)+"'options': {\n"
-			ilevel+=1
-			txt1, names1 = processParams(h[1]['options'], "Option", localsDict, ilevel)
-			txt+=txt1
-			ilevel-=1
-			txt+=(indentStr*ilevel)+"},\n"
+			odict, _ = processParams(h[1]['options'], "Option", localsDict)
+			adict['options']=odict
 			
 			# Params
-			txt+=(indentStr*ilevel)+"'params': {\n"
-			ilevel+=1
-			txt1, names1 = processParams(h[1]['params'], "Parameter", localsDict, ilevel)
-			txt+=txt1
-			ilevel-=1
-			txt+=(indentStr*ilevel)+"},\n"
+			pdict, _ = processParams(h[1]['params'], "Parameter", localsDict)
+			adict['params']=pdict
 			
 			# Saves
-			txt+=(indentStr*ilevel)+"'saves': [\n"
-			ilevel+=1
+			slist=[]
 			for kk in range(len(h[1]['saves'])):
 				saveRow=h[1]['saves'][kk]
 				try:
 					saveTxt=dumpSave(saveRow)
-					txt+=(indentStr*ilevel)+repr(saveTxt)+", \n"
+					slist.append(saveTxt)
 				except QPDumpError as e:
 					raise QPDumpError("Bad save directive in row "+str(kk+1)+". \n"+str(e))
-			ilevel-=1
-			txt+=(indentStr*ilevel)+"],\n"
-						
+			adict['saves']=slist
 			
 			# Command
 			commandTxt=h[1]['command'].strip()
@@ -512,23 +482,20 @@ def dumpAnalyses(description, localsDict={}, ilevel=0):
 				compileCode(commandTxt, name+" command", isEval=True)
 			except QPDumpError as e:
 				raise QPDumpError("Command parse failed.\n"+str(e))
-			txt+=(indentStr*ilevel)+"'command': "+repr(commandTxt)+", \n"
+			adict['command']=commandTxt
 			
+			# Add to analyses to head map
 			an2head[name]=simHead
 			
-			# End building an analysis
-			ilevel-=1
-			txt+=(indentStr*ilevel)+"}, \n"
-			ii+=1
+			# Add to analyses dict
+			ansDict[name]=adict
 			
 		except QPDumpError as e:
 			raise QPDumpError("In analysis definition '"+name+"' (row "+str(ii+1)+"). \n"+str(e))
 			
-	ilevel-=1
-	txt+=(indentStr*ilevel)+"}\n"
-	return txt, names, an2head
+	return ansDict, names, an2head
 
-def dumpMeasures(description, localsDict={}, ilevel=0):
+def dumpMeasures(description, localsDict={}):
 	measuresTab=description['measures']
 	
 	# Collect head names, build index map
@@ -537,8 +504,8 @@ def dumpMeasures(description, localsDict={}, ilevel=0):
 	for ii in range(len(description['analyses'])):
 		a=description['analyses'][ii]
 		analysisIndexMap[a[0].strip()]=ii
-	txt=(indentStr*ilevel)+'{\n'
-	ilevel+=1
+	
+	measDict={}
 	
 	# Need names immediately, remember also if measures are dependent
 	names=[]
@@ -559,15 +526,49 @@ def dumpMeasures(description, localsDict={}, ilevel=0):
 		m=measuresTab[ii]
 		name=m[0].strip()
 		
+		lowerDict={}
+		upperDict={}
+		normDict={}
+		
 		try:
 			if not validateIdentifier(name):
 				raise QPDumpError("Measure name '"+name+"' is not valid.")
 			
 			# OK, start building a measure
-			txt+=(indentStr*ilevel)+repr(name)+": {\n"
-			ilevel+=1
+			mdict={}
 			
-			# TODO: dump lower, upper, norm
+			# Lower
+			lo=None
+			if len(m[1]['lower'].strip())>0:
+				try:
+					lo=int(readNumeric(m[1]['lower']))
+					lowerDict[name]=lo
+				except Exception as e:
+					raise QPDumpError("Lower bound for measure '"+name+"' is not a number. \n"+str(e))
+				
+			# Upper
+			hi=None
+			if len(m[1]['upper'].strip())>0:
+				try:
+					hi=int(readNumeric(m[1]['upper']))
+					upperDict[name]=hi
+				except Exception as e:
+					raise QPDumpError("Upper bound for measure '"+name+"' is not a number. \n"+str(e))
+			
+			# Norm
+			norm=None
+			if len(m[1]['norm'].strip())>0:
+				try:
+					norm=int(readNumeric(m[1]['norm']))
+					normDict[name]=norm
+				except Exception as e:
+					raise QPDumpError("Norm for measure '"+name+"' is not a number. \n"+str(e))
+				
+			# Verify
+			if lo is not None and hi is not None and lo>hi:
+				raise QPDumpError("Lower bound is greater than upper bound for measure '"+name+"'.")
+			if norm is not None and norm<=0:
+				raise QPDumpError("Norm is not greater than zero for measure '"+name+"'.")
 			
 			# Analysis
 			anName=m[1]['analysis'].strip()
@@ -578,28 +579,36 @@ def dumpMeasures(description, localsDict={}, ilevel=0):
 				dependent=False
 			if not dependent and anName not in analysesSet:
 				raise QPDumpError("Measure is using an undefined analysis '"+anName+"'.")
-			txt+=(indentStr*ilevel)+"'analysis': "+(repr(anName) if not dependent else 'None')+", \n"
+			mdict['analysis']=anName if not dependent else None
 			
 			# Depends on measures
 			if dependent:
-				txt+=(indentStr*ilevel)+"'depends': [ \n"
-				ilevel+=1
+				deplist=[]
 				for kk in range(len(m[1]['depends'])):
 					depName=m[1]['depends'][kk][0].strip()
 					if depName not in names:
 						raise QPDumpError("Measure depends on an undefined measure '"+depName+"'.")
 					if isDependent[names.index(depName)]:
 						raise QPDumpError("Measure is dependent and depends on '"+depName+"' which is also dependent.")
-					txt+=(indentStr*ilevel)+repr(depName)+", \n"
-				ilevel-=1
-				txt+=(indentStr*ilevel)+"], \n"
+					deplist.append(depName)
+				mdict['depends']=deplist
 			
 			# Type
-			if not m[1]['vector']:
-				txt+=(indentStr*ilevel)+"'vector': False, \n"
-			else:
-				txt+=(indentStr*ilevel)+"'vector': True, \n"
-				
+			mdict['vector']=bool(m[1]['vector'])
+			
+			# Component names
+			compTxt=m[1]['components'].strip()
+			if len(compTxt)>0 and mdict['vector']:
+				if isPythonExpression(compTxt):
+					# Extract expression, compile
+					try:
+						c=compileCode(compTxt[1:], "component names expression", True)
+					except QPDumpError as e:
+						raise QPDumpError("Component names expression parse failed.\n"+str(e))
+					mdict['components']=compTxt[1:]
+				else:
+					mdict['components']=formatNameList(compTxt.split())
+			
 			# Expression/script
 			failed=False
 			try:
@@ -612,74 +621,21 @@ def dumpMeasures(description, localsDict={}, ilevel=0):
 					c=compileCode(m[1]['expression'], name+" expression", isEval=False)
 				except QPDumpError as e:
 					raise QPDumpError("Expression parse failed.\n"+str(e))
-			txt+=(indentStr*ilevel)+"'expression': "+repr(m[1]['expression'])+", \n"
+			mdict['expression']=m[1]['expression']
 			
-			meas2an[name]=None if dependent else anName
+			# Add to measeure to analysis map
+			meas2an[name]=mdict['analysis']
 			
-			# End building a measure
-			ilevel-=1
-			txt+=(indentStr*ilevel)+"}, \n"
-			ii+=1
+			# Add to measures dict
+			measDict[name]=mdict
 		
 		except QPDumpError as e:
 			raise QPDumpError("In measure definition '"+name+"' (row "+str(ii+1)+"). \n"+str(e))
 		
-	ilevel-=1
-	txt+=(indentStr*ilevel)+"}\n"
-	return txt, names, meas2an
+	return measDict, names, lowerDict, upperDict, normDict, meas2an
 
-def getComponentNames(description, head2sim, an2head, meas2an, localsDict={}):
-	# Dictionary of component name lists, measure name is the key
-	# If components should just be enumerated, the dictionary contains None for that measure
-	# Scalar measures are not listed in the dictionary
-	compNames={}
-	for row in description['measures']:
-		name=row[0].strip()
-		if row[1]['vector']:
-			compTxt=row[1]['components'].strip()
-			if len(compTxt)==0:
-				compNames[name]=None
-			elif isPythonExpression(compTxt):
-				# Extract expression, compile and evaluate with variables as locals
-				
-				# Get simulator module and import ipath
-				anName=meas2an[name]
-				if anName is None:
-					ipath=None
-				else:
-					headName=an2head[anName]
-					simName=head2sim[headName]
-					
-					# Import simulator module
-					try:
-						simMod=simulatorModule(simName)
-					except ImportError:
-						raise QPDumpError("Simulator '"+simName+"' not found when evaluating component names for measure '"+name+"'.")
-					
-					try:
-						ipath=getattr(simMod, "ipath")
-					except AttributeError:
-						raise QPDumpError("Function ipath() not found for simulator '"+simName+"' when evaluating component names for measure '"+name+"'.")
-				
-				# Create dictionary
-				tmpDict={}
-				tmpDict.update(localsDict)
-				if ipath is not None:
-					tmpDict["ipath"]=ipath
-					
-				try:
-					c=compileCode(compTxt[1:], "component names expression", True)
-					compNames[name]=runCode(c, globals(), tmpDict)
-				except QPDumpError as e:
-					raise QPDumpError("In evaluation of component names expression for measure '"+name+"'. \n"+str(e))
-			else:
-				compNames[name]=compTxt.split()
-	return compNames
-
-def dumpDesignParameters(description, ilevel=0):
-	txt=(indentStr*ilevel)+'{\n'
-	ilevel+=1
-	
+def dumpDesignParameters(description):
+	pdict={}
 	names=[]
 	nameIndices={}
 	for ii in range(len(description['designpar'])):
@@ -696,9 +652,6 @@ def dumpDesignParameters(description, ilevel=0):
 			
 			names.append(name)
 			nameIndices[name]=ii
-			
-			txt+=(indentStr*ilevel)+repr(name)+": {\n"
-			ilevel+=1
 			
 			# Get low
 			pTxt=p[2].strip()
@@ -730,23 +683,19 @@ def dumpDesignParameters(description, ilevel=0):
 				if pIni<pLo or pIni>pHi:
 					raise QPDumpError("Initial value outside limits.")
 			
-			txt+=(indentStr*ilevel)+"'lo': "+repr(pLo)+", \n"
-			txt+=(indentStr*ilevel)+"'hi': "+repr(pHi)+", \n"
-			txt+=(indentStr*ilevel)+"'init': "+repr(pIni)+", \n"
+			pdict[name]={
+				'lo': pLo, 
+				'hi': pHi, 
+				'init': pIni
+			}
 			
-			ilevel-=1
-			txt+=(indentStr*ilevel)+"}, \n"
 		except QPDumpError as e:
 			raise QPDumpError("In definition of design parameter '"+name+"' (row "+str(ii+1)+"). \n"+str(e))
 			
-	ilevel-=1
-	txt+=(indentStr*ilevel)+"}\n"
-	return txt, names
+	return pdict, names
 
-def dumpOperatingParameters(description, ilevel=0):
-	txt=(indentStr*ilevel)+'{\n'
-	ilevel+=1
-	
+def dumpOperatingParameters(description):
+	pdict={}
 	names=[]
 	nameIndices={}
 	for ii in range(len(description['oppar'])):
@@ -763,9 +712,6 @@ def dumpOperatingParameters(description, ilevel=0):
 			
 			names.append(name)
 			nameIndices[name]=ii
-			
-			txt+=(indentStr*ilevel)+repr(name)+": {\n"
-			ilevel+=1
 			
 			# Get low
 			pTxt=p[2].strip()
@@ -794,23 +740,19 @@ def dumpOperatingParameters(description, ilevel=0):
 			if pIni<pLo or pIni>pHi:
 				raise QPDumpError("Nominal value outside limits.")
 			
-			txt+=(indentStr*ilevel)+"'lo': "+repr(pLo)+", \n"
-			txt+=(indentStr*ilevel)+"'hi': "+repr(pHi)+", \n"
-			txt+=(indentStr*ilevel)+"'nominal': "+repr(pIni)+", \n"
-			
-			ilevel-=1
-			txt+=(indentStr*ilevel)+"}, \n"
+			pdict[name]={
+				'lo': pLo, 
+				'hi': pHi, 
+				'nominal': pIni
+			}
+
 		except QPDumpError as e:
 			raise QPDumpError("In definition of operating parameter '"+name+"' (row "+str(ii+1)+"). \n"+str(e))
 			
-	ilevel-=1
-	txt+=(indentStr*ilevel)+"}\n"
-	return txt, names
+	return pdict, names
 
-def dumpStatisticalParameters(description, ilevel=0):
-	txt=(indentStr*ilevel)+'{\n'
-	ilevel+=1
-	
+def dumpStatisticalParameters(description):
+	pdict={}
 	names=[]
 	nameIndices={}
 	for ii in range(len(description['statpar'])):
@@ -827,9 +769,6 @@ def dumpStatisticalParameters(description, ilevel=0):
 			
 			names.append(name)
 			nameIndices[name]=ii
-			
-			txt+=(indentStr*ilevel)+repr(name)+": {\n"
-			ilevel+=1
 			
 			# Get low
 			pTxt=p[1].strip()
@@ -848,18 +787,16 @@ def dumpStatisticalParameters(description, ilevel=0):
 			if pLo>=pHi:
 				raise QPDumpError("Lower limit is not smaller than upper limit.")
 			
-			txt+=(indentStr*ilevel)+"'lo': "+repr(pLo)+", \n"
-			txt+=(indentStr*ilevel)+"'hi': "+repr(pHi)+", \n"
-			txt+=(indentStr*ilevel)+"'distribution': "+repr(p[3].strip())+", \n"
+			pdict[name]={
+				'lo': pLo, 
+				'hi': pHi, 
+				'distribution': p[3].strip()
+			}
 			
-			ilevel-=1
-			txt+=(indentStr*ilevel)+"}, \n"
 		except QPDumpError as e:
 			raise QPDumpError("In definition of statistical parameter '"+name+"' (row "+str(ii+1)+"). \n"+str(e))
 			
-	ilevel-=1
-	txt+=(indentStr*ilevel)+"}\n"
-	return txt, names
+	return pdict, names
 
 def designOpStatDuplicatesCheck(description):
 	dlist=set([p[0].strip() for p in description['designpar']])
@@ -880,10 +817,8 @@ def designOpStatDuplicatesCheck(description):
 # Vector components can be given as Python expressions
 # Design/op/stat param values must be numerical constants
 
-def dumpMirrorMap(description, ilevel=0):
-	txt=(indentStr*ilevel)+'{\n'
-	ilevel+=1
-	
+def dumpMirrorMap(description):
+	mmdict={}
 	names=[]
 	nameIndices={}
 	for ii in range(len(description['files'])):
@@ -903,14 +838,12 @@ def dumpMirrorMap(description, ilevel=0):
 				if info['type'] is None:
 					raise QPDumpError("External file/folder not found.")
 			
-			txt+=(indentStr*ilevel)+repr(name)+": '.', \n"
+			mmdict[name]='.'
 			
 		except QPDumpError as e:
 			raise QPDumpError("In definition of file/folder '"+name+"' (row "+str(ii+1)+"). \n"+str(e))
 			
-	ilevel-=1
-	txt+=(indentStr*ilevel)+"}\n"
-	return txt, names
+	return mmdict, names
 
 def checkTasks(description):
 	names=[]
@@ -929,7 +862,6 @@ def checkTasks(description):
 	
 		names.append(name)
 		nameIndices[name]=ii
-		
 	
 def writeFiles(description, destination):
 	for ii in range(len(description['files'])):
@@ -962,68 +894,60 @@ def writeFiles(description, destination):
 def formatNameList(names):
 	return "["+(", ".join([repr(name) for name in names]))+"]"
 
-def dumpProject(description, ilevel=0):
-	txt=(indentStr*ilevel)+"projData={}\n\n"
+def dumpProject(description):
+	projData={}
 	
-	txt1, names = dumpMirrorMap(description, ilevel)
-	txt+=(indentStr*ilevel)+"projData['mirrormap']="+txt1+"\n"
+	mmdict, names = dumpMirrorMap(description)
+	projData['mirrormap']=mmdict
 	
-	txt1, names = dumpVariables(description, ilevel)
-	txt+=(indentStr*ilevel)+"projData['variables']="+txt1
-	txt+=(indentStr*ilevel)+"projData['variableNames']="+formatNameList(names)+"\n\n"
-	varDict=getVariables(description)
-	
-	workDict={ name: val for (name, val) in varDict.items() }
-	txt1, names, head2sim = dumpHeads(description, workDict, ilevel)
-	txt+=(indentStr*ilevel)+"projData['heads']="+txt1
-	txt+=(indentStr*ilevel)+"projData['headNames']="+formatNameList(names)+"\n\n"
+	vdict, names = dumpVariables(description)
+	projData['variables']=vdict
+	projData['variableNames']=names
+	varDict=getVariables(vdict)
 	
 	workDict={ name: val for (name, val) in varDict.items() }
-	txt1, names, an2head = dumpAnalyses(description, workDict, ilevel)
-	txt+=(indentStr*ilevel)+"projData['analyses']="+txt1
-	txt+=(indentStr*ilevel)+"projData['analysisNames']="+formatNameList(names)+"\n\n"
-	
-	txt1, names, meas2an = dumpMeasures(description, ilevel)
-	txt+=(indentStr*ilevel)+"projData['measures']="+txt1
-	txt+=(indentStr*ilevel)+"projData['measureNames']="+formatNameList(names)+"\n"
+	hdict, names, head2sim = dumpHeads(description, workDict)
+	projData['heads']=hdict
+	projData['headNames']=names
 	
 	workDict={ name: val for (name, val) in varDict.items() }
-	cnames=getComponentNames(description, head2sim, an2head, meas2an, workDict)
-	txt+=(indentStr*ilevel)+"projData['componentNames']="+repr(cnames)+"\n\n"
+	adict, names, an2head = dumpAnalyses(description, workDict)
+	projData['analyses']=adict
+	projData['analysisNames']=names
 	
-	txt1, names = dumpDesignParameters(description, ilevel)
-	txt+=(indentStr*ilevel)+"projData['designPar']="+txt1
-	txt+=(indentStr*ilevel)+"projData['designParNames']="+formatNameList(names)+"\n\n"
+	mdict, names, lowerDict, upperDict, normDict, meas2an = dumpMeasures(description)
+	projData['measures']=mdict
+	projData['measureNames']=names
+	projData['measureLower']=lowerDict
+	projData['measureUpper']=upperDict
+	projData['measureNorm']=normDict
 	
-	txt1, names = dumpOperatingParameters(description, ilevel)
-	txt+=(indentStr*ilevel)+"projData['opPar']="+txt1
-	txt+=(indentStr*ilevel)+"projData['opParNames']="+formatNameList(names)+"\n\n"
+	pdict, names = dumpDesignParameters(description)
+	projData['designPar']=pdict
+	projData['designParNames']=names
 	
-	txt1, names = dumpStatisticalParameters(description, ilevel)
-	txt+=(indentStr*ilevel)+"projData['statPar']="+txt1
-	txt+=(indentStr*ilevel)+"projData['statParNames']="+formatNameList(names)+"\n"
+	pdict, names = dumpOperatingParameters(description)
+	projData['opPar']=pdict
+	projData['opParNames']=names
+	
+	pdict, names = dumpStatisticalParameters(description)
+	projData['statPar']=pdict
+	projData['statParNames']=names
 	
 	designOpStatDuplicatesCheck(description)
 	
 	checkTasks(description)
 	
-	return txt, varDict
+	return projData, varDict
 	
 	
 if __name__=='__main__':	
 	from sampledata import data
 	from pprint import pprint
 
-	
 	try:
-		txt, varDict = dumpProject(data)
-		print(txt)
-		
-		workDict={ name: val for (name, val) in varDict.items() }
-		cnames=getComponentNames(data, workDict)
-		
-		print("# Evaluated variables dictionary: ", repr(varDict))
-		print("# Component names: ", repr(cnames))
+		pdict, varDict = dumpProject(data)
+		pprint(pdict)
 		
 	except QPDumpError as e:
 		print("Error dumping problem description.\n"+str(e))
