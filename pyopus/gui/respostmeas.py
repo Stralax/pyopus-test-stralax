@@ -111,8 +111,15 @@ class QPPostMeasures(QPPostBase):
 		# Build requirements
 		if self.ppStruct is not None and self.results is not None:
 			self.nameList=list(self.results.keys())	
-			self.task=self.rec.auxData['task']
-			self.cornerNames=self.task['cornerNames']
+			if 'task' in self.rec.auxData and 'cornerNames' in self.rec.auxData['task']:
+				# Get corner names (optiter record)
+				self.cornerNames=self.rec.auxData['task']['cornerNames']
+			else:
+				# Build list of corner names
+				cNames=set()
+				for mName, vals in self.results.items():
+					cNames.update(list(vals.keys()))
+				self.cornerNames=sorted(list(cNames))
 			
 			# TODO: extract contraints and norm
 			self.constraints={}
