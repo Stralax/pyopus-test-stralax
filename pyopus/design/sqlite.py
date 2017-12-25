@@ -180,10 +180,11 @@ class SQLDataCorners(SQLData):
 
 
 class SQLDataOptIter(SQLData):
-	def __init__(self, parameters, aggregatorData, evaluatorData, waveformData=None):
+	def __init__(self, parameters, aggregatorData, evaluatorData, componentNames, waveformData=None):
 		SQLData.__init__(self)
 		self.parameters=parameters
 		self.aggregatorData=aggregatorData
+		self.componentNames=componentNames
 		self.evaluatorData=evaluatorData
 		# List of corner names refered to by indices in aggregator is 
 		# passed to CBD as cornerOrder and forwarded to PerformanceEvaluator. 
@@ -236,9 +237,9 @@ class SQLDataOptIter(SQLData):
 		
 		# Length of component names
 		cnLen=0
-		for m in project['componentNames'].keys():
-			if project['componentNames'][m] is not None:
-				for cn in project['componentNames'][m]:
+		for m in self.componentNames.keys():
+			if self.componentNames[m] is not None:
+				for cn in self.componentNames[m]:
 					cn1=len(cn)
 					if cn1>cnLen:
 						cnLen=cn1
@@ -294,15 +295,16 @@ class SQLDataOptIter(SQLData):
 						# Vector by definition
 						if type(ev) is np.ndarray:
 							# Vector is ndarray
-							for ii in range(len(ev)):
+							txt1=""
+							for ii in range(ev.shape[0]):
 								# Prefix (again, skip name and corner when not needed)
-								txt1="%-*s: %-*s" % ( 
+								txt1+="%-*s: %-*s" % ( 
 									reqLen, name if firstName else "", 
 									cLen, cName if firstCorner else ""
 								)
 								
 								# Component name
-								lst=project['componentNames'][name]
+								lst=self.componentNames[name] if name in self.componentNames else None
 								if lst is not None and len(lst)>ii:
 									compName="%-*s" % (cnLen, lst[ii])
 								else:
@@ -317,10 +319,9 @@ class SQLDataOptIter(SQLData):
 								
 								firstName=False
 								firstCorner=False
-							
 						else:
 							# Vector is not ndarray (is scalar)
-							lst=project['componentNames'][name]
+							lst=self.componentNames[name] if name in self.componentNames else None
 							if lst is not None and len(lst)>0:
 								compName="%-*s" % (cnLen, lst[0])
 							else:

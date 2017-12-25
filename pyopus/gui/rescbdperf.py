@@ -141,6 +141,7 @@ class QPCBDResultsPerformance(QPResultsWidget):
 		self.cornerNames=self.task['cornerNames']
 		self.aggregatorSetup=self.rec.auxData['aggregatorSetup']
 		self.ev=self.rec.payload.evaluatorData
+		self.componentNames=self.rec.payload.componentNames
 		
 		# Collect aggregator setup data
 		self.constraints={}
@@ -270,11 +271,6 @@ class QPCBDResultsPerformance(QPResultsWidget):
 		self.createTable()
 		
 	def createTable(self):
-		compNames={}
-		for mName in self.nameList:
-			if mName in self.project['componentNames']:
-				compNames[mName]=self.project['componentNames'][mName]
-		
 		isVector={ mName:self.project['measures'][mName]['vector'] for mName in self.nameList }
 		
 		ndx=self.perfList.currentIndex()
@@ -292,7 +288,7 @@ class QPCBDResultsPerformance(QPResultsWidget):
 		reqFailed=self.failedOnly.checkState()==Qt.Checked
 		
 		table=generateTable(
-			self.constraints, self.ev, compNames, isVector, 
+			self.constraints, self.ev, self.componentNames, isVector, 
 			perfNameList, cornerNames, 
 			reqFailed, self
 		)
