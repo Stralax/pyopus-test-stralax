@@ -424,25 +424,31 @@ class PerformanceEvaluator:
 		self.componentNames={}
 		for measureName, measure in self.measures.items():
 			if 'vector' in measure and measure['vector'] and 'components' in measure:
-				compExpr=measure['components']
-				tmpLocals={}
-				tmpLocals.update(self.fixedVariables)
-				try:
-					names=eval(compExpr, globals(), tmpLocals)
-				except Exception as e:
-					raise PyOpusError(DbgMsg("PE", ("Failed to evaluate component names expression for measure '%s'.\n" % (measureName))+str(e)))
+				self.componentNames[measureName]=self.evaluateComponentNames(measureName, measure, self.fixedVariables)
 				
-				if type(names) is not list:
-					raise PyOpusError(DbgMsg("PE", "Component names expression for measure '%s' does not produce a list." % (measureName)))
-				
-				ii=0
-				for name in names:
-					if type(name) is not str:
-							raise PyOpusError(DbgMsg("PE", "Component names list member %d for measure '%s' is not a string." % (ii, measureName)))
-					ii+=1
-				
-				self.componentNames[measureName]=names
-				
+	# Evaluate component names for a measure
+	@classmethod
+	def evaluateComponentNames(cls, measureName, measure, variables={}):
+		compExpr=measure['components']
+		
+		tmpLocals={}
+		tmpLocals.update(variables)
+		try:
+			names=eval(compExpr, globals(), tmpLocals)
+		except Exception as e:
+			raise PyOpusError(DbgMsg("PE", ("Failed to evaluate component names expression for measure '%s'.\n" % (measureName))+str(e)))
+		
+		if type(names) is not list:
+			raise PyOpusError(DbgMsg("PE", "Component names expression for measure '%s' does not produce a list." % (measureName)))
+		
+		ii=0
+		for name in names:
+			if type(name) is not str:
+					raise PyOpusError(DbgMsg("PE", "Component names list member %d for measure '%s' is not a string." % (ii, measureName)))
+			ii+=1
+		
+		return names
+	
 	# Generate sets of possible corners for all measures
 	def availableCornerListsForMeasures(self):
 		# Build defined modules sets for heads

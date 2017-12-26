@@ -42,6 +42,8 @@ class PostEvaluator:
 		self.resultsFolder=resultsFolder
 		self.debug=debug
 		
+		self.componentNames={}
+		
 	def _compile_measures(self):
 		# Scan all file keys, build
 		#   - set of available corners for every analysis
@@ -159,7 +161,7 @@ class PostEvaluator:
 				measureName, measure, self.debug
 			)
 			self.isScript[measureName]=isScript
-		
+	
 	def evaluateMeasures(self, activeMeasures=None):
 		# List of active measures
 		self.activeMeasures=activeMeasures
@@ -213,6 +215,12 @@ class PostEvaluator:
 						val=None
 						DbgMsgOut("POST", "  %s skipped" % (measureName))
 					else:
+						# Build component names 
+						if 'components' in measure and measure['vector'] and measureName not in self.componentNames:
+							self.componentNames[measureName]=PerformanceEvaluator.evaluateComponentNames(
+								measureName, measure, res.var()
+							)
+						
 						# Prepare environment 
 						evalEnvironment=res.evalEnvironment()
 						
@@ -273,6 +281,12 @@ class PostEvaluator:
 					val=None
 					DbgMsgOut("POST", "  %s skipped" % (measureName))
 				else:
+					# Build component names 
+					if 'components' in measure and measure['vector'] and measureName not in self.componentNames:
+						self.componentNames[measureName]=PerformanceEvaluator.evaluateComponentNames(
+							measureName, measure, res.var()
+						)
+					
 					# Prepare environment 
 					evalEnvironment=res.evalEnvironment()
 					

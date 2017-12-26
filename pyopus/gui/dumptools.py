@@ -8,7 +8,7 @@ from .. import PyOpusError
 __all__ = [ 
 	"compileCode", 
 	"validateIdentifier", "validateLowercaseIdentifier", "validateAlphanumeric", "isNumber", 
-	"readNumeric", "QPDumpError", "writeFiles", "dumpProject", "getVariables", 
+	"readNumeric", "QPDumpError", "writeFiles", "dumpProject", "dumpMeasures", "getVariables", 
 	"formatNameList" 
 ]
 
@@ -495,21 +495,19 @@ def dumpAnalyses(description, localsDict={}):
 			
 	return ansDict, names, an2head
 
-def dumpMeasures(description, localsDict={}):
+def dumpMeasures(description, localsDict={}, checkAnalysis=True):
 	measuresTab=description['measures']
 	
 	# Collect head names, build index map
-	analysesSet=set([a[0].strip() for a in description['analyses']])
-	analysisIndexMap={}
-	for ii in range(len(description['analyses'])):
-		a=description['analyses'][ii]
-		analysisIndexMap[a[0].strip()]=ii
+	if checkAnalysis:
+		analysesSet=set([a[0].strip() for a in description['analyses']])
+		for ii in range(len(description['analyses'])):
+			a=description['analyses'][ii]
 	
 	measDict={}
 	
 	# Need names immediately, remember also if measures are dependent
 	names=[]
-	meas2an={}
 	nameIndices={}
 	isDependent=[]
 	for ii in range(len(measuresTab)):
@@ -522,13 +520,13 @@ def dumpMeasures(description, localsDict={}):
 		nameIndices[name]=ii
 		isDependent.append(len(measuresTab[ii][1]['analysis'].strip())<1)
 	
+	lowerDict={}
+	upperDict={}
+	normDict={}
+		
 	for ii in range(len(measuresTab)):
 		m=measuresTab[ii]
 		name=m[0].strip()
-		
-		lowerDict={}
-		upperDict={}
-		normDict={}
 		
 		try:
 			if not validateIdentifier(name):
@@ -541,7 +539,7 @@ def dumpMeasures(description, localsDict={}):
 			lo=None
 			if len(m[1]['lower'].strip())>0:
 				try:
-					lo=int(readNumeric(m[1]['lower']))
+					lo=readNumeric(m[1]['lower'])
 					lowerDict[name]=lo
 				except Exception as e:
 					raise QPDumpError("Lower bound for measure '"+name+"' is not a number. \n"+str(e))
@@ -550,7 +548,7 @@ def dumpMeasures(description, localsDict={}):
 			hi=None
 			if len(m[1]['upper'].strip())>0:
 				try:
-					hi=int(readNumeric(m[1]['upper']))
+					hi=readNumeric(m[1]['upper'])
 					upperDict[name]=hi
 				except Exception as e:
 					raise QPDumpError("Upper bound for measure '"+name+"' is not a number. \n"+str(e))
@@ -559,7 +557,7 @@ def dumpMeasures(description, localsDict={}):
 			norm=None
 			if len(m[1]['norm'].strip())>0:
 				try:
-					norm=int(readNumeric(m[1]['norm']))
+					norm=readNumeric(m[1]['norm'])
 					normDict[name]=norm
 				except Exception as e:
 					raise QPDumpError("Norm for measure '"+name+"' is not a number. \n"+str(e))
@@ -577,7 +575,7 @@ def dumpMeasures(description, localsDict={}):
 				dependent=True
 			else:
 				dependent=False
-			if not dependent and anName not in analysesSet:
+			if checkAnalysis and not dependent and anName not in analysesSet:
 				raise QPDumpError("Measure is using an undefined analysis '"+anName+"'.")
 			mdict['analysis']=anName if not dependent else None
 			
@@ -623,16 +621,13 @@ def dumpMeasures(description, localsDict={}):
 					raise QPDumpError("Expression parse failed.\n"+str(e))
 			mdict['expression']=m[1]['expression']
 			
-			# Add to measeure to analysis map
-			meas2an[name]=mdict['analysis']
-			
 			# Add to measures dict
 			measDict[name]=mdict
 		
 		except QPDumpError as e:
 			raise QPDumpError("In measure definition '"+name+"' (row "+str(ii+1)+"). \n"+str(e))
-		
-	return measDict, names, lowerDict, upperDict, normDict, meas2an
+	
+	return measDict, names, lowerDict, upperDict, normDict
 
 def dumpDesignParameters(description):
 	pdict={}
@@ -915,7 +910,7 @@ def dumpProject(description):
 	projData['analyses']=adict
 	projData['analysisNames']=names
 	
-	mdict, names, lowerDict, upperDict, normDict, meas2an = dumpMeasures(description)
+	mdict, names, lowerDict, upperDict, normDict = dumpMeasures(description)
 	projData['measures']=mdict
 	projData['measureNames']=names
 	projData['measureLower']=lowerDict

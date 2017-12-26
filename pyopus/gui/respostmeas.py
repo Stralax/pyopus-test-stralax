@@ -23,6 +23,13 @@ from ..misc.dbgprint import MemoryMessagePrinter
 
 from .treeitems import QPTreeItemMeasure
 
+from .rescbdperf import generateTable
+
+from .style import *
+
+import numpy as np
+
+from pprint import pprint
 
 __all__ = [ "QPPostMeasures" ]
 
@@ -56,10 +63,66 @@ class QPPostMeasures(QPPostBase):
 		
 		self.ppStruct=None
 		self.results=None
+		self.componentNames=None
 		
+		self.table=QWidget(self)
+		self.fvlayout.addWidget(self.table)
+		self.fvlayout.addStretch(1)
+	
+		self.perfList.currentIndexChanged.connect(self.handlePerfChange)
+		self.cornerList.currentIndexChanged.connect(self.handleCornerChange)
+		self.failedOnly.stateChanged.connect(self.handleFailedOnlyChange)
+		
+		self.preferredMeasure=None
+		self.preferredCorner=None
+		
+	def viewerConfig(self):
+		cfg=QPPostBase.viewerConfig(self)
+		cfg['measure']=self.preferredMeasure
+		cfg['corner']=self.preferredCorner
+		cfg['failedOnly']=(self.failedOnly.checkState()==Qt.Checked)
+		return cfg
+	
+	def setViewerConfig(self, cfg):
+		QPPostBase.setViewerConfig(self, cfg)
+		if 'measure' in cfg:
+			self.preferredMeasure=cfg['measure']
+		if 'corner' in cfg:
+			self.preferredCorner=cfg['corner']
+		if 'failedOnly' in cfg:
+			if cfg['failedOnly']:
+				self.failedOnly.setCheckState(Qt.Checked)
+			else:
+				self.failedOnly.setCheckState(Qt.Unchecked)
+	
+	@pyqtSlot(int)
+	def handlePerfChange(self, state):
+		ndxp=self.perfList.currentIndex()
+		self.preferredMeasure=self.perfList.itemText(ndxp) if ndxp>0 else None
+		
+		self.removeTable()
+		self.buildTable()
+	
+	@pyqtSlot(int)
+	def handleCornerChange(self, state):
+		ndxc=self.cornerList.currentIndex()
+		self.preferredCorner=self.cornerList.itemText(ndxc) if ndxc>0 else None
+			
+		self.removeTable()
+		self.buildTable()
+	
+	@pyqtSlot(int)
+	def handleFailedOnlyChange(self, state):
+		self.removeTable()
+		self.buildTable()
+	
 	def recompute(self):
 		self.ppStruct=None
 		self.results=None
+		
+		self.removeTable()
+		
+		self.statusText.setText("Evaluating measures.")
 		try:
 			# Get postprocessig data
 			rootData=self.treePath.rootData()
@@ -76,7 +139,9 @@ class QPPostMeasures(QPPostBase):
 			# Verify and dump
 			self.ppStruct=dumpPostprocessing(rootData)
 			self.errMsg="Postprocessiong setup OK."
-				
+			self.statusText.setText("Postprocessing configuration dumped.")
+			styleWidget(self.statusText, [])
+			
 			# Get record
 			rec=rootData['record']
 			
@@ -96,21 +161,37 @@ class QPPostMeasures(QPPostBase):
 				measures=self.ppStruct['measures']
 			)
 			pe.evaluateMeasures(activeMeasures)
+			self.statusText.setText("Measures evaluated.")
+			styleWidget(self.statusText, [])
 			
 			self.results=pe.results
+			self.componentNames=pe.componentNames
 			self.errMsg=mmp.messages()
 		
 		except PyOpusError as e:
 			self.errMsg=str(e)
 			self.results=None
+			self.statusText.setText("Measures failed to evaluate.")
+			styleWidget(self.statusText, ["error"])
 				
 		except QPDumpError as e:
 			self.errMsg=str(e)
 			self.results=None
+			self.statusText.setText("Failed to dump postprocessing configuration.")
+			styleWidget(self.statusText, ["error"])
+		
+		except Exception as e:
+			self.errMsg=str(e)
+			self.results=None
+			self.statusText.setText("Internal error in measure evaluation.")
+			styleWidget(self.statusText, ["error"])
 		
 		# Build requirements
 		if self.ppStruct is not None and self.results is not None:
+			# Measure names
 			self.nameList=list(self.results.keys())	
+			
+			# Corner names
 			if 'task' in self.rec.auxData and 'cornerNames' in self.rec.auxData['task']:
 				# Get corner names (optiter record)
 				self.cornerNames=self.rec.auxData['task']['cornerNames']
@@ -121,34 +202,101 @@ class QPPostMeasures(QPPostBase):
 					cNames.update(list(vals.keys()))
 				self.cornerNames=sorted(list(cNames))
 			
-			# TODO: extract contraints and norm
+			# Extract contraints and norm, set default norm in the same manner as cbd does
 			self.constraints={}
 			for name in self.nameList:
-				self.ppStruct['measures'][name]
+				self.constraints[name]={
+					'lo': None, 
+					'hi': None, 
+				}
+				dflNormList=[]
+				if name in self.ppStruct['measureLower']:
+					self.constraints[name]['lo']=self.ppStruct['measureLower'][name]
+					dflNormList.append(np.abs(self.constraints[name]['lo']))
+				if name in self.ppStruct['measureUpper']:
+					self.constraints[name]['hi']=self.ppStruct['measureUpper'][name]
+					dflNormList.append(np.abs(self.constraints[name]['hi']))
 				
+				if name in self.ppStruct['measureNorm']:
+					self.constraints[name]['norm']=self.ppStruct['measureNorm'][name]
+				else:
+					if len(dflNormList)<1:
+						dflNormList.append(1.0)
+					dflNorm=max(dflNormList)
+					if dflNorm==0.0:
+						dflNorm=1.0
+					self.constraints[name]['norm']=dflNorm
 			
-			self.compNames={}
-			# TODO: build component names
+			# Disconnect controls
+			self.perfList.currentIndexChanged.disconnect(self.handlePerfChange)
+			self.cornerList.currentIndexChanged.disconnect(self.handleCornerChange)
+			self.failedOnly.stateChanged.disconnect(self.handleFailedOnlyChange)
 			
-			self.isVector={ 
+			# Update performance combo box
+			self.perfList.clear()
+			self.perfList.addItem("All measures", None)
+			self.perfList.setCurrentIndex(0)
+			ndx=1
+			for name in self.nameList:
+				self.perfList.addItem(name, name)
+				if name==self.preferredMeasure:
+					self.perfList.setCurrentIndex(ndx)
+				ndx+=1
+			
+			# Update corner combo box
+			self.cornerList.clear()
+			self.cornerList.addItem("All corners", None)
+			self.cornerList.setCurrentIndex(0)
+			ndx=1
+			for name in self.cornerNames:
+				self.cornerList.addItem(name, name)
+				if name==self.preferredCorner:
+					self.perfList.setCurrentIndex(ndx)
+				ndx+=1
+			
+			# Connect controls
+			self.perfList.currentIndexChanged.connect(self.handlePerfChange)
+			self.cornerList.currentIndexChanged.connect(self.handleCornerChange)
+			self.failedOnly.stateChanged.connect(self.handleFailedOnlyChange)
+			
+			self.buildTable()
+	
+	def removeTable(self):
+		# Remove table
+		table=QWidget(self)
+		self.fvlayout.replaceWidget(self.table, table)
+		self.table.close()
+		self.table=table
+		
+	def buildTable(self):
+		if self.ppStruct is not None and self.results is not None:
+			# Is vector flag
+			isVector={ 
 				mName:self.ppStruct['measures'][mName]['vector'] for mName in self.nameList 
 			}
 			
-			ndx=self.perfList.currentIndex()
-			if ndx<0:
-				ndx=0
-			if ndx==0:
-				perfNameList=self.nameList
-			else:
-				perfNameList=[self.nameList[ndx-1]]
+			# List of performances to display
+			ndxp=self.perfList.currentIndex()
+			perfNameList=self.nameList if ndxp<=0 else [self.nameList[ndxp-1]]
 			
-			ndx=self.cornerList.currentIndex()
-			if ndx<0:
-				ndx=0
-			if ndx==0:
-				cornerNames=self.cornerNames
-			else:
-				cornerNames=[self.cornerNames[ndx-1]]
+			# List of corners to display
+			ndxc=self.cornerList.currentIndex()
+			cornerNames=self.cornerNames if ndxc<=0 else [self.cornerNames[ndxc-1]]
 			
+			# Show only failed requirements
 			reqFailed=self.failedOnly.checkState()==Qt.Checked
 			
+			# Create table
+			table=generateTable(
+				self.constraints, self.results, self.componentNames, isVector, 
+				perfNameList, cornerNames, 
+				reqFailed, self
+			)
+			
+			# Replace old table
+			self.fvlayout.replaceWidget(self.table, table)
+			self.table.close()
+			self.table=table
+			
+			
+		

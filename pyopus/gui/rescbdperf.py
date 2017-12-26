@@ -293,7 +293,7 @@ class QPCBDResultsPerformance(QPResultsWidget):
 			reqFailed, self
 		)
 		
-		self.table.hide()
 		self.layout.replaceWidget(self.table, table)
+		self.table.close()
 		self.table=table
 		

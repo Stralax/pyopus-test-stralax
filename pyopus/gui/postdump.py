@@ -1,119 +1,11 @@
 from .dumptools import *
 
+from pprint import pprint
+
+
 __all__ = [ 'dumpPostprocessing' ]
 
 
-def dumpMeasures(measuresData):
-	names=[]
-	nameIndices={}
-	isDependent=[]
-	for ii in range(len(measuresData)):
-		name=measuresData[ii][0].strip()
-		if name in nameIndices:
-			jj=nameIndices[name]
-			raise QPDumpError("Postprocessing measure defined twice. First definition is in row "+str(jj+1)+".")
-			
-		names.append(name)
-		nameIndices[name]=ii
-		isDependent.append(len(measuresData[ii][1]['analysis'].strip())<1)
-	
-	mStruct={}
-	for ii in range(len(measuresData)):
-		m=measuresData[ii]
-		name=m[0].strip()
-		
-		m1={}
-		
-		try:
-			if not validateIdentifier(name):
-				raise QPDumpError("Measure name '"+name+"' is not valid.")
-			
-			# Lower
-			m1['lower']=None
-			if len(m[1]['lower'].strip())>0:
-				try:
-					lo=int(readNumeric(m[1]['lower']))
-				except Exception as e:
-					raise QPDumpError("Lower bound for measure '"+name+"' is not a number. \n"+str(e))
-				m1['lower']=lo
-			else:
-				lo=None
-				
-			# Upper
-			m1['upper']=None
-			if len(m[1]['upper'].strip())>0:
-				try:
-					hi=int(readNumeric(m[1]['upper']))
-				except Exception as e:
-					raise QPDumpError("Upper bound for measure '"+name+"' is not a number. \n"+str(e))
-				m1['upper']=hi
-			else:
-				hi=None
-			# Norm
-			m1['norm']=None
-			if len(m[1]['norm'].strip())>0:
-				try:
-					norm=int(readNumeric(m[1]['norm']))
-				except Exception as e:
-					raise QPDumpError("Norm for measure '"+name+"' is not a number. \n"+str(e))
-				m1['norm']=norm
-			else:
-				norm=None
-				
-			# Verify
-			if lo is not None and hi is not None and lo>hi:
-				raise QPDumpError("Lower bound is greater than upper bound for measure '"+name+"'.")
-			if norm is not None and norm<=0:
-				raise QPDumpError("Norm is not greater than zero for measure '"+name+"'.")
-			
-			# Analysis
-			anName=m[1]['analysis'].strip()
-			m1['analysis']=anName
-			
-			# Dependent
-			if len(anName)<1:
-				# No analysis
-				m1['analysis']=None
-			
-				m1['depends']=[]
-				for kk in range(len(m[1]['depends'])):
-					depName=m[1]['depends'][kk][0].strip()
-					if depName not in names:
-						raise QPDumpError("Measure depends on an undefined measure '"+depName+"'.")
-					if isDependent[names.index(depName)]:
-						raise QPDumpError("Measure is dependent and depends on '"+depName+"' which is also dependent.")
-					m1['depends'].append(depName)
-			
-			# Type
-			m1['vector']=m[1]['vector']
-			
-			# Expression/script
-			if len(m[1]['expression'].strip())<=0:
-				raise QPDumpError("Measure expression has zero length.\n")
-			
-			failed=False
-			try:
-				c=compileCode(m[1]['expression'], name+" expression", isEval=True)
-			except QPDumpError as e:
-				# Not an expression
-				failed=True
-			
-			if failed:
-				# Try script
-				try: 
-					c=compileCode(m[1]['expression'], name+" expression", isEval=False)
-				except QPDumpError as e:
-					raise QPDumpError("Expression parse failed.\n"+str(e))
-				
-			m1['expression']=m[1]['expression']
-			
-		except QPDumpError as e:
-			raise QPDumpError("In measure definition '"+name+"' (row "+str(ii+1)+"). \n"+str(e))
-		
-		mStruct[name]=m1
-	
-	return mStruct
-	
 def dumpTraces(tData):
 	names=[]
 	nameIndices={}
@@ -337,8 +229,13 @@ def dumpPlots(pData):
 	return pStruct
 
 def dumpPostprocessing(ppData):
+	measDict, names, lowerDict, upperDict, normDict = dumpMeasures(ppData, checkAnalysis=False)
 	ppStruct={
-		'measures': dumpMeasures(ppData['measures']), 
+		'measures': measDict, 
+		'measureNames': names, 
+		'measureLower': lowerDict, 
+		'measureUpper': upperDict, 
+		'measureNorm': normDict, 
 		'plots': dumpPlots(ppData['plots']) 
 	}
 	

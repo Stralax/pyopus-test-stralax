@@ -62,6 +62,7 @@ class QPPostBase(QPResultsWidget):
 	def viewerConfig(self):
 		return {
 			'autorefresh': self.autorefresh.checkState()==Qt.Checked, 
+			'splitterPos': self.splitter.sizes(), 
 		}
 	
 	def setViewerConfig(self, cfg):
@@ -70,7 +71,9 @@ class QPPostBase(QPResultsWidget):
 				self.autorefresh.setCheckState(Qt.Checked)
 			else:
 				self.autorefresh.setCheckState(Qt.Unchecked)
-	
+		if 'splitterPos' in cfg:
+			self.splitter.setSizes(cfg['splitterPos'])
+			
 	@pyqtSlot(int)
 	def handleAutorefreshChanged(self, state):
 		if self.autorefresh.checkState()==Qt.Checked:
