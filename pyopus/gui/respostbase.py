@@ -12,6 +12,8 @@ import datetime
 from .dumptools import QPDumpError
 from .postdump import *
 
+from .style import *
+
 
 __all__ = [ "QPPostBase" ]
 
@@ -43,6 +45,7 @@ class QPPostBase(QPResultsWidget):
 		
 		self.text=QPlainTextEdit(self.splitter)
 		self.splitter.addWidget(self.text)
+		styleWidget(self.text, ["monospace"])
 		
 		self.setLayout(vl)
 		

@@ -122,7 +122,7 @@ class QPPostMeasures(QPPostBase):
 		
 		self.removeTable()
 		
-		self.statusText.setText("Evaluating measures.")
+		self.statusText.setText("Evaluating postprocessing measures.")
 		try:
 			# Get postprocessig data
 			rootData=self.treePath.rootData()
@@ -137,9 +137,9 @@ class QPPostMeasures(QPPostBase):
 				activeMeasures=None
 				
 			# Verify and dump
-			self.ppStruct=dumpPostprocessing(rootData)
-			self.errMsg="Postprocessiong setup OK."
-			self.statusText.setText("Postprocessing configuration dumped.")
+			self.ppStruct=dumpPostprocessingMeasures(rootData)
+			self.errMsg="Postprocessiong measures setup OK."
+			self.statusText.setText("Postprocessing measures configuration dumped.")
 			styleWidget(self.statusText, [])
 			
 			# Get record
@@ -161,7 +161,7 @@ class QPPostMeasures(QPPostBase):
 				measures=self.ppStruct['measures']
 			)
 			pe.evaluateMeasures(activeMeasures)
-			self.statusText.setText("Measures evaluated.")
+			self.statusText.setText("Postprocessing measures evaluated.")
 			styleWidget(self.statusText, [])
 			
 			self.results=pe.results
@@ -171,25 +171,25 @@ class QPPostMeasures(QPPostBase):
 		except PyOpusError as e:
 			self.errMsg=str(e)
 			self.results=None
-			self.statusText.setText("Measures failed to evaluate.")
+			self.statusText.setText("Failed to evaluate postprocessing measures.")
 			styleWidget(self.statusText, ["error"])
 				
 		except QPDumpError as e:
 			self.errMsg=str(e)
 			self.results=None
-			self.statusText.setText("Failed to dump postprocessing configuration.")
+			self.statusText.setText("Failed to dump postprocessing measures configuration.")
 			styleWidget(self.statusText, ["error"])
 		
 		except Exception as e:
 			self.errMsg=str(e)
 			self.results=None
-			self.statusText.setText("Internal error in measure evaluation.")
+			self.statusText.setText("Internal error in postprocessing measures evaluation.")
 			styleWidget(self.statusText, ["error"])
 		
 		# Build requirements
 		if self.ppStruct is not None and self.results is not None:
 			# Measure names
-			self.nameList=list(self.results.keys())	
+			self.nameList=list(self.ppStruct['measureNames'])	
 			
 			# Corner names
 			if 'task' in self.rec.auxData and 'cornerNames' in self.rec.auxData['task']:

@@ -3,7 +3,7 @@ from .dumptools import *
 from pprint import pprint
 
 
-__all__ = [ 'dumpPostprocessing' ]
+__all__ = [ 'dumpPostprocessing', 'dumpPostprocessingMeasures' ]
 
 
 def dumpTraces(tData):
@@ -237,6 +237,18 @@ def dumpPostprocessing(ppData):
 		'measureUpper': upperDict, 
 		'measureNorm': normDict, 
 		'plots': dumpPlots(ppData['plots']) 
+	}
+	
+	return ppStruct
+
+def dumpPostprocessingMeasures(ppData):
+	measDict, names, lowerDict, upperDict, normDict = dumpMeasures(ppData, checkAnalysis=False)
+	ppStruct={
+		'measures': measDict, 
+		'measureNames': names, 
+		'measureLower': lowerDict, 
+		'measureUpper': upperDict, 
+		'measureNorm': normDict, 
 	}
 	
 	return ppStruct
