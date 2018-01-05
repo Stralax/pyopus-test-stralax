@@ -165,13 +165,12 @@ class QPResultsViewer(QPFileViewer):
 		self.viewScroller.setWidgetResizable(True)
 		self.viewScroller.hide()
 		
-		# Splitter for split mode
+		# Splitter for split mode 
 		self.viewSplitter=QSplitter(Qt.Vertical, parent=self.resFrame)
-		self.postprocScroller=QScrollArea(parent=self.viewSplitter)
+		self.postprocWidget=QWidget(self.viewSplitter)
 		self.editorScroller=QScrollArea(parent=self.viewSplitter)
-		self.postprocScroller.setWidgetResizable(True)
 		self.editorScroller.setWidgetResizable(True)
-		self.viewSplitter.addWidget(self.postprocScroller)
+		self.viewSplitter.addWidget(self.postprocWidget)
 		self.viewSplitter.addWidget(self.editorScroller)
 		self.viewSplitter.hide()
 		
@@ -226,9 +225,6 @@ class QPResultsViewer(QPFileViewer):
 		
 		# Disables change notification
 		self.blockChangeNotification=False
-		
-		# Postprocessing widget
-		self.postprocWidget=None
 		
 	def savePostprocessingFile(self):
 		try:
@@ -373,11 +369,13 @@ class QPResultsViewer(QPFileViewer):
 		if self.splitMode!=splitMode:
 			# print("split mode", splitMode)
 			if splitMode:
+				self.textMode.hide()
 				self.viewScroller.hide()
 				self.viewSplitter.show()
 				self.fvlayout.removeWidget(self.viewScroller)
 				self.fvlayout.addWidget(self.viewSplitter)
 			else:
+				self.textMode.show()
 				self.viewScroller.show()
 				self.viewSplitter.hide()
 				self.fvlayout.removeWidget(self.viewSplitter)
@@ -452,7 +450,10 @@ class QPResultsViewer(QPFileViewer):
 			else:
 				pw.setViewerConfig({})
 					
-			self.postprocScroller.setWidget(pw)
+			oldw=self.viewSplitter.widget(0)
+			self.viewSplitter.insertWidget(0, pw)
+			if oldw is not None:
+				oldw.close()
 			self.postprocWidget=pw
 			pw.refresh()
 		else:
@@ -480,7 +481,8 @@ class QPResultsViewer(QPFileViewer):
 			# Take old editor widget
 			oldWidget=self.editorScroller.takeWidget()
 			# Take old postprocessing widget
-			oldPostprocWidget=self.postprocScroller.takeWidget()
+			oldPostprocWidget=self.viewSplitter.widget(0)
+			self.viewSplitter.insertWidget(0, QWidget())
 			self.postprocWidget=None
 		else:
 			# Take old viewer widget
@@ -500,6 +502,9 @@ class QPResultsViewer(QPFileViewer):
 			key=(type(oldPostprocWidget), None)
 			self.resultsViewerConfig[key]=cfg
 		
+		if oldPostprocWidget is not None:
+			oldPostprocWidget.close()
+			
 		if self.activeEditor is not None:
 			# Disable tree updating from old editor
 			self.activeEditor.dataChanged.disconnect(self.onDataChanged)

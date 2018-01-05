@@ -38,17 +38,24 @@ class QPPostMeasures(QPPostBase):
 	def __init__(self, treePath, resultsFolder, logger=None, parent=None):
 		QPPostBase.__init__(self, treePath, resultsFolder, logger, parent)
 		
+		# Frame around left part of the widget 
 		self.resFrame=QFrame(self)
-		self.resFrame.setFrameStyle(QFrame.Plain | QFrame.Box)
+		# self.resFrame.setFrameStyle(QFrame.Plain | QFrame.Box)
+		self.resFrame.setFrameStyle(QFrame.NoFrame)
 		
+		# Insert frame into vertical splitter as first widget
 		self.splitter.insertWidget(0, self.resFrame)
 		
+		# Vertical layout for the frame
 		self.fvlayout=QVBoxLayout(self.resFrame)
+		self.fvlayout.setContentsMargins(0,0,0,0)
 		self.resFrame.setLayout(self.fvlayout)
 		
+		# Horizontal layout for controls on top of the frame
 		fhlayout=QHBoxLayout()
 		self.fvlayout.addLayout(fhlayout)
 		
+		# Controls
 		self.perfList=QPComboBox(self)
 		self.cornerList=QPComboBox(self)
 		
@@ -61,14 +68,14 @@ class QPPostMeasures(QPPostBase):
 		fhlayout.addWidget(self.cornerList)
 		fhlayout.addWidget(self.failedOnly)
 		
+		# Scroller for the table
+		self.tableScroller=QScrollArea(self.resFrame)
+		self.fvlayout.addWidget(self.tableScroller)
+		
 		self.ppStruct=None
 		self.results=None
 		self.componentNames=None
 		
-		self.table=QWidget(self)
-		self.fvlayout.addWidget(self.table)
-		self.fvlayout.addStretch(1)
-	
 		self.perfList.currentIndexChanged.connect(self.handlePerfChange)
 		self.cornerList.currentIndexChanged.connect(self.handleCornerChange)
 		self.failedOnly.stateChanged.connect(self.handleFailedOnlyChange)
@@ -263,10 +270,9 @@ class QPPostMeasures(QPPostBase):
 	
 	def removeTable(self):
 		# Remove table
-		table=QWidget(self)
-		self.fvlayout.replaceWidget(self.table, table)
-		self.table.close()
-		self.table=table
+		oldw=self.tableScroller.takeWidget()
+		if oldw is not None:
+			oldw.close()
 		
 	def buildTable(self):
 		if self.ppStruct is not None and self.results is not None:
@@ -294,9 +300,8 @@ class QPPostMeasures(QPPostBase):
 			)
 			
 			# Replace old table
-			self.fvlayout.replaceWidget(self.table, table)
-			self.table.close()
-			self.table=table
+			self.removeTable()
+			self.tableScroller.setWidget(table)
 			
 			
 		

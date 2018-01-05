@@ -11,7 +11,7 @@ def dumpCorners(description, task, localsDict={}):
 	
 	if len(task[1]['corners'])<=0:
 		raise QPDumpError("No corner defined.")
-
+	
 	cornersDict={}
 	for ii in range(len(task[1]['corners'])):
 		c=task[1]['corners'][ii]
@@ -62,7 +62,7 @@ def dumpCorners(description, task, localsDict={}):
 		except QPDumpError as e:
 			raise QPDumpError("In definition of corner '"+name+"' (row "+str(ii+1)+"). \n"+str(e))
 		
-		return cornersDict, names
+	return cornersDict, names
 	
 def dumpRequirements(description, task, localsDict={}):
 	# Build corner sets for all heads, blank for now

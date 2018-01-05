@@ -96,7 +96,7 @@ def generateTable(constraints, ev, compNames, isVector, perfNameList, cornerName
 					valTxt="%e" % (val)
 				
 				w=createWidget(val, conLo, conHi, conNorm)
-				if reqFailed and w.failed is False:
+				if reqFailed and w is not None and w.failed is False:
 					continue
 				tab.append([
 					mName, cName, "", valTxt, ""

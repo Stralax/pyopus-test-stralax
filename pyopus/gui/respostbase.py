@@ -27,6 +27,7 @@ class QPPostBase(QPResultsWidget):
 		self.splitter=QSplitter(Qt.Horizontal, parent=self)
 		
 		vl=QVBoxLayout(self)
+		vl.setContentsMargins(0,0,0,0)
 		
 		hl=QHBoxLayout()
 		vl.addLayout(hl)
