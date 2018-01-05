@@ -38,28 +38,33 @@ class QPPostMeasures(QPPostBase):
 	def __init__(self, treePath, resultsFolder, logger=None, parent=None):
 		QPPostBase.__init__(self, treePath, resultsFolder, logger, parent)
 		
-		# Frame around left part of the widget 
-		self.resFrame=QFrame(self)
-		# self.resFrame.setFrameStyle(QFrame.Plain | QFrame.Box)
-		self.resFrame.setFrameStyle(QFrame.NoFrame)
+		# Scroller for results
+		self.resScroller=QScrollArea(self)
+		self.resScroller.setFrameStyle(QFrame.Plain | QFrame.Box)
+		# self.resFrame.setFrameStyle(QFrame.NoFrame)
+		self.resScroller.setWidgetResizable(True)
 		
-		# Insert frame into vertical splitter as first widget
-		self.splitter.insertWidget(0, self.resFrame)
+		# Blank widget holding all others, put it into scroller
+		self.resWidget=QWidget(self)
+		self.resScroller.setWidget(self.resWidget)
 		
-		# Vertical layout for the frame
-		self.fvlayout=QVBoxLayout(self.resFrame)
-		self.fvlayout.setContentsMargins(0,0,0,0)
-		self.resFrame.setLayout(self.fvlayout)
+		# Insert scroller into vertical splitter as first widget
+		self.splitter.insertWidget(0, self.resScroller)
+		
+		# Vertical layout for the scroller
+		self.fvlayout=QVBoxLayout(self.resWidget)
+		# self.fvlayout.setContentsMargins(0,0,0,0)
+		self.resWidget.setLayout(self.fvlayout)
 		
 		# Horizontal layout for controls on top of the frame
 		fhlayout=QHBoxLayout()
 		self.fvlayout.addLayout(fhlayout)
 		
 		# Controls
-		self.perfList=QPComboBox(self)
-		self.cornerList=QPComboBox(self)
+		self.perfList=QPComboBox(self.resWidget)
+		self.cornerList=QPComboBox(self.resWidget)
 		
-		self.failedOnly=QCheckBox(self)
+		self.failedOnly=QCheckBox(self.resWidget)
 		self.failedOnly.setCheckState(Qt.Unchecked)
 		self.failedOnly.setText("Failures only")
 		self.failedOnly.setLayoutDirection(Qt.RightToLeft)
@@ -68,9 +73,11 @@ class QPPostMeasures(QPPostBase):
 		fhlayout.addWidget(self.cornerList)
 		fhlayout.addWidget(self.failedOnly)
 		
-		# Scroller for the table
-		self.tableScroller=QScrollArea(self.resFrame)
-		self.fvlayout.addWidget(self.tableScroller)
+		# Blank widget for table
+		self.table=QWidget(self.resWidget)
+		self.fvlayout.addWidget(self.table)
+		
+		self.fvlayout.addStretch(1)
 		
 		self.ppStruct=None
 		self.results=None
@@ -107,7 +114,7 @@ class QPPostMeasures(QPPostBase):
 		ndxp=self.perfList.currentIndex()
 		self.preferredMeasure=self.perfList.itemText(ndxp) if ndxp>0 else None
 		
-		self.removeTable()
+		self.table.hide()
 		self.buildTable()
 	
 	@pyqtSlot(int)
@@ -115,19 +122,19 @@ class QPPostMeasures(QPPostBase):
 		ndxc=self.cornerList.currentIndex()
 		self.preferredCorner=self.cornerList.itemText(ndxc) if ndxc>0 else None
 			
-		self.removeTable()
+		self.table.hide()
 		self.buildTable()
 	
 	@pyqtSlot(int)
 	def handleFailedOnlyChange(self, state):
-		self.removeTable()
+		self.table.hide()
 		self.buildTable()
 	
 	def recompute(self):
 		self.ppStruct=None
 		self.results=None
 		
-		self.removeTable()
+		self.table.hide()
 		
 		self.statusText.setText("Evaluating postprocessing measures.")
 		try:
@@ -268,12 +275,6 @@ class QPPostMeasures(QPPostBase):
 			
 			self.buildTable()
 	
-	def removeTable(self):
-		# Remove table
-		oldw=self.tableScroller.takeWidget()
-		if oldw is not None:
-			oldw.close()
-		
 	def buildTable(self):
 		if self.ppStruct is not None and self.results is not None:
 			# Is vector flag
@@ -296,12 +297,13 @@ class QPPostMeasures(QPPostBase):
 			table=generateTable(
 				self.constraints, self.results, self.componentNames, isVector, 
 				perfNameList, cornerNames, 
-				reqFailed, self
+				reqFailed, self.resWidget
 			)
 			
-			# Replace old table
-			self.removeTable()
-			self.tableScroller.setWidget(table)
+			# Put it in layout
+			self.fvlayout.replaceWidget(self.table, table)
+			self.table.close()
+			self.table=table
 			
 			
 		

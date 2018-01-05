@@ -367,14 +367,18 @@ class QPResultsViewer(QPFileViewer):
 	
 	def switchViewerMode(self, splitMode=False):
 		if self.splitMode!=splitMode:
-			# print("split mode", splitMode)
+			# Split mode change
 			if splitMode:
+				# Entering split mode (postprocessing)
+				# No need to restore splitter position because it was hidden
 				self.textMode.hide()
 				self.viewScroller.hide()
 				self.viewSplitter.show()
 				self.fvlayout.removeWidget(self.viewScroller)
 				self.fvlayout.addWidget(self.viewSplitter)
 			else:
+				# Leaving split mode, entering results aspect mode
+				# No need to remember splitter position because it will be hidden
 				self.textMode.show()
 				self.viewScroller.show()
 				self.viewSplitter.hide()
