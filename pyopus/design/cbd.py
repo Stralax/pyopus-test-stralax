@@ -563,11 +563,20 @@ class CornerBasedDesign(object):
 			# List of added worst corners when corners are built incrementally
 			addedCornerList={ mName: [] for mName in measures.keys() }
 			
-			# Build relevant corner list incrementally
-			if self.incrementalCorners:
+			# We need a full evaluation if
+			# - we build the relevant corners list incrementally (incrementalCorners=True)
+			# - this is the beginning of the second pass with incrementalCorners=False
+			#   (just before we exit we need a full evaluation)
+			if (
+				self.incrementalCorners or
+				(not self.incrementalCorners and atPass==2)
+			):
 				# Evaluate all corners at current point
 				if self.debug:
-					DbgMsgOut("CBD", "Pass %d, full corner evaluation" % atPass)
+					if self.incrementalCorners:
+						DbgMsgOut("CBD", "Pass %d, full corner evaluation" % atPass)
+					else:
+						DbgMsgOut("CBD", "Final result evaluation")
 				
 				# Evaluate all corners
 				fullAgg(atParam)
@@ -601,11 +610,18 @@ class CornerBasedDesign(object):
 				updateAnalysisCount(self.analysisCount, fullPe.analysisCount)
 				
 				if self.debug:
-					DbgMsgOut("CBD", "Pass %d, corner summary" % atPass)
+					if self.incrementalCorners:
+						DbgMsgOut("CBD", "Pass %d, corner summary" % atPass)
+					else:
+						DbgMsgOut("CBD", "Result summary")
 					DbgMsgOut("CBD", fullAgg.formatResults())
 				
 				# Stop if user wants no optimization
 				if self.method=='none':
+					break
+				
+				# Stop if this is pass 2 with incrementalCorners=False
+				if not self.incrementalCorners and atPass==2:
 					break
 				
 				# Get worst corners, update measures
@@ -836,10 +852,6 @@ class CornerBasedDesign(object):
 			
 			atPass+=1
 			
-			# If full corner design performed in one pass, stop now
-			if not self.incrementalCorners:
-				break
-		
 		# Clean up
 		if self.cleanupAfterJob:
 			fullPe.finalize()
@@ -864,15 +876,10 @@ class CornerBasedDesign(object):
 				parent=self.parentId
 			))
 	
-		if not self.incrementalCorners:
-			# Return agg because this is the only aggregator 
-			# that was used in the single optimzation run with all corners
-			return (self.atParam, agg, self.analysisCount)
-		else:
-			# Return full agg because this is the aggregator 
-			# that was used for full circuit evaluation in every pass
-			return (self.atParam, fullAgg, self.analysisCount)
-		
+		# Return fullAgg regardless of incrementalCorners
+		# because the final result is always evaluated with fullAgg
+		return (self.atParam, fullAgg, self.analysisCount)
+	
 
 if __name__=='__main__':
 	corners, names = generateCorners(
