@@ -63,9 +63,9 @@ __all__ = [ "QPTreeItem", "QPTreeItemProjectRoot", "QPTreeItemTasksRoot", "QPTre
 		    "QPTreeItemCBDOutput", "QPTreeItemMPI", 
 		    
 		    "QPTreeItemPostprocRoot", "QPTreeItemPostprocAspects", 
-		    "QPTreeItemPostprocAspect", "QPTreeItemPostprocPlots",
-		    "QPTreeItemPostprocPlot", "QPTreeItemPostprocAxes", 
-		    "QPTreeItemPostprocTrace", 
+		    "QPTreeItemPostprocAspect", "QPTreeItemPostprocMeasures", 
+		    "QPTreeItemPostprocPlots", "QPTreeItemPostprocPlot", 
+		    "QPTreeItemPostprocAxes", "QPTreeItemPostprocTrace", 
 		    
 		    "itemEditorMap", "DefaultEditorClass", "name2class", "lowercasename2class", 
 		    "taskItemTypes"

@@ -20,8 +20,11 @@ from .editselection import *
 from .resbase import *
 from .respostbase import *
 from .respostmeas import *
+from .respostplot import *
 
 from .treeitems import itemEditorMap
+from .treeitems import QPTreeItemPostprocMeasures, QPTreeItemMeasure
+from .treeitems import QPTreeItemPostprocPlot, QPTreeItemPostprocAxes, QPTreeItemPostprocTrace
 
 from pprint import pprint
 
@@ -441,18 +444,41 @@ class QPResultsViewer(QPFileViewer):
 		if self.splitMode:
 			self.editorScroller.setWidget(w)
 			
-			pw=QPPostMeasures(
-				self.activePath, 
-				os.path.join(self.baseName, "waveforms.pck"), 
-				logger=self.loggerWidget, parent=self
-			)
-			
-			# Retrieve config
-			key=(type(pw), None)
-			if key in self.resultsViewerConfig:
-				pw.setViewerConfig(self.resultsViewerConfig[key])
+			# Find out if we are looking at a measure or a plot
+			if self.activePath is None:
+				# Nothing, blank widget
+				pw=QPPostBase(self.activePath, 
+					os.path.join(self.baseName, "waveforms.pck"), 
+					logger=self.loggerWidget, parent=self
+				)
+			elif type(self.activePath.getItem()) in [ QPTreeItemPostprocMeasures, QPTreeItemMeasure ]:
+				# Measures or measure
+				pw=QPPostMeasures(
+					self.activePath, 
+					os.path.join(self.baseName, "waveforms.pck"), 
+					logger=self.loggerWidget, parent=self
+				)
+			elif type(self.activePath.getItem()) in [ QPTreeItemPostprocPlot, QPTreeItemPostprocAxes, QPTreeItemPostprocTrace ]:
+				# Plot, axes, or trace
+				pw=QPPostPlots(
+					self.activePath, 
+					os.path.join(self.baseName, "waveforms.pck"), 
+					logger=self.loggerWidget, parent=self
+				)
 			else:
-				pw.setViewerConfig({})
+				# Everything else (plots), blank widget
+				pw=pw=QPPostBase(self.activePath, 
+					os.path.join(self.baseName, "waveforms.pck"), 
+					logger=self.loggerWidget, parent=self
+				)
+				
+			# Retrieve config for postprocessing widgets
+			if issubclass(type(pw), QPPostBase):
+				key=(type(pw), None)
+				if key in self.resultsViewerConfig:
+					pw.setViewerConfig(self.resultsViewerConfig[key])
+				else:
+					pw.setViewerConfig({})
 					
 			oldw=self.viewSplitter.widget(0)
 			self.viewSplitter.insertWidget(0, pw)

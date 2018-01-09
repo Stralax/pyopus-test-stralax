@@ -52,7 +52,7 @@ class QPGroupTable(QPTable):
 		canCopy=self.canCopy and len(selection)>0 and ptp.canCopyChildren()
 		canCut=self.canCopy and not self.read_only and len(selection)>0
 		canPaste=self.canPaste and not self.read_only and ppos is not None
-		canClear=not self.read_only and len(selection)>0
+		canClear=not self.read_only and len(selection)>0 and False
 		canDelete=not self.read_only and self.canDelete and len(selection)>0 and ptp.canDeleteChildren()
 		canMove=not self.read_only and self.canMove and len(selection)>0 and ptp.canMoveChildren()
 		canCreate=not self.read_only and self.canCreate and ptp.canCreateChildren()

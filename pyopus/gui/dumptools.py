@@ -589,7 +589,7 @@ def dumpMeasures(description, localsDict={}, checkAnalysis=True):
 					if isDependent[names.index(depName)]:
 						raise QPDumpError("Measure is dependent and depends on '"+depName+"' which is also dependent.")
 					deplist.append(depName)
-				mdict['depends']=deplist
+				mdict['depends']=list(set(deplist))
 			
 			# Type
 			mdict['vector']=bool(m[1]['vector'])

@@ -138,9 +138,7 @@ blankTrace=[
 	'New trace', {
 		'expression': "", 
 		'scale': "", 
-		'analysis': "", 
-		'otheranalyses': False, 
-		'othercorners': False, 
+		'analyses': [ [ "" ] ], 
 	}
 ]	
 	

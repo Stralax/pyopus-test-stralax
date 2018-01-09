@@ -1100,6 +1100,8 @@ class PerformanceEvaluator:
 						measureValue=tmpLocals['__result']
 					elif measureName in tmpLocals:
 						measureValue=tmpLocals[measureName]
+					else:
+						measureValue=None
 				else:
 					# Handle as expression 
 					# Do not use compiled version because no debug information is produced on errors

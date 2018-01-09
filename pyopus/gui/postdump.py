@@ -3,7 +3,7 @@ from .dumptools import *
 from pprint import pprint
 
 
-__all__ = [ 'dumpPostprocessing', 'dumpPostprocessingMeasures' ]
+__all__ = [ 'dumpPostprocessingPlots', 'dumpPostprocessingMeasures' ]
 
 
 def dumpTraces(tData):
@@ -29,17 +29,18 @@ def dumpTraces(tData):
 			if not validateIdentifier(name):
 				raise QPDumpError("Trace name '"+name+"' is not valid.")
 			
-			# Analysis
-			anName=t[1]['analysis'].strip()
-			t1['analysis']=anName
-			
-			if len(anName)<1:
-				# No analysis
-				t1['analysis']=None
-			
-			# Uses other analyses/corners flags
-			t1['otheranalyses']=t[1]['otheranalyses']
-			t1['othercorners']=t[1]['othercorners']
+			# Analyses TODO
+			deplist=[]
+			for kk in range(len(t[1]['analyses'])):
+				depName=t[1]['analyses'][kk][0].strip()
+				
+				# Skip blank lines
+				if len(depName)<1:
+					continue
+				
+				deplist.append(depName)
+				
+			t1['analyses']=list(set(deplist))
 			
 			# Expression/script
 			if len(t[1]['expression'].strip())>0:
@@ -228,14 +229,8 @@ def dumpPlots(pData):
 	
 	return pStruct
 
-def dumpPostprocessing(ppData):
-	measDict, names, lowerDict, upperDict, normDict = dumpMeasures(ppData, checkAnalysis=False)
+def dumpPostprocessingPlots(ppData):
 	ppStruct={
-		'measures': measDict, 
-		'measureNames': names, 
-		'measureLower': lowerDict, 
-		'measureUpper': upperDict, 
-		'measureNorm': normDict, 
 		'plots': dumpPlots(ppData['plots']) 
 	}
 	

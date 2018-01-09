@@ -136,7 +136,7 @@ class QPPostMeasures(QPPostBase):
 		
 		self.table.hide()
 		
-		self.statusText.setText("Evaluating postprocessing measures.")
+		self.statusText.setText("Evaluating measures.")
 		try:
 			# Get postprocessig data
 			rootData=self.treePath.rootData()
@@ -152,8 +152,8 @@ class QPPostMeasures(QPPostBase):
 				
 			# Verify and dump
 			self.ppStruct=dumpPostprocessingMeasures(rootData)
-			self.errMsg="Postprocessiong measures setup OK."
-			self.statusText.setText("Postprocessing measures configuration dumped.")
+			self.errMsg="Measures setup OK."
+			self.statusText.setText("Measures configuration dumped.")
 			styleWidget(self.statusText, [])
 			
 			# Get record
@@ -175,7 +175,7 @@ class QPPostMeasures(QPPostBase):
 				measures=self.ppStruct['measures']
 			)
 			pe.evaluateMeasures(activeMeasures)
-			self.statusText.setText("Postprocessing measures evaluated.")
+			self.statusText.setText("Measures evaluated.")
 			styleWidget(self.statusText, [])
 			
 			self.results=pe.results
@@ -185,19 +185,19 @@ class QPPostMeasures(QPPostBase):
 		except PyOpusError as e:
 			self.errMsg=str(e)
 			self.results=None
-			self.statusText.setText("Failed to evaluate postprocessing measures.")
+			self.statusText.setText("Failed to evaluate measures.")
 			styleWidget(self.statusText, ["error"])
 				
 		except QPDumpError as e:
 			self.errMsg=str(e)
 			self.results=None
-			self.statusText.setText("Failed to dump postprocessing measures configuration.")
+			self.statusText.setText("Failed to dump measures configuration.")
 			styleWidget(self.statusText, ["error"])
 		
 		except Exception as e:
 			self.errMsg=str(e)
 			self.results=None
-			self.statusText.setText("Internal error in postprocessing measures evaluation.")
+			self.statusText.setText("Internal error in measure evaluation.")
 			styleWidget(self.statusText, ["error"])
 		
 		# Build requirements

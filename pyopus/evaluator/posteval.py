@@ -2,6 +2,12 @@ from .. import PyOpusError
 from .performance import PerformanceEvaluator
 from ..misc.debug import DbgMsgOut
 
+from sys import exc_info
+from traceback import format_exception, format_exception_only
+import numpy as np
+
+from types import SimpleNamespace
+
 import os, pickle
 
 from pprint import pprint
@@ -15,36 +21,30 @@ from pprint import pprint
 #   - vector - boolean
 #   - depends - list of measures this measure depends on, ignored when analysis is not None
 #
-# traces: key = trace name
-#   - analysis: analysis name or None
+# traces: key = plot name, axes name, trace name
+#   - analyses: list of analysis names or empty corresponds to None analysis)
 #   - expression
 #   - scale
-#   - other analyses
-#   - other corners
 
 class QPPostEvalError(PyOpusError):
 	def __init__(self, message, *args):
 		super(QPPostEvalError, self).__init__(message, *args)
 
-
 class PostEvaluator:
 	def __init__(
 		self, 
 		files, measures={}, traces={}, 
-		cornerOrder=None, 
 		resultsFolder=None, 
 		debug=2
 	):
 		self.files=files
 		self.measures=measures
 		self.traces=traces
-		self.cornerOrder=cornerOrder
 		self.resultsFolder=resultsFolder
 		self.debug=debug
 		
 		self.componentNames={}
 		
-	def _compile_measures(self):
 		# Scan all file keys, build
 		#   - set of available corners for every analysis
 		#   - set of available analyses for every corner
@@ -64,6 +64,7 @@ class PostEvaluator:
 		self.corner2analyses=corner2analyses
 		self.corners=corners
 	
+	def _compile_measures(self):
 		# List of analyses that need to be loaded for measure evaluations
 		loadAnalyses=set()
 		# List of measures that must be evaluated in an analysis
@@ -162,6 +163,28 @@ class PostEvaluator:
 			)
 			self.isScript[measureName]=isScript
 	
+	def loadResults(self, key):
+		cornerName, analysis = key
+		
+		if analysis is None:
+			analysis="<>"
+		
+		fileName=os.path.join(self.resultsFolder, self.files[key])
+				
+		try:
+			with open(fileName, "rb") as f:
+				res=pickle.load(f)
+		except:
+			res=None
+		
+		if res is not None:
+			DbgMsgOut("POST", "Loaded (%s,%s) : %s" % (cornerName, analysis, fileName))
+		else:
+			DbgMsgOut("POST", "Failed to load (%s,%s) : %s" % (cornerName, analysis, fileName))
+				
+		return res
+		
+		
 	def evaluateMeasures(self, activeMeasures=None):
 		# List of active measures
 		self.activeMeasures=activeMeasures
@@ -189,18 +212,7 @@ class PostEvaluator:
 					continue
 				
 				# Load results
-				fileName=os.path.join(self.resultsFolder, self.files[key])
-				
-				try:
-					with open(fileName, "rb") as f:
-						res=pickle.load(f)
-				except:
-					res=None
-				
-				if res is not None:
-					DbgMsgOut("POST", "Loaded (%s,%s) : %s" % (cornerName, analysis, fileName))
-				else:
-					DbgMsgOut("POST", "Failed to load (%s,%s) : %s" % (cornerName, analysis, fileName))
+				res=self.loadResults(key)
 				
 				# Go through all measures for this key
 				for measureName in self.measuresForKey[key]:
@@ -254,18 +266,7 @@ class PostEvaluator:
 				continue
 			
 			# Load results
-			fileName=os.path.join(self.resultsFolder, self.files[key])
-			
-			try:
-				with open(fileName, "rb") as f:
-					res=pickle.load(f)
-			except:
-				res=None
-			
-			if res is not None:
-				DbgMsgOut("POST", "Loaded (%s,<>) : %s" % (cornerName, fileName))
-			else:
-				DbgMsgOut("POST", "Failed to load (%s,<>) : %s" % (cornerName, fileName))
+			res=self.loadResults(key)
 			
 			# Go through all measures for this key
 			for measureName in self.measuresForKey[key]:
@@ -318,12 +319,336 @@ class PostEvaluator:
 					
 		self.results=results		
 		
+	def _compile_traces(self):
+		# Build list of traces for every corner-analysis pair
+		#   (also include traces computed from None analysis)
+		key2trace={}
+		# Build list of traces computed from multiple analyses for every corner
+		corner2trace={}
+		# List of corner-analysis pairs needed for traces
+		keysForCorner={}
+		for traceKey in self.activeTraces:
+			desc=self.traces[traceKey]
+			analyses=desc['analyses']
+			if len(analyses)==1:
+				# Single analysis
+				an=analyses[0]
+				cset=self.analysis2corners[an]
+				for c in cset:
+					key=(c, an)
+					# Add to key2trace
+					if key not in key2trace:
+						key2trace[key]=[]
+					key2trace[key].append(traceKey)
+					# Add to keysForCorner
+					if c not in keysForCorner:
+						keysForCorner[c]=set()
+					keysForCorner[c].add(key)
+			elif len(analyses)==0:
+				# No analysis
+				cset=self.analysis2corners[None]
+				for c in cset:
+					key=(c, None)
+					# Add to key2trace
+					if key not in key2trace:
+						key2trace[key]=[]
+					key2trace[key].append(traceKey)
+					# Add to keysForCorner
+					if c not in keysForCorner:
+						keysForCorner[c]=set()
+					keysForCorner[c].add(key)
+			else:
+				# More than one analysis, 
+				cset=set(self.analysis2corners[analyses[0]])
+				for an in analyses[1:]:
+					cset.intersection_update(self.analysis2corners[an])
+				for c in cset:
+					# Add to corner2trace
+					if c not in corner2trace:
+						corner2trace[c]=[]
+					corner2trace[c].append(traceKey)
+					# Add all (c, an) pairs to keysForCorner
+					for an in analyses:
+						key=(c, an)
+						if c not in keysForCorner:
+							keysForCorner[c]=set()
+						keysForCorner[c].add(key)
+					
+		self.key2trace=key2trace
+		self.corner2trace=corner2trace
+		self.keysForCorner=keysForCorner
 		
-		#   gather all analyses, construct environment for grouping = corner
-		#     evaluate traces that require results of other analyses
-		# gather all corners
-		# construct environment for grouping = all
-		# loop through all corners
-		#   evaluate traces that require other corners
+		# Build isScript flags
+		self.traceIsScript={}
+		self.scaleIsScript={}
+		for traceKey, desc in self.traces.items():
+			traceName="%s:%s:%s" % traceKey
+			
+			c, isScript = self.compileTrace(
+				traceName, desc['expression'], self.debug
+			)
+			self.traceIsScript[traceKey]=isScript
+			
+			if desc['scale'] is not None:
+				c, isScript = self.compileTrace(
+					"scale of "+traceName, desc['scale'], self.debug
+				)
+				self.scaleIsScript[traceKey]=isScript
+	
+	@classmethod
+	def compileTrace(cls, traceName, expr, debug):
+		# Return compiled measure and isScript flag
 		
+		# Strip leading and trailing whitespace
+		s=expr.strip()
+		
+		# Zero length means an error
+		if len(s)<=0:
+			raise PyOpusError(DbgMsg("PE", "Trace expression/script '"+traceName+"' has zero length."))
+		# Assume it is an expression
+		try:
+			c=compile(expr, traceName+" expression/script", "eval")
+			isScript=False
+		except:
+			# Failed, try to compile it as a script
+			try:
+				c=compile(expr, traceName+" expression/script", "exec")
+				isScript=True
+			except:
+				# Report error
+				ei=exc_info()
+				txt1="Failed to compile trace '"+traceName+"'.\n"
+				for line in format_exception(ei[0], ei[1], ei[2]):
+					txt1+=line
+				DbgMsgOut("PE", txt1) 
+				raise PyOpusError(DbgMsg("PE", "Failed to compile trace '"+traceName+"."))
+		
+		return c, isScript
+	
+	@classmethod
+	def evaluateTrace(cls, evalEnvironment, traceName, expr, isScript, debug, varName='traceScale'):
+		tmpLocals={}
+		tmpLocals.update(evalEnvironment)
+		
+		try:
+			if isScript:
+				exec(expr, globals(), tmpLocals)
+				if "__result" in tmpLocals:
+					val=tmpLocals['__result']
+				elif varName in tmpLocals:
+					val=tmpLocals[varName]
+				else:
+					val=None
+			else:
+				val=eval(expr, globals(), tmpLocals)
+				
+			if debug:
+				if val is not None:
+					DbgMsgOut("POST", "  %s evaluation OK" % traceName)
+				
+		except KeyboardInterrupt:
+			DbgMsgOut("POST", "Keyboard interrupt.")
+			raise
+		except:
+			val=None
+			if debug:
+				DbgMsgOut("POST", "  %s FAILED" % traceName)
+				ei=exc_info()
+				if debug>1:
+					for line in format_exception(ei[0], ei[1], ei[2]):
+						DbgMsgOut("POST", "  "+line) 
+				else:
+					for line in format_exception_only(ei[0], ei[1]):
+						DbgMsgOut("POST", "  "+line)
+		
+		return val 
+	
+	@classmethod
+	def _postprocessTrace(cls, val, debug):
+		if type(val) in [int, float]:
+			# int or float
+			return np.array([val])
+		elif type(val) is np.ndarray:
+			# NumPy vector, is it complex? 
+			if np.iscomplex(val).any():
+				DbgMsgOut("POST", "    Warning. Using real part of complex vector.") 
+				return np.real(val)
+			else:
+				return val
+		else:
+			DbgMsgOut("POST", "    Bad result type.") 
+			return None
+	
+	def evaluateTraces(self, activeTraces=None):
+		# List of active traces
+		self.activeTraces=activeTraces
+		if self.activeTraces is None:
+			self.activeTraces=list(self.traces.keys())
+		
+		# Prepare ordering
+		self._compile_traces()
+		
+		# Trace vectors and scales
+		trcVecs={}
+		sclVecs={}
+		
+		# Go through all corners
+		for cornerName, keys in self.keysForCorner.items():
+			# Prepare dictionary for accumulated results
+			accuRes={}
+			
+			# Go through all analyses for every corner
+			for key in keys:
+				_, analysis = key
+				
+				# Load data
+				res=self.loadResults(key)
+				
+				# If results failed to load
+				if res is None:
+					# Blank trace and scale
+					for traceKey in self.key2trace:
+						trcVecs[traceKey]=None
+						sclVecs[traceKey]=None
+					
+					# Skip to next results file
+					continue
+				
+				# Environment from result
+				resEnv=res.evalEnvironment()
+				
+				# Create namespace
+				if analysis is not None:
+					ns=SimpleNamespace(**resEnv)
+				
+					# Check if we must accumulate results for this corner
+					if cornerName in self.corner2trace:
+						accuRes[analysis]=ns
+				
+				# Go through all traces
+				for traceKey in self.key2trace[key]:
+					desc=self.traces[traceKey]
+					traceName="%s:%s:%s" % traceKey
+					
+					# Store default blank trace and scale
+					trcVecs[traceKey]=None
+					sclVecs[traceKey]=None
+					
+					# Prepare environment 
+					evalEnvironment={}
+					evalEnvironment.update(resEnv)
+					if analysis is not None:
+						evalEnvironment[analysis]=ns
+						
+					# Evaluate expression
+					val=self.evaluateTrace(
+						evalEnvironment, traceName, desc['expression'], 
+						self.traceIsScript[traceKey], 
+						self.debug, traceKey[-1]
+					)
+					
+					# Postprocess trace vector
+					trcVec=self._postprocessTrace(val, self.debug)
+					
+					if desc['scale'] is not None:
+						# Evaluate scale
+						val=self.evaluateTrace(
+							evalEnvironment, "scale of "+traceName, 
+							desc['scale'], 
+							self.scaleIsScript[traceKey], 
+							self.debug
+						)
+						
+						# Postprocess scale
+						sclVec=self._postprocessTrace(val, self.debug)
+					elif 'scale' in resEnv:
+						# Extract default scale from results
+						sclVec=resEnv['scale']()
+					else:
+						# No scale
+						sclVec=None
+					
+					if sclVec is None:
+						DbgMsgOut("POST", "  %s has no defined scale" % (traceName))
+					elif trcVec is None:
+						pass
+					else:
+						# At this point trace and scale are both not None
+						# This means they are vectors
+						
+						# Verify compatibility
+						sht=trcVec.shape
+						shs=sclVec.shape
+						if sht!=shs:
+							DbgMsgOut("POST", "  %s trace vector does not match scale vector" % (traceName))
+						else:
+							# Store
+							trcVecs[traceKey]=trcVec
+							sclVecs[traceKey]=sclVec
+					
+			# No results accumulation, skip to next corner
+			if cornerName not in self.corner2trace:
+				continue 
+			
+			# Go through all traces that require two or more analyses to evaluate
+			for traceKey in self.corner2trace:
+				desc=self.traces[traceKey]
+				traceName="%s:%s:%s" % traceKey
+				
+				# Store default blank trace and scale
+				trcVecs[traceKey]=None
+				sclVecs[traceKey]=None
+				
+				# Prepare environment 
+				evalEnvironment={}
+				evalEnvironment.update(accuRes)
+				
+				# Evaluate expression
+				val=self.evaluateTrace(
+					evalEnvironment, traceName, desc['expression'], 
+					self.traceIsScript[traceKey], 
+					self.debug, traceKey[-1]
+				)
+				
+				# Postprocess trace vector
+				trcVec=self._postprocessTrace(val, self.debug)
+				
+				if desc['scale'] is not None:
+					# Evaluate scale
+					val=self.evaluateTrace(
+						evalEnvironment, "scale of "+traceName, 
+						desc['scale'], 
+						self.scaleIsScript[traceKey], 
+						self.debug
+					)
+					
+					# Postprocess scale
+					sclVec=self._postprocessTrace(val, self.debug)
+				else:
+					# No scale
+					sclVec=None
+				
+				if sclVec is None:
+					DbgMsgOut("POST", "  %s has no defined scale" % (traceName))
+				elif trcVec is None:
+					pass
+				else:
+					# At this point trace and scale are both not None
+					# This means they are vectors
+					
+					# Verify compatibility
+					sht=trcVec.shape
+					shs=sclVec.shape
+					if sht!=shs:
+						DbgMsgOut("POST", "  %s trace vector does not match scale vector" % (traceName))
+					else:
+						# Store
+						trcVecs[traceKey]=trcVec
+						sclVecs[traceKey]=sclVec
+				
+			# Delete accumulated results
+			accuRes={}
+		
+		self.trcVecs=trcVec
+		self.sclVecs=sclVec
 		

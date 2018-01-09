@@ -17,14 +17,13 @@ class QPTraceModel(QAbstractTableModel):
 		self.data=data
 	
 	def columnCount(self, parent):
-		return 6
+		return 3
 	
 	def rowCount(self, parent):
 		return 1
 	
 	columnNames=[
-		'name', 'analysis', 'expression', 'scale', 
-		'otheranalyses', 'othercorners'
+		'name', 'expression', 'scale'
 	]
 	
 	def headerData(self, ii, orientation, role):
@@ -70,40 +69,29 @@ class QPEditPostTrace(QPEditBase):
 		layout.setSizeConstraint(QLayout.SetMinAndMaxSize);
 		
 		self.nameBox=QLineEdit(self)
-		self.analysisBox=QLineEdit(self)
+		
+		self.dependsModel=QPTableModel(
+			self.data[1]['analyses'], [ 'Name' ], dfl=[ "" ], parent=self
+		)
+		self.dependsWidget=QPTable(self.dependsModel, parent=self)
+		
 		self.expressionBox=QPlainTextEdit(self)
 		self.scaleBox=QPlainTextEdit(self)
-		
-		self.otherAnalysesCheckbox=QCheckBox(self)
-		self.otherCornersCheckbox=QCheckBox(self)
-		
-		# QCheckBox and QPComboBox change trigger QDataWidgetMapper submit() immediately
-		self.otherAnalysesCheckbox.stateChanged.connect(self.triggerSubmit)
-		self.otherCornersCheckbox.stateChanged.connect(self.triggerSubmit)
 		
 		# Map data to widgets
 		self.dm=QDataWidgetMapper(self)
 		self.model=QPTraceModel(self.data, parent=self)
 		self.dm.setModel(self.model)
 		self.dm.addMapping(self.nameBox, 0, b"text")
-		self.dm.addMapping(self.analysisBox, 1, b"text")
-		self.dm.addMapping(self.expressionBox, 2, b"plainText")
-		self.dm.addMapping(self.scaleBox, 3, b"plainText")
-		self.dm.addMapping(self.otherAnalysesCheckbox, 4)
-		self.dm.addMapping(self.otherCornersCheckbox, 5)
+		self.dm.addMapping(self.expressionBox, 1, b"plainText")
+		self.dm.addMapping(self.scaleBox, 2, b"plainText")
 		self.dm.toFirst()
 		
 		layout.addWidget(QLabel("Trace name", self))
 		layout.addWidget(self.nameBox)
 		layout.addSpacing(2*layout.spacing())
-		layout.addWidget(QLabel("Analysis name", self))
-		layout.addWidget(self.analysisBox)
-		layout.addSpacing(2*layout.spacing())
-		self.otherAnalysesCheckbox.setText("Use results of mutiple analyses")
-		layout.addWidget(self.otherAnalysesCheckbox)
-		layout.addSpacing(2*layout.spacing())
-		self.otherCornersCheckbox.setText("Use results of mutiple corners")
-		layout.addWidget(self.otherCornersCheckbox)
+		layout.addWidget(QLabel("Required analyses", self))
+		layout.addWidget(self.dependsWidget)
 		layout.addSpacing(2*layout.spacing())
 		layout.addWidget(QLabel("Expression", self))
 		layout.addWidget(self.expressionBox)
@@ -116,6 +104,7 @@ class QPEditPostTrace(QPEditBase):
 		self.setLayout(layout)
 		
 		# Register model/view pairs
+		self.registerModelView(self.dependsModel, self.dependsWidget)
 		self.registerModelView(self.model, self.dm)
 		
 		# Handle dataChanged() signal from the model to notify parent about name change 
