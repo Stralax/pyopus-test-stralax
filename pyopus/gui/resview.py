@@ -117,7 +117,7 @@ class QPResultsViewer(QPFileViewer):
 		self.postprocTree.resizeColumnToContents(0)
 
 		# Expand postprocessing tree up to and including items in level 0
-		self.postprocTree.expandToDepth(2)
+		self.postprocTree.expandToDepth(1)
 		
 		# Connect signals from postprocessing tree model
 		self.postprocTreeModel.dataChanged.connect(self.onTreeDataChanged)

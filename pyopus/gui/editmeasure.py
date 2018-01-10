@@ -151,6 +151,7 @@ class QPEditMeasure(QPEditBase):
 		hl.addSpacing(2*layout.spacing())
 		hl.addWidget(QLabel("Norm", self))
 		hl.addWidget(self.normBox)
+		hl.addStretch(1)
 		layout.addLayout(hl)
 		
 		layout.addSpacing(2*layout.spacing())

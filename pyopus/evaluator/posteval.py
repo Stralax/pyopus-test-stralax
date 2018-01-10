@@ -360,10 +360,14 @@ class PostEvaluator:
 			else:
 				# More than one analysis, 
 				an=analyses[0]
-				cset=self.analysis2corners[an] if an in self.analysis2corners else set()
+				cset=set()
+				if an in self.analysis2corners:
+					cset.update(self.analysis2corners[an])
 				for an in analyses[1:]:
-					cset1=self.analysis2corners[an] if an in self.analysis2corners else set()
-					cset.intersection_update(cset1)
+					if an in self.analysis2corners:
+						cset.intersection_update(self.analysis2corners[an])
+					else:
+						cset=set()
 				for c in cset:
 					# Add to corner2trace
 					if c not in corner2trace:
@@ -472,8 +476,9 @@ class PostEvaluator:
 			return np.array([val])
 		elif type(val) is np.ndarray:
 			# NumPy vector, is it complex? 
-			if np.iscomplex(val).any():
-				DbgMsgOut("POST", "    Warning. Using real part of complex vector.") 
+			if np.iscomplexobj(val):
+				if np.iscomplex(val).any():
+					DbgMsgOut("POST", "    Warning. Using real part of complex vector.") 
 				return np.real(val)
 			else:
 				return val
@@ -528,7 +533,7 @@ class PostEvaluator:
 						accuRes[analysis]=ns
 				
 				# Go through all traces
-				for traceKey in self.key2trace[key]:
+				for traceKey in self.key2trace[key] if key in self.key2trace else []:
 					desc=self.traces[traceKey]
 					traceName="%s:%s:%s" % traceKey
 					
@@ -565,7 +570,15 @@ class PostEvaluator:
 						sclVec=self._postprocessTrace(val, self.debug)
 					elif 'scale' in resEnv:
 						# Extract default scale from results
-						sclVec=resEnv['scale']()
+						val=self.evaluateTrace(
+							evalEnvironment, "scale of "+traceName, 
+							'scale()', 
+							False, 
+							self.debug
+						)
+						
+						# Postprocess scale
+						sclVec=self._postprocessTrace(val, self.debug)
 					else:
 						# No scale
 						sclVec=None
@@ -596,7 +609,7 @@ class PostEvaluator:
 				continue 
 			
 			# Go through all traces that require two or more analyses to evaluate
-			for traceKey in self.corner2trace:
+			for traceKey in self.corner2trace[cornerName]:
 				desc=self.traces[traceKey]
 				traceName="%s:%s:%s" % traceKey
 				
@@ -607,6 +620,11 @@ class PostEvaluator:
 				# Prepare environment 
 				evalEnvironment={}
 				evalEnvironment.update(accuRes)
+				
+				# Add m and numpy
+				repAn=list(accuRes.keys())[0]
+				evalEnvironment['m']=accuRes[repAn].m
+				evalEnvironment['np']=accuRes[repAn].np
 				
 				# Evaluate expression
 				val=self.evaluateTrace(

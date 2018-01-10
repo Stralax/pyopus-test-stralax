@@ -1024,7 +1024,7 @@ class SpiceOpusSimulationResults(SimulationResults):
 		"""
 		Return the title of the *resIndex*-th plot. 
 		"""
-		if resIndex<0 or resIndex>len(self.rawData):
+		if self.rawData is None or resIndex<0 or resIndex>len(self.rawData):
 			raise PyOpusError("Result group index out of bounds.")
 		
 		return self.rawData[resIndex][3]
@@ -1033,7 +1033,7 @@ class SpiceOpusSimulationResults(SimulationResults):
 		"""
 		Return the date of the *resIndex*-th plot. 
 		"""
-		if resIndex<0 or resIndex>len(self.rawData):
+		if self.rawData is None or resIndex<0 or resIndex>len(self.rawData):
 			raise PyOpusError("Result group index out of bounds.")
 		
 		return self.rawData[resIndex][4]
@@ -1042,7 +1042,7 @@ class SpiceOpusSimulationResults(SimulationResults):
 		"""
 		Return the name of the *resIndex*-th plot. 
 		"""
-		if resIndex<0 or resIndex>len(self.rawData):
+		if self.rawData is None or resIndex<0 or resIndex>len(self.rawData):
 			raise PyOpusError("Result group index out of bounds.")
 		
 		return self.rawData[resIndex][5]
@@ -1051,7 +1051,7 @@ class SpiceOpusSimulationResults(SimulationResults):
 		"""
 		Returns the names of available vectors. 
 		"""
-		if resIndex<0 or resIndex>len(self.rawData):
+		if self.rawData is None or resIndex<0 or resIndex>len(self.rawData):
 			raise PyOpusError("Result group index out of bounds.")
 		
 		return list(self.rawData[resIndex][0].keys())
@@ -1060,7 +1060,7 @@ class SpiceOpusSimulationResults(SimulationResults):
 		"""
 		Returns vector named *name* from *resIndex*-th plot. 
 		"""
-		if resIndex<0 or resIndex>len(self.rawData):
+		if self.rawData is None or resIndex<0 or resIndex>len(self.rawData):
 			raise PyOpusError("Result group index out of bounds.")
 		
 		resGrp=self.rawData[resIndex]
@@ -1078,7 +1078,7 @@ class SpiceOpusSimulationResults(SimulationResults):
 		If *vecName* is not specified returns the name of the vector 
 		holding the default scale of the *resIndex*-th plot. 
 		"""
-		if resIndex<0 or resIndex>len(self.rawData):
+		if self.rawData is None or resIndex<0 or resIndex>len(self.rawData):
 			raise PyOpusError("Result group index out of bounds.")
 		
 		resGrp=self.rawData[resIndex]

@@ -29,6 +29,9 @@ from .style import *
 
 import numpy as np
 
+from sys import exc_info
+from traceback import format_exception, format_exception_only
+
 from pprint import pprint
 
 __all__ = [ "QPPostMeasures" ]
@@ -195,7 +198,8 @@ class QPPostMeasures(QPPostBase):
 			styleWidget(self.statusText, ["error"])
 				
 		except Exception as e:
-			self.errMsg=str(e)
+			ei=exc_info()
+			self.errMsg="\n".join(format_exception(ei[0], ei[1], ei[2]))
 			self.results=None
 			self.statusText.setText("Internal error in measure evaluation.")
 			styleWidget(self.statusText, ["error"])

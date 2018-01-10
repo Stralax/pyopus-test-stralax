@@ -76,7 +76,9 @@ class QPEditPostTrace(QPEditBase):
 		self.dependsWidget=QPTable(self.dependsModel, parent=self)
 		
 		self.expressionBox=QPlainTextEdit(self)
+		styleWidget(self.expressionBox, ['monospace'])
 		self.scaleBox=QPlainTextEdit(self)
+		styleWidget(self.scaleBox, ['monospace'])
 		
 		# Map data to widgets
 		self.dm=QDataWidgetMapper(self)

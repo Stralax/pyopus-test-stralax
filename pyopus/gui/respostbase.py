@@ -63,6 +63,8 @@ class QPPostBase(QPResultsWidget):
 		
 		self.errMsg=""
 	
+	crosshairPosition=pyqtSignal(float, float)
+	
 	def viewerConfig(self):
 		return {
 			'autorefresh': self.autorefresh.checkState()==Qt.Checked, 

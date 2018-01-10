@@ -31,6 +31,9 @@ import numpy as np
 
 import pyqtgraph as pg
 
+from sys import exc_info
+from traceback import format_exception, format_exception_only
+
 from pprint import pprint
 
 pg.setConfigOption('background', 'w')
@@ -186,18 +189,19 @@ class QPPostPlots(QPPostBase):
 			styleWidget(self.statusText, ["error"])
 				
 		except Exception as e:
-			self.errMsg=str(e)
+			ei=exc_info()
+			self.errMsg="\n".join(format_exception(ei[0], ei[1], ei[2]))
 			self.trcVecs=None
 			self.sclVecs=None
 			self.statusText.setText("Internal error in trace evaluation.")
 			styleWidget(self.statusText, ["error"])
-			raise
 		
 		self.buildPlot()
 	
 	@pyqtSlot()
 	def traceClicked(self):
 		QToolTip.showText(QCursor.pos(), self.sender().name(), self)
+	
 		
 	def buildPlot(self):
 		if self.ppStruct is not None and self.trcVecs is not None:
@@ -272,7 +276,7 @@ class QPPostPlots(QPPostBase):
 				ax=axw.getAxis('left')
 				ax.setLabel(text=axesData['ylabel'])
 				
-				# View Box
+				# View box
 				vb=axw.getViewBox()
 				
 				# Aspect ratio
@@ -289,12 +293,25 @@ class QPPostPlots(QPPostBase):
 				elif manualy:
 					vb.disableAutoRange(axis=pg.ViewBox.YAxis)
 				if manualx:
-					vb.setXRange(axesData['xlo'], axesData['xhi'], padding=0.02)
+					vb.setXRange(axesData['xlo'], axesData['xhi'], padding=0.01)
 				if manualy:
-					vb.setYRange(axesData['ylo'], axesData['yhi'], padding=0.02)
+					vb.setYRange(axesData['ylo'], axesData['yhi'], padding=0.01)
 				
 				# Grid
 				axw.showGrid(x=axesData['xgrid'], y=axesData['ygrid'], alpha=0.3)
+				
+				def mouseMoved(evt):
+					# pos=evt[0]
+					pos=evt
+					if axw.sceneBoundingRect().contains(pos):
+						mousePoint = axw.getViewBox().mapSceneToView(pos)
+						print(self.sender(), mousePoint.x(), mousePoint.y())
+
+				
+				#pg.SignalProxy(
+				#	axw.scene().sigMouseMoved, rateLimit=60, slot=mouseMoved
+				#)
+				axw.scene().sigMouseMoved.connect(mouseMoved)
 				
 			# Put it in layout
 			self.fvlayout.replaceWidget(self.plotw, plotw)
