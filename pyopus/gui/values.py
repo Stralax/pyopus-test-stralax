@@ -122,6 +122,7 @@ blankAxes=[
 		'xlabel': "x", 
 		'ylabel': "y", 
 		'type': 'lin', 
+		'aspect': False, 
 		'xpos': "0", 
 		'ypos': "0", 
 		'xspan': "1", 
@@ -130,6 +131,8 @@ blankAxes=[
 		'xhi': "", 
 		'ylo': "", 
 		'yhi': "", 
+		'xgrid': True, 
+		'ygrid': True, 
 		'traces': []
 	}
 ]

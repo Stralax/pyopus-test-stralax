@@ -29,7 +29,12 @@ from .style import *
 
 import numpy as np
 
+import pyqtgraph as pg
+
 from pprint import pprint
+
+pg.setConfigOption('background', 'w')
+pg.setConfigOption('foreground', 'k')
 
 __all__ = [ "QPPostPlots" ]
 
@@ -56,86 +61,30 @@ class QPPostPlots(QPPostBase):
 		# self.fvlayout.setContentsMargins(0,0,0,0)
 		self.resWidget.setLayout(self.fvlayout)
 		
-		# Horizontal layout for controls on top of the frame
-		fhlayout=QHBoxLayout()
-		self.fvlayout.addLayout(fhlayout)
-		
-		# Controls
-		self.perfList=QPComboBox(self.resWidget)
-		self.cornerList=QPComboBox(self.resWidget)
-		
-		self.failedOnly=QCheckBox(self.resWidget)
-		self.failedOnly.setCheckState(Qt.Unchecked)
-		self.failedOnly.setText("Failures only")
-		self.failedOnly.setLayoutDirection(Qt.RightToLeft)
-		
-		fhlayout.addWidget(self.perfList)
-		fhlayout.addWidget(self.cornerList)
-		fhlayout.addWidget(self.failedOnly)
-		
-		# Blank widget for table
-		self.table=QWidget(self.resWidget)
-		self.fvlayout.addWidget(self.table)
-		
-		self.fvlayout.addStretch(1)
+		# Blank plot widget
+		self.plotw=QWidget(self.resWidget)
+		self.fvlayout.addWidget(self.plotw)
 		
 		self.ppStruct=None
-		self.trcVec=None
-		self.sclVec=None
-		
-		self.perfList.currentIndexChanged.connect(self.handlePerfChange)
-		self.cornerList.currentIndexChanged.connect(self.handleCornerChange)
-		self.failedOnly.stateChanged.connect(self.handleFailedOnlyChange)
+		self.trcVecs=None
+		self.sclVecs=None
 		
 		self.preferredMeasure=None
 		self.preferredCorner=None
 		
 	def viewerConfig(self):
 		cfg=QPPostBase.viewerConfig(self)
-		cfg['measure']=self.preferredMeasure
-		cfg['corner']=self.preferredCorner
-		cfg['failedOnly']=(self.failedOnly.checkState()==Qt.Checked)
 		return cfg
 	
 	def setViewerConfig(self, cfg):
 		QPPostBase.setViewerConfig(self, cfg)
-		if 'measure' in cfg:
-			self.preferredMeasure=cfg['measure']
-		if 'corner' in cfg:
-			self.preferredCorner=cfg['corner']
-		if 'failedOnly' in cfg:
-			if cfg['failedOnly']:
-				self.failedOnly.setCheckState(Qt.Checked)
-			else:
-				self.failedOnly.setCheckState(Qt.Unchecked)
-	
-	@pyqtSlot(int)
-	def handlePerfChange(self, state):
-		ndxp=self.perfList.currentIndex()
-		self.preferredMeasure=self.perfList.itemText(ndxp) if ndxp>0 else None
 		
-		self.table.hide()
-		self.buildTable()
-	
-	@pyqtSlot(int)
-	def handleCornerChange(self, state):
-		ndxc=self.cornerList.currentIndex()
-		self.preferredCorner=self.cornerList.itemText(ndxc) if ndxc>0 else None
-			
-		self.table.hide()
-		self.buildTable()
-	
-	@pyqtSlot(int)
-	def handleFailedOnlyChange(self, state):
-		self.table.hide()
-		self.buildTable()
-	
 	def recompute(self):
 		self.ppStruct=None
 		self.trcVecs=None
 		self.sclVecs=None
 		
-		self.table.hide()
+		self.plotw.hide()
 		
 		self.statusText.setText("Evaluating traces.")
 		try:
@@ -143,14 +92,6 @@ class QPPostPlots(QPPostBase):
 			rootData=self.treePath.rootData()
 			item=self.treePath.getItem()
 			
-			# Is it a measure 
-			#if type(item) is QPTreeItemMeasure:
-			#	# One measure, get name
-			#	activeMeasures=[item.name()]
-			#else:
-			#	# All measures
-			#	activeMeasures=None
-				
 			# Verify and dump
 			self.ppStruct=dumpPostprocessingPlots(rootData)
 			self.errMsg="Plot setup OK."
@@ -170,6 +111,7 @@ class QPPostPlots(QPPostBase):
 				# A plot, get its name
 				plotName=item.name()
 				plotData=self.ppStruct['plots'][plotName]
+				limitToAxes=None
 				
 				# Generate traces
 				for axesName, axesData in plotData['axes'].items():
@@ -182,6 +124,7 @@ class QPPostPlots(QPPostBase):
 				plotName=item.parent().name()
 				plotData=self.ppStruct['plots'][plotName]
 				axesData=plotData['axes'][axesName]
+				limitToAxes=axesName
 				
 				# Generate traces
 				for traceName, traceData in axesData['traces'].items():
@@ -195,10 +138,18 @@ class QPPostPlots(QPPostBase):
 				plotData=self.ppStruct['plots'][plotName]
 				axesData=plotData['axes'][axesName]
 				traceData=axesData['traces'][traceName]
+				limitToAxes=axesName
 				
 				# Generate traces
 				traceKey=(plotName, axesName, traceName)
 				traceDict[traceKey]=traceData
+			
+			self.plotName=plotName
+			self.plotData=plotData
+			self.axesName=axesName
+			self.axesData=axesData
+			self.limitToAxes=limitToAxes
+			self.traceDict=traceDict
 			
 			# Trace evaluation
 			files=rec.waveforms
@@ -217,38 +168,139 @@ class QPPostPlots(QPPostBase):
 			
 			self.trcVecs=pe.trcVecs
 			self.sclVecs=pe.sclVecs
+			
 			self.errMsg=mmp.messages()
+		
+		except QPDumpError as e:
+			self.errMsg=str(e)
+			self.trcVecs=None
+			self.sclVecs=None
+			self.statusText.setText("Failed to dump plot configuration.")
+			styleWidget(self.statusText, ["error"])
 		
 		except PyOpusError as e:
 			self.errMsg=str(e)
-			self.trcVec=None
+			self.trcVecs=None
 			self.sclVec=None
 			self.statusText.setText("Failed to evaluate traces.")
 			styleWidget(self.statusText, ["error"])
 				
-		except QPDumpError as e:
-			self.errMsg=str(e)
-			self.trcVec=None
-			self.sclVec=None
-			self.statusText.setText("Failed to dump plot configuration.")
-			styleWidget(self.statusText, ["error"])
-		
 		except Exception as e:
-			raise
 			self.errMsg=str(e)
-			self.trcVec=None
-			self.sclVec=None
+			self.trcVecs=None
+			self.sclVecs=None
 			self.statusText.setText("Internal error in trace evaluation.")
 			styleWidget(self.statusText, ["error"])
+			raise
 		
-		# Build requirements
-		if self.ppStruct is not None and self.trcVec is not None:
-			# Measure names
-			pass
+		self.buildPlot()
 	
-	def buildTable(self):
-		if self.ppStruct is not None and self.trcVec is not None:
-			pass
+	@pyqtSlot()
+	def traceClicked(self):
+		QToolTip.showText(QCursor.pos(), self.sender().name(), self)
+		
+	def buildPlot(self):
+		if self.ppStruct is not None and self.trcVecs is not None:
+			plotw=pg.GraphicsLayoutWidget(self.resWidget)
+			
+			# Build axes
+			axesDict={}
+			if self.limitToAxes is not None:
+				axw=plotw.addPlot(
+					row=0, col=0, rowspan=1, colspan=1, 
+					title=self.axesData['title']
+				)
+				axesDict[self.axesName]=axw
+			else:
+				for axesName, axesData in self.plotData['axes'].items():
+					axw=plotw.addPlot(
+						row=axesData['ypos'], col=axesData['xpos'], 
+						rowspan=axesData['yspan'], colspan=axesData['xspan'], 
+						title=axesData['title']
+					)
+					axesDict[axesName]=axw
+				
+			# Traverse all axes
+			for axesName, axw in axesDict.items():
+				# Axes data
+				axesData=self.plotData['axes'][axesName]
+				axw=axesDict[axesName]
+				
+				# Traverse all traces
+				for traceName, traceData in axesData['traces'].items():
+					# Get trace and scale
+					traceKey=(self.plotName, axesName, traceName)
+					
+					if traceKey not in self.trcVecs:
+						continue
+					if traceKey not in self.sclVecs:
+						continue
+					
+					trcVecs=self.trcVecs[traceKey]
+					sclVecs=self.sclVecs[traceKey]
+					
+					# Traverse all corners
+					for cornerName, vec in trcVecs.items():
+						# Get scale
+						if cornerName not in sclVecs:
+							continue
+						
+						scl=sclVecs[cornerName]
+						
+						# Plot
+						trc=axw.plot(
+							scl, vec, 
+							name="%s:%s" % (traceName, cornerName), 
+							pen=pg.mkPen(pg.mkColor(0, 0, 0)), 
+							clickable=True, 
+							antialias=True
+						)
+						trc.curve.setClickable(True)
+						trc.sigClicked.connect(self.traceClicked)
+						
+				# Log axis mode
+				if axesData['type']=='xlog':
+					axw.setLogMode(x=True)
+				elif axesData['type']=='ylog':
+					axw.setLogMode(y=True)
+				elif axesData['type']=='log':
+					axw.setLogMode(x=True, y=True)
+					
+				# Labels
+				ax=axw.getAxis('bottom')
+				ax.setLabel(text=axesData['xlabel'])
+				ax=axw.getAxis('left')
+				ax.setLabel(text=axesData['ylabel'])
+				
+				# View Box
+				vb=axw.getViewBox()
+				
+				# Aspect ratio
+				if axesData['type']=='lin' and axesData['aspect']:
+					vb.setAspectLocked(ratio=1.0)
+				
+				# Range
+				manualx=axesData['xlo'] is not None and axesData['xhi'] is not None
+				manualy=axesData['ylo'] is not None and axesData['yhi'] is not None
+				if manualx and manualy:
+					vb.disableAutoRange(axis=pg.ViewBox.XYAxes)
+				elif manualx:
+					vb.disableAutoRange(axis=pg.ViewBox.XAxis)
+				elif manualy:
+					vb.disableAutoRange(axis=pg.ViewBox.YAxis)
+				if manualx:
+					vb.setXRange(axesData['xlo'], axesData['xhi'], padding=0.02)
+				if manualy:
+					vb.setYRange(axesData['ylo'], axesData['yhi'], padding=0.02)
+				
+				# Grid
+				axw.showGrid(x=axesData['xgrid'], y=axesData['ygrid'], alpha=0.3)
+				
+			# Put it in layout
+			self.fvlayout.replaceWidget(self.plotw, plotw)
+			self.plotw.close()
+			self.plotw=plotw
+			
 			
 			
 		

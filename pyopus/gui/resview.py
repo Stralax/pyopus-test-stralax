@@ -26,6 +26,8 @@ from .treeitems import itemEditorMap
 from .treeitems import QPTreeItemPostprocMeasures, QPTreeItemMeasure
 from .treeitems import QPTreeItemPostprocPlot, QPTreeItemPostprocAxes, QPTreeItemPostprocTrace
 
+from .fixproject import *
+
 from pprint import pprint
 
 __all__ = [ "QPResultsViewer" ]
@@ -90,6 +92,8 @@ class QPResultsViewer(QPFileViewer):
 		except:
 			self.log("Failed to load '%s'. Creating blank postprocessing setup." % self.postFileName)
 			postprocessing=deepcopy(values.blankPostprocessing)
+		
+		postprocessingFixer(postprocessing)
 		
 		# Add entries for record and aspects
 		postprocessing['record']=None

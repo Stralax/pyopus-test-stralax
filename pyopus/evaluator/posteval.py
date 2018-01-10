@@ -333,7 +333,7 @@ class PostEvaluator:
 			if len(analyses)==1:
 				# Single analysis
 				an=analyses[0]
-				cset=self.analysis2corners[an]
+				cset=self.analysis2corners[an] if an in self.analysis2corners else set()
 				for c in cset:
 					key=(c, an)
 					# Add to key2trace
@@ -346,7 +346,7 @@ class PostEvaluator:
 					keysForCorner[c].add(key)
 			elif len(analyses)==0:
 				# No analysis
-				cset=self.analysis2corners[None]
+				cset=self.analysis2corners[None] if None in self.analysis2corners else set()
 				for c in cset:
 					key=(c, None)
 					# Add to key2trace
@@ -359,9 +359,11 @@ class PostEvaluator:
 					keysForCorner[c].add(key)
 			else:
 				# More than one analysis, 
-				cset=set(self.analysis2corners[analyses[0]])
+				an=analyses[0]
+				cset=self.analysis2corners[an] if an in self.analysis2corners else set()
 				for an in analyses[1:]:
-					cset.intersection_update(self.analysis2corners[an])
+					cset1=self.analysis2corners[an] if an in self.analysis2corners else set()
+					cset.intersection_update(cset1)
 				for c in cset:
 					# Add to corner2trace
 					if c not in corner2trace:
@@ -531,8 +533,8 @@ class PostEvaluator:
 					traceName="%s:%s:%s" % traceKey
 					
 					# Store default blank trace and scale
-					trcVecs[traceKey]=None
-					sclVecs[traceKey]=None
+					trcVec=None
+					sclVec=None
 					
 					# Prepare environment 
 					evalEnvironment={}
@@ -583,8 +585,11 @@ class PostEvaluator:
 							DbgMsgOut("POST", "  %s trace vector does not match scale vector" % (traceName))
 						else:
 							# Store
-							trcVecs[traceKey]=trcVec
-							sclVecs[traceKey]=sclVec
+							if traceKey not in trcVecs:
+								trcVecs[traceKey]={}
+								sclVecs[traceKey]={}
+							trcVecs[traceKey][cornerName]=trcVec
+							sclVecs[traceKey][cornerName]=sclVec
 					
 			# No results accumulation, skip to next corner
 			if cornerName not in self.corner2trace:
@@ -596,8 +601,8 @@ class PostEvaluator:
 				traceName="%s:%s:%s" % traceKey
 				
 				# Store default blank trace and scale
-				trcVecs[traceKey]=None
-				sclVecs[traceKey]=None
+				trcVec=None
+				sclVec=None
 				
 				# Prepare environment 
 				evalEnvironment={}
@@ -643,12 +648,17 @@ class PostEvaluator:
 						DbgMsgOut("POST", "  %s trace vector does not match scale vector" % (traceName))
 					else:
 						# Store
-						trcVecs[traceKey]=trcVec
-						sclVecs[traceKey]=sclVec
+						if traceKey not in trcVecs:
+							trcVecs[traceKey]={}
+							sclVecs[traceKey]={}
+						trcVecs[traceKey][cornerName]=trcVec
+						sclVecs[traceKey][cornerName]=sclVec
+				
 				
 			# Delete accumulated results
 			accuRes={}
 		
-		self.trcVecs=trcVec
-		self.sclVecs=sclVec
+		# First index is trace key, second index is corner name
+		self.trcVecs=trcVecs
+		self.sclVecs=sclVecs
 		

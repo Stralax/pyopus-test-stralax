@@ -182,18 +182,18 @@ class QPPostMeasures(QPPostBase):
 			self.componentNames=pe.componentNames
 			self.errMsg=mmp.messages()
 		
-		except PyOpusError as e:
-			self.errMsg=str(e)
-			self.results=None
-			self.statusText.setText("Failed to evaluate measures.")
-			styleWidget(self.statusText, ["error"])
-				
 		except QPDumpError as e:
 			self.errMsg=str(e)
 			self.results=None
 			self.statusText.setText("Failed to dump measures configuration.")
 			styleWidget(self.statusText, ["error"])
 		
+		except PyOpusError as e:
+			self.errMsg=str(e)
+			self.results=None
+			self.statusText.setText("Failed to evaluate measures.")
+			styleWidget(self.statusText, ["error"])
+				
 		except Exception as e:
 			self.errMsg=str(e)
 			self.results=None

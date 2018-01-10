@@ -110,8 +110,10 @@ def dumpAxes(aData):
 			a1['ylabel']=a[1]['ylabel']
 			
 			a1['type']=a[1]['type']
-			
-			
+			a1['aspect']=a[1]['aspect']
+			a1['xgrid']=a[1]['xgrid']
+			a1['ygrid']=a[1]['ygrid']
+
 			try:
 				fp=int(readNumeric(a[1]['xpos']))
 			except Exception as e:
@@ -148,41 +150,50 @@ def dumpAxes(aData):
 			a1['xlo']=None
 			if len(a[1]['xlo'].strip())>0:
 				try:
-					fp=int(readNumeric(a[1]['xlo']))
+					fp=readNumeric(a[1]['xlo'])
 				except Exception as e:
 					raise QPDumpError("Axes x lower limit must be a number. \n"+str(e))
+				if a1['type'] in ['xlog', 'log'] and fp<=0:
+					raise QPDumpError("Logarithmic x-axis lower limit must be positive")
 				a1['xlo']=fp
 			
 			a1['xhi']=None
 			if len(a[1]['xhi'].strip())>0:
 				try:
-					fp=int(readNumeric(a[1]['xhi']))
+					fp=readNumeric(a[1]['xhi'])
 				except Exception as e:
 					raise QPDumpError("Axes x upper limit must be a number. \n"+str(e))
+				if a1['type'] in ['xlog', 'log'] and fp<=0:
+					raise QPDumpError("Logarithmic x-axis upper limit must be positive")
 				a1['xhi']=fp 
 			
 			a1['ylo']=None
 			if len(a[1]['ylo'].strip())>0:
 				try:
-					fp=int(readNumeric(a[1]['ylo']))
+					fp=readNumeric(a[1]['ylo'])
 				except Exception as e:
 					raise QPDumpError("Axes y lower limit must be a number. \n"+str(e))
+				if a1['type'] in ['ylog', 'log'] and fp<=0:
+					raise QPDumpError("Logarithmic y-axis lower limit must be positive")
+				
 				a1['xlo']=fp 
 			
 			a1['yhi']=None
 			if len(a[1]['yhi'].strip())>0:
 				try:
-					fp=int(readNumeric(a[1]['yhi']))
+					fp=readNumeric(a[1]['yhi'])
 				except Exception as e:
 					raise QPDumpError("Axes y upper limit must be a number. \n"+str(e))
+				if a1['type'] in ['ylog', 'log'] and fp<=0:
+					raise QPDumpError("Logarithmic y-axis upper limit must be positive")
 				a1['xhi']=fp 
 			
 			if a1['xlo'] is not None and a1['xhi'] is not None:
-				if a1['xlo']>=a['xhi']:
+				if a1['xlo']>=a1['xhi']:
 					raise QPDumpError("Axes x lower limit must be below upper limit.")
 				
 			if a1['ylo'] is not None and a1['yhi'] is not None:
-				if a1['ylo']>=a['yhi']:
+				if a1['ylo']>=a1['yhi']:
 					raise QPDumpError("Axes y lower limit must be below upper limit.")
 			
 			

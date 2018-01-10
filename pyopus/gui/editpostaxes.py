@@ -17,7 +17,7 @@ class QPAxesModel(QAbstractTableModel):
 		self.data=data
 	
 	def columnCount(self, parent):
-		return 13
+		return 16
 	
 	def rowCount(self, parent):
 		return 1
@@ -25,7 +25,7 @@ class QPAxesModel(QAbstractTableModel):
 	columnNames=[
 		'name', 'title', 'xlabel', 'ylabel', 'type', 
 		'xpos', 'ypos', 'xspan', 'yspan', 
-		'xlo', 'xhi', 'ylo', 'yhi'
+		'xlo', 'xhi', 'ylo', 'yhi', 'aspect', 'xgrid', 'ygrid' 
 	]
 	
 	def headerData(self, ii, orientation, role):
@@ -42,7 +42,7 @@ class QPAxesModel(QAbstractTableModel):
 			col=index.column()
 			if col==0:
 				return self.data[0]
-			elif col>=1 and col<=12:
+			elif col>=1 and col<=15:
 				return self.data[1][self.columnNames[col]]
 		return None
 	
@@ -50,7 +50,7 @@ class QPAxesModel(QAbstractTableModel):
 		col=index.column()
 		if col==0 and self.data[0]!=value :
 			self.data[0]=value 
-		elif col>=1 and col<=12 and self.data[1][self.columnNames[col]]!=value:
+		elif col>=1 and col<=15 and self.data[1][self.columnNames[col]]!=value:
 			self.data[1][self.columnNames[col]]=value
 		else:
 			return False
@@ -88,10 +88,17 @@ class QPEditPostAxes(QPEditBase):
 			self.typeBox.addItem(s[0], QVariant(s[1]))
 		if self.typeBox.findData(self.data[1]['type'])<0:
 			self.typeBox.addItem(values.axesTypeTranslator.toText(self.data[1]['type']), QVariant(self.data[1]['type']))
-			
 		self.typeBox.setSizePolicy(QSizePolicy.Maximum, QSizePolicy.Maximum)
-		
 		self.typeBox.currentIndexChanged.connect(self.triggerSubmit)
+		
+		self.aspectCheckbox=QCheckBox(self)
+		self.aspectCheckbox.stateChanged.connect(self.triggerSubmit)
+		
+		self.xgridCheckbox=QCheckBox(self)
+		self.xgridCheckbox.stateChanged.connect(self.triggerSubmit)
+		
+		self.ygridCheckbox=QCheckBox(self)
+		self.ygridCheckbox.stateChanged.connect(self.triggerSubmit)
 		
 		# Map data to widgets
 		self.dm=QDataWidgetMapper(self)
@@ -110,6 +117,9 @@ class QPEditPostAxes(QPEditBase):
 		self.dm.addMapping(self.xhiBox, 10, b"text")
 		self.dm.addMapping(self.yloBox, 11, b"text")
 		self.dm.addMapping(self.yhiBox, 12, b"text")
+		self.dm.addMapping(self.aspectCheckbox, 13)
+		self.dm.addMapping(self.xgridCheckbox, 14)
+		self.dm.addMapping(self.ygridCheckbox, 15)
 		self.dm.toFirst()
 		
 		layout.addWidget(QLabel("Axes name", self))
@@ -124,10 +134,27 @@ class QPEditPostAxes(QPEditBase):
 		layout.addWidget(QLabel("Y label", self))
 		layout.addWidget(self.ylabelBox)
 		layout.addSpacing(2*layout.spacing())
-		layout.addWidget(QLabel("Type", self))
-		layout.addWidget(self.typeBox)
+		
+		hl=QHBoxLayout()
+		layout.addLayout(hl)
+		
+		hl.addWidget(self.typeBox)
+		hl.addSpacing(2*layout.spacing())
+		self.aspectCheckbox.setText("Lock 1:1 aspect ratio")
+		hl.addWidget(self.aspectCheckbox)
+		hl.addStretch(1)
 		layout.addSpacing(2*layout.spacing())
 		
+		hl1=QHBoxLayout()
+		layout.addLayout(hl1)
+		
+		self.xgridCheckbox.setText("Show x grid lines")
+		hl1.addWidget(self.xgridCheckbox)
+		hl1.addSpacing(2*layout.spacing())
+		self.ygridCheckbox.setText("Show y grid lines")
+		hl1.addWidget(self.ygridCheckbox)
+		hl1.addStretch(1)
+		layout.addSpacing(2*layout.spacing())
 		
 		glayout1=QGridLayout()
 		layout.addLayout(glayout1)
@@ -140,6 +167,7 @@ class QPEditPostAxes(QPEditBase):
 		glayout1.addWidget(self.yposBox, 1, 1)
 		glayout1.addWidget(QLabel("Span", self), 1, 2)
 		glayout1.addWidget(self.yspanBox, 1, 3)
+		glayout1.setColumnStretch(4, 1)
 		
 		layout.addSpacing(2*layout.spacing())
 		
@@ -154,6 +182,7 @@ class QPEditPostAxes(QPEditBase):
 		glayout2.addWidget(self.yloBox, 1, 1)
 		glayout2.addWidget(QLabel("Y upper limit", self), 1, 2)
 		glayout2.addWidget(self.yhiBox, 1, 3)
+		glayout2.setColumnStretch(4, 1)
 		
 		# Add a stretch at the bottom so that when member widgets shrink they are ordered at the top
 		layout.addStretch(1)
