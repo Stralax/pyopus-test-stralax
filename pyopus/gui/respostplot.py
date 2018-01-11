@@ -202,8 +202,47 @@ class QPPostPlots(QPPostBase):
 	def traceClicked(self):
 		QToolTip.showText(QCursor.pos(), self.sender().name(), self)
 	
+	# Do not add pyqtSlot decorator because it causes a crash
+	def mouseMoved(self, evt):
+		# pos=evt[0]
+		pos=evt
 		
+		scene=self.sender()
+		
+		for axw in self.plotWidgetList:
+			if axw.sceneBoundingRect().contains(pos):
+				# This may crash if transformation is singular
+				try:
+					mousePoint = axw.getViewBox().mapSceneToView(pos)
+				except:
+					return
+				
+				x=mousePoint.x()
+				y=mousePoint.y()
+					
+				# Handle log scale
+				plotName, axesName = self.axw2desc[axw]
+				axesData=self.ppStruct['plots'][plotName]['axes'][axesName]
+				if axesData['type'] in ['xlog', 'log']:
+					x=10.0**x
+				if axesData['type'] in ['ylog', 'log']:
+					y=10.0**y
+				
+				name="%s:%s" % (plotName, axesName)
+				self.crosshairPosition.emit(name, x, y)
+				
+				return
+	
+	def eventFilter(self, obj, ev):
+		if ev.type()==QEvent.Leave:
+			self.crosshairPosition.emit("", None, None)
+		
+		return QObject.eventFilter(self, obj, ev)
+	
 	def buildPlot(self):
+		self.plotWidgetList=[]
+		self.axw2desc={}
+		
 		if self.ppStruct is not None and self.trcVecs is not None:
 			plotw=pg.GraphicsLayoutWidget(self.resWidget)
 			
@@ -215,6 +254,7 @@ class QPPostPlots(QPPostBase):
 					title=self.axesData['title']
 				)
 				axesDict[self.axesName]=axw
+				self.axw2desc[axw]=(self.plotName, self.axesName)
 			else:
 				for axesName, axesData in self.plotData['axes'].items():
 					axw=plotw.addPlot(
@@ -223,8 +263,10 @@ class QPPostPlots(QPPostBase):
 						title=axesData['title']
 					)
 					axesDict[axesName]=axw
+					self.axw2desc[axw]=(self.plotName, axesName)
 				
 			# Traverse all axes
+			axw=None
 			for axesName, axw in axesDict.items():
 				# Axes data
 				axesData=self.plotData['axes'][axesName]
@@ -300,19 +342,19 @@ class QPPostPlots(QPPostBase):
 				# Grid
 				axw.showGrid(x=axesData['xgrid'], y=axesData['ygrid'], alpha=0.3)
 				
-				def mouseMoved(evt):
-					# pos=evt[0]
-					pos=evt
-					if axw.sceneBoundingRect().contains(pos):
-						mousePoint = axw.getViewBox().mapSceneToView(pos)
-						print(self.sender(), mousePoint.x(), mousePoint.y())
-
-				
-				#pg.SignalProxy(
-				#	axw.scene().sigMouseMoved, rateLimit=60, slot=mouseMoved
-				#)
-				axw.scene().sigMouseMoved.connect(mouseMoved)
-				
+				# Store plot list
+				self.plotWidgetList.append(axw)
+			
+			# Scene is common to all displayed axes
+			if axw is not None:
+				axw.scene().sigMouseMoved.connect(self.mouseMoved)
+			
+			# Remove event filter from old plot
+			self.plotw.removeEventFilter(self)
+			
+			# Install event filter to new plot
+			plotw.installEventFilter(self)
+			
 			# Put it in layout
 			self.fvlayout.replaceWidget(self.plotw, plotw)
 			self.plotw.close()

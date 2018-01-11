@@ -150,6 +150,8 @@ class QPMainWindow(QMainWindow):
 				# Results widget
 				# Disconnect cursor position notifications
 				widget.cursorPosition.disconnect(self.displayCursorPosition)
+				# Disconnect crosshair position notifications
+				widget.crosshairPosition.disconnect(self.displayCrosshairPosition)
 				# Disconnect change notifications
 				widget.projectChanged.disconnect(self.handleWidgetChanged)
 			
@@ -723,6 +725,14 @@ class QPMainWindow(QMainWindow):
 			self.cursorPositionWidget.setText(
 				"Row %d, Column %d" % (l+1, c+1)
 			)
+	@pyqtSlot(str, object, object)
+	def displayCrosshairPosition(self, name, x, y):
+		if x is None or y is None:
+			self.cursorPositionWidget.setText("")
+		else:
+			self.cursorPositionWidget.setText(
+				"%s @ x=%e y=%e" % (name, x, y)
+			)
 		
 	@pyqtSlot(int)
 	def onTabBarClicked(self, ndx):
@@ -780,6 +790,7 @@ class QPMainWindow(QMainWindow):
 				rv, QIcon(":resources/results.png"), fileName
 			)
 			rv.cursorPosition.connect(self.displayCursorPosition)
+			rv.crosshairPosition.connect(self.displayCrosshairPosition)
 			
 			self.log("Opened results file '"+realPath+"'.")
 		

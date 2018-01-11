@@ -260,6 +260,14 @@ class QPResultsViewer(QPFileViewer):
 	# Send cursor position
 	cursorPosition=pyqtSignal(int, int)
 	
+	# Send crosshair position
+	crosshairPosition=pyqtSignal(str, object, object)
+	
+	# Forward crosshair position signal
+	@pyqtSlot(str, object, object)
+	def forwardCrosshairPosition(self, name, x, y):
+		self.crosshairPosition.emit(name, x, y)
+	
 	# Handle cursor position change in editor widget
 	@pyqtSlot(int, int)
 	def cursorPositionChanged(self, l, c):
@@ -475,7 +483,10 @@ class QPResultsViewer(QPFileViewer):
 					os.path.join(self.baseName, "waveforms.pck"), 
 					logger=self.loggerWidget, parent=self
 				)
-				
+			
+			# Forward cursor position signal
+			pw.crosshairPosition.connect(self.forwardCrosshairPosition)
+			
 			# Retrieve config for postprocessing widgets
 			if issubclass(type(pw), QPPostBase):
 				key=(type(pw), None)
@@ -535,6 +546,8 @@ class QPResultsViewer(QPFileViewer):
 			cfg=oldPostprocWidget.viewerConfig()
 			key=(type(oldPostprocWidget), None)
 			self.resultsViewerConfig[key]=cfg
+			
+			oldPostprocWidget.crosshairPosition.disconnect(self.forwardCrosshairPosition)
 		
 		if oldPostprocWidget is not None:
 			oldPostprocWidget.close()
@@ -552,7 +565,7 @@ class QPResultsViewer(QPFileViewer):
 			
 			# Disable cursor position reporting
 			self.activeEditor.cursorPosition.disconnect(self.cursorPositionChanged)
-		
+			
 		# Clear cursor position display
 		self.cursorPosition.emit(-1, -1)
 		

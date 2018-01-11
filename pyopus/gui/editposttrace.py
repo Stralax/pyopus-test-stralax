@@ -2,6 +2,7 @@ from PyQt5.QtWidgets import *
 from PyQt5.QtGui import *
 from PyQt5.QtCore import *
 
+from .style import styleWidget
 from .delegates import QPComboBox
 from .table import *
 from .editbase import *

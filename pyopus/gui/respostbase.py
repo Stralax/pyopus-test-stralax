@@ -63,7 +63,7 @@ class QPPostBase(QPResultsWidget):
 		
 		self.errMsg=""
 	
-	crosshairPosition=pyqtSignal(float, float)
+	crosshairPosition=pyqtSignal(str, object, object)
 	
 	def viewerConfig(self):
 		return {
