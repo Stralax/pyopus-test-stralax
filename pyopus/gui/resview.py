@@ -233,6 +233,13 @@ class QPResultsViewer(QPFileViewer):
 		# Disables change notification
 		self.blockChangeNotification=False
 		
+		# Initial configuration of main splitter
+		sizes=self.splitter.sizes()
+		w=self.sizeHint().width()
+		tw=min(self.tree.sizeHint().width(), w*0.45*0.55)
+		ppw=min(self.postprocTree.sizeHint().width(), w*0.45*0.45)
+		self.splitter.setSizes([tw, ppw, w-tw-ppw])
+		
 	def savePostprocessingFile(self):
 		try:
 			pp={}

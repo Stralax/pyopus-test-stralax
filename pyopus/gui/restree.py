@@ -36,7 +36,7 @@ class QPResultsTree(QWidget):
 		self.lastId=None
 		
 		self.defaultAspect={}
-		
+	
 	newDisplay=pyqtSignal(int)
 	
 	def getTaskIcon(self, db, iid):

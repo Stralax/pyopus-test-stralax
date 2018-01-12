@@ -7,9 +7,6 @@ from ..design.sqlite import *
 from . import resources
 from .style import styleWidget
 from .resbase import *
-import datetime
-
-from .delegates import QPComboBox
 
 from .. import PyOpusError
 from .dumptools import QPDumpError
@@ -23,11 +20,9 @@ from ..misc.dbgprint import MemoryMessagePrinter
 
 from .treeitems import QPTreeItemPostprocPlot, QPTreeItemPostprocAxes, QPTreeItemPostprocTrace
 
-from .rescbdperf import generateTable
-
 from .style import *
 
-import numpy as np
+from ..plotter.plotwidget import QPOverlay
 
 import pyqtgraph as pg
 
@@ -77,6 +72,9 @@ class QPPostPlots(QPPostBase):
 		
 		self.preferredMeasure=None
 		self.preferredCorner=None
+		
+		self.plotWidgetList=[]
+		self.crosshair=None
 		
 	def viewerConfig(self):
 		cfg=QPPostBase.viewerConfig(self)
@@ -221,16 +219,14 @@ class QPPostPlots(QPPostBase):
 				except:
 					return
 				
-				x=mousePoint.x()
-				y=mousePoint.y()
+				xm=mousePoint.x()
+				ym=mousePoint.y()
 					
 				# Handle log scale
 				plotName, axesName = self.axw2desc[axw]
 				axesData=self.ppStruct['plots'][plotName]['axes'][axesName]
-				if axesData['type'] in ['xlog', 'log']:
-					x=10.0**x
-				if axesData['type'] in ['ylog', 'log']:
-					y=10.0**y
+				x=10.0**xm if axesData['type'] in ['xlog', 'log'] else xm
+				y=10.0**ym if axesData['type'] in ['ylog', 'log'] else ym
 				
 				name="%s:%s" % (plotName, axesName)
 				self.crosshairPosition.emit(name, x, y)
@@ -240,13 +236,23 @@ class QPPostPlots(QPPostBase):
 				self.positionLabel.adjustSize()
 				self.positionLabel.show()
 				
+				self.crosshair.setCrosshair((pos.x(), self.crosshair.height()-1-pos.y()))
+				
 				return
 	
 	def eventFilter(self, obj, ev):
 		if ev.type()==QEvent.Leave:
 			self.crosshairPosition.emit("", None, None)
 			self.positionLabel.hide()
-		
+			if self.crosshair is not None:
+				self.crosshair.setCrosshair(None)
+			self.setCursor(Qt.ArrowCursor)
+		if ev.type()==QEvent.Enter:
+			self.setCursor(Qt.BlankCursor)
+		elif ev.type()==QEvent.Resize:
+			if self.crosshair is not None:
+				self.crosshair.resize(ev.size())
+			
 		return QObject.eventFilter(self, obj, ev)
 	
 	def buildPlot(self):
@@ -360,6 +366,9 @@ class QPPostPlots(QPPostBase):
 				scene=axw.scene()
 				scene.sigMouseMoved.connect(self.mouseMoved)
 			
+			# Crosshair overlay
+			self.crosshair=QPOverlay(plotw, enableRubberband=False)
+			
 			# Overlay cursor position widget
 			self.positionLabel=QLabel(plotw)
 			self.positionLabel.setAutoFillBackground(True)
@@ -369,7 +378,6 @@ class QPPostPlots(QPPostBase):
 			self.positionLabel.setPalette(pal)
 			self.positionLabel.move(0, 0)
 			self.positionLabel.hide()
-			
 			
 			# Remove event filter from old plot
 			self.plotw.removeEventFilter(self)

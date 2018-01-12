@@ -32,7 +32,7 @@ from matplotlib.figure import Figure
 
 __version__ = '1.0'
 
-__all__ = [ 'QPPlotWindow', 'QPFigureCanvas' ]
+__all__ = [ 'QPPlotWindow', 'QPFigureCanvas', 'QPOverlay' ]
 
 class AxesLimits(object):
 	"""
