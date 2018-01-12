@@ -54,6 +54,9 @@ class QPPostMeasures(QPPostBase):
 		# Insert scroller into vertical splitter as first widget
 		self.splitter.insertWidget(0, self.resScroller)
 		
+		# Initial splitter postion at 50%
+		self.splitter.setSizes([0.5*self.sizeHint().width(), 0.5*self.sizeHint().width()])
+		
 		# Vertical layout for the scroller
 		self.fvlayout=QVBoxLayout(self.resWidget)
 		# self.fvlayout.setContentsMargins(0,0,0,0)

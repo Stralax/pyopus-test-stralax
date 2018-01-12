@@ -59,6 +59,9 @@ class QPPostPlots(QPPostBase):
 		# Insert scroller into vertical splitter as first widget
 		self.splitter.insertWidget(0, self.resScroller)
 		
+		# Initial splitter postion at 50%
+		self.splitter.setSizes([0.5*self.sizeHint().width(), 0.5*self.sizeHint().width()])
+		
 		# Vertical layout for the scroller
 		self.fvlayout=QVBoxLayout(self.resWidget)
 		# self.fvlayout.setContentsMargins(0,0,0,0)
@@ -210,7 +213,8 @@ class QPPostPlots(QPPostBase):
 		scene=self.sender()
 		
 		for axw in self.plotWidgetList:
-			if axw.sceneBoundingRect().contains(pos):
+			brect=axw.sceneBoundingRect()
+			if brect.contains(pos):
 				# This may crash if transformation is singular
 				try:
 					mousePoint = axw.getViewBox().mapSceneToView(pos)
@@ -231,11 +235,17 @@ class QPPostPlots(QPPostBase):
 				name="%s:%s" % (plotName, axesName)
 				self.crosshairPosition.emit(name, x, y)
 				
+				self.positionLabel.setText("%s\nx=%e y=%e" % (name, x, y))
+				self.positionLabel.move(brect.topLeft().x(), brect.topLeft().y())
+				self.positionLabel.adjustSize()
+				self.positionLabel.show()
+				
 				return
 	
 	def eventFilter(self, obj, ev):
 		if ev.type()==QEvent.Leave:
 			self.crosshairPosition.emit("", None, None)
+			self.positionLabel.hide()
 		
 		return QObject.eventFilter(self, obj, ev)
 	
@@ -347,7 +357,19 @@ class QPPostPlots(QPPostBase):
 			
 			# Scene is common to all displayed axes
 			if axw is not None:
-				axw.scene().sigMouseMoved.connect(self.mouseMoved)
+				scene=axw.scene()
+				scene.sigMouseMoved.connect(self.mouseMoved)
+			
+			# Overlay cursor position widget
+			self.positionLabel=QLabel(plotw)
+			self.positionLabel.setAutoFillBackground(True)
+			self.positionLabel.setAttribute(Qt.WA_TransparentForMouseEvents, True)
+			pal=self.positionLabel.palette()
+			pal.setColor(self.plotw.backgroundRole(), QColor(240, 240, 255))
+			self.positionLabel.setPalette(pal)
+			self.positionLabel.move(0, 0)
+			self.positionLabel.hide()
+			
 			
 			# Remove event filter from old plot
 			self.plotw.removeEventFilter(self)
