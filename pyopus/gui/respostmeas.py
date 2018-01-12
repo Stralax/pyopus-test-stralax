@@ -241,6 +241,13 @@ class QPPostMeasures(QPPostBase):
 				if name in self.ppStruct['measureNorm']:
 					self.constraints[name]['norm']=self.ppStruct['measureNorm'][name]
 				else:
+					# Repeat the default norm computation also implemented in cbd
+					# If lower or upper given
+					#   norm=max(abs(lover), abs(upper))
+					# else
+					#   norm=1.0
+					# if norm==0
+					#   norm=1
 					if len(dflNormList)<1:
 						dflNormList.append(1.0)
 					dflNorm=max(dflNormList)

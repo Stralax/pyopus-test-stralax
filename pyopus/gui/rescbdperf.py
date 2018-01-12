@@ -139,32 +139,43 @@ class QPCBDResultsPerformance(QPResultsWidget):
 		self.project=self.rec.auxData['project']
 		self.task=self.rec.auxData['task']
 		self.cornerNames=self.task['cornerNames']
-		self.aggregatorSetup=self.rec.auxData['aggregatorSetup']
 		self.ev=self.rec.payload.evaluatorData
 		self.componentNames=self.rec.payload.componentNames
 		
-		# Collect aggregator setup data
+		# Collect constraints and norms from task setup
 		self.constraints={}
-		for ii in range(len(self.aggregatorSetup)):
-			setup=self.aggregatorSetup[ii]
-			name=setup['measure']
-			norm=setup['norm']
-			typeChar=">" if type(norm)is Nabove else "<"
-			constr="above" if typeChar==">" else "below"
-			goal=norm.goal
-			normValue=norm.norm
-			
+		for name in self.task['requirementNames']:
 			if name not in self.constraints:
 				self.constraints[name]={
-					"lo": None, 
-					"hi": None
+					'lo': None, 
+					'hi': None, 
 				}
+			dflNormList=[]
+			if name in self.task['requirements']['lower']:
+				con=self.task['requirements']['lower'][name]
+				self.constraints[name]['lo']=con
+				dflNormList.append(np.abs(con))
+			if name in self.task['requirements']['upper']:
+				con=self.task['requirements']['upper'][name]
+				self.constraints[name]['hi']=con
+				dflNormList.append(np.abs(con))
 			
-			if constr=="above":
-				self.constraints[name]["lo"]=goal
+			if name in self.task['requirements']['norm']:
+				self.constraints[name]['norm']=self.task['requirements']['norm'][name]
 			else:
-				self.constraints[name]["hi"]=goal
-			self.constraints[name]["norm"]=normValue
+				# Repeat the default norm computation also implemented in cbd
+				# If lower or upper given
+				#   norm=max(abs(lover), abs(upper))
+				# else
+				#   norm=1.0
+				# if norm==0
+				#   norm=1
+				if len(dflNormList)<1:
+					dflNormList.append(1.0)
+				dflNorm=max(dflNormList)
+				if dflNorm==0.0:
+					dflNorm=1.0
+				self.constraints[name]['norm']=dflNorm
 		
 		# List only those measures that are in the aggregator setup
 		self.nameList=[]
