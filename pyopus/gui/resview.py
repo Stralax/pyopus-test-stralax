@@ -387,6 +387,7 @@ class QPResultsViewer(QPFileViewer):
 		# Set viewer
 		self.switchEditor(selectedIndexes)
 	
+	# TODO: remember main horizontal splitter position for split mode
 	def switchViewerMode(self, splitMode=False):
 		if self.splitMode!=splitMode:
 			# Split mode change

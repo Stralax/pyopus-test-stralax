@@ -11,7 +11,6 @@
    misc.debug.rst
    misc.sobol.rst
    misc.ghalton.rst
-   misc.sqlite.rst
 
    
    

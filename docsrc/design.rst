@@ -13,3 +13,5 @@
    design.mc.rst
    design.cbd.rst
    design.yt.rst
+   design.sqlite.rst
+
