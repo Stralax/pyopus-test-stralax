@@ -1,7 +1,7 @@
-:mod:`pyopus.misc.sqlite` --- Support for sqlite database
-=========================================================
+:mod:`pyopus.design.sqlite` --- Support for sqlite database
+===========================================================
 
-.. automodule:: pyopus.misc.sqlite
+.. automodule:: pyopus.design.sqlite
 	:members:
 	
 .. toctree::
