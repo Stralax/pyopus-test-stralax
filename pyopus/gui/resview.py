@@ -174,12 +174,14 @@ class QPResultsViewer(QPFileViewer):
 		
 		# Splitter for split mode 
 		self.viewSplitter=QSplitter(Qt.Vertical, parent=self.resFrame)
-		self.postprocWidget=QWidget(self.viewSplitter)
+		self.postprocPlaceholder=QWidget(self.viewSplitter)
+		self.postprocPlaceholderLayout=QVBoxLayout(self.postprocPlaceholder)
 		self.editorScroller=QScrollArea(parent=self.viewSplitter)
 		self.editorScroller.setWidgetResizable(True)
-		self.viewSplitter.addWidget(self.postprocWidget)
+		self.viewSplitter.addWidget(self.postprocPlaceholder)
 		self.viewSplitter.addWidget(self.editorScroller)
 		self.viewSplitter.hide()
+		self.postprocWidget=None
 		
 		# Main splitter holding two trees and editor pane
 		self.splitter=QSplitter(Qt.Horizontal, parent=self)
@@ -502,11 +504,8 @@ class QPResultsViewer(QPFileViewer):
 					pw.setViewerConfig(self.resultsViewerConfig[key])
 				else:
 					pw.setViewerConfig({})
-					
-			oldw=self.viewSplitter.widget(0)
-			self.viewSplitter.insertWidget(0, pw)
-			if oldw is not None:
-				oldw.close()
+			
+			self.postprocPlaceholderLayout.addWidget(pw)
 			self.postprocWidget=pw
 			pw.refresh()
 		else:
@@ -534,32 +533,29 @@ class QPResultsViewer(QPFileViewer):
 			# Take old editor widget
 			oldWidget=self.editorScroller.takeWidget()
 			# Take old postprocessing widget
-			oldPostprocWidget=self.viewSplitter.widget(0)
-			self.viewSplitter.insertWidget(0, QWidget())
-			self.postprocWidget=None
+			if self.postprocWidget is not None:
+				self.postprocPlaceholderLayout.removeWidget(self.postprocWidget)
+				oldPostprocWidget=self.postprocWidget
 		else:
 			# Take old viewer widget
 			oldWidget=self.viewScroller.takeWidget()
 			oldPostprocWidget=None
 		
-		# Is it a results viewer widget (showing an aspect)?
+		# Results viewer widget showing an aspect?
 		if issubclass(type(oldWidget), QPResultsWidget) and oldWidget.rec is not None:
 			# Store old config
 			cfg=oldWidget.viewerConfig()
 			key=(oldWidget.rec.typename, oldWidget.aspect)
 			self.resultsViewerConfig[key]=cfg
 		
+		# Postproc widget showing postprocessing results
 		if oldPostprocWidget is not None and issubclass(type(oldPostprocWidget), QPPostBase):
 			# Store old postproc widget config
 			cfg=oldPostprocWidget.viewerConfig()
 			key=(type(oldPostprocWidget), None)
 			self.resultsViewerConfig[key]=cfg
-			
 			oldPostprocWidget.crosshairPosition.disconnect(self.forwardCrosshairPosition)
 		
-		if oldPostprocWidget is not None:
-			oldPostprocWidget.close()
-			
 		if self.activeEditor is not None:
 			# Disable tree updating from old editor
 			self.activeEditor.dataChanged.disconnect(self.onDataChanged)
@@ -573,7 +569,13 @@ class QPResultsViewer(QPFileViewer):
 			
 			# Disable cursor position reporting
 			self.activeEditor.cursorPosition.disconnect(self.cursorPositionChanged)
-			
+		
+		if oldWidget is not None:
+			oldWidget.close()
+		
+		if oldPostprocWidget is not None:
+			oldPostprocWidget.close()
+		
 		# Clear cursor position display
 		self.cursorPosition.emit(-1, -1)
 		
