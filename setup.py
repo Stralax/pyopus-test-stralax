@@ -96,6 +96,7 @@ dependencies=[
         'greenlet', 
         'mpi4py', 
         'cvxopt', 
+        'pyqtgraph', 
 ]
 
 if platform.system()!="Linux":
