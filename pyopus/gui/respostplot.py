@@ -31,6 +31,8 @@ from traceback import format_exception, format_exception_only
 
 from pprint import pprint
 
+import time
+
 pg.setConfigOption('background', 'w')
 pg.setConfigOption('foreground', 'k')
 
@@ -92,6 +94,9 @@ class QPPostPlots(QPPostBase):
 		
 		self.statusText.setText("Evaluating traces.")
 		try:
+			# Start timing
+			t0=time.time()
+			
 			# Get postprocessig data
 			rootData=self.treePath.rootData()
 			item=self.treePath.getItem()
@@ -197,7 +202,11 @@ class QPPostPlots(QPPostBase):
 			self.statusText.setText("Internal error in trace evaluation.")
 			styleWidget(self.statusText, ["error"])
 		
+		#print("Evaluation time", time.time()-t0)
+		
+		t0=time.time()
 		self.buildPlot()
+		#print("Plotting time", time.time()-t0)
 	
 	@pyqtSlot()
 	def traceClicked(self):

@@ -207,7 +207,7 @@ if __name__ == "__main__":
 				if args.console:
 					print(txt)
 				else:
-					popup("Netlist", txt)
+					popup("Netlist", txt, simulator="SpiceOpus", simulatorFile=outfile)
 	except PyNetlisterError as e:
 		txt=str(e)
 		if args.console:

@@ -1,8 +1,10 @@
 # -*- coding: UTF-8 -*-
 """
 A simple TkInter/Qt popup with customizable title that displays text. 
+
+The dialog also displays a button for launching a simulation. 
 """
-import sys, platform
+import sys, platform, subprocess
 
 try:
 	from PyQt5.QtWidgets import *
@@ -22,10 +24,15 @@ __all__ = [ "popup" ]
 
 if toolkit == "Tkinter":
 	class MessageBox(Frame):
-		def __init__(self, root, title, message):
+		def __init__(
+			self, root, title, message, 
+			simulator=None, simulatorFile=None, 
+		):
 			self.title = title
 			self.message = message
 			self.root = root
+			self.simulator=simulator
+			self.simulatorFile=simulatorFile
 			
 			super().__init__()   
 			self.initUI()
@@ -36,19 +43,16 @@ if toolkit == "Tkinter":
 			self.pack(fill=BOTH, expand=True)
 
 			frame1 = Frame(self)
-			frame1.pack(fill=BOTH, expand=True)
+			frame1.pack(side=TOP, fill=BOTH, expand=True)
 			
-			ok = Button(frame1, text="Close", command=self.root.destroy)
-			ok.pack(side=BOTTOM, fill=Y, expand=False, anchor=CENTER)
-			ok.focus_set()
-			ok.bind("<Return>", self.close)
-			ok.bind("<Escape>", self.close)
-			
-			hscroll=Scrollbar(frame1, orient=HORIZONTAL)
-			hscroll.pack(side=BOTTOM, fill=X)
+			frame2 = Frame(self)
+			frame2.pack(side=TOP, expand=False)
 			
 			vscroll=Scrollbar(frame1)
 			vscroll.pack(side=RIGHT, fill=Y)
+			
+			hscroll=Scrollbar(frame1, orient=HORIZONTAL)
+			hscroll.pack(side=BOTTOM, fill=X)
 			
 			txt = Text(frame1, wrap=NONE)
 			txt.configure(font='monospace 10')
@@ -56,28 +60,57 @@ if toolkit == "Tkinter":
 			txt.insert(END, self.message)
 			txt.config(state=DISABLED)
 			
+			ok = Button(frame2, text="Close", command=self.close)
+			ok.pack(side=LEFT, fill=Y, expand=False, anchor=CENTER, padx=10)
+			ok.focus_set()
+			self.master.bind("<Escape>", self.close)
+			
+			if self.simulator is not None and self.simulatorFile is not None:
+				lnch = Button(frame2, text="Simulate", command=self.launch)
+				lnch.pack(side=LEFT, fill=Y, expand=False, anchor=CENTER, padx=10)
+				lnch.focus_set()
+				self.master.bind("s", self.launch)
+				self.master.bind("<Return>", self.launch)
+				
 			hscroll.config(command=txt.xview)
 			vscroll.config(command=txt.yview)
 			
 			txt['yscrollcommand'] = vscroll.set
 			txt['xscrollcommand'] = hscroll.set
 			
-		def close(self, event):
+		def close(self, event=None):
 			self.root.destroy()
 		
-	def popup(title, text, error=False):
+		def launch(self, event=None):
+			if self.simulator is not None and self.simulatorFile is not None:
+				if self.simulator=="SpiceOpus":
+					from ..simulator.spiceopus import SpiceOpus
+					sim=SpiceOpus.findSimulator()
+					if sim is not None:
+						p=subprocess.Popen(
+							[sim, self.simulatorFile], 
+						)
+			self.root.destroy()
+		
+	def popup(title, text, simulator=None, simulatorFile=None, error=False):
 		root = Tk()
-		app = MessageBox(root, title, text)
-		root.geometry("600x400")
+		app = MessageBox(root, title, text, simulator, simulatorFile)
+		root.geometry("640x480")
 		root.mainloop()  
 
 elif toolkit == "Qt":
 	class PopupWidget(QWidget):
-		def __init__(self, title="KiCad netlister", message="", parent=None, *args):
+		def __init__(
+			self, title="KiCad netlister", message="", 
+			simulator=None, simulatorFile=None, 
+			parent=None, *args
+		):
 			QWidget.__init__(self, parent)
 			
 			self.title=title
 			self.message=message
+			self.simulator=simulator
+			self.simulatorFile=simulatorFile
 			
 			vl=QVBoxLayout(self)
 			
@@ -94,9 +127,14 @@ elif toolkit == "Qt":
 			vl.addLayout(hl)
 			
 			self.btn=QPushButton("Close", self)
-			hl.addStretch(1)
+			hl.addStretch(2)
 			hl.addWidget(self.btn)
-			hl.addStretch(1)
+			if self.simulator is not None and self.simulatorFile is not None:
+				self.launchBtn=QPushButton("Simulate", self)
+				hl.addStretch(1)
+				hl.addWidget(self.launchBtn)
+				self.launchBtn.setFocus()
+			hl.addStretch(2)
 			
 			self.setLayout(vl)
 			
@@ -104,20 +142,41 @@ elif toolkit == "Qt":
 			
 			self.act=QAction("Close", self)
 			self.act.setShortcuts([
-				QKeySequence(Qt.Key_Return), 
-				QKeySequence(Qt.Key_Enter),
 				QKeySequence(Qt.Key_Escape), 
 			])
 			self.act.triggered.connect(self.close)
 			self.act.setShortcutContext(Qt.WidgetWithChildrenShortcut)
-
 			self.addAction(self.act)
-			
 			self.btn.clicked.connect(self.close)
+			
+			if self.simulator is not None and self.simulatorFile is not None:
+				self.actLnch=QAction("Launch", self)
+				self.actLnch.setShortcuts([
+					QKeySequence(Qt.Key_S),
+					QKeySequence(Qt.Key_Enter), 
+					QKeySequence(Qt.Key_Return), 
+				])
+				self.actLnch.triggered.connect(self.launch)
+				self.actLnch.setShortcutContext(Qt.WidgetWithChildrenShortcut)
+				self.addAction(self.actLnch)
+				self.launchBtn.clicked.connect(self.launch)
 	
-	def popup(title, text, error=False):
+		@pyqtSlot()
+		def launch(self):
+			if self.simulator is not None and self.simulatorFile is not None:
+				if self.simulator=="SpiceOpus":
+					from ..simulator.spiceopus import SpiceOpus
+					sim=SpiceOpus.findSimulator()
+					if sim is not None:
+						p=subprocess.Popen(
+							[sim, self.simulatorFile], 
+						)
+					# print("hello")
+			self.close()
+		
+	def popup(title, text, simulator=None, simulatorFile=None, error=False):
 		app=QApplication(sys.argv)
-		w=PopupWidget(title, text)
+		w=PopupWidget(title, text, simulator, simulatorFile)
 		w.resize(600, 400)
 		w.show()
 		app.exec_()
@@ -131,4 +190,4 @@ else:
 		stream.flush()
 		
 if __name__ == '__main__':
-	popup("Title", "Hello")
+	popup("Title", "Hello", simulator="lala", simulatorFile="gaga")
