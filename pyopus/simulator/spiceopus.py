@@ -896,25 +896,27 @@ class SpiceOpus(Simulator):
 				rawData=raw_read(
 					fileName
 				)
-				params={}
-				params.update(self.inputParameters)
-				params.update(job['params'])
-				retVal=SpiceOpusSimulationResults(
-					rawData, params=params, variables=job['variables']
-				)
 			except:
-				retVal=None
+				rawData=None
 			
 		else:
-			retVal=None
+			rawData=None
 			
 		if self.debug>0:
-			if retVal is not None:
+			if rawData is not None:
 				DbgMsgOut("SOSI", "Job '"+str(job['name'])+"' OK")
 			else:
 				DbgMsgOut("SOSI", "Job '"+str(job['name'])+"' FAILED")
-				
-		return retVal
+		
+		if rawData is None:
+			return None
+		else:
+			params={}
+			params.update(self.inputParameters)
+			params.update(job['params'])
+			return SpiceOpusSimulationResults(
+				rawData, params=params, variables=job['variables']
+			)
 		
 	def jobGroupCount(self):
 		"""
