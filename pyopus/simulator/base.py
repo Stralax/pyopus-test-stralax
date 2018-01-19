@@ -128,12 +128,21 @@ class Simulator(object):
 		self.results={}
 		self.activeResult=None
 		
+		# jobGroup cleanup pattern list
+		self.jobGroupCleanupPatterns={}
+		
+		self.generateSimulatorID()
+		
+	def generateSimulatorID(self):
+		"""
+		Generates a new ID for simulator. 
+		"""
 		# Build a unique ID for this simulator
 		self.simulatorID=locationID()+"_"+str(Simulator.instanceNumber)
 		
 		# Increase simulator instance number
 		Simulator.instanceNumber+=1
-	
+		
 	@classmethod
 	def findSimulator(cls):
 		"""
@@ -145,7 +154,7 @@ class Simulator(object):
 		"""
 		Removes all intermediate files created as a result of actions performed 
 		by this simulator object (files with filenames that have *simulatorID* 
-		for prefix). 		
+		for prefix).
 		"""
 		# Get directory
 		dirEntries=listdir('.')

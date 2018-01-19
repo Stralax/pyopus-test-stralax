@@ -578,12 +578,19 @@ class Spectre(Simulator):
 		del state['saveLocals']
 		del state['analysisLocals']
 		
+		# Force simulator ID update on unpickle
+		state['simulatorID']=None
+		
 		return state
 	
 	# For unpickling - update object's dictionary and rebuild members with references
 	# to member functions. Also rebuild simulator binary name. 
 	def __setstate__(self, state):
 		self.__dict__.update(state)
+		
+		# Generate simulator ID if we don't have one
+		if self.simulatorID is None:
+			self.generateSimulatorID()
 		
 		self._compile()
 	

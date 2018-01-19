@@ -534,6 +534,9 @@ class SpiceOpus(Simulator):
 		del state['saveLocals']
 		del state['analysisLocals']
 		
+		# Force simulator ID update on unpickle
+		state['simulatorID']=None
+		
 		return state
 	
 	# For unpickling - update object's dictionary and rebuild members with references
@@ -541,8 +544,12 @@ class SpiceOpus(Simulator):
 	def __setstate__(self, state):
 		self.__dict__.update(state)
 		
-		self._compile()
+		# Generate simulator ID if we don't have one
+		if self.simulatorID is None:
+			self.generateSimulatorID()
 		
+		self._compile()
+	
 	def _createSaves(self, saveDirectives, variables):
 		"""
 		Creates a list of save directives by evaluating the members of the 

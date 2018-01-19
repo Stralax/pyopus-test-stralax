@@ -1036,7 +1036,7 @@ class PerformanceEvaluator:
 		Returns the dictionary with head name for key holding the corresponding 
 		simulator objects. 
 		"""
-		return simulatorForHead
+		return self.simulatorForHead
 	
 	# Cleanup simulator intermediate files and stop interactive simulators. 
 	def finalize(self):
@@ -1285,7 +1285,8 @@ class PerformanceEvaluator:
 				#os.close(tmpfh)
 				resFiles[key]=filePath
 			
-		# Clean up
+		# Clean up - if simulators writing to the same folder have same ID this causes a bug
+		# where one simulator deletes files of an other simulator
 		if cleanupAfterJob:
 			simulator.cleanup()
 		
