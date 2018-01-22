@@ -539,7 +539,6 @@ class QPController(QObject):
 		Starts the GUI thread. 
 		"""
 		_, fn = os.path.split(__file__)
-		print(fn)
 		if not self.checkIfAlive():
 			self.guiThread=threading.Thread(
 				target=GUIentry, args=[[fn], self.responseQueue, self.lock]
