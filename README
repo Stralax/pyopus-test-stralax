@@ -94,12 +94,12 @@ Tested under Windows 10
    
 4. Install Python3
    In c:\PyOPUS-0.9-quickstart-win_amd64 run the Python3 installer
-	python-3.6.2-amd64.exe
+	python-3.5.4-amd64.exe
 		Check "Add to path"
 		Check "Customize installation"
 		Check "Install for all users"
 		Check "Precompile standard library"
-		Install to c:\Python36
+		Install to c:\Python35
 
 5. Install Microsoft MPI
    In c:\PyOPUS-0.9-quickstart-win_amd64 run the MSMPI installer
@@ -118,6 +118,43 @@ Tested under Windows 10
 7. Now you can delete
 	c:\PyOPUS-0.9-quickstart-win_amd64
 
+
+Installation for Windows (with Anaconda 5)
+------------------------------------------
+1. Go through steps 1-3 of Installation for Windows (quickstart)
+
+2. Download Anaconda for AMD64 Windows and install it. 
+   Update it by opening the command prompt and typing
+	conda update --all
+
+3. Create an Anaconda environment for Python 3.5.x by opening a command prompt and typing
+	conda create -n py35 anaconda python=3.5
+	conda update all
+	activate py35
+	
+   If youare going to use multiple versions of Python with Anaconda, you must type
+	activate py35 
+   before working with PyOPUS. 
+
+4. Install Microsoft MPI. You can get it from the following zip archive
+	http://fides.fe.uni-lj.si/pyopus/download/0.9/PyOPUS-0.9-quickstart-win_amd64.zip
+   Look for file 
+	MSMpiSetup.exe
+	
+5. Open command prompt, install the Anaconda cvxopt package
+	conda install cvxopt
+	
+   Install mpi4py, PyQt5, and pyqtgraph with pip
+	pip install mpi4py
+	pip install pyqt5
+	pip install pyqtgraph
+	
+6. Download PyOPUS from 
+	http://fides.fe.uni-lj.si/pyopus/download/0.9/PyOPUS-0.9-cp35-cp35m-win_amd64.whl
+   
+   Install it by opening the command prompt and typing
+	pip install PyOPUS-0.9-cp35-cp35m-win_amd64.whl
+	
 	
 Installation for Windows (from your own package sources)
 --------------------------------------------------------
@@ -125,9 +162,9 @@ Tested under Windows 10
 
 1. Go through steps 1-3 of Installation for Windows (quickstart)
 
-2. Download Python 3.6.x and install it to c:\Python3. 
+2. Download Python 3.5.x and install it to c:\Python35. 
    Make sure the Python interpreter is in the system path, i.e. add
-   c:\Python36 and c:\Python36\Scripts to the PATH environmental variable. 
+   c:\Python35 and c:\Python35\Scripts to the PATH environmental variable. 
 
 3. Download Microsoft MPI and install it. 
 
@@ -137,10 +174,10 @@ Tested under Windows 10
    Make sure mpi4py you are using is linked against Microsoft MPI. 
    
 5. Download PyOPUS from 
-	http://fides.fe.uni-lj.si/pyopus/download/0.9/PyOPUS-0.9-cp36-cp36m-win_amd64.whl
+	http://fides.fe.uni-lj.si/pyopus/download/0.9/PyOPUS-0.9-cp35-cp35m-win_amd64.whl
    
    Install it by opening the command prompt and typing
-	pip install PyOPUS-0.9-cp36-cp36m-win_amd64.whl
+	pip install PyOPUS-0.9-cp35-cp35m-win_amd64.whl
 
 
 Configuring KiCad
@@ -153,7 +190,7 @@ Under "Netlist command" enter:
 	python3 -m pyopus.netlister.kicad -i "%I" -o "%O"
 
 For Windows the command for running the netlister is: 
-	C:\Python36\pythonw.exe -m pyopus.netlister.kicad -i "%I" -o "%O"
+	C:\Python35\pythonw.exe -m pyopus.netlister.kicad -i "%I" -o "%O"
 
 Click "OK". A net tab will appear for generating Spice Opus netlists. 
 
