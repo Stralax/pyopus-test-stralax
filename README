@@ -95,9 +95,14 @@ Tested under Windows 10
 4. Install Python3
    In c:\PyOPUS-0.9-quickstart-win_amd64 run the Python3 installer
 	python-3.5.4-amd64.exe
-		Check "Add to path"
-		Check "Customize installation"
+		Check "Add Python to path"
+		Click "Customize installation"
+		Check "PIP"
+		Check "TCL/TK and Idle"
+		Click "Next"
 		Check "Install for all users"
+		Check "Associate files with Python"
+		Check "Add Python to environment variables"
 		Check "Precompile standard library"
 		Install to c:\Python35
 
