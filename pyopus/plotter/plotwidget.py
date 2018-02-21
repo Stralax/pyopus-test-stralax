@@ -302,7 +302,11 @@ class QPFigureCanvas(FigureCanvas):
 		else:
 			pxsize=figsize[0]*dpi,figsize[1]*dpi
 		
+		self.userpxsize=pxsize
+		
 		self.figureObject=Figure(figsize=figsize, dpi=dpi)
+		self.figureObject.set_figheight(figsize[1])
+		self.figureObject.set_figwidth(figsize[0])
 		
 		FigureCanvas.__init__(self, self.figureObject)
 		self.setParent(parent)
@@ -342,6 +346,9 @@ class QPFigureCanvas(FigureCanvas):
 		self.figureObject.canvas.mpl_connect('pick_event', self.on_pick_event)
 		self.figureObject.canvas.mpl_connect('key_press_event', self.on_key_press_event)
 		
+	def sizeHint(self):
+		return QSize(self.userpxsize[0], self.userpxsize[1])
+			
 	# Override main event handler so that we can lock the gui before events are handled
 	def event(self, e):
 		# print("Enter event", e, type(e))
@@ -693,6 +700,13 @@ class QPPlotWindow(QMainWindow):
 		self.canvasWidget.newCoordinates.connect(self.updateCoordinates)
 		
 		self.createActions()
+		
+		# Limited to 2/3 of screen
+		# self.adjustSize()
+		
+		# Not limited
+		rect=self.childrenRect()
+		self.resize(rect.width(), rect.height())
 		
 	"""
 	This signal is emitted whenever the window is about to close. 
