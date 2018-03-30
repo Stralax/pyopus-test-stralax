@@ -456,9 +456,9 @@ class SpiceOpus(Simulator):
 	  precedence over the values passed to the :meth:`setInputParameters` 
 	  method. 
 	"""
-	def __init__(self, binary=None, args=[], debug=0):
+	def __init__(self, binary=None, args=[], debug=0, timeout=None):
 		Simulator.__init__(self, binary, args, debug)
-		
+		self.timeout = timeout;
 		self._compile()
 	
 	@classmethod
@@ -806,10 +806,23 @@ class SpiceOpus(Simulator):
 				)
 			
 			# Send quit command
-			p.stdin.write(bytes('set noaskquit\nquit\n', 'utf-8'))
-			p.stdin.flush()
+			try:
+				self.messages, _ = p.communicate(
+					bytes('set noaskquit\nquit\n', 'utf-8'), 
+					timeout=self.timeout
+				)
+				if self.debug>0:
+					self.messages=self.messages.decode("utf-8")
+			except subprocess.TimeoutExpired:
+				if self.debug>1:
+					DbgMsgOut("SOSI", "Simulation timeout")
+				p.kill()
+				self.messages=p.communicate()
+				spawnOK = False
+			#p.stdin.write(bytes('set noaskquit\nquit\n', 'utf-8'))
+			#p.stdin.flush()
 			# Collect output
-			self.messages=p.stdout.read().decode("utf-8")
+			#self.messages=p.stdout.read().decode("utf-8")
 			
 			if self.debug>2:
 				DbgMsgOut("SOSI", self.messages)
