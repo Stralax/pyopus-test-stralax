@@ -5,8 +5,9 @@
 * changed lmax to 4u
 * parametrized vth0 and u0
 
-* WCD model 
-.lib wcd
+* Monte Carlo model 
+* Global variations: gvtnm, gvtpm, gu0nm, gu0pm
+.lib mc
 .lib 'cmos180n.lib' dfl
 * Assume vth and u0 corners (based on 4 variables) are at 3 sigma from origin
 * Therefore vth0n, vth0p, u0n, and u0p in these corners must be at 3/sqrt(4) sigma from origin

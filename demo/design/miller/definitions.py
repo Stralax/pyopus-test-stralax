@@ -1,5 +1,4 @@
-# Test performance evaluator
-#import matplotlib.pyplot as plt
+# Problem definition
 
 __all__ = [ 'heads', 'analyses', 'measures', 'variables', 'statParams', 'opParams', 'designParams' ]
 
@@ -11,7 +10,7 @@ heads = {
 			'debug': 0
 		}, 
 		'moddefs': {
-			'def':  { 'file': 'opamp.inc' }, 
+			'def':  { 'file': 'miller.inc' }, 
 			'tb':   { 'file': 'topdc.inc' },
 			'tbrr': { 'file': 'toprr.inc' }, 
 			'tm':   { 'file': 'cmos180n.lib', 'section': 'tm' },
@@ -19,7 +18,7 @@ heads = {
 			'ws':   { 'file': 'cmos180n.lib', 'section': 'ws' }, 
 			'wo':   { 'file': 'cmos180n.lib', 'section': 'wo' }, 
 			'wz':   { 'file': 'cmos180n.lib', 'section': 'wz' }, 
-			'wcd':  { 'file': 'cmos180n.lib', 'section': 'wcd' },
+			'mc':   { 'file': 'cmos180n.lib', 'section': 'mc' },
 		}, 
 		'options': {
 			'method': 'trap'
@@ -39,7 +38,7 @@ heads = {
 }
 
 variables={
-	'mosList': [ 'xmn2', 'xmn3', 'xmn1', 'xmn1b', 'xmn4', 'xmp1', 'xmp2', 'xmp3' ], 
+	'mosList': [ 'xmn1', 'xmn2', 'xmn3', 'xmn4', 'xmn5', 'xmp1', 'xmp2', 'xmp3' ], 
 	'isNmos':  [ 1,      1,      1,      1,       1,      0,      0,      0 ], 
 }
 
@@ -73,7 +72,7 @@ analyses = {
 			'rfb': 1e6
 		},	
 		'saves': [ ], 
-		'command': "dc(-2.0, 2.0, 'lin', 100, 'vin', 'dc')"
+		'command': "dc(-2.0, 2.0, 'lin', 100, 'vin1', 'dc')"
 	}, 
 	'ac': {
 		'head' : 'opus', 
@@ -97,7 +96,7 @@ analyses = {
 		'params': {
 			'rfb': 1e9, 
 			'cin': 0.1, 
-			'acdif': 0.0, 
+			'acdiff': 0.0, 
 			'accom': 1.0, 
 			'acvdd': 0.0, 
 			'acvss': 0.0
@@ -114,7 +113,7 @@ analyses = {
 		'params': {
 			'rfb': 1e9, 
 			'cin': 0.1, 
-			'acdif': 0.0, 
+			'acdiff': 0.0, 
 			'accom': 0.0, 
 			'acvdd': 1.0, 
 			'acvss': 0.0
@@ -131,7 +130,7 @@ analyses = {
 		'params': {
 			'rfb': 1e9, 
 			'cin': 0.1, 
-			'acdif': 0.0, 
+			'acdiff': 0.0, 
 			'accom': 0.0, 
 			'acvdd': 0.0, 
 			'acvss': 1.0
@@ -150,7 +149,7 @@ analyses = {
 			'rfb': 1e6
 		},
 		'saves': [ "all()" ], 
-		'command': "noise(1, 1e12, 'dec', 10, 'vin', 'out')"
+		'command': "noise(1, 1e12, 'dec', 10, 'vin1', 'out')"
 	}, 
 	'tran': {
 		'head' : 'opus', 
@@ -186,7 +185,7 @@ analyses = {
 measures = {
 	'isup': {
 		'analysis': 'op', 
-		'expression': "isup=-i('vdd')", 
+		'expression': "isup=-i('vdd1')", 
 		'upper': 1000e-6, 
 	}, 
 	'out_op': {
@@ -345,7 +344,7 @@ overshup=m.Tovershoot(v('out'), scale(), t1=(param['pw']+param['tstart']+param['
 			"+param['mirr_wd']*param['mirr_ld']"
 			"+param['out_w']*param['out_l']*(2)"
 			"+param['load_w']*param['load_l']*(1+1)"
-			"+param['dif_w']*param['dif_l']*(1+1)"
+			"+param['diff_w']*param['diff_l']*(1+1)"
 			"+param['r_out']/1e3*12e-12"
 			"+param['c_out']/1e-12*100e-12"
 		), 
@@ -360,11 +359,6 @@ designParams={
 		'hi':	95e-6, 
 		'init': 7.46e-005,
 	}, 
-	#'mirr_wr': {
-	#	'lo':	1e-6, 
-	#	'hi':	95e-6, 
-	#	'init': 7.46e-005,
-	#}, 
 	'mirr_wd': {
 		'lo':	1e-6, 
 		'hi':	95e-6, 
@@ -405,12 +399,12 @@ designParams={
 		'hi':	4e-6, 
 		'init': 2.572996921261e-006,
 	},
-	'dif_w': {
+	'diff_w': {
 		'lo':	1e-6, 
 		'hi':	95e-6, 
 		'init': 7.728734451428e-006,
 	},
-	'dif_l': {
+	'diff_l': {
 		'lo':	0.18e-6, 
 		'hi':	4e-6, 
 		'init': 1.082371380389e-006,
@@ -430,10 +424,10 @@ designParams={
 # Statistical parameters, lower and upper bounds
 statParams={}
 for name in [ 
-	'p1vt', 'p1u0', 'p2vt',  'p2u0', 
-	'p3vt', 'p3u0', 'n1bvt', 'n1bu0', 
-	'n1vt', 'n1u0', 'n2vt',  'n2u0',
-	'n3vt', 'n3u0', 'n4vt',  'n4u0', 
+	'mp1vt', 'mp1u0', 'mp2vt', 'mp2u0', 
+	'mp3vt', 'mp3u0', 'mn1vt', 'mn1u0', 
+	'mn2vt', 'mn2u0', 'mn3vt', 'mn3u0',
+	'mn4vt', 'mn4u0', 'mn5vt', 'mn5u0', 
 	'gvtnmm', 'gu0nmm', 'gvtpmm', 'gu0pmm'
 ]: 
 	statParams[name]={
