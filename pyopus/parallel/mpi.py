@@ -57,9 +57,13 @@ class MPIHostID(HostID):
 		self.name=name
 	
 	def __eq__(self, other):
+		if self is None or other is None:
+			return self is None and other is None
 		return self.name==other.name
 			
 	def __ne__(self, other):
+		if self is None or other is None:
+			return not (self is None and other is None)
 		return self.name!=other.name
 		
 	def __hash__(self):
