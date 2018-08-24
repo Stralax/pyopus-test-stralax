@@ -29,6 +29,7 @@ LIBS:atmel
 LIBS:contrib
 LIBS:valves
 LIBS:pyopus
+LIBS:toprr-cache
 EELAYER 25 0
 EELAYER END
 $Descr A4 11693 8268
@@ -62,7 +63,7 @@ F 0 "Vdd1" V 2750 3550 50  0000 C CNN
 F 1 "VSRC" V 2650 3550 50  0001 C CNN
 F 2 "" V 2630 2800 50  0000 C CNN
 F 3 "" V 2700 2800 50  0000 C CNN
-F 4 "dc={vdd} ac={acvdd}" V 3050 3550 50  0000 C CNN "Specification"
+F 4 "dc={vdd/2} ac={acvdd}" V 3050 3550 50  0000 C CNN "Specification"
 	1    2900 3550
 	1    0    0    -1  
 $EndComp
@@ -86,7 +87,7 @@ F 0 "Vcom1" V 1950 3200 50  0000 C CNN
 F 1 "VSRC" V 1850 3200 50  0001 C CNN
 F 2 "" V 1830 2450 50  0000 C CNN
 F 3 "" V 1900 2450 50  0000 C CNN
-F 4 "dc={vdd/2} ac={accom}" V 2250 3350 50  0000 R CNN "Specification"
+F 4 "dc=0 ac={accom}" V 2250 3350 50  0000 R CNN "Specification"
 	1    2100 3200
 	1    0    0    -1  
 $EndComp
@@ -120,7 +121,7 @@ F 0 "Vdif1" V 950 2550 50  0000 C CNN
 F 1 "VSRC" V 850 2550 50  0001 C CNN
 F 2 "" V 830 1800 50  0000 C CNN
 F 3 "" V 900 1800 50  0000 C CNN
-F 4 "dc=0 ac={acdiff}" V 800 2550 50  0000 C CNN "Specification"
+F 4 "dc=0 ac=0" V 800 2550 50  0000 C CNN "Specification"
 	1    1100 2550
 	1    0    0    -1  
 $EndComp
@@ -291,7 +292,7 @@ F 0 "Vss1" V 3350 3550 50  0000 C CNN
 F 1 "VSRC" V 3250 3550 50  0001 C CNN
 F 2 "" V 3230 2800 50  0000 C CNN
 F 3 "" V 3300 2800 50  0000 C CNN
-F 4 "dc=0 ac={acvss}" V 3650 3550 50  0000 C CNN "Specification"
+F 4 "dc={-vdd/2} ac={acvss}" V 3650 3550 50  0000 C CNN "Specification"
 	1    3500 3550
 	1    0    0    -1  
 $EndComp
