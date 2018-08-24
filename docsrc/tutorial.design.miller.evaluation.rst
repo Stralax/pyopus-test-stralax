@@ -159,7 +159,7 @@ an analysis were evaluated is loaded and the environment is printed::
 	Gain of the initial Miller amplifier in nominal corner.
 
 Next, the file holding the waveforms produced by the ``ac`` analysis is 
-loaded. The frequency scale and the gain in dB is extracted and plotted. 
+loaded. The frequency scale and the gain in dB are extracted and plotted. 
 
 The script cleans up all temporary files. Only the collected result files 
 (*.pck) remain on disk. 
