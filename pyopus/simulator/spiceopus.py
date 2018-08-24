@@ -817,7 +817,9 @@ class SpiceOpus(Simulator):
 				if self.debug>1:
 					DbgMsgOut("SOSI", "Simulation timeout")
 				p.kill()
-				self.messages=p.communicate()
+				self.messages, _ = p.communicate()
+				if self.debug>0:
+					self.messages=self.messages.decode("utf-8")
 				spawnOK = False
 			#p.stdin.write(bytes('set noaskquit\nquit\n', 'utf-8'))
 			#p.stdin.flush()
