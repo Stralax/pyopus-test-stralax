@@ -8,7 +8,7 @@ heads = {
 		'simulator': 'SpiceOpus', 
 		'settings': {
 			'debug': 0
-		}, 
+		},
 		'moddefs': {
 			'def':  { 'file': 'miller.inc' }, 
 			'tb':   { 'file': 'topdc.inc' },
@@ -38,7 +38,7 @@ heads = {
 }
 
 variables={
-	'mosList': [ 'xmn1', 'xmn2', 'xmn3', 'xmn4', 'xmn5', 'xmp1', 'xmp2', 'xmp3' ], 
+	'mosList': [ 'xmn1', 'xmn2', 'xmn3', 'xmn4', 'xmn5', 'xmp1', 'xmp2', 'xmp3' ],
 	'isNmos':  [ 1,      1,      1,      1,       1,      0,      0,      0 ], 
 }
 
@@ -53,8 +53,8 @@ analyses = {
 			'rin': 1e6,
 			'rfb': 1e6
 		},
-		# Save current through vdd. Save voltages at inp, inn, and out. 
-		# Save vgs, vth, vds, and vdsat for mn2, mn3, and mn1. 
+		# Save all standard results (voltages, currents)
+		# Save vgs, vth, vds, and vdsat for all MOS transistors in mosList
 		'saves': [ 
 			"all()", 
 			"p(ipath(mosList, 'x1', 'm0'), ['vgs', 'vth', 'vds', 'vdsat'])"
@@ -96,7 +96,6 @@ analyses = {
 		'params': {
 			'rfb': 1e9, 
 			'cin': 0.1, 
-			'acdiff': 0.0, 
 			'accom': 1.0, 
 			'acvdd': 0.0, 
 			'acvss': 0.0
@@ -113,7 +112,6 @@ analyses = {
 		'params': {
 			'rfb': 1e9, 
 			'cin': 0.1, 
-			'acdiff': 0.0, 
 			'accom': 0.0, 
 			'acvdd': 1.0, 
 			'acvss': 0.0
@@ -130,7 +128,6 @@ analyses = {
 		'params': {
 			'rfb': 1e9, 
 			'cin': 0.1, 
-			'acdiff': 0.0, 
 			'accom': 0.0, 
 			'acvdd': 0.0, 
 			'acvss': 1.0
@@ -192,35 +189,43 @@ measures = {
 		'analysis': 'op', 
 		'expression': "v('out')", 
 	},
-	# Vgs overdrive (Vgs-Vth)
 	'vgs_drv': {
 		'analysis': 'op', 
 		'expression': """
 res=[]
+# Loop over all MOS instances in mosList
 for inst in mosList:
+	# Generate full name for MOS instance
 	fullName=ipath(inst, 'x1', 'm0')
+	# Extract vgs and vth from results
 	vgs=p(fullName, 'vgs')
 	vth=p(fullName, 'vth')
+	# Compute difference and append to results list
 	diff=float(vgs-vth)
 	res.append(diff)
+	# Uncomment to print a debug message during evaluation
 	# m.debug("%s: vgs=%f vth=%f" % (fullName, vgs, vth))
+# Return NumPy array
 __result=np.array(res)
 """, 
 		'vector': True, 
 		'lower': 0.0, 
 	}, 
-	# Vds overdrive (Vds-Vdsat)
 	'vds_drv': {
 		'analysis': 'op', 
 		'expression': """
 res=[]
+# Loop over all MOS instances in mosList
 for inst in mosList:
+	# Generate full name for MOS instance
 	fullName=ipath(inst, 'x1', 'm0')
+	# Extract vds and vdsat from results
 	vds=p(fullName, 'vds')
 	vdsat=p(fullName, 'vdsat')
+	# Compute difference and append to results list
 	diff=float(vds-vdsat)
 	res.append(diff)
-	# m.debug("%s: vds=%f vdsat=%f" % (fullName, vds, vdsat))
+# Return NumPy array
 __result=np.array(res)
 """, 
 		'vector': True, 
@@ -233,13 +238,8 @@ __result=np.array(res)
 	},
 	'gain': {
 		'analysis': 'ac', 
-		# 'expression': "m.ACgain(m.ACtf(v('out'), v('inp', 'inn')))", 
+		'expression': "m.ACmag(m.ACtf(v('out'), v('inp', 'inn')))[0]", 
 		'lower': 60.0, 
-		'expression': """
-#var['plt'].semilogx(scale(), m.ACphase(m.ACtf(v('out'), v('inp', 'inn'))))
-#var['plt'].show()
-gain=m.ACmag(m.ACtf(v('out'), v('inp', 'inn')))[0]
-"""
 	},
 	'gain_com': {
 		'analysis': 'accom', 
@@ -270,14 +270,8 @@ gain=m.ACmag(m.ACtf(v('out'), v('inp', 'inn')))[0]
 	},
 	'overshup': {
 		'analysis': 'tran', 
-		#'expression': "m.Tovershoot(v('out'), scale(), t1=(param['pw']+param['tstart']+param['tr']))", 
+		'expression': "m.Tovershoot(v('out'), scale(), t1=(param['pw']+param['tstart']+param['tr']))", 
 		'upper': 0.10, 
-		'expression': """
-overshup=m.Tovershoot(v('out'), scale(), t1=(param['pw']+param['tstart']+param['tr']))
-#plt.plot(scale(), v('out'))
-#plt.show()
-"""
-		
 	},
 	'tsetdn': {
 		'analysis': 'tran', 
