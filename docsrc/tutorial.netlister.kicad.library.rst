@@ -24,8 +24,10 @@ as a subcircuit. The second one (``topdc.sch``) uses this subcircuit and
 simulates its DC and AC behavior. 
 
 In the folder where the schematic files will be stored start eeschema to 
-create ``miller.sch`` by typing::
+create ``miller.sch`` by typing
 	
+.. code-block:: none
+
 	eeschema miller.sch
 
 Now you must add pyopus.lib_ to the list of libraries, In the main menu 
@@ -102,8 +104,10 @@ file ``miller.inc``.
 You can close it by pressing ``Enter`` or ``Esc`` or clicking on the Close 
 button. 
 
-To define the top-level netlist start another instance of eeschema by typing::
-	
+To define the top-level netlist start another instance of eeschema by typing
+
+.. code-block:: none
+
 	eeschema topdc.sch
 
 Note eeschema will complaint that it is already running. Simply ignore 
@@ -133,7 +137,9 @@ subcircuit name. The nodes of the subcircuit instance are dumped in the
 increasing pin number order of the component. 
 
 Any text block will be added to the netlist above/below netlisted components 
-if it starts with the line::
+if it starts with the line
+
+.. code-block:: none
 
 	Text<number> position=top|bottom
 
@@ -149,7 +155,9 @@ to the ``topdc.cir`` file (due to the OUTPUT_FILE component).
 .. literalinclude:: ../demo/kicad/01-schem/topdc.cir
    :language: none
 
-You can run the simulation by typing::
+You can run the simulation by typing
+
+.. code-block:: none
 
 	spiceopus topdc.cir
 

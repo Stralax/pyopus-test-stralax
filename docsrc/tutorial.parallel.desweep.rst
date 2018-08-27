@@ -48,8 +48,10 @@ information to a file named ``fsummary.pck``.
 .. literalinclude:: ../demo/parallel/desweep/depop.py
 	:start-after: # Main program
 
-You can run the example on a ,local computer in parallel using the available processors with:: 
-  
+You can run the example on a ,local computer in parallel using the available processors with
+
+.. code-block:: none
+
   mpirun -n <nproc> python depop.py
 
 See :ref:`tut-mpi` on how to run a program across mutiple machines. 

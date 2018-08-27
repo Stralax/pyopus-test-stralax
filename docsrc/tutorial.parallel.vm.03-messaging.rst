@@ -13,7 +13,9 @@ This function bounces back every received message to its source.
 .. literalinclude:: ../demo/parallel/vm/funclib.py
   :pyobject: bounceBack
 
-The output for communication between processes on the same host::
+The output for communication between processes on the same host
+
+.. code-block:: none
 
 	Warning. Measuring local communication speed.
 	Task layout:

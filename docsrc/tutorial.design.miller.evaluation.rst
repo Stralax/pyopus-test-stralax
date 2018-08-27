@@ -1,11 +1,15 @@
+.. _design-miller-evaluation:
+	
 Evaluation of opamp's performance
 =================================
 
 We are going to set up the evaluation of a Miller opamp. For now we are not 
-going to use any of the :mod:`pyopus.design` module's facilities. 
+going to use any of the :mod:`pyopus.design` module's facilities. The script 
+from file `01-evaluator.py <../../../demo/design/miller/01-evaluator.py>`_ 
+in folder `demo/design/miller/ <../../../demo/design/miller/>`_
 
 .. literalinclude:: ../demo/design/miller/01-evaluator.py
-   :language: none
+   :language: python
 
 The script first prepares dictionaries with nominal statistical parameter 
 values (0), nominal operating parameter values and initial design parameter 
@@ -19,7 +23,8 @@ the copies of all files from the current directory (mirrorMap argument
 to MPI). 
 
 Finally, a PerformaneEvaluator object is created from ``heads``, 
-``analyses``, ``measures``, and ``variables`` defined in ``definitions.py`` 
+``analyses``, ``measures``, and ``variables`` defined in 
+`definitions.py <../../../demo/design/miller/definitions.py>`_ 
 and the ``corners`` variable constructed in this script. The evaluator 
 will store the waveforms produced by the simulator in the local temporary 
 folder of the machine where the results were computed by a simulator. 
@@ -27,7 +32,9 @@ The performance evaluator is then called (``pe()``) and the values of the
 initial design parameters and nominal statistical parameters are passed. 
 These parameters are added to the input netlist for the simulator. 
 
-When the evaluation is finished the performance measures are printed::
+When the evaluation is finished the performance measures are printed
+
+.. code-block:: none
 
         area |             nom:    1.180e-09
         cmrr |             nom:    5.805e+01
@@ -57,8 +64,10 @@ When the evaluation is finished the performance measures are printed::
      vgs_drv |             nom: [0.21250356 0.20901017 0.02675755 0.02674102 0.02677773 0.39222522 0.39222522 0.10681727]
 
 Next, the list of stored waveform files and hosts where they are stored is 
-printed:: 
+printed
 	
+.. code-block:: none
+
   Result files across hosts
   {(None, ('nom', 'ac')): '/tmp/restemp_calypso_6370_2_CnomAac_ssv1t8be',
    (None, ('nom', 'accom')): '/tmp/restemp_calypso_6370_4_CnomAaccom_8m074mfy',
@@ -72,9 +81,11 @@ printed::
    (None, ('nom', None)): '/tmp/restemp_calypso_6370_1Cnom_4l03mlni'}
 
 A call to ``pe.collectResultFiles()`` is made. This moves the result files from 
-temporary storage on respective hosts to the current folder of the host that 
-invoked the evaluator. The list of collected files is printed::
+temporary storage on respective hosts to the current directory of the host that 
+invoked the evaluator. The list of collected files is printed
 	
+.. code-block:: none
+
   Collected result files
   {('nom', None): 'res_nom.pck',
    ('nom', 'ac'): 'res_nom_ac.pck',
@@ -88,9 +99,11 @@ invoked the evaluator. The list of collected files is printed::
    ('nom', 'translew'): 'res_nom_translew.pck'}	
 
 The file holding the environment in which the performance measures without 
-an analysis were evaluated is loaded and the environment is printed::
-	
-  None analysis mesure evaluation environment
+an analysis were evaluated is loaded and the environment is printed
+
+.. code-block:: none
+
+  None analysis measure evaluation environment
   {'isNmos': [1, 1, 1, 1, 1, 0, 0, 0],
    'm': <module 'pyopus.evaluator.measure' from '/home/arpadb/pytest/pyopus/evaluator/measure.py'>,
    'mosList': ['xmn1', 'xmn2', 'xmn3', 'xmn4', 'xmn5', 'xmp1', 'xmp2', 'xmp3'],
@@ -162,15 +175,19 @@ Next, the file holding the waveforms produced by the ``ac`` analysis is
 loaded. The frequency scale and the gain in dB are extracted and plotted. 
 
 The script cleans up all temporary files. Only the collected result files 
-(*.pck) remain on disk. 
+(.pck) remain on disk. 
 
-If we start the script on multiple local CPUs with::
+If we start the script on multiple local CPUs with
+
+.. code-block:: none
 
   mpirun -n 5 python3 01-evaluator.py
   
-we can see that the evaluation runs faster because individual analyses were 
-distributed across multiple CPUs. The part of the output that lists the 
-remotely stored result files changes to::
+we can see that the evaluation runs faster because analyses are distributed
+across multiple CPUs. The part of the output that lists the remotely stored 
+result files changes to
+
+.. code-block:: none
 
   Result files across hosts
   {(MPIHostID('calypso'), ('nom', 'ac')): '/tmp/restemp_calypso_65c2_1_CnomAac_xhh3ropu',

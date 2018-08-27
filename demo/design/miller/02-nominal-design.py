@@ -1,27 +1,23 @@
 # Nominal design
 
 from definitions import *
-from pyopus.evaluator.auxfunc import listParamDesc, paramDict
 from pyopus.design.cbd import CornerBasedDesign
 from pyopus.evaluator.aggregate import formatParameters
 # If MPI is imported an application not using MPI will behave correctly
 # (i.e. only slot 0 will run the program) even when started with mpirun/mpiexec
 from pyopus.parallel.mpi import MPI
 from pyopus.parallel.cooperative import cOS
-import numpy as np
 
 
 if __name__=='__main__':
 	# Prepare statistical parameters dictionary with nominal values (0)
-	nominalStat=paramDict(np.zeros(len(statParams)), list(statParams.keys()))
+	nominalStat={ name: 0.0 for name, desc in statParams.items() }
 	
 	# Prepare operating parameters dictionary with nominal values
-	names=list(opParams.keys())
-	nominalOp=paramDict(listParamDesc(opParams, names, "init"), names)
+	nominalOp={ name: desc['init'] for name, desc in opParams.items() }
 	
-	# Prepare nominal design parameters dictionaries
-	names=list(designParams.keys())
-	nominalDesign=paramDict(listParamDesc(designParams, names, "init"), names)
+	# Prepare initial design parameters dictionary
+	initialDesign={ name: desc['init'] for name, desc in designParams.items() }
 	
 	# Prepare one corner, module 'tm', nominal op parameters
 	corners={
@@ -39,14 +35,16 @@ if __name__=='__main__':
 	cbd=CornerBasedDesign(
 		designParams, heads, analyses, measures, corners, 
 		fixedParams=[nominalStat], variables=variables, norms={ 'area': 100e-12 }, 
-		# tradeoffs=1e-6, 
-		# stepTol=1e-4, 
-		initial=nominalDesign, 
+		initial=initialDesign, 
 		method='global', 
 		evaluatorOptions={'debug': 0}, 
 		debug=1
 	)
+	
+	# Run optimization
 	atDesign, aggregator, analysisCount = cbd()
+	
+	# Print design parameters and performance measures
 	print(formatParameters(atDesign))
 	print(aggregator.formatResults())
 	

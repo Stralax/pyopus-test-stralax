@@ -21,6 +21,7 @@ File ``demo/evaluation/01-simulator-spiceopus/mosmm.inc`` defines the wrappers
 around ``nmosmod`` and ``pmosmod``. 
 
 .. literalinclude:: ../demo/evaluation/01-simulator-spiceopus/mosmm.inc
+   :language: none
 
 Every wrapper is a parameterized subcircuit. Parameters ``w``, ``l``, and ``m`` 
 specify the channel dimensions and the device multiplier. Parameters ``vtmm`` 
@@ -32,6 +33,7 @@ The circuit is described in file
 ``demo/evaluation/01-simulator-spiceopus/opamp.cir``. 
 
 .. literalinclude:: ../demo/evaluation/01-simulator-spiceopus/opamp.cir
+   :language: none
 
 The file follows the standard SPICE OPUS netlist syntax, except for the missing 
 ``.end`` statement which is added later by PyOPUS. 

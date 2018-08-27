@@ -1,0 +1,200 @@
+.. _design-miller-corner:
+
+Design across multiple corners
+==============================
+
+We are going to find the values of design parameters for which the design 
+requirements specified in `definitions.py <../../../demo/design/miller/definitions.py>`_ 
+are satisfied across multiple operating conditions and process variation 
+MOS models. The script is in file 
+`03-corner-based-design.py <../../../demo/design/miller/03-corner-based-design.py>`_ 
+in folder `demo/design/miller/ <../../../demo/design/miller/>`_
+
+.. literalinclude:: ../demo/design/miller/03-corner-based-design.py
+   :language: python
+
+After preparing dictionaries with statistical parameter values, nominal 
+operating parameter values, and initial design parameter values the 
+dictionary holding the corners is built (``generateCorners``). A total 
+of 16 corners are generated (combinations of 2 supply voltages, 2 operating 
+temperatures, and 4 MOS models). The name of a corners reflect the 
+combination of parameters and model). The nominal corner is constructed 
+manually and added to the dictionary. The corner name is composed as 
+
+.. code-block:: none
+
+  c<corner number>_<MOS model name>_<vdd value name>_<temperature value name>
+
+
+The evaluation of the ``area`` performance measure is limited to the 
+nominal corner by adding an entry named ``corners`` to the dictionary 
+describing it. 
+
+Next, the cooperative multitasking OS is initialized. It uses MPI as the 
+backend and starts every task in its own local directory which contains 
+the copies of all files from the current directory (mirrorMap argument
+to MPI). 
+
+A CornerBasedDesign object is created from ``designParams``, ``heads``, 
+``analyses``, ``measures``, ``variables`` defined in 
+`definitions.py <../../../demo/design/miller/definitions.py>`_
+and the ``corners`` variable constructed in this script. The setup is 
+essentially the same as for nominal design, with the exception of the 
+``incrementalCorners`` argument which turns on the iterative algorithm 
+for finding the worst corner. Without this algorithm every candidate
+circuit measure must be evaluated across all corners which can take 
+a lot of time. 
+
+It is recommended that you run this case with multiple CPUs. To run it 
+in parallel on 5 local CPUs by typing 
+
+.. code-block:: none
+
+  mpirun -n 5 python3 03-corner-based-design.py
+
+During optimization messages are printed that show the progress of the 
+optimizer. First, the initial design is evaluated across all corners. 
+For this example we start with the result obtained with the previous 
+example (nominal design). We can see that two design requirements 
+(cmrr>90 and pm>50) are not satisfied in some corners. The names of 
+corners with the worst values of individual performance measures are 
+printed alongside with the contributions to cost function value. 
+
+.. code-block:: none
+
+  calypso_5bb6_1 CBD: Pass 1, full corner evaluation
+  calypso_5bb6_1 CBD: Pass 1, corner summary
+  calypso_5bb6_1 CBD:         area  <  9.000e-09    |      1.273e-09    nom : 0
+  calypso_5bb6_1 CBD:         cmrr  >  9.000e+01    | o    7.800e+01 c10_wo_vl_th : 0.133
+  calypso_5bb6_1 CBD:         gain  >  6.000e+01    |      7.460e+01 c9_wo_vl_tl : 0
+  calypso_5bb6_1 CBD:         isup  <  1.000e-03    |      2.001e-04 c3_wp_vh_tl : 0
+  calypso_5bb6_1 CBD:     overshdn  <  1.000e-01    |      1.718e-04 c10_wo_vl_th : 0
+  calypso_5bb6_1 CBD:     overshup  <  1.000e-01    |      1.995e-04 c2_wp_vl_th : 0
+  calypso_5bb6_1 CBD:           pm  >  5.000e+01    | o    4.112e+01 c3_wp_vh_tl : 0.178
+  calypso_5bb6_1 CBD:     psrr_vdd  >  6.000e+01    |      7.060e+01 c10_wo_vl_th : 0
+  calypso_5bb6_1 CBD:     psrr_vss  >  6.000e+01    |      7.991e+01 c5_ws_vl_tl : 0
+  calypso_5bb6_1 CBD:       slewdn  >  2.000e+06    |      4.250e+06 c14_wz_vl_th : 0
+  calypso_5bb6_1 CBD:       slewup  >  2.000e+06    |      4.334e+06 c6_ws_vl_th : 0
+  calypso_5bb6_1 CBD:        swing  >  1.000e+00    |      1.024e+00 c6_ws_vl_th : 0
+  calypso_5bb6_1 CBD:       tsetdn  <  1.000e-06    |      2.941e-07 c16_wz_vh_th : 0
+  calypso_5bb6_1 CBD:       tsetup  <  1.000e-06    |      2.751e-07 c14_wz_vl_th : 0
+  calypso_5bb6_1 CBD:         ugbw  >  1.000e+07    |      1.540e+07 c6_ws_vl_th : 0
+  calypso_5bb6_1 CBD:      vds_drv  >  0.000e+00    |      6.372e-02 c5_ws_vl_tl : 0
+  calypso_5bb6_1 CBD:      vgs_drv  >  0.000e+00    |      8.862e-02 c9_wo_vl_tl : 0
+
+The initial sets of corners where the performance measures will be evaluated 
+are constructed
+
+.. code-block:: none
+
+  calypso_5bb6_1 CBD: Pass 1, updating corner lists
+  calypso_5bb6_1 CBD:   area: ['nom']
+  calypso_5bb6_1 CBD:   cmrr: ['c10_wo_vl_th']
+  calypso_5bb6_1 CBD:   dep gain: ['c10_wo_vl_th']
+  calypso_5bb6_1 CBD:   dep gain_com: ['c10_wo_vl_th']
+  calypso_5bb6_1 CBD:   isup: ['c3_wp_vh_tl']
+  calypso_5bb6_1 CBD:   overshdn: ['c10_wo_vl_th']
+  calypso_5bb6_1 CBD:   overshup: ['c2_wp_vl_th']
+  calypso_5bb6_1 CBD:   pm: ['c3_wp_vh_tl']
+  calypso_5bb6_1 CBD:   psrr_vdd: ['c10_wo_vl_th']
+  calypso_5bb6_1 CBD:   dep gain: ['c10_wo_vl_th']
+  calypso_5bb6_1 CBD:   dep gain_vdd: ['c10_wo_vl_th']
+  calypso_5bb6_1 CBD:   psrr_vss: ['c5_ws_vl_tl']
+  calypso_5bb6_1 CBD:   dep gain: ['c10_wo_vl_th', 'c5_ws_vl_tl']
+  calypso_5bb6_1 CBD:   dep gain_vss: ['c5_ws_vl_tl']
+  calypso_5bb6_1 CBD:   slewdn: ['c14_wz_vl_th']
+  calypso_5bb6_1 CBD:   slewup: ['c6_ws_vl_th']
+  calypso_5bb6_1 CBD:   swing: ['c6_ws_vl_th']
+  calypso_5bb6_1 CBD:   tsetdn: ['c16_wz_vh_th']
+  calypso_5bb6_1 CBD:   tsetup: ['c14_wz_vl_th']
+  calypso_5bb6_1 CBD:   ugbw: ['c6_ws_vl_th']
+  calypso_5bb6_1 CBD:   vds_drv: ['c5_ws_vl_tl']
+  calypso_5bb6_1 CBD:   vgs_drv: ['c9_wo_vl_tl']
+
+an the optimization is started. The optimizer stops when it finds a circuit 
+that satisfies all design requirements across the intial corner sets. Next, 
+this circuit is evaluated across all corners. 
+
+.. code-block:: none
+
+  calypso_5bb6_1 CBD: Pass 2, full corner evaluation
+  calypso_5bb6_1 CBD: Pass 2, corner summary
+  calypso_5bb6_1 CBD:         area  <  9.000e-09    |      1.037e-09    nom : 0
+  calypso_5bb6_1 CBD:         cmrr  >  9.000e+01    | o    6.974e+01 c13_wz_vl_tl : 0.225
+  calypso_5bb6_1 CBD:         gain  >  6.000e+01    |      6.048e+01 c1_wp_vl_tl : 0
+  calypso_5bb6_1 CBD:         isup  <  1.000e-03    |      1.995e-04 c3_wp_vh_tl : 0
+  calypso_5bb6_1 CBD:     overshdn  <  1.000e-01    |      1.259e-02 c9_wo_vl_tl : 0
+  calypso_5bb6_1 CBD:     overshup  <  1.000e-01    |      4.432e-02 c9_wo_vl_tl : 0
+  calypso_5bb6_1 CBD:           pm  >  5.000e+01    |      6.481e+01 c3_wp_vh_tl : 0
+  calypso_5bb6_1 CBD:     psrr_vdd  >  6.000e+01    |      6.396e+01 c13_wz_vl_tl : 0
+  calypso_5bb6_1 CBD:     psrr_vss  >  6.000e+01    |      7.683e+01 c3_wp_vh_tl : 0
+  calypso_5bb6_1 CBD:       slewdn  >  2.000e+06    |      3.560e+06 c14_wz_vl_th : 0
+  calypso_5bb6_1 CBD:       slewup  >  2.000e+06    |      3.577e+06 c14_wz_vl_th : 0
+  calypso_5bb6_1 CBD:        swing  >  1.000e+00    |      1.387e+00 c6_ws_vl_th : 0
+  calypso_5bb6_1 CBD:       tsetdn  <  1.000e-06    |      3.036e-07 c16_wz_vh_th : 0
+  calypso_5bb6_1 CBD:       tsetup  <  1.000e-06    |      2.786e-07 c14_wz_vl_th : 0
+  calypso_5bb6_1 CBD:         ugbw  >  1.000e+07    |      1.678e+07 c6_ws_vl_th : 0
+  calypso_5bb6_1 CBD:      vds_drv  >  0.000e+00    |      7.248e-02 c3_wp_vh_tl : 0
+  calypso_5bb6_1 CBD:      vgs_drv  >  0.000e+00    |      1.945e-03 c15_wz_vh_tl : 0
+
+
+Corners where some design requirement is not satisfied are added to 
+the corresponding corner sets 
+
+.. code-block:: none
+
+  calypso_5bb6_1 CBD: Pass 2, updating corner lists
+  calypso_5bb6_1 CBD:   cmrr: ['c10_wo_vl_th', 'c13_wz_vl_tl']
+  calypso_5bb6_1 CBD:   dep gain: ['c10_wo_vl_th', 'c5_ws_vl_tl', 'c13_wz_vl_tl']
+  calypso_5bb6_1 CBD:   dep gain_com: ['c10_wo_vl_th', 'c13_wz_vl_tl']
+
+
+and a new optimization is started. This procedure is repeated until a circuit 
+is found that satisfies all design requirements across all corners. In the 
+end the values of the design parameters obtained by the optimizer are printed 
+
+.. code-block:: none
+
+          c_out:    3.300747e-12
+         diff_l:    2.793224e-06
+         diff_w:    7.536335e-06
+         load_l:    1.530179e-06
+         load_w:    6.029198e-05
+         mirr_l:    1.045089e-06
+        mirr_ld:    3.954695e-06
+         mirr_w:    7.830944e-05
+        mirr_wd:    2.135746e-05
+        mirr_wo:    8.300225e-05
+          out_l:    4.446334e-07
+          out_w:    7.746011e-05
+          r_out:    2.995693e+04
+
+followed by the circuit's performance. 
+
+.. code-block:: none
+
+        area  <  9.000e-09    |      1.238e-09    nom : 0
+        cmrr  >  9.000e+01    |      9.098e+01 c13_wz_vl_tl : 0
+        gain  >  6.000e+01    |      7.082e+01 c1_wp_vl_tl : 0
+        isup  <  1.000e-03    |      2.242e-04 c11_wo_vh_tl : 0
+    overshdn  <  1.000e-01    |      1.645e-04    nom : 0
+    overshup  <  1.000e-01    |      1.598e-04    nom : 0
+          pm  >  5.000e+01    |      5.222e+01 c9_wo_vl_tl : 0
+    psrr_vdd  >  6.000e+01    |      7.271e+01 c1_wp_vl_tl : 0
+    psrr_vss  >  6.000e+01    |      8.395e+01 c4_wp_vh_th : 0
+      slewdn  >  2.000e+06    |      2.481e+06 c6_ws_vl_th : 0
+      slewup  >  2.000e+06    |      2.621e+06 c14_wz_vl_th : 0
+       swing  >  1.000e+00    |      1.310e+00 c6_ws_vl_th : 0
+      tsetdn  <  1.000e-06    |      5.282e-07 c16_wz_vh_th : 0
+      tsetup  <  1.000e-06    |      5.060e-07 c14_wz_vl_th : 0
+        ugbw  >  1.000e+07    |      2.783e+07 c6_ws_vl_th : 0
+     vds_drv  >  0.000e+00    |      8.822e-02 c5_ws_vl_tl : 0
+     vgs_drv  >  0.000e+00    |      5.557e-02 c13_wz_vl_tl : 0
+
+We can see that the corners where performances reach their worst 
+value come from the set of 17 initially defined corners. 
+Because all design requirements are satisfied all penalty 
+contributions are 0. 
+
+
+

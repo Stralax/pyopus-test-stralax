@@ -26,7 +26,7 @@ if __name__=='__main__':
 	# Prepare operating parameters dictionary with nominal values
 	nominalOp={ name: desc['init'] for name, desc in opParams.items() }
 	
-	# Prepare initial design parameters dictionaries
+	# Prepare initial design parameters dictionary
 	initialDesign={ name: desc['init'] for name, desc in designParams.items() }
 	
 	# Prepare one corner
@@ -97,7 +97,7 @@ if __name__=='__main__':
 	with open(files[('nom', None)], 'rb') as f:
 		noneRes=pickle.load(f)
 	
-	print("\nNone analysis mesure evaluation environment")
+	print("\nNone analysis measure evaluation environment")
 	pprint(noneRes.evalEnvironment())
 	
 	# Load the ac analysis results and plot gain in dB vs frequency

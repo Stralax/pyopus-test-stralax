@@ -37,7 +37,9 @@ Hooke-Jeeves optimizer. We limit the number of circuit evaluations to 1000.
 .. literalinclude:: ../demo/evaluation/05-optimize/runme.py
 	:start-after: # Main program
 
-This is the output we get after the optimization is finished::
+This is the output we get after the optimization is finished
+
+.. code-block:: none
 
   Final cost: -0.00175869779887, found in iter 47, total 47 iteration(s)
             dif_l:    1.462000e-06

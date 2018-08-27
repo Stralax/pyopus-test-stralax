@@ -11,5 +11,7 @@ designing a Miller opamp.
    tutorial.design.miller.problem.rst
    tutorial.design.miller.anmeas.rst
    tutorial.design.miller.evaluation.rst
+   tutorial.design.miller.nominal.rst
+   tutorial.design.miller.corner.rst
 
    

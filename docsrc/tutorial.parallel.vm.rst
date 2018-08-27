@@ -1,3 +1,5 @@
+.. _parallel-vm:
+
 Using the virtual machine abstraction layer
 ===========================================
 

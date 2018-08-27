@@ -37,12 +37,3 @@ xmn4 5 7 2 2   submodn w={mirr_w}  l={mirr_l}  m=16
 cout 5a 9 c={c_out}
 rout 5 5a r={r_out}
 .ends
-
-
-
-
-
-
-
-
-

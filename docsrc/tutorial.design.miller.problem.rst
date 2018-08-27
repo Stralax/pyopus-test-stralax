@@ -4,10 +4,11 @@ Common part of the design problem definition
 ============================================
 
 The part of the problem definition that is common to all design algorithms 
-is defined in file ``definitions.py``. 
+is defined in file `definitions.py <../../../demo/design/miller/definitions.py>`_ 
+in folder `demo/design/miller/ <../../../demo/design/miller/>`_
 
 .. literalinclude:: ../demo/design/miller/definitions.py
-   :language: none
+   :language: python
    
 Variable ``heads`` contains the definitions of all simulators that are going 
 to be used. It is a dictionary. We are going to use Spice Opus only. Therefore 

@@ -57,7 +57,9 @@ Finally we put it all together in the main program.
 .. literalinclude:: ../demo/evaluation/04-cost/runme.py
 	:start-after: # Main program
 
-This is the output we get (debug output is omitted)::
+This is the output we get (debug output is omitted)
+
+.. code-block:: none
 
   cost=1.190359e+01
             dif_l:    1.080000e-06

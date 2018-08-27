@@ -19,20 +19,26 @@ filed is used as teh subcircuit name.
 In Q_NPN_BEC, collector, base, and emitter pins are numbered 3, 1, and 2 
 which means that base will be dumped as the first subcircuit pin, emitter 
 as the second, and colelctor as the third. Therefore Q1 without any 
-special fields defined will be netlisted as::
+special fields defined will be netlisted as
+
+.. code-block:: none
 
 	xq1 (b1 0 c1) T2N2222
 	
 To netlist the pins in correct order (collector, base, emitter) we add 
 a field named PinMap and set it to "3 1 2". This will dump pin number 
 3 as the first subcircuit pin (thus collector will come first), followed 
-by pins 1 and 2 (base and emitter). Now Q1 will be netlisted as::
+by pins 1 and 2 (base and emitter). Now Q1 will be netlisted as
 	
+.. code-block:: none
+
 	xq1 (c1 b1 0) T2N2222
 	
 To netlist it as a builtin bipolar transistor device (without adding the 
 x prefix to device name) we must set the NamePrefix field to "Q". This 
-is what we did with Q2 which is netlisted as::
+is what we did with Q2 which is netlisted as
+
+.. code-block:: none
 
 	q2 (c1 b1 0) T2N2222
 
@@ -42,7 +48,9 @@ values of parameters can be set as additional fileds with parameter name
 for field name and parameter value for field value. To dump parameters 
 "area" and "m" we must set the Parameters field to "area m". If we now 
 define the "area" and/or the "m" field they will be dumped in the netlist. 
-Setting m to 4 and area to 8 (as in transistor Q3) will result in::
+Setting m to 4 and area to 8 (as in transistor Q3) will result in
+
+.. code-block:: none
 
 	q3 (c3 b3 0) T2N2222 param: m=4 area=8
 	
@@ -72,7 +80,9 @@ the OutPattern field to
 
 	#REF() (#PINS()) #MODEL() #PNV() #PV(Specification)
 
-This will dump Q4 which (has all the mentioned customizations) as::
+This will dump Q4 which (has all the mentioned customizations) as
+
+.. code-block:: none
 
 	q4 (c4 b4 0) T2N2222 m=4 area=8
 
