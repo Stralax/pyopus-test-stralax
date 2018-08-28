@@ -24,6 +24,7 @@ Contents:
    netlister.rst
    misc.rst
    tutorial.rst
+   gui.rst
 
 Indices and tables
 ==================

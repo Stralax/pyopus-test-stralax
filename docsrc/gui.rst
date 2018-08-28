@@ -1,11 +1,11 @@
-Introduction to PyOPUS design optimization GUI
-==============================================
+PyOPUS design automation GUI
+============================
 
-Introduction
-  
-  * The GUI window
-  * Context menu
-  * Copy-paste operations
+.. toctree::
+   :maxdepth: 2
+   
+   gui.introduction.rst
+   
 
 Setting up a simple example
 

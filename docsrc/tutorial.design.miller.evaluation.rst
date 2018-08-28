@@ -22,8 +22,9 @@ backend and starts every task in its own local directory which contains
 the copies of all files from the current directory (mirrorMap argument
 to MPI). 
 
-Finally, a PerformaneEvaluator object is created from ``heads``, 
-``analyses``, ``measures``, and ``variables`` defined in 
+Finally, a :class:`pyopus.evaluator.performance.PerformanceEvaluator` 
+object is created from ``heads``, ``analyses``, ``measures``, and 
+``variables`` defined in 
 `definitions.py <../../../demo/design/miller/definitions.py>`_ 
 and the ``corners`` variable constructed in this script. The evaluator 
 will store the waveforms produced by the simulator in the local temporary 
@@ -80,9 +81,10 @@ printed
    (None, ('nom', 'translew')): '/tmp/restemp_calypso_6370_5_CnomAtranslew_0t0d6u74',
    (None, ('nom', None)): '/tmp/restemp_calypso_6370_1Cnom_4l03mlni'}
 
-A call to ``pe.collectResultFiles()`` is made. This moves the result files from 
-temporary storage on respective hosts to the current directory of the host that 
-invoked the evaluator. The list of collected files is printed
+A call to :meth:`pyopus.evaluator.performance.PerformanceEvaluator.collectResultFiles` 
+is made. This moves the result files from temporary storage on respective hosts to the 
+current directory of the host that invoked the evaluator. The list of collected 
+files is printed
 	
 .. code-block:: none
 

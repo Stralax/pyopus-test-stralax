@@ -25,8 +25,9 @@ backend and starts every task in its own local directory which contains
 the copies of all files from the current directory (mirrorMap argument
 to MPI). 
 
-A CornerBasedDesign object is created from ``designParams``, ``heads``, 
-``analyses``, ``measures``, ``variables`` defined in 
+A :class:`pyopus.design.cbd.CornerBasedDesign` object is created from 
+``designParams``, ``heads``, ``analyses``, ``measures``, ``variables`` 
+defined in 
 `definitions.py <../../../demo/design/miller/definitions.py>`_
 and the ``corners`` variable constructed in this script. The bounds on 
 design parameters are apecified in the ``designParams`` variable. The 
