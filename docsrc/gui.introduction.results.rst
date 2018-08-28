@@ -1,11 +1,11 @@
 Results File Display Tabs
 =========================
 
-The results tab for the active task can be opened by selecting Task/View results 
-in the main menu. A results tab can be closed. It displays the contents of 
-a results file. It also makes it possible to plot waveforms and evaluate 
-performance measures from the results saved by the evaluator (postprocessing of 
-results). 
+The results file display tab for the active task can be opened by selecting 
+Task/View results in the main menu. These tabs can be closed. They display 
+the contents of a results file. They also makes it possible to plot waveforms 
+and evaluate performance measures from the results saved by the evaluator 
+(postprocessing of results). 
 
 .. figure:: gui-results.png
 	:scale: 80%
