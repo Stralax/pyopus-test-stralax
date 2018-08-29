@@ -1,6 +1,14 @@
 PyOPUS design automation GUI
 ============================
 
+We are going to introduce the use of the GUI via a demo example: design of a 
+Miller opamp. All the examples are in folder 
+`demo/gui/miller/ <../../../demo/gui/miller/>`_
+
+The example is based on the demo presenting the use of the PyOPUS library for 
+designing a Miller opamp which can be found in folder 
+`demo/design/miller/ <../../../demo/design/miller/>`_
+
 .. toctree::
    :maxdepth: 2
    
@@ -9,45 +17,43 @@ PyOPUS design automation GUI
 
 Setting up a simple example
 
-  * Preparing the netlist fragments and the models
+  * Netlist fragments, models, and the project file
   * Specifying the input files
-  * Adding comments
   * Setting up the simulator
   * Setting up analyses
   * Setting up parameters
 
-Setting up a simple design task for evaluating the circuit
+A simple design task for evaluating the circuit
 
   * Design parameters
   * Adding corners
   * Task settings
   * Output
-
-Running a simple design task 
-
-  * Starting a task
+  * Starting the task
   * Task directory
   * Viewing the log 
+  * Debugging analyses
   * Opening the results
   * Unlocking a failed task
 
-Post-processing the results
+Post-processing of results
 
-  * Results window
-  * Setting up a plot
-  * Setting up a performance measure
-  * Post-processing setup file
+  * Opening the results tab
+  * Inspectine result nodes
+  * Postprocessing performance measures 
+  * Visualization of waveforms
+  * Postprocessing setup file
 
 Preparing for advanced design tasks
 
   * Setting up variables
-  * Adding save directives to analyses
   * Setting up performance measures
 
-Nominal design
+Advanced design task example: nominal design
 
-  * Setting up a design task
-  * Running and stopping a task
+  * Setting up the design task
+  * Running and stopping the task
+  * Debugging performance measures
   * Examining the results
   * Postprocessing the results
 
@@ -62,7 +68,7 @@ Parallelization
  
 Design across multiple corners
 
-  * Setting up a design task
+  * Setting up the design task
   * Adding corners to the task
   * Running the task and viewing the results
   * Postprocessing the results

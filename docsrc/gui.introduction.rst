@@ -1,6 +1,9 @@
 Introduction
 ============
 
+This section has nothing to do with the GUI demo. It simply introduces the 
+GUI and gives some basic information on the layout of the GUI window. 
+
 .. toctree::
    :maxdepth: 2
    

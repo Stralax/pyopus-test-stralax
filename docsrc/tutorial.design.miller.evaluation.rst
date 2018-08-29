@@ -37,33 +37,33 @@ When the evaluation is finished the performance measures are printed
 
 .. code-block:: none
 
-        area |             nom:    1.180e-09
-        cmrr |             nom:    5.805e+01
-        gain |             nom:    6.625e+01
-    gain_com |             nom:    8.194e+00
-    gain_vdd |             nom:   -2.625e+01
-    gain_vss |             nom:    3.638e+00
-     in1kmn2 |             nom:    1.584e-16
-   in1kmn2id |             nom:    1.584e-16
-   in1kmn2rd |             nom:    0.000e+00
-    inoise1k |             nom:    3.344e-14
-        isup |             nom:    3.010e-04
-    onoise1k |             nom:    3.337e-14
-      out_op |             nom:    6.987e-03
-    overshdn |             nom:    7.190e-02
-    overshup |             nom:    8.932e-02
-          pm |             nom:    7.006e+01
-    psrr_vdd |             nom:    9.250e+01
-    psrr_vss |             nom:    6.261e+01
-      slewdn |             nom:    1.082e+07
-      slewup |             nom:    1.005e+07
-       swing |             nom:    1.474e+00
-      tsetdn |             nom:    1.928e-07
-      tsetup |             nom:    2.097e-07
-        ugbw |             nom:    6.631e+06
-     vds_drv |             nom: [0.58402972 0.82050238 0.43388197 0.11147648 0.82753867 0.55585087 0.32192696 0.8009835 ]
-     vgs_drv |             nom: [0.21250356 0.20901017 0.02675755 0.02674102 0.02677773 0.39222522 0.39222522 0.10681727]
-
+      area |             nom:    1.179e-09
+      cmrr |             nom:    5.796e+01
+      gain |             nom:    6.624e+01
+  gain_com |             nom:    8.277e+00
+  gain_vdd |             nom:   -2.624e+01
+  gain_vss |             nom:    3.777e+00
+   in1kmn2 |             nom:    1.581e-16
+ in1kmn2id |             nom:    1.581e-16
+ in1kmn2rd |             nom:    0.000e+00
+  inoise1k |             nom:    3.344e-14
+      isup |             nom:    3.010e-04
+  onoise1k |             nom:    3.337e-14
+    out_op |             nom:    6.979e-03
+  overshdn |             nom:    7.176e-02
+  overshup |             nom:    8.924e-02
+        pm |             nom:    7.004e+01
+  psrr_vdd |             nom:    9.247e+01
+  psrr_vss |             nom:    6.246e+01
+    slewdn |             nom:    1.082e+07
+    slewup |             nom:    1.006e+07
+     swing |             nom:    1.474e+00
+    tsetdn |             nom:    1.925e-07
+    tsetup |             nom:    2.094e-07
+      ugbw |             nom:    6.641e+06
+   vds_drv |             nom: [0.58454814 0.8205568  0.433882   0.11164392 0.82752772 0.55567868 0.32221448 0.80099198]
+   vgs_drv |             nom: [0.2121875  0.20869958 0.02675759 0.02674103 0.02677772 0.39175785 0.39175785 0.10682108]
+   
 Next, the list of stored waveform files and hosts where they are stored is 
 printed
 	
@@ -105,20 +105,19 @@ an analysis were evaluated is loaded and the environment is printed
 
 .. code-block:: none
 
-  None analysis measure evaluation environment
   {'isNmos': [1, 1, 1, 1, 1, 0, 0, 0],
    'm': <module 'pyopus.evaluator.measure' from '/home/arpadb/pytest/pyopus/evaluator/measure.py'>,
    'mosList': ['xmn1', 'xmn2', 'xmn3', 'xmn4', 'xmn5', 'xmp1', 'xmp2', 'xmp3'],
    'np': <module 'numpy' from '/usr/local/lib/python3.5/dist-packages/numpy/__init__.py'>,
-   'param': {'c_out': 8.211596855053e-12,
-             'diff_l': 1.082371380389e-06,
-             'diff_w': 7.728734451428e-06,
+   'param': {'c_out': 8.21e-12,
+             'diff_l': 1.08e-06,
+             'diff_w': 7.73e-06,
              'gu0nmm': 0.0,
              'gu0pmm': 0.0,
              'gvtnmm': 0.0,
              'gvtpmm': 0.0,
-             'load_l': 2.572996921261e-06,
-             'load_w': 3.486243671853e-05,
+             'load_l': 2.57e-06,
+             'load_w': 3.49e-05,
              'mirr_l': 5.63e-07,
              'mirr_ld': 5.63e-07,
              'mirr_w': 7.46e-05,
@@ -140,34 +139,34 @@ an analysis were evaluated is loaded and the environment is printed
              'mp2vt': 0.0,
              'mp3u0': 0.0,
              'mp3vt': 0.0,
-             'out_l': 3.750131780858e-07,
-             'out_w': 4.800592541419e-05,
-             'r_out': 19.68986740568,
+             'out_l': 3.75e-07,
+             'out_w': 4.8e-05,
+             'r_out': 19.7,
              'temperature': 25,
              'vdd': 1.8},
-   'result': {'gain': {'nom': 66.24553603674183},
-              'gain_com': {'nom': 8.194349358182173},
-              'gain_vdd': {'nom': -26.25124903808748},
-              'gain_vss': {'nom': 3.6380890750040944},
-              'in1kmn2': {'nom': 1.5835272822978656e-16},
-              'in1kmn2id': {'nom': 1.5835272822978656e-16},
+   'result': {'gain': {'nom': 66.23930624546703},
+              'gain_com': {'nom': 8.276939732033867},
+              'gain_vdd': {'nom': -26.235135394608754},
+              'gain_vss': {'nom': 3.776680236411179},
+              'in1kmn2': {'nom': 1.5814509234426615e-16},
+              'in1kmn2id': {'nom': 1.5814509234426615e-16},
               'in1kmn2rd': {'nom': 0.0},
-              'inoise1k': {'nom': 3.343675364654037e-14},
-              'isup': {'nom': 0.00030097211272475145},
-              'onoise1k': {'nom': 3.3371685707691656e-14},
-              'out_op': {'nom': 0.006986789304074037},
-              'overshdn': {'nom': 0.07190107635023857},
-              'overshup': {'nom': 0.08931954880755913},
-              'pm': {'nom': 70.06009087142544},
-              'slewdn': {'nom': 10816709.241707673},
-              'slewup': {'nom': 10054434.506455347},
-              'swing': {'nom': 1.4744877399316225},
-              'tsetdn': {'nom': 1.9281422916306901e-07},
-              'tsetup': {'nom': 2.0965021068805703e-07},
-              'ugbw': {'nom': 6630608.404478885},
-              'vds_drv': {'nom': array([0.58402972, 0.82050238, 0.43388197, 0.11147648, 0.82753867, 0.55585087, 0.32192696, 0.8009835 ])},
-              'vgs_drv': {'nom': array([0.21250356, 0.20901017, 0.02675755, 0.02674102, 0.02677773, 0.39222522, 0.39222522, 0.10681727])}}}
-
+              'inoise1k': {'nom': 3.343611881913326e-14},
+              'isup': {'nom': 0.0003009768725548291},
+              'onoise1k': {'nom': 3.3371005496346185e-14},
+              'out_op': {'nom': 0.006979234805394086},
+              'overshdn': {'nom': 0.07176477049919334},
+              'overshup': {'nom': 0.08923807202380866},
+              'pm': {'nom': 70.04068497059643},
+              'slewdn': {'nom': 10818342.824614132},
+              'slewup': {'nom': 10059147.304855734},
+              'swing': {'nom': 1.4744709441983554},
+              'tsetdn': {'nom': 1.9248788635101697e-07},
+              'tsetup': {'nom': 2.0939194104629665e-07},
+              'ugbw': {'nom': 6641243.731566119},
+              'vds_drv': {'nom': array([0.58454814, 0.8205568 , 0.433882  , 0.11164392, 0.82752772, 0.55567868, 0.32221448, 0.80099198])},
+              'vgs_drv': {'nom': array([0.2121875 , 0.20869958, 0.02675759, 0.02674103, 0.02677772, 0.39175785, 0.39175785, 0.10682108])}}}
+	    
 .. figure:: design-miller-init-nom-gain.png
 	:scale: 80%
 	

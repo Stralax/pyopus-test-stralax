@@ -71,41 +71,41 @@ parameters obtained by the optimizer are printed
 
 .. code-block:: none
 
-          c_out:    3.694918e-12
-         diff_l:    1.804495e-06
-         diff_w:    7.461183e-06
-         load_l:    2.566115e-06
-         load_w:    2.233079e-05
-         mirr_l:    1.921651e-06
-        mirr_ld:    3.919997e-06
-         mirr_w:    9.412719e-05
-        mirr_wd:    3.318230e-05
-        mirr_wo:    7.284119e-05
-          out_l:    2.018402e-06
-          out_w:    3.048050e-05
-          r_out:    1.563881e+04
+          c_out:    4.496976e-12
+         diff_l:    3.237868e-06
+         diff_w:    1.541743e-05
+         load_l:    3.077559e-06
+         load_w:    5.160282e-05
+         mirr_l:    2.677943e-06
+        mirr_ld:    3.758176e-06
+         mirr_w:    5.644932e-05
+        mirr_wd:    8.414813e-06
+        mirr_wo:    3.312984e-05
+          out_l:    1.272839e-06
+          out_w:    1.719281e-05
+          r_out:    2.216717e+04
 
 followed by the circuit's performance. 
 
 .. code-block:: none
 
-        area  <  9.000e-09    |      1.273e-09    nom : 0
-        cmrr  >  9.000e+01    |      1.136e+02    nom : 0
-        gain  >  6.000e+01    |      7.574e+01    nom : 0
-        isup  <  1.000e-03    |      1.986e-04    nom : 0
-    overshdn  <  1.000e-01    |      3.702e-05    nom : 0
-    overshup  <  1.000e-01    |      1.701e-04    nom : 0
-          pm  >  5.000e+01    |      5.272e+01    nom : 0
-    psrr_vdd  >  6.000e+01    |      7.668e+01    nom : 0
-    psrr_vss  >  6.000e+01    |      9.679e+01    nom : 0
-      slewdn  >  2.000e+06    |      4.616e+06    nom : 0
-      slewup  >  2.000e+06    |      4.962e+06    nom : 0
-       swing  >  1.000e+00    |      1.231e+00    nom : 0
-      tsetdn  <  1.000e-06    |      2.586e-07    nom : 0
-      tsetup  <  1.000e-06    |      2.381e-07    nom : 0
-        ugbw  >  1.000e+07    |      2.610e+07    nom : 0
-     vds_drv  >  0.000e+00    |      1.516e-01    nom : 0
-     vgs_drv  >  0.000e+00    |      1.013e-01    nom : 0
+        area  <  9.000e-09    |      1.448e-09    nom : 0
+        cmrr  >  9.000e+01    |      1.288e+02    nom : 0
+        gain  >  6.000e+01    |      8.015e+01    nom : 0
+        isup  <  1.000e-03    |      1.703e-04    nom : 0
+    overshdn  <  1.000e-01    |      1.540e-03    nom : 0
+    overshup  <  1.000e-01    |      1.538e-02    nom : 0
+          pm  >  5.000e+01    |      8.152e+01    nom : 0
+    psrr_vdd  >  6.000e+01    |      7.855e+01    nom : 0
+    psrr_vss  >  6.000e+01    |      9.414e+01    nom : 0
+      slewdn  >  2.000e+06    |      2.292e+06    nom : 0
+      slewup  >  2.000e+06    |      2.272e+06    nom : 0
+       swing  >  1.000e+00    |      1.218e+00    nom : 0
+      tsetdn  <  1.000e-06    |      4.325e-07    nom : 0
+      tsetup  <  1.000e-06    |      4.100e-07    nom : 0
+        ugbw  >  1.000e+07    |      2.530e+07    nom : 0
+     vds_drv  >  0.000e+00    |      1.498e-01    nom : 0
+     vgs_drv  >  0.000e+00    |      6.355e-02    nom : 0
 
 In the left half of the printout the design requirements are 
 summarized. The first column of the right half lists the obtained 
@@ -113,3 +113,7 @@ circuit's performance followed by the corner where this performance
 was obtained and the penalty contribution to the final value of the 
 cost function. Because all design requirements are satisfied all 
 penalty contributions are 0. 
+
+Note that due to the random nature of the delays on the network 
+parallel runs may yield different solutions for the same design 
+problem.

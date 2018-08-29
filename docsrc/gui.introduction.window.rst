@@ -1,6 +1,7 @@
 The GUI Window
 ==============
 
+The title bar of the GUI window displays the name of the current project. 
 The GUI window is divided in several parts:
 	
    * The menu bar with basic commands. 
@@ -50,4 +51,6 @@ A typical output in the message window looks like this:
    Current folder is '/mnt/data/Data/pytest/docsrc'.
    Welcome to PyOPUS GUI.
    
-   
+The printed information is for debugging purposes only. It does not impose 
+any limitations on the options available in the GUI. It can, however, be 
+helpful when you are trying to find the cause for a problem. 
