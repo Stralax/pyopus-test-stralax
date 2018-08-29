@@ -19,7 +19,7 @@ version="1.0"
 simulators=[ [t[2], t[0]] for t in detectSimulators() ]
 
 optimizers = [
-	[ 'Evaluate only (required corners-analysis pairs)',	'none' ], 
+	[ 'Evaluate only (required corner-analysis pairs)',	'none' ], 
 	[ 'Evaluate only (all corner-analysis pairs)',		'noneFull' ], 
 	[ 'PSADE (global)', 				'ParallelSADE' ],
 	[ 'Differential evolution (global)', 		'DifferentialEvolution' ], 
@@ -110,14 +110,14 @@ axesTypes = [
 axesTypeTranslator = Translator(axesTypes, defaultSuffix=" (unknown)")
 
 blankPlot=[
-	'New plot',  {
+	'New_plot',  {
 		'title': "", 
 		'axes': [], 
 	}
 ]
 
 blankAxes=[
-	'New axes', {
+	'New_axes', {
 		'title': "", 
 		'xlabel': "x", 
 		'ylabel': "y", 
@@ -138,7 +138,7 @@ blankAxes=[
 ]
 
 blankTrace=[
-	'New trace', {
+	'New_trace', {
 		'expression': "", 
 		'scale': "", 
 		'analyses': [ [ "" ] ], 

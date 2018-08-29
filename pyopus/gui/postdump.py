@@ -126,8 +126,8 @@ def dumpAxes(aData):
 				fp=int(readNumeric(a[1]['xspan']))
 			except Exception as e:
 				raise QPDumpError("Axes x span must be a number. \n"+str(e))
-			if fp<0:
-				raise QPDumpError("Axes x span must be positive.")
+			if fp<=0:
+				raise QPDumpError("Axes x span must be grater than zero.")
 			a1['xspan']=fp 
 			
 			try:
@@ -142,8 +142,8 @@ def dumpAxes(aData):
 				fp=int(readNumeric(a[1]['yspan']))
 			except Exception as e:
 				raise QPDumpError("Axes y span must be a number. \n"+str(e))
-			if fp<0:
-				raise QPDumpError("Axes y span must be positive.")
+			if fp<=0:
+				raise QPDumpError("Axes y span must be greater than zero.")
 			a1['yspan']=fp 
 			
 			
