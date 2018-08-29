@@ -18,8 +18,8 @@ values. The nominal corner named ``nom`` is defined. This corner adds the
 values of operating parameters. 
 
 Next, the cooperative multitasking OS is initialized. It uses MPI as the 
-backend and starts every task in its own local directory which contains 
-the copies of all files from the current directory (mirrorMap argument
+backend and starts every task in its own local folder which contains 
+the copies of all files from the current folder (mirrorMap argument
 to MPI). 
 
 Finally, a :class:`pyopus.evaluator.performance.PerformanceEvaluator` 
@@ -83,7 +83,7 @@ printed
 
 A call to :meth:`pyopus.evaluator.performance.PerformanceEvaluator.collectResultFiles` 
 is made. This moves the result files from temporary storage on respective hosts to the 
-current directory of the host that invoked the evaluator. The list of collected 
+current folder of the host that invoked the evaluator. The list of collected 
 files is printed
 	
 .. code-block:: none

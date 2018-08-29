@@ -13,15 +13,7 @@ designing a Miller opamp which can be found in folder
    :maxdepth: 2
    
    gui.introduction.rst
-   
-
-Setting up a simple example
-
-  * Netlist fragments, models, and the project file
-  * Specifying the input files
-  * Setting up the simulator
-  * Setting up analyses
-  * Setting up parameters
+   gui.simple-project.rst
 
 A simple design task for evaluating the circuit
 

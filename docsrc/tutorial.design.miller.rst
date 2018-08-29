@@ -1,3 +1,5 @@
+.. _design-miller:
+
 Miller opamp design with PyOPUS
 ===============================
 

@@ -21,8 +21,8 @@ values. The nominal corner named ``nom`` is defined. This corner adds the
 values of operating parameters. 
 
 Next, the cooperative multitasking OS is initialized. It uses MPI as the 
-backend and starts every task in its own local directory which contains 
-the copies of all files from the current directory (mirrorMap argument
+backend and starts every task in its own local folder which contains 
+the copies of all files from the current folder (mirrorMap argument
 to MPI). 
 
 A :class:`pyopus.design.cbd.CornerBasedDesign` object is created from 
