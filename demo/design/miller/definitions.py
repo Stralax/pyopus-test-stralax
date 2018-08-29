@@ -47,7 +47,6 @@ analyses = {
 		'head': 'opus', 
 		'modules': [ 'def', 'tb' ], 
 		'options': {
-			'method': 'gear'
 		}, 
 		'params': {
 			'rin': 1e6,
@@ -65,7 +64,6 @@ analyses = {
 		'head': 'opus', 
 		'modules': [ 'def', 'tb' ], 
 		'options': {
-			'method': 'gear'
 		},
 		'params': {
 			'rin': 1e6,
@@ -78,7 +76,6 @@ analyses = {
 		'head' : 'opus', 
 		'modules': [ 'def', 'tb' ], 
 		'options': {
-			'method': 'gear'
 		}, 
 		'params': {
 			'rin': 1e6,
@@ -91,7 +88,6 @@ analyses = {
 		'head' : 'opus', 
 		'modules': [ 'def', 'tbrr' ], 
 		'options': {
-			'method': 'gear'
 		}, 
 		'params': {
 			'rfb': 1e9, 
@@ -107,7 +103,6 @@ analyses = {
 		'head' : 'opus', 
 		'modules': [ 'def', 'tbrr' ], 
 		'options': {
-			'method': 'gear'
 		}, 
 		'params': {
 			'rfb': 1e9, 
@@ -123,7 +118,6 @@ analyses = {
 		'head' : 'opus', 
 		'modules': [ 'def', 'tbrr' ], 
 		'options': {
-			'method': 'gear'
 		}, 
 		'params': {
 			'rfb': 1e9, 
@@ -139,7 +133,6 @@ analyses = {
 		'head' : 'opus', 
 		'modules': [ 'def', 'tb' ], 
 		'options': {
-			'method': 'gear'
 		}, 
 		'params': {
 			'rin': 1e6,
@@ -376,42 +369,42 @@ designParams={
 	'out_w': {
 		'lo':	1e-6, 
 		'hi':	95e-6, 
-		'init': 4.800592541419e-005,
+		'init': 4.80e-5,
 	},
 	'out_l': {
 		'lo':	0.18e-6, 
 		'hi':	4e-6, 
-		'init': 3.750131780858e-007,
+		'init': 3.75e-7,
 	},
 	'load_w': {
 		'lo':	1e-6, 
 		'hi':	95e-6, 
-		'init': 3.486243671853e-005,
+		'init': 3.49e-5,
 	},
 	'load_l': {
 		'lo':	0.18e-6, 
 		'hi':	4e-6, 
-		'init': 2.572996921261e-006,
+		'init': 2.57e-6,
 	},
 	'diff_w': {
 		'lo':	1e-6, 
 		'hi':	95e-6, 
-		'init': 7.728734451428e-006,
+		'init': 7.73e-6,
 	},
 	'diff_l': {
 		'lo':	0.18e-6, 
 		'hi':	4e-6, 
-		'init': 1.082371380389e-006,
+		'init': 1.08e-6,
 	},
 	'c_out': {
 		'lo':	1e-15, 
 		'hi':	50e-12, 
-		'init': 8.211596855053e-012,
+		'init': 8.21e-12,
 	},
 	'r_out': {
 		'lo':	1, 
 		'hi':	200e3, 
-		'init': 1.968986740568e+001,
+		'init': 1.97e+1,
 	}
 }
 

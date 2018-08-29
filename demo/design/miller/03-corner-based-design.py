@@ -23,19 +23,19 @@ if __name__=='__main__':
 	# initialDesign={ name: desc['lo'] for name, desc in designParams.items() }
 	# Uncomment this if you want to use the result of nominal design as initial point
 	initialDesign={
-		'c_out':    3.694918e-12, 
-		'diff_l':   1.804495e-06, 
-		'diff_w':   7.461183e-06, 
-		'load_l':   2.566115e-06, 
-		'load_w':   2.233079e-05, 
-		'mirr_l':   1.921651e-06, 
-		'mirr_ld':  3.919997e-06, 
-		'mirr_w':   9.412719e-05, 
-		'mirr_wd':  3.318230e-05, 
-		'mirr_wo':  7.284119e-05, 
-		'out_l':    2.018402e-06, 
-		'out_w':    3.048050e-05, 
-		'r_out':    1.563881e+04, 
+		'c_out':    4.496976e-12, 
+		'diff_l':   3.237868e-06, 
+		'diff_w':   1.541743e-05, 
+		'load_l':   3.077559e-06, 
+		'load_w':   5.160282e-05, 
+		'mirr_l':   2.677943e-06, 
+		'mirr_ld':  3.758176e-06, 
+		'mirr_w':   5.644932e-05, 
+		'mirr_wd':  8.414813e-06, 
+		'mirr_wo':  3.312984e-05, 
+		'out_l':    1.272839e-06, 
+		'out_w':    1.719281e-05, 
+		'r_out':    2.216717e+04, 
 	}
 	
 	# Prepare corners, cartesian product of 
@@ -51,12 +51,12 @@ if __name__=='__main__':
 			), 
 			(
 				'param', 'vdd', 
-				[1.7, 2.0], 
+				[opParams['vdd']['lo'], opParams['vdd']['hi']], 
 				['vl', 'vh'], 
 			), 
 			(
 				'param', 'temperature', 
-				[0.0, 100.0], 
+				[opParams['temperature']['lo'], opParams['temperature']['hi']], 
 				['tl', 'th'], 
 			), 
 		], 
@@ -69,8 +69,8 @@ if __name__=='__main__':
 			'heads': [ 'opus' ], 
 			'modules': [ 'tm' ], 
 			'params': {
-				'vdd': 1.8, 
-				'temperature': 25
+				'vdd': opParams['vdd']['init'], 
+				'temperature': opParams['temperature']['init']
 			}, 
 		}
 	}
