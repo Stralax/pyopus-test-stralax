@@ -10,6 +10,7 @@ GUI and gives some basic information on the layout of the GUI window.
    gui.introduction.starting.rst
    gui.introduction.window.rst
    gui.introduction.context.rst
+   gui.introduction.values.rst
    gui.introduction.project.rst
    gui.introduction.tasks.rst
    gui.introduction.log.rst

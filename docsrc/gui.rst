@@ -14,46 +14,31 @@ designing a Miller opamp which can be found in folder
    
    gui.introduction.rst
    gui.simple-project.rst
-
-A simple design task for evaluating the circuit
-
-  * Design parameters
-  * Adding corners
-  * Task settings
-  * Output
-  * Starting the task
-  * Task directory
-  * Viewing the log 
-  * Debugging analyses
-  * Opening the results
-  * Unlocking a failed task
+   gui.task-evaluation.rst
 
 Post-processing of results
 
   * Opening the results tab
-  * Inspectine result nodes
-  * Postprocessing performance measures 
-  * Visualization of waveforms
+  * Inspecting result nodes
+  * Evaluating performance measures on saved results
+  * Visualization of waveforms from saved results
   * Postprocessing setup file
-
-Preparing for advanced design tasks
-
-  * Setting up variables
-  * Setting up performance measures
 
 Advanced design task example: nominal design
 
+  * Preparing for advanced design tasks
   * Setting up the design task
-  * Running and stopping the task
+  * Task settings
+  * Output settings
   * Debugging performance measures
   * Examining the results
-  * Postprocessing the results
+  * Postprocessing saved results
 
 Parallelization
   
   * Prerequisites
   * Setting up the list of hosts
-  * Task MPI settings
+  * Task's MPI settings
   * Running a task in parallel 
   * Checking the status of hosts
   * Interpreting the log

@@ -3,21 +3,17 @@ Defining variables
 
 We are going to define two variables holding the names of the MOS transistor 
 instances and flags specifying whthere these transistors are of NMOS type. 
-Variables can be single values of type integer, float, boolean (True or False) 
-or string not containing whitespace characters. Lists of values are specified 
-by separating the values with whitespace. 
+To see more on how variable values are specifiede read section 
+:ref:`gui-introduction-values`. If variable values are given with the hash 
+notation as Pythonic expressions the expressions are evaluated in an 
+environment that contains no variables. 
 
 .. figure:: gui-project-variables.png
 	:scale: 75%
 	
 	Defining a variable in the GUI. 
 	
-Sometimes variable values are a bit more complicated and cannot be specified 
-with the above restrictions (e.g. a list with one element, strings containing 
-whitespace). In such cases you can prepend a hash (#) in front of the variable 
-definition. Everything that follows after the hash is a Pythonic expression 
-that evaluates to the variable's value. The contents of variable ``mosList`` 
-can be specified in two ways. Either as 
+The value of variable ``mosList`` can be specified as
 
 .. code-block:: none
 
@@ -35,3 +31,5 @@ flags specifying whether a transistor is of type NMOS.
 .. code-block:: none
 
    #[1, 1, 1, 1, 1, 0, 0, 0]
+
+Variable names must be unique identifiers.

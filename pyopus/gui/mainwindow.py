@@ -1300,7 +1300,7 @@ class QPMainWindow(QMainWindow):
 		QMessageBox.information(
 			self, "About PyOPUS GUI",
 			"<p>This is <b>PyOPUS GUI</b></p>"
-			"<p>Version 1.0, revision "+str(revision)+"</p>"+
+			"<p>Version 0.9, revision "+str(revision)+"</p>"+
 			"<p>(c)2017 EDA Lab FE Uni-LJ</p>"
 		);
 	

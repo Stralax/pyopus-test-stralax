@@ -84,7 +84,7 @@ def newCBDTask(root):
 			#'cosdebug': '0'  
 		#},
 	#}]
-	task=deepcopy([ "New task", blankCBDTask ])
+	task=deepcopy([ "New_task", blankCBDTask ])
 	
 	# Copy measures as requirements
 	tmp=[]
