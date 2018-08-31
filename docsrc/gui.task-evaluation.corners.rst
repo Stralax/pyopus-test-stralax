@@ -57,7 +57,7 @@ In the second step you select module groups. In our case we want only one
 module group which comprises the "tm" module. Therefore enter any string 
 in the first column of the row where "tm" is located. We don't want the 
 name of the generated corners to include any model name alias. Therefore 
-delete the Alias column in the table. 
+clear the Alias column in the table. 
 
 .. figure:: gui-evaluation-corners-wizard-parameters.png
 	:scale: 75%
