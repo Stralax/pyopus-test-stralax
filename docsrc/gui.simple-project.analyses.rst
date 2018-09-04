@@ -5,7 +5,6 @@ Just like we added a simulator setup we can add analyses under the "Analyses"
 tree item. We are going to explain in more detail how the operating point 
 analysis (named ``op``) is set up. Analysis names must be unique identifiers.
 
-
 .. figure:: gui-project-analysis-op.png
 	:scale: 75%
 	

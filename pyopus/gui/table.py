@@ -16,7 +16,6 @@ __all__ = [ 'QPTable', 'QPTableModel' ]
 
 # TODO: if tab is pressed on bottom right cell a new row is added at the bottom
 # TODO: sorting together with tree display
-# TODO: copy/paste
 # TODO: cursor position after remove rows above/below last position 
 # TODO: enable/disable actions in menu on selection change
 
@@ -685,6 +684,9 @@ class QPTable(QWidget):
 			
 		# Set selection
 		self.writeSelection(endSel)
+		
+		# Set cursor position to paste position
+		self.table_view.setCurrentIndex(pos)
 	
 	@pyqtSlot(bool)
 	def onSelectAll(self, checked):

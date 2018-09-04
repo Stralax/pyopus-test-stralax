@@ -176,6 +176,8 @@ class QPResultsViewer(QPFileViewer):
 		self.viewSplitter=QSplitter(Qt.Vertical, parent=self.resFrame)
 		self.postprocPlaceholder=QWidget(self.viewSplitter)
 		self.postprocPlaceholderLayout=QVBoxLayout(self.postprocPlaceholder)
+		self.postprocPlaceholderLayout.setContentsMargins(0, 0, 0, 0) # l t r b
+		
 		self.editorScroller=QScrollArea(parent=self.viewSplitter)
 		self.editorScroller.setWidgetResizable(True)
 		self.viewSplitter.addWidget(self.postprocPlaceholder)
@@ -398,17 +400,17 @@ class QPResultsViewer(QPFileViewer):
 				# No need to restore splitter position because it was hidden
 				self.textMode.hide()
 				self.viewScroller.hide()
-				self.viewSplitter.show()
 				self.fvlayout.removeWidget(self.viewScroller)
 				self.fvlayout.addWidget(self.viewSplitter)
+				self.viewSplitter.show()
 			else:
 				# Leaving split mode, entering results aspect mode
 				# No need to remember splitter position because it will be hidden
-				self.textMode.show()
-				self.viewScroller.show()
 				self.viewSplitter.hide()
 				self.fvlayout.removeWidget(self.viewSplitter)
 				self.fvlayout.addWidget(self.viewScroller)
+				self.textMode.show()
+				self.viewScroller.show()
 				
 			self.splitMode=splitMode
 	
@@ -489,7 +491,7 @@ class QPResultsViewer(QPFileViewer):
 				)
 			else:
 				# Everything else (plots), blank widget
-				pw=pw=QPPostBase(self.activePath, 
+				pw=QPPostBase(self.activePath, 
 					os.path.join(self.baseName, "waveforms.pck"), 
 					logger=self.loggerWidget, parent=self
 				)
@@ -575,27 +577,31 @@ class QPResultsViewer(QPFileViewer):
 		
 		if oldPostprocWidget is not None:
 			oldPostprocWidget.close()
-		
+			
 		# Clear cursor position display
 		self.cursorPosition.emit(-1, -1)
 		
 		self.activeEditor=None
-		
+	
+	# Switches the right part of the results window
 	def switchEditor(self, selectedIndexes):
 		# print("switch editor, active record", self.activeRec)
 		#if self.activePath is not None:
 		#	print("item record", self.activePath.rootData()['record'])
+		
+		# Display record ID, type, and time
 		if self.activeRec is not None:
 			self.idWidget.setText("%d" % self.activeRec.recordId)
 			self.typeWidget.setText(self.activeRec.typename[7:])
 			self.entryTimeWidget.setText(
-				datetime.datetime.fromtimestamp(
-					self.activeRec.timestamp
-				).strftime("%Y-%m-%d %H:%M:%S")
-				+ ( " (T0+%.1f)" % (self.activeRec.timestamp-self.t0))
+				#datetime.datetime.fromtimestamp(
+				#	self.activeRec.timestamp
+				#).strftime("%Y-%m-%d %H:%M:%S")
+				#+ ( " (T0+%.1f)" % (self.activeRec.timestamp-self.t0))
+				( "%.1f" % (self.activeRec.timestamp-self.t0))
 			)
 		
-		# Disconnect old editor
+		# Disconnect old editor/viewer
 		self.disconnectTreeEditor()
 		
 		# print("selected item count", len(selectedIndexes))
@@ -618,13 +624,16 @@ class QPResultsViewer(QPFileViewer):
 				type(item) is QPTreeItemPostprocAspects
 			):
 				# Aspect node or aspects root node
+				# Simple (non-split mode)
 				# print("switch to unsplit")
 				self.switchViewerMode(splitMode=False)
 			else:
-				# Split mode, postprocessor and editor
+				# Measure or plot node
+				# Split mode with postprocessor and editor
 				# print("switch to split")
 				self.switchViewerMode(splitMode=True)
 			
+			# Connect new editor
 			self.connectTreeEditor()
 		
 	def save(self):

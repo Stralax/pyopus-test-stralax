@@ -14,10 +14,3 @@ can be found in `demo/gui/miller/01-simple/ <../../../demo/gui/miller/01-simple/
    gui.task-evaluation.starting.rst
    gui.task-evaluation.log.rst
    gui.task-evaluation.debugging.rst
-   gui.task-evaluation.interrupting.rst
-   
-Task
-
-  * Viewing the log 
-  * Debugging a task
-  * Interrupting and unlocking a task

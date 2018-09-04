@@ -15,14 +15,7 @@ designing a Miller opamp which can be found in folder
    gui.introduction.rst
    gui.simple-project.rst
    gui.task-evaluation.rst
-
-Post-processing of results
-
-  * Opening the results tab
-  * Inspecting result nodes
-  * Evaluating performance measures on saved results
-  * Visualization of waveforms from saved results
-  * Postprocessing setup file
+   gui.post.rst
 
 Advanced design task example: nominal design
 

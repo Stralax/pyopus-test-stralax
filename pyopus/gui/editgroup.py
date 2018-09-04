@@ -97,10 +97,12 @@ class QPGroupTable(QPTable):
 		if lcItemClassName is None:
 			return None
 		
-		# Get selection and current index
-		current=self.readCurrentIndex()
-		# Get row
-		currentRow=current[0] if current is not None else None 
+		# Get current item row, column position or None if no current item
+		current = self.readCurrentIndex()
+		
+		# Get row, column
+		currentRow, currentCol = current if current is not None else (None, None)
+		
 		selection=self.readSelectedIndexes()
 		selectedRows=self.rowIndexes(selection)
 		
@@ -113,7 +115,7 @@ class QPGroupTable(QPTable):
 			# More than one item selected, paste after last item
 			pasteAt=max(selectedRows)+1
 		elif currentRow is not None:
-			# No selection, paste after active atem
+			# No selection, paste after active item
 			pasteAt=currentRow+1
 		else: 
 			# Give up
@@ -150,10 +152,10 @@ class QPGroupTable(QPTable):
 		self.table_view.updateGeometry()
 		
 		# Set selection
-		self.writeCurrentIndex((min(ndxs),0))
 		self.writeRowSelection(ndxs)
+		self.writeCurrentIndex((min(ndxs),0))
 		
-
+		
 class QPEditGroup(QPEditBase):
 	def __init__(self, ModelClass, treePath=None, logger=None, parent=None, *args):
 		QPEditBase.__init__(self, treePath, logger, parent=parent, *args)

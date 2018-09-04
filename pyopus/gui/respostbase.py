@@ -14,6 +14,7 @@ from .postdump import *
 
 from .style import *
 
+# import traceback
 
 __all__ = [ "QPPostBase" ]
 
@@ -65,6 +66,16 @@ class QPPostBase(QPResultsWidget):
 	
 	crosshairPosition=pyqtSignal(str, object, object)
 	
+	def closeEvent(self, e):
+		# This is weird. If I don't close the children here, they will linger on 
+		# after this widget (parent) is closed
+		for w in [
+			self.statusText, self.refreshButton, self.stopButton, self.autorefresh, 
+			self.splitter
+		]: 
+			w.close()
+		e.accept()
+		
 	def viewerConfig(self):
 		return {
 			'autorefresh': self.autorefresh.checkState()==Qt.Checked, 

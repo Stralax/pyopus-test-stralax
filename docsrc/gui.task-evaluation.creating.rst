@@ -14,9 +14,11 @@ its tree item. Task names must be unique identifiers.
 You can add a description to the task. The Requirements item is empty 
 because we are not going to design the circuit. We are only evaluating 
 it. Select the Parameters item. The Design parameters from the project 
-were automatically copied. There is nothing to do here, unless you want 
-to use different values for design parameters. The task allways uses the 
-values specified here instead of those specified in the project. 
+were automatically copied. The task allways uses the values specified here 
+instead of those specified in the project. We deleted the lower and the 
+upper bound on the parameter values because they are not needed for circuit 
+evaluation. There is nothing to do here. If, however, you want to use 
+different values for the design parameters you can enter them here. 
 
 .. figure:: gui-evaluation-params.png
 	:scale: 75%

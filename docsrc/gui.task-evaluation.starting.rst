@@ -40,7 +40,7 @@ and will result in an error.
 .. figure:: gui-evaluation-run-error.png
 	:scale: 80%
 	
-	An error is displayed if the data in the GUI is invalid or not consistent. 
+	An error is displayed if the data in the GUI is invalid or inconsistent. 
 
 The tasks's folder contains files named ``lock.*``. These files are used by the 
 GUI to detect the tasks's state. During the course of task's execution a 
@@ -65,3 +65,7 @@ The result nodes holding various extracted information are stored in an
 SQLite database file in the task's folder. In our case this file is named 
 ``evaluate.sqlite``. 
 
+If you want to interrupt the active task select Task/Stop from the main menu. 
+Sometimes a task stays in the "running" state although the process is already 
+dead. In that case you can manually switch it to "ready to be started" state 
+by selecting "Task/Unlock" from the main menu. 

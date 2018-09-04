@@ -16,7 +16,7 @@ blankCBDTask={
 		'maxiter': '',
 		'stoptol': '1e-5',
 		'initialstep': '0.25', 
-		'method': 'none',
+		'method': 'noneFull',
 		'optimizersettings': [],
 		'relevantcorners': True,
 		'stopsatisfied': True,
