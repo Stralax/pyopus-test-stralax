@@ -1,3 +1,5 @@
+.. _evaluator-performance:
+
 :mod:`pyopus.evaluator.performance` --- System performance evaluation
 =====================================================================
 

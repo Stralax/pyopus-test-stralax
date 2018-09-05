@@ -1,3 +1,5 @@
+.. _evaluator-measure:
+
 :mod:`pyopus.evaluator.measure` --- Performance measure extraction
 ==================================================================
 
