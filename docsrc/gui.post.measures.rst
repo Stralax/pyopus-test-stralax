@@ -53,7 +53,8 @@ of the settings associated with that performance measure.
      empty. These two values are used for visualizing the performance measure's 
      value. 
    * Norm - the distance between tick marks in performacne measure visualisation. 
-     If unspecified it is set to 
+     If unspecified it is set to the greater absolute value of the Above/Below 
+     fields. If the latter is zero 1 is used. 
    * Analysis name - the analysis that produces the waveforms from which the 
      performance measure will be extracted. Can be empty if the performance 
      measure is computed from parameter values and other performance measures 

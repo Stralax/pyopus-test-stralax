@@ -16,16 +16,8 @@ designing a Miller opamp which can be found in folder
    gui.simple-project.rst
    gui.task-evaluation.rst
    gui.post.rst
-
-Advanced design task example: nominal design
-
-  * Preparing for advanced design tasks
-  * Setting up the design task
-  * Task settings
-  * Output settings
-  * Debugging performance measures
-  * Examining the results
-  * Postprocessing saved results
+   gui.task-nominal.rst
+   
 
 Parallelization
   
