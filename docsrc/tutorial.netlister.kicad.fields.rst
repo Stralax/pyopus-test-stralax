@@ -14,7 +14,7 @@ component. Suppose we have the follwing schematic.
 All transistors are ``Q_NPN_BEC`` components from the ``device`` library. 
 Because they are not defined in the default netlister configuration they 
 are netlisted as subcircuits (with instance name prefixed by X). The Value 
-filed is used as teh subcircuit name. 
+filed is used as the subcircuit name. 
 
 In Q_NPN_BEC, collector, base, and emitter pins are numbered 3, 1, and 2 
 which means that base will be dumped as the first subcircuit pin, emitter 

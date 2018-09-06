@@ -113,7 +113,7 @@ settings.
      of the task in the log file. 
      
 If you turn on the "Keep intermediate files on disk" the simulator input 
-files will not be deleted from teh disk after the analysis is completed. 
+files will not be deleted from the disk after the analysis is completed. 
 The remaining settings will be explained in later sections. 
      
      

@@ -1,3 +1,5 @@
+.. _gui-post-measures:
+	
 Evaluating performance measures on saved waveforms
 ==================================================
 
@@ -84,7 +86,7 @@ As an example we are going to add a measure named "isup". You can add it
 either as a new child under "Measures (post)" in the Postprocessing tree or 
 you can select the "Measures (post)" node and add it to the table 
 summarizing all postprocessing performance measures (bottom right part 
-of the results tab). Its settigns are displayed in teh figure above. 
+of the results tab). Its settigns are displayed in the figure above. 
 As soon as you enter everything the value of the performance measure will 
 appear in the table in the top left part of the display. If you change the 
 values in the Above/Below/Norm fields the ruler visualizing the performance 

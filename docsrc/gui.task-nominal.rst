@@ -15,12 +15,5 @@ The project file is named ``simple.pog``.
    gui.task-nominal.settings.rst
    gui.task-nominal.running.rst
    gui.task-nominal.results.rst
-
-
-Nominal design task
-
-  * Task settings
-  * Running and debugging the task
-  * Examining the results
-  * Postprocessing saved results
-
+   gui.task-nominal.post.rst
+  

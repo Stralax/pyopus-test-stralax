@@ -63,7 +63,7 @@ the task like the number of performed analyses and the task's duration.
 For every result node in the database a set of waveforms is possibly stored 
 by PyOPUS in the ``waveforms.pck`` subfolder of the task folder. To see if 
 any waveforms are available select the "Result aspects" node in the 
-Postprocessing tree. A list of waveform files is displayed in teh right half 
+Postprocessing tree. A list of waveform files is displayed in the right half 
 of the tab. 
 
 .. figure:: gui-post-iter-pckfiles.png

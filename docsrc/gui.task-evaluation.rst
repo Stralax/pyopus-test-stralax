@@ -9,7 +9,6 @@ can be found in `demo/gui/miller/01-simple/ <../../../demo/gui/miller/01-simple/
    :maxdepth: 2
    
    gui.task-evaluation.creating.rst
-   gui.task-evaluation.corners.rst
    gui.task-evaluation.settings.rst
    gui.task-evaluation.starting.rst
    gui.task-evaluation.log.rst
