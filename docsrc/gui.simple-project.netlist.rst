@@ -20,7 +20,7 @@ Now the files are ready and we can start the GUI.
 
 .. code-block:: none
 
-   pyog simple.pog
+   pyog miller.pog
    
 The GUI window pops up. Now we can set up the project. In the GUI window 
 we can add some comments under the "information" node of the project. 

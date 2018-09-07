@@ -46,6 +46,11 @@ We define several input modules for our example.
      where the Monte Carlo MOS transistor models for statistical analysis 
      are defined. 
 
+.. figure:: gui-project-simulator-modules.png
+	:scale: 75%
+	
+	Setting up input modules in simulator setup. 
+	
 Note that you can use the hash notation for simulator settings, simulator 
 options, and netlist parameters. Input module names must be unique identifiers. 
 Input module names, parameter names, and simulator option names must be unique 

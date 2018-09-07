@@ -1,5 +1,5 @@
-Postprocessing the saved waveforms
-==================================
+Postprocessing saved waveforms
+==============================
 
 We don't have any postprocessing performance measures nor plots defined for
 task "nominal". We are going to copy them from the postprocessing setup of 

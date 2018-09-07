@@ -3,7 +3,7 @@ A simple circuit evaluation task
 
 In this section we are going to demonstrate how you can set up a simple 
 task for evaluating a circuit's performance. All of the project files 
-can be found in `demo/gui/miller/01-simple/ <../../../demo/gui/miller/01-simple/>`_
+can be found in `demo/gui/miller/ <../../../demo/gui/miller/>`_
 
 .. toctree::
    :maxdepth: 2

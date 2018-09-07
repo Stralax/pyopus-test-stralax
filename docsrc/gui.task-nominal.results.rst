@@ -3,7 +3,8 @@ Viewing the results
 
 To view the results make the "nominal" task active by selecting one of its 
 items in the Design tasks tree and choosing Task/View results from the main 
-menu. 
+menu. The results database can be viewed while the task is running. Whenever 
+a new result is stored in the database the results tree is updated. 
 
 .. figure:: gui-nominal-results-aggregator.png
 	:scale: 70%
@@ -77,7 +78,7 @@ it took the task to finish.
 	
 If you open the final verification result node you can inspect the properties 
 of the circuit that was found by the optimizer. Note that some performance 
-measures are colored red (i.e. overshdn, overshup). This is because a design 
-requirement is specified for them but they are not included in the cost 
-function. Therefore the optimizer did not try to satisfy the corresponding 
-design requirements. 
+measures are colored red (i.e. overshdn, overshup, slewdn, and slewup). This 
+is because a design requirement is specified for them but they are not included 
+in the cost function. Therefore the optimizer did not try to satisfy the 
+corresponding design requirements. 
