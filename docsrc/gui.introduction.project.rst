@@ -1,4 +1,4 @@
-The Project Tab
+The project tab
 ===============
 
 The project tab is always open and cannot be closed. The left part of the tab 

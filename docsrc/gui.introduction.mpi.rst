@@ -1,4 +1,4 @@
-MPI Hosts Tab
+MPI hosts tab
 =============
 
 The MPI hosts tab can be opened by selecting View/MPI hosts in the main menu. 

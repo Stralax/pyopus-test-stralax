@@ -1,4 +1,4 @@
-Trees, Tables, and Context Menus
+Trees, tables, and context menus
 ================================
 
 Data in the GUI is organized in trees and tables. The context menu can be 

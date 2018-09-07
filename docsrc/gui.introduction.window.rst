@@ -1,4 +1,4 @@
-The GUI Window
+The GUI window
 ==============
 
 The title bar of the GUI window displays the name of the current project. 

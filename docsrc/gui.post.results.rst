@@ -3,7 +3,7 @@ Opening and browsing the results
 
 As soon as the task is started it begins to generate intermediate results and 
 stores them in a file ``evaluate.sqlite`` in the project folder which is a 
-sqlite database. The results file of the active task can be opened by 
+sqlite database. The results database of the active task can be opened by 
 selecting Task/View results in the main menu. This opens a tab which displays 
 the contents of the database in form of a tree. 
 
@@ -27,9 +27,9 @@ The top of the aspect display lists the result node ID, type, and time the
 node was created (relative to log start). In some cases there is also a checkbox 
 titled "Text mode". When checked the results are displayed as text. 
 
-Our results file has 4 result nodes. The first one (evaluate) holds the task 
-definition. It has two aspects (project and task). They are JSON encoded 
-descriptions of the project and task dumped to the ``runme.py`` file. 
+Our results database has 4 result nodes. The first one (evaluate) holds the 
+task definition. It has two aspects (project and task). They are JSON 
+encoded descriptions of the project and task dumped to the ``runme.py`` file. 
 
 The Aggregator setup node holds no data. This is due to the fact that we 
 did not define any performance measures and consequently haven't set any 

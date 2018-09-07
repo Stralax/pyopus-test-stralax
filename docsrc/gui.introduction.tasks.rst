@@ -1,4 +1,4 @@
-The Design Tasks Tab
+The design tasks tab
 ====================
 
 The design tasks tab is always open and cannot be closed. It contains the 

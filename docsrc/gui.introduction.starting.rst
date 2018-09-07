@@ -19,8 +19,8 @@ The ``pyog`` command has some command line arguments
   
    pyog [project_file.pog|log_file.log|results_file.sqlite]
    
-opens a project file, a log, or a results file. Multiple files can be 
-specified with the restriction that only one of them can be a project 
+opens a project file, a log, or a results database. Multiple files can 
+be specified with the restriction that only one of them can be a project 
 file. To get a short help message you can type
 
 .. code-block:: none

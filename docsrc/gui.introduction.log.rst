@@ -1,4 +1,4 @@
-Task Log Tabs
+Task log tabs
 =============
 
 The log tab for the active task can be opened by selecting Task/View log 
