@@ -18,13 +18,7 @@ designing a Miller opamp which can be found in folder
    gui.post.rst
    gui.task-nominal.rst
    gui.parallel.rst
+   gui.task-cbd.rst
    
  
-Design across multiple corners
-
-  * Setting up the design task
-  * Adding corners to the task
-  * Running the task and viewing the results
-  * Postprocessing the results
-
 Inspecting a result file from command line
