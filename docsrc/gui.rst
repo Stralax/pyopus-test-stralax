@@ -17,16 +17,8 @@ designing a Miller opamp which can be found in folder
    gui.task-evaluation.rst
    gui.post.rst
    gui.task-nominal.rst
+   gui.parallel.rst
    
-
-Parallelization
-  
-  * Prerequisites
-  * Setting up the list of hosts
-  * Task's MPI settings
-  * Running a task in parallel 
-  * Checking the status of hosts
-  * Interpreting the log
  
 Design across multiple corners
 

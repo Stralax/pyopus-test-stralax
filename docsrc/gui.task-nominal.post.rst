@@ -3,15 +3,9 @@ Postprocessing saved waveforms
 
 We don't have any postprocessing performance measures nor plots defined for
 task "nominal". We are going to copy them from the postprocessing setup of 
-task "evaluate". Select File/Open from the main menu. Go to folder 
-``01-simple`` and open the ``evaluate.sqlite`` file which holds the results 
-of the evaluate task we created in previous sections. Along with the results 
-the posprocessing setup we created will also be loaded. 
-
-.. figure:: gui-nominal-post-open.png
-	:scale: 70%
-	
-	Opening the posprocessing setup of the evaluate task we created in previous sections. 
+task "evaluate". Select any item under the "evaluate" task and choose 
+Task/View results from the main menu. A new tab with the results of the 
+"evaluate" task and its postprocessing setup will appear. 
 
 Select all defined plots in the Postprocessing tree, right-click the 
 selection, and choose Copy from the context menu. 
