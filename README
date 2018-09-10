@@ -64,14 +64,23 @@ Tested under Debian 9.1 (Stretch) amd64
 	Get the PyOPUS .whl file for Linux from
 		http://fides.fe.uni-lj.si/pyopus/download/0.9/PyOPUS-0.9-cp35-cp35m-linux_x86_64.whl
 	
-	Become root, type
+	Under Debian Stretch cvxopt is not available for python3. 
+	You must install it with pip. Become root and type
 		pip3 install cvxopt
+		
+	Now you can install PyOPUS. Become root and type 
 		pip3 install PyOPUS-0.9-cp35-cp35m-linux_x86_64.whl --no-deps
 	
-	The --no-deps option is required because pip does not detect PyQt5 
-	when it is installed as a Debian package (Stretch version is missing 
-	the corresponding .egg-info file). Without this option pip will 
+	The --no-deps option is needed because pip does not detect PyQt5 
+	when it is installed as a Debian package (the Stretch version is 
+	missing the corresponding .egg-info file). Without this option pip will 
 	download PyQt5 as a .whl file and install it to /usr/local. 
+	
+	If you will keep this pip-installed version of PyQt5 you could run 
+	into problems because it is linked against a different version of Qt 
+	than the one provided by Debian. To remove it, type
+		pip3 uninstall pyqt5
+		pip3 uninstall pyqt5-sip
 
 
 Installation for Windows (quickstart)
@@ -198,7 +207,7 @@ Under "Netlist command" enter:
 For Windows the command for running the netlister is: 
 	C:\Python35\pythonw.exe -m pyopus.netlister.kicad -i "%I" -o "%O"
 
-Click "OK". A net tab will appear for generating Spice Opus netlists. 
+Click "OK". A tab will appear for generating Spice Opus netlists. 
 
 This procedure needs to be done only once. 
 

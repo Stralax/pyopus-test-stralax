@@ -11,5 +11,3 @@ All of the project files can be found in `demo/gui/miller/ <../../../demo/gui/mi
    
    gui.task-cbd.setup.rst
    gui.task-cbd.running.rst
-   gui.task-cbd.post.rst
-

@@ -19,6 +19,5 @@ designing a Miller opamp which can be found in folder
    gui.task-nominal.rst
    gui.parallel.rst
    gui.task-cbd.rst
-   
+   gui.pyori.rst
  
-Inspecting a result file from command line
