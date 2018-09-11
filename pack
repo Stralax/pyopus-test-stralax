@@ -46,6 +46,9 @@ cp -R docsrc/_build/html/* build/$basename/docsrc/_build/html
 
 mkdir -p build/$basename/demo
 cp -R demo/* build/$basename/demo
+cd build/$basename/demo/gui
+rm -R pyopusgui.config
+cd ../../../..
 
 echo
 echo Packing

@@ -238,10 +238,12 @@ processing.
 
 Under Windows you must start 
 	
-	smpd -d
+	smpd -d 3
 
-on all hosts where you want to start MPI processes before starting any 
-parallel runs. The smpd executable is a part of Microsoft MPI. 
+in a command prompt on all hosts where you want to start MPI processes 
+before starting any parallel runs. The ``-d 3`` option will produce debug 
+output which will help you solve problems with your MPI setup. The smpd 
+executable is a part of Microsoft MPI. 
 
 Parallel processing on a computer farm was not tested under Windows. 
 This is uncharted territory. Reports are welcome. 

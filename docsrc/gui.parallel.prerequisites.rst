@@ -29,11 +29,15 @@ different folder by defining the ``PARALLEL_LOCAL_STORAGE`` environmental
 variable on every host where you don't want to use the temporary folder. 
 
 When using Microsoft MPI under Windows you must start a program named smpd on 
-every host that is going to run PyOPUS tasks by typing
+every host that is going to run PyOPUS tasks by starting a command prompt and 
+typing 
 
 .. code-block:: none
 
-   smpd -d
+   smpd -d 3
+   
+The ``-d 3`` option will enable debug output which will help you solve 
+problems with your MPI setup. 
 
 The GUI autodetects the number of CPUs on the local machine. If you want to 
 also use remote machines in your parallel runs you must specify the hosts 
