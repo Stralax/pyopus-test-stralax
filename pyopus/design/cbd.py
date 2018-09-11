@@ -349,6 +349,11 @@ class CornerBasedDesign(object):
 	for every result that is stored in the database. Setting it to 
 	``never`` disables saving pickled result files. 
 	
+	*waveformsFolder* is the path to the folder where the waveforms 
+	will be stored. The path can be a local path or an abstract path 
+	returned by :meth:`pyopus.parallel.cooperative.cOS.toAbstractPath`. 
+	The latter is valid across the whole cluster of computers. 
+	
 	*parentId* is the sqlite record id of the parent. If ``None`` the 
 	parent is the root database entry. 
 	

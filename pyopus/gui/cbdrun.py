@@ -2,6 +2,7 @@ from pyopus.gui.dumptools import getVariables
 from pyopus.design.cbd import CornerBasedDesign
 from pyopus.evaluator.aggregate import formatParameters
 from pyopus.design.sqlite import *
+from pyopus.parallel.cooperative import cOS
 import os, shutil
 from pprint import pprint
 
@@ -124,7 +125,7 @@ def runCBD(project, task, sqldb):
 		sqldb=sqldb, parentId=taskEntryId, 
 		saveAll=task['output']['saveallresults'], 
 		saveWaveforms=task['output']['savewaveforms'], 
-		waveformsFolder="waveforms.pck"
+		waveformsFolder=cOS.toAbstractPath("waveforms.pck")
 	)
 		
 	atDesign, aggregator, analysisCount = cbd()
