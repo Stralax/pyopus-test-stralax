@@ -1345,6 +1345,12 @@ class PerformanceEvaluator:
 		environmental variable if parallel processing across multiple 
 		computers is used. 
 		
+		If *destination* is a tuple it is assumed to be an abstract 
+		path returned by :meth:`pyopus.parallel.cooperative.cOS.toAbstractPath`. 
+		Abstract paths are valid across the whole cluster of computers 
+		as long as they refer to a shared folder listed in the 
+		``PARALLEL_MIRRORED_STORAGE`` environmental variable. 
+		
 		If *move* is set to ``True`` the original files are removed. 
 		
 		The file name consists of *prefix*, corner name, analysis name, 
@@ -1363,6 +1369,12 @@ class PerformanceEvaluator:
 				toCollect[host]=[]
 			toCollect[host].append((key, localPath))
 		
+		# If destination is a local path get the equivalent abstract path
+		if type(destination) is str:
+			abstractDestination=cOS.toAbstractPath(destination)
+		else:
+			abstractDestination=destination
+			
 		# Handle local files first
 		if None in toCollect:
 			for key, localPath in toCollect[None]:
@@ -1372,10 +1384,19 @@ class PerformanceEvaluator:
 				else:
 					destinationFile=prefix+cornerName+'_'+analysisName+'.pck'
 					
-				destinationPath=os.path.join(
-					destination, 
-					destinationFile
+				# Combine abstract path with destination file name
+				abstractDestinationPath=(
+					abstractDestination[0], 
+					os.path.join(
+						abstractDestination[1], 
+						destinationFile
+					)
 				)
+				
+				# Convert abstract destination file path to local path
+				destinationPath=cOS.toActualPath(abstractDestinationPath)
+				
+				# Copy/move local file
 				try:
 					if move:
 						shutil.move(localPath, destinationPath)
@@ -1399,15 +1420,21 @@ class PerformanceEvaluator:
 				else:
 					destinationFile=prefix+cornerName+'_'+analysisName+'.pck'
 					
-				destinationPath=os.path.join(
-					destination, 
-					destinationFile
-				)
-				abstractPath=cOS.toAbstractPath(destinationPath)
-				xferList.append(
-					(localPath, abstractPath, (key, destinationFile))
+				# Combine abstract path with destination file name
+				abstractDestinationPath=(
+					abstractDestination[0], 
+					os.path.join(
+						abstractDestination[1], 
+						destinationFile
+					)
 				)
 				
+				# Add to xfer list
+				xferList.append(
+					(localPath, abstractDestinationPath, (key, destinationFile))
+				)
+			
+			# Spawn tasks that do the copying
 			tid=cOS.Spawn(
 				self.collectResultFilesWorker, 
 				(xferList, move), 
