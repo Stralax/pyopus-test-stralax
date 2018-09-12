@@ -453,14 +453,17 @@ class Rworst(Rbase):
 	across all corners. Objects of this class are callable and return the 
 	larget contribution. 
 	
+	*component* specifies the component of a vector to be included in the 
+	aggregate cost function. If set to ``None`` all components are considered. 
+	
 	See :class:`Rbase` for more information. 
 	"""
-	def __init__(self):
-		None
+	def __init__(self, component=None):
+		self.component=component
 	
 	# Reduce along first axis (corners)
 	def __call__(self, shapedMeasure):
-		return shapedMeasure.max(0)
+		return shapedMeasure.max(0) if self.component is None else shapedMeasure.max(0)[self.component]
 	
 	def __str__(self):
 		return "worst"
@@ -497,12 +500,12 @@ class Rmean(Rbase):
 	
 	See :class:`Rbase` for more information. 
 	"""
-	def __init__(self):
-		None
+	def __init__(self, component=None):
+		self.component=component
 	
 	# Reduce along first axis (corners)
 	def __call__(self, shapedMeasure):
-		return shapedMeasure.mean(0)
+		return shapedMeasure.mean(0) if self.component is None else shapedMeasure.mean(0)[self.component]
 	
 	def __str__(self):
 		return "mean"

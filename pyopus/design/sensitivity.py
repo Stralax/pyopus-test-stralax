@@ -78,6 +78,10 @@ class Sensitivity(object):
 	Every performance delta is a vector whose components correspond 
 	to parameters in the order given by *paramNames*. The vector 
 	holds the perturbations for one performance measure in one corner. 
+	If the performance measure is a vector the first index is the 
+	index of parameter and the remaining indices are indices of 
+	performance measure's component. 
+	
 	If the computation of a performance delta for some parameter 
 	perturbation fails (i.e. any of the points required for computing the 
 	performance delta fail to produce a valid result) the corresponding 
@@ -174,9 +178,24 @@ class Sensitivity(object):
 				
 				# Go through all corners
 				for cornerName in cornerNames:
+					# Determine shape of the result
+					shape=(1,)
+					if originPerf is not None:
+						p=originPerf[measureName][cornerName]
+						if p is not None:
+							shape=p.shape
+					elif plusPerf is not None:
+						p=plusPerf[measureName][cornerName]
+						if p is not None:
+							shape=p.shape
+					elif minusPerf is not None:
+						p=minusPerf[measureName][cornerName]
+						if p is not None:
+							shape=p.shape
+					
 					# Prepare results entry, NaN means failed sensitivity
 					if cornerName not in results[measureName]:
-						results[measureName][cornerName]=np.zeros(len(self.paramNames))
+						results[measureName][cornerName]=np.zeros((len(self.paramNames),)+shape)
 						results[measureName][cornerName].fill(np.NaN)
 			
 					if self.debug:
@@ -313,7 +332,7 @@ class Sensitivity(object):
 		
 		return results, delta, self.analysisCount
 	
-	def screen(self, contribThreshold=0.01, cumulativeThreshold=0.25, useSens=False, squared=True):
+	def screen(self, diffVector, delta, contribThreshold=0.01, cumulativeThreshold=0.25, useSens=False, squared=True):
 		"""
 		Performs parameter screening. Returns a double dictionary with 
 		performance measure name as the first index and corner name as 
@@ -329,88 +348,70 @@ class Sensitivity(object):
 		not exceed *cumulativeThreshold*. 
 		
 		If *useSens* is set to ``True`` the performance measure 
-		semnsitivities are used instead of deltas. This makes sense only 
+		sensitivities are used instead of deltas. This makes sense only 
 		if all parameters are expressed in the same units. 
 		
 		If *squared* is set to ``False`` the absolute sensitivities are 
 		used instead of squared sensitivities in the computation of the 
 		relative influence. 
 		"""
-		# Go through all measures / corners
-		indices={}
-		for measureName in self.evaluator.getActiveMeasures():
-			measure=self.evaluator.measures[measureName]
-			
-			# Prepare indices structure entry
-			indices[measureName]={}
-			
-			# Go through all corners
-			for cornerName in self.results[measureName].keys():
-				# Prepare indices structure entry
-				indices[measureName][cornerName]=None
-				
-				# Collect sensitivity data
-				evSens=self.results[measureName][cornerName]
-				if useSens:
-					evSens=evSens/self.delta
-				# Use absolute values
-				pSens=np.abs(evSens)
-				# Are all sensitivities finite?
-				if not np.isfinite(pSens).all():
-					# No, no parameter is marked as insignificant
+		# Collect sensitivity data
+		evSens=diffVector
+		if useSens:
+			evSens=evSens/delta
+		# Use absolute values
+		pSens=np.abs(evSens)
+		# Are all sensitivities finite?
+		if not np.isfinite(pSens).all():
+			# No, no parameter is marked as insignificant
+			outIndex=np.array([])
+			inIndex=range(len(self.paramNames))
+			if self.debug:
+				DbgMsgOut("SENS", "Infinite or NaN sensitivity, all parameters are significant.")
+		else:
+			# Yes
+			# Order sensitivities from smallest to largest
+			ii=np.argsort(pSens)
+			pSensOrd=pSens[ii]
+			if pSensOrd.max()<=0.0:
+				# Zero sensitivity, no relevant parameters
+				if self.debug:
+					DbgMsgOut("SENS", "Zero sensitivity, all parameters are significant.")
+				inIndex=np.array(range(pSensOrd.size))
+				outIndex=np.array([])
+			else:
+				# Square
+				if squared:
+					pSensOrd=pSensOrd**2
+				# Compute normalized cumulative sum (relative)
+				pSensCS=pSensOrd.cumsum()
+				pSensCS/=pSensCS[-1]
+				# Compute relative contributions
+				pSensRel=pSensOrd/pSensOrd.sum()
+				# Find threshold 
+				thri=np.where((pSensCS>cumulativeThreshold)|(pSensRel>contribThreshold))[0]
+				# Extract indices
+				if len(thri)<=0:
+					# Crossing not found
 					outIndex=np.array([])
-					inIndex=range(len(self.paramNames))
-					if self.debug:
-						DbgMsgOut("SENS", "Infinite or NaN sensitivity, all parameters are significant.")
+					inIndex=ii
 				else:
-					# Yes
-					# Order sensitivities from smallest to largest
-					ii=np.argsort(pSens)
-					pSensOrd=pSens[ii]
-					if pSensOrd.max()<=0.0:
-						# Zero sensitivity, no relevant parameters
-						if self.debug:
-							DbgMsgOut("SENS", "Zero sensitivity, all parameters are significant.")
-						inIndex=np.array(range(pSensOrd.size))
-						outIndex=np.array([])
-					else:
-						# Square
-						if squared:
-							pSensOrd=pSensOrd**2
-						# Compute normalized cumulative sum (relative)
-						pSensCS=pSensOrd.cumsum()
-						pSensCS/=pSensCS[-1]
-						# Compute relative contributions
-						pSensRel=pSensOrd/pSensOrd.sum()
-						# Find threshold 
-						thri=np.where((pSensCS>cumulativeThreshold)|(pSensRel>contribThreshold))[0]
-						# Extract indices
-						if len(thri)<=0:
-							# Crossing not found
-							outIndex=np.array([])
-							inIndex=ii
-						else:
-							# Crossing found
-							outIndex=ii[:thri[0]]
-							inIndex=ii[thri[0]:]
-					
-					if self.debug:
-						DbgMsgOut("SENS", "Screening report for '%s' in corner '%s'" % (measureName, cornerName))
-						DbgMsgOut("SENS", "Unscreened parameter with lowest influence: "+str(self.paramNames[ii[thri[0]]]))
-						DbgMsgOut("SENS", "%30s %12s %12s %12s" % ("name", "sens", "rel", "cum"))
-						for jj in range(len(self.paramNames)):
-							DbgMsgOut("SENS", "%30s %12.2e %12.2e %12.2e" % (
-									self.paramNames[ii[jj]],
-									evSens[ii[jj]],
-									pSensRel[jj],
-									pSensCS[jj]
-								)
-							)
-							
-				indices[measureName][cornerName]={
-					'out': outIndex, 
-					'in': inIndex
-				}
+					# Crossing found
+					outIndex=ii[:thri[0]]
+					inIndex=ii[thri[0]:]
+			
+			if self.debug:
+				DbgMsgOut("SENS", "Screening report")
+				DbgMsgOut("SENS", "Parameter with lowest influence above screening threshold: "+str(self.paramNames[ii[thri[0]]]))
+				DbgMsgOut("SENS", "%30s %12s %12s %12s" % ("name", "sens", "rel", "cum"))
+				for jj in range(len(self.paramNames)):
+					DbgMsgOut("SENS", "%30s %12.2e %12.2e %12.2e" % (
+							self.paramNames[ii[jj]],
+							evSens[ii[jj]],
+							pSensRel[jj],
+							pSensCS[jj]
+						)
+					)
 		
-		return indices
-	
+		return outIndex, inIndex
+		
