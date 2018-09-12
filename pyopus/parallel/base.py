@@ -514,6 +514,23 @@ class VirtualMachine(object):
 		"""
 		raise PyOpusError(DbgMsg("VM", "Spawning not implemented."))
 	
+	# This must be overriden by every derived class. 
+	def spawnerCall(self, function, srgs=(), kwargs={}, async=False):
+		"""
+		Calls *function* with *arg* and *kwargs* in the spawner task. 
+		If *async* is ``False`` waits for the call to finish and returns 
+		the function's return value. 
+		
+		If called in a worker task delegates the call to the spawner. 
+		
+		If called in a spawner task, calls *function* locally. 
+		
+		This function is useful for sending data to a central point (spawner) 
+		where it is processed (e.g. for database writes, logging, etc.). 
+		"""
+		raise PyOpusError(DbgMsg("VM", "Spawner calls not implemented."))
+	
+	
 	def checkForIncoming(self):
 		"""
 		Returns ``True`` if there is a message waiting to be received. 

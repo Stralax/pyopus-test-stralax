@@ -865,6 +865,23 @@ class SQLiteDatabase(object):
 			)
 			
 			con.commit()
+		
+	# files is a dictionary with (corner, analysis) for key and filename for value
+	def commitWaveforms(self, recordId, files): 
+		with SQLiteConnection(self.fpath) as con:
+			cur=con.cursor()
+			
+			for (corner, analysis), fileName in files.items():
+				# Convert None to ''
+				if analysis is None:
+					analysis=''
+				
+				cur.execute(
+					"INSERT INTO waveforms (id, corner, analysis, filename) VALUES (?,?,?,?)", 
+					(recordId, corner, analysis, fileName)
+				)
+			
+			con.commit()
 			
 #
 # Main function

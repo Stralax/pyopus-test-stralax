@@ -15,6 +15,7 @@ from ..evaluator.performance import PerformanceEvaluator, updateAnalysisCount
 from ..evaluator.aggregate import *
 from ..evaluator.auxfunc import listParamDesc, paramDict, paramList, dictParamDesc
 from .sqlite import *
+from ..parallel.cooperative import cOS
 
 import sys
 import time
@@ -175,13 +176,14 @@ class OptReporter(Reporter):
 
 def SQLwaveformDump(sqldb, recordId, pe, folder):
 	# Collect waveforms in waveforms folder
-	# print("Started recid=", recordId)
 	files=pe.collectResultFiles(destination=folder, prefix=str(recordId)+"_", move=True)
 	
 	# Write to database
-	for (corner, analysis), fileName in files.items():
-		sqldb.commitWaveform(recordId, corner, analysis, fileName)
-	# print("Done")
+	cOS.spawnerCall(
+		sqldb.commitWaveforms, 
+		args=(recordId, files), 
+		async=False
+	)
 	
 class SQLDumper(Reporter):
 	def __init__(self, aggregator, evaluator, sqldb, parentId=None, saveAll=False, waveformsFolder="."):
@@ -198,17 +200,23 @@ class SQLDumper(Reporter):
 		
 	def __call__(self, x, ft, opt):
 		if (self.saveAll or opt.niter==opt.bestIter) and not self.quiet:
-			recId=self.sqldb.commit(SQLiteRecord(
-				name="Iteration %d" % opt.niter, 
-				payload=SQLDataOptIter(
-					self.evaluator.inputParams, 
-					self.aggregator.results, 
-					self.evaluator.results, 
-					self.evaluator.componentNames, 
-					None
+			recId=cOS.spawnerCall(
+				self.sqldb.commit, 
+				args=(
+					SQLiteRecord(
+						name="Iteration %d" % opt.niter, 
+						payload=SQLDataOptIter(
+							self.evaluator.inputParams, 
+							self.aggregator.results, 
+							self.evaluator.results, 
+							self.evaluator.componentNames, 
+							None
+						), 
+						parent=self.parentId
+					), 
 				), 
-				parent=self.parentId
-			))
+				async=False
+			)
 			if self.evaluator.storeResults:
 				# If we are storing results, we consume them
 				# print("Collecting", opt.niter)
@@ -524,14 +532,18 @@ class CornerBasedDesign(object):
 				pass
 		
 		if self.sqldb is not None:
-			cbdId=self.sqldb.commit(SQLiteRecord(
-				name="Aggregator setup", 
-				payload=SQLDataTaskCBD(
-					aggDef, 
+			cbdId=cOS.spawnerCall(
+				self.sqldb.commit, 
+				args=(
+					SQLiteRecord(
+						name="Aggregator setup", 
+						payload=SQLDataTaskCBD(aggDef, ), 
+						parent=self.parentId
+					), 
 				), 
-				parent=self.parentId
-			))
-		
+				async=False
+			)
+			
 		# Evaluator
 		fullPe=PerformanceEvaluator(
 			self.heads, self.analyses, self.measures, self.corners, 
@@ -588,17 +600,23 @@ class CornerBasedDesign(object):
 				
 				# Dump to sql 
 				if self.sqldb is not None:
-					passId=self.sqldb.commit(SQLiteRecord(
-						name="Pass %d verification" % atPass, 
-						payload=SQLDataOptIter(
-							fullPe.inputParams, 
-							fullAgg.results, 
-							fullPe.results, 
-							fullPe.componentNames, 
-							None
+					passId=cOS.spawnerCall(
+						self.sqldb.commit, 
+						args=(
+							SQLiteRecord(
+								name="Pass %d verification" % atPass, 
+								payload=SQLDataOptIter(
+									fullPe.inputParams, 
+									fullAgg.results, 
+									fullPe.results, 
+									fullPe.componentNames, 
+									None
+								), 
+								parent=self.parentId
+							),
 						), 
-						parent=self.parentId
-					))
+						async=False
+					)
 					if fullPe.storeResults:
 						# If verification waveforms are stored, we consume them (move them to waveforms folder)
 						SQLwaveformDump(
@@ -698,11 +716,17 @@ class CornerBasedDesign(object):
 						measureCorners[mName]=list(self.corners.keys())
 				
 				# Write to database
-				optId=self.sqldb.commit(SQLiteRecord(
-					name="Pass %d optimization" % atPass, 
-					payload=SQLDataCorners(measureCorners, addedCornerList), 
-					parent=self.parentId
-				))
+				optId=cOS.spawnerCall(
+					self.sqldb.commit, 
+					args=(
+						SQLiteRecord(
+							name="Pass %d optimization" % atPass, 
+							payload=SQLDataCorners(measureCorners, addedCornerList), 
+							parent=self.parentId
+						), 
+					),
+					async=False
+				)
 			
 			if self.incrementalCorners:
 				if self.debug:
@@ -875,11 +899,17 @@ class CornerBasedDesign(object):
 		
 		if self.sqldb is not None:
 			# Write conclusion
-			self.sqldb.commit(SQLiteRecord(
-				name="Task summary", 
-				payload=SQLDataConclusion(self.analysisCount, time.time()-startTime), 
-				parent=self.parentId
-			))
+			cOS.spawnerCall(
+				self.sqldb.commit,
+				args=(
+					SQLiteRecord(
+						name="Task summary", 
+						payload=SQLDataConclusion(self.analysisCount, time.time()-startTime), 
+						parent=self.parentId
+					), 
+				), 
+				async=False
+			)
 	
 		# Return fullAgg regardless of incrementalCorners
 		# because the final result is always evaluated with fullAgg

@@ -40,8 +40,8 @@ if __name__=='__main__':
 		#'r_out':    3.267431e+04
 		
 		'c_out':    3.293147e-12,
-		'dif_l':    1.528948e-06,
-		'dif_w':    2.086576e-05,
+		'diff_l':    1.528948e-06,
+		'diff_w':    2.086576e-05,
 		'load_l':   3.219635e-06,
 		'load_w':   7.017996e-05,
 		'mirr_l':   3.179717e-07,
@@ -56,7 +56,7 @@ if __name__=='__main__':
 	
 	# Add 'wcd' module to all analyses (we have no corners)
 	for name,an in analyses.items():
-		an['modules'].append('wcd')
+		an['modules'].append('mc')
 		
 	# Worst case performances (skip area, transistor op conditions, and auxiliary measures)
 	wcList=list(measures.keys())
@@ -76,7 +76,7 @@ if __name__=='__main__':
 		heads, analyses, measures, statParams, opParams, variables=variables, 
 		fixedParams=atDesign, 
 		beta=3.0, 
-		debug=2, spawnerLevel=2
+		debug=4, spawnerLevel=0
 	)
 	wcresults, analysisCount = wc(wcList)
 	print(wc.formatResults())

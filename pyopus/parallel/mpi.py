@@ -422,6 +422,50 @@ class MPI(VirtualMachine):
 			
 		return taskIDlist
 	
+	def spawnerCall(self, function, args=(), kwargs={}, async=False):
+		"""
+		Calls *function* with *arg* and *kwargs* in the spawner task. 
+		If *async* is ``False`` waits for the call to finish and returns 
+		the function's return value. 
+		
+		If called in a worker task delegates the call to the spawner. 
+		
+		If called in a spawner task, calls *function* locally. 
+		
+		This function is useful for sending data to a central point (spawner) 
+		where it is processed (e.g. for database writes, logging, etc.). 
+		"""
+		if MPI.vmStatus is not None:
+			# We are on spawner, run locally, return the return value
+			return function(*args, **kwargs)
+		else:
+			# Send a request to the spawner
+			
+			# Function descriptor
+			descriptor=self.func2desc(function)
+			
+			# Send
+			comm=mpi.COMM_WORLD
+			comm.send(
+				(self, descriptor, args, kwargs, async), 
+				dest=0,  # spawner
+				tag=MPIMSGTAG_SPAWNER_CALL
+			)
+			
+			# Await response
+			if not async:
+				received=receiveMPIMessage(
+					timeout=-1.0, 
+					msgTag=MPIMSGTAG_SPAWNER_CALL_RESULT, 
+					fromRank=0
+				)
+				
+				# None means error. No message. 
+				if received is None:
+					return None
+				
+				return received
+			
 	def checkForIncoming(self, fromDestination=None):
 		"""
 		Returns ``True`` if there is a message waiting to be received. 
@@ -522,6 +566,20 @@ class MPI(VirtualMachine):
 					pass
 				else:
 					return (MPITaskID(source, fromTaskNumber), message)
+			elif msgTag==MPIMSGTAG_SPAWNER_CALL:
+				# Unpack
+				(descriptor, args, kwargs, async)=msg
+				# Get function from descriptor
+				function=VirtualMachine.desc2func(descriptor)
+				# Call
+				retval=function(*args, **kwargs)
+				# Send back return value
+				if not async:
+					sendMPIMessage(
+						source.rank, 
+						MPIMSGTAG_SPAWNER_CALL_RESULT, 
+						retval
+					)
 			elif msgTag==MPIMSGTAG_TASK_RETVAL:
 				# Unpack task number, success flag, and response
 				(taskNumber, success, response)=msg
@@ -620,6 +678,14 @@ Debug message that will be printed by rank 0 process.
 MPIMSGTAG_MESSAGE=100
 """
 Message sent to a task. 
+"""
+MPIMSGTAG_SPAWNER_CALL=101
+"""
+Request for master to run a function.
+"""
+MPIMSGTAG_SPAWNER_CALL_RESULT=102
+"""
+Response from master with function's return value. 
 """
 
 
@@ -764,7 +830,7 @@ class MPIMessagePrinter(MessagePrinter):
 	
 	def write(self, message):
 		self.buf.append(message)
-	
+		
 	def flush(self):
 		txt="".join(self.buf)
 		self.buf=[]

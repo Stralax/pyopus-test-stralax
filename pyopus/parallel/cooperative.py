@@ -844,7 +844,24 @@ class OpusOS(object):
 			return relPath
 		else:
 			return translateToActualPath(index, relPath)
+	
+	@staticmethod
+	def spawnerCall(function, args=(), kwargs={}, async=False):
+		"""
+		Calls *function* with *args* and *kwargs* in the spawner 
+		task. If no VM object is set or this is the spawner task 
+		the *function* is called locally. 
 		
+		IF *async* is ``False`` waits for the remote call to 
+		finish and returns its return value.
+		"""
+		vm=OpusOS.scheduler.vm
+		if vm is None:
+			# No vm, call locally
+			return function(*args, **kwargs)
+		else:
+			return vm.spawnerCall(function, args, kwargs, async)
+			
 	# System calls. These function yield execution to the scheduler. 
 	@staticmethod
 	def Yield():
