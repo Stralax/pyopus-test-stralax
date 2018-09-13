@@ -76,9 +76,13 @@ if __name__=='__main__':
 		heads, analyses, measures, statParams, opParams, variables=variables, 
 		fixedParams=atDesign, 
 		beta=3.0, 
-		debug=4, spawnerLevel=0
+		debug=4, 
+		vectorLengths={'vgs_drv': len(variables['mosList'])},
+		spawnerLevel=0
 	)
-	wcresults, analysisCount = wc(wcList)
+	# wcresults, analysisCount = wc(wcList)
+	wcresults, analysisCount = wc(['vgs_drv'])
+	# wcresults, analysisCount = wc(['cmrr'])
 	print(wc.formatResults())
 	print(wc.analysisCount)
 	

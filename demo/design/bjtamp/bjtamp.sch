@@ -1,0 +1,202 @@
+EESchema Schematic File Version 2
+LIBS:power
+LIBS:device
+LIBS:transistors
+LIBS:conn
+LIBS:linear
+LIBS:regul
+LIBS:74xx
+LIBS:cmos4000
+LIBS:adc-dac
+LIBS:memory
+LIBS:xilinx
+LIBS:microcontrollers
+LIBS:dsp
+LIBS:microchip
+LIBS:analog_switches
+LIBS:motorola
+LIBS:texas
+LIBS:intel
+LIBS:audio
+LIBS:interface
+LIBS:digital-audio
+LIBS:philips
+LIBS:display
+LIBS:cypress
+LIBS:siliconi
+LIBS:opto
+LIBS:atmel
+LIBS:contrib
+LIBS:valves
+LIBS:pyopus
+LIBS:bjtamp-cache
+EELAYER 25 0
+EELAYER END
+$Descr A4 11693 8268
+encoding utf-8
+Sheet 1 1
+Title ""
+Date ""
+Rev ""
+Comp ""
+Comment1 ""
+Comment2 ""
+Comment3 ""
+Comment4 ""
+$EndDescr
+$Comp
+L NPN Q1
+U 1 1 5B9A189B
+P 4350 4100
+F 0 "Q1" H 4500 4150 50  0000 L CNN
+F 1 "NPN" H 4550 4250 50  0001 L CNN
+F 2 "" H 4550 4250 50  0000 C CNN
+F 3 "" H 4350 4100 50  0000 C CNN
+F 4 "2n3510" H 4500 4050 50  0000 L CNN "Model"
+	1    4350 4100
+	1    0    0    -1  
+$EndComp
+$Comp
+L RES R1
+U 1 1 5B9A18D3
+P 4450 3450
+F 0 "R1" V 4350 3450 50  0000 C CNN
+F 1 "RES" V 4250 3450 50  0001 C CNN
+F 2 "" V 4380 3450 50  0000 C CNN
+F 3 "" V 4530 3450 50  0000 C CNN
+F 4 "{r1}" V 4550 3450 50  0000 C CNN "r"
+	1    4450 3450
+	1    0    0    -1  
+$EndComp
+$Comp
+L RES R2
+U 1 1 5B9A19A0
+P 4100 3750
+F 0 "R2" V 4000 3750 50  0000 C CNN
+F 1 "RES" V 3900 3750 50  0001 C CNN
+F 2 "" V 4030 3750 50  0000 C CNN
+F 3 "" V 4180 3750 50  0000 C CNN
+F 4 "{r2}" V 4200 3750 50  0000 C CNN "r"
+	1    4100 3750
+	0    1    1    0   
+$EndComp
+$Comp
+L ISRC I1
+U 1 1 5B9A1A06
+P 3700 4400
+F 0 "I1" V 3550 4400 50  0000 C CNN
+F 1 "ISRC" V 3450 4400 50  0001 C CNN
+F 2 "" V 3430 3650 50  0000 C CNN
+F 3 "" V 3500 3650 50  0000 C CNN
+F 4 "dc=0" V 3850 4400 50  0000 C CNN "Specification"
+	1    3700 4400
+	1    0    0    -1  
+$EndComp
+$Comp
+L VSRC Vcc1
+U 1 1 5B9A1A40
+P 5300 3950
+F 0 "Vcc1" V 5150 3950 50  0000 C CNN
+F 1 "VSRC" V 5050 3950 50  0001 C CNN
+F 2 "" V 5030 3200 50  0000 C CNN
+F 3 "" V 5100 3200 50  0000 C CNN
+F 4 "dc={vcc}" V 5450 3950 50  0000 C CNN "Specification"
+	1    5300 3950
+	1    0    0    -1  
+$EndComp
+$Comp
+L GND #PWR?
+U 1 1 5B9A1AB4
+P 3700 4650
+F 0 "#PWR?" H 3700 4400 50  0001 C CNN
+F 1 "GND" H 3700 4500 50  0000 C CNN
+F 2 "" H 3700 4650 50  0000 C CNN
+F 3 "" H 3700 4650 50  0000 C CNN
+	1    3700 4650
+	1    0    0    -1  
+$EndComp
+$Comp
+L GND #PWR?
+U 1 1 5B9A1ADA
+P 4450 4400
+F 0 "#PWR?" H 4450 4150 50  0001 C CNN
+F 1 "GND" H 4450 4250 50  0000 C CNN
+F 2 "" H 4450 4400 50  0000 C CNN
+F 3 "" H 4450 4400 50  0000 C CNN
+	1    4450 4400
+	1    0    0    -1  
+$EndComp
+$Comp
+L GND #PWR?
+U 1 1 5B9A1AF4
+P 5300 4200
+F 0 "#PWR?" H 5300 3950 50  0001 C CNN
+F 1 "GND" H 5300 4050 50  0000 C CNN
+F 2 "" H 5300 4200 50  0000 C CNN
+F 3 "" H 5300 4200 50  0000 C CNN
+	1    5300 4200
+	1    0    0    -1  
+$EndComp
+Wire Wire Line
+	4450 3600 4450 3900
+Wire Wire Line
+	4250 3750 4600 3750
+Connection ~ 4450 3750
+Wire Wire Line
+	4450 3300 4450 3100
+Wire Wire Line
+	4450 3100 5300 3100
+Wire Wire Line
+	5300 3100 5300 3800
+Wire Wire Line
+	3950 3750 3700 3750
+Wire Wire Line
+	3700 3750 3700 4250
+Wire Wire Line
+	4150 4100 3700 4100
+Connection ~ 3700 4100
+Wire Wire Line
+	3700 4550 3700 4650
+Wire Wire Line
+	4450 4300 4450 4400
+Wire Wire Line
+	5300 4100 5300 4200
+Text GLabel 4600 3750 2    60   Input ~ 0
+out
+$Comp
+L INCLUDE A1
+U 1 1 5B9A1C5D
+P 3150 2550
+F 0 "A1" H 2750 2600 50  0000 L CNN
+F 1 "INCLUDE" H 3150 2450 50  0000 C CNN
+F 2 "" H 3150 2550 60  0001 C CNN
+F 3 "" H 3150 2550 60  0001 C CNN
+F 4 "2n3510.inc" H 2750 2300 50  0000 L CNN "Filename"
+F 5 "top" H 3550 2600 50  0000 R CNN "Position"
+	1    3150 2550
+	1    0    0    -1  
+$EndComp
+$Comp
+L SUPPRESS_END A2
+U 1 1 5B9A1D02
+P 3150 3000
+F 0 "A2" H 2750 3050 50  0000 L CNN
+F 1 "SUPPRESS_END" H 3150 2900 50  0000 C CNN
+F 2 "" H 3150 3000 60  0001 C CNN
+F 3 "" H 3150 3000 60  0001 C CNN
+	1    3150 3000
+	1    0    0    -1  
+$EndComp
+$Comp
+L OUTPUT_FILE A3
+U 1 1 5B9A1D4F
+P 3150 3450
+F 0 "A3" H 2750 3500 50  0000 L CNN
+F 1 "OUTPUT_FILE" H 3150 3350 50  0000 C CNN
+F 2 "" H 3150 3450 60  0001 C CNN
+F 3 "" H 3150 3450 60  0001 C CNN
+F 4 "bjtamp.inc" H 2750 3200 50  0000 L CNN "Name"
+	1    3150 3450
+	1    0    0    -1  
+$EndComp
+$EndSCHEMATC
