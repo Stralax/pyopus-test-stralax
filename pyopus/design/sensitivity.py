@@ -87,6 +87,10 @@ class Sensitivity(object):
 	performance delta fail to produce a valid result) the corresponding 
 	component of the vector is ``NaN``. 
 	
+	If the computation of a particular performance measure fails for all 
+	perturbations the size of the performance measure vector is unknown. 
+	In this	case the performance delta entry has zero size. 
+	
 	Dividing performance deltas by parameter perturbations 
 	results in the sesitivities. This holds regardless of the type of 
 	perturbation specified with *diffType*. 

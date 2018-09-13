@@ -87,7 +87,11 @@ class optReporter(Reporter):
 	def __call__(self, x, ft, opt):
 		if self.nsph>0:
 			dist=((x[:self.nsph]**2).sum()+self.beta0**2)**0.5
-		perf=self.evaluator.results[self.wcName]['default'] if self.component is None else self.evaluator.results[self.wcName]['default'][self.component]
+		
+		perf=self.evaluator.results[self.wcName]['default']
+		if self.component is not None:
+			perf=perf[self.component]
+			
 		if opt.niter==opt.bestIter:
 			self.worst=perf
 			if type(ft) is tuple:
@@ -223,6 +227,11 @@ class WorstCase(object):
 	See :class:`PerformanceEvaluator` for details on *heads*, 
 	*analyses*, *measures*, and *variables*. 
 	
+	Performance measures that are vectors can also be a subject of 
+	worst case analysis. The length of the vector must be specified 
+	with the *vectorLengths* dictionary. The performance measure name 
+	is the key and the vector length is the value. 
+	
 	Statistical parameters and operating parameters are given by 
 	dictionaries *statParamDesc* and *opParamDesc*. These 
 	dictionaries have parameter name for key and parameter 
@@ -317,6 +326,8 @@ class WorstCase(object):
 	represented as a list of dictionaries with the following members:
 	
 	* ``name`` - name of the performance measure
+	* ``component`` - index of the performance measure's component
+	  ``None`` for scalar performance measures
 	* ``beta`` - targeted distance of statistical parameters
 	* ``type`` - ``lower`` or ``upper``
 	* ``passes`` - number of algorithm passes
@@ -572,7 +583,10 @@ class WorstCase(object):
 		for ii in range(pset.shape[0]):
 			res, anCount = ev(paramDict(pset[ii][:], self.opNames))
 			updateAnalysisCount(analysisCount, anCount)
-			history[ii]=res[wcName]['default'] if component is None else res[wcName]['default'][component]
+			if component is None:
+				history[ii]=res[wcName]['default'] 
+			else:
+				history[ii]=res[wcName]['default'][component]
 			if self.debug>1:
 				DbgMsgOut("WC", "%d: %s=%e" % (ii+1, dbgName(wcName, component), history[ii]))
 		
@@ -745,8 +759,11 @@ class WorstCase(object):
 		}
 		screenDefaults.update(self.screenOptions)
 		
-		# Get property differences for given component
-		propDiff=propDiff[wcName]['default'] if component is None else propDiff[wcName]['default'][:,component]
+		# Get property differences for (measure, component)
+		if component is None:
+			propDiff=propDiff[wcName]['default'] 
+		else:
+			propDiff=propDiff[wcName]['default'][:,component]
 		
 		# Screening
 		outNdx, inNdx = screen(propDiff, delta, sensNames, **screenDefaults)
@@ -945,9 +962,6 @@ class WorstCase(object):
 		nevals=[]
 		
 		# Worst op parameters
-		#result1, atOpx, anCount, nev = cOS.dispatchSingle(
-		#	self.opWorstCase, args=[ev, wcName], kwargs={'lower': lower}, remote=self.spawnerLevel<=2
-		#)
 		result1, atOpx, anCount, nev = self.opWorstCase(ev, wcName, component, lower=lower)
 		updateAnalysisCount(analysisCount, anCount)
 		nevals.append(nev)
