@@ -16,7 +16,7 @@ from .. import PyOpusError
 import numpy as np
 
 
-__all__ = [ 'Sensitivity' ] 
+__all__ = [ 'Sensitivity', 'screen' ] 
 
 class Sensitivity(object):
 	"""
@@ -178,8 +178,8 @@ class Sensitivity(object):
 				
 				# Go through all corners
 				for cornerName in cornerNames:
-					# Determine shape of the result
-					shape=(1,)
+					# Determine shape of the result, default shape is 0
+					shape=(0,)
 					if originPerf is not None:
 						p=originPerf[measureName][cornerName]
 						if p is not None:
@@ -332,86 +332,109 @@ class Sensitivity(object):
 		
 		return results, delta, self.analysisCount
 	
-	def screen(self, diffVector, delta, contribThreshold=0.01, cumulativeThreshold=0.25, useSens=False, squared=True):
-		"""
-		Performs parameter screening. Returns a double dictionary with 
-		performance measure name as the first index and corner name as 
-		the second index. Every entry is a dictionary containing two vectors of 
-		indices. The first vector (named out) lists the indices of 
-		parameters with small influence. The second one (named in) lists 
-		the remaining indices. The indices are ordered by 
-		absolute sensitivity from the smallest to the largest. 
+def screen(diffVector, delta, paramNames=None, contribThreshold=0.01, cumulativeThreshold=0.25, useSens=False, squared=True, debug=0):
+	"""
+	Performs parameter screening. Returns two lists of inidices 
+	corresponding to parameters whose influence is below threshold 
+	and parameters whose influsence is above threshold. 
+	The indices are ordered by absolute sensitivity from the smallest 
+	to the largest. 
+	
+	*diffVector* is the vector of performance differences corresponding 
+	to perturbations of parameters specified by *paramNames*. Only scalar 
+	performances can be screened (i.e. this must be a 1-D vector). 
+	
+	If *paramNames* is not specified parameters indices starting with 0 
+	are used in the debug output. 
+	
+	*delta* is the vector of parameter perturbations. 
+	
+	A parameter is considered to have low influence if its relative 
+	contribution is below *contribThreshold*. The relative cumulative 
+	contribution of the set of parameters with low influence may 
+	not exceed *cumulativeThreshold*. 
+	
+	If *useSens* is set to ``True`` the performance measure 
+	sensitivities are used instead of deltas. This makes sense only 
+	if all parameters are expressed in the same units. 
+	
+	If *squared* is set to ``False`` the absolute sensitivities are 
+	used instead of squared sensitivities in the computation of the 
+	relative influence. 
+	"""
+	# Default parameter names
+	if paramNames is None:
+		paramNames=[ ("%d" % ii) for ii in range(delta.size) ]
+	
+	if diffVector is None or diffVector.size==0 or diffVector.size!=delta.size:
+		inIndex=np.array(range(pSensOrd.size))
+		outIndex=np.array([])
 		
-		A parameter is considered to have low influence if its relative 
-		contribution is below *contribThreshold*. The relative cumulative 
-		contribution of the set of parameters with low influence may 
-		not exceed *cumulativeThreshold*. 
-		
-		If *useSens* is set to ``True`` the performance measure 
-		sensitivities are used instead of deltas. This makes sense only 
-		if all parameters are expressed in the same units. 
-		
-		If *squared* is set to ``False`` the absolute sensitivities are 
-		used instead of squared sensitivities in the computation of the 
-		relative influence. 
-		"""
-		# Collect sensitivity data
-		evSens=diffVector
-		if useSens:
-			evSens=evSens/delta
-		# Use absolute values
-		pSens=np.abs(evSens)
-		# Are all sensitivities finite?
-		if not np.isfinite(pSens).all():
-			# No, no parameter is marked as insignificant
-			outIndex=np.array([])
-			inIndex=range(len(self.paramNames))
-			if self.debug:
-				DbgMsgOut("SENS", "Infinite or NaN sensitivity, all parameters are significant.")
-		else:
-			# Yes
-			# Order sensitivities from smallest to largest
-			ii=np.argsort(pSens)
-			pSensOrd=pSens[ii]
-			if pSensOrd.max()<=0.0:
-				# Zero sensitivity, no relevant parameters
-				if self.debug:
-					DbgMsgOut("SENS", "Zero sensitivity, all parameters are significant.")
-				inIndex=np.array(range(pSensOrd.size))
-				outIndex=np.array([])
-			else:
-				# Square
-				if squared:
-					pSensOrd=pSensOrd**2
-				# Compute normalized cumulative sum (relative)
-				pSensCS=pSensOrd.cumsum()
-				pSensCS/=pSensCS[-1]
-				# Compute relative contributions
-				pSensRel=pSensOrd/pSensOrd.sum()
-				# Find threshold 
-				thri=np.where((pSensCS>cumulativeThreshold)|(pSensRel>contribThreshold))[0]
-				# Extract indices
-				if len(thri)<=0:
-					# Crossing not found
-					outIndex=np.array([])
-					inIndex=ii
-				else:
-					# Crossing found
-					outIndex=ii[:thri[0]]
-					inIndex=ii[thri[0]:]
-			
-			if self.debug:
-				DbgMsgOut("SENS", "Screening report")
-				DbgMsgOut("SENS", "Parameter with lowest influence above screening threshold: "+str(self.paramNames[ii[thri[0]]]))
-				DbgMsgOut("SENS", "%30s %12s %12s %12s" % ("name", "sens", "rel", "cum"))
-				for jj in range(len(self.paramNames)):
-					DbgMsgOut("SENS", "%30s %12.2e %12.2e %12.2e" % (
-							self.paramNames[ii[jj]],
-							evSens[ii[jj]],
-							pSensRel[jj],
-							pSensCS[jj]
-						)
-					)
+		if debug:
+			DbgMsgOut("SENS", "Bad sensitivity data, all parameters are significant.")
 		
 		return outIndex, inIndex
+	
+	# Collect sensitivity data
+	evSens=diffVector
+	if useSens:
+		evSens=evSens/delta
+	# Use absolute values
+	pSens=np.abs(evSens)
+	
+	# Are all sensitivities finite?
+	if not np.isfinite(pSens).all():
+		# No, no parameter is marked as insignificant
+		if debug:
+			DbgMsgOut("SENS", "Infinite or NaN sensitivity, all parameters are significant.")
+		outIndex=np.array([])
+		inIndex=range(len(paramNames))
+		return outIndex, inIndex
 		
+	# Order sensitivities from smallest to largest
+	ii=np.argsort(pSens)
+	pSensOrd=pSens[ii]
+	
+	# Is largest absolute sensitivity zero?
+	if pSensOrd.max()<=0.0:
+		if debug:
+			DbgMsgOut("SENS", "Zero sensitivity, all parameters are significant.")
+		inIndex=np.array(range(pSensOrd.size))
+		outIndex=np.array([])
+		return outIndex, inIndex
+		
+	# Square
+	if squared:
+		pSensOrd=pSensOrd**2
+	# Compute normalized cumulative sum (relative)
+	pSensCS=pSensOrd.cumsum()
+	pSensCS/=pSensCS[-1]
+	# Compute relative contributions
+	pSensRel=pSensOrd/pSensOrd.sum()
+	# Find threshold 
+	thri=np.where((pSensCS>cumulativeThreshold)|(pSensRel>contribThreshold))[0]
+	# Extract indices
+	if len(thri)<=0:
+		# Crossing not found
+		outIndex=np.array([])
+		inIndex=ii
+	else:
+		# Crossing found
+		outIndex=ii[:thri[0]]
+		inIndex=ii[thri[0]:]
+	
+	if debug:
+		DbgMsgOut("SENS", "Screening report")
+		DbgMsgOut("SENS", "Parameter with lowest influence above screening threshold: "+str(paramNames[ii[thri[0]]]))
+		DbgMsgOut("SENS", "%30s %12s %12s %12s" % ("name", "sens", "rel", "cum"))
+		for jj in range(len(paramNames)):
+			DbgMsgOut("SENS", "%30s %12.2e %12.2e %12.2e" % (
+					paramNames[ii[jj]],
+					evSens[ii[jj]],
+					pSensRel[jj],
+					pSensCS[jj]
+				)
+			)
+
+	return outIndex, inIndex
+	
