@@ -22,6 +22,9 @@ import numpy as np
 __all__ = [ 'WorstCase' ] 
 
 def dbgName(wcName, component):
+	"""
+	Constructs a display name for a component of a measure. 
+	"""
 	return wcName if component is None else ("%s[%d]" % (wcName, component))
 	
 def fmtF(f, nResult=14, nPrec=5):
@@ -143,13 +146,14 @@ class wcStopper(Plugin):
 	
 	*beta* is the constraint distance. 
 	"""
-	def __init__(self, constrTol, angleTol, maxStep, name, n, beta, beta0=0.0, debug=0):
+	def __init__(self, constrTol, angleTol, maxStep, name, component, n, beta, beta0=0.0, debug=0):
 		Plugin.__init__(self)
 		self.constrTol=constrTol
 		self.angleTol=angleTol
 		self.maxStep=maxStep
 		self.debug=debug
 		self.name=name
+		self.component=component
 		self.n=n
 		self.beta=beta
 		self.beta0=beta0
@@ -215,9 +219,9 @@ class wcStopper(Plugin):
 			self.it=opt.ito
 			self.x=opt.xgo
 		if self.debug>1 and cdelta is not None:
-			DbgMsgOut("STOP origin", "h=%.8e angle=%f %s" % (cdelta, angle, self.name))
+			DbgMsgOut("STOP origin", "h=%.8e angle=%f %s" % (cdelta, angle, dbgName(self.name,self.component)))
 			if stop:
-				DbgMsgOut("STOP", "Stopping %s at %d" % (self.name, opt.niter))
+				DbgMsgOut("STOP", "Stopping %s at %d" % (dbgName(self.name,self.component), opt.niter))
 				
 		opt.stop=opt.stop or stop
 		return None
@@ -881,7 +885,7 @@ class WorstCase(object):
 		
 		stopper=wcStopper(
 			constrTol=self.constrTol, angleTol=self.angleTol, maxStep=self.maximalStopperStep, 
-			name=wcName, n=nScrStat, beta=beta, beta0=beta0, debug=self.debug
+			name=wcName, component=component, n=nScrStat, beta=beta, beta0=beta0, debug=self.debug
 		)
 		opt.installPlugin(stopper)
 		

@@ -9,7 +9,7 @@ Statistical parameters are assumed to be independent with
 zero mean and standard deviation equal to 1. 
 """ 
 
-from .wc import WorstCase
+from .wc import WorstCase, dbgName
 from ..optimizer import optimizerClass
 from ..optimizer.base import Plugin, Reporter
 from ..misc.debug import DbgMsgOut, DbgMsg
@@ -17,6 +17,7 @@ from ..evaluator.performance import PerformanceEvaluator, updateAnalysisCount
 from ..evaluator.aggregate import *
 from ..evaluator.auxfunc import listParamDesc, paramDict, paramList, dictParamDesc
 from ..parallel.cooperative import cOS
+from .. import PyOpusError
 import numpy as np
 
 import matplotlib.pyplot as plt
@@ -57,10 +58,11 @@ class Function_gH(object):
 		return g, np.diag(Hdiag)
 
 class optReporter(Reporter):
-	def __init__(self, evaluator, wcName, lower):
+	def __init__(self, evaluator, wcName, component, lower):
 		Reporter.__init__(self)
 		self.evaluator=evaluator
 		self.wcName=wcName
+		self.component=component
 		self.worst=None
 		self.hworst=None
 		self.lower=lower
@@ -72,6 +74,8 @@ class optReporter(Reporter):
 		
 	def __call__(self, x, ft, opt):
 		perf=self.evaluator.results[self.wcName]['default']
+		if self.component is not None:
+			perf=perf[self.component]
 		if opt.niter==opt.bestIter:
 			self.worst=perf
 			if type(ft) is tuple:
@@ -80,19 +84,20 @@ class optReporter(Reporter):
 		if self.hworst is not None:
 			str+=" hworst=%e" % (self.hworst)
 		str+=" worst=%e" % (self.worst)
-		str+=" "+self.wcName
+		str+=" "+dbgName(self.wcName, self.component)
 		if 'step' in opt.__dict__:
 			str+=" step=%e" % (opt.step)
 		DbgMsgOut("WCD", str)
 		
 class wcdReporter(Reporter):
-	def __init__(self, nsph, evaluator, beta0, wcdSign, wcName, goal, lower):
+	def __init__(self, nsph, evaluator, beta0, wcdSign, wcName, component, goal, lower):
 		Reporter.__init__(self)
 		self.nsph=nsph
 		self.evaluator=evaluator
 		self.beta0=beta0
 		self.wcdSign=wcdSign
 		self.wcName=wcName
+		self.component=component
 		self.goal=goal
 		self.wcd=None
 		self.wcdperf=None
@@ -107,6 +112,8 @@ class wcdReporter(Reporter):
 	def __call__(self, x, ft, opt):
 		dist=self.wcdSign*(x[:self.nsph]**2+self.beta0**2).sum()**0.5
 		perf=self.evaluator.results[self.wcName]['default']
+		if self.component is not None:
+			perf=perf[self.component]
 		if type(ft) is tuple:
 			h=opt.aggregateConstraintViolation(ft[1])
 		else:
@@ -118,7 +125,7 @@ class wcdReporter(Reporter):
 		str="iter=%d dist=%.4f h=%e h_worst=%e wcd=%.4f" % (opt.niter, dist, h, self.hworst, self.wcd)
 		if 'step' in opt.__dict__:
 			str+=" step=%e" % (opt.step)
-		str+=" "+self.wcName
+		str+=" "+dbgName(self.wcName, self.component)
 		DbgMsgOut("WCD", str)
 		
 class evalCollector(Plugin):
@@ -127,14 +134,18 @@ class evalCollector(Plugin):
 	
 	The values are stored in the ``history`` member. 
 	"""
-	def __init__(self, evaluator, wcName):
+	def __init__(self, evaluator, wcName, component):
 		Plugin.__init__(self)
 		self.evaluator=evaluator
 		self.wcName=wcName
+		self.component=component
 		self.history=[]
 	       
 	def __call__(self, x, ft, opt):
-		self.history.append(self.evaluator.results[self.wcName]['default'])
+		if self.component is None:
+			self.history.append(self.evaluator.results[self.wcName]['default'])
+		else:
+			self.history.append(self.evaluator.results[self.wcName]['default'][self.component])
 	
 	def reset(self):
 		self.history=[]
@@ -148,7 +159,7 @@ class wcdStopper(Plugin):
 	
 	*n* is the number of statistical parameters
 	"""
-	def __init__(self, constrTol, angleTol, maxStep, name, n, wcdSign, debug=0):
+	def __init__(self, constrTol, angleTol, maxStep, name, component, n, wcdSign, debug=0):
 		Plugin.__init__(self)
 		self.constrTol=constrTol
 		self.angleTol=angleTol
@@ -157,6 +168,7 @@ class wcdStopper(Plugin):
 		self.maxStep=maxStep
 		self.debug=debug
 		self.name=name
+		self.component=component
 		
 	def reset(self):
 		self.it=None
@@ -189,9 +201,9 @@ class wcdStopper(Plugin):
 			self.it=opt.ito
 			self.x=opt.xgo
 		if self.debug>1 and cdelta is not None:
-			DbgMsgOut("STOP origin", "h=%.8e angle=%f %s" % (cdelta, angle, self.name))
+			DbgMsgOut("STOP origin", "h=%.8e angle=%f %s" % (cdelta, angle, dbgName(self.name, self.component)))
 			if stop:
-				DbgMsgOut("STOP", "Stopping %s at %d" % (self.name, opt.niter))
+				DbgMsgOut("STOP", "Stopping %s at %d" % (dbgName(self.name, self.component), opt.niter))
 				
 		opt.stop=opt.stop or stop
 		return None
@@ -200,6 +212,11 @@ class WorstCaseDistance(WorstCase):
 	"""
 	See the :class:`~pyopus.evaluator.performance.PerformanceEvaluator` 
 	class for details on *heads*, *analyses*, *measures*, and *variables*. 
+	
+	Performance measures that are vectors can also be a subject of 
+	worst case distance analysis. The length of the vector must be 
+	specified with the *vectorLengths* dictionary. The performance 
+	measure name is the key and the vector length is the value. 
 	
 	See the :class:`~pyopus.design.wc.WorstCase` class for the explanation
 	of *statParamDesc*, *opParamDesc*, *fixedParams*, *maxPass*, 
@@ -223,7 +240,7 @@ class WorstCaseDistance(WorstCase):
 	* a tuple of the form (name,type), where name is the measure name
 	  and type is ``lower`` or ``upper``
 	* a string specifying the measure name. In this case the type 
-	  of comuted worst case distance is given by the presence of the 
+	  of computed worst case distance is given by the presence of the 
 	  ``lower`` and the ``upper`` entries in the measure's 
 	  description. 
 	  
@@ -235,6 +252,8 @@ class WorstCaseDistance(WorstCase):
 	represented as a list of dictionaries with the following members:
 	
 	* ``name`` - name of the performance measure
+	* ``component`` - index of the performance measure's component
+	  ``None`` for scalar performance measures
 	* ``type`` - ``lower`` or ``upper``
 	* ``nominal`` - nominal performance
 	* ``nominal_wcop`` - performance at nominal statistical 
@@ -280,7 +299,8 @@ class WorstCaseDistance(WorstCase):
 		
 	def __init__(
 		self, heads, analyses, measures, 
-		statParamDesc, opParamDesc, fixedParams={}, variables={}, debug=0, 
+		statParamDesc, opParamDesc, fixedParams={}, variables={}, 
+		vectorLengths=None, debug=0, 
 		linearWc=True, alternating=True, 
 		maxPass=20, wcStepTol=0.01, stepTol=0.01, constrTol=0.01, angleTol=15, 
 		stepScaling=4, perturbationScaling=64, screenThreshold=0.01, maximalStopperStep=0.5, 
@@ -292,6 +312,7 @@ class WorstCaseDistance(WorstCase):
 			self, heads=heads, analyses=analyses, measures=measures, 
 			statParamDesc=statParamDesc, opParamDesc=opParamDesc, 
 			fixedParams=fixedParams, variables=variables, debug=debug, 
+			vectorLengths=vectorLengths, 
 			linearWc=linearWc, alternating=alternating, 
 			maxPass=maxPass, wcStepTol=wcStepTol, stepTol=stepTol, 
 			constrTol=constrTol, angleTol=angleTol, 
@@ -310,19 +331,40 @@ class WorstCaseDistance(WorstCase):
 		
 		ii=0
 		for wcSpec in wcSpecs:
-			# wcSpec is not a tuple, do those wc specs that are given in measures
-			wcName=wcSpec
-			# A job is (index, name, wcType)
-			if 'upper'in self.measures[wcName]:
-				yield (self.jobProcessor, [ii, wcName, 'upper'])
-				ii+=1
-			if 'lower'in self.measures[wcName]:
-				yield (self.jobProcessor, [ii, wcName, 'lower'])
-				ii+=1
+			if type(wcSpec) is tuple:
+				wcName, wcType = wcSpec
+				wcTypes=[wcType]
+			else:
+				wcName=wcSpec
+				wcTypes=[]
+				if 'lower' in self.measures[wcName]:
+					wcTypes+=['lower']
+				if 'upper' in self.measures[wcName]:
+					wcTypes+=['upper']
+			if (
+				"vector" in self.measures[wcName] and self.measures[wcName]["vector"]
+			):
+				if (
+					self.vectorLengths is None or 
+					wcName not in self.vectorLengths
+				):
+					# Error
+					raise PyOpusError(DbgMsg("WCD", ("Number of components unknown for '%s'." % wcName)))  
+				components=range(self.vectorLengths[wcName])
+			else:
+				components=[None]
+				
+			for wcType in wcTypes:
+				for component in components:
+					yield (
+						self.jobProcessor, 
+						[ii, wcName, component, wcType]
+					)
+					ii+=1
 	
-	def jobProcessor(self, index, name, wcType):
+	def jobProcessor(self, index, name, component, wcType):
 		target=self.measures[name][wcType]
-		return self.compute(name, target, wcType=="lower")
+		return self.compute(name, component, target, wcType=="lower")
 		
 	def jobCollector(self, results, analysisCount):
 		# Collect results
@@ -362,7 +404,7 @@ class WorstCaseDistance(WorstCase):
 			
 		return self.results, self.analysisCount
 	
-	def wcdOptimization(self, atStatx, atOpx, lastStep, inNdxStat, inNdxOp, outNdxStat, outNdxOp, ev, beta0, wcdSign, target, norm, wcName, lower=True):
+	def wcdOptimization(self, atStatx, atOpx, lastStep, inNdxStat, inNdxOp, outNdxStat, outNdxOp, ev, beta0, wcdSign, target, norm, wcName, component, lower=True):
 		# Linear worst case distance
 		linDist=(atStatx**2).sum()**0.5
 		
@@ -415,7 +457,7 @@ class WorstCaseDistance(WorstCase):
 				'measure': wcName, 
 				'norm': Nabove(target, norm, 1e6) if lower else Nbelow(target, norm, 1e6), 
 				'shape': Slinear2(1.0,1.0), 
-				'reduce': Rworst()
+				'reduce': Rworst(component)
 			}], paramNames
 		)
 		
@@ -467,16 +509,16 @@ class WorstCaseDistance(WorstCase):
 			constraints=con, clo=clo, chi=chi, scaling=scale, debug=0, 
 			**optimizerDefaults
 		)
-		collector=evalCollector(ev, wcName)
+		collector=evalCollector(ev, wcName, component)
 		
 		# Install plugins
 		if self.debug>1:
-			opt.installPlugin(wcdReporter(nScrStat, ev, beta0, wcdSign, wcName, target, lower))
+			opt.installPlugin(wcdReporter(nScrStat, ev, beta0, wcdSign, wcName, component, target, lower))
 		opt.installPlugin(collector)
 		# 5%, 5 deg tol
 		stopper=wcdStopper(
 			constrTol=self.constrTol, angleTol=self.angleTol, maxStep=self.maximalStopperStep, 
-			name=wcName, n=nScrStat, wcdSign=wcdSign, debug=self.debug
+			name=wcName, component=component, n=nScrStat, wcdSign=wcdSign, debug=self.debug
 		)
 		opt.installPlugin(stopper)
 		
@@ -520,7 +562,7 @@ class WorstCaseDistance(WorstCase):
 		
 		return result, atStatx, atOpx, opt.step, analysisCount, nevals
 	
-	def compute(self, wcName, target, lower=True):
+	def compute(self, wcName, component, target, lower=True):
 		# Reset analysis counter
 		analysisCount={}
 		
@@ -529,7 +571,7 @@ class WorstCaseDistance(WorstCase):
 				str="lower"
 			else:
 				str="upper"
-			DbgMsgOut("WCD", "Running %s, %s" % (wcName, str))
+			DbgMsgOut("WCD", "Running %s, %s" % (dbgName(wcName, component), str))
 		
 		# Construct evaluator
 		ev=PerformanceEvaluator(self.heads, self.analyses, self.measures, variables=self.variables, activeMeasures=[wcName])
@@ -547,7 +589,7 @@ class WorstCaseDistance(WorstCase):
 		#	kwargs={'lower': lower}, 
 		#	remote=self.spawnerLevel<=2
 		#)
-		result, atOpx, anCount, nev = self.opWorstCase(ev, wcName, lower=lower)
+		result, atOpx, anCount, nev = self.opWorstCase(ev, wcName, component, lower=lower)
 		updateAnalysisCount(analysisCount, anCount)
 		nevals.append(nev)
 		
@@ -564,9 +606,9 @@ class WorstCaseDistance(WorstCase):
 			alternating=False
 		if self.debug:
 			if wcdSign>0:
-				DbgMsgOut("WCD", "Positive wcd expected for %s, %s" % (wcName, str))
+				DbgMsgOut("WCD", "Positive wcd expected for %s, %s" % (dbgName(wcName, component), str))
 			else:
-				DbgMsgOut("WCD", "Negative wcd expected for %s, %s" % (wcName, str))
+				DbgMsgOut("WCD", "Negative wcd expected for %s, %s" % (dbgName(wcName, component), str))
 		
 		atPass=0
 		inNdxStat=[]
@@ -587,7 +629,7 @@ class WorstCaseDistance(WorstCase):
 				#	remote=self.spawnerLevel<=2
 				#)
 				result1, newAtOpx, anCount, nev = self.opWorstCase(
-					ev, wcName, startStep=1.0/4**2, atStatx=atStatx, lower=lower
+					ev, wcName, component, startStep=1.0/4**2, atStatx=atStatx, lower=lower
 				)
 				
 				updateAnalysisCount(analysisCount, anCount)
@@ -614,7 +656,7 @@ class WorstCaseDistance(WorstCase):
 				
 			# Sensitivity and screening
 			if self.debug:
-				DbgMsgOut("WCD", "  Computing sensitivity, %s, pass %d" % (wcName, atPass+1))
+				DbgMsgOut("WCD", "  Computing sensitivity, %s, pass %d" % (dbgName(wcName, component), atPass+1))
 			
 			if wcdSign>0:
 				useType=lower
@@ -623,7 +665,7 @@ class WorstCaseDistance(WorstCase):
 				
 			# Skip op sensitivity when alternating
 			# No need to spawn this one, it spawns its own subtasks
-			propDiff, delta, anCount, nev, inStat, inOp = self.sensitivityAndScreening(ev, atStatx, atOpx, wcName, useType, skipOp=alternating)
+			propDiff, delta, anCount, nev, inStat, inOp = self.sensitivityAndScreening(ev, atStatx, atOpx, wcName, component, useType, skipOp=alternating)
 			updateAnalysisCount(analysisCount, anCount)
 			nevals.append(nev)
 			screenChanged=not (set(inStat).issubset(set(inNdxStat)) and set(inOp).issubset(set(inNdxOp)))
@@ -722,7 +764,7 @@ class WorstCaseDistance(WorstCase):
 			
 			# Main optimization
 			if self.debug:
-				DbgMsgOut("WCD", "  Optimization, %s, pass %d" % (wcName, atPass+1))
+				DbgMsgOut("WCD", "  Optimization, %s, pass %d" % (dbgName(wcName, component), atPass+1))
 			
 			#result1, atStatx, atOpx, lastStep, anCount, nev = cOS.dispatchSingle(
 			#	self.wcdOptimization, 
@@ -730,7 +772,7 @@ class WorstCaseDistance(WorstCase):
 			#	remote=self.spawnerLevel<=2
 			#)
 			result1, atStatx, atOpx, lastStep, anCount, nev = self.wcdOptimization(
-				atStatx, atOpx, lastStep*4, inNdxStat, inNdxOp, outNdxStat, outNdxOp, ev, beta0, wcdSign, target, norm, wcName, lower
+				atStatx, atOpx, lastStep*4, inNdxStat, inNdxOp, outNdxStat, outNdxOp, ev, beta0, wcdSign, target, norm, wcName, component, lower
 			)
 			updateAnalysisCount(analysisCount, anCount)
 			nevals.append(nev)
@@ -749,13 +791,14 @@ class WorstCaseDistance(WorstCase):
 			
 			if atPass>=self.maxPass:
 				if self.debug:
-					DbgMsgOut("WCD", "  Maximum number of passes reached, stopping (%s)" % wcName)
+					DbgMsgOut("WCD", "  Maximum number of passes reached, stopping (%s)" % dbgName(wcName, component))
 				result['status']="FAILED"
 				break
 			
 			# print(wcName, atPass, ":", nevals, " ..", np.array(nevals).sum())
 			
 		result['name']=wcName
+		result['component']=component
 		result['target']=target
 		result['passes']=atPass
 		if lower:

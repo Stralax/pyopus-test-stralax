@@ -11,45 +11,29 @@ from pyopus.parallel.cooperative import cOS
 if __name__=='__main__':
 	# Result of sizing across corners
 	atDesign={
-		#'c_out':    6.737942e-13,
-		#'dif_l':    2.170269e-06,
-		#'dif_w':    4.396577e-06,
-		#'load_l':    2.800742e-06,
-		#'load_w':    6.228898e-05,
-		#'mirr_l':    3.378882e-07,
-		#'mirr_ld':    2.072842e-06,
-		#'mirr_w':    5.311666e-05,
-		#'mirr_wd':    1.979695e-06,
-		#'mirr_wo':    4.983195e-05,
-		#'out_l':    6.257517e-07,
-		#'out_w':    3.441845e-05,
-		#'r_out':    1.402169e+05
-		
-		'c_out':    3.293147e-12,
-		'dif_l':    1.528948e-06,
-		'dif_w':    2.086576e-05,
-		'load_l':   3.219635e-06,
-		'load_w':   7.017996e-05,
-		'mirr_l':   3.179717e-07,
-		'mirr_ld':  2.929402e-06,
-		'mirr_w':   4.511896e-05,
-		'mirr_wd':  1.424699e-05,
-		'mirr_wo':  7.112520e-05,
-		'out_l':    7.321417e-07,
-		'out_w':    9.399774e-05,
-		'r_out':    2.305440e+04,
+		'c_out':    1.110200e-12,
+		'diff_l':   3.247602e-06,
+		'diff_w':   6.042974e-06,
+		'load_l':   1.614003e-06,
+		'load_w':   5.796995e-05,
+		'mirr_l':   7.731257e-07,
+		'mirr_ld':  3.243680e-06,
+		'mirr_w':   9.007543e-05,
+		'mirr_wd':  1.878471e-05,
+		'mirr_wo':  8.233483e-05,
+		'out_l':    4.108898e-07,
+		'out_w':    6.003844e-05,
+		'r_out':    3.574993e+04,
 	}
 	
 	# Add 'wcd' module to all analyses (we have no corners)
 	for name,an in analyses.items():
-		an['modules'].append('wcd')
+		an['modules'].append('mc')
 		
 	# Worst case performances (skip area, transistor op conditions, and auxiliary measures)
 	wcList=list(measures.keys())
 	wcList.sort()
 	wcList.remove('area')
-	wcList.remove('vgs_drv')
-	wcList.remove('vds_drv')
 	wcList.remove('gain_com')
 	wcList.remove('gain_vdd')
 	wcList.remove('gain_vss')
@@ -61,9 +45,17 @@ if __name__=='__main__':
 	wc=WorstCaseDistance(
 		heads, analyses, measures, statParams, opParams, variables=variables, 
 		fixedParams=atDesign, 
-		debug=2, spawnerLevel=2
+		debug=2, vectorLengths={
+			'vgs_drv': len(variables['mosList']),
+			'vds_drv': len(variables['mosList'])
+		},
+		spawnerLevel=0
 	)
-	wcresults, analysisCount = wc(wcList)
+	# wcresults, analysisCount = wc(wcList)
+	# wcresults, analysisCount = wc(['vgs_drv'])
+	wcresults, analysisCount = wc(['cmrr', 'vgs_drv'])
+	# wcresults, analysisCount = wc(['cmrr'])
+	
 	print(wc.formatResults())
 	print(wc.analysisCount)
 	
