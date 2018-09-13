@@ -1,0 +1,48 @@
+{
+  "version": "1.0",
+  "measures": [],
+  "plots": [
+    [
+      "DC",
+      {
+        "axes": [
+          [
+            "response",
+            {
+              "traces": [
+                [
+                  "vout",
+                  {
+                    "scale": "scale()*1e6",
+                    "expression": "v('out')",
+                    "analyses": [
+                      [
+                        "dc"
+                      ]
+                    ]
+                  }
+                ]
+              ],
+              "ygrid": true,
+              "xlo": "",
+              "xspan": "1",
+              "ypos": "0",
+              "aspect": false,
+              "type": "lin",
+              "xhi": "",
+              "title": "",
+              "yspan": "1",
+              "xpos": "0",
+              "xgrid": true,
+              "ylo": "",
+              "ylabel": "Vout [V]",
+              "yhi": "",
+              "xlabel": "Iin [uA]"
+            }
+          ]
+        ],
+        "title": ""
+      }
+    ]
+  ]
+}
