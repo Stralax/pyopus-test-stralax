@@ -228,8 +228,13 @@ class wcStopper(Plugin):
 	
 class WorstCase(object):
 	"""
+	Performs worst case analysis. 
+	
 	See :class:`PerformanceEvaluator` for details on *heads*, 
 	*analyses*, *measures*, and *variables*. 
+	
+	*corner* is the definition of the corner for which the  
+	analysis will be performed. 
 	
 	Performance measures that are vectors can also be a subject of 
 	worst case analysis. The length of the vector must be specified 
@@ -360,7 +365,7 @@ class WorstCase(object):
 	
 	"""
 	def __init__(
-		self, heads, analyses, measures, 
+		self, heads, analyses, measures, corner, 
 		statParamDesc, opParamDesc, fixedParams={}, variables={}, debug=0, 
 		vectorLengths=None, beta=3.0, linearWc=True, alternating=True, 
 		maxPass=20, wcStepTol=0.01, stepTol=0.01, constrTol=0.01, angleTol=15, 
@@ -372,6 +377,7 @@ class WorstCase(object):
 		self.heads=heads
 		self.analyses=analyses
 		self.measures=measures
+		self.corners={ 'default': corner }
 		self.statParamDesc=statParamDesc
 		self.opParamDesc=opParamDesc
 		self.debug=debug
@@ -955,7 +961,7 @@ class WorstCase(object):
 		
 		# Construct evaluator
 		ev=PerformanceEvaluator(
-			self.heads, self.analyses, self.measures, variables=self.variables, 
+			self.heads, self.analyses, self.measures, self.corners, variables=self.variables, 
 			activeMeasures=[wcName], debug=0, spawnerLevel=self.spawnerLevel-1
 		)
 		

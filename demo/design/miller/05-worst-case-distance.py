@@ -26,9 +26,12 @@ if __name__=='__main__':
 		'r_out':    3.574993e+04,
 	}
 	
-	# Add 'wcd' module to all analyses (we have no corners)
-	for name,an in analyses.items():
-		an['modules'].append('mc')
+	# Create corner with the Monte Carlo model
+	corner={
+		'heads': [ 'opus' ], 
+		'params': {}, 
+		'modules': [ 'mc' ]
+	}
 		
 	# Worst case performances (skip area, transistor op conditions, and auxiliary measures)
 	wcList=list(measures.keys())
@@ -43,7 +46,7 @@ if __name__=='__main__':
 	
 	# 3-sigma worst case
 	wc=WorstCaseDistance(
-		heads, analyses, measures, statParams, opParams, variables=variables, 
+		heads, analyses, measures, corner, statParams, opParams, variables=variables, 
 		fixedParams=atDesign, 
 		debug=2, vectorLengths={
 			'vgs_drv': len(variables['mosList']),
@@ -53,8 +56,8 @@ if __name__=='__main__':
 	)
 	# wcresults, analysisCount = wc(wcList)
 	# wcresults, analysisCount = wc(['vgs_drv'])
-	wcresults, analysisCount = wc(['cmrr', 'vgs_drv'])
-	# wcresults, analysisCount = wc(['cmrr'])
+	# wcresults, analysisCount = wc(['cmrr', 'vgs_drv'])
+	wcresults, analysisCount = wc(['cmrr'])
 	
 	print(wc.formatResults())
 	print(wc.analysisCount)

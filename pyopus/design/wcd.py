@@ -210,8 +210,13 @@ class wcdStopper(Plugin):
 
 class WorstCaseDistance(WorstCase):
 	"""
+	Performs worst case distance analysis. 
+	
 	See the :class:`~pyopus.evaluator.performance.PerformanceEvaluator` 
 	class for details on *heads*, *analyses*, *measures*, and *variables*. 
+	
+	*corner* is the definition of the corner for which the  
+	analysis will be performed. 
 	
 	Performance measures that are vectors can also be a subject of 
 	worst case distance analysis. The length of the vector must be 
@@ -298,7 +303,7 @@ class WorstCaseDistance(WorstCase):
 	"""
 		
 	def __init__(
-		self, heads, analyses, measures, 
+		self, heads, analyses, measures, corner, 
 		statParamDesc, opParamDesc, fixedParams={}, variables={}, 
 		vectorLengths=None, debug=0, 
 		linearWc=True, alternating=True, 
@@ -309,7 +314,8 @@ class WorstCaseDistance(WorstCase):
 		spawnerLevel=1
 	):
 		WorstCase.__init__(
-			self, heads=heads, analyses=analyses, measures=measures, 
+			self, heads=heads, analyses=analyses, measures=measures, 	
+			corner=corner, 
 			statParamDesc=statParamDesc, opParamDesc=opParamDesc, 
 			fixedParams=fixedParams, variables=variables, debug=debug, 
 			vectorLengths=vectorLengths, 
@@ -574,7 +580,7 @@ class WorstCaseDistance(WorstCase):
 			DbgMsgOut("WCD", "Running %s, %s" % (dbgName(wcName, component), str))
 		
 		# Construct evaluator
-		ev=PerformanceEvaluator(self.heads, self.analyses, self.measures, variables=self.variables, activeMeasures=[wcName])
+		ev=PerformanceEvaluator(self.heads, self.analyses, self.measures, self.corners, variables=self.variables, activeMeasures=[wcName])
 		
 		# Intial statistical parameters
 		atStatx=np.zeros(self.nStat)
