@@ -215,7 +215,7 @@ else:
 
 # Settings
 setup(name='PyOPUS',
-	version='0.9',
+	version='0.10',
 	description='A simulation-based design optimization library',
 	long_description=\
 """

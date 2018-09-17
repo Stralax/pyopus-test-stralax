@@ -30,6 +30,17 @@ demo
 - added a simple bipolar amplifier design demo
 - added a simple bipolar amplifier design demo for gui
 
+gui
+---
+- TODO: support for new corner format 
+- TODO: support for blank analyses
+- TODO: project file import for version 1.0
+- TODO: update documentation
+
+Documentation
+-------------
+- TODO: docs for bipolar amplifier demo
+
 
 Changelog for PyOPUS 0.9 (with respect to PyOPUS 0.8)
 =====================================================
