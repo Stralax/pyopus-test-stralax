@@ -1081,7 +1081,7 @@ if myRank>0:
 				response=None
 			
 			# Flush stdout so parent will receive it. 
-			sys.stdout.flush()
+			sys.stdout.flush() 
 			
 			# Send back response if requested
 			if sendBack:
