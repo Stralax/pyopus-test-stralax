@@ -588,7 +588,7 @@ class SpiceOpus(Simulator):
 		"""
 		Prepares the simulator input file for running the *i*-th job group. 
 		
-		The file is named ``simulatorID_group_i.cir`` where *i* is the index 
+		The file is named ``simulatorID.group_i.cir`` where *i* is the index 
 		of the job group. 
 		
 		All output files with simulation results are .raw files in binary 
@@ -620,14 +620,14 @@ class SpiceOpus(Simulator):
 		:meth:`setInputParameters` method. 
 		
 		Every analysis is followed by a ``write`` command that stores the 
-		results in a file named ``simulatorID_job_j_jobName.raw`` where *j* 
+		results in a file named ``simulatorID.job_j.jobName.raw`` where *j* 
 		denotes the job index from which the analysis was generated. *jobName* 
 		is the ``name`` member of the job description. 
 		
 		The function returns the name of the simulator input file it generated. 
 		"""
 		# Build file name
-		fileName=self.simulatorID+"_group"+str(i)+'.cir'
+		fileName=self.simulatorID+".group"+str(i)+'.cir'
 		
 		if self.debug>0:
 			DbgMsgOut("SOSI", "Writing job group '"+str(i)+"' to file '"+fileName+"'")
@@ -749,7 +749,7 @@ class SpiceOpus(Simulator):
 				# Write analysis
 				f.write('echo Running '+str(job['name'])+'\n')
 				f.write(eval(job['command'], globals(), evalEnv)+'\n')
-				f.write('if $(#plots) gt 1\n  set filetype=binary\n  write '+self.simulatorID+'_job'+str(j)+'_'+job['name']+'.raw\nelse\n echo '+str(job['name'])+' analysis failed.\nend\n\n')
+				f.write('if $(#plots) gt 1\n  set filetype=binary\n  write '+self.simulatorID+'.job'+str(j)+'.'+job['name']+'.raw\nelse\n echo '+str(job['name'])+' analysis failed.\nend\n\n')
 				
 			# Write quit - no need for it... it is sent to simulator's stdin
 			# f.write('set noaskquit\nquit\n')
@@ -776,7 +776,7 @@ class SpiceOpus(Simulator):
 		for j in jobGroup:
 			job=self.jobList[j]
 			try:
-				os.remove(self.simulatorID+"_job"+str(j)+'_'+job['name']+'.raw')
+				os.remove(self.simulatorID+".job"+str(j)+'.'+job['name']+'.raw')
 			except KeyboardInterrupt:
 				DbgMsgOut("SOSI", "Keyboard interrupt")
 				raise
@@ -902,7 +902,7 @@ class SpiceOpus(Simulator):
 			
 		job=self.jobList[jobIndex]
 		if runOK:
-			fileName=self.simulatorID+"_job"+str(jobIndex)+'_'+job['name']+'.raw'
+			fileName=self.simulatorID+".job"+str(jobIndex)+'.'+job['name']+'.raw'
 			
 			if self.debug>1: 
 				DbgMsgOut("SOSI", "Reading results from '"+fileName+"'.")
