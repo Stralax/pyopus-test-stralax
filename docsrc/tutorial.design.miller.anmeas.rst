@@ -4,7 +4,7 @@ A closer look at analyses and performance measures
 ==================================================
 
 In this section we are going to take a closer look at analyses and performance 
-measures we defined in the copmmon part of the problem definition. 
+measures we defined in the common part of the problem definition. 
 
 Analysis ``op`` is an operating point analysis. No special arguments are 
 specified in the command string (``op()``) because this analysis has none. 
@@ -147,13 +147,16 @@ waveforms
     t=tstart+tr+pw and waveform end. The expression is similar to the one used 
     for computing ``slewdn``. 
 
-Certain performance measures are not computed from analysis results. Their 
-value depends on previously evaluated performance measures, netlist parameters, 
-and user-defined variables. A netlist parameter named ``diff_w`` can be accessed 
-as ``param['diff_w']``. Variables are accessed by their names. The results of 
-performance measures that were computed from analysis results are accessed 
-as ``result[measure_name][corner_name]``. The variable ``cornerName`` holds the 
-name of the corner for which the performance measure is being evaluated. 
+Certain performance measures are not computed from analysis results. They all use 
+the results of analysis named ``blank``. The ``command`` for this analysis is set 
+to ``None`` so the simulator is not invoked. 
+The values of these measures are computed from previously evaluated performance 
+measures, netlist parameters, and user-defined variables. A netlist parameter 
+named ``diff_w`` can be accessed as ``param['diff_w']``. Variables are accessed 
+by their names. The results of performance measures that were computed from 
+analysis results are accessed as ``result[measure_name][corner_name]``. The 
+variable ``cornerName`` holds the name of the corner for which the performance 
+measure is being evaluated. 
 
   * ``area`` is the approximate circuit area. It is computed from netlist 
     parameters that specify device dimensions.

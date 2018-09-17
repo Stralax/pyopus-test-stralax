@@ -65,14 +65,15 @@ The ``measures`` variable is a dictionary defining the performance measures
 that will be extracted from simulator results. For every measure we must 
 specify the analysis name (``analysis``), the expression or a script for 
 computing it (``expression``), and a flag if the measure produces a vector 
-(``vector``). The latter can be omitetd if the measure produces a scalar. 
+(``vector``). The latter can be omitted if the measure produces a scalar. 
 Optionally one can also specify the lower and/or upper bound on acceptable 
 performance (``lower`` and ``upper``). If the measure produces a vector 
 this bound is applied to all components of a vector. 
 
 Some measures are not computed directly from simulation results. Instead 
-they are computed from other measures. For such measures ``None`` is specified 
-as analysis name. If such a measure is computed from other measures a list 
+they are computed from other measures. For such measures ``blank`` analysis 
+is defined. The command that executes the ``blank`` analysis is set to 
+``None``. If such a measure is computed from other measures a list 
 of measure names on which the measure depends must be given (``depends``). 
 
 The ``designParams`` variable lists the design parameters. For every parameter 

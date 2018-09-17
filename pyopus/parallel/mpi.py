@@ -26,6 +26,8 @@ if base.firstVM is not None:
 	
 import sys, os, shutil
 from time import time
+from sys import exc_info
+from traceback import format_exception
 from ..misc.env import environ
 from ..misc import identify
 from .. import PyOpusError
@@ -558,6 +560,12 @@ class MPI(VirtualMachine):
 				# Debug message
 				transparent=True
 				DbgDefaultPrint(msg)
+			elif msgTag==MPIMSGTAG_TASK_EXCEPTION:
+				# Exception raised in task
+				for line in msg[0]:
+					DbgMsgOut("MPI", line) 
+				MPI.finalize()
+				raise PyOpusError(DbgMsg("MPI", "Exception in remote task."))
 			elif msgTag==MPIMSGTAG_MESSAGE:
 				# Unpack task number and message
 				(fromTaskNumber, toTaskNumber, message)=msg
@@ -674,6 +682,10 @@ Set the debug level of worker.
 MPIMSGTAG_DBGMSG=8
 """
 Debug message that will be printed by rank 0 process.
+"""
+MPIMSGTAG_TASK_EXCEPTION=9
+"""
+Exception forwarding from worker to spawner. 
 """
 MPIMSGTAG_MESSAGE=100
 """
@@ -996,6 +1008,7 @@ if myRank>0:
 		DbgMsgOut("MPIWORKER", "Entering worker loop, rank=%d on %s" % (myRank, MPI.host))
 	
 	# Await spawn requests in a loop
+	exitCode=0
 	while True:
 		st=mpi.Status()
 		msg=comm.recv(source=0, tag=mpi.ANY_TAG, status=st) # mpi.ANY_SOURCE
@@ -1029,20 +1042,32 @@ if myRank>0:
 			MPI.taskNumber=taskNumber
 			
 			# Assume spawn failed
-			succes=False
+			success=False
+			response=None
 			
 			# Call function
 			try:
 				response=function(*args, **kwargs)
 				success=True
+				ei=None
 			except KeyboardInterrupt:
 				DbgMsgOut("MPI", "Keyboard interrupt.")
-				raise
+				ei=exc_info()
 			except:
 				if workerDebug:
 					DbgMsgOut("MPIWORKER", "MPI task %d:%d on %s failed." % (myRank, taskNumber, MPI.host))
-				raise
-			
+				ei=exc_info()
+				
+			if ei is not None:
+				ex=format_exception(ei[0], ei[1], ei[2])
+				comm.send(
+					(ex,), 
+					dest=0, 
+					tag=MPIMSGTAG_TASK_EXCEPTION
+				)
+				success=False
+				response=None
+				
 			if workerDebug:
 				DbgMsgOut("MPIWORKER", "MPI task %d:%d on %s finished." % (myRank, taskNumber, MPI.host))
 				# Flush stdout so parent will receive it. 
@@ -1110,13 +1135,13 @@ if myRank>0:
 		# They are processed only in spawned functions. 
 	
 	if workerDebug:
-		DbgMsgOut("MPIWORKER", "Leaving worker loop, rank=%d on %s." % (myRank, MPI.host))
+		DbgMsgOut("MPIWORKER", "Leaving worker loop, rank=%d on %s, exit code=%d." % (myRank, MPI.host, exitCode))
 		# Flush stdout so parent will receive it. 
 		sys.stdout.flush()
 	
 	# Worker exits here
 	mpi.Finalize()
-	sys.exit(0)
+	sys.exit(exitCode)
 else:
 	# Spawner
 	updateSpawnerInfo()

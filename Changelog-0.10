@@ -1,3 +1,36 @@
+Changelog for PyOPUS 0.10 (with respect to PyOPUS 0.9)
+======================================================
+simulator
+---------
+- spiceopus input file naming changed to <ID>.group_<n>.cir
+- spiceopus output file naming changed to <ID>.job_<n>.<job name>.raw
+
+evaluator
+---------
+- changed the way corners are specified
+- support for blank analyses which replace the None analysis
+- collection of result files now supports abstract paths
+- changed job naming to <corner>.<analysis>
+- temporary results file name changed to <prefix><ID>.<job name>.<tmp code>
+- collected results file name changed to <prefix><corner>.<analysis>.pck
+
+parallel
+--------
+- added support for function call delegation to spawner
+- exception forwarding to spawner
+
+design
+------
+- delegation of database writes in parallel runs to spawner
+- corner generator changed to accommodate new corner format
+- updated wc and wcd analysis to new corner format
+
+demo
+----
+- added a simple bipolar amplifier design demo
+- added a simple bipolar amplifier design demo for gui
+
+
 Changelog for PyOPUS 0.9 (with respect to PyOPUS 0.8)
 =====================================================
 Installer:
@@ -86,9 +119,9 @@ design
 - cbd now supports storing results in a sqlite database
 - evaluate-only mode for cbd
 
+
 Changelog for PyOPUS 0.8 (with respect to PyOPUS 0.7)
 =====================================================
-
 general
 -------
 - converted all binary modules to NumPy 1.7 API
@@ -162,12 +195,13 @@ optimizer
 - added mesh-adaptive direct search with quadratic programming (cvxopt based)
 
 
-PyOPUS 0.9 depends on
+PyOPUS 0.10 depends on
 ---------------------
 - NumPy
 - SciPy
 - MatPlotLib
 - PyQt5
+- pyqtgraph
 - CVXOPT
 - Greenlet
 - MPI4py

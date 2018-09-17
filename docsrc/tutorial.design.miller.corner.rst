@@ -17,14 +17,14 @@ After preparing dictionaries with statistical parameter values, nominal
 operating parameter values, and initial design parameter values the 
 dictionary holding the corners is built (``generateCorners``). A total 
 of 16 corners are generated (combinations of 2 supply voltages, 2 operating 
-temperatures, and 4 MOS models). The name of a corners reflect the 
-combination of parameters and model). The nominal corner is constructed 
-manually and added to the dictionary. The corner name is composed as 
+temperatures, and 4 MOS models). The name of a corner reflects the 
+combination of parameters and MOS model). The corner name is composed as 
 
 .. code-block:: none
 
   c<corner number>_<MOS model name>_<vdd value name>_<temperature value name>
 
+The nominal corner is constructed manually and added to the dictionary. 
 
 The evaluation of the ``area`` performance measure is limited to the 
 nominal corner by adding an entry named ``corners`` to the dictionary 
@@ -190,10 +190,9 @@ followed by the circuit's performance.
      vds_drv  >  0.000e+00    |      8.508e-02 c5_ws_vl_tl : 0
      vgs_drv  >  0.000e+00    |      2.965e-02 c1_wp_vl_tl : 0
 
-We can see that the corners where performances reach their worst 
-value come from the set of 17 initially defined corners. 
-Because all design requirements are satisfied all penalty 
-contributions are 0. 
+For every performance measure the corner where the worst value was 
+found is printed. Because all design requirements are satisfied all 
+penalty contributions are 0. 
 
 Note that due to the random nature of the delays on the network 
 parallel runs may yield different solutions for the same design 
