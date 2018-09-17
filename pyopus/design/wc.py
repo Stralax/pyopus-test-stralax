@@ -91,8 +91,9 @@ class optReporter(Reporter):
 		if self.nsph>0:
 			dist=((x[:self.nsph]**2).sum()+self.beta0**2)**0.5
 		
-		perf=self.evaluator.results[self.wcName]['default']
-		if self.component is not None:
+		# perf=self.evaluator.results[self.wcName]['default']
+		perf=next(iter(self.evaluator.results[self.wcName].values()))
+		if self.component is not None and perf is not None:
 			perf=perf[self.component]
 			
 		if opt.niter==opt.bestIter:
@@ -124,10 +125,11 @@ class evalCollector(Plugin):
 		self.history=[]
 	       
 	def __call__(self, x, ft, opt):
-		if self.component is None:
-			self.history.append(self.evaluator.results[self.wcName]['default'])
-		else:
-			self.history.append(self.evaluator.results[self.wcName]['default'][self.component])
+		# self.history.append(self.evaluator.results[self.wcName]['default'])
+		hval=next(iter(self.evaluator.results[self.wcName].values()))
+		if self.component is not None and hval is not None:
+			hval=hval[self.component]
+		self.history.append(hval)
 	
 	def reset(self):
 		self.history=[]
@@ -233,8 +235,8 @@ class WorstCase(object):
 	See :class:`PerformanceEvaluator` for details on *heads*, 
 	*analyses*, *measures*, and *variables*. 
 	
-	*corner* is the definition of the corner for which the  
-	analysis will be performed. 
+	*corners* is the dictionary of corner definitions, exactly one 
+	corner for every head. 
 	
 	Performance measures that are vectors can also be a subject of 
 	worst case analysis. The length of the vector must be specified 
@@ -365,7 +367,7 @@ class WorstCase(object):
 	
 	"""
 	def __init__(
-		self, heads, analyses, measures, corner, 
+		self, heads, analyses, measures, corners, 
 		statParamDesc, opParamDesc, fixedParams={}, variables={}, debug=0, 
 		vectorLengths=None, beta=3.0, linearWc=True, alternating=True, 
 		maxPass=20, wcStepTol=0.01, stepTol=0.01, constrTol=0.01, angleTol=15, 
@@ -377,7 +379,7 @@ class WorstCase(object):
 		self.heads=heads
 		self.analyses=analyses
 		self.measures=measures
-		self.corners={ 'default': corner }
+		self.corners=corners
 		self.statParamDesc=statParamDesc
 		self.opParamDesc=opParamDesc
 		self.debug=debug
@@ -593,10 +595,16 @@ class WorstCase(object):
 		for ii in range(pset.shape[0]):
 			res, anCount = ev(paramDict(pset[ii][:], self.opNames))
 			updateAnalysisCount(analysisCount, anCount)
-			if component is None:
-				history[ii]=res[wcName]['default'] 
+			
+			# history[ii]=res[wcName]['default']
+			hval=next(iter(res[wcName].values()))
+			if hval is None:
+				history[ii]=np.NaN
 			else:
-				history[ii]=res[wcName]['default'][component]
+				if component is not None:
+					hval=hval[component]
+				history[ii]=hval
+			
 			if self.debug>1:
 				DbgMsgOut("WC", "%d: %s=%e" % (ii+1, dbgName(wcName, component), history[ii]))
 		
@@ -771,9 +779,11 @@ class WorstCase(object):
 		
 		# Get property differences for (measure, component)
 		if component is None:
-			propDiff=propDiff[wcName]['default'] 
+			# propDiff=propDiff[wcName]['default'] 
+			propDiff=next(iter(propDiff[wcName].values()))
 		else:
-			propDiff=propDiff[wcName]['default'][:,component]
+			# propDiff=propDiff[wcName]['default'][:,component]
+			propDiff=next(iter(propDiff[wcName].values()))[:,component]
 		
 		# Screening
 		outNdx, inNdx = screen(propDiff, delta, sensNames, **screenDefaults)
@@ -964,6 +974,11 @@ class WorstCase(object):
 			self.heads, self.analyses, self.measures, self.corners, variables=self.variables, 
 			activeMeasures=[wcName], debug=0, spawnerLevel=self.spawnerLevel-1
 		)
+		
+		# Check corner count
+		for headName, corners in ev.cornersHC.items():
+			if len(corners)>1:
+				raise PyOpusError(DbgMsg("WC", ("More than one corner specified for head '%s'." % headName)))  
 		
 		# Initial statistical parameters
 		atStatx=np.zeros(self.nStat)

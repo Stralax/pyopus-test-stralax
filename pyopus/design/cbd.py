@@ -44,9 +44,12 @@ def generateCorners(specs, heads, prefix='c', enumStart=1):
 	given by *paramSpec* and device models given by *modelSpec*. 
 	
 	Returns a tuple (*corners*, *cornerNames*) where *corners* is a 
-	dictionary holding corners with corner name for key and 
-	*cornerNames* is a list of corner names in the order in which 
-	the corners were generated. 
+	dictionary holding corners with corner specification for key and 
+	*cornerNames* is a list of corner specifications in the order in 
+	which they were generated. 
+	
+	A corner specification is a tuple of the form 
+	(<corner name>, (<head1>, <head2>, ...)). 
 	
 	*specs* is a list of model/parameter specifications. Every specifications 
 	is a tuple/list holding 3 or 4 elements. The elements are 
@@ -63,6 +66,7 @@ def generateCorners(specs, heads, prefix='c', enumStart=1):
 	    If this list is omitted no aliases are defined for this specification. 
 	
 	*heads* is a list of head names to which the generated corners apply. 
+	If set to ``None`` corners that are valid for all heads are generated. 
 	
 	*prefix* is the strin prefix for the names of the generated corners. 
 	
@@ -105,7 +109,7 @@ def generateCorners(specs, heads, prefix='c', enumStart=1):
 	    enumStart=1
 	  )
 	  
-	  # Corners is a dictionary with cc<number> as key and 
+	  # Corners is a dictionary with (cc<number>,('opus',)) as key and 
 	  # corner description as value. The above statement
 	  # results in 3*3*5*2=90 corners named c1..-c90.. representing 
 	  # the cartesian product of possible mos and bipolar transistor 
@@ -119,7 +123,7 @@ def generateCorners(specs, heads, prefix='c', enumStart=1):
 	"""
 	indices=[ range(len(spec[2])) for spec in specs ]
 	
-	nameList=[]
+	specList=[]
 	cornerDict={}
 	ii=enumStart
 	for ilist in itertools.product(*indices):
@@ -132,7 +136,7 @@ def generateCorners(specs, heads, prefix='c', enumStart=1):
 		corner={
 			'modules': [], 
 			'params': {}, 
-			'heads': deepcopy(heads)
+			# 'heads': deepcopy(heads)
 		}
 		
 		for spec in specs:
@@ -154,10 +158,11 @@ def generateCorners(specs, heads, prefix='c', enumStart=1):
 				if alias is not None:
 					name+="_"+alias
 		
-		nameList.append(name)
-		cornerDict[name]=corner
+		cornerSpec=name if heads is None else (name, tuple(heads))
+		specList.append(cornerSpec)
+		cornerDict[cornerSpec]=corner
 	
-	return cornerDict, nameList
+	return cornerDict, specList
 	
 class OptReporter(Reporter):
 	def __init__(self, aggregator, saveAll=False):
@@ -668,15 +673,17 @@ class CornerBasedDesign(object):
 						# worst_corner is an array of corners where the measure failed to evaluate
 						# Corners where we failed to evaluate the measure are stored as 1-D worst_corner_vector
 						# The first corner where we failed to evaluate the measure is stored as worst_corner
-						worstCorner=fullAgg.cornerList[res[ii]['worst_corner']]
+						#worstCorner=fullAgg.cornerList[res[ii]['worst_corner']]
+						worstCorner=fullAgg.resolveCornerIndex(res[ii]['worst_corner'])
 					else:
 						# Measure was evaluated in all corners
 						# For scalar measures worst_corner_vector is a scalar 
 						# For vector measures worst_corner__vector is a n-D vector holding the worst corner for every component of vector measure
 						# The worst corner across all components is stored in worst_corner
-						worstCorner=fullAgg.cornerList[res[ii]['worst_corner']]
+						#worstCorner=fullAgg.cornerList[res[ii]['worst_corner']]
+						worstCorner=fullAgg.resolveCornerIndex(res[ii]['worst_corner'])
 						
-					worstCorner=fullAgg.cornerList[res[ii]['worst_corner']]
+					# worstCorner=fullAgg.cornerList[res[ii]['worst_corner']]
 					if 'corners' not in measure:
 						measure['corners']=[]
 					if worstCorner not in measure['corners']:

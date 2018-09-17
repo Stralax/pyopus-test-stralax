@@ -73,8 +73,9 @@ class optReporter(Reporter):
 		self.hworst=None
 		
 	def __call__(self, x, ft, opt):
-		perf=self.evaluator.results[self.wcName]['default']
-		if self.component is not None:
+		# perf=self.evaluator.results[self.wcName]['default']
+		perf=next(iter(self.evaluator.results[self.wcName].values()))
+		if self.component is not None and perf is not None:
 			perf=perf[self.component]
 		if opt.niter==opt.bestIter:
 			self.worst=perf
@@ -111,8 +112,9 @@ class wcdReporter(Reporter):
 		
 	def __call__(self, x, ft, opt):
 		dist=self.wcdSign*(x[:self.nsph]**2+self.beta0**2).sum()**0.5
-		perf=self.evaluator.results[self.wcName]['default']
-		if self.component is not None:
+		# perf=self.evaluator.results[self.wcName]['default']
+		perf=next(iter(self.evaluator.results[self.wcName].values()))
+		if self.component is not None and perf is not None:
 			perf=perf[self.component]
 		if type(ft) is tuple:
 			h=opt.aggregateConstraintViolation(ft[1])
@@ -142,10 +144,11 @@ class evalCollector(Plugin):
 		self.history=[]
 	       
 	def __call__(self, x, ft, opt):
-		if self.component is None:
-			self.history.append(self.evaluator.results[self.wcName]['default'])
-		else:
-			self.history.append(self.evaluator.results[self.wcName]['default'][self.component])
+		# self.history.append(self.evaluator.results[self.wcName]['default'])
+		hval=next(iter(self.evaluator.results[self.wcName].values()))
+		if self.component is not None and hval is not None:
+			hval=hval[self.component]
+		self.history.append(hval)
 	
 	def reset(self):
 		self.history=[]
@@ -215,8 +218,8 @@ class WorstCaseDistance(WorstCase):
 	See the :class:`~pyopus.evaluator.performance.PerformanceEvaluator` 
 	class for details on *heads*, *analyses*, *measures*, and *variables*. 
 	
-	*corner* is the definition of the corner for which the  
-	analysis will be performed. 
+	*corners* is the dictionary of corner definitions, exactly one 
+	corner for every head. 
 	
 	Performance measures that are vectors can also be a subject of 
 	worst case distance analysis. The length of the vector must be 
@@ -303,7 +306,7 @@ class WorstCaseDistance(WorstCase):
 	"""
 		
 	def __init__(
-		self, heads, analyses, measures, corner, 
+		self, heads, analyses, measures, corners, 
 		statParamDesc, opParamDesc, fixedParams={}, variables={}, 
 		vectorLengths=None, debug=0, 
 		linearWc=True, alternating=True, 
@@ -315,7 +318,7 @@ class WorstCaseDistance(WorstCase):
 	):
 		WorstCase.__init__(
 			self, heads=heads, analyses=analyses, measures=measures, 	
-			corner=corner, 
+			corners=corners, 
 			statParamDesc=statParamDesc, opParamDesc=opParamDesc, 
 			fixedParams=fixedParams, variables=variables, debug=debug, 
 			vectorLengths=vectorLengths, 
@@ -581,6 +584,11 @@ class WorstCaseDistance(WorstCase):
 		
 		# Construct evaluator
 		ev=PerformanceEvaluator(self.heads, self.analyses, self.measures, self.corners, variables=self.variables, activeMeasures=[wcName])
+		
+		# Check corner count
+		for headName, corners in ev.cornersHC.items():
+			if len(corners)>1:
+				raise PyOpusError(DbgMsg("WC", ("More than one corner specified for head '%s'." % headName)))  
 		
 		# Intial statistical parameters
 		atStatx=np.zeros(self.nStat)

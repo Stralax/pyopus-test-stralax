@@ -561,7 +561,7 @@ class Aggregator:
 	*inputOrder* is the ordering of system's input parameters. 
 	*definition* is the aggregate function description. 
 	If *useOnlyListedCorners* is set to ``True`` the cost function will be 
-	constructed from those corners that are listed is measure definitions. 
+	constructed from those corners that are listed in measure definitions. 
 	If no corners are listed all evaluated corners are used for constructing 
 	the cost function. When set to ``False`` all evaluated corners are used. 
 	
@@ -609,11 +609,14 @@ class Aggregator:
 	  successfully evaluated in all of its corresponding corners and all 
 	  resulting values satisfy the corresponding goal. ``False`` otherwise. 
 	
-	Corner indices refer to corners in the *cornerList* member of the object
-	which is a list of names of corners defined in *perfEval* (see 
-	:class:`~pyopus.evaluator.performance.PerformanceEvaluator`). If 
-	*cornerOrder* is passed to *perfEval* it is also used by the Aggregator 
-	as *cornerList*. 
+	Corner indices refer to corners in the *cornerOrder* member which is a 
+	list of names of corners defined in *perfEval* (see 
+	:class:`~pyopus.evaluator.performance.PerformanceEvaluator`). 
+	The *cornerOrder* is in fact the *cornerOrder* member of *perfEval*. 
+	
+	The *measure2corner* dictionary of corner lists from the *perfEval* is 
+	used for computing the global corner indices which correspond to 
+	corners in the *cornerOrder* member. 
 	
 	The :attr:`paramVector` member holds the input parameter values passed at 
 	the last call to this object. 
@@ -624,14 +627,14 @@ class Aggregator:
 		self.perfEval=perfEval
 		
 		# List of names of all defined corners
-		self.cornerList=perfEval.cornerOrder
+		self.cornerOrder=perfEval.cornerOrder
 		
 		self.useOnlyListedCorners=useOnlyListedCorners
 		
 		# Dictionary for converting corner name to global corner index
 		cornerName2index={}
 		ii=0
-		for corner in self.cornerList:
+		for corner in self.cornerOrder:
 			cornerName2index[corner]=ii
 			ii+=1
 		
@@ -685,6 +688,12 @@ class Aggregator:
 		
 		# Results of the aggregate function evaluation
 		self.results=None
+	
+	def resolveCornerIndex(self, ndx):
+		"""
+		Returns the corner name for the given corner index. 
+		"""
+		return self.cornerOrder[ndx]
 		
 	def __call__(self, paramVector):
 		if self.debug:
@@ -733,7 +742,7 @@ class Aggregator:
 			# The worst value is the worst value in the the worst_vector. 
 			
 			# The worst_corner_vector is a vector of corner indices 
-			# (based on the corner ordering in the cornerList member)
+			# (based on the corner ordering in the cornerOrder member)
 			# where every index corresponds to one component of the worst_vector. 
 			# If the worst value occurs in several corners at the same time the index of the corner
 			# that appears first is stored in worst_corner_vector. 
@@ -951,7 +960,7 @@ class Aggregator:
 				failedCount=0
 				statusText=component['reduce'].flagSuccess(result['fulfilled'])
 				worstText="%*.*e" % (nNumber, nSig, result['worst'])
-				cornerText="%*s" % (nCornerName, self.cornerList[result['worst_corner']])
+				cornerText="%*s" % (nCornerName, self.cornerOrder[result['worst_corner']])
 				
 			# Format contribution text
 			contribText="%.*g" % (nSig, result['contribution'])
