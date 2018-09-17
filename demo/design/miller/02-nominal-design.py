@@ -19,10 +19,9 @@ if __name__=='__main__':
 	# Prepare initial design parameters dictionary
 	initialDesign={ name: desc['init'] for name, desc in designParams.items() }
 	
-	# Prepare one corner, module 'tm', nominal op parameters
+	# Prepare one corner, module 'tm', nominal op parameters, defined for all heads
 	corners={
 		'nom': {
-			'heads': [ 'opus' ], 
 			'params': nominalOp, 
 			'modules': ['tm']
 		}

@@ -26,11 +26,12 @@ if __name__=='__main__':
 		'r_out':    3.574993e+04,
 	}
 	
-	# Create corner with the Monte Carlo model
-	corner={
-		'heads': [ 'opus' ], 
-		'params': {}, 
-		'modules': [ 'mc' ]
+	# Create corner with the Monte Carlo model, defined for all heads
+	corners={
+		'mc': {
+			'params': {}, 
+			'modules': [ 'mc' ]
+		},
 	}
 	
 	# Worst case performances (skip area, transistor op conditions, and auxiliary measures)
@@ -42,11 +43,11 @@ if __name__=='__main__':
 	wcList.remove('gain_vss')
 	
 	# Prepare parallel environment
-	cOS.setVM(MPI(mirrorMap={'*':'.'}))
+	cOS.setVM(MPI(mirrorMap={'*':'.'}, debug=10))
 	
 	# 3-sigma worst case
 	wc=WorstCase(
-		heads, analyses, measures, corner, statParams, opParams, variables=variables, 
+		heads, analyses, measures, corners, statParams, opParams, variables=variables, 
 		fixedParams=atDesign, 
 		beta=3.0, 
 		debug=4, 
@@ -59,8 +60,8 @@ if __name__=='__main__':
 	)
 	# wcresults, analysisCount = wc(wcList)
 	# wcresults, analysisCount = wc(['vgs_drv'])
-	# wcresults, analysisCount = wc(['cmrr', 'vgs_drv'])
-	wcresults, analysisCount = wc(['cmrr'])
+	wcresults, analysisCount = wc(['cmrr', 'vgs_drv'])
+	# wcresults, analysisCount = wc(['cmrr'])
 	
 	print(wc.formatResults())
 	print(wc.analysisCount)

@@ -30,12 +30,11 @@ if __name__=='__main__':
 	initialDesign={ name: desc['init'] for name, desc in designParams.items() }
 	
 	# Prepare one corner
-	#  used by simulator setup 'opus'
+	#  defined for all simulator setups
 	#  module 'tm' definines the typical MOS models
 	#  operating parameters are set to nominal values
 	corners={
 		'nom': {
-			'heads': [ 'opus' ], 
 			'params': nominalOp, 
 			'modules': ['tm']
 		}
@@ -55,7 +54,7 @@ if __name__=='__main__':
 	# is set to None) with prefix 'restemp_'
 	pe=PerformanceEvaluator(
 		heads, analyses, measures, corners, variables=variables, 
-		storeResults=True, resultsFolder=None, resultsPrefix="restemp_", 
+		storeResults=True, resultsFolder=None, resultsPrefix="restemp.", 
 		debug=2
 	)
 	
@@ -84,20 +83,20 @@ if __name__=='__main__':
 	# (destination='.'). The collected files will have prefix 'res_'. Files 
 	# will be moved (i.e. deleted from remote machines). 
 	files={}
-	files=pe.collectResultFiles(destination=".", prefix="res_", move=True)
+	files=pe.collectResultFiles(destination=".", prefix="res.", move=True)
 	
 	# Print names of pickled result files after they were moved here. 
 	# This is a dictionary with (corner, analysis) for key. 
 	print("\nCollected result files")
 	pprint(files)
 	
-	# Result file with key ('nom', None) in the above mentioned dictionary 
-	# holds the environment where measurements without an analysis were 
+	# Result file with key ('nom', 'blank') in the above mentioned dictionary 
+	# holds the environment where dependent measurements without were 
 	# evaluated for the 'nom' corner. Load one and print the environment. 
-	with open(files[('nom', None)], 'rb') as f:
+	with open(files[('nom', 'blank')], 'rb') as f:
 		noneRes=pickle.load(f)
 	
-	print("\nNone analysis measure evaluation environment")
+	print("\n'blank' analysis measure evaluation environment")
 	pprint(noneRes.evalEnvironment())
 	
 	# Load the ac analysis results and plot gain in dB vs frequency

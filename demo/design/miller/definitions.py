@@ -168,6 +168,14 @@ analyses = {
 		},
 		'saves': [ "all()" ], 
 		'command': "tran(param['tr']*1, param['tstart']+param['pw']*2)"
+	}, 
+	'blank': {
+		'head': 'opus', 
+		'params': {
+			'rin': 1e6,
+			'rfb': 1e6
+		},	
+		'command': None
 	}
 }
 
@@ -287,19 +295,19 @@ __result=np.array(res)
 		'lower': 2e6,
 	}, 
 	'cmrr': {
-		'analysis': None, 
+		'analysis': 'blank', 
 		'expression': "result['gain'][cornerName]-result['gain_com'][cornerName]", 
 		'lower': 90.0, 
 		'depends': [ 'gain', 'gain_com' ]
 	}, 
 	'psrr_vdd': {
-		'analysis': None, 
+		'analysis': 'blank', 
 		'expression': "result['gain'][cornerName]-result['gain_vdd'][cornerName]", 
 		'lower': 60.0, 
 		'depends': [ 'gain', 'gain_vdd' ]
 	}, 
 	'psrr_vss': {
-		'analysis': None, 
+		'analysis': 'blank', 
 		'expression': "result['gain'][cornerName]-result['gain_vss'][cornerName]", 
 		'lower': 60.0, 
 		'depends': [ 'gain', 'gain_vss' ]
@@ -325,7 +333,7 @@ __result=np.array(res)
 		'expression': "m.XatI(ns('input', ipath('xmn2', 'x1', 'm0')), m.IatXval(scale(), 1e3)[0])", 
 	}, 
 	'area': {
-		'analysis': None, 
+		'analysis': 'blank', 
 		'expression': (
 			"(param['mirr_w']+param['mirr_wo'])*param['mirr_l']"
 			"+param['mirr_wd']*param['mirr_ld']"

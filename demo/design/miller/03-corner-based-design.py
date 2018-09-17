@@ -63,10 +63,9 @@ if __name__=='__main__':
 		heads=[ 'opus' ], 
 	)
 	
-	# Add nominal corner (model tm, 1.8V, 25degC)
+	# Add nominal corner (model tm, 1.8V, 25degC), defined for head opus
 	nominalCorner={
-		'nom': {
-			'heads': [ 'opus' ], 
+		('nom',('opus',)): {
 			'modules': [ 'tm' ], 
 			'params': {
 				'vdd': opParams['vdd']['init'], 

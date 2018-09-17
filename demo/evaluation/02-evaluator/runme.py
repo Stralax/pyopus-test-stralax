@@ -85,25 +85,33 @@ if __name__=='__main__':
 			},	
 			'saves': [ ], 
 			'command': "dc(-2.0, 2.0, 'lin', 100, 'vin', 'dc')"
+		}, 
+		'blank': {
+			'head': 'opus', 
+			'params': {
+				'rin': 1e6,
+				'rfb': 1e6
+			},	
+			'command': None
 		}
 	}
-
+	
 	# Here we define the corner points where the performances will be evaluated. 
 	# Every corner point can specify its own modules that are added to the modules 
 	# listed for an analysis. Parameters Specified here override those specified in 
 	# the heads structure, but get overridden by the parameters specified in the 
 	# analysis structure. 
 	corners = {
+		# Valid for all heads
 		'nominal': {
-			'heads': [ 'opus' ], 
 			'modules': [ 'mos_tm' ], 
 			'params': {
 				'temperature': 25, 
 				'vdd': 1.8, 
 			}
 		},
-		'worst_power': {
-			'heads': [ 'opus' ], 
+		# Valid for head 'opus'
+		('worst_power', 'opus'): {
 			'modules': [ 'mos_wp' ], 
 			'params': {
 				'temperature': 100, 
@@ -111,7 +119,6 @@ if __name__=='__main__':
 			}
 		},
 		'worst_speed': {
-			'heads': [ 'opus' ], 
 			'modules': [ 'mos_ws' ], 
 			'params': {
 				'temperature': 100, 
@@ -119,7 +126,6 @@ if __name__=='__main__':
 			}
 		}, 
 		'worst_zero': {
-			'heads': [ 'opus' ], 
 			'modules': [ 'mos_wz' ], 
 			'params': {
 				'temperature': 100, 
@@ -127,7 +133,6 @@ if __name__=='__main__':
 			}
 		}, 
 		'worst_one': {
-			'heads': [ 'opus' ], 
 			'modules': [ 'mos_wo' ], 
 			'params': {
 				'temperature': 100, 
@@ -181,7 +186,7 @@ if __name__=='__main__':
 		},
 		# Surface area occupied by the current mirrors
 		'mirr_area': {
-			'analysis': None, 
+			'analysis': 'blank', 
 			'corners': [ 'nominal' ], 
 			'expression': (
 				"param['mirr_w']*param['mirr_l']*(2+2+16)"

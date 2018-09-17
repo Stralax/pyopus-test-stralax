@@ -90,21 +90,28 @@ if __name__=='__main__':
 				"p(ipath(saveInst, 'x1', 'm0'), saveProp)"
 			], 
 			'command': "dc(0, param['vdd'], 'lin', 20, 'vcom', 'dc')"
+		}, 
+		'blank': {
+			'head': 'opus', 
+			'params': {
+				'rin': 1e6,
+				'rfb': 1e6
+			},	
+			'command': None
 		}
 	}
 	# End analyses
 
 	corners = {
 		'nominal': {
-			'heads': [ 'opus' ], 
 			'modules': [ 'mos_tm' ], 
 			'params': {
 				'temperature': 25, 
 				'vdd': 1.8, 
 			}
 		},
-		'worst_power': {
-			'heads': [ 'opus' ], 
+		# Valid for head 'opus'
+		('worst_power', 'opus'): {
 			'modules': [ 'mos_wp' ], 
 			'params': {
 				'temperature': 100, 
@@ -112,7 +119,6 @@ if __name__=='__main__':
 			}
 		},
 		'worst_speed': {
-			'heads': [ 'opus' ], 
 			'modules': [ 'mos_ws' ], 
 			'params': {
 				'temperature': 100, 
@@ -120,7 +126,6 @@ if __name__=='__main__':
 			}
 		}, 
 		'worst_zero': {
-			'heads': [ 'opus' ], 
 			'modules': [ 'mos_wz' ], 
 			'params': {
 				'temperature': 100, 
@@ -128,7 +133,6 @@ if __name__=='__main__':
 			}
 		}, 
 		'worst_one': {
-			'heads': [ 'opus' ], 
 			'modules': [ 'mos_wo' ], 
 			'params': {
 				'temperature': 100, 
@@ -173,7 +177,7 @@ if __name__=='__main__':
 		},
 		# Surface area occupied by the current mirrors
 		'mirr_area': {
-			'analysis': None, 
+			'analysis': 'blank', 
 			'corners': [ 'nominal' ], 
 			'expression': (
 				"param['mirr_w']*param['mirr_l']*(2+2+16)"
