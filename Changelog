@@ -32,9 +32,9 @@ demo
 
 gui
 ---
+- project file version set to 1.1, import for version 1.0 added
 - TODO: support for new corner format 
 - TODO: support for blank analyses
-- TODO: project file import for version 1.0
 - TODO: update documentation
 
 Documentation

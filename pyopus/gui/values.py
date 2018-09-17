@@ -13,7 +13,7 @@ __all__ = [
 	'version', 
 ]	
 
-version="1.0"
+version="1.1"
 
 # List of [Description, ClassName]
 simulators=[ [t[2], t[0]] for t in detectSimulators() ]

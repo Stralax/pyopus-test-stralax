@@ -17,6 +17,7 @@ from .tasksmonitor import *
 from . import guiglobals
 from ..misc.identify import revision
 from .fixproject import *
+from .convert import *
 
 from .dumptools import dumpProject, getVariables, writeFiles, QPDumpError
 from .tasks import taskTitle, taskDumper
@@ -745,7 +746,12 @@ class QPMainWindow(QMainWindow):
 		# Remove project widget and tasks widget from changedWidgets
 		self.markWidgetUnmodified(self.projectWidget)
 		self.markWidgetUnmodified(self.tasksWidget)
-		
+	
+	def markProjectModified(self):
+		# Remove project widget and tasks widget from changedWidgets
+		self.markWidgetModified(self.projectWidget)
+		self.markWidgetModified(self.tasksWidget)
+	
 	@pyqtSlot(str, object)
 	def handleRequestAction(self, action, args):
 		if action=="open log":
@@ -1258,14 +1264,16 @@ class QPMainWindow(QMainWindow):
 			self.log("Bad file format. Keeping old project.", isError=True)
 			return False
 		
+		# Convert if needed
+		convMsg, convStatus = convertProject(data)
+		
+		# Conversion failed
+		if convMsg!="OK":
+			self.log("Failed to open '%s': %s" % (name, convMsg), isError=True)
+			return False
+		
 		# Add missing fields
 		projectFixer(data)
-		
-		# In future versions importing of old project files must be implemented here
-		if fv!="1.0":
-			self.log("Don't know how to read file format "+fv+".", isError=True)
-			self.log("Newer version of the GUI is required for opening '"+fname+"'.", isError=True)
-			return False
 		
 		# Set working folder
 		if fpath!=os.getcwd() or forceLogCWD:
@@ -1273,7 +1281,14 @@ class QPMainWindow(QMainWindow):
 			
 		self.setProject(data, fname)
 		
-		self.log("Opened file '"+fname+"'.")
+		# Conversion took place
+		if convStatus:
+			self.log("Project '%s' was converted from an older format." % name)
+			self.log("After saving it will become incompatible with older versions of the GUI.")
+			
+			self.markProjectModified()
+		
+		self.log("Loaded project '"+fname+"' successfully.")
 		
 		# Display current folder always after open
 		self.logCwd()
@@ -1371,7 +1386,7 @@ def main():
 	w.log("Running on host '%s' with %d CPU(s)." % (guiglobals.hostname, guiglobals.localCPUcount))
 	w.log(diagnoseSimulators())
 	w.log(diagnoseVM())
-	w.log("Using PyOPUS GUI file format version 1.0.")
+	w.log("Using PyOPUS GUI file format version %s." % version)
 	
 	if len(sys.argv)>1:
 		projectName=None

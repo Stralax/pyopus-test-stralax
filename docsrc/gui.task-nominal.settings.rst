@@ -67,13 +67,20 @@ optimization algorithm.
 
    * PSADE - the two settings are not passed
    * Differential evolution - the two settings are not passed
-   * QPMADS - the two settings are passed as the ``startStep`` and the 
-     ``stopStep`` parameters
-   * Box's constrained simplex - the first setting is ignored and the 
-     second one is passed as the ``gamma_stop`` argument
-   * Hooke-Jeeves - the two settings are passed as the ``step0`` and the 
-     ``minstep`` parameters
-
+   * QPMADS - "Stop when step is smaller than" is passed as the 
+     ``stopStep`` argument. "Initial step" is passed via the ``scaling`` 
+     argument where components of ``scaling`` are computed by multiplying 
+     the difference between the upper and the lower bound on design 
+     parameters with "initial step". 
+   * Box's constrained simplex - the first setting is passed as the 
+     ``initial_box`` argument and the second one is passed as the 
+     ``gamma_stop`` argument
+   * Hooke-Jeeves - "Stop when step is smaller than" is passed as the 
+     ``minstep`` argument. "Initial step" is passed via the ``step0`` 
+     argument where components of ``step0`` are computed by multiplying 
+     the difference between the upper and the lower bound on design 
+     parameters with "initial step". 
+   
 Checking "Use solution from previous pass as initial point" uses the 
 solution of the last completed optimization pass as the initial point for 
 the next pass. The initial point for the first pass is defined with the 
