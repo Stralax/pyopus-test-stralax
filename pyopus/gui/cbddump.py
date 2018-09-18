@@ -7,7 +7,8 @@ __all__ = [ 'dumpCBD' ]
 
 def dumpCorners(description, task, localsDict={}):
 	names=[]
-	nameIndices={}
+	headSets={}
+	headSetsRI={}
 	
 	if len(task[1]['corners'])<=0:
 		raise QPDumpError("No corner defined.")
@@ -18,15 +19,13 @@ def dumpCorners(description, task, localsDict={}):
 		name=c[0]
 		
 		# Map from head name to set of names of defined modules
-		modulesMap={ h[0]: set([m[0] for m in h[1]['moddefs'] ]) for h in description['heads'] }
+		modulesMap={ 
+			h[0].strip(): set([m[0].strip() for m in h[1]['moddefs'] ]) 
+			for h in description['heads'] 
+		}
 		
 		try:
-			if name in nameIndices:
-				jj=nameIndices[name]
-				raise QPDumpError("Corner name is not unique. First appearance is in row "+str(jj+1)+".")
-			
 			names.append(name)
-			nameIndices[name]=ii
 			
 			# Check if corner name contains uppercase letters
 			if not validateLowercaseIdentifier(name):
@@ -37,18 +36,35 @@ def dumpCorners(description, task, localsDict={}):
 			# Check all modules across all heads listed for this corner
 			for mr in c[1]['modules']:
 				modName=mr[0].strip()
-				found=False
-				for h in c[1]['heads']:
-					hName=h[0].strip()
-					if modName in modulesMap[hName]:
-						found=True
-						break
+				
+				# By default check only in listed heads
+				htocheck=[h[0].strip() for h in c[1]['heads']]
+				# If no heads are listed, check in all heads
+				if len(htocheck)==0:
+					htocheck=modulesMap.keys()
 					
-				if not found:
-					raise QPDumpError("Input module '"+modName+"' is not defined in any of the simulator setups specified for corner '"+name+"'.")
+				for hName in htocheck:
+					if modName not in modulesMap[hName]:
+						raise QPDumpError("Input module '"+modName+"' is not defined in all of the simulator setups for which corner '"+name+"' is defined..")
 			
 			# Dump heads
 			heads=tuple([h[0].strip() for h in c[1]['heads']])
+			
+			# Check for conflicting definitions
+			if name in headSets:
+				rowsTxt=", ".join([str(ii+1) for ii in headSetsRI[name]])
+				if len(heads)==0:
+					# Defining the corner for all heads, but some definition
+					# is already present
+					raise QPDumpError("Definition of corner '"+name+"' for all simulator setups in row "+str(ii+1)+" conflicts the definition(s) in row(s) "+rowsTxt+".")
+				else:
+					raise QPDumpError("Definition of corner '"+name+"' in row "+str(ii+1)+" conflicts the definition(s) in row(s) "+rowsTxt+".")
+			
+			# Add to headsets
+			headSets[name]=set(heads)
+			if name not in headSetsRI:
+				headSetsRI[name]=[]
+			headSetsRI[name].append(ii)
 			
 			# Dump modules
 			cdict['modules']=[m[0].strip() for m in c[1]['modules']]
@@ -57,7 +73,12 @@ def dumpCorners(description, task, localsDict={}):
 			pdict, _ = processParams(c[1]['params'], "Parameter", localsDict)
 			cdict['params']=pdict
 			
-			cornersDict[(name, heads)]=cdict
+			if len(heads)>0:
+				# At least one head, corner defined for specified heads
+				cornersDict[(name, heads)]=cdict
+			else:
+				# No heads, corner defined for all heads
+				cornersDict[name]=cdict
 			
 		except QPDumpError as e:
 			raise QPDumpError("In definition of corner '"+name+"' (row "+str(ii+1)+"). \n"+str(e))

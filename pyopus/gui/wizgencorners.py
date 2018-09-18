@@ -491,7 +491,7 @@ class PreviewPage(QWizardPage):
 			corners=[]
 			txtc=''
 			for cname in cnames:
-				txtc+='  '+cname+'\n'
+				txtc+='  '+cname[0]+'\n'
 				if cname in s:
 					raise QPCornerGenError(
 						"Duplicate corner name '"+cname+"'. \n"+
@@ -506,10 +506,10 @@ class PreviewPage(QWizardPage):
 					'modules': [ [ m ] for m in c['modules'] ], 
 					'params': [ [ pname, c['params'][pname] ] for pname in paramOrder  ], 
 				}
-				corners.append([cname, corner ])
+				corners.append([cname[0], corner ])
 			
 			# Prepare output
-			txt=str(len(cnames))+" corner(s) generated. \n"
+			txt=str(len(cnames))+" corner(s) generated for simulator setup(s) "+(", ".join(headNames))+". \n"
 			txt+=txtc
 				
 			self.ok=True
