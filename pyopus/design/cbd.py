@@ -181,7 +181,7 @@ class OptReporter(Reporter):
 
 def SQLwaveformDump(sqldb, recordId, pe, folder):
 	# Collect waveforms in waveforms folder
-	files=pe.collectResultFiles(destination=folder, prefix=str(recordId)+"_", move=True)
+	files=pe.collectResultFiles(destination=folder, prefix=str(recordId)+".", move=True)
 	
 	# Write to database
 	cOS.spawnerCall(

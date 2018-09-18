@@ -2,7 +2,7 @@ from copy import deepcopy
 from . import values
 from pprint import pprint
 
-__all__ = [ "convertProject" ]
+__all__ = [ "convertProject", "convertConfig", "convertPostprocessing" ]
 
 def convertProject(data):
 	converted=False
@@ -46,12 +46,36 @@ def convertProject(data):
 		# Change version to 2.0
 		data['info']['version']="1.1"
 		
-		# Finished this step of conversion
 		converted=True
 		
 	if data['info']['version']=="1.1":
 		return "OK", converted
 	
-	return ("Conversion from format %s failed." % (data['info']['version'])), converted
+	return ("Failed at format verion %s." % (data['info']['version'])), False
 	
+def convertConfig(cfg):
+	converted=False
+	
+	if cfg["version"]=="1.0":
+		cfg["version"]="1.1"
+		
+		converted=True
+		
+	if cfg["version"]=="1.1":
+		return "OK", converted
+	
+	return ("Failed at format version %s." % (cfg['version'])), False
+
+def convertPostprocessing(pp):
+	converted=False
+	
+	if pp["version"]=="1.0":
+		pp["version"]="1.1"
+		
+		converted=True
+		
+	if pp["version"]=="1.1":
+		return "OK", converted
+	
+	return ("Failed at format version %s." % (pp['version'])), False
 	

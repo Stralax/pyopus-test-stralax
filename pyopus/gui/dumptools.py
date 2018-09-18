@@ -478,11 +478,14 @@ def dumpAnalyses(description, localsDict={}):
 			
 			# Command
 			commandTxt=h[1]['command'].strip()
-			try:
-				compileCode(commandTxt, name+" command", isEval=True)
-			except QPDumpError as e:
-				raise QPDumpError("Command parse failed.\n"+str(e))
-			adict['command']=commandTxt
+			if len(commandTxt)>0:
+				try:
+					compileCode(commandTxt, name+" command", isEval=True)
+				except QPDumpError as e:
+					raise QPDumpError("Command parse failed.\n"+str(e))
+				adict['command']=commandTxt
+			else:
+				adict['command']=None
 			
 			# Add to analyses to head map
 			an2head[name]=simHead
@@ -498,12 +501,12 @@ def dumpAnalyses(description, localsDict={}):
 def dumpMeasures(description, localsDict={}, checkAnalysis=True):
 	measuresTab=description['measures']
 	
-	# Collect head names, build index map
+	# Collect analysis names, build index map
 	if checkAnalysis:
-		analysesSet=set([a[0].strip() for a in description['analyses']])
-		for ii in range(len(description['analyses'])):
-			a=description['analyses'][ii]
-	
+		# analysesSet=set([a[0].strip() for a in description['analyses']])
+		analysesDict={a[0].strip(): a[1] for a in description['analyses']}
+		isBlankAnalysis={a[0].strip(): len(a[1]["command"].strip())<1 for a in description['analyses']}
+			
 	measDict={}
 	
 	# Need names immediately, remember also if measures are dependent
@@ -518,7 +521,11 @@ def dumpMeasures(description, localsDict={}, checkAnalysis=True):
 			
 		names.append(measuresTab[ii][0].strip())
 		nameIndices[name]=ii
-		isDependent.append(len(measuresTab[ii][1]['analysis'].strip())<1)
+		
+		if checkAnalysis:
+			isDependent.append(
+				isBlankAnalysis[measuresTab[ii][1]['analysis'].strip()]
+			)
 	
 	lowerDict={}
 	upperDict={}
@@ -570,26 +577,28 @@ def dumpMeasures(description, localsDict={}, checkAnalysis=True):
 			
 			# Analysis
 			anName=m[1]['analysis'].strip()
-			if len(anName)<1:
-				# No analysis
-				dependent=True
-			else:
-				dependent=False
-			if checkAnalysis and not dependent and anName not in analysesSet:
-				raise QPDumpError("Measure is using an undefined analysis '"+anName+"'.")
-			mdict['analysis']=anName if not dependent else None
+			
+			if checkAnalysis: 
+				if anName not in analysesDict:
+					raise QPDumpError("Measure is using an undefined analysis '"+anName+"'.")
+				
+			mdict['analysis']=anName
+			
+			# Check if dependencies are allowed
+			if checkAnalysis and len(m[1]['depends'])>0 and not isDependent[ii]:
+				raise QPDumpError("Measure has dependencies but is not based on an analysis with a blank command.")
 			
 			# Depends on measures
-			if dependent:
-				deplist=[]
-				for kk in range(len(m[1]['depends'])):
-					depName=m[1]['depends'][kk][0].strip()
-					if depName not in names:
-						raise QPDumpError("Measure depends on an undefined measure '"+depName+"'.")
-					if isDependent[names.index(depName)]:
-						raise QPDumpError("Measure is dependent and depends on '"+depName+"' which is also dependent.")
-					deplist.append(depName)
-				mdict['depends']=list(set(deplist))
+			deplist=[]
+			for kk in range(len(m[1]['depends'])):
+				depName=m[1]['depends'][kk][0].strip()
+				if depName not in names:
+					raise QPDumpError("Measure depends on an undefined measure '"+depName+"'.")
+				
+				if checkAnalysis and isDependent[names.index(depName)]:
+					raise QPDumpError("Measure is dependent and depends on '"+depName+"' which is also dependent.")
+				deplist.append(depName)
+			mdict['depends']=list(set(deplist))
 			
 			# Type
 			mdict['vector']=bool(m[1]['vector'])

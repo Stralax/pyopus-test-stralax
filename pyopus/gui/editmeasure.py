@@ -115,10 +115,10 @@ class QPEditMeasure(QPEditBase):
 		self.vectorCheckbox=QCheckBox(self)
 			
 		# Enable/disable widgets
-		self.analysisBox.textChanged.connect(self.onSimulatorChanged)
+		# self.analysisBox.textChanged.connect(self.onAnalysisChanged)
 		self.vectorCheckbox.stateChanged.connect(self.onTypeChanged)
 		
-		self.onSimulatorChanged(self.analysisBox.text())
+		# self.oAnalysisChanged(self.analysisBox.text())
 		self.onTypeChanged(self.vectorCheckbox.checkState())
 				
 		# Map data to widgets
@@ -192,9 +192,9 @@ class QPEditMeasure(QPEditBase):
 		if topLeft.column()<=0 and bottomRight.column()>=0:
 			self.dataChanged.emit()
 	
-	@pyqtSlot(str)
-	def onSimulatorChanged(self, txt):
-		enableWidget(self.dependsWidget, len(txt)==0)
+	#@pyqtSlot(str)
+	#def onAnalysisChanged(self, txt):
+	#	enableWidget(self.dependsWidget, len(txt)==0)
 		
 	@pyqtSlot(int)
 	def onTypeChanged(self, newVal):

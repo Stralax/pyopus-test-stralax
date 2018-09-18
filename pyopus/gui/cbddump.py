@@ -48,7 +48,7 @@ def dumpCorners(description, task, localsDict={}):
 					raise QPDumpError("Input module '"+modName+"' is not defined in any of the simulator setups specified for corner '"+name+"'.")
 			
 			# Dump heads
-			cdict['heads']=[h[0].strip() for h in c[1]['heads']]
+			heads=tuple([h[0].strip() for h in c[1]['heads']])
 			
 			# Dump modules
 			cdict['modules']=[m[0].strip() for m in c[1]['modules']]
@@ -57,7 +57,7 @@ def dumpCorners(description, task, localsDict={}):
 			pdict, _ = processParams(c[1]['params'], "Parameter", localsDict)
 			cdict['params']=pdict
 			
-			cornersDict[name]=cdict
+			cornersDict[(name, heads)]=cdict
 			
 		except QPDumpError as e:
 			raise QPDumpError("In definition of corner '"+name+"' (row "+str(ii+1)+"). \n"+str(e))

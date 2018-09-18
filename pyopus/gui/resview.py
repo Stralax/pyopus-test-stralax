@@ -28,6 +28,10 @@ from .treeitems import QPTreeItemPostprocPlot, QPTreeItemPostprocAxes, QPTreeIte
 
 from .fixproject import *
 
+from .convert import convertPostprocessing
+
+from .. import PyOpusError
+
 from pprint import pprint
 
 __all__ = [ "QPResultsViewer" ]
@@ -83,17 +87,27 @@ class QPResultsViewer(QPFileViewer):
 			with open(self.postFileName, 'r') as f:
 				txt=f.read()
 				postprocessing=json.loads(txt)
+				
+				# Convert if needed
+				convMsg, convStatus = convertPostprocessing(postprocessing)
+				
+				# Conversion failed
+				if convMsg!="OK":
+					self.log("Failed to convert '%s': %s" % (postFileName, convMsg), isError=True)
+					raise PyOpusError("Conversion failed.")
+				
+				# Add missing fields
 				postprocessingFixer(postprocessing)
-				if postprocessing['version']!=values.version:
-					self.log("Version mismatch in '%s'. Creating blank postprocessing setup." % self.postFileName, isError=True)
-					postprocessing=deepcopy(values.blankPostprocessing)
-				else:
-					self.log("Loaded postprocessing file '"+self.postFileName+"'.")
+				
+				if convStatus:
+					self.log("Postprocessing setup '%s' was converted from an older format." % postFileName)
+					self.log("* After saving it will become incompatible with older versions of the GUI.")
+					
+				self.log("Loaded postprocessing file '"+self.postFileName+"' successfully.")
 		except:
+			raise
 			self.log("Failed to load '%s'. Creating blank postprocessing setup." % self.postFileName)
 			postprocessing=deepcopy(values.blankPostprocessing)
-		
-		postprocessingFixer(postprocessing)
 		
 		# Add entries for record and aspects
 		postprocessing['record']=None

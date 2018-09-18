@@ -25,6 +25,8 @@ from .mpidump import *
 
 from .treeitems import QPTreeItemProjectRoot, QPTreeItemTasksRoot, taskItemTypes
 
+from .. import PyOpusError
+
 from copy import deepcopy
 import json, shutil, os, os.path, datetime, subprocess, signal, sys, json, platform, time
 from pprint import pprint
@@ -43,6 +45,8 @@ class QPMainWindow(QMainWindow):
 		
 		# Project data
 		self.data=None
+		
+		self.activeTaskName=None
 		
 		# Modified widgets
 		self.changedWidgets=set()
@@ -127,8 +131,6 @@ class QPMainWindow(QMainWindow):
 		
 		# Load GUI config
 		self.readGUIConfig()
-		
-		self.activeTaskName=None
 		
 		guiglobals.tasksMonitor.taskStatusChanged.connect(self.handleTaskStatusChanged)
 		guiglobals.tasksMonitor.hostsListChanged.connect(self.handleHostsListChanged)
@@ -884,18 +886,27 @@ class QPMainWindow(QMainWindow):
 			with open(p, "r") as f:
 				txt=f.read()
 				guidata=json.loads(txt)
-				if guidata['version']!=version:
-					self.log("Version mismatch in '%s'. Using defaults." % p, isError=True)
-				else:
-					guiglobals.hosts=guidata['hosts']
-					guiglobals.tasksMonitor.poll()
-					self.updateTaskStatus()
-					self.updateCPUstatus()
-					self.enableTaskActions()
+				
+				convMsg, convStatus = convertConfig(guidata)
+				
+				if convMsg!="OK":
+					self.log("Failed to convert config file '%s'. Using defaults." % p, isError=True)
+					raise PyOpusError("Conversion failed.")
+				
+				if convStatus:
+					self.log("GUI config '%s' was converted from an older format." % p)
+					self.log("* After saving it will become incompatible with older versions of the GUI.")
+				
+				guiglobals.hosts=guidata['hosts']
+				guiglobals.tasksMonitor.poll()
+				self.updateTaskStatus()
+				self.updateCPUstatus()
+				self.enableTaskActions()
 		
-					self.log("GUI configuration loaded from '%s'." % p)
+				self.log("GUI configuration loaded from '%s'." % p)
 		except:
-			self.log("Failed to load '%s'. Using defaults." % p)
+			raise
+			self.log("Failed to load config '%s'. Using defaults." % p)
 	
 	def markWidgetModified(self, w):
 		self.changedWidgets.add(w)
@@ -1269,7 +1280,7 @@ class QPMainWindow(QMainWindow):
 		
 		# Conversion failed
 		if convMsg!="OK":
-			self.log("Failed to open '%s': %s" % (name, convMsg), isError=True)
+			self.log("Failed to convert '%s': %s" % (name, convMsg), isError=True)
 			return False
 		
 		# Add missing fields
@@ -1284,9 +1295,9 @@ class QPMainWindow(QMainWindow):
 		# Conversion took place
 		if convStatus:
 			self.log("Project '%s' was converted from an older format." % name)
-			self.log("After saving it will become incompatible with older versions of the GUI.")
+			self.log("* After saving it will become incompatible with older versions of the GUI.")
 			
-			self.markProjectModified()
+			# self.markProjectModified()
 		
 		self.log("Loaded project '"+fname+"' successfully.")
 		
