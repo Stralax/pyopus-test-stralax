@@ -196,6 +196,8 @@ class QPResultsViewer(QPFileViewer):
 		self.editorScroller.setWidgetResizable(True)
 		self.viewSplitter.addWidget(self.postprocPlaceholder)
 		self.viewSplitter.addWidget(self.editorScroller)
+		self.viewSplitter.setStretchFactor(0, 2);
+		self.viewSplitter.setStretchFactor(1, 2);
 		self.viewSplitter.hide()
 		self.postprocWidget=None
 		
