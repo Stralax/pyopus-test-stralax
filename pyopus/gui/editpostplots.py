@@ -90,6 +90,15 @@ class QPStylesTableModel(QPTableModel):
 		row=index.row()
 		col=index.column()
 		if col>=0 and col<9 and self.mylist[row][col]!=value:
+			# Validate (for pasted data)
+			try:
+				if col==5:
+					values.lineStyleTranslator.toText(value)
+				elif col==7:
+					values.symbolStyleTranslator.toText(value)
+			except Exception as e:
+				return False
+			
 			self.mylist[row][col]=value 
 		else:
 			return False
@@ -117,8 +126,8 @@ class QPEditPostPlots(QPEditGroup):
 			parent=self
 		)
 		
-		stylesModel=QPStylesTableModel(self.data['styles'], parent=self)
-		self.stylesWidget=QPTable(stylesModel, parent=self)
+		self.stylesModel=QPStylesTableModel(self.data['styles'], parent=self)
+		self.stylesWidget=QPTable(self.stylesModel, parent=self)
 
 		self.stylesWidget.setItemDelegateForColumn(
 			5, QPComboBoxDelegate(options=values.lineStyles, parent=self)
@@ -140,4 +149,5 @@ class QPEditPostPlots(QPEditGroup):
 		
 		# Register model/view pairs
 		self.registerModelView(self.model, self.tab)
+		self.registerModelView(self.stylesModel, self.stylesWidget)
 		

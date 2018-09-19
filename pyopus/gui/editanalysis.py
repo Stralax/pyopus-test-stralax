@@ -51,6 +51,13 @@ class QPSavesTableModel(QPTableModel):
 		row=index.row()
 		col=index.column()
 		if col>=0 and col<=1 and self.mylist[row][col]!=value:
+			# Validate (for pasted data)
+			try:
+				if col==0:
+					saveTypeTranslator.toText(value)
+			except Exception as e:
+				return False
+			
 			self.mylist[row][col]=value 
 		else:
 			return False
