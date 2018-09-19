@@ -1455,7 +1455,7 @@ def main():
 	w.log("Welcome to PyOPUS GUI.")
 	
 	w.show()
-	# w.resize(QSize(1050, 768))
+	w.resize(QSize(1000, 744))
 	app.exec_()
 	
 	return 0

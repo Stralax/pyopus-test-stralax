@@ -12,7 +12,7 @@ from .fileview import *
 from .treeitems import QPTreeItemPostprocRoot, QPTreeItemPostprocAspect, QPTreeItemPostprocAspects
 from .fixproject import *
 from . import values
-import os, datetime, json
+import os, sys, datetime, json
 
 from .editnone import *
 from .editselection import *
@@ -196,8 +196,7 @@ class QPResultsViewer(QPFileViewer):
 		self.editorScroller.setWidgetResizable(True)
 		self.viewSplitter.addWidget(self.postprocPlaceholder)
 		self.viewSplitter.addWidget(self.editorScroller)
-		self.viewSplitter.setStretchFactor(0, 2);
-		self.viewSplitter.setStretchFactor(1, 2);
+		self.viewSplitter.setSizes([2**15, 2**15/2])
 		self.viewSplitter.hide()
 		self.postprocWidget=None
 		
