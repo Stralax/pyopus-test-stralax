@@ -127,12 +127,12 @@ class QPEditPostPlots(QPEditGroup):
 			7, QPComboBoxDelegate(options=values.symbolStyles, parent=self)
 		)
 		
-		layout.addWidget(QLabel("Plots", self))
-		layout.addWidget(self.tab)
-		layout.addSpacing(2*layout.spacing())
-		
 		layout.addWidget(QLabel("Trace styles", self))
 		layout.addWidget(self.stylesWidget)
+		layout.addSpacing(2*layout.spacing())
+		
+		layout.addWidget(QLabel("Plots", self))
+		layout.addWidget(self.tab)
 		
 		# Add a stretch at the bottom so that when member widgets shrink they are ordered at the top
 		layout.addStretch(1)
