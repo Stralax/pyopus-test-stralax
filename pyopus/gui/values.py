@@ -143,7 +143,7 @@ blankTrace=[
 		'scale': "", 
 		'analyses': [ [ "" ] ], 
 	}
-]	
+]
 	
 
 blankInfo = {
@@ -154,7 +154,13 @@ blankInfo = {
 blankPostprocessing={
 	'version': version, 
 	'measures': [], 
-	'plots': [], 
+	'plots': {
+		'plotlist': [], 
+		'styles': [
+			[ '.*', '.*', '.*', '.*',       '#C00000', 'solid', '1', "", "6" ],
+			[ '.*', '.*', '.*', '^nominal', '#00C000', 'solid', '1', "", "6" ], 
+		], 
+	}, 
 }
 
 blankProject = {
@@ -169,3 +175,33 @@ blankProject = {
 	'statpar': [], 
 	'tasks': [],
 }
+
+blankStyle=[
+#	plot  axes  trc   cor   color      type     w    sym size
+	".*", ".*", ".*", ".*", "#000000", "solid", "1", "", "6"
+]
+
+# Color formats #rrggbb #rrggbbaa
+
+lineStyles=[
+	[ "unchanged",  "unchanged" ],
+	[ "none",       "none" ], 
+	[ "solid",      "solid" ],
+	[ "dashed",     "dashed" ], 
+	[ "dotted",     "dotted" ], 
+	[ "dashdot",    "dashdot" ], 
+	[ "dashdotdot", "dashdotdot" ],
+]
+
+symbolStyles=[
+	[ "unchanged", "unchanged" ], 
+	[ "none",      "" ], 
+	[ "circle",    "o" ], 
+	[ "square",    "s" ], 
+	[ "triangle",  "t" ], 
+	[ "diamond",   "d" ], 
+	[ "plus",      "+" ], 
+]
+
+lineStyleTranslator = Translator(lineStyles)
+symbolStyleTranslator = Translator(symbolStyles)

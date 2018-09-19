@@ -185,42 +185,59 @@ fixers = {
 		'engine': dictFixer, 
 		'children': {}
 	},
+	
+	#'postprocessing:plots': {
+	#	'prototype': values.blankPlot, 
+	#	'engine': listFixer, 
+	#	'children': {
+	#		'*': 'postprocessing:plots:plot'
+	#	}
+	#},
 	'postprocessing:plots': {
+		'prototype': values.blankPostprocessing['plots'], 
+		'engine': dictFixer, 
+		'children': {
+			'plotlist': 'postprocessing:plots:plotlist', 
+			# 'styles': 'postprocessing:plots:styles'
+		}
+	},
+	'postprocessing:plots:plotlist': {
 		'prototype': values.blankPlot, 
 		'engine': listFixer, 
 		'children': {
-			'*': 'postprocessing:plots:plot'
+			'*': 'postprocessing:plots:plotlist:plot'
 		}
 	},
-	'postprocessing:plots:plot': {
+	
+	'postprocessing:plots:plotlist:plot': {
 		'prototype': values.blankPlot[1], 
 		'engine': dictFixer, 
 		'children': {
-			'axes': 'postprocessing:plots:plot:axeslist'
+			'axes': 'postprocessing:plots:plotlist:plot:axeslist'
 		}
 	},
-	'postprocessing:plots:plot:axeslist': {
+	'postprocessing:plots:plotlist:plot:axeslist': {
 		'prototype': values.blankAxes, 
 		'engine': listFixer, 
 		'children': {
-			'*': 'postprocessing:plots:plot:axeslist:axes'
+			'*': 'postprocessing:plots:plotlist:plot:axeslist:axes'
 		}
 	},
-	'postprocessing:plots:plot:axeslist:axes': {
+	'postprocessing:plots:plotlist:plot:axeslist:axes': {
 		'prototype': values.blankAxes[1], 
 		'engine': dictFixer, 
 		'children': {
-			'traces': 'postprocessing:plots:plot:axeslist:axes:traces'
+			'traces': 'postprocessing:plots:plotlist:plot:axeslist:axes:traces'
 		}
 	},
-	'postprocessing:plots:plot:axeslist:axes:traces': {
+	'postprocessing:plots:plotlist:plot:axeslist:axes:traces': {
 		'prototype': values.blankTrace, 
 		'engine': listFixer, 
 		'children': {
-			'*': 'postprocessing:plots:plot:axeslist:axes:traces:trace'
+			'*': 'postprocessing:plots:plotlist:plot:axeslist:axes:traces:trace'
 		}
 	},
-	'postprocessing:plots:plot:axeslist:axes:traces:trace': {
+	'postprocessing:plots:plotlist:plot:axeslist:axes:traces:trace': {
 		'prototype': values.blankTrace[1], 
 		'engine': dictFixer, 
 		'children': {}

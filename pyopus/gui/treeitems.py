@@ -889,7 +889,7 @@ class QPTreeItemPostprocPlots(QPTreeItem):
 		return len(self.childrenRepository())
 	
 	def childrenRepository(self):
-		return self.data
+		return self.data["plotlist"]
 	
 	def childItem(self, ndx):
 		return QPTreeItemPostprocPlot(self.childrenRepository()[ndx], self.rootData, self)

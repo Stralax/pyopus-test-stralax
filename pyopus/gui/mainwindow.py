@@ -905,7 +905,6 @@ class QPMainWindow(QMainWindow):
 		
 				self.log("GUI configuration loaded from '%s'." % p)
 		except:
-			raise
 			self.log("Failed to load config '%s'. Using defaults." % p)
 	
 	def markWidgetModified(self, w):

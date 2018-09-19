@@ -4,7 +4,8 @@ from PyQt5.QtCore import *
 
 from .editgroup import *
 from .table import *
-from .values import blankAnalysis
+from . import values
+from .delegates import QPComboBoxDelegate
 
 __all__ = [ 'QPEditPostPlots' ]
 
@@ -49,7 +50,53 @@ class QPPostPlotsTableModel(QPGroupTableModel):
 		
 		self.dataChanged.emit(index, index)
 		return True
+
+class QPStylesTableModel(QPTableModel):
+	def __init__(self, data, parent=None, *args):
+		QPTableModel.__init__(
+			self, data, 
+			header=[ 'Plot', 'Axes', 'Trace', 'Corner', 'Color', 'Line', 'Width', 'Symbol', 'Size' ], 
+			dfl=values.blankStyle, 
+			sortingIndices=[], 
+			parent=None, *args
+		)
 	
+	# For display role the text is used, but otherwise codes are stored
+	# Need to override these two because we are accessing stuff deeper in the data structure
+	def data(self, index, role):
+		if not index.isValid():
+			return None
+		elif role == Qt.DisplayRole or role == Qt.EditRole:
+			row=index.row()
+			col=index.column()
+			if col==5:
+				if role == Qt.DisplayRole:
+					return QVariant(values.lineStyleTranslator.toText(self.mylist[row][col]))
+				else:
+					return QVariant(self.mylist[row][col])
+			if col==7:
+				if role == Qt.DisplayRole:
+					return QVariant(values.symbolStyleTranslator.toText(self.mylist[row][col]))
+				else:
+					return QVariant(self.mylist[row][col])
+			elif col<9:
+				return QVariant(self.mylist[row][col])
+			else:
+				return None
+		else:
+			return None
+	
+	def setData(self, index, value, role):
+		row=index.row()
+		col=index.column()
+		if col>=0 and col<9 and self.mylist[row][col]!=value:
+			self.mylist[row][col]=value 
+		else:
+			return False
+		
+		self.dataChanged.emit(index, index)
+		return True
+
 	
 class QPEditPostPlots(QPEditGroup):
 	def __init__(self, treePath=None, logger=None, parent=None, *args):
@@ -69,8 +116,23 @@ class QPEditPostPlots(QPEditGroup):
 			buttons=False, 
 			parent=self
 		)
+		
+		stylesModel=QPStylesTableModel(self.data['styles'], parent=self)
+		self.stylesWidget=QPTable(stylesModel, parent=self)
+
+		self.stylesWidget.setItemDelegateForColumn(
+			5, QPComboBoxDelegate(options=values.lineStyles, parent=self)
+		)
+		self.stylesWidget.setItemDelegateForColumn(
+			7, QPComboBoxDelegate(options=values.symbolStyles, parent=self)
+		)
+		
 		layout.addWidget(QLabel("Plots", self))
 		layout.addWidget(self.tab)
+		layout.addSpacing(2*layout.spacing())
+		
+		layout.addWidget(QLabel("Trace styles", self))
+		layout.addWidget(self.stylesWidget)
 		
 		# Add a stretch at the bottom so that when member widgets shrink they are ordered at the top
 		layout.addStretch(1)

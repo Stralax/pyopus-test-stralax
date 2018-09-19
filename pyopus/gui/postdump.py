@@ -1,5 +1,6 @@
 from .dumptools import *
 
+import re
 from pprint import pprint
 
 
@@ -240,9 +241,91 @@ def dumpPlots(pData):
 	
 	return pStruct
 
+def dumpStyles(sData):
+	sStruct=[]
+	for ii in range(len(sData)):
+		plpat, axpat, trpat, corpat, col, line, width, sym, size = sData[ii]
+		
+		# Compile regex
+		try:
+			plre=re.compile(plpat)
+		except Exception as e:
+			raise QPDumpError("Bad plot name pattern in style table, line "+str(ii+1)+".\n"+str(e))
+		
+		try:
+			axre=re.compile(axpat)
+		except Exception as e:
+			raise QPDumpError("Bad axes name pattern in style table, line "+str(ii+1)+".\n"+str(e))
+		
+		try:
+			trre=re.compile(trpat)
+		except Exception as e:
+			raise QPDumpError("Bad trace name pattern in style table, line "+str(ii+1)+".\n"+str(e))
+		
+		try:
+			corre=re.compile(corpat)
+		except Exception as e:
+			raise QPDumpError("Bad corner name pattern in style table, line "+str(ii+1)+".\n"+str(e))
+		
+		# Extract color
+		if len(col)>0 and col[0]=="#":
+			col=col[1:].lower()
+			try:
+				if len(col)==6:
+					color=(
+						int(col[0:2], 16), 
+						int(col[2:4], 16), 
+						int(col[4:6], 16), 
+						255, 
+					)
+				elif len(col)==8:
+					color=(
+						int(col[0:2], 16), 
+						int(col[2:4], 16), 
+						int(col[4:6], 16),
+						int(col[6:8], 16), 
+					)
+			except Exception as e:
+				raise QPDumpError("Bad color specification in style table, line "+str(ii+1)+".\n"+str(e))
+		else:
+			color=None
+			
+		# Extract width and size
+		if len(width.strip())>0:
+			try:
+				w=float(readNumeric(width))
+				if w<=0:
+					raise QPDumpError("Line width in style table (line "+str(ii+1)+") is not positive.\n")
+			except Exception as e:
+				raise QPDumpError("Bad line width specification in style table, line "+str(ii+1)+".\n"+str(e))
+		else:
+			w=None
+			
+		if len(size.strip()):
+			try:
+				s=float(readNumeric(size))
+				if s<=0:
+					raise QPDumpError("Symbol size must in style table (line "+str(ii+1)+") is not positive.\n")
+			except Exception as e:
+				raise QPDumpError("Bad symbol size specification in style table, line "+str(ii+1)+".\n"+str(e))
+		else:
+			s=None
+		
+		# Line style and symbol unchanged value
+		if line=="unchanged":
+			line=None
+			
+		if sym=="unchanged":
+			sym=None
+		
+		sStruct.append([plre, axre, trre, corre, color, line, w, sym, s])
+	
+	return sStruct
+
 def dumpPostprocessingPlots(ppData):
 	ppStruct={
-		'plots': dumpPlots(ppData['plots']) 
+		'plots': dumpPlots(ppData['plots']['plotlist']), 
+		'styles': dumpStyles(ppData['plots']['styles'])
 	}
 	
 	return ppStruct

@@ -84,6 +84,32 @@ class QPPostPlots(QPPostBase):
 	
 	def setViewerConfig(self, cfg):
 		QPPostBase.setViewerConfig(self, cfg)
+
+	def computeStyle(self, dumpedStyles, plotName, axesName, traceName, cornerName):
+		# Builtin default style
+		color, line, width, symbol, size = (0,0,0,255), "solid", 1, "", 4
+		
+		# Match pattern sequence
+		for pppat, papat, ptpat, pcpat, pcol, pline, pw, psym, ps in dumpedStyles:
+			if (
+				pppat.search(plotName) and
+				papat.search(axesName) and
+				ptpat.search(traceName) and
+				pcpat.search(cornerName)
+			):
+				# Match
+				if pcol is not None:
+					color=pcol
+				if pline is not None:
+					line=pline
+				if pw is not None:
+					width=pw
+				if psym is not None:
+					symbol=psym
+				if ps is not None:
+					size=ps
+			
+		return color, line, width, symbol, size
 		
 	def recompute(self):
 		self.ppStruct=None
@@ -268,6 +294,15 @@ class QPPostPlots(QPPostBase):
 		self.plotWidgetList=[]
 		self.axw2desc={}
 		
+		qtPenStyles={
+			'none': Qt.NoPen, 
+			'solid': Qt.SolidLine, 
+			'dashed': Qt.DashLine, 
+			'dotted': Qt.DotLine, 
+			'dashdot': Qt.DashDotLine,
+			'dashdotdot': Qt.DashDotDotLine, 
+		}
+		
 		if self.ppStruct is not None and self.trcVecs is not None:
 			plotw=pg.GraphicsLayoutWidget(self.resWidget)
 			
@@ -318,11 +353,30 @@ class QPPostPlots(QPPostBase):
 						
 						scl=sclVecs[cornerName]
 						
+						# Style
+						color, line, width, symbol, size = self.computeStyle(
+							self.ppStruct['styles'], 
+							self.plotName, 
+							axesName, traceName, cornerName 
+						)
+						if symbol=="":
+							symbol=None
+						
+						# Pen and brush
+						qcolor=pg.mkColor(*color)
+						pen=pg.mkPen(width=width, color=qcolor)
+						pen.setStyle(qtPenStyles[line])
+						brush=QBrush(qcolor)
+						
 						# Plot
 						trc=axw.plot(
 							scl, vec, 
 							name="%s:%s" % (traceName, cornerName), 
-							pen=pg.mkPen(pg.mkColor(0, 0, 0)), 
+							pen=pen, 
+							symbol=symbol, 
+							symbolSize=size, 
+							symbolPen=pen, 
+							symbolBrush=brush, 
 							clickable=True, 
 							antialias=True
 						)

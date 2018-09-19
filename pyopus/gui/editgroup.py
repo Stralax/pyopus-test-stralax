@@ -11,7 +11,7 @@ __all__ = [ 'QPGroupTableModel', 'QPGroupTable', 'QPEditGroup' ]
 
 class QPGroupTableModel(QPTableModel):
 	def __init__(self, treePath, *args, **kwargs):
-		QPTableModel.__init__(self, treePath.data(), *args, **kwargs)
+		QPTableModel.__init__(self, treePath.childrenRepository(), *args, **kwargs)
 		self.treePath=treePath
 	
 	def pasteChildren(self, payload, pos=-1):

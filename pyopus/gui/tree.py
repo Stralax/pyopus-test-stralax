@@ -86,6 +86,9 @@ class QPTreePath(object):
 	def data(self):
 		return None if self.path is None or self.item is None else self.item.data
 	
+	def childrenRepository(self):
+		return None if self.path is None or self.item is None else self.item.childrenRepository()
+		
 	def getItem(self):
 		return None if self.path is None else self.item
 	

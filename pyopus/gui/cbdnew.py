@@ -39,10 +39,6 @@ blankCBDTask={
 		'vmdebug': '0', 
 		'cosdebug': '0'  
 	},
-	'postprocessing': {
-		'measures': [], 
-		'plots': []
-	}
 }
 
 def newCBDTask(root):

@@ -72,6 +72,13 @@ def convertPostprocessing(pp):
 	if pp["version"]=="1.0":
 		pp["version"]="1.1"
 		
+		# Reorganize plots
+		plt=pp['plots']
+		pp['plots']={
+			'plotlist': plt, 
+			'styles': deepcopy(values.blankPostprocessing['plots']['styles'])
+		}
+		
 		converted=True
 		
 	if pp["version"]=="1.1":
