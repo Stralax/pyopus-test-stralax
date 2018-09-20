@@ -105,7 +105,6 @@ class QPResultsViewer(QPFileViewer):
 					
 				self.log("Loaded postprocessing file '"+self.postFileName+"' successfully.")
 		except:
-			raise
 			self.log("Failed to load '%s'. Creating blank postprocessing setup." % self.postFileName)
 			postprocessing=deepcopy(values.blankPostprocessing)
 		

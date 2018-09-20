@@ -377,6 +377,9 @@ class QPTreeEdit(QWidget):
 	def onContentChanged(self):
 		self.projectChanged.emit()
 	
+	# Create new last top level child
+	def createNewLastToplevelChild(self):
+		return self.tree.createNewLastToplevelChild()
 	
 	
 if __name__=='__main__':

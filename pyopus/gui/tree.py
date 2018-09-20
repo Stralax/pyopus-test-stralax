@@ -136,9 +136,13 @@ class QPTreePath(object):
 	def moveChild(self, src, dest):
 		return self.item.moveChild(src, dest)
 	
+	# Before createChild()
+	def preCreation(self):
+		return self.item.preCreation()
+	
 	# Create child
-	def createChild(self, ndx):
-		return self.item.createChild(ndx)
+	def createChild(self, ndx, extra=None):
+		return self.item.createChild(ndx, extra)
 	
 	# Child template
 	def childTemplate(self):
@@ -347,7 +351,7 @@ class QPTreeModel(QAbstractItemModel):
 	def createChild(self, parentIndex, position=-1):
 		parentPath=self.treePath(parentIndex)
 		if not parentPath.canCreateChildren():
-			return
+			return False
 		
 		nChildren=parentPath.countChildren()
 		
@@ -356,9 +360,15 @@ class QPTreeModel(QAbstractItemModel):
 		if position<0 or position>nChildren:
 			raise PyOpusError("Bad index in createChild()")
 		
-		self.beginInsertRows(parentIndex, position, position)
-		parentPath.createChild(position)
-		self.endInsertRows()
+		st, chtype = parentPath.preCreation()
+		
+		if st:
+			self.beginInsertRows(parentIndex, position, position)
+			parentPath.createChild(position, chtype)
+			self.endInsertRows()
+			return True
+		else:
+			return False
 		
 	# Paste children
 	def pasteChildren(self, payload, parentIndex, pos=-1):
@@ -1023,19 +1033,22 @@ class QPTreeView(QTreeView):
 		self.writeSelection([])
 		
 		ndx = 0 if createChild else itemRow
-		self.model().createChild(parentIndex, ndx)
-		newItemIndex=self.model().index(ndx, 0, parentIndex)
 		
-		if createChild:
-			# Expand parent
-			self.setExpanded(parentIndex, True)
+		retval=self.model().createChild(parentIndex, ndx)
 		
-		# Activate 
-		self.writeCurrentIndex(newItemIndex)
-		self.writeSelection([newItemIndex])
-		
-		# Edit
-		self.edit(newItemIndex)
+		if retval:
+			newItemIndex=self.model().index(ndx, 0, parentIndex)
+			
+			if createChild:
+				# Expand parent
+				self.setExpanded(parentIndex, True)
+			
+			# Activate 
+			self.writeCurrentIndex(newItemIndex)
+			self.writeSelection([newItemIndex])
+			
+			# Edit
+			self.edit(newItemIndex)
 		
 	# Add node after action handler
 	@pyqtSlot(bool)
@@ -1054,20 +1067,45 @@ class QPTreeView(QTreeView):
 		self.writeSelection([])
 		
 		ndx = nItems if createChild else itemRow+1
-		self.model().createChild(parentIndex, ndx)
-		newItemIndex=self.model().index(ndx, 0, parentIndex)
+		retval=self.model().createChild(parentIndex, ndx)
 		
-		if createChild:
-			# Expand parent
-			self.setExpanded(parentIndex, True)
+		if retval:
+			newItemIndex=self.model().index(ndx, 0, parentIndex)
 		
-		# Activate 
-		self.writeCurrentIndex(newItemIndex)
-		self.writeSelection([newItemIndex])
+			if createChild:
+				# Expand parent
+				self.setExpanded(parentIndex, True)
+			
+			# Activate 
+			self.writeCurrentIndex(newItemIndex)
+			self.writeSelection([newItemIndex])
+			
+			# Edit
+			self.edit(newItemIndex)
+	
+	def createNewLastToplevelChild(self):
+		createChild=True
+		parentIndex=QModelIndex()
+		parentItemPath=self.model().treePath(parentIndex)
+		ndx=parentItemPath.countChildren()
 		
-		# Edit
-		self.edit(newItemIndex)
+		retval=self.model().createChild(parentIndex, ndx)
 		
+		if retval:
+			newItemIndex=self.model().index(ndx, 0, parentIndex)
+		
+			if createChild:
+				# Expand parent
+				self.setExpanded(parentIndex, True)
+			
+			# Activate 
+			self.writeCurrentIndex(newItemIndex)
+			self.writeSelection([newItemIndex])
+			
+			# Edit
+			self.edit(newItemIndex)
+		
+		return retval
 	
 	# Set current item. By default set it to first item. 
 	def activateItem(self, index=None):

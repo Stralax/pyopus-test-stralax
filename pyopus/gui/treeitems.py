@@ -5,6 +5,9 @@ from PyQt5.QtCore import *
 from copy import deepcopy
 import inspect
 
+from .taskcreate import *
+from .tasks import createTask, taskTypeList
+
 # Default values
 from .values import *
 
@@ -179,8 +182,16 @@ class QPTreeItem(object):
 			childrenRepository.pop(src+1)
 		return True
 	
+	# Invoked before createChild()
+	# Can be used for opening a dialog where child data is entered
+	# Returns (True, extra) if a child is to be created
+	# Returns (False, extra) if no child is to be created
+	def preCreation(self):
+		return True, None
+		
 	# Create a child, no default implementation
-	def createChild(self, ndx):
+	# Extra data returned by preCreate() is passed as extra
+	def createChild(self, ndx, extra=None):
 		pass
 	
 	# Return child template (by default no template is defined)
@@ -286,7 +297,7 @@ class QPTreeItemFiles(QPTreeItem):
 	def canCreateChildren(self):
 		return True
 	
-	def createChild(self, ndx):
+	def createChild(self, ndx, extra=None):
 		self.childrenRepository().insert(ndx, deepcopy(self.childTemplate()))
 		return True
 	
@@ -325,7 +336,7 @@ class QPTreeItemSimulators(QPTreeItem):
 	def canCreateChildren(self):
 		return True
 	
-	def createChild(self, ndx):
+	def createChild(self, ndx, extra=None):
 		self.childrenRepository().insert(ndx, deepcopy(self.childTemplate()))
 		return True
 	
@@ -364,7 +375,7 @@ class QPTreeItemVariables(QPTreeItem):
 	def canCreateChildren(self):
 		return True
 	
-	def createChild(self, ndx):
+	def createChild(self, ndx, extra=None):
 		self.childrenRepository().insert(ndx, deepcopy(self.childTemplate()))
 		return True
 	
@@ -403,7 +414,7 @@ class QPTreeItemAnalyses(QPTreeItem):
 	def canCreateChildren(self):
 		return True
 	
-	def createChild(self, ndx):
+	def createChild(self, ndx, extra=None):
 		self.childrenRepository().insert(ndx, deepcopy(self.childTemplate()))
 		return True
 	
@@ -442,7 +453,7 @@ class QPTreeItemMeasures(QPTreeItem):
 	def canCreateChildren(self):
 		return True
 	
-	def createChild(self, ndx):
+	def createChild(self, ndx, extra=None):
 		self.childrenRepository().insert(ndx, deepcopy(self.childTemplate()))
 		return True
 	
@@ -591,7 +602,7 @@ class QPTreeItemCBDCorners(QPTreeItem):
 	def canCreateChildren(self):
 		return True
 	
-	def createChild(self, ndx):
+	def createChild(self, ndx, extra=None):
 		self.childrenRepository().insert(ndx, deepcopy(self.childTemplate()))
 		return True
 	
@@ -740,12 +751,24 @@ class QPTreeItemTasksRoot(QPTreeItem):
 	def canCreateChildren(self):
 		return True
 	
-	def createChild(self, ndx):
-		# Start a wizard, for now only create a new CBD task
-		tmp=newCBDTask(self.rootData)
+	def preCreation(self):
+		if len(taskTypeList)>1:
+			# Open dialog if more than one task type is available
+			d=QPCreateTaskDialog()
+			if (d.exec()):
+				return True, d.getTaskType()
+			else:
+				return False, None
+		else:
+			# Only one task type available
+			return True, taskTypeList[0]
+		
+	def createChild(self, ndx, extra=None):
+		# Find task creators
+		tmp=createTask[extra](self.rootData)
+		# tmp=newCBDTask(self.rootData)
 		self.childrenRepository().insert(ndx, tmp)
 		return True
-
 		
 #
 # Result viewer aspects
@@ -906,7 +929,7 @@ class QPTreeItemPostprocPlots(QPTreeItem):
 	def canCreateChildren(self):
 		return True
 	
-	def createChild(self, ndx):
+	def createChild(self, ndx, extra=None):
 		self.childrenRepository().insert(ndx, deepcopy(self.childTemplate()))
 		return True
 	
@@ -944,7 +967,7 @@ class QPTreeItemPostprocPlot(QPTreeItem):
 	def canCreateChildren(self):
 		return True
 	
-	def createChild(self, ndx):
+	def createChild(self, ndx, extra=None):
 		self.childrenRepository().insert(ndx, deepcopy(self.childTemplate()))
 		return True
 	
@@ -982,7 +1005,7 @@ class QPTreeItemPostprocAxes(QPTreeItem):
 	def canCreateChildren(self):
 		return True
 	
-	def createChild(self, ndx):
+	def createChild(self, ndx, extra=None):
 		self.childrenRepository().insert(ndx, deepcopy(self.childTemplate()))
 		return True
 	

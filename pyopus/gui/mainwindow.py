@@ -240,6 +240,12 @@ class QPMainWindow(QMainWindow):
 		
 		self.taskMenu=self.menuBar().addMenu("&Task")
 		
+		self.newTaskAction=QAction("Create new task", self)
+		# self.newTaskAction.setShortcuts(QKeySequence("F5"))
+		self.newTaskAction.setStatusTip("Create new task at the end of task tree")
+		self.newTaskAction.triggered.connect(self.createNewTask)
+		self.taskMenu.addAction(self.newTaskAction)
+		
 		self.startTaskAction=QAction("Start locally", self)
 		self.startTaskAction.setShortcuts(QKeySequence("F5"))
 		self.startTaskAction.setStatusTip("Start task locally")
@@ -571,6 +577,12 @@ class QPMainWindow(QMainWindow):
 		except QPTasksMonitorError as e:
 			self.stopTaskAction.setEnabled(True)
 			self.log("Failed to terminate task '"+name+"'. Terminate and delete lock.* files manually.", isError=True)
+	
+	@pyqtSlot()
+	def createNewTask(self):
+		if self.tasksWidget.createNewLastToplevelChild():
+			# Activate tasks tab if a new task was created
+			self.viewTasks()
 	
 	@pyqtSlot()
 	def startActiveTask(self):
