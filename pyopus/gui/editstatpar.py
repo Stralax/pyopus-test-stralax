@@ -9,9 +9,9 @@ from .values import blankStatParam
 
 __all__ = [ 'QPEditStatPar' ]
 
-header = [ 'Name', 'Low', 'High', 'Distribution' ]
-editable = [ True, True, True, False ]
-stretch = [ False, False, False, True ]
+header = [ 'Name', 'Distribution' ]
+editable = [ True, True ]
+stretch = [ False, True ]
 
 class QPEditStatPar(QPEditBase):
 	def __init__(self, treePath=None, logger=None, parent=None, *args):

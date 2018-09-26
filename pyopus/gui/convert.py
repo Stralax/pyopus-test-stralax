@@ -43,6 +43,11 @@ def convertProject(data):
 			if len(measDict["analysis"].strip())<1:
 				measDict["analysis"]=blankName
 		
+		# Convert statistical parameters (remove lo, hi entries)
+		for row in data['statpar']:
+			del row[2]
+			del row[1]
+		
 		# Change version to 2.0
 		data['info']['version']="1.1"
 		

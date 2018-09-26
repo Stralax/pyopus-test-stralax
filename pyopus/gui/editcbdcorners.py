@@ -6,6 +6,7 @@ from .editgroup import *
 from .table import *
 from .values import blankCorner
 from .wizgencorners import *
+from .dumptools import statMeanValues, QPDumpError
 
 __all__ = [ 'QPEditCBDCorners' ]
 
@@ -105,7 +106,15 @@ class QPEditCBDCorners(QPEditGroup):
 		
 	@pyqtSlot(bool)
 	def generateCorners(self, checked):
-		w=QPWizardCorners(self.rootData, self)
+		# Extract statistical parameters
+		try:
+			statMean, statNames = statMeanValues(self.rootData)
+		except QPDumpError as e:
+			self.logger.log(str(e), isError=True)
+			self.logger.log("Corner generator cannot be started because an error occurred during evaluation of statistical parameter mean values.", isError=True)
+			return 
+		
+		w=QPWizardCorners(self.rootData, statMean, self)
 		w.setModal(True)
 		w.exec_()
 		

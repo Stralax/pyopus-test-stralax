@@ -15,6 +15,7 @@ from .sensitivity import Sensitivity, screen
 from ..evaluator.performance import PerformanceEvaluator, updateAnalysisCount
 from ..evaluator.aggregate import *
 from ..evaluator.auxfunc import listParamDesc, paramDict, paramList, dictParamDesc
+from ..evaluator.transform import ParameterTransformation
 from ..parallel.cooperative import cOS
 from .. import PyOpusError
 import numpy as np
@@ -243,12 +244,25 @@ class WorstCase(object):
 	with the *vectorLengths* dictionary. The performance measure name 
 	is the key and the vector length is the value. 
 	
-	Statistical parameters and operating parameters are given by 
-	dictionaries *statParamDesc* and *opParamDesc*. These 
-	dictionaries have parameter name for key and parameter 
-	property dictionary with *lo* and *hi* specifying the lower 
-	and the upper bound. The nominal value of the operating 
-	parameters is given by the ``init`` member. 
+	Operating parameters are specified with the *opParamDesc* dictionary. 
+	This dictionary has parameter name for key and stores parameter 
+	property dictionaries. A parameter property dictionary contains 
+	entries 
+	
+	* ``lo`` for lowe bound, 
+	* ``hi`` for upper bound, and 
+	* ``init`` for the nominal value 
+	
+	Statistical parameters are specified with the *statParamDesc* 
+	dictionary. Parameter name is the key and parameter property 
+	dictonaries are the values. A parameter property dictionary contains 
+	entries 
+	
+	* ``distrib`` is a probability density distribution 
+	  (see :class:`pyopus.evaluator.distrib.Distribution` class for 
+	  details on how to specify a probability density distribution). 
+	  
+	Statistical parameters are assumed to be uncorrelated. 
 	
 	Fixed parameters are given by *fixedParams* - a dictionary 
 	with parameter name for key and parameter value for value. 
@@ -265,6 +279,10 @@ class WorstCase(object):
 	*beta* is the maximal distance from the origin in the space 
 	of statistical parameters. If it is a vector or a list the worst 
 	cases corresponding to all values are computed. 
+	
+	*sigmaBox* is the box constraint on normalized statistical 
+	parameters (i.e. normalized to N(0,1)). If not specified it is 
+	set to 2x *beta*. 
 	
 	If *linearWc* is set to ``True`` the initial point for 
 	statistical parameters is chosen using linear worst case 
@@ -294,6 +312,8 @@ class WorstCase(object):
 	
 	*perturbationScaling* is the divider for the lo-hi range for 
 	computing the perturbation used in sensitivity computation. 
+	The lo-hi range for statistical parameters is equal to 
+	2x *sigmaBox*. 
 	
 	*screenThreshold* is the threshold for parameter screening. 
 	
@@ -369,7 +389,7 @@ class WorstCase(object):
 	def __init__(
 		self, heads, analyses, measures, corners, 
 		statParamDesc, opParamDesc, fixedParams={}, variables={}, debug=0, 
-		vectorLengths=None, beta=3.0, linearWc=True, alternating=True, 
+		vectorLengths=None, beta=3.0, sigmaBox=None, linearWc=True, alternating=True, 
 		maxPass=20, wcStepTol=0.01, stepTol=0.01, constrTol=0.01, angleTol=15, 
 		stepScaling=4, perturbationScaling=64, screenThreshold=0.01, maximalStopperStep=0.5, 
 		evaluatorOptions={}, sensOptions={}, screenOptions={}, 
@@ -385,6 +405,11 @@ class WorstCase(object):
 		self.debug=debug
 		self.vectorLengths=vectorLengths
 		self.beta=beta
+		if self.beta<=0:
+			raise PyOpusError(DbgMsg("WC", ("Beta must be greater than zero.")))  
+		self.sigmaBox=sigmaBox if sigmaBox is not None else 2*beta
+		if self.sigmaBox<2*self.beta:
+			raise PyOpusError(DbgMsg("WC", ("Box cosntraint on statistical parameters must be greater than 2*beta.")))  
 		self.linearWc=linearWc
 		self.alternating=alternating
 		self.evaluatorOptions=evaluatorOptions
@@ -436,8 +461,16 @@ class WorstCase(object):
 		# Parameter ranges
 		self.opLo=np.array(listParamDesc(self.opParamDesc, self.opNames, "lo"))
 		self.opHi=np.array(listParamDesc(self.opParamDesc, self.opNames, "hi"))
-		self.statLo=np.array(listParamDesc(self.statParamDesc, self.statNames, "lo"))
-		self.statHi=np.array(listParamDesc(self.statParamDesc, self.statNames, "hi"))
+		# self.statLo=np.array(listParamDesc(self.statParamDesc, self.statNames, "lo"))
+		# self.statHi=np.array(listParamDesc(self.statParamDesc, self.statNames, "hi"))
+		self.statLo=-np.ones(len(self.statNames))*self.sigmaBox
+		self.statHi=np.ones(len(self.statNames))*self.sigmaBox
+		
+		# Transform
+		self.transform=ParameterTransformation(
+			{name: desc['dist'] for name, desc in self.statParamDesc.items()}, 
+			forwardMember="fromSND", inverseMember="toSND"
+		)
 		
 		# Nominal values
 		self.opNom=np.array(listParamDesc(self.opParamDesc, self.opNames, "init"))
@@ -933,9 +966,10 @@ class WorstCase(object):
 		nevals=opt.niter
 		updateAnalysisCount(analysisCount, ev.analysisCount, opt.niter)
 		
+		# Transform to actual parameter values for storage
 		result={
 			'wc': worstPerf, 
-			'stat': solStat, 
+			'stat': self.transform(solStat, inverse=True), 
 			'op': solOp, 
 			'dist': (atStatx**2).sum()**0.5, 
 		}
@@ -972,7 +1006,9 @@ class WorstCase(object):
 		# Construct evaluator
 		ev=PerformanceEvaluator(
 			self.heads, self.analyses, self.measures, self.corners, variables=self.variables, 
-			activeMeasures=[wcName], debug=0, spawnerLevel=self.spawnerLevel-1
+			activeMeasures=[wcName], 
+			paramTransform=self.transform, 
+			debug=0, spawnerLevel=self.spawnerLevel-1
 		)
 		
 		# Check corner count
@@ -1072,7 +1108,9 @@ class WorstCase(object):
 			
 				atPass+=1
 				result['status']="OK"
-				result['stat']=paramDict(np.zeros(self.nStat), self.statNames)
+				result['stat']=self.transform(
+					paramDict(np.zeros(self.nStat), self.statNames),  inverse=True
+				)
 				result['op']=paramDict(atOpx, self.opNames)
 				result['wc']=result['nominal_wcop']
 				result['dist']=0.0

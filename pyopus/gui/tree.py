@@ -4,6 +4,7 @@ from PyQt5.QtCore import *
 
 from .clipboard import *
 from .. import PyOpusError
+from .dumptools import QPDumpError
 
 from pprint import pprint
 
@@ -349,6 +350,7 @@ class QPTreeModel(QAbstractItemModel):
 	
 	# Create a child
 	def createChild(self, parentIndex, position=-1):
+		# Can throw an exception (QPDumpError)
 		parentPath=self.treePath(parentIndex)
 		if not parentPath.canCreateChildren():
 			return False
@@ -393,8 +395,10 @@ class QPTreeModel(QAbstractItemModel):
 		return ndxs
 	
 class QPTreeView(QTreeView):
-	def __init__(self, parent):
-		QTreeView.__init__(self, parent)
+	def __init__(self, loggerWidget=None, parent=None):
+		QTreeView.__init__(self, parent=None)
+		
+		self.loggerWidget=loggerWidget
 		
 		# Create before CTRL+SHIFT+ENTER
 		# 1) can create child -> new first child
@@ -1034,7 +1038,12 @@ class QPTreeView(QTreeView):
 		
 		ndx = 0 if createChild else itemRow
 		
-		retval=self.model().createChild(parentIndex, ndx)
+		try:
+			retval=self.model().createChild(parentIndex, ndx)
+		except QPDumpError as e:
+			self.loggerWidget.log(str(e), isError=True)
+			self.loggerWidget.log("Failed to create new task.", isError=True)
+			retval=False
 		
 		if retval:
 			newItemIndex=self.model().index(ndx, 0, parentIndex)
@@ -1067,7 +1076,13 @@ class QPTreeView(QTreeView):
 		self.writeSelection([])
 		
 		ndx = nItems if createChild else itemRow+1
-		retval=self.model().createChild(parentIndex, ndx)
+		
+		try:
+			retval=self.model().createChild(parentIndex, ndx)
+		except QPDumpError as e:
+			self.loggerWidget.log(str(e), isError=True)
+			self.loggerWidget.log("Failed to create new task.", isError=True)
+			retval=False
 		
 		if retval:
 			newItemIndex=self.model().index(ndx, 0, parentIndex)
@@ -1089,7 +1104,12 @@ class QPTreeView(QTreeView):
 		parentItemPath=self.model().treePath(parentIndex)
 		ndx=parentItemPath.countChildren()
 		
-		retval=self.model().createChild(parentIndex, ndx)
+		try:
+			retval=self.model().createChild(parentIndex, ndx)
+		except QPDumpError as e:
+			self.loggerWidget.log(str(e), isError=True)
+			self.loggerWidget.log("Failed to create new task.", isError=True)
+			retval=False
 		
 		if retval:
 			newItemIndex=self.model().index(ndx, 0, parentIndex)

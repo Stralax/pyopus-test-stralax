@@ -370,7 +370,7 @@ class PerformanceEvaluator:
 	# Constructor
 	def __init__(
 		self, heads, analyses, measures, corners=None, params={}, variables={}, activeMeasures=None, 
-		cornerOrder=None, fullEvaluation=False, 
+		cornerOrder=None, paramTransform=None, fullEvaluation=False, 
 		storeResults=False, resultsFolder=None, resultsPrefix="", 
 		debug=0, cleanupAfterJob=True, 
 		spawnerLevel=1
@@ -401,7 +401,8 @@ class PerformanceEvaluator:
 		self.resultsPrefix=resultsPrefix
 		
 		self.cornerOrder=cornerOrder
-			
+		self.paramTransform=paramTransform
+		
 		self.spawnerLevel=spawnerLevel
 		
 		self.cleanupAfterJob=cleanupAfterJob
@@ -986,7 +987,9 @@ class PerformanceEvaluator:
 		self.fixedParameters={}
 		for inputDict in inputList:
 			self.fixedParameters.update(inputDict)
-	
+		if self.paramTransform is not None:
+			self.paramTransform(self.fixedParameters, inPlace=True)
+			
 	# Reset analysis counters
 	def resetCounters(self):
 		"""
@@ -1545,6 +1548,9 @@ class PerformanceEvaluator:
 			# Update parameter dictionary
 			inputParams1.update(subList)
 		
+		if self.paramTransform is not None:
+			self.paramTransform(inputParams1, inPlace=True)
+			
 		# Merge with fixed parameters
 		inputParams={}
 		inputParams.update(self.fixedParameters)

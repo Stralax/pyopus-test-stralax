@@ -1,3 +1,5 @@
+from pyopus.evaluator.distrib import *
+
 # Problem definition
 
 __all__ = [ 'heads', 'analyses', 'measures', 'variables', 'statParams', 'opParams', 'designParams' ]
@@ -417,18 +419,13 @@ designParams={
 }
 
 # Statistical parameters, lower and upper bounds
-statParams={}
-for name in [ 
+statParams={ name: { 'dist': Normal(0,1) } for name in [ 
 	'mp1vt', 'mp1u0', 'mp2vt', 'mp2u0', 
 	'mp3vt', 'mp3u0', 'mn1vt', 'mn1u0', 
 	'mn2vt', 'mn2u0', 'mn3vt', 'mn3u0',
 	'mn4vt', 'mn4u0', 'mn5vt', 'mn5u0', 
 	'gvtnmm', 'gu0nmm', 'gvtpmm', 'gu0pmm'
-]: 
-	statParams[name]={
-		'lo': -10.0, 
-		'hi': 10.0
-	}
+]}
 
 # Operating parameters definitions, lower bounds, upper bounds, and nominal values
 opParams={

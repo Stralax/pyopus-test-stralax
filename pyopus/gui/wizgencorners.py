@@ -20,12 +20,12 @@ class QPCornerGenError(PyOpusError):
 		super(QPCornerGenError, self).__init__(message, *args)
 
 class QPWizardCorners(QWizard):
-	def __init__(self, data, parent=None, *args):
+	def __init__(self, data, statMean={}, parent=None, *args):
 		QWizard.__init__(self, parent=parent, *args)
 		
 		self.addPage(HeadsPage(data))
 		self.addPage(ModulesPage(data))
-		self.addPage(ParametersPage(data))
+		self.addPage(ParametersPage(data, statMean))
 		self.addPage(NamingPage(data))
 		self.pp=PreviewPage(data)
 		self.addPage(self.pp)
@@ -248,9 +248,10 @@ class QPParamsTableModel(QPTableModel):
 			return False
 
 class ParametersPage(QWizardPage):
-	def __init__(self, data, parent=None, *args):
+	def __init__(self, data, statMean={}, parent=None, *args):
 		QWizardPage.__init__(self, parent=parent, *args)
 		self.data=data
+		self.statMean=statMean
 		
 		self.oldIncl=None
 		
@@ -297,7 +298,9 @@ class ParametersPage(QWizardPage):
 		
 		if self.field("includestat"):
 			for sp in self.data['statpar']:
-				self.table.append([sp[0], '0.0', ''])
+				name=sp[0].strip()
+				if name in self.statMean:
+					self.table.append([name, str(self.statMean[name]), ''])
 					
 		self.tableModel=QPParamsTableModel(self.table, parent=self)
 		self.tableWidget.setModel(self.tableModel)

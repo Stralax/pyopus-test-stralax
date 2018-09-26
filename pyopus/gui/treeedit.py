@@ -23,7 +23,7 @@ class QPTreeEdit(QWidget):
 		self.activeEditor=None
 		self.loggerWidget=loggerWidget if loggerWidget is not None else QPDummyLogger()
 		
-		self.tree=QPTreeView(parent=self)
+		self.tree=QPTreeView(loggerWidget, parent=self)
 		self.tree.setSelectionMode(QAbstractItemView.ExtendedSelection)
 				
 		self.editorScroller=QScrollArea(parent=self)

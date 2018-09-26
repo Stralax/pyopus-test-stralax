@@ -1,3 +1,5 @@
+from .dumptools import statMeanValues, QPDumpError
+
 from copy import deepcopy
 
 __all__ = [ 'newCBDTask', 'blankCBDTask' ]
@@ -64,8 +66,15 @@ def newCBDTask(root):
 	for row in root['oppar']:
 		tmp.append([row[0], row[1]])
 	
-	for row in root['statpar']:
-		tmp.append([row[0], "0.0"])
+	
+	# Extract statistical parameter mean values
+	try:
+		statMean, statNames = statMeanValues(root)
+	except QPDumpError as e:
+		raise QPDumpError(str(e)+"\nNew CBD task cannot be created because an error occurred during evaluation of statistical parameter mean values.")
+	
+	for name in statNames:
+		tmp.append([name, str(statMean[name])])
 	
 	tmpheads=[]
 	for head in root['heads']:

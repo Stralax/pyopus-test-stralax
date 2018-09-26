@@ -240,7 +240,7 @@ class QPMainWindow(QMainWindow):
 		
 		self.taskMenu=self.menuBar().addMenu("&Task")
 		
-		self.newTaskAction=QAction("Create new task", self)
+		self.newTaskAction=QAction("Create", self)
 		# self.newTaskAction.setShortcuts(QKeySequence("F5"))
 		self.newTaskAction.setStatusTip("Create new task at the end of task tree")
 		self.newTaskAction.triggered.connect(self.createNewTask)

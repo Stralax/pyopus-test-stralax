@@ -755,19 +755,19 @@ class QPTreeItemTasksRoot(QPTreeItem):
 		if len(taskTypeList)>1:
 			# Open dialog if more than one task type is available
 			d=QPCreateTaskDialog()
-			if (d.exec()):
-				return True, d.getTaskType()
-			else:
+			if not d.exec():
 				return False, None
+			ttype=d.getTaskType()
 		else:
 			# Only one task type available
-			return True, taskTypeList[0]
+			ttype=taskTypeList[0]
 		
+		tsk=createTask[ttype](self.rootData)
+		return True, tsk
+	
 	def createChild(self, ndx, extra=None):
-		# Find task creators
-		tmp=createTask[extra](self.rootData)
-		# tmp=newCBDTask(self.rootData)
-		self.childrenRepository().insert(ndx, tmp)
+		tsk=extra
+		self.childrenRepository().insert(ndx, tsk)
 		return True
 		
 #

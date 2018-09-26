@@ -117,7 +117,7 @@ class QPResultsViewer(QPFileViewer):
 		self.tree=QPResultsTree(self.realPath, self)
 		
 		# Create postprocessing tree
-		self.postprocTree=QPTreeView(self)
+		self.postprocTree=QPTreeView(loggerWidget, self)
 		self.postprocTree.setSelectionMode(QAbstractItemView.ExtendedSelection)
 		
 		# Create postprocessing model

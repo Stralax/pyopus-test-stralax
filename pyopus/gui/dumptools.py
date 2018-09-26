@@ -2,13 +2,14 @@ import ast, string, re, traceback, sys, shutil, os.path
 
 from .fstools import fileInfo
 from .. import PyOpusError
+from ..evaluator.distrib import distList, Distribution
 
 # TODO: detect empty projects
 
 __all__ = [ 
 	"compileCode", 
 	"validateIdentifier", "validateLowercaseIdentifier", "validateAlphanumeric", "isNumber", 
-	"readNumeric", "QPDumpError", "writeFiles", "dumpProject", "dumpMeasures", "getVariables", 
+	"readNumeric", "QPDumpError", "writeFiles", "dumpProject", "dumpMeasures", "getVariables", "dumpVariables", "dumpStatisticalParameters", "statMeanValues", 
 	"formatNameList" 
 ]
 
@@ -755,7 +756,7 @@ def dumpOperatingParameters(description):
 			
 	return pdict, names
 
-def dumpStatisticalParameters(description):
+def dumpStatisticalParameters(description, localsDict={}, asObjects=False):
 	pdict={}
 	names=[]
 	nameIndices={}
@@ -774,28 +775,22 @@ def dumpStatisticalParameters(description):
 			names.append(name)
 			nameIndices[name]=ii
 			
-			# Get low
-			pTxt=p[1].strip()
+			# Validate distribution
+			evalEnv={ d.__name__: d for d in distList }
+			evalEnv.update(localsDict)
+			distStr=p[1].strip()
 			try:
-				pLo=readNumeric(pTxt)
-			except Exception as e:
-				raise QPDumpError("Lower limit is not valid.")
+				dist=extractValue(name, "#"+distStr, evalEnv)
+			except QPDumpError as e:
+				raise QPDumpError(str(e)+"\nAvailable distributions: "+(", ".join([d.__name__ for d in distList]))+".")
 			
-			# Get high
-			pTxt=p[2].strip()
-			try:
-				pHi=readNumeric(pTxt)
-			except Exception as e:
-				raise QPDumpError("Upper limit is not valid.")
+			if not issubclass(type(dist), Distribution):
+				raise QPDumpError("Distribution must be a valid Pythonic call of a distribution constructor. \nAvailable distributions: "+(", ".join([d.__name__ for d in distList]))+".")
 			
-			if pLo>=pHi:
-				raise QPDumpError("Lower limit is not smaller than upper limit.")
-			
-			pdict[name]={
-				'lo': pLo, 
-				'hi': pHi, 
-				'distribution': p[3].strip()
-			}
+			if asObjects:
+				pdict[name]={ 'dist': dist }
+			else:
+				pdict[name]={ 'dist': distStr }
 			
 		except QPDumpError as e:
 			raise QPDumpError("In definition of statistical parameter '"+name+"' (row "+str(ii+1)+"). \n"+str(e))
@@ -934,7 +929,8 @@ def dumpProject(description):
 	projData['opPar']=pdict
 	projData['opParNames']=names
 	
-	pdict, names = dumpStatisticalParameters(description)
+	workDict={ name: val for (name, val) in varDict.items() }
+	pdict, names = dumpStatisticalParameters(description, workDict)
 	projData['statPar']=pdict
 	projData['statParNames']=names
 	
@@ -943,8 +939,19 @@ def dumpProject(description):
 	checkTasks(description)
 	
 	return projData, varDict
-	
-	
+
+def statMeanValues(projData):
+	vdict, names = dumpVariables(projData)
+	varDict=getVariables(vdict)
+	statPar, statNames = dumpStatisticalParameters(projData, varDict, asObjects=True)
+	statMean={}
+	for name in statNames:
+		try:
+			statMean[name]=statPar[name]["dist"].mean()
+		except:
+			raise QPDumpError("Failed to obtain mean value of '%s'." % (name))	
+	return statMean, statNames
+
 if __name__=='__main__':	
 	from sampledata import data
 	from pprint import pprint

@@ -49,7 +49,7 @@ if __name__=='__main__':
 	wc=WorstCase(
 		heads, analyses, measures, corners, statParams, opParams, variables=variables, 
 		fixedParams=atDesign, 
-		beta=3.0, 
+		beta=3.0, sigmaBox=6, 
 		debug=4, 
 		vectorLengths={
 			'vgs_drv': len(variables['mosList']),
@@ -60,8 +60,8 @@ if __name__=='__main__':
 	)
 	# wcresults, analysisCount = wc(wcList)
 	# wcresults, analysisCount = wc(['vgs_drv'])
-	wcresults, analysisCount = wc(['cmrr', 'vgs_drv'])
-	# wcresults, analysisCount = wc(['cmrr'])
+	# wcresults, analysisCount = wc(['cmrr', 'vgs_drv'])
+	wcresults, analysisCount = wc(['cmrr'])
 	
 	print(wc.formatResults())
 	print(wc.analysisCount)
