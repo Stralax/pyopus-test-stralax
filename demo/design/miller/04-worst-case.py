@@ -58,10 +58,10 @@ if __name__=='__main__':
 		screenOptions={'debug': 1}, 
 		spawnerLevel=0
 	)
-	# wcresults, analysisCount = wc(wcList)
+	wcresults, analysisCount = wc(wcList)
 	# wcresults, analysisCount = wc(['vgs_drv'])
 	# wcresults, analysisCount = wc(['cmrr', 'vgs_drv'])
-	wcresults, analysisCount = wc(['cmrr'])
+	# wcresults, analysisCount = wc(['cmrr'])
 	
 	print(wc.formatResults())
 	print(wc.analysisCount)

@@ -52,13 +52,14 @@ if __name__=='__main__':
 		debug=2, vectorLengths={
 			'vgs_drv': len(variables['mosList']),
 			'vds_drv': len(variables['mosList'])
-		},
+		}, sigmaBox=10, 
 		spawnerLevel=0
 	)
 	# wcresults, analysisCount = wc(wcList)
 	# wcresults, analysisCount = wc(['vgs_drv'])
-	wcresults, analysisCount = wc(['cmrr', 'vgs_drv'])
+	# wcresults, analysisCount = wc(['cmrr', 'vgs_drv'])
 	# wcresults, analysisCount = wc(['cmrr'])
+	wcresults, analysisCount = wc(['ugbw'])
 	# wcresults, analysisCount = wc(['vgs_drv'])
 	
 	print(wc.formatResults())

@@ -288,7 +288,7 @@ class WorstCase(object):
 	statistical parameters is chosen using linear worst case 
 	analysis. Otherwise the initial point is at the origin. 
 	
-	If *alternating* is setto ``True`` the worst case is computed by 
+	If *alternating* is set to ``True`` the worst case is computed by 
 	alternating optimizations in the operating and statistical 
 	parameter space. 
 	

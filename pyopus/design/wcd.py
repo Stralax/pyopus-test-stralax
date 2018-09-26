@@ -237,9 +237,16 @@ class WorstCaseDistance(WorstCase):
 	Setting *debug* to a value greater than 0 turns on debug messages. 
 	The verbosity is proportional to the specified number. 
 	
+	*sigmaBox* is the box constraint on normalized statistical 
+	parameters (i.e. normalized to N(0,1)). 
+	
 	If *linearWc* is set to ``True`` the initial point in the space  
 	of the statistical parameters is computed using linear worst case 
 	distance analysis. 
+	
+	If *alternating* is set to ``True`` the worst case is computed by 
+	alternating optimizations in the operating and statistical 
+	parameter space. 
 	
 	This is a callable object with an optional argument specifying 
 	which worst case distances to compute. If given, the argument 
@@ -308,7 +315,8 @@ class WorstCaseDistance(WorstCase):
 	def __init__(
 		self, heads, analyses, measures, corners, 
 		statParamDesc, opParamDesc, fixedParams={}, variables={}, 
-		vectorLengths=None, debug=0, 
+		debug=0, 
+		vectorLengths=None, sigmaBox=10, 
 		linearWc=True, alternating=True, 
 		maxPass=20, wcStepTol=0.01, stepTol=0.01, constrTol=0.01, angleTol=15, 
 		stepScaling=4, perturbationScaling=64, screenThreshold=0.01, maximalStopperStep=0.5, 
@@ -321,7 +329,7 @@ class WorstCaseDistance(WorstCase):
 			corners=corners, 
 			statParamDesc=statParamDesc, opParamDesc=opParamDesc, 
 			fixedParams=fixedParams, variables=variables, debug=debug, 
-			vectorLengths=vectorLengths, 
+			vectorLengths=vectorLengths, sigmaBox=sigmaBox, 
 			linearWc=linearWc, alternating=alternating, 
 			maxPass=maxPass, wcStepTol=wcStepTol, stepTol=stepTol, 
 			constrTol=constrTol, angleTol=angleTol, 
@@ -559,10 +567,11 @@ class WorstCaseDistance(WorstCase):
 		nevals=opt.niter
 		updateAnalysisCount(analysisCount, ev.analysisCount, opt.niter)
 		
+		# Transform to actual parameter values for storage
 		result={
 			'wc': worstPerf, 
 			'dist': wcdSign*(atStatx**2).sum()**0.5, 
-			'stat': solStat, 
+			'stat': self.transform(solStat, inverse=True), 
 			'op': solOp, 
 		}
 		if self.linearWc:
@@ -583,7 +592,11 @@ class WorstCaseDistance(WorstCase):
 			DbgMsgOut("WCD", "Running %s, %s" % (dbgName(wcName, component), str))
 		
 		# Construct evaluator
-		ev=PerformanceEvaluator(self.heads, self.analyses, self.measures, self.corners, variables=self.variables, activeMeasures=[wcName])
+		ev=PerformanceEvaluator(
+			self.heads, self.analyses, self.measures, self.corners, 
+			variables=self.variables, activeMeasures=[wcName], 
+			paramTransform=self.transform
+		)
 		
 		# Check corner count
 		for headName, corners in ev.cornersHC.items():
