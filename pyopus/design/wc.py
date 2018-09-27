@@ -240,9 +240,7 @@ class WorstCase(object):
 	corner for every head. 
 	
 	Performance measures that are vectors can also be a subject of 
-	worst case analysis. The length of the vector must be specified 
-	with the *vectorLengths* dictionary. The performance measure name 
-	is the key and the vector length is the value. 
+	worst case analysis. 
 	
 	Operating parameters are specified with the *opParamDesc* dictionary. 
 	This dictionary has parameter name for key and stores parameter 
@@ -339,7 +337,7 @@ class WorstCase(object):
 	
 	This is a callable object with an optional argument specifying 
 	which worst cases to compute. If given, the argument must be a 
-	list of entries. Every entry is 
+	list of entries. Every entry is either 
 	
 	* a tuple of the form (``name``,``type``), where ``name`` is 
 	  the measure name and ``type`` is ``lower`` or ``upper``
@@ -370,7 +368,10 @@ class WorstCase(object):
 	* ``linwc`` - performance at the linearized worst case point
 	* ``wc`` - worst case performance (at the worst case point)
 	* ``op`` - operating parameter values at the worst case point
-	* ``stat`` - statistica parameter values at the worst case point 
+	* ``stat`` - statistical parameter values at the worst case point 
+	* ``modules`` - input file modules from the corner where the measure 
+	  was evaluated
+	* ``head`` - name of the head used for computing this measure
 	* ``dist`` - distance of worst case point from the origin of
 	  the statistical parameters
 	
@@ -389,7 +390,7 @@ class WorstCase(object):
 	def __init__(
 		self, heads, analyses, measures, corners, 
 		statParamDesc, opParamDesc, fixedParams={}, variables={}, debug=0, 
-		vectorLengths=None, beta=3.0, sigmaBox=None, linearWc=True, alternating=True, 
+		beta=3.0, sigmaBox=None, linearWc=True, alternating=True, 
 		maxPass=20, wcStepTol=0.01, stepTol=0.01, constrTol=0.01, angleTol=15, 
 		stepScaling=4, perturbationScaling=64, screenThreshold=0.01, maximalStopperStep=0.5, 
 		evaluatorOptions={}, sensOptions={}, screenOptions={}, 
@@ -403,7 +404,6 @@ class WorstCase(object):
 		self.statParamDesc=statParamDesc
 		self.opParamDesc=opParamDesc
 		self.debug=debug
-		self.vectorLengths=vectorLengths
 		self.beta=beta
 		if self.beta<=0:
 			raise PyOpusError(DbgMsg("WC", ("Beta must be greater than zero.")))  
@@ -429,6 +429,9 @@ class WorstCase(object):
 		self.variables=variables
 		
 		self.spawnerLevel=spawnerLevel
+		
+		self.vectorLengths={}
+		self.measureCHD={}
 		
 		# Process fixed parameters
 		self.fixedParams={}
@@ -519,19 +522,23 @@ class WorstCase(object):
 					for component in components:
 						yield (
 							self.jobProcessor, 
-							[ii, jj, wcName, component, wcType]
+							[
+								ii, jj, wcName, 
+								self.measureCHD[wcName], 
+								component, wcType
+							]
 						)
 						ii+=1
 				
 			if not isList:
 				break
 	
-	def jobProcessor(self, index, betaIndex, wcName, component, wcType):
+	def jobProcessor(self, index, betaIndex, wcName, chd, component, wcType):
 		if betaIndex is None:
 			beta=self.beta
 		else:
 			beta=self.beta[betaIndex]
-		return self.compute(beta, wcName, component, wcType=="lower")
+		return self.compute(beta, wcName, chd, component, wcType=="lower")
 		
 	def jobCollector(self, results, analysisCount):
 		# Collect results
@@ -552,7 +559,7 @@ class WorstCase(object):
 		
 		# Initialize
 		results=[]
-		analysisCount={}
+		analysisCount=self.initialEvaluation(wcSpecs)
 		
 		cOS.dispatch(
 			jobList=self.jobGenerator(wcSpecs), 
@@ -570,6 +577,52 @@ class WorstCase(object):
 			DbgMsgOut("WC", self.formatResults(details=True))
 		
 		return self.results, self.analysisCount
+	
+	# Initial evaluation, get corners, determine vector lengths, get nominal performance
+	def initialEvaluation(self, wcSpecs):
+		# List of specs
+		if wcSpecs is None:
+			wcNames=list(self.measures.keys())
+		else:
+			wcNames=set()
+			for spec in wcSpecs:
+				if type(spec) is tuple:
+					wcNames.add(spec[0])
+				else:
+					wcNames.add(spec)
+			wcNames=list(wcNames)
+		
+		# Evaluator
+		ev=PerformanceEvaluator(
+			self.heads, self.analyses, self.measures, self.corners, variables=self.variables, 
+			activeMeasures=wcNames, 
+			paramTransform=self.transform, 
+			debug=0, spawnerLevel=self.spawnerLevel-1
+		)
+		
+		# Parameters
+		param={ name: desc['init'] for name, desc in self.opParamDesc.items() }
+		param.update({ name: 0.0 for name in self.statNames })
+		
+		# Evaluate
+		res, anCount = ev([param, self.fixedParams])
+		
+		# Extract vector lengths
+		for name in wcNames:
+			# Value
+			val=next(iter(res[name].values()))
+			cornerName=next(iter(res[name].keys()))
+			# Check value
+			if val is None:
+				raise PyOpusError(DbgMsg("WC", ("Evaluation of '%s' at initial point failed." % name)))  
+			# Vector length
+			if 'vector' in self.measures[name] and self.measures[name]['vector']:
+				self.vectorLengths[name]=val.shape[0]
+			# Corner
+			headName, corner = next(iter(ev.cornersCH[cornerName].items()))
+			self.measureCHD[name]=cornerName, headName, corner
+		
+		return anCount
 	
 	# Worst case across op parameters
 	def opWorstCase(self, ev, wcName, component, startStep=1.0, atStatx=None, lower=True):
@@ -978,9 +1031,12 @@ class WorstCase(object):
 		
 		return result, atStatx, atOpx, opt.step, analysisCount, nevals
 	
-	def compute(self, beta, wcName, component=None, lower=True):
+	def compute(self, beta, wcName, chd, component=None, lower=True):
 		# Reset analysis counter
 		analysisCount={}
+		
+		# Extract CHD
+		cornerName, headName, cornerDef = chd
 		
 		# Blank result structure
 		result={
@@ -997,6 +1053,8 @@ class WorstCase(object):
 			'wc': None, 
 			'op': None, 
 			'stat': None, 
+			'modules': cornerDef['modules'], 
+			'head': headName, 
 			'dist': None
 		}
 		

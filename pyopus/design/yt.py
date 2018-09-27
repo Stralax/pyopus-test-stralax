@@ -145,7 +145,7 @@ class YieldTargeting(object):
 	def __init__(
 		self, paramSpec, statParamSpec, opParamSpec, 
 		heads, analyses, measures, corners=None, 
-		fixedParams={}, variables={}, beta=3.0, wcSpecs=None, 
+		fixedParams={}, variables={}, beta=3.0, sigmaBox=None, wcSpecs=None, 
 		norms=None, failurePenalty=1e6, tradeoffs=0.0, 
 		stopWhenAllSatisfied=None, 
 		initial=None, initialNominalDesign=True, 
@@ -180,6 +180,7 @@ class YieldTargeting(object):
 		
 		self.initial=initial
 		self.beta=beta
+		self.sigmaBox=sigmaBox
 		if wcSpecs is not None:
 			self.wcSpecs=wcSpecs
 		else:
@@ -368,10 +369,10 @@ class YieldTargeting(object):
 				DbgMsgOut("YT", "Computing worst case, pass %d" % (atPass))
 			
 			wc=WorstCase(
-				self.heads, self.analyses, self.measures, 
+				self.heads, self.analyses, self.measures, self.corners, 
 				self.statParamSpec, self.opParamSpec, variables=self.variables, 
 				fixedParams=designParams, 
-				beta=self.beta, 
+				beta=self.beta, sigmaBox=self.sigmaBox, 
 				spawnerLevel=self.spawnerLevel, 
 				**self.wcOptions
 			)

@@ -49,17 +49,14 @@ if __name__=='__main__':
 	wc=WorstCaseDistance(
 		heads, analyses, measures, corners, statParams, opParams, variables=variables, 
 		fixedParams=atDesign, 
-		debug=2, vectorLengths={
-			'vgs_drv': len(variables['mosList']),
-			'vds_drv': len(variables['mosList'])
-		}, sigmaBox=10, 
+		debug=2, sigmaBox=10, 
 		spawnerLevel=0
 	)
-	# wcresults, analysisCount = wc(wcList)
+	wcresults, analysisCount = wc(wcList)
 	# wcresults, analysisCount = wc(['vgs_drv'])
 	# wcresults, analysisCount = wc(['cmrr', 'vgs_drv'])
 	# wcresults, analysisCount = wc(['cmrr'])
-	wcresults, analysisCount = wc(['ugbw'])
+	# wcresults, analysisCount = wc(['ugbw'])
 	# wcresults, analysisCount = wc(['vgs_drv'])
 	
 	print(wc.formatResults())

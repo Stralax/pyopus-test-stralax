@@ -51,10 +51,6 @@ if __name__=='__main__':
 		fixedParams=atDesign, 
 		beta=3.0, sigmaBox=6, 
 		debug=4, 
-		vectorLengths={
-			'vgs_drv': len(variables['mosList']),
-			'vds_drv': len(variables['mosList'])
-		},
 		screenOptions={'debug': 1}, 
 		spawnerLevel=0
 	)

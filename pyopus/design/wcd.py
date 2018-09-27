@@ -222,9 +222,7 @@ class WorstCaseDistance(WorstCase):
 	corner for every head. 
 	
 	Performance measures that are vectors can also be a subject of 
-	worst case distance analysis. The length of the vector must be 
-	specified with the *vectorLengths* dictionary. The performance 
-	measure name is the key and the vector length is the value. 
+	worst case distance analysis. 
 	
 	See the :class:`~pyopus.design.wc.WorstCase` class for the explanation
 	of *statParamDesc*, *opParamDesc*, *fixedParams*, *maxPass*, 
@@ -316,7 +314,7 @@ class WorstCaseDistance(WorstCase):
 		self, heads, analyses, measures, corners, 
 		statParamDesc, opParamDesc, fixedParams={}, variables={}, 
 		debug=0, 
-		vectorLengths=None, sigmaBox=10, 
+		sigmaBox=10, 
 		linearWc=True, alternating=True, 
 		maxPass=20, wcStepTol=0.01, stepTol=0.01, constrTol=0.01, angleTol=15, 
 		stepScaling=4, perturbationScaling=64, screenThreshold=0.01, maximalStopperStep=0.5, 
@@ -329,7 +327,7 @@ class WorstCaseDistance(WorstCase):
 			corners=corners, 
 			statParamDesc=statParamDesc, opParamDesc=opParamDesc, 
 			fixedParams=fixedParams, variables=variables, debug=debug, 
-			vectorLengths=vectorLengths, sigmaBox=sigmaBox, 
+			sigmaBox=sigmaBox, 
 			linearWc=linearWc, alternating=alternating, 
 			maxPass=maxPass, wcStepTol=wcStepTol, stepTol=stepTol, 
 			constrTol=constrTol, angleTol=angleTol, 
@@ -375,13 +373,17 @@ class WorstCaseDistance(WorstCase):
 				for component in components:
 					yield (
 						self.jobProcessor, 
-						[ii, wcName, component, wcType]
+						[
+							ii, wcName, 
+							self.measureCHD[wcName], 
+							component, wcType
+						]
 					)
 					ii+=1
 	
-	def jobProcessor(self, index, name, component, wcType):
+	def jobProcessor(self, index, name, chd, component, wcType):
 		target=self.measures[name][wcType]
-		return self.compute(name, component, target, wcType=="lower")
+		return self.compute(name, chd, component, target, wcType=="lower")
 		
 	def jobCollector(self, results, analysisCount):
 		# Collect results
@@ -402,7 +404,7 @@ class WorstCaseDistance(WorstCase):
 		
 		# Initialize
 		results=[]
-		analysisCount={}
+		analysisCount=self.initialEvaluation(wcSpecs)
 		
 		cOS.dispatch(
 			jobList=self.jobGenerator(wcSpecs), 
@@ -580,9 +582,12 @@ class WorstCaseDistance(WorstCase):
 		
 		return result, atStatx, atOpx, opt.step, analysisCount, nevals
 	
-	def compute(self, wcName, component, target, lower=True):
+	def compute(self, wcName, chd, component, target, lower=True):
 		# Reset analysis counter
 		analysisCount={}
+		
+		# Extract CHD
+		cornerName, headName, cornerDef = chd
 		
 		if self.debug:
 			if lower:
@@ -619,6 +624,9 @@ class WorstCaseDistance(WorstCase):
 		result, atOpx, anCount, nev = self.opWorstCase(ev, wcName, component, lower=lower)
 		updateAnalysisCount(analysisCount, anCount)
 		nevals.append(nev)
+		
+		result['modules']=cornerDef['modules']
+		result['head']=headName
 		
 		# Initial worst performance
 		atWorstCase=result['nominal_wcop']
