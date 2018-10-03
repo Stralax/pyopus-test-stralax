@@ -19,6 +19,8 @@ from ..evaluator.transform import ParameterTransformation
 from ..parallel.cooperative import cOS
 from .. import PyOpusError
 import numpy as np
+from pprint import pprint
+
 
 __all__ = [ 'WorstCase' ] 
 
@@ -237,7 +239,8 @@ class WorstCase(object):
 	*analyses*, *measures*, and *variables*. 
 	
 	*corners* is the dictionary of corner definitions, exactly one 
-	corner for every head. 
+	corner for every head. These are prototype corners and do not 
+	specify any operating or statistical parameters. 
 	
 	Performance measures that are vectors can also be a subject of 
 	worst case analysis. 
@@ -280,7 +283,7 @@ class WorstCase(object):
 	
 	*sigmaBox* is the box constraint on normalized statistical 
 	parameters (i.e. normalized to N(0,1)). If not specified it is 
-	set to 2x *beta*. 
+	set to 10 or 2x *beta*, whichever is greater. 
 	
 	If *linearWc* is set to ``True`` the initial point for 
 	statistical parameters is chosen using linear worst case 
@@ -291,7 +294,7 @@ class WorstCase(object):
 	parameter space. 
 	
 	*maxPass* is the maximum number of algorithm passes (main 
-	optimization runs). 
+	optimization runs). For ``None`` the number of passes is not limited. 
 	
 	*wcStepTol* specifies the step tolerance for the optimization 
 	in the space of operating parameters. 
@@ -367,13 +370,13 @@ class WorstCase(object):
 	  parameters and initial worst case operating parameters
 	* ``linwc`` - performance at the linearized worst case point
 	* ``wc`` - worst case performance (at the worst case point)
+	* ``dist`` - distance of worst case point from the origin of
+	  the statistical parameters
 	* ``op`` - operating parameter values at the worst case point
 	* ``stat`` - statistical parameter values at the worst case point 
 	* ``modules`` - input file modules from the corner where the measure 
 	  was evaluated
-	* ``head`` - name of the head used for computing this measure
-	* ``dist`` - distance of worst case point from the origin of
-	  the statistical parameters
+	* ``head`` - name of the head used for evaluating this measure
 	
 	Status FAILED means that the algorithm failed to converge in 
 	*maxPass* passes. 
@@ -385,7 +388,6 @@ class WorstCase(object):
 	The return value of a call to an object of this class is a 
 	tuple holding the results structure and the *analysisCount* 
 	dictionary. 
-	
 	"""
 	def __init__(
 		self, heads, analyses, measures, corners, 
@@ -407,7 +409,12 @@ class WorstCase(object):
 		self.beta=beta
 		if self.beta<=0:
 			raise PyOpusError(DbgMsg("WC", ("Beta must be greater than zero.")))  
-		self.sigmaBox=sigmaBox if sigmaBox is not None else 2*beta
+		if sigmaBox is None:
+			# Sensible default
+			self.sigmaBox=10 if beta<=5 else 2*beta
+		else:
+			self.sigmaBox=sigmaBox
+		# Check sigmaBox
 		if self.sigmaBox<2*self.beta:
 			raise PyOpusError(DbgMsg("WC", ("Box cosntraint on statistical parameters must be greater than 2*beta.")))  
 		self.linearWc=linearWc
@@ -809,12 +816,15 @@ class WorstCase(object):
 		if not skipOp:
 			sensNames=sensNames+self.opNames
 		
-		absPerturb=np.array((self.statHi-self.statLo)/self.perturbationScaling)
+		absPerturb={ 
+			name: 2*self.sigmaBox/self.perturbationScaling 
+			for name, desc in self.statParamDesc.items()
+		}
 		if not skipOp:
-			absPerturb=np.hstack((
-				absPerturb, 
-				(self.opHi-self.opLo)/self.perturbationScaling 
-			))
+			absPerturb.update({
+				name: (desc['hi']-desc['lo'])/self.perturbationScaling 
+				for name, desc in self.opParamDesc.items()
+			})
 			
 		sensDefaults={
 			"diffType": 1, 
@@ -827,7 +837,6 @@ class WorstCase(object):
 			{
 				"lo": self.opLo, 
 				"hi": self.opHi, 
-				"initial": atOpx
 			}, 
 			self.opNames
 		)
@@ -835,41 +844,43 @@ class WorstCase(object):
 			{
 				"lo": self.statLo, 
 				"hi": self.statHi, 
-				"initial": atStatx
 			}, 
 			self.statNames
 		)
 		
+		params={ self.statNames[ii]: atStatx[ii] for ii in range(atStatx.shape[0]) }
 		if not skipOp:
 			ev.setParameters(self.fixedParams)
 			sens=Sensitivity(
 				ev, [statParamDesc, opParamDesc], sensNames, 
 				**sensDefaults
 			)
-			propDiff,delta,anCount=sens(np.hstack((atStatx, atOpx)))
+			params.update({
+				self.opNames[ii]: atOpx[ii] for ii in range(atOpx.shape[0])
+			})
+			propDiff,delta,anCount=sens(params)
 		else:
 			ev.setParameters([self.fixedParams, paramDict(atOpx, self.opNames)])
 			sens=Sensitivity(
 				ev, [statParamDesc], sensNames, 
 				**sensDefaults
 			)
-			propDiff,delta,anCount=sens(atStatx)
+			propDiff,delta,anCount=sens(params)
 			
 		if self.debug:
 			DbgMsgOut("WC", "  Screening, %s" % dbgName(wcName, component))
 		
 		screenDefaults={
-			'contribThreshold': self.screenThreshold # 0.01
+			'contribThreshold': self.screenThreshold, # 0.01
+			'debug': self.debug, 
 		}
 		screenDefaults.update(self.screenOptions)
 		
 		# Get property differences for (measure, component)
-		if component is None:
-			# propDiff=propDiff[wcName]['default'] 
-			propDiff=next(iter(propDiff[wcName].values()))
-		else:
+		propDiff=sens.diffVector(wcName, next(iter(propDiff[wcName].keys())))
+		if component is not None:
 			# propDiff=propDiff[wcName]['default'][:,component]
-			propDiff=next(iter(propDiff[wcName].values()))[:,component]
+			propDiff=propDiff[:,component]
 		
 		# Screening
 		outNdx, inNdx = screen(propDiff, delta, sensNames, **screenDefaults)
@@ -1270,7 +1281,7 @@ class WorstCase(object):
 			# Increase pass count
 			atPass+=1
 			
-			if atPass>=self.maxPass:
+			if self.maxPass is not None and atPass>=self.maxPass:
 				if self.debug:
 					DbgMsgOut("WC", "  Maximum number of passes reached, stopping (%s)" % dbgName(wcName, component))
 				result['status']="FAILED"
@@ -1281,6 +1292,9 @@ class WorstCase(object):
 		result['passes']=atPass
 		result['evals']=np.array(nevals).sum()
 		# print(nevals)
+		
+		# pprint(result['stat'])
+		# pprint(result['op'])
 		
 		return result, analysisCount
 	

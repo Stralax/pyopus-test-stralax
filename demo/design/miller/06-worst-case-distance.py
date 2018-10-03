@@ -34,7 +34,7 @@ if __name__=='__main__':
 		}
 	}
 		
-	# Worst case performances (skip area, transistor op conditions, and auxiliary measures)
+	# Worst case performances (skip area and auxiliary measures)
 	wcList=list(measures.keys())
 	wcList.sort()
 	wcList.remove('area')

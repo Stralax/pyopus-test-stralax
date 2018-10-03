@@ -219,7 +219,8 @@ class WorstCaseDistance(WorstCase):
 	class for details on *heads*, *analyses*, *measures*, and *variables*. 
 	
 	*corners* is the dictionary of corner definitions, exactly one 
-	corner for every head. 
+	corner for every head. These are prototype corners and do not 
+	specify any operating or statistical parameters. 
 	
 	Performance measures that are vectors can also be a subject of 
 	worst case distance analysis. 
@@ -268,23 +269,25 @@ class WorstCaseDistance(WorstCase):
 	* ``component`` - index of the performance measure's component
 	  ``None`` for scalar performance measures
 	* ``type`` - ``lower`` or ``upper``
+	* ``passes`` - number of algorithm passes
+	* ``evals`` - number of evaluations
+	* ``status`` - ``OK``, ``FAILED``, ``OUTSIDE+``, ``OUTSIDE-``, 
+	  ``SENS+``, or ``SENS-``
 	* ``nominal`` - nominal performance
 	* ``nominal_wcop`` - performance at nominal statistical 
 	  parameters and initial worst case operating parameters
 	* ``linwc`` - performance at the linearized worst case 
 	  distance point
 	* ``wc`` - performance at the worst case distance point
-	* ``scr_stat`` - list of statistical parameters (screened)
-	* ``scr_op`` - list of op parameters (screened)
 	* ``lindist`` - linearized worst case distance
 	* ``dist`` - worst case distance
 	* ``op`` - operating parameter values at the worst case 
 	  distance point
 	* ``stat`` - statistical parameter values at the worst case 
 	  distance point
-	* ``evals`` - number of evaluations
-	* ``status`` - ``OK``, ``FAILED``, ``OUTSIDE+``, ``OUTSIDE-``, 
-	  ``SENS+``, or ``SENS-``
+	* ``modules`` - input file modules from the corner where the measure 
+	  was evaluated
+	* ``head`` - name of the head used for evaluating this measure
 	
 	Status FAILED means that the algorithm failed to converge in 
 	*maxPass* passes. 

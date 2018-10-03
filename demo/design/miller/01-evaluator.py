@@ -20,8 +20,8 @@ import pickle
 import numpy as np
 
 if __name__=='__main__':
-	# Prepare statistical parameters dictionary with nominal values (0)
-	nominalStat={ name: 0.0 for name, desc in statParams.items() }
+	# Prepare statistical parameters dictionary with nominal values
+	nominalStat={ name: desc['dist'].mean() for name, desc in statParams.items() }
 	
 	# Prepare operating parameters dictionary with nominal values
 	nominalOp={ name: desc['init'] for name, desc in opParams.items() }

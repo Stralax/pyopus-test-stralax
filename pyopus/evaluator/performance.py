@@ -501,15 +501,12 @@ class PerformanceEvaluator:
 				res[key]=l
 			
 		return res
-			
-	def _compile(self):
-		"""
-		Prepares internal structures for faster processing. 
-		This function should never be called by the user. 
-		"""
+	
+	@staticmethod
+	def buildHCLists(heads, corners):
 		# Build defined modules sets for heads
 		definedModulesSets={}
-		for headName, head in self.heads.items():
+		for headName, head in heads.items():
 			# Check heads for simulator and moddefs
 			if 'simulator' not in head:
 				raise PyOpusError(DbgMsg("PE", "No simulator specified for head '%s'." % headName))
@@ -517,15 +514,15 @@ class PerformanceEvaluator:
 				raise PyOpusError(DbgMsg("PE", "No definitions specified for head '%s'." % headName))
 			
 			definedModulesSets[headName]=set(head['moddefs'].keys())
-			
+		
 		# Head names
-		headNames=self.heads.keys()
+		headNames=heads.keys()
 		# Double dictionary holding corner definitions, first key is head
-		self.cornersHC={}
+		cornersHC={}
 		# Double dictionary holding corner definitions, first key is corner name
-		self.cornersCH={}
+		cornersCH={}
 		# Fill them with corner definitions
-		for key, cdef in self.corners.items():
+		for key, cdef in corners.items():
 			if type(key) is tuple:
 				# corner name, head name or tuple of heads
 				cornerName, headList = key
@@ -544,7 +541,7 @@ class PerformanceEvaluator:
 					definedModulesSets[headName]
 				)
 				
-				if headName not in self.heads:
+				if headName not in heads:
 					raise PyOpusError(DbgMsg("PE", "Corner '%s' uses an undefined head '%s'." % (cornerName, headName)))
 				
 				if len(missingSet)>0:
@@ -554,17 +551,31 @@ class PerformanceEvaluator:
 					raise PyOpusError(DbgMsg("PE", "List of modules for corner '%s' contains duplicates." % (cornerName)))
 				
 				# Add to cornersHC
-				if headName not in self.cornersHC:
-					self.cornersHC[headName]={}
-				if cornerName in self.cornersHC[headName]:
+				if headName not in cornersHC:
+					cornersHC[headName]={}
+				if cornerName in cornersHC[headName]:
 					raise PyOpusError(DbgMsg("PE", "Corner '%s' defined multiple times for head '%s'." % (cornerName, headName)))
-				self.cornersHC[headName][cornerName]=cdef
+				cornersHC[headName][cornerName]=cdef
 				
 				# Add to cornersCH
-				if cornerName not in self.cornersCH:
-					self.cornersCH[cornerName]={}
-				self.cornersCH[cornerName][headName]=cdef
-				
+				if cornerName not in cornersCH:
+					cornersCH[cornerName]={}
+				cornersCH[cornerName][headName]=cdef
+		
+		return cornersHC, cornersCH, definedModulesSets
+		 
+	def _compile(self):
+		"""
+		Prepares internal structures for faster processing. 
+		This function should never be called by the user. 
+		"""
+		# Double dictionary holding corner definitions, first key is head
+		# Double dictionary holding corner definitions, first key is corner name
+		# Sets of defined modules per head
+		self.cornersHC, self.cornersCH, definedModulesSets = PerformanceEvaluator.buildHCLists(
+			self.heads, self.corners
+		)
+		
 		# List of dependent measures
 		dependentMeasures=set()
 		for measureName in self.activeMeasures:

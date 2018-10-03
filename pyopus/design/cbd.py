@@ -486,6 +486,10 @@ class CornerBasedDesign(object):
 		for measureName in measureNames:
 			measure=self.measures[measureName]
 			
+			# Corners list is empty, skip this measure because it won't be evaluated
+			if 'corners' in measure and len(measure['corners'])==0:
+				continue
+			
 			# Compute norm
 			if self.norms is not None and measureName in self.norms:
 				# Norm given
