@@ -14,7 +14,7 @@ from ..misc.debug import DbgMsgOut, DbgMsg
 from .sensitivity import Sensitivity, screen
 from ..evaluator.performance import PerformanceEvaluator, updateAnalysisCount
 from ..evaluator.aggregate import *
-from ..evaluator.auxfunc import listParamDesc, paramDict, paramList, dictParamDesc
+from ..evaluator.auxfunc import listParamDesc, paramDict, paramList
 from ..evaluator.transform import ParameterTransformation
 from ..parallel.cooperative import cOS
 from .. import PyOpusError
@@ -416,7 +416,7 @@ class WorstCase(object):
 			self.sigmaBox=sigmaBox
 		# Check sigmaBox
 		if self.sigmaBox<2*self.beta:
-			raise PyOpusError(DbgMsg("WC", ("Box cosntraint on statistical parameters must be greater than 2*beta.")))  
+			raise PyOpusError(DbgMsg("WC", ("Box constraint on statistical parameters must be greater than 2*beta.")))  
 		self.linearWc=linearWc
 		self.alternating=alternating
 		self.evaluatorOptions=evaluatorOptions
@@ -471,10 +471,6 @@ class WorstCase(object):
 		# Parameter ranges
 		self.opLo=np.array(listParamDesc(self.opParamDesc, self.opNames, "lo"))
 		self.opHi=np.array(listParamDesc(self.opParamDesc, self.opNames, "hi"))
-		# self.statLo=np.array(listParamDesc(self.statParamDesc, self.statNames, "lo"))
-		# self.statHi=np.array(listParamDesc(self.statParamDesc, self.statNames, "hi"))
-		self.statLo=-np.ones(len(self.statNames))*self.sigmaBox
-		self.statHi=np.ones(len(self.statNames))*self.sigmaBox
 		
 		# Transform
 		self.transform=ParameterTransformation(
@@ -827,26 +823,24 @@ class WorstCase(object):
 			})
 			
 		sensDefaults={
-			"diffType": 1, 
+			"diffType": "central", 
 			'absPerturb': absPerturb
 		}
 		sensDefaults.update(self.sensOptions)
 		
 		# Set init to atOpx and atStatx
-		opParamDesc=dictParamDesc(
-			{
-				"lo": self.opLo, 
-				"hi": self.opHi, 
-			}, 
-			self.opNames
-		)
-		statParamDesc=dictParamDesc(
-			{
-				"lo": self.statLo, 
-				"hi": self.statHi, 
-			}, 
-			self.statNames
-		)
+		opParamDesc={
+			name: {
+				'lo': self.opParamDesc[name]['lo'], 
+				'hi': self.opParamDesc[name]['hi']
+			} for name in self.opNames
+		}
+		statParamDesc={
+			name: {
+				'lo': -self.sigmaBox, 
+				'hi': self.sigmaBox
+			} for name in self.statNames
+		}
 		
 		params={ self.statNames[ii]: atStatx[ii] for ii in range(atStatx.shape[0]) }
 		if not skipOp:
@@ -927,8 +921,8 @@ class WorstCase(object):
 		paramNames=screenedStatNames+screenedOpNames
 		
 		# Prepare bounds
-		paramLo=np.hstack((self.statLo[inNdxStat], self.opLo[inNdxOp]))
-		paramHi=np.hstack((self.statHi[inNdxStat], self.opHi[inNdxOp]))
+		paramLo=np.hstack((-np.ones(len(inNdxStat))*self.sigmaBox, self.opLo[inNdxOp]))
+		paramHi=np.hstack(( np.ones(len(inNdxStat))*self.sigmaBox, self.opHi[inNdxOp]))
 		
 		# Join worst statistical and worst op parameters as initial point
 		paramIni=np.hstack((
@@ -1033,7 +1027,7 @@ class WorstCase(object):
 		# Transform to actual parameter values for storage
 		result={
 			'wc': worstPerf, 
-			'stat': self.transform(solStat, inverse=True), 
+			'stat': self.transform(solStat), 
 			'op': solOp, 
 			'dist': (atStatx**2).sum()**0.5, 
 		}
@@ -1178,7 +1172,7 @@ class WorstCase(object):
 				atPass+=1
 				result['status']="OK"
 				result['stat']=self.transform(
-					paramDict(np.zeros(self.nStat), self.statNames),  inverse=True
+					paramDict(np.zeros(self.nStat), self.statNames)
 				)
 				result['op']=paramDict(atOpx, self.opNames)
 				result['wc']=result['nominal_wcop']
@@ -1244,7 +1238,7 @@ class WorstCase(object):
 				# atStatxLin=(1.0-1e-7)*((beta**2-beta0**2)**0.5)*ssens/(ssens**2).sum()**0.5
 				ssensNorm=(ssens**2).sum()**0.5
 				if ssensNorm!=0.0:
-					atStatxLin=(1.0-1e-7)*beta*ssens/(ssens**2).sum()**0.5 
+					atStatxLin=(1.0-1e-7)*beta*ssens/ssensNorm
 				else:
 					atStatxLin=np.zeros(self.nStat)
 				if lower:

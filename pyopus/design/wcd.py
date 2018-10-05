@@ -454,8 +454,8 @@ class WorstCaseDistance(WorstCase):
 		paramNames=screenedStatNames+screenedOpNames
 		
 		# Prepare bounds
-		paramLo=np.hstack((self.statLo[inNdxStat], self.opLo[inNdxOp]))
-		paramHi=np.hstack((self.statHi[inNdxStat], self.opHi[inNdxOp]))
+		paramLo=np.hstack((-np.ones(len(inNdxStat))*self.sigmaBox, self.opLo[inNdxOp]))
+		paramHi=np.hstack(( np.ones(len(inNdxStat))*self.sigmaBox, self.opHi[inNdxOp]))
 				
 		# Join statistical and op parameters as initial point
 		paramIni=np.hstack((
@@ -576,7 +576,7 @@ class WorstCaseDistance(WorstCase):
 		result={
 			'wc': worstPerf, 
 			'dist': wcdSign*(atStatx**2).sum()**0.5, 
-			'stat': self.transform(solStat, inverse=True), 
+			'stat': self.transform(solStat), 
 			'op': solOp, 
 		}
 		if self.linearWc:
@@ -763,7 +763,9 @@ class WorstCaseDistance(WorstCase):
 			nrm=(ssens**2).sum()**0.5
 			if (
 				nrm==0.0 or 
-				np.abs(target-atWorstCase)/nrm>=((self.statHi-self.statLo)**2).sum()**0.5/2
+				# compare required distance for reaching target 
+				# with half of sigmaBox main diagonal
+				np.abs(target-atWorstCase)/nrm>=self.sigmaBox*(len(self.statNames))**0.5 
 			):
 				zeroSens=True
 			else:
@@ -792,8 +794,8 @@ class WorstCaseDistance(WorstCase):
 					
 				atStatxLin=atStatx+atStatdxLin
 				# Slide along boundary
-				atStatxLin=np.where(atStatxLin>self.statHi, self.statHi, atStatxLin)
-				atStatxLin=np.where(atStatxLin<self.statLo, self.statLo, atStatxLin)
+				atStatxLin=np.where(atStatxLin>self.sigmaBox, self.sigmaBox, atStatxLin)
+				atStatxLin=np.where(atStatxLin<-self.sigmaBox, -self.sigmaBox, atStatxLin)
 				# Move
 				atStatx=atStatxLin
 			
@@ -889,7 +891,7 @@ class WorstCaseDistance(WorstCase):
 		for res in results:
 			if res is None:
 				continue
-			txt+="%*s" % (nMeasureName, res['name'])
+			txt+="%*s" % (nMeasureName, dbgName(res['name'],res['component']))
 			if res['type']=="upper":
 				txt+=" < "
 			else:

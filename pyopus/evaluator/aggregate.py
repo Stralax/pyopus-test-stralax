@@ -55,7 +55,7 @@ __all__ = normalizationNames + shaperNames + reductionNames + [
 		'formatParameters', 'Aggregator', 
 	] 
 
-def formatParameters(param, inputOrder=None, nParamName=15, nNumber=15, nSig=6):
+def formatParameters(param, inputOrder=None, nParamName=15, nNumber=24, nSig=16):
 	"""
 	Returns string representation of a parameter dictionary *param* where the 
 	ordering of parameters is specified by *inputOrder*. The width of parameter 

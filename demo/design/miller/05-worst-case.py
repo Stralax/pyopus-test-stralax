@@ -49,7 +49,7 @@ if __name__=='__main__':
 	wc=WorstCase(
 		heads, analyses, measures, corners, statParams, opParams, variables=variables, 
 		fixedParams=atDesign, 
-		beta=3.0, sigmaBox=6, 
+		beta=3.0, sigmaBox=10, 
 		debug=4, 
 		screenOptions={'debug': 1}, 
 		spawnerLevel=0

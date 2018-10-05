@@ -502,7 +502,7 @@ class Spectre(Simulator):
 	  method. 
 	  
 	Seting *saveSplit* to ``True`` splits a job group in multiple 
-	job groups with differing setws of save directives. Setting it to 
+	job groups with differing sets of save directives. Setting it to 
 	``False`` (default) joins the save directives from all jobs in a job 
 	group. 
 	"""

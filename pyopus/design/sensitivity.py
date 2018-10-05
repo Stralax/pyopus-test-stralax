@@ -6,6 +6,8 @@
 
 Uses finite differences to estimate the sensitivities of performance 
 measures to input parameters. 
+
+Parameter screening is possible based on sensitivity results. 
 """ 
 
 from ..misc.debug import DbgMsgOut, DbgMsg
@@ -14,6 +16,7 @@ from ..evaluator.auxfunc import listParamDesc, paramDict
 from ..parallel.cooperative import cOS
 from .. import PyOpusError
 import numpy as np
+from pprint import pprint
 
 
 __all__ = [ 'Sensitivity', 'screen' ] 
@@ -30,42 +33,55 @@ class Sensitivity(object):
 	corresponds to one parameter. Every entry is a dictionary 
 	with the following members 
 	
-	  * lo .. lower bound
+	  * lo .. lower bound (no lower bound if omitted). 
 	  * hi .. upper bound
+	  * init .. parameter value where the sensitivity will be 
+	    computed (optional)
 	
 	*paramDesc* can be a list in which case the complete set of 
 	parameters is the union of parameters specified by list 
 	memebers. 
 	
 	*paramNames* specifies the order of parameters in the 
-	sensitivity vector. 
+	sensitivity vector. If not specified a default parameter ordering 
+	is constructed and stored in the ``paramNames`` member. 
 	
 	Setting *debug* to a value greater than 0 turns on debug messages. 
 	The verbosity is proportional to the specified number. 
 	
 	*diffType* is the finite difference type 
-	(0=central, 1=forward, 2=backward)
+	(``central``, ``forward``, or ``backward``)
 	
-	*relPerturb* specifies the relative perturbation with respet 
-	to the allowed parameter span given by lo and hi. 
+	*absPerturb* specifies the absolute perturbation. If it is a single 
+	value it applies to all parameters. If it is a dictionary it applies 
+	to parameters listed in the dictionary. 
 	
-	*absPerturb* overrides *relPerturb*. It specifies the absolute
-	perturbation of the parameters. 
+	*relPerturbHiLo* specifies the relative perturbation with respect 
+	to the allowed parameter span given by ``lo`` and ``hi`` members of 
+	the *paramDesc* dictionary. If it is a single value it applies to all 
+	parameters for which a finite ``lo`` and ``hi`` value are specified. 
+	If it is a dictionary it applies only to parameters listed in the 
+	dictionary (provided they have finite ``lo`` and ``hi`` specified). 
 	
-	If *relPerturb* (or *absPerturb*) is scalar the same 
-	perturbation is applied to all parameters. If it is a vector 
-	its components specify the perturbations of individual 
-	parameters in the order given by *paramNames*. 
+	*relPerturbValue* specified teh relative perturbation with respect 
+	to the parameter value. If it is a single value it applies to all 
+	parameters with nonzero value. If it is a dictionary it applies to 
+	parameters listed in the dictionary (provided they have nonzero 
+	value). 
+	
+	If *clipping* is set to ``True`` the perturbed values are verified 
+	against ``lo`` and ``hi``. If a bound is violated the finite difference 
+	type for that parameter is change so that the violation is remedied. 
 	
 	If *spawnerLevel* is not greater than 1 the evaluations of 
 	perturbed points are dispatched to available computing nodes. 
 	
-	The number of circuit evaluations is stored in the neval member. 
+	The number of circuit evaluations is stored in the ``neval`` member. 
 	
-	Calling convention: obj(x0) where *x0* is a vector of parameters
-	specifying the point where the sensitivity should be computed. 
-	The components represent parameters in the order specified by
-	*paramNames*. The sensitivities are computed at *x0*. 
+	Calling convention: obj(x0) where *x0* is a dictionary of parameter 
+	values specifying the point where the sensitivity should be computed. 
+	If omitted the values in the ``init` member of the *paramDesc* are 
+	used. 
 	
 	Returns a tuple with performance deltas as the first member, 
 	the parameter perturbations as the second member, and the 
@@ -73,23 +89,14 @@ class Sensitivity(object):
 	
 	The performance deltas are returned in a double dictionary 
 	where the first index is the performance measure name and the 
-	second index is the corner name. 
-	
-	Every performance delta is a vector whose components correspond 
-	to parameters in the order given by *paramNames*. The vector 
-	holds the perturbations for one performance measure in one corner. 
-	If the performance measure is a vector the first index is the 
-	index of parameter and the remaining indices are indices of 
-	performance measure's component. 
+	second index is the corner name. Every member is a list of 
+	values coresponding to parameters ordered as specified by 
+	*paramNames*. 
 	
 	If the computation of a performance delta for some parameter 
 	perturbation fails (i.e. any of the points required for computing the 
 	performance delta fail to produce a valid result) the corresponding 
-	component of the vector is ``NaN``. 
-	
-	If the computation of a particular performance measure fails for all 
-	perturbations the size of the performance measure vector is unknown. 
-	In this	case the performance delta entry has zero size. 
+	entry in the list is ``None``. 
 	
 	Dividing performance deltas by parameter perturbations 
 	results in the sesitivities. This holds regardless of the type of 
@@ -102,11 +109,20 @@ class Sensitivity(object):
 	during the last call to the object in the *analysisCount* 
 	member. 
 	"""
-	def __init__(self, evaluator, paramDesc, paramNames, debug=0, 
-	        absPerturb=None, relPerturbHiLo=None, relPerturbValue=None, diffType=0, 
+	def __init__(self, evaluator, paramDesc, paramNames=None, debug=0, 
+	        absPerturb=None, relPerturbHiLo=None, relPerturbValue=None, 
+	        clipping=True, diffType="central", 
 		spawnerLevel=1
 	):
-		self.diffType=diffType	# 0=central difference, 1=forward difference, 2=backward difference
+		if diffType=='central':
+			self.diffType=0
+		elif diffType=='forward':
+			self.diffType=1
+		elif diffType=='backward':
+			self.diffType=2
+		else:
+			raise PyOpusError(DbgMsg("SENS", "Unknown finite differentiation type '%s'." % (diffType)))
+		
 		self.absPerturb=absPerturb
 		self.relPerturbHiLo=relPerturbHiLo
 		self.relPerturbValue=relPerturbValue
@@ -116,6 +132,7 @@ class Sensitivity(object):
 		self.debug=debug
 		
 		self.spawnerLevel=spawnerLevel
+		self.clipping=clipping
 		
 		# Build the list of parameters by merging dictionaries
 		if type(paramDesc) is list or type(paramDesc) is tuple:
@@ -124,7 +141,10 @@ class Sensitivity(object):
 				self.paramDesc.update(entry)
 		else:
 			self.paramDesc=paramDesc
-	
+		
+		if self.paramNames is None:
+			self.paramNames=list(self.paramDesc.keys())
+			
 	def preparePerturbations(self, x0):
 		self.val=[]
 		self.delta=[]
@@ -175,39 +195,43 @@ class Sensitivity(object):
 			
 			self.delta.append(delta)
 			
-			# Compute points
 			ptype=self.diffType
-			if ptype==0 and val+delta/2>hi:
-				# Switch to backward
-				ptype=2
-				if self.debug:
-					DbgMsgOut("SENS", "Switching from central to backward difference for parameter '%s'." % (name))
-			if ptype==0 and val-delta/2<lo:
-				# Switch to forward
-				ptype=1
-				if self.debug:
-					DbgMsgOut("SENS", "Switching from central to forward difference for parameter '%s'." % (name))
-			if ptype==1 and val+delta>hi:
-				# Switch to backward
-				ptype=2
-				if self.debug:
-					DbgMsgOut("SENS", "Switching from forward to backward difference for parameter '%s'." % (name))
-			if ptype==2 and val-delta<lo:
-				# Switch to forward
-				ptype=1
-				if self.debug:
-					DbgMsgOut("SENS", "Switching from backward to forward difference for parameter '%s'." % (name))
-			if ptype==1 and val+delta>hi:
-				# Give up
-				raise PyOpusError(DbgMsg("SENS", "All perturbations of parameter '%s' are outside bounds." % (name)))
-			if ptype==2 and val-delta<lo:
-				# Give up
-				raise PyOpusError(DbgMsg("SENS", "All perturbations of parameter '%s' are outside bounds." % (name)))
 			
-			self.ptype.append(ptype)
+			# Clipping
+			if self.clipping:
+				if ptype==0 and val+delta/2>hi:
+					# Switch to backward
+					ptype=2
+					if self.debug:
+						DbgMsgOut("SENS", "Switching from central to backward difference for parameter '%s'." % (name))
+				if ptype==0 and val-delta/2<lo:
+					# Switch to forward
+					ptype=1
+					if self.debug:
+						DbgMsgOut("SENS", "Switching from central to forward difference for parameter '%s'." % (name))
+				if ptype==1 and val+delta>hi:
+					# Switch to backward
+					ptype=2
+					if self.debug:
+						DbgMsgOut("SENS", "Switching from forward to backward difference for parameter '%s'." % (name))
+				if ptype==2 and val-delta<lo:
+					# Switch to forward
+					ptype=1
+					if self.debug:
+						DbgMsgOut("SENS", "Switching from backward to forward difference for parameter '%s'." % (name))
+				if ptype==1 and val+delta>hi:
+					# Give up
+					raise PyOpusError(DbgMsg("SENS", "All perturbations of parameter '%s' are outside bounds." % (name)))
+				if ptype==2 and val-delta<lo:
+					# Give up
+					raise PyOpusError(DbgMsg("SENS", "All perturbations of parameter '%s' are outside bounds." % (name)))
+			
+			# All parameters central difference? 
 			if ptype!=0:
 				allCentral=False
-		
+			
+			self.ptype.append(ptype)
+			
 		# Compute perturbations
 		self.ndxp=[]
 		self.ndxn=[]
@@ -224,6 +248,7 @@ class Sensitivity(object):
 			atndx+=1
 		
 		for ii in range(len(self.paramNames)):
+			ptype=self.ptype[ii]
 			if ptype==0:
 				self.pval.append(self.val[ii]+self.delta[ii]/2)
 				self.pval.append(self.val[ii]-self.delta[ii]/2)
@@ -246,7 +271,7 @@ class Sensitivity(object):
 				self.ndxn.append(atndx)
 				self.ndxp.append(0)
 				atndx+=1
-				
+			
 	def jobGenerator(self, x0):
 		for ii in range(len(self.pval)):
 			pndx=self.pndx[ii]
@@ -331,6 +356,22 @@ class Sensitivity(object):
 		return diffs, self.delta, self.analysisCount
 	
 	def diffVector(self, measureName, cornerName):
+		"""
+		Returns the vector of performance differences in the order 
+		specified by *parameterNames* for the given *measureName* 
+		and *cornerName*. If the performance difference is an array 
+		(vector measures) the first index in the returned array is 
+		the parameter index while the remaining indices correspond 
+		to performance measure's indices. 
+		
+		If some performance difference is not computed due to errors 
+		the corresponding components of the returned array are set to
+		``np.nan``. 
+		
+		If all performance measures fail to be computed for all 
+		parameters the size of the array is unknown. In that case an 
+		empty array is returned. 
+		"""
 		diffs=self.results[measureName][cornerName]
 		
 		# Scan all deltas, get vector length
@@ -375,17 +416,17 @@ def screen(diffVector, delta, paramNames=None, contribThreshold=0.01, cumulative
 	*delta* is the vector of parameter perturbations. 
 	
 	A parameter is considered to have low influence if its relative 
-	contribution is below *contribThreshold*. The relative cumulative 
-	contribution of the set of parameters with low influence may 
+	contribution is below *contribThreshold* and the relative cumulative 
+	contribution of the set of all parameters with low influence does 
 	not exceed *cumulativeThreshold*. 
 	
 	If *useSens* is set to ``True`` the performance measure 
 	sensitivities are used instead of deltas. This makes sense only 
 	if all parameters are expressed in the same units. 
 	
-	If *squared* is set to ``False`` the absolute sensitivities are 
-	used instead of squared sensitivities in the computation of the 
-	relative influence. 
+	If *squared* is set to ``False`` the absolute sensitivities/deltas 
+	are used instead of squared sensitivities/deltas in the computation 
+	of the relative influence. 
 	"""
 	# Default parameter names
 	if paramNames is None:
@@ -451,7 +492,7 @@ def screen(diffVector, delta, paramNames=None, contribThreshold=0.01, cumulative
 	if debug:
 		DbgMsgOut("SENS", "Screening report")
 		DbgMsgOut("SENS", "Parameter with lowest influence above screening threshold: "+str(paramNames[ii[thri[0]]]))
-		DbgMsgOut("SENS", "%30s %12s %12s %12s" % ("name", "sens", "rel", "cum"))
+		DbgMsgOut("SENS", "%30s %12s %12s %12s" % ("name", "sens" if useSens else "diff", "rel", "cum"))
 		for jj in range(len(paramNames)):
 			DbgMsgOut("SENS", "%30s %12.2e %12.2e %12.2e" % (
 					paramNames[ii[jj]],
