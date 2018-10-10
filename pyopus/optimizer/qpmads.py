@@ -728,7 +728,7 @@ class QPMADS(ConstrainedOptimizer):
 	violate bound to the value of the respective bound. This makes the 
 	point feasible. 
 	
-	Setting *boundSnap* to ``True`` shortens the all steps that result in 
+	Setting *boundSnap* to ``True`` shortens all steps that result in 
 	bound violation to such extent that the resulting point lies on the 
 	bound with largest violation. This makes the point feasible. 
 	
