@@ -183,7 +183,7 @@ from numpy import array, ndarray, iscomplex, dtype
 from sys import exc_info
 from traceback import format_exception, format_exception_only
 from ..simulator import simulatorClass
-from ..simulator.base import NoneSimulationResults
+from ..simulator.base import BlankSimulationResults
 from ..misc.debug import DbgMsgOut, DbgMsg
 from ..misc.identify import locationID
 from ..parallel.cooperative import cOS
@@ -1592,7 +1592,6 @@ class PerformanceEvaluator:
 		self.results=results
 		self.analysisCount=analysisCount
 		
-		
 		# Handle blank analyses
 		for headName in self.dependentJobListForHead.keys():
 			jobList=self.dependentJobListForHead[headName]
@@ -1604,7 +1603,7 @@ class PerformanceEvaluator:
 				params.update(inputParams)
 				params.update(job['params'])
 				
-				res=NoneSimulationResults(params, job['variables'], self.results)
+				res=BlankSimulationResults(params, job['variables'], self.results)
 				
 				# Store in a file
 				if self.storeResults:
