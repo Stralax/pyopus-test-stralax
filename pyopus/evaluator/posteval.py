@@ -497,7 +497,7 @@ class PostEvaluator:
 						trcVecs[traceKey]=None
 						sclVecs[traceKey]=None
 					
-					# Skip to next results file
+					# Skip to next results file 
 					continue
 				
 				# Environment from result
