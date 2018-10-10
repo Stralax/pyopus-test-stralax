@@ -84,8 +84,14 @@ analyses = {
 			'rfb': 1e6
 		},
 		'saves': [ "all()" ], 
-		'command': "ac(1, 1e12, 'dec', 10)"
+		'command': "ac(10, 1e12, 'dec', 10)"
 	}, 
+	# Rfb and Cin should be large enough. Small values cause a plateau of incorrect 
+	# rejection ratios at very low frequencies. This plateau ends at a frequency which 
+	# is too high. 
+	# The optimizer exploits this by lowering bandwidth and increasing gain. 
+	# The obtained rejection ratios are then incorrect in some cases, i.e. too high. 
+	# Therefore we require the bandwidth to be at least 100Hz and measure gain at 10Hz. 
 	'accom': {
 		'head' : 'opus', 
 		'modules': [ 'def', 'tbrr' ], 
@@ -93,13 +99,13 @@ analyses = {
 		}, 
 		'params': {
 			'rfb': 1e9, 
-			'cin': 0.1, 
+			'cin': 1, 
 			'accom': 1.0, 
 			'acvdd': 0.0, 
 			'acvss': 0.0
 		},
 		'saves': [ "all()" ], 
-		'command': "ac(1, 1e9, 'dec', 10)"
+		'command': "ac(10, 1e9, 'dec', 10)"
 	}, 
 	'acvdd': {
 		'head' : 'opus', 
@@ -108,13 +114,13 @@ analyses = {
 		}, 
 		'params': {
 			'rfb': 1e9, 
-			'cin': 0.1, 
+			'cin': 1, 
 			'accom': 0.0, 
 			'acvdd': 1.0, 
 			'acvss': 0.0
 		},
 		'saves': [ "all()" ], 
-		'command': "ac(1, 1e9, 'dec', 10)"
+		'command': "ac(10, 1e9, 'dec', 10)"
 	}, 	
 	'acvss': {
 		'head' : 'opus', 
@@ -123,13 +129,13 @@ analyses = {
 		}, 
 		'params': {
 			'rfb': 1e9, 
-			'cin': 0.1, 
+			'cin': 1, 
 			'accom': 0.0, 
 			'acvdd': 0.0, 
 			'acvss': 1.0
 		},
 		'saves': [ "all()" ], 
-		'command': "ac(1, 1e9, 'dec', 10)"
+		'command': "ac(10, 1e9, 'dec', 10)"
 	}, 	
 	'noise': {
 		'head' : 'opus', 
@@ -241,20 +247,37 @@ __result=np.array(res)
 	},
 	'gain': {
 		'analysis': 'ac', 
-		'expression': "m.ACmag(m.ACtf(v('out'), v('inp', 'inn')))[0]", 
+		'expression': """
+ndx=m.IatXval(np.abs(scale()), 10.0)[0]
+__result=m.XatI(m.ACmag(m.ACtf(v('out'), v('inp', 'inn'))), ndx)
+""", 
 		'lower': 60.0, 
 	},
+	'bw': {
+		'analysis': 'ac', 
+		'expression': "m.ACbandwidth(m.ACtf(v('out'), v('inp', 'inn')), scale())", 
+		'lower': 100.0, 
+	}, 
 	'gain_com': {
 		'analysis': 'accom', 
-		'expression': "m.ACmag(m.ACtf(v('out'), 1.0))[0]", 
+		'expression': """
+ndx=m.IatXval(np.abs(scale()), 10.0)[0]
+__result=m.XatI(m.ACmag(m.ACtf(v('out'), 1.0)), ndx)
+""", 
 	},
 	'gain_vdd': {
 		'analysis': 'acvdd', 
-		'expression': "m.ACmag(m.ACtf(v('out'), 1.0))[0]", 
+		'expression': """
+ndx=m.IatXval(np.abs(scale()), 10.0)[0]
+__result=m.XatI(m.ACmag(m.ACtf(v('out'), 1.0)), ndx)
+""", 
 	},
 	'gain_vss': {
 		'analysis': 'acvss', 
-		'expression': "m.ACmag(m.ACtf(v('out'), 1.0))[0]", 
+		'expression': """
+ndx=m.IatXval(np.abs(scale()), 10.0)[0]
+__result=m.XatI(m.ACmag(m.ACtf(v('out'), 1.0)), ndx)
+""", 
 	},
 	'ugbw': {
 		'analysis': 'ac', 

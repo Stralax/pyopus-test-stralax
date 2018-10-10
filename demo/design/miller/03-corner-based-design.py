@@ -23,21 +23,21 @@ if __name__=='__main__':
 	# initialDesign={ name: desc['lo'] for name, desc in designParams.items() }
 	# Uncomment this if you want to use the result of nominal design as initial point
 	initialDesign={
-		'c_out':    4.496976e-12, 
-		'diff_l':   3.237868e-06, 
-		'diff_w':   1.541743e-05, 
-		'load_l':   3.077559e-06, 
-		'load_w':   5.160282e-05, 
-		'mirr_l':   2.677943e-06, 
-		'mirr_ld':  3.758176e-06, 
-		'mirr_w':   5.644932e-05, 
-		'mirr_wd':  8.414813e-06, 
-		'mirr_wo':  3.312984e-05, 
-		'out_l':    1.272839e-06, 
-		'out_w':    1.719281e-05, 
-		'r_out':    2.216717e+04, 
+		'c_out':    5.5279783132297961e-12, 
+		'diff_l':   1.4434820838389914e-06, 
+		'diff_w':   2.0440829217287348e-05, 
+		'load_l':   2.9283726962426464e-06, 
+		'load_w':   8.8989703880540860e-05, 
+		'mirr_l':   2.4482215270310378e-06, 
+		'mirr_ld':  2.7105308874583131e-06, 
+		'mirr_w':   5.5737462961759612e-05, 
+		'mirr_wd':  1.3297315468337405e-05, 
+		'mirr_wo':  3.5520239102758784e-05, 
+		'out_l':    1.3614868441784833e-06, 
+		'out_w':    1.7515102184509089e-05, 
+		'r_out':    1.2808449418950073e+04, 
 	}
-	
+
 	# Prepare corners, cartesian product of 
 	#   MOS model:    wp, ws, wo, and wz (named wp, ws, wo, and wz)
 	#   voltages:     1.7 and 2.0        (named vl and vh)
