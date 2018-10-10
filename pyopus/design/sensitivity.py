@@ -271,7 +271,7 @@ class Sensitivity(object):
 				self.ndxn.append(atndx)
 				self.ndxp.append(0)
 				atndx+=1
-			
+		
 	def jobGenerator(self, x0):
 		for ii in range(len(self.pval)):
 			pndx=self.pndx[ii]
@@ -282,8 +282,10 @@ class Sensitivity(object):
 	
 	@staticmethod
 	def jobProcessor(ev, x0, dx):
-		x0.update(dx)
-		result, anCount = ev(x0)
+		x={}
+		x.update(x0)
+		x.update(dx)
+		result, anCount = ev(x)
 		return result, anCount
 	
 	def jobCollector(self, results, analysisCount):
@@ -301,7 +303,7 @@ class Sensitivity(object):
 				
 			updateAnalysisCount(analysisCount, anCount)
 			results[index]=result
-	
+			
 	def __call__(self, x0=None):
 		if x0 is None:
 			x0={ name: desc['init'] for name, desc in self.paramDesc.items() }
@@ -433,7 +435,7 @@ def screen(diffVector, delta, paramNames=None, contribThreshold=0.01, cumulative
 		paramNames=[ ("%d" % ii) for ii in range(delta.size) ]
 	
 	if diffVector is None or diffVector.size==0 or diffVector.size!=delta.size:
-		inIndex=np.array(range(pSensOrd.size))
+		inIndex=np.array(range(len(paramNames)))
 		outIndex=np.array([])
 		
 		if debug:

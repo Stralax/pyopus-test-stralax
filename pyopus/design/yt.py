@@ -433,7 +433,8 @@ class YieldTargeting(object):
 				corner={
 					'params': params, 
 					'modules': res['modules'], 
-					'head': res['head']
+					'head': res['head'], 
+					'name': 'wc_%d_%s_%s' % (atPass, wcName, wcType)
 				}
 				
 				# Add to list
@@ -586,6 +587,7 @@ class YieldTargeting(object):
 					# Extract head name, delete head entry
 					head=corner['head']
 					del corner['head']
+					del corner['name']
 					
 					# Add corner to list of corners
 					corners[(cName, (head,))]=corner

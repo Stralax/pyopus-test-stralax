@@ -316,8 +316,6 @@ class WorstCase(object):
 	The lo-hi range for statistical parameters is equal to 
 	2x *sigmaBox*. 
 	
-	*screenThreshold* is the threshold for parameter screening. 
-	
 	*maximalStopperStep* is the maximal step for which the main 
 	optimization stopper is invoked to check the alignment of 
 	gradients. 
@@ -394,8 +392,14 @@ class WorstCase(object):
 		statParamDesc, opParamDesc, fixedParams={}, variables={}, debug=0, 
 		beta=3.0, sigmaBox=None, linearWc=True, alternating=True, 
 		maxPass=20, wcStepTol=0.01, stepTol=0.01, constrTol=0.01, angleTol=15, 
-		stepScaling=4, perturbationScaling=64, screenThreshold=0.01, maximalStopperStep=0.5, 
-		evaluatorOptions={}, sensOptions={}, screenOptions={}, 
+		stepScaling=4, perturbationScaling=64, maximalStopperStep=0.5, 
+		evaluatorOptions={}, sensOptions={}, 
+		screenOptions={ 
+			'contribThreshold': 0.01, 
+			'cumulativeThreshold': 0.25, 
+			'useSens': False, 
+			'squared': True, 
+		}, 
 		opOptimizerOptions={}, optimizerOptions={}, 
 		spawnerLevel=1
 	):
@@ -431,7 +435,6 @@ class WorstCase(object):
 		self.angleTol=angleTol
 		self.stepScaling=stepScaling # 16
 		self.perturbationScaling=perturbationScaling # 64 # 5 # 8 # 5
-		self.screenThreshold=screenThreshold # 0.01 # 0.01 # 0.0005
 		self.maximalStopperStep=maximalStopperStep # 0.5 # 0.1 # 0.1
 		self.variables=variables
 		
@@ -668,14 +671,17 @@ class WorstCase(object):
 			DbgMsgOut("WC", "  Evaluating extreme op variations and nominal point, %s, %s" % (dbgName(wcName, component), ('lower' if lower else 'upper')))
 		
 		pset=np.zeros((2*self.nOp+1,self.nOp))
+		nameset=["nominal"]
 		for ii in range(self.nOp):
 			# Positive variation
 			pset[1+2*ii][:]=self.opNom
 			pset[1+2*ii][ii]=self.opHi[ii]
+			nameset.append(self.opNames[ii]+" hi")
 			# Negative variation
 			pset[2+2*ii][:]=self.opNom
 			pset[2+2*ii][ii]=self.opLo[ii]
-		
+			nameset.append(self.opNames[ii]+" lo")
+			
 		# Add nominal
 		pset[0][:]=self.opNom
 			
@@ -695,7 +701,7 @@ class WorstCase(object):
 				history[ii]=hval
 			
 			if self.debug>1:
-				DbgMsgOut("WC", "%d: %s=%e" % (ii+1, dbgName(wcName, component), history[ii]))
+				DbgMsgOut("WC", "%d %s: %s=%e" % (ii+1, nameset[ii], dbgName(wcName, component), history[ii]))
 		
 		nevals=pset.shape[0]
 		
@@ -732,13 +738,21 @@ class WorstCase(object):
 			if lower:
 				if pos<nomPerf and pos<neg:
 					worstOpx[ii]=self.opHi[ii]
+					if self.debug:
+						DbgMsgOut("WC", "    %s hi" % self.opNames[ii])
 				elif neg<nomPerf and neg<pos:
 					worstOpx[ii]=self.opLo[ii]
+					if self.debug:
+						DbgMsgOut("WC", "    %s lo" % self.opNames[ii])
 			else:
 				if pos>nomPerf and pos>neg:
 					worstOpx[ii]=self.opHi[ii]
+					if self.debug:
+						DbgMsgOut("WC", "    %s hi" % self.opNames[ii])
 				elif neg>nomPerf and neg>pos:
 					worstOpx[ii]=self.opLo[ii]
+					if self.debug:
+						DbgMsgOut("WC", "    %s lo" % self.opNames[ii])
 		
 		# print "initial", worstOpx
 		
@@ -821,10 +835,11 @@ class WorstCase(object):
 				name: (desc['hi']-desc['lo'])/self.perturbationScaling 
 				for name, desc in self.opParamDesc.items()
 			})
-			
+		
 		sensDefaults={
 			"diffType": "central", 
-			'absPerturb': absPerturb
+			'absPerturb': absPerturb, 
+			"clipping": True, 
 		}
 		sensDefaults.update(self.sensOptions)
 		
@@ -865,7 +880,6 @@ class WorstCase(object):
 			DbgMsgOut("WC", "  Screening, %s" % dbgName(wcName, component))
 		
 		screenDefaults={
-			'contribThreshold': self.screenThreshold, # 0.01
 			'debug': self.debug, 
 		}
 		screenDefaults.update(self.screenOptions)
@@ -954,7 +968,7 @@ class WorstCase(object):
 			#'stepBase': 8.0, 'meshBase': 32.0, 'initialMeshDensity': 32.0, 
 			#'maxStep': 1.0, 'stopStep': 0.01, 
 			'startStep': lastStep, 
-			'stepBase': 4.0, 'meshBase': 16.0, 'initialMeshDensity': 2.0*20, # 16384.0,
+			'stepBase': 4.0, 'meshBase': 16.0, 'initialMeshDensity': 2.0**20, # 16384.0,
 			'maxStep': 1.0, 'stopStep': self.stepTol,
 			'protoset': 2, # minimal=0, maximal=1, 2=orthogonal n+1
 			'unifmat': 5, # 5 = nxn Sobol
@@ -1231,8 +1245,10 @@ class WorstCase(object):
 				ssens=sens[:self.nStat]
 				# beta0
 				# beta0=(np.array(atStatx)[outNdxStat]**2).sum()**0.5
+				
 				# Consider only screened parameters
 				ssens[outNdxStat]=0.0
+				
 				# Compute linear worst case of statistical parameters
 				# Multiply by 1-1e-7 to make sure initial point is feasible
 				# atStatxLin=(1.0-1e-7)*((beta**2-beta0**2)**0.5)*ssens/(ssens**2).sum()**0.5

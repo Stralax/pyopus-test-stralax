@@ -124,7 +124,7 @@ class wcdReporter(Reporter):
 			self.wcd=dist
 			self.hworst=h
 			self.wcdperf=perf	
-		str="iter=%d dist=%.4f h=%e h_worst=%e wcd=%.4f" % (opt.niter, dist, h, self.hworst, self.wcd)
+		str="iter=%d dist=%.4f h=%e h_worst=%e wcd=%.4f perf=%e" % (opt.niter, dist, h, self.hworst, self.wcd, perf)
 		if 'step' in opt.__dict__:
 			str+=" step=%e" % (opt.step)
 		str+=" "+dbgName(self.wcName, self.component)
@@ -228,7 +228,7 @@ class WorstCaseDistance(WorstCase):
 	See the :class:`~pyopus.design.wc.WorstCase` class for the explanation
 	of *statParamDesc*, *opParamDesc*, *fixedParams*, *maxPass*, 
 	*wcStepTol*, *stepTol*, *constrTol*, *angleTol*, *stepScaling*, 
-	*perturbationScaling*, *screenThreshold*, *maximalStopperStep*, 
+	*perturbationScaling*, *maximalStopperStep*, 
 	*evaluatorOptions*, *sensOptions*, *screenOptions*, 
 	*opOptimizarOptions*, *optimizerOptions*, and *spawnerLevel* 
 	options. 
@@ -320,8 +320,14 @@ class WorstCaseDistance(WorstCase):
 		sigmaBox=10, 
 		linearWc=True, alternating=True, 
 		maxPass=20, wcStepTol=0.01, stepTol=0.01, constrTol=0.01, angleTol=15, 
-		stepScaling=4, perturbationScaling=64, screenThreshold=0.01, maximalStopperStep=0.5, 
-		evaluatorOptions={}, sensOptions={}, screenOptions={}, 
+		stepScaling=4, perturbationScaling=64, maximalStopperStep=0.5, 
+		evaluatorOptions={}, sensOptions={}, 
+		screenOptions={
+			'contribThreshold': 0.01, 
+			'cumulativeThreshold': 0.25, 
+			'useSens': False, 
+			'squared': True, 
+		}, 
 		opOptimizerOptions={}, optimizerOptions={}, 
 		spawnerLevel=1
 	):
@@ -335,7 +341,7 @@ class WorstCaseDistance(WorstCase):
 			maxPass=maxPass, wcStepTol=wcStepTol, stepTol=stepTol, 
 			constrTol=constrTol, angleTol=angleTol, 
 			stepScaling=stepScaling, perturbationScaling=perturbationScaling, 
-			screenThreshold=screenThreshold, maximalStopperStep=maximalStopperStep, 
+			maximalStopperStep=maximalStopperStep, 
 			evaluatorOptions=evaluatorOptions, 
 			sensOptions=sensOptions, screenOptions=screenOptions, 
 			opOptimizerOptions=opOptimizerOptions, optimizerOptions=optimizerOptions, 
@@ -427,6 +433,8 @@ class WorstCaseDistance(WorstCase):
 		return self.results, self.analysisCount
 	
 	def wcdOptimization(self, atStatx, atOpx, lastStep, inNdxStat, inNdxOp, outNdxStat, outNdxOp, ev, beta0, wcdSign, target, norm, wcName, component, lower=True):
+		#print("lower", lower, "target", target, "norm", norm, "sign", wcdSign)
+		
 		# Linear worst case distance
 		linDist=(atStatx**2).sum()**0.5
 		
@@ -477,6 +485,7 @@ class WorstCaseDistance(WorstCase):
 		agg=Aggregator(
 			ev, [{
 				'measure': wcName, 
+				# Requirement satified for normalized value <=0
 				'norm': Nabove(target, norm, 1e6) if lower else Nbelow(target, norm, 1e6), 
 				'shape': Slinear2(1.0,1.0), 
 				'reduce': Rworst(component)
@@ -492,7 +501,7 @@ class WorstCaseDistance(WorstCase):
 			#'stepBase': 8.0, 'meshBase': 32.0, 'initialMeshDensity': 32.0, 
 			#'maxStep': 1.0, 'stopStep': 0.01, 
 			'startStep': lastStep, 
-			'stepBase': 4.0, 'meshBase': 16.0, 'initialMeshDensity': 2.0*20, # 16384.0,
+			'stepBase': 4.0, 'meshBase': 16.0, 'initialMeshDensity': 2.0**20, # 16384.0,
 			'maxStep': 1.0, 'stopStep': self.stepTol,
 			'protoset': 2, # minimal=0, maximal=1, 2=orthogonal n+1
 			'unifmat': 5, # 5 = nxn Sobol
