@@ -72,7 +72,7 @@ import numpy as np
 from ..evaluator import measure as m
 
 
-__all__ = [ 'Simulator', 'SimulationResults', 'NoneSimulationResults' ]
+__all__ = [ 'Simulator', 'SimulationResults', 'BlankSimulationResults' ]
 
 # TODO: stop changing input structures by adding missing defaults
  
@@ -451,7 +451,7 @@ class SimulationResults(object):
 		raise PyOpusError("The method is not defined.")
 	
 	
-class NoneSimulationResults(SimulationResults):
+class BlankSimulationResults(SimulationResults):
 	"""
 	Results object used for evaluating measures that are not associated 
 	with an analysis (i.e. dependent measures). 
