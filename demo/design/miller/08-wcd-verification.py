@@ -2,6 +2,7 @@
 
 from definitions import *
 from pyopus.design.wcd import WorstCaseDistance
+from pyopus.design.wc import WorstCase
 # If MPI is imported an application not using MPI will behave correctly
 # (i.e. only slot 0 will run the program) even when started with mpirun/mpiexec
 from pyopus.parallel.mpi import MPI
@@ -11,19 +12,19 @@ from pyopus.parallel.cooperative import cOS
 if __name__=='__main__':
 	atDesign={
 		# Result of yield targeting starting from result of design across corners
-		'c_out':    4.2908805139268511e-13,
-		'diff_l':   2.5196750544168627e-06,
-		'diff_w':   3.0678217138148228e-05,
-		'load_l':   3.9999991104935485e-06,
-		'load_w':   4.1773817698265572e-05,
-		'mirr_l':   5.6355392607953051e-07,
-		'mirr_ld':  2.2216428040807886e-06,
-		'mirr_w':   8.1152346573624981e-05,
-		'mirr_wd':  1.7629003875278926e-05,
-		'mirr_wo':  7.1662678649582148e-05,
-		'out_l':    3.7754870350545849e-07,
-		'out_w':    8.9634957683940210e-05,
-		'r_out':    1.4460235335701002e+04,
+		'c_out':    1.5906247662071053e-12,
+		'diff_l':   1.0647898762052580e-06,
+		'diff_w':   1.0954427560389812e-05,
+		'load_l':   1.9692895593955935e-06,
+		'load_w':   1.8559908362865259e-05,
+		'mirr_l':   9.7786062346348561e-07,
+		'mirr_ld':  2.8778986167864697e-06,
+		'mirr_w':   2.2130751573351460e-05,
+		'mirr_wd':  9.8183046192244794e-06,
+		'mirr_wo':  6.0483504290617440e-05,
+		'out_l':    5.8015162233222138e-07,
+		'out_w':    3.5473803134446091e-05,
+		'r_out':    2.1456835044861632e+03,
 	}
 	
 	# Create corner with the Monte Carlo model
@@ -34,10 +35,11 @@ if __name__=='__main__':
 		}
 	}
 		
-	# Worst case performances (skip area)
+	# Worst case performances (skip area, phase slope)
 	wcList=list(measures.keys())
 	wcList.sort()
 	wcList.remove('area')
+	wcList.remove('ph_slope')
 		
 	# Prepare parallel environment
 	cOS.setVM(MPI(mirrorMap={'*':'.'}))
@@ -51,6 +53,7 @@ if __name__=='__main__':
 		debug=2, 
 		spawnerLevel=0
 	)
+		
 	wcresults, analysisCount = wc(wcList)
 	# wcresults, analysisCount = wc(['vgs_drv'])
 	# wcresults, analysisCount = wc(['cmrr', 'vgs_drv'])
@@ -64,35 +67,36 @@ if __name__=='__main__':
 	# Finalize cOS parallel environment
 	cOS.finalize()
 
-# Result (starting with result of design across corners)
-#       cmrr >    9.00000e+01 wc=   9.00021e+01 wcd=   2.73272e+00 neval= 439 2 OK
-#       gain >    6.00000e+01 wc=   5.97250e+01 wcd=   1.36640e+01 neval= 372 3 OK
-#       isup <    1.00000e-03 wc=   3.61729e-04 wcd=   1.86168e+01 neval= 276 1 SENS+
-#   overshdn <    1.00000e-01 wc=   3.34403e-01 wcd=  -2.99312e+01 neval= 351 4 OUTSIDE-
-#   overshup <    1.00000e-01 wc=   2.96347e-01 wcd=  -3.09271e+01 neval= 336 2 OUTSIDE-
-#         pm >    5.00000e+01 wc=   4.99936e+01 wcd=   1.57980e+01 neval= 673 3 OK
-#   psrr_vdd >    6.00000e+01 wc=   7.76239e+01 wcd=   3.32262e+01 neval= 254 2 OUTSIDE+
-#   psrr_vss >    6.00000e+01 wc=   6.00000e+01 wcd=   1.18831e+01 neval= 809 4 OK
-#     slewdn >    2.00000e+06 wc=   4.47028e+06 wcd=   2.12249e+01 neval= 289 1 OUTSIDE+
-#     slewup >    2.00000e+06 wc=   3.04571e+06 wcd=   2.10188e+01 neval= 199 2 OUTSIDE+
-#      swing >    1.00000e+00 wc=   1.00000e+00 wcd=   1.29243e+01 neval= 400 2 OK
-#     tsetdn <    1.00000e-06 wc=   1.32389e-06 wcd=  -2.16379e+01 neval= 222 2 OUTSIDE-
-#     tsetup <    1.00000e-06 wc=   1.37543e-06 wcd=  -2.26096e+01 neval= 411 2 OUTSIDE-
-#       ugbw >    1.00000e+07 wc=   1.00022e+07 wcd=   5.01063e+00 neval= 131 1 OK
-# vds_drv[0] >    0.00000e+00 wc=   9.26859e-05 wcd=   1.56826e+01 neval= 136 1 OK
-# vds_drv[1] >    0.00000e+00 wc=  -3.95074e-04 wcd=   1.51557e+01 neval= 127 1 OK
-# vds_drv[2] >    0.00000e+00 wc=   1.08464e-01 wcd=   1.00000e+01 neval= 117 1 OUTSIDE+
-# vds_drv[3] >    0.00000e+00 wc=  -6.14307e-09 wcd=   8.06913e+00 neval= 171 2 OK
-# vds_drv[4] >    0.00000e+00 wc=   7.11013e-01 wcd=   2.49357e+01 neval= 235 2 SENS+
-# vds_drv[5] >    0.00000e+00 wc=   7.32822e-02 wcd=   1.00000e+01 neval= 111 1 OUTSIDE+
-# vds_drv[6] >    0.00000e+00 wc=   9.40030e-02 wcd=   1.00000e+01 neval= 111 1 OUTSIDE+
-# vds_drv[7] >    0.00000e+00 wc=   5.44395e-01 wcd=   1.70619e+01 neval= 225 1 SENS+
-# vgs_drv[0] >    0.00000e+00 wc=  -3.41503e-07 wcd=   1.52398e+01 neval= 195 2 OK
-# vgs_drv[1] >    0.00000e+00 wc=  -8.75411e-13 wcd=   1.52646e+01 neval= 146 1 OK
-# vgs_drv[2] >    0.00000e+00 wc=  -8.71336e-06 wcd=   1.01249e+01 neval= 120 1 OK
-# vgs_drv[3] >    0.00000e+00 wc=   9.24696e-02 wcd=   1.78964e+01 neval= 177 1 SENS+
-# vgs_drv[4] >    0.00000e+00 wc=  -5.85705e-11 wcd=   8.72595e+00 neval= 126 1 OK
-# vgs_drv[5] >    0.00000e+00 wc=   1.07560e-01 wcd=   1.84898e+01 neval= 146 1 OUTSIDE+
-# vgs_drv[6] >    0.00000e+00 wc=   1.07560e-01 wcd=   1.84898e+01 neval= 147 1 OUTSIDE+
-# vgs_drv[7] >    0.00000e+00 wc=   9.89273e-02 wcd=   1.99962e+01 neval= 316 2 OUTSIDE+
-
+# Result of yield targeting (WCD)
+#       cmrr >     6.00000e+01 wc=    6.00007e+01 wcd=    4.68316e+00 neval= 214 2 OK
+#       gain >     6.00000e+01 wc=    5.98489e+01 wcd=    9.97291e+00 neval= 723 2 OK
+#       isup <     1.00000e-03 wc=    4.75340e-04 wcd=    2.19977e+01 neval= 285 1 SENS+
+#     out_op >    -1.25000e-02 wc=   -1.25000e-02 wcd=    3.07258e+00 neval= 128 1 OK
+#     out_op <     1.25000e-02 wc=    1.25009e-02 wcd=    4.46307e+00 neval= 113 1 OK
+#   overshdn <     1.50000e-01 wc=    1.50265e-01 wcd=    1.08847e+01 neval=1599 3 OK
+#   overshup <     1.50000e-01 wc=    1.49931e-01 wcd=    4.31007e+00 neval= 306 3 OK
+#         pm >     5.00000e+01 wc=    6.70226e+01 wcd=    1.08984e+01 neval= 163 1 OUTSIDE+
+#   psrr_vdd >     6.00000e+01 wc=    6.00519e+01 wcd=    6.44687e+00 neval= 698 2 OK
+#   psrr_vss >     6.00000e+01 wc=    6.30659e+01 wcd=    2.36071e+01 neval= 368 2 OUTSIDE+
+#     slewdn >     2.00000e+06 wc=    7.09692e+06 wcd=    3.15511e+01 neval= 245 1 SENS+
+#     slewup >     2.00000e+06 wc=    2.92584e+06 wcd=    2.62814e+01 neval= 317 2 OUTSIDE+
+#      swing >     1.00000e+00 wc=    1.00000e+00 wcd=    7.25072e+00 neval= 131 1 OK
+#     tsetdn <     1.00000e-06 wc=    2.70461e-07 wcd=    2.61711e+01 neval= 170 1 SENS+
+#     tsetup <     1.00000e-06 wc=    3.65365e-07 wcd=    2.18296e+01 neval= 398 3 OUTSIDE+
+#       ugbw >     1.00000e+07 wc=    1.00000e+07 wcd=    5.84030e+00 neval= 129 1 OK
+# vds_drv[0] >     0.00000e+00 wc=    9.92140e-02 wcd=    1.46385e+01 neval= 131 1 OUTSIDE+
+# vds_drv[1] >     0.00000e+00 wc=    4.81745e-09 wcd=    1.17263e+01 neval= 123 1 OK
+# vds_drv[2] >     0.00000e+00 wc=    9.20813e-02 wcd=    1.00000e+01 neval= 116 1 OUTSIDE+
+# vds_drv[3] >     0.00000e+00 wc=    1.13889e-07 wcd=    3.77566e+00 neval= 119 1 OK
+# vds_drv[4] >     0.00000e+00 wc=    2.53391e-02 wcd=    2.66602e+01 neval= 265 1 SENS+
+# vds_drv[5] >     0.00000e+00 wc=    8.47352e-02 wcd=    1.00000e+01 neval= 111 1 OUTSIDE+
+# vds_drv[6] >     0.00000e+00 wc=    1.58053e-01 wcd=    1.41421e+01 neval= 116 1 OUTSIDE+
+# vds_drv[7] >     0.00000e+00 wc=    3.62863e-01 wcd=    2.56340e+01 neval= 275 1 SENS+
+# vgs_drv[0] >     0.00000e+00 wc=    1.40994e-02 wcd=    1.92609e+01 neval= 277 3 OUTSIDE+
+# vgs_drv[1] >     0.00000e+00 wc=    1.18576e-03 wcd=    2.23437e+01 neval= 208 1 OUTSIDE+
+# vgs_drv[2] >     0.00000e+00 wc=    1.19259e-01 wcd=    1.31447e+01 neval= 147 1 OUTSIDE+
+# vgs_drv[3] >     0.00000e+00 wc=    1.36934e-01 wcd=    2.00000e+01 neval= 142 1 OUTSIDE+
+# vgs_drv[4] >     0.00000e+00 wc=    1.07195e-01 wcd=    2.00000e+01 neval= 206 1 OUTSIDE+
+# vgs_drv[5] >     0.00000e+00 wc=    1.33427e-01 wcd=    2.42561e+01 neval= 342 3 OUTSIDE+
+# vgs_drv[6] >     0.00000e+00 wc=    1.46258e-01 wcd=    1.00013e+01 neval= 165 2 SENS+
+# vgs_drv[7] >     0.00000e+00 wc=    1.79045e-01 wcd=    1.41498e+01 neval= 194 2 OUTSIDE+

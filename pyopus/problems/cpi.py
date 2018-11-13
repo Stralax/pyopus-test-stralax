@@ -303,7 +303,7 @@ def rotateProblem(itf, Q, extremeBarrierBounds=False):
 	# Update x0
 	if itf["x0"] is not None:
 		rotItf["x0"]=np.dot(Q.T, itf["x0"].reshape((Q.shape[0],1))).reshape(Q.shape[0])
-	
+		
 	# Note that the info structure is not rotated and applies to unrotated problem
 	
 	# Replace functions with rotated versions

@@ -1,6 +1,6 @@
 CC=gcc
 CCOPTS=-fPIC -DLINUX
-INCLUDES=-I/usr/include/python3.4
+INCLUDES=-I/usr/include/python3.5
 LINKER=ld
 LINKOPTS=-shared
 LINKLIBS=

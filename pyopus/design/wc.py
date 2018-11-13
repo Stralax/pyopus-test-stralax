@@ -1308,7 +1308,7 @@ class WorstCase(object):
 		
 		return result, analysisCount
 	
-	def formatResults(self, results=None, nMeasureName=10, nResult=14, nPrec=5, nEvalPrec=4, details=False):
+	def formatResults(self, results=None, nMeasureName=10, nResult=15, nPrec=5, nEvalPrec=4, details=False):
 		"""
 		Formats the results as a string. 
 		

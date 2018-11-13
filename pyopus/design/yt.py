@@ -345,7 +345,7 @@ class YieldTargeting(object):
 				else:
 					key=key+"_nominal"
 				nominalCorners[key]=d
-			
+				
 			# Build nominal corner lists for heads
 			cornersHC, cornersCH, definedModulesSets = PerformanceEvaluator.buildHCLists(
 				self.heads, nominalCorners

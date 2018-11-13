@@ -524,9 +524,11 @@ def dumpMeasures(description, localsDict={}, checkAnalysis=True):
 		nameIndices[name]=ii
 		
 		if checkAnalysis:
-			isDependent.append(
-				isBlankAnalysis[measuresTab[ii][1]['analysis'].strip()]
-			)
+			aname=measuresTab[ii][1]['analysis'].strip()
+			if aname in isBlankAnalysis:
+				isDependent.append(
+					isBlankAnalysis[aname]
+				)
 	
 	lowerDict={}
 	upperDict={}

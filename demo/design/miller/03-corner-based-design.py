@@ -23,21 +23,21 @@ if __name__=='__main__':
 	# initialDesign={ name: desc['lo'] for name, desc in designParams.items() }
 	# Uncomment this if you want to use the result of nominal design as initial point
 	initialDesign={
-		'c_out':    5.5279783132297961e-12, 
-		'diff_l':   1.4434820838389914e-06, 
-		'diff_w':   2.0440829217287348e-05, 
-		'load_l':   2.9283726962426464e-06, 
-		'load_w':   8.8989703880540860e-05, 
-		'mirr_l':   2.4482215270310378e-06, 
-		'mirr_ld':  2.7105308874583131e-06, 
-		'mirr_w':   5.5737462961759612e-05, 
-		'mirr_wd':  1.3297315468337405e-05, 
-		'mirr_wo':  3.5520239102758784e-05, 
-		'out_l':    1.3614868441784833e-06, 
-		'out_w':    1.7515102184509089e-05, 
-		'r_out':    1.2808449418950073e+04, 
+		'c_out':    2.0125484638530715e-12, 
+		'diff_l':   9.0173130168525476e-07, 
+		'diff_w':   1.3748137933373763e-05, 
+		'load_l':   3.1959280853504449e-06, 
+		'load_w':   8.9130317977231035e-05, 
+		'mirr_l':   1.9427037931893832e-06, 
+		'mirr_ld':  2.4749186739319866e-06, 
+		'mirr_w':   7.9105009110997434e-05, 
+		'mirr_wd':  2.0887405636991897e-05, 
+		'mirr_wo':  3.8316438575060692e-05, 
+		'out_l':    2.7397889227076129e-06, 
+		'out_w':    1.3868429320545923e-05, 
+		'r_out':    1.7894053483506941e+04, 
 	}
-
+	
 	# Prepare corners, cartesian product of 
 	#   MOS model:    wp, ws, wo, and wz (named wp, ws, wo, and wz)
 	#   voltages:     1.7 and 2.0        (named vl and vh)
@@ -108,3 +108,17 @@ if __name__=='__main__':
 	# Finalize cOS parallel environment
 	cOS.finalize()
 	
+# Result
+#           c_out:   6.4025057781114802e-12
+#          diff_l:   3.4247816773735976e-07
+#          diff_w:   1.6738092946223754e-05
+#          load_l:   2.3668072815514710e-06
+#          load_w:   5.3240803355989389e-05
+#          mirr_l:   1.0157035640188838e-06
+#         mirr_ld:   1.6182520447950098e-06
+#          mirr_w:   5.8107861163445226e-05
+#         mirr_wd:   6.1242813846216839e-05
+#         mirr_wo:   6.8277846319352392e-05
+#           out_l:   4.1088626829554061e-07
+#           out_w:   8.1812469568552345e-05
+#           r_out:   5.1647907484619873e+02

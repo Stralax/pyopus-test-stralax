@@ -47,6 +47,7 @@ cp -R docsrc/_build/html/* build/$basename/docsrc/_build/html
 mkdir -p build/$basename/demo
 cp -R demo/* build/$basename/demo
 find build/$basename/demo/gui -name pyopusgui.config -exec rm \{\} \;
+find build/$basename/demo/gui -name "*.pck" -exec rm \{\} \;
 
 echo
 echo Packing

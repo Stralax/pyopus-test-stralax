@@ -1,4 +1,5 @@
 graft demo
+exclude demo/gui/*/*/waveforms.pck/*.pck
 include src/libf2c.zip src/karmitsa.zip src/lvns.zip src/lvu.zip src/more-wild.zip src/nomad_test_problems.zip src/cec13.tar.gz
 include LICENSE Changelog* README MANIFEST.in pack.bat pack
 recursive-include src *.sln *.suo *.vcproj Makefile

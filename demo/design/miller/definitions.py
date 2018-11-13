@@ -84,7 +84,7 @@ analyses = {
 			'rfb': 1e6
 		},
 		'saves': [ "all()" ], 
-		'command': "ac(10, 1e12, 'dec', 10)"
+		'command': "ac(1, 1e12, 'dec', 10)"
 	}, 
 	# Rfb and Cin should be large enough. Small values cause a plateau of incorrect 
 	# rejection ratios at very low frequencies. This plateau ends at a frequency which 
@@ -105,7 +105,7 @@ analyses = {
 			'acvss': 0.0
 		},
 		'saves': [ "all()" ], 
-		'command': "ac(10, 1e9, 'dec', 10)"
+		'command': "ac(1, 1e9, 'dec', 10)"
 	}, 
 	'acvdd': {
 		'head' : 'opus', 
@@ -120,7 +120,7 @@ analyses = {
 			'acvss': 0.0
 		},
 		'saves': [ "all()" ], 
-		'command': "ac(10, 1e9, 'dec', 10)"
+		'command': "ac(1, 1e9, 'dec', 10)"
 	}, 	
 	'acvss': {
 		'head' : 'opus', 
@@ -135,8 +135,8 @@ analyses = {
 			'acvss': 1.0
 		},
 		'saves': [ "all()" ], 
-		'command': "ac(10, 1e9, 'dec', 10)"
-	}, 	
+		'command': "ac(1, 1e9, 'dec', 10)"
+	}, 
 	'noise': {
 		'head' : 'opus', 
 		'modules': [ 'def', 'tb' ], 
@@ -197,6 +197,8 @@ measures = {
 	'out_op': {
 		'analysis': 'op', 
 		'expression': "v('out')", 
+		'lower': -12.5e-3, 
+		'upper': 12.5e-3
 	},
 	'vgs_drv': {
 		'analysis': 'op', 
@@ -253,11 +255,11 @@ __result=m.XatI(m.ACmag(m.ACtf(v('out'), v('inp', 'inn'))), ndx)
 """, 
 		'lower': 60.0, 
 	},
-	'bw': {
-		'analysis': 'ac', 
-		'expression': "m.ACbandwidth(m.ACtf(v('out'), v('inp', 'inn')), scale())", 
-		'lower': 100.0, 
-	}, 
+	#'bw': {
+	#	'analysis': 'ac', 
+	#	'expression': "m.ACbandwidth(m.ACtf(v('out'), v('inp', 'inn')), scale())", 
+	#	'lower': 4e3, 
+	#}, 
 	'gain_com': {
 		'analysis': 'accom', 
 		'expression': """
@@ -289,15 +291,29 @@ __result=m.XatI(m.ACmag(m.ACtf(v('out'), 1.0)), ndx)
 		'expression': "m.ACphaseMargin(m.ACtf(v('out'), v('inp', 'inn')))", 
 		'lower': 50.0, 
 	}, 
+	'ph_slope': {
+		'analysis': 'ac', 
+		'expression': """
+# Transfer function
+tf=m.ACtf(v('out'), v('inp', 'inn'))
+# Phase slope in deg/dec
+slope=m.dYdX(m.ACphase(tf), np.log10(scale()))
+# Look only at points where gain>0dB
+mask=m.ACmag(tf)>0
+# Max slope in region defined by mask
+__result=(slope*mask).max()
+""", 
+		'upper': 0, 
+	}, 
 	'overshdn': {
 		'analysis': 'tran', 
 		'expression': "m.Tundershoot(v('out'), scale(), t1=param['tstart'], t2=(param['pw']+param['tstart']+param['tr']))", 
-		'upper': 0.10, 
+		'upper': 0.15, 
 	},
 	'overshup': {
 		'analysis': 'tran', 
 		'expression': "m.Tovershoot(v('out'), scale(), t1=(param['pw']+param['tstart']+param['tr']))", 
-		'upper': 0.10, 
+		'upper': 0.15, 
 	},
 	'tsetdn': {
 		'analysis': 'tran', 
@@ -322,7 +338,7 @@ __result=m.XatI(m.ACmag(m.ACtf(v('out'), 1.0)), ndx)
 	'cmrr': {
 		'analysis': 'blank', 
 		'expression': "result['gain'][cornerName]-result['gain_com'][cornerName]", 
-		'lower': 90.0, 
+		'lower': 60.0, 
 		'depends': [ 'gain', 'gain_com' ]
 	}, 
 	'psrr_vdd': {

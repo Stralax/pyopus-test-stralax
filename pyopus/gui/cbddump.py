@@ -376,7 +376,7 @@ def dumpSettings(description, task, localsDict={}):
 	except Exception as e:
 		raise QPDumpError("Failure penalty must be a number. \n"+str(e))
 	if fp<=0:
-		raise QPDumpError("Failure penalty must be positive.")
+		raise QPDumpError("Failure penalty must be greater than zero.")
 	sdict['failurepenalty']=fp
 	
 	# Stop when all requirements are satisfied

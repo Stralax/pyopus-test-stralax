@@ -36,6 +36,146 @@ Builds and solves quadratic models based on [qpmads]_.
 Not all member functions are documented because this module is under development. 
 """
 
+# Best yet:
+#   No normalization of constraint contributions in penalty function for direction ordering
+#   No poisedness control except for infinite values check
+#   All points in history are candidates for simplical update base
+# 
+
+# Comparison with best yet (best yet vs candidate), 1000 simplex evals
+#
+# L1 norm instead of L2 in selecting the points for gradient regression, 2n+1 history
+#
+# 200 simplex evals
+#   QRS       worse (34 26), visibly not much worse (58 56)
+#   QRNS      better (24 38), visibly 43 52
+#   QRC       better (14 15), visibly 20 20, better only at nseval>150
+#   MADSMODEL slightly worse (27 26), visibly better 36 40 at nseval>150
+
+# L1 norn, 3n+1 history
+#   QRS       better (30, 31), visibly (55 59)
+#   QRNS      worse (35 27), visibly (51 47)
+#   QRC       worse (20 8), visibly (26 15)
+#   MADSMODEL worse (32 20), visibly (39 33)
+
+# L1 norn, 4n+1 history
+#   QRS       
+#   QRNS      
+#   QRC       21 7    26 15
+#   MADSMODEL 33 20   40 33
+
+
+# 200 simplex gradients run
+# benchmark	wins		tol wins
+# 		2n_qp n+1_qp	2n_qp n+1_qp 
+#
+# 2n+1 history, n+1 regression
+# QRC		20 8		23 15
+# 4n+1 history, n+1 regression
+# QRC		19 9		22 18
+# 8n+1 history, n+1 regression
+# QRC		18 10		22 16
+# 4n+1 history, 2n regression
+# QRC		19 9		24 15
+# 4n+1 history, 4n regression
+# QRC		23 5		24 15
+# 4n+1 history, n regression min, n regression max
+# QRC		16 12		18 20
+# 2n+1 history, n regression min, n regression max
+# QRC		16 12		18 19
+# 8n+1 history, n regression min, n regression max
+# QRC		20 8		20 17
+
+# 1000 simplex gradients run 
+# 2n+1 history, n regression min, n regression max
+# simplical basis rho=1
+# QRS		43 17		57 57 same
+# QRNS		42 20		51 39 bad
+# QRC		15 13		20 21 looks good
+# MADSMODEL	33 18		37 35 same
+
+# 200 simplex gradients run 
+# 2n+1 history, n regression min, n regression max
+# simplical basis rho=1
+# QRS		31 29		52 54
+# QRNS		34 28		45 39
+# QRC		16 12		18 19
+# MADSMODEL	25 25		37 34
+
+# 1000 simplex gradients run 
+# 2n+1 history, n regression min, n regression max, no model for insufficient rank, 
+# reltol sing. value criterion
+# simplical basis rho=1
+# QRS		36 24		55 58
+# QRNS		43 19		49 43
+# QRC		14 14		20 21
+# MADSMODEL	33 17		38 35
+
+# 1000 simplex gradients run 
+# 2n+1 history, n regression min, 2n regression max, no model for insufficient rank, 
+# reltol sing. value criterion
+# simplical basis rho=1
+# QRS		37 24		55 58
+# QRNS		43 19		52 45
+# QRC		20 8		24 15
+# MADSMODEL	34 18		37 34
+
+# 1000 simplex gradients run 
+# 2n+1 history, n regression min, 2n regression max, no model for insufficient rank, 
+# reltol sing. value criterion
+# simplical basis considers points inside rho=4
+# QRS		31 29           55 59
+# QRNS		42 20		51 45
+# QRC		17 11		22 22
+# MADSMODEL	34 17		39 32
+
+# 1000 simplex gradients run 
+# 2n+1 history, no model for insufficient rank, 
+# reltol sing. value criterion
+# simplical basis considers points inside rho=4
+# simplical basis linear interpolation
+# QRC		20 8		23 17
+
+# 1000 simplex gradients run 
+# 2n+1 history, no model for insufficient rank, 
+# reltol sing. value criterion
+# simplical basis considers points inside rho=2
+# simplical basis linear interpolation
+# QRC		21 7		24 14
+
+# 1000 simplex gradients run 
+# 2n+1 history, no model for insufficient rank, 
+# reltol sing. value criterion
+# simplical basis considers points inside rho=8
+# simplical basis linear interpolation
+# QRC		17 11		22 19
+
+# 1000 simplex gradients run 
+# 2n+1 history, no model for insufficient rank, 
+# reltol sing. value criterion
+# simplical basis considers points inside rho=16
+# simplical basis linear interpolation
+# QRC		18 10		20 15
+
+# 1000 simplex gradients run 
+# 2n+1 history, no model for insufficient rank, 
+# reltol sing. value criterion
+# simplical basis considers points inside rho=8
+# history 4n+1
+# simplical basis linear interpolation
+# QRC		23 5		25 11
+
+# 1000 simplex gradients run 
+# 2n+1 history, no model for insufficient rank, 
+# reltol sing. value criterion
+# simplical basis considers points inside rho=4
+# history 4n+1
+# simplical basis linear interpolation
+# QRC		20 8		23 17
+
+# TODO: rho norm for point selection L2
+
+
 # Some conclusions
 # - quadratic models affect how high the data profile reaches
 # - a larger set of regression points makes the algorithm approach the final value of data profile faster
@@ -775,6 +915,20 @@ class QPMADS(ConstrainedOptimizer):
 	on linear regression for the *powellUpdate*. For other updates 
 	the gradients are computed using linear regression. 
 	
+	*pointHistory* is a tuple specifying the point history size. 
+	The point history length is computed as tuple[0]*n+tuple[1] where n 
+	is the problem dimension. 
+	
+	*minRegressionPoints* is a tuple specifying the minimum number of 
+	points required by the linear regression (excluding the origin point). 
+	The minimal number of points is computed as 
+	tuple[0]*n+tuple[1] where n is the problem dimension. 
+	
+	*maxRegressionPoints* is a tuple specifying the maximum number of 
+	points used by the linear regression (excluding the origin point). 
+	The maximal number of points is computed as 
+	tuple[0]*n+tuple[1] where n is the problem dimension. 
+	
 	*boundStepMirroring* turns on mirroring of points that violate 
 	bounds. 
 	
@@ -848,6 +1002,7 @@ class QPMADS(ConstrainedOptimizer):
 	# 0 = filter accepts only feasible points (extreme barrier)
 	# stretchHmax = True
 	# qpAcceptAnyPosition = True
+	
 	def __init__(self, function, xlo=None, xhi=None, 
 			constraints=None, clo=None, chi=None, fc=None, cache=False, 
 			fgH=None, cJ=None, 
@@ -865,9 +1020,11 @@ class QPMADS(ConstrainedOptimizer):
 			Habstol=None, Hreltol=None, 
 			HinitialDiag=0.0, 
 			model=True, linearUpdate=True, simplicalUpdate=False, powellUpdate=False, 
-			forceRegression=True, 
+			simplicalUpdatePoisedness=True, 
+			forceRegression=True, pointHistory=(2,1), 
+			minRegressionPoints=(1,1), maxRegressionPoints=(1,1),  
 			boundStepMirroring=True, linearUpdateExtend=True, forceSimplicalUpdate=False, 
-			rho=4.0, lastDirectionOrdering=False, modelOrdering=True, 
+			rho=4.0, lastDirectionOrdering=False, modelOrdering=True, normalizeCV=True, 
 			modelSearch=True, beta=0.001, rhoNeg=np.Inf, 
 			qpFeasibilityRestoration=False, 
 			speculativeModelSearch=False, 
@@ -941,13 +1098,18 @@ class QPMADS(ConstrainedOptimizer):
 		self.linearUpdate=linearUpdate
 		self.simplicalUpdate=simplicalUpdate
 		self.powellUpdate=powellUpdate
+		self.simplicalUpdatePoisedness=simplicalUpdatePoisedness
 		self.forceRegression=forceRegression
+		self.pointHistory=pointHistory
+		self.minRegressionPoints=minRegressionPoints
+		self.maxRegressionPoints=maxRegressionPoints
 		self.boundStepMirroring=boundStepMirroring
 		self.linearUpdateExtend=linearUpdateExtend
 		self.forceSimplicalUpdate=forceSimplicalUpdate
 		self.rho=rho
 		self.lastDirectionOrdering=lastDirectionOrdering
 		self.modelOrdering=modelOrdering
+		self.normalizeCV=normalizeCV
 		self.modelSearch=modelSearch
 		self.beta=beta
 		self.rhoNeg=rhoNeg
@@ -1030,6 +1192,7 @@ class QPMADS(ConstrainedOptimizer):
 				# n orthogonal + normalized negative sum
 				self.Vproto=np.zeros((self.ndim, self.ndim+1))
 				self.Vproto[:,:-1]=np.eye(self.ndim)
+				# self.Vproto[:,-1]=-np.ones(self.ndim)/self.ndim**0.5 # Baseline
 				self.Vproto[:,-1]=-np.ones(self.ndim)/self.ndim**0.5
 			
 		# Create Halton sequence generators
@@ -1114,10 +1277,6 @@ class QPMADS(ConstrainedOptimizer):
 			self.sim_corigin=None
 		
 		# No model
-		self.xgo=None
-		self.fo=None
-		self.co=None
-		self.ito=None
 		self.modH=None
 		self.modg=None
 		self.modJ=None
@@ -1145,18 +1304,25 @@ class QPMADS(ConstrainedOptimizer):
 		
 		
 		# Maximal point set size
+		# Baseline R1, 4n+1
 		# self.maxPoints=self.ndim+1
 		self.maxPoints=2*self.ndim+1
 		# self.maxPoints=2*self.ndim
 		# self.maxPoints=3*self.ndim+1
-		self.maxPoints=4*self.ndim+1
+		# self.maxPoints=4*self.ndim+1
 		# self.maxPoints=4*self.ndim
 		# self.maxPoints=8*self.ndim+1
 		# self.maxPoints=16*self.ndim+1
+		self.maxPoints=self.pointHistory[0]*self.ndim+self.pointHistory[1]
+		
 		
 		# Minimal number of points for regression
+		# Baseline, R1 n+1
 		self.minPoints=self.ndim+1
 		# self.minPoints=2*self.ndim
+		self.minPoints=self.minRegressionPoints[0]*self.ndim+self.minRegressionPoints[1]
+		
+		self.maxRegPoints=self.maxRegressionPoints[0]*self.ndim+self.maxRegressionPoints[1]
 		
 		# Call constructor of parent class to set nc
 		ConstrainedOptimizer.reset(self, x0)
@@ -1371,7 +1537,7 @@ class QPMADS(ConstrainedOptimizer):
 		are considered as the primary criterion for ordering. 
 		
 		If *reverse* is ``True`` considers pairs of the forms (p, -p) first. 
-		After that the resulnting points are ordered. 
+		After that the resulting points are ordered. 
 		
 		Note that steps are normalized steps. The model applies to normalized 
 		steps. Actual steps are obtained by scaling *p* with *self.scaling*. 
@@ -1389,7 +1555,11 @@ class QPMADS(ConstrainedOptimizer):
 			
 			# Normalize violations by L1 norm of the corresponding row of J
 			cvnorm=(np.abs(J).max(axis=1)).reshape((self.nc,1))
-			cvnorm=np.where(cvnorm==0.0, 1.0, cvnorm)
+			if self.normalizeCV:
+				cvnorm=(np.abs(J).max(axis=1)).reshape((self.nc,1))
+				cvnorm=np.where(cvnorm==0.0, 1.0, cvnorm)
+			else: 
+				cvnorm=np.ones((self.nc,1))
 			# Violations of hi constraint (>0 implies violation)
 			cvhi=np.dot(J, p)+c.reshape((self.nc,1))-self.chi.reshape((self.nc,1))
 			#print
@@ -1718,6 +1888,7 @@ class QPMADS(ConstrainedOptimizer):
 			else:
 				# Orthogonal basis + negative sum 
 				gamma=0.5*self.ndim**(1.5)*(1+2.0*(1/self.ndim**0.5-1/self.ndim**1.5))**0.5
+				# gamma=0.5*self.ndim*(self.ndim+2.0*self.ndim**0.5*(1-1/self.ndim))**0.5
 			
 			# Handle rounding with hypercube projection
 			if self.rounding==1 and self.ndim>1:
@@ -1945,14 +2116,13 @@ class QPMADS(ConstrainedOptimizer):
 			if not np.isfinite(c).all():
 				continue
 			
-			# Skip points further away than rho*step
-			d=(x-x0)/self.scaling
-			# dist=np.abs(d).max()
-			dist=(d**2).sum()**0.5
-			
-			# Skip points outside rho=1
-			if dist>self.step:
-				continue
+			## Skip points further away than rho*step
+			#d=(x-x0)/self.scaling
+			## dist=np.abs(d).max()
+			#dist=(d**2).sum()**0.5
+			## Skip points outside rho=1
+			##if dist>2*self.step:
+			##	continue
 			
 			# Skip points x0, xn1
 			# TODO: base criterion on mesh size
@@ -2046,15 +2216,25 @@ class QPMADS(ConstrainedOptimizer):
 			#     i.e. largest abs element is 1, second largest is 0
 			#   - avoid cases when vn1 is close to origin
 			#     i.e. largest abs element is 0
+			# TODO: work on this - improve poisedness, upper bound for abs(alpha)
 			alpha_sorted=np.sort(np.abs(alpha))
-			if (
-				(
-					np.abs(alpha_sorted[-1]-1.0)<1e-2 and # 1e-4
-					alpha_sorted.size>=2 and 
-					np.abs(alpha_sorted[-2])<1e-2
-				) or np.abs(alpha_sorted[-1])<1e-2
-			):
-				success=False
+			#if (
+			#	(
+			#		np.abs(alpha_sorted[-1]-1.0)<1e-15 and # 1e-4
+			#		alpha_sorted.size>=2 and 
+			#		np.abs(alpha_sorted[-2])<1e-15
+			#	) or np.abs(alpha_sorted[-1])<1e-15 # 1e-2 everywhere
+			#):
+			#	success=False
+			#	print("sim hess upd fail 1")
+			
+			if self.simplicalUpdatePoisedness:
+				if (alpha_sorted>1e15).any():
+					success=False
+					# print("Simplical update failed, large alpha")
+				if (alpha_sorted<1e-5).all():
+					success=False
+					# print("Simplical update failed, small alpha")
 		
 		if success:
 			# Compute a and A
@@ -2069,12 +2249,20 @@ class QPMADS(ConstrainedOptimizer):
 			num=(a-(A*self.H).sum())
 			den=(A**2).sum()
 			beta=num/den
-			if np.isfinite(beta):
-				dH=beta*A
-				self.H+=beta*A
-			else:
+			if not np.isfinite(beta):
 				success=False
-		
+				#print("Simplical update failed, infinite beta")
+			#elif np.abs(beta)>1e24:
+			#	success=False
+			#	print("Simplical update failed, large beta")
+			else:
+				dH=beta*A
+				if self.simplicalUpdatePoisedness and np.abs(dH).max()>1e15:
+					success=False
+					#print("Simplical update failed, large dH entry")
+				else:
+					self.H+=dH
+			
 		return success
 			
 	def updateH_simplical(self, x0, f0, c0, xn1=None, fn1=None, cn1=None):
@@ -2366,8 +2554,91 @@ class QPMADS(ConstrainedOptimizer):
 					del self.pointSet[age]
 		
 		return True
-			
+	
+	def gradientRegression_simplical(self, xb, fb, cb, H):
+		# No sim_origin or xb!=self.sim_xorigin
+		if self.sim_xorigin is None or (xb!=self.sim_xorigin).any():
+			simpSucc, indices, indicesOut = self.simplicalBasis(xb, fb, cb)
+		
+			# Failed
+			if not simpSucc:
+				return None, None
+		
+		# Compute linear interpolation with n points selected at simplical basis construction
+		# columns of V are distance vectors, n rows, m columns
+		# dfc holds the differences in f and costraints, one column per point
+		#     first row is f differences
+		#     remaining rows are c differences
+		#     ng rows, m columns
+		# g holds the gradients, one row per axis, n rows
+		#     first column is the f gradient
+		#     remaining columns are c gradients
+		#     
+		# V=QR
+		#
+		# VT    g     = dfcT
+		#   mxn  nxng      mxng
+		#
+		# VT = (QR)T = RT QT
+		
+		#
+		# RT QT g = dfcT
+		#
+		# QT g = RT^-1 dfcT
+		#
+		# g = Q RT^-1 dfcT
+		#
+		# g[:,0]  = function gradient
+		# g[:,1:] = constraint gradients
+		
+		# Compute quadratic term for function differences
+		# xT   H    x    = xTHx
+		#  1xn  nxn  nx1       1x1
+		# 
+		# V     columns are difference vectors (x)
+		#  nxm
+		# 
+		# H    V    = Hv     columns are Hx vectors
+		#  nxn  nxm     nxm
+		#
+		# V    * Hv          sum over columns -> [xTHx]     columns are xTHx values
+		#  nxm     nxm   nxm                           1xm
+		
+		# return g and J if they are required
+		
+		# Quadratic term
+		hcontrib=0.5*(self.V*np.dot(H, self.V)).sum(axis=1)
+		
+		# Subtract from dfc
+		dfclin=self.dfc.copy()
+		dfclin[0,:]-=hcontrib
+		dfclin=dfclin.T
+		
+		# Solve for gradients
+		try:
+			G=np.dot(self.Q, np.linalg.solve(self.R.T, dfclin))
+		except:
+			return None, None
+		
+		# Get gradients
+		if self.fgH is None:
+			g=G[:,0]
+			g=g.copy()
+		else:
+			g=None
+		if self.cJ is None:
+			J=G[:,1:].T
+			J=J.copy()
+		else:
+			J=None
+		
+		return g, J
+		
 	def gradientRegression(self, xb, fb, cb, H):
+		# If simplical update is used, use the computed basis for computing the gradient
+		#if self.simplicalUpdate:
+		#	return self.gradientRegression_simplical(xb, fb, cb, H)
+		
 		npts=len(self.pointSet)
 		
 		# Build system of equations, origin is given by xb, fb, cb
@@ -2384,7 +2655,11 @@ class QPMADS(ConstrainedOptimizer):
 		
 		ii=0
 		ndxlist=[]
-		for age in self.pointSet.keys():
+		# Select newest points first (not in original QPMADS)
+		ages=list(self.pointSet.keys())
+		ages.sort()
+		ages.reverse()
+		for age in ages:
 			# Skip best point by age
 			#if age==self.bestIter:
 			#	continue
@@ -2399,8 +2674,8 @@ class QPMADS(ConstrainedOptimizer):
 			
 			# Direction from xbest
 			d=(x-xb)/self.scaling
-			# dist=np.abs(d).max()
-			dist=(d**2).sum()**0.5
+			dist=np.abs(d).max() # L1 norm
+			# dist=(d**2).sum()**0.5 # L2 norm
 			
 			# Skip points outside rho 
 			if dist>self.rho*self.step:
@@ -2434,6 +2709,9 @@ class QPMADS(ConstrainedOptimizer):
 				else:
 					FC[ii,0:]=(c-cb)[:]
 			ii+=1
+			
+			if ii>=self.maxRegPoints:
+				break
 		
 		if ii<self.minPoints:
 			if self.debug:
@@ -2445,7 +2723,7 @@ class QPMADS(ConstrainedOptimizer):
 		FC=FC[:ii,:]
 		
 		if self.debug:
-			DbgMsgOut("MADSOPT", ("Computing gradients with %d points.") % (ii))
+			DbgMsgOut("MADSOPT", ("Computing gradients with %d points, n=%d.") % (ii, self.ndim))
 		
 		# Solve linear least squares
 		try:
@@ -2453,6 +2731,15 @@ class QPMADS(ConstrainedOptimizer):
 			
 			u,s,v=np.linalg.svd(V, full_matrices=False)
 			eps=np.spacing(1)
+			
+			## Vector s has ndim components
+			#smax=s.max()
+			## Count components below relative threshold wrt. maximal singular value
+			#nsmall=np.where(s<eps*smax+eps, 1, 0).sum()
+			#if nsmall>0:
+			#	# print("insufficient rank", self.ndim-nsmall, "need", self.ndim)
+			#	return None, None
+			
 			s=np.where(s<eps, eps, s)
 			G=np.dot(v.T, np.dot(np.diag(s**-1), np.dot(u.T, FC)))
 			
@@ -2567,6 +2854,7 @@ class QPMADS(ConstrainedOptimizer):
 		
 		return Hmod, tau
 	
+	# TODO: check rho neg trust region
 	def doModelSearchCVXOPT(self, x, f, c, g, H, J, tr=None, minTr=1e-5):
 		# Hessian modification with Cholesky factorization
 		# L, Hmod, tau = self.hessianModification(H)
@@ -2581,19 +2869,20 @@ class QPMADS(ConstrainedOptimizer):
 		if (tau>0 and tr is not None and np.isfinite(tr)):
 			# print "NEG"
 			trr=tr*self.step
-			if trr<minTr:
-				trr=minTr
+			
+			#if trr<minTr:
+			#	trr=minTr
+			
 			# Apply negative curvature trust region to problems 
 			#   without nonlinear constraints and without any bounds defined
 			#   (i.e. unconstrained problems)
-			if 0: # (self.nc==0 and not self.hasBounds):
-				xlo=np.where(xlo<-trr, -trr, xlo)
-				xhi=np.where(xhi>trr, trr, xhi)
-			# print "NEG", tau 
-		#else:
-		#	trr=self.rho*self.step
-		#	xhi=np.where(xhi>trr, trr, xhi)
-		#	xlo=np.where(xlo<-trr, -trr, xlo)
+			# if 0: # if (self.nc==0 and not self.hasBounds):
+			#	xlo=np.where(xlo<-trr, -trr, xlo)
+			#	xhi=np.where(xhi>trr, trr, xhi)
+			# print("NEG", tau)
+			
+			xhi=np.where(xhi>trr, trr, xhi)
+			xlo=np.where(xlo<-trr, -trr, xlo)
 			
 		# Prepare CVXOPT constraints, cvxopt default is <=
 		G=np.vstack((
@@ -2943,7 +3232,7 @@ class QPMADS(ConstrainedOptimizer):
 		self.fbestold=self.f
 		iterationSuccess=False
 		
-		tr=self.rho*self.step
+		# tr=self.rho*self.step
 		
 		# Main loop
 		outCnt=0	# Counter for poll steps that were extended beacuse some poll steps were outside bounds
@@ -2976,8 +3265,8 @@ class QPMADS(ConstrainedOptimizer):
 			# QP search requires a minimal number of points in the pointSet
 			haveModel=False
 			if (
-				self.model and self.modelSearch and 
-				len(self.pointSet)>=self.minPoints 
+				self.model and self.modelSearch # and 
+				# len(self.pointSet)>=self.minPoints+1 # min regression points+origin
 			):
 				if self.debug:
 					DbgMsgOut("MADSOPT", "Trying QP step, point set size=%d" % (len(self.pointSet))) 
@@ -2993,6 +3282,7 @@ class QPMADS(ConstrainedOptimizer):
 					# self.modg, self.modJ=self.gradientRegression(x, f, c, self.H)
 					if self.powellUpdate:
 						self.H=self.pH[0]
+					# print("grmodel")
 					gr, Jr=self.gradientRegression(x, f, c, self.H)
 				else:
 					# Use Powell update gradients
@@ -3007,13 +3297,9 @@ class QPMADS(ConstrainedOptimizer):
 				self.modg=g
 				self.modJ=J
 				
-				# Store gradient origin and Hessian
+				# Store Hessian
 				if self.modg is not None and self.modJ is not None:
-					self.xgo=x.copy()
-					self.fo=f
-					self.co=c.copy()
 					self.modH=self.H.copy()
-					self.ito=it
 								
 				# If we have a model, use it for QP
 				self.nqp+=1
@@ -3146,6 +3432,7 @@ class QPMADS(ConstrainedOptimizer):
 						# self.modg, self.modJ=self.gradientRegression(x, f, c, self.H)
 						if self.powellUpdate:
 							self.H=self.pH[0]
+						# print("grordering")
 						gr, Jr=self.gradientRegression(x, f, c, self.H)
 					else:
 						# Use Powell update gradients
@@ -3160,14 +3447,10 @@ class QPMADS(ConstrainedOptimizer):
 					self.modg=g
 					self.modJ=J
 					
-					# Store gradient origin and Hessian
+					# Store Hessian
 					if self.modg is not None and self.modJ is not None:
-						self.xgo=x.copy()
-						self.fo=f
-						self.co=c.copy()
 						self.modH=self.H.copy()
-						self.ito=it
-					
+						
 				else:
 					self.modg=None
 					self.modh=None
@@ -3809,8 +4092,40 @@ class QPMADS(ConstrainedOptimizer):
 			# print "adjusted step"
 			
 			# Update simplical basis
-			if 1 and self.model and self.simplicalUpdate:
-				self.simplicalBasis(x, f, c)
+			if self.model and self.simplicalUpdate:
+				# Baseline
+				# self.simplicalBasis(x, f, c)
+				
+				
+				# Update simplical basis, skip no point, use polled points
+				simpSucc, indices, indicesOut = self.simplicalBasis(x, f, c)
+				# print("end iter basis", simpSucc)
+				
+				# Perform update across whole set
+				if simpSucc:
+					# Go through all points in point set
+					
+					# Wins 2n vs n+1  abs tol
+					# 0: 32 28   48 53
+					# 1: 30 32   49 53 selected
+					# 2: 30 30   48 54
+					# 3: 32 28   49 55
+					# 4: 29 31   49 55
+					# 5: 31 30   50 53
+					# 6: 34 26   50 52
+					for ii in range(1):
+						for index in indicesOut:
+							(xp1,fp1,cp1)=self.pointSet[index]
+							if not np.isfinite(fp1):
+								continue
+							if not np.isfinite(cp1).all():
+								continue
+							self.updateH_simplical_engine(
+								xp1, 
+								fp1, 
+								cp1
+							)
+				
 			
 			# Update hmax
 			#if ittypeCum==1:

@@ -68,13 +68,13 @@ def formatParameters(param, inputOrder=None, nParamName=15, nNumber=24, nSig=16)
 		inputOrder=list(param.keys())
 		inputOrder.sort()
 	
-	first=True
+	#first=True
 	for paramName in inputOrder:
-		if not first:
-			output += "\n"
-		else:
-			first=False
-		output += '%*s: %*.*e' % (nParamName, paramName, nNumber, nSig, param[paramName])
+		#if not first:
+		#	output += "\n"
+		#else:
+		#	first=False
+		output += '%*s: %*.*e\n' % (nParamName, paramName, nNumber, nSig, param[paramName])
 	
 	return output
 

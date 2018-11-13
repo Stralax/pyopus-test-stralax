@@ -643,9 +643,10 @@ class CornerBasedDesign(object):
 				
 				if self.debug:
 					if self.incrementalCorners:
-						DbgMsgOut("CBD", "Pass %d, corner summary" % atPass)
+						DbgMsgOut("CBD", "Pass %d, evaluation summary" % atPass)
 					else:
-						DbgMsgOut("CBD", "Result summary")
+						DbgMsgOut("CBD", "Evaluation summary")
+					DbgMsgOut("CBD", fullPe.formatResults())
 					DbgMsgOut("CBD", fullAgg.formatResults())
 				
 				# Stop if user wants no optimization
@@ -906,6 +907,7 @@ class CornerBasedDesign(object):
 			DbgMsgOut("CBD", "Analysis count: %s" % str(self.analysisCount))
 			DbgMsgOut("CBD", "Result:")
 			DbgMsgOut("CBD", formatParameters(self.atParam, self.paramNames))
+			DbgMsgOut("CBD", fullPe.formatResults())
 			DbgMsgOut("CBD", fullAgg.formatResults())
 		
 		if self.sqldb is not None:

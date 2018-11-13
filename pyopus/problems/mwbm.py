@@ -348,6 +348,7 @@ def dataProfile(hist, evalNorm, tau=0.1, fmin=None, iProblem=None, iLimit=None, 
 					mi=len(solver[ii])
 					if maxI is not None and maxI[ii]<mi:
 						mi=maxI[ii]
+					mi=int(mi)
 					fmin1=np.nanmin(solver[ii][:mi])
 					if flow is None or fmin1<flow:
 						flow=fmin1
@@ -380,6 +381,7 @@ def dataProfile(hist, evalNorm, tau=0.1, fmin=None, iProblem=None, iLimit=None, 
 				mi=len(fhist)
 				if maxI is not None and maxI[jj]<mi:
 					mi=maxI[jj]
+				mi=int(mi)
 				flags=np.nonzero(fhist[:mi]<=fconv)[0]
 				if len(flags)>0:
 					isolved=np.nanmin(flags)

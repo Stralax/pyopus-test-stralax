@@ -301,8 +301,14 @@ class WorstCaseDistance(WorstCase):
 	WCD. This means that the WCD is a large negative value. 
 	
 	SENS+ and SENS- are similar to OUTSIDE+ and OUTSIDE-, except 
-	that they occur when zero sensitivity to statistical parameters 
-	is detected. 
+	that they occur when the sensitivity to statistical parameters 
+	is very small (i.e. linear WCD point is at a distance greater 
+	than half the sigmaBox diagonal). 
+	
+	SENS0 indicates the norm of the sensitivity is zero and the 
+	linear worst case distance point is not computed. If the 
+	computed worst case distance is zero then it should be considered 
+	as not valid. 
 	
 	Objects of this type store the number of analyses performed 
 	during the last call to the object in a dictionary stored in 
@@ -662,6 +668,7 @@ class WorstCaseDistance(WorstCase):
 		inNdxOp=[]
 		lastStep=0.25
 		zeroSens=False
+		zeroSensNorm=False
 		while True:
 			# Assume op parameters did not change
 			opChanged=False
@@ -781,12 +788,14 @@ class WorstCaseDistance(WorstCase):
 				zeroSens=False
 				
 			# Compute linear worst case distance point
+			zeroSensNorm=False
 			if atPass==0 and self.linearWc and len(inNdxStat)>0:
 			# if self.linearWc and len(inNdxStat)>0: 
 				# Consider only screened parameters
 				ssens[outNdxStat]=0.0
 				# Compute sensitivity norm
 				snorm=(ssens**2).sum()**0.5
+				# print(target, atWorstCase, snorm)
 				if snorm!=0.0:
 					# Compute linear step length
 					dl=(target-atWorstCase)/snorm
@@ -800,6 +809,7 @@ class WorstCaseDistance(WorstCase):
 				else:
 					# Zero sensitivity
 					atStatdxLin=np.zeros(self.nStat)
+					zeroSensNorm=True
 					
 				atStatxLin=atStatx+atStatdxLin
 				# Slide along boundary
@@ -870,11 +880,14 @@ class WorstCaseDistance(WorstCase):
 		
 		# Verify zero sensitivity
 		if zeroSens:
-			result['status']='SENS'+('+' if wcdSign>0 else '-')
+			if zeroSensNorm:
+				result['status']='SENS0'
+			else:
+				result['status']='SENS'+('+' if wcdSign>0 else '-')
 			
 		return result, analysisCount
 		
-	def formatResults(self, results=None, nMeasureName=10, nResult=14, nPrec=5, nEvalPrec=4, details=False):
+	def formatResults(self, results=None, nMeasureName=10, nResult=15, nPrec=5, nEvalPrec=4, details=False):
 		"""
 		Formats the results as a string. 
 		
