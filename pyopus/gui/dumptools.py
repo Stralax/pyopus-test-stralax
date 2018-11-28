@@ -4,8 +4,6 @@ from .fstools import fileInfo
 from .. import PyOpusError
 from ..evaluator.distrib import distList, Distribution
 
-# TODO: detect empty projects
-
 __all__ = [ 
 	"compileCode", 
 	"validateIdentifier", "validateLowercaseIdentifier", "validateAlphanumeric", "isNumber", 

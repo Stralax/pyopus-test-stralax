@@ -16,7 +16,6 @@ class QPAnalysesTableModel(QPGroupTableModel):
 			header=[ "Analysis name", "Setup", "Command"], 
 			editable=[ treePath.canRenameChildren(), True, True ], 
 			dfl=treePath.childTemplate(), 
-			sortingIndices=[], 
 			parent=None, *args
 		)
 	

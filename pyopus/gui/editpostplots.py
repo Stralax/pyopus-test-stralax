@@ -17,7 +17,6 @@ class QPPostPlotsTableModel(QPGroupTableModel):
 			header=[ "Plot name", "Title"], 
 			editable=[ treePath.canRenameChildren(), True ], 
 			dfl=treePath.childTemplate(), 
-			sortingIndices=[], 
 			parent=None, *args
 		)
 	
@@ -57,7 +56,6 @@ class QPStylesTableModel(QPTableModel):
 			self, data, 
 			header=[ 'Plot', 'Axes', 'Trace', 'Corner', 'Color', 'Line', 'Width', 'Symbol', 'Size' ], 
 			dfl=values.blankStyle, 
-			sortingIndices=[], 
 			parent=None, *args
 		)
 	

@@ -18,7 +18,6 @@ class QPCornersTableModel(QPGroupTableModel):
 			header=[ "Name", "Setups", "Modules", "Parameters" ], #, "Modules", "Parameters"], 
 			editable=[treePath.canRenameChildren(), False, False, False], 
 			dfl=treePath.childTemplate(), 
-			sortingIndices=[], 
 			parent=None, *args
 		)
 	

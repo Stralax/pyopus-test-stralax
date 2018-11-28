@@ -145,8 +145,6 @@ class QPMainWindow(QMainWindow):
 		# Get widget
 		widget=self.tabWidget.widget(ndx)
 		
-		# TODO: handle tab save on close
-		
 		if widget is not None:
 			# Valid widget
 			if type(widget) is QPResultsViewer:
@@ -841,6 +839,8 @@ class QPMainWindow(QMainWindow):
 			w=self.tabWidget.widget(ii)
 			if w is not self.projectWidget and w is not self.tasksWidget:
 				self.handleTabCloseRequest(ii)
+				
+		self.log("Closed all open tabs.", isError=False)
 	
 	# Close all logs and results, initial tab ordering
 	def resetTabs(self):
@@ -872,8 +872,6 @@ class QPMainWindow(QMainWindow):
 			# Remove tab immediately
 			self.removeTab(ndx)
 		
-	# TODO: log close all
-	
 	# Save GUI config to local folder as pyopusGUI.config
 	def writeGUIConfig(self):
 		try:

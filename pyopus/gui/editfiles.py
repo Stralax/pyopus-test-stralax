@@ -17,7 +17,6 @@ class QPFilesTableModel(QPGroupTableModel):
 			header=[ "Name", "External", "" ], 
 			editable=[ treePath.canRenameChildren(), True, False ], 
 			dfl=treePath.childTemplate(), 
-			sortingIndices=[], 
 			parent=None, *args
 		)
 		

@@ -3,8 +3,6 @@ from .dumptools import validateLowercaseIdentifier
 
 __all__ = [ 'dumpCBD' ]
 
-# TODO: detect empty tasks
-
 def dumpCorners(description, task, localsDict={}):
 	names=[]
 	headSets={}

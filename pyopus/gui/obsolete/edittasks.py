@@ -25,7 +25,6 @@ class QPTasksTableModel(QPTableModel):
 			header=[ "Task name", "Task type" ],
 			editable=[True, False], 
 			dfl=blankHead, 
-			sortingIndices=[], 
 			parent=None, *args
 		)
 	

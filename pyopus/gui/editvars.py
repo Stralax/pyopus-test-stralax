@@ -16,7 +16,6 @@ class QPVariablesTableModel(QPGroupTableModel):
 			header=[ "Variable name", "Value"], 
 			editable=[ treePath.canRenameChildren(), True ], 
 			dfl=treePath.childTemplate(), 
-			sortingIndices=[], 
 			parent=None, *args
 		)
 	

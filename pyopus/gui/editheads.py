@@ -17,7 +17,6 @@ class QPHeadsTableModel(QPGroupTableModel):
 			header=[ "Setup name", "Simulator type", "Defined modules" ], 
 			editable=[ treePath.canRenameChildren(), True, False ], 
 			dfl=treePath.childTemplate(), 
-			sortingIndices=[], 
 			parent=None, *args
 		)
 	

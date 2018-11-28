@@ -14,8 +14,6 @@ from .clipboard import isQPTableOnClipboard, tableFromClipboard, tableToClipboar
 __all__ = [ 'QPTable', 'QPTableModel' ]
 
 
-# TODO: if tab is pressed on bottom right cell a new row is added at the bottom
-# TODO: sorting together with tree display
 # TODO: cursor position after remove rows above/below last position 
 # TODO: enable/disable actions in menu on selection change
 
@@ -27,6 +25,9 @@ class QSHTableView(QTableView):
 		QTableView.__init__(self, parent=parent, *args)
 	
 	sh=None
+	
+	newTopRow=pyqtSignal(bool)
+	newBottomRow=pyqtSignal(bool)
 	
 	def computeSizeHint(self):
 		w = self.verticalHeader().width() + self.frameWidth()*2
@@ -48,6 +49,25 @@ class QSHTableView(QTableView):
 	
 	def sizeHint(self):
 		return self.minimumSizeHint()
+	
+	# Override for Tab/Backtab row adding
+	def keyPressEvent(self, ke):
+		if ke.key()==Qt.Key_Tab:
+			ndx=self.currentIndex()
+			if (
+				ndx.row()==self.model().rowCount()-1 and 
+				ndx.column()==self.model().columnCount()-1
+			):
+				self.newBottomRow.emit(True)
+				
+		if ke.key()==Qt.Key_Backtab:
+			ndx=self.currentIndex()
+			if (ndx.row()==0 and ndx.column()==0):
+				self.newTopRow.emit(True)
+				
+		return QTableView.keyPressEvent(self, ke)
+	
+	
 	
 	
 # An editable QTableView with control buttons		
@@ -89,9 +109,6 @@ class QPTable(QWidget):
 				if stretch[ii]:
 					self.table_view.horizontalHeader().setSectionResizeMode(ii, QHeaderView.Stretch)
 		
-		self.table_view.horizontalHeader().sortIndicatorChanged.connect(
-			self.handleSortIndicatorChanged
-		)
 		layout = QVBoxLayout(self)
 		layout.setContentsMargins(0, 0, 0, 0)
 		# layout.setSpacing(2)
@@ -237,6 +254,9 @@ class QPTable(QWidget):
 		self.setReadOnly(self.read_only)
 		
 		self.table_view.selectionModel().selectionChanged.connect(self.handleSelectionChange)
+		
+		self.table_view.newBottomRow.connect(self.onAddAfter)
+		self.table_view.newTopRow.connect(self.onAddBefore)
 	
 	@pyqtSlot(QItemSelection, QItemSelection)
 	def handleSelectionChange(self, selected, deselected):
@@ -305,7 +325,6 @@ class QPTable(QWidget):
 	def setModel(self, model):
 		self.table_model=model
 		self.table_view.setModel(model)
-		self.table_view.setSortingEnabled(self.table_model.sortable())
 		
 	def readSelectedIndexes(self):
 		ix=self.table_view.selectionModel().selectedIndexes()
@@ -442,14 +461,6 @@ class QPTable(QWidget):
 	def refreshView(self):
 		self.table_model.forceRefresh()
 		
-	# TODO: fix bool
-	@pyqtSlot(int, Qt.SortOrder)
-	def handleSortIndicatorChanged(self, index, order):
-		if index not in self.table_model.sortingIndices:
-			self.table_view.horizontalHeader().setSortIndicatorShown(False)
-		else:
-			self.table_view.horizontalHeader().setSortIndicatorShown(True)
-	
 	@pyqtSlot(bool)
 	def onAddBefore(self, checked):
 		if self.read_only:
@@ -715,7 +726,7 @@ class QPTable(QWidget):
 	
 
 class QPTableModel(QAbstractTableModel):
-	def __init__(self, mylist, header, editable=None, dfl=None, sortingIndices=[], parent=None, *args):
+	def __init__(self, mylist, header, editable=None, dfl=None, parent=None, *args):
 		QAbstractTableModel.__init__(self, parent, *args)
 		self.mylist = mylist
 		self.header = header
@@ -723,7 +734,6 @@ class QPTableModel(QAbstractTableModel):
 		if type(dfl) in [list, tuple] and len(dfl)==0:
 			dfl=['']*len(header)
 		self.dfl=dfl
-		self.sortingIndices=sortingIndices
 		
 		self.read_only=False
 	
@@ -782,36 +792,6 @@ class QPTableModel(QAbstractTableModel):
 			return ii+1
 		return None
 	
-	def sortable(self):
-		return len(self.sortingIndices)>0
-	
-	def sort(self, col, order):
-		"""sort table by given column number col"""
-		if self.read_only:
-			return
-		
-		if col not in self.sortingIndices:
-			return
-		
-		# Build a move program
-		moves=[]
-		items=[x[col] for x in self.mylist]
-		itemToMove=None
-		for jj in range(len(self.mylist)-1):
-			for ii in range(jj, len(self.mylist)):
-				# Find smallest/largest element
-				if (
-					itemToMove is None or 
-					(order==Qt.AscendingOrder and items[ii]<items[itemToMove]) or
-					(order==Qt.DescendingOrder and items[ii]>items[itemToMove])
-				):
-					itemToMove=ii
-			moves.append((itemToMove, jj))
-		
-		# Run move program
-		for move in moves:
-			self.moveRow(move[0], move[1])
-		
 	def addRow(self, position=-1):
 		if self.read_only:
 			return
@@ -943,11 +923,11 @@ if __name__=='__main__':
 			QWidget.__init__(self, parent=parent, *args)
 			
 			self.w1=QPTable(
-				QPTableModel(data_list1, header, sortingIndices=[], parent=self), 
+				QPTableModel(data_list1, header, parent=self), 
 				buttons=True, parent=self
 			)
 			self.w2=QPTable(
-				QPTableModel(data_list2, header, sortingIndices=[0], parent=self), 
+				QPTableModel(data_list2, header, parent=self), 
 				buttons=True, parent=self
 			)
 			

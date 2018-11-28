@@ -8,8 +8,6 @@ from .treeitems import *
 
 __all__ = [ 'QPTreeEdit' ]
 
-# TODO: sorting of table with list of children shows up in tree
-
 from .editselection import *
 
 

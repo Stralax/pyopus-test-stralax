@@ -16,7 +16,6 @@ class QPMeasuresTableModel(QPGroupTableModel):
 			header=[ "Measure name", "Analysis", "Above", "Below", "Norm"], 
 			editable=[ treePath.canRenameChildren(), True, True, True, True ], 
 			dfl=treePath.childTemplate(), 
-			sortingIndices=[], 
 			parent=None, *args
 		)
 	

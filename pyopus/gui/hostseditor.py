@@ -15,7 +15,6 @@ class QPHostsTableModel(QPTableModel):
 			header=[ "Host", "CPUs", "Running design task(s) with process counts" ], 
 			editable=[ True, True, False ], 
 			dfl=["", "1"], 
-			sortingIndices=[], 
 			parent=None, *args
 		)
 		self.tasksOnHost={}

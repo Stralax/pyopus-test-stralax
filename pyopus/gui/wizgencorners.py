@@ -123,7 +123,6 @@ class QPModulesTableModel(QPTableModel):
 			self, data, 
 			header=[ "Group name", "Module name", "Alias"], 
 			editable=[ True, False, True ], 
-			sortingIndices=[], 
 			parent=None, *args
 		)
 	
@@ -223,7 +222,6 @@ class QPParamsTableModel(QPTableModel):
 		QPTableModel.__init__(
 			self, data, 
 			header=[ "Name", "Value", "Alias"], 
-			sortingIndices=[], 
 			parent=None, *args
 		)
 	

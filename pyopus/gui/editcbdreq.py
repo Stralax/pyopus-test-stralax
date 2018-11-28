@@ -18,7 +18,6 @@ class QPCBDRequirementsModel(QPTableModel):
 			self, data, 
 			header=header, 
 			dfl=dfl, 
-			sortingIndices=[], 
 			parent=None, *args
 		)
 		

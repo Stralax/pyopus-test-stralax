@@ -23,7 +23,6 @@ class QPSavesTableModel(QPTableModel):
 			self, data, 
 			header=[ 'Type', 'Nodes/Devices/Devices;Properties/Expression' ], 
 			dfl=blankSave, 
-			sortingIndices=[], 
 			parent=None, *args
 		)
 	
