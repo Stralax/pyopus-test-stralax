@@ -36,7 +36,9 @@ Builds and solves quadratic models based on [qpmads]_.
 Not all member functions are documented because this module is under development. 
 """
 
-# Best yet:
+# V1 - initial
+
+# V2 best yet (x):
 #   No normalization of constraint contributions in penalty function for direction ordering
 #   No poisedness control except for infinite values check
 #   All points in history are candidates for simplical update base
@@ -44,25 +46,179 @@ Not all member functions are documented because this module is under development
 
 # Comparison with best yet (best yet vs candidate), 1000 simplex evals
 #
-# L1 norm instead of L2 in selecting the points for gradient regression, 2n+1 history
-#
-# 200 simplex evals
+
+#             1000                 200
+#             no_tol  tol
+#             x  cand x  cand
+# L1 norm instead of L2 in selecting the points for gradient regression, 2n+1 history, rhoneg=1
 #   QRS       worse (34 26), visibly not much worse (58 56)
 #   QRNS      better (24 38), visibly 43 52
 #   QRC       better (14 15), visibly 20 20, better only at nseval>150
 #   MADSMODEL slightly worse (27 26), visibly better 36 40 at nseval>150
-
+#
+#   QRS       31 29   55 60        34 26   58 56
+#   QRNS      42 20   51 44        24 38   43 52
+#   QRC       16 12   23 17        14 15   20 20
+#   MADSMODEL 32 19   39 34        27 26   36 40
+#
 # L1 norn, 3n+1 history
-#   QRS       better (30, 31), visibly (55 59)
-#   QRNS      worse (35 27), visibly (51 47)
-#   QRC       worse (20 8), visibly (26 15)
-#   MADSMODEL worse (32 20), visibly (39 33)
-
+#   QRS       30 31   55 59        20 41   46 58
+#   QRNS      35 27   51 47        26 36   43 44
+#   QRC       20  8   26 15        19  9   25 15
+#   MADSMODEL 32 20   39 33        24 28   36 34
+#
 # L1 norn, 4n+1 history
+#   QRS       26 35   55 59        22 39   45 58
+#   QRNS      43 19   54 45        29 33   46 46
+#   QRC       21 7    26 15        21  7   25 16
+#   MADSMODEL 33 20   40 33        24 27   37 34
+
+# L1 norm, 2n+1 history, rhoneg=1.5
+#   QRS       30 30   59 59        32 28   56 55
+#   QRNS      28 34   45 47        28 34   43 46
+#   QRC       15 14   21 22        13 16   20 22
+#   MADSMODEL 30 23   37 36        28 25   36 36
+
+# L1 norm, 2n+1 history, rhoneg=2
+#   QRS       31 29   59 58        32 28   56 54
+#   QRNS      30 32   46 52        24 38   40 55
+#   QRC       10 19   15 25 *      10 19   15 25
+#   MADSMODEL 23 32   34 45        24 30   34 44
+
+# L1 norm, 2n+1 history, rhoneg=3
+#   QRS       25 35   59 59        30 30   55 56       
+#   QRNS      23 39   41 55        25 37   40 52
+#   QRC       12 17   18 22        13 16   18 20
+#   MADSMODEL 19 35   35 43        27 26   34 43
+
+# L1 norm, 2n+1 history, rhoneg=4
+#   QRS       32 28   59 60        38 22   56 53
+#   QRNS      28 34   43 49        29 33   42 49
+#   QRC       11 18   19 21        12 17   19 20
+#   MADSMODEL 23 29   35 40        26 26   35 39
+
+# L1 norm, 3n+1 history, rhoneg=2 (selected V3)
+#   QRS       32 29   59 57        30 31   56 52
+#   QRNS      23 39   42 54        22 40   38 54
+#   QRC       11 18   18 22        13 16   20 21
+#   MADSMODEL 20 33   31 42        18 34   30 42
+
+# L1 norm, 4n+1 history, rhoneg=2
+#   QRS       35 25   59 57        30 30   56 53
+#   QRNS      22 40   44 51        27 35   42 48
+#   QRC       11 18   20 23        13 16   22 20
+#   MADSMODEL 25 30   34 41        24 29   33 41
+
+# V3 (at present without v3 suffix) best yet (x):
+#   No normalization of constraint contributions in penalty function for direction ordering
+#   No poisedness control except for infinite values check
+#   All points in history are candidates for simplical update base
+#   L1 norm, 3n+1 history, rhoneg=2
+
+# 3n+1 history 2n+1 max regression points
+#   QRS       32 30   57 57
+#   QRNS      32 30   53 49
+#   QRC       18 11   23 20
+#   MADSMODEL 28 25   41 35
+
+# 3n+1 history 2n+1 min regression points
+#   QRS       33 30   57 58
+#   QRNS      38 25   54 46
+#   QRC       14 16   20 22
+#   MADSMODEL 33 24   43 34
+
+# regression bbox constraint for negative curvature scaled by rhoneg, rhoneg=1
+#   QRS       35 30   59 59
+#   QRNS      34 28   51 49
+#   QRC       19 10   24 18
+#   MADSMODEL 31; 23   41 33
+
+# regression bbox constraint for negative curvature scaled by rhoneg, rhoneg=2
+#   QRS       41 28   58 58        36 33   56 53
+#   QRNS      31 31   52 52        40 22   54 44
+#   QRC       15 14   21 20        14 17   20 23
+#   MADSMODEL 30 25   38 38        26 27   38 35
+
+# regression bbox constraint for negative curvature, shaped to max bound rhoneg*step, rhoneg=2
 #   QRS       
 #   QRNS      
-#   QRC       21 7    26 15
-#   MADSMODEL 33 20   40 33
+#   QRC       18 11   21 20
+#   MADSMODEL 
+
+# regression bbox constraint for negative curvature, max distance symmetrical to origin
+#   QRS       39 28   58 59
+#   QRNS      32 30   57 47
+#   QRC       16 13   21 28
+#   MADSMODEL 31 23   39 40
+
+# no regression bbox constraint for negative curvature
+#   QRS       47 22   58 60
+#   QRNS      34 28   56 51
+#   QRC       15 14   19 23
+#   MADSMODEL 35 19   44 38
+
+# no regression bbox constraint for constrained/bound problems, rhoneg=2 for all others
+#   QRS       60 60   60 60
+#   QRNS      62 62   62 62
+#   QRC       15 14   19 23
+#   MADSMODEL 43 43   46 43
+
+# no regression bbox constraint for constrained/bound problems, rhoneg=1 for all others
+#   QRS       27 35   58 58
+#   QRNS      32 30   52 48
+#   MADSMODEL 33 22   43 34
+
+#             1000               1000                         200
+#                                n2n n1 qp2n qpn1
+
+# no regression bbox constraint for constrained/bound problems, rhoneg=1 for all others
+# 2n+1 history (tag 4)
+#   QRS       26 34   57 60     3  11 26 20   51 53 54 59     6  11 16 27   42 45 43 57
+#   QRNS      37 25   50 50     15 6  24 17   41 31 44 42     14 7  18 23   36 21 41 37
+#   QRC       12 17   19 23     7  1  7  13   13 11 18 19     4  1  10 13   12 9  18 18
+#   MADSMODEL 30 23   39 36     14 7  22 14   35 30 33 29     11 14 15 17   32 29 33 30
+
+# no regression bbox constraint for constrained/bound problems, rhoneg=1.5 for all others
+# 2n+1 history (tag 3)
+#   QRS       28 33   58 60     3  7  25 25   51 53 54 59     6  9  14 31   41 45 44 57
+#   QRNS      41 21   55 41     17 6  26 13   41 29 46 35     14 6  20 22   36 20 43 35
+#   QRC       12 17   19 23     7  1  7  13   13 11 18 19     4  1  10 13   12 9  18 18
+#   MADSMODEL 30 23   40 34     14 7  22 14   35 29 33 27     13 12 15 18   32 28 33 27
+
+# no regression bbox constraint for constrained/bound problems, rhoneg=2 for all others
+# 2n+1 history (tag 2)          
+#   QRS       28 32   57 59     2  7  25 26   51 53 54 58     4  8  14 34 g 41 45 44 56 good                  
+#   QRNS      39 23   53 47     14 7  26 15   40 30 46 44     11 7  19 25 g 35 20 41 44 good
+#   QRC       12 17   19 23     7  1  7  13   13 11 18 19     4  1  10 13 g 12 9  18 18 good
+#   MADSMODEL 29 23   39 35     14 5  21 17   34 29 33 30     12 10 14 22 n 31 28 32 31 good, not excellent
+
+# no regression bbox constraint for constrained/bound problems, rhoneg=3 for all others
+# 2n+1 history (tag 1)
+#   QRS       28 32   57 59      3  6  23 28   51 53 54 58    5  10 14 31 g 42 45 43 57 good
+#   QRNS      36 26   49 48      16 7  27 12   40 30 46 42    12 7  21 22 n 34 20 43 40 good
+#   QRC       12 17   19 23      7  1  7  13   13 11 18 19    4  1  10 13 g 12 9  18 18 good
+#   MADSMODEL 29 23   40 36      14 7  20 16   34 29 32 29    11 13 15 19 n 31 28 32 29 good, not excellent
+
+# no regression bbox constraint for constrained/bound problems, rhoneg=2 for all others
+# 3n+1 history
+#   QRS       60 60   60 60      3  8  24 26   52 54 55 57    6  9  15 31   42 46 44 55 good
+#   QRNS      62 62   62 62      16 6  22 18   40 30 44 46    12 6  17 27   34 20 39 46 very good
+#   QRC       15 14   19 23      8  2  11 7    14 11 20 17    5  1  13 9    12 9  19 17 same as 2n
+#   MADSMODEL 43 43   46 43      15 6  22 16   35 29 32 30    12 12 13 20   31 28 32 31 good
+
+# no regression bbox constraint for constrained/bound problems, rhoneg=4 for all others
+# 2n+1 history
+#   QRS       30 31   56 59
+#   QRNS      37 25   50 45
+#   QRC       12 17   19 23
+#   MADSMODEL 28 26   38 35
+
+# no regression bbox constraint for constrained/bound problems, rhoneg=6 for all others
+# 2n+1 history
+#   QRS       32 29   57 58
+#   QRNS      32 29   53 47
+#   QRC       12 17   19 23
+#   MADSMODEL 28 26   38 35
 
 
 # 200 simplex gradients run
@@ -2679,6 +2835,7 @@ class QPMADS(ConstrainedOptimizer):
 			
 			# Skip points outside rho 
 			if dist>self.rho*self.step:
+				# print("skip")
 				continue
 			
 			
@@ -2716,12 +2873,19 @@ class QPMADS(ConstrainedOptimizer):
 		if ii<self.minPoints:
 			if self.debug:
 				DbgMsgOut("MADSOPT", ("%d points insufficient for regression.") % (ii))
-			return None, None
+			return None, None, None, None
 		
 		# Truncate V and FC
 		V=V[:ii,:]
 		FC=FC[:ii,:]
 		
+		# Extract min and max distance
+		minDist=V.min(axis=0)
+		maxDist=V.max(axis=0)
+		#print(self.ndim, self.rho, ii)
+		#print(minDist)
+		#print(maxDist)
+			
 		if self.debug:
 			DbgMsgOut("MADSOPT", ("Computing gradients with %d points, n=%d.") % (ii, self.ndim))
 		
@@ -2738,7 +2902,7 @@ class QPMADS(ConstrainedOptimizer):
 			#nsmall=np.where(s<eps*smax+eps, 1, 0).sum()
 			#if nsmall>0:
 			#	# print("insufficient rank", self.ndim-nsmall, "need", self.ndim)
-			#	return None, None
+			#	return None, None, None, None
 			
 			s=np.where(s<eps, eps, s)
 			G=np.dot(v.T, np.dot(np.diag(s**-1), np.dot(u.T, FC)))
@@ -2751,11 +2915,11 @@ class QPMADS(ConstrainedOptimizer):
 			#	# print G
 			#	if self.debug:
 			#		DbgMsgOut("MADSOPT", ("Insufficient rank in regression."))
-			#	return None, None
+			#	return None, None, None, None
 		except:
 			if self.debug:
 				DbgMsgOut("MADSOPT", ("Regression failed."))
-			return None, None
+			return None, None, None, None
 			
 		# Extract gradient and Jacobian of constraints
 		if self.fgH is None:
@@ -2799,7 +2963,7 @@ class QPMADS(ConstrainedOptimizer):
 		#print npts, ii, self.step, "gdif", ((g2-g1)**2).sum()**0.5, "hdif", hdif, residues # /(g1**2).sum()**0.5
 		# print V
 		
-		return g, J
+		return g, J, minDist, maxDist
 		
 	def hessianModification(self, H):
 		# Hessian modification with Cholesky factorization
@@ -2855,7 +3019,7 @@ class QPMADS(ConstrainedOptimizer):
 		return Hmod, tau
 	
 	# TODO: check rho neg trust region
-	def doModelSearchCVXOPT(self, x, f, c, g, H, J, tr=None, minTr=1e-5):
+	def doModelSearchCVXOPT(self, x, f, c, g, H, J, tr=None, minTr=1e-5, minDist=None, maxDist=None):
 		# Hessian modification with Cholesky factorization
 		# L, Hmod, tau = self.hessianModification(H)
 		Hmod, tau = self.hessianModificationEig(H, g)
@@ -2881,8 +3045,36 @@ class QPMADS(ConstrainedOptimizer):
 			#	xhi=np.where(xhi>trr, trr, xhi)
 			# print("NEG", tau)
 			
-			xhi=np.where(xhi>trr, trr, xhi)
-			xlo=np.where(xlo<-trr, -trr, xlo)
+			if minDist is not None and maxDist is not None:
+				# Scaled min, max dist with rhoneg
+				#xhi=np.where(xhi>maxDist*tr, maxDist*tr, xhi)
+				#xlo=np.where(xlo<minDist*tr, minDist*tr, xlo)
+				
+				# Shaped min, max dist to max distance rhoneg*scale
+				#d1=np.abs(maxDist).max()
+				#d2=np.abs(minDist).max()
+				#dd=d1 if d1>d2 else d2
+				#maxDist=maxDist/dd*tr*self.step
+				#minDist=minDist/dd*tr*self.step
+				#xhi=np.where(xhi>maxDist, maxDist, xhi)
+				#xlo=np.where(xlo<minDist, minDist, xlo)
+				
+				# Symmetrically expand greater of min, max dist
+				#d1=np.abs(minDist)
+				#d2=np.abs(maxDist)
+				#dd=np.where(d1>d2, d1, d2)
+				#minDist=-dd
+				#maxDist=dd
+				#xhi=np.where(xhi>maxDist, maxDist, xhi)
+				#xlo=np.where(xlo<minDist, minDist, xlo)
+				
+				# Apply trust region to unconstrained problems
+				if self.nc==0 and not self.hasBounds:
+					xhi=np.where(xhi>trr, trr, xhi)
+					xlo=np.where(xlo<-trr, -trr, xlo)
+			else:
+				xhi=np.where(xhi>trr, trr, xhi)
+				xlo=np.where(xlo<-trr, -trr, xlo)
 			
 		# Prepare CVXOPT constraints, cvxopt default is <=
 		G=np.vstack((
@@ -3283,7 +3475,7 @@ class QPMADS(ConstrainedOptimizer):
 					if self.powellUpdate:
 						self.H=self.pH[0]
 					# print("grmodel")
-					gr, Jr=self.gradientRegression(x, f, c, self.H)
+					gr, Jr, minDist, maxDist=self.gradientRegression(x, f, c, self.H)
 				else:
 					# Use Powell update gradients
 					gr, Jr=self.collect_powell()
@@ -3308,7 +3500,7 @@ class QPMADS(ConstrainedOptimizer):
 					haveModel=True
 					
 					# Model search step, select solver by uncommenting
-					d,mr = self.doModelSearchCVXOPT(x, f, c, self.modg, self.H, self.modJ, tr=self.rhoNeg, minTr=0e-5)
+					d,mr = self.doModelSearchCVXOPT(x, f, c, self.modg, self.H, self.modJ, tr=self.rhoNeg, minTr=0e-5, minDist=minDist, maxDist=maxDist)
 					# d = self.doModelSearchIPOPT(x, f, c, self.modg, self.H, self.modJ, tr=self.rho)
 					# d = self.doModelSearchSLSQP(x, f, c, self.modg, self.H, self.modJ, tr=self.rho)
 					
@@ -3433,7 +3625,7 @@ class QPMADS(ConstrainedOptimizer):
 						if self.powellUpdate:
 							self.H=self.pH[0]
 						# print("grordering")
-						gr, Jr=self.gradientRegression(x, f, c, self.H)
+						gr, Jr, minDist, maxDist=self.gradientRegression(x, f, c, self.H)
 					else:
 						# Use Powell update gradients
 						gr, Jr=self.collect_powell()

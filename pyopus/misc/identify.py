@@ -3,7 +3,7 @@
 
 Also provides the PyOPUS revision number. 
 
-This module is imported automatically when PyOPUS is imported.  
+This module is imported automatically when PyOPUS is imported. 
 """
 
 from os import getpid
