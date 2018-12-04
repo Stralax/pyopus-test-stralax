@@ -14,7 +14,6 @@ from .clipboard import isQPTableOnClipboard, tableFromClipboard, tableToClipboar
 __all__ = [ 'QPTable', 'QPTableModel' ]
 
 
-# TODO: cursor position after remove rows above/below last position 
 # TODO: enable/disable actions in menu on selection change
 
 # A QTableView with a size hint
@@ -538,12 +537,26 @@ class QPTable(QWidget):
 		ndxs=self.rowIndexes(selection)
 		indexes=selection+[current]
 		
+		# New cursor position for the case the row with cursor is deleted
+		atRow, atCol = current
+		maxRow=max([row for row, col in selection])
+		minRow=min([row for row, col in selection])
+		if minRow-1>=0:
+			current=(minRow-1, atCol)
+		elif maxRow+1<self.table_model.rowCount():
+			current=(maxRow+1, atCol)
+		else:
+			current=None
+			
 		for ndx in reversed(sorted(ndxs)):
 			self.table_model.deleteRow(ndx)
 			self.updateIndexesOnDeleteRow(indexes, ndx)
 		
 		self.writeSelection(indexes[:-1])
-		self.writeCurrentIndex(indexes[-1])
+		if indexes[-1] is None:
+			self.writeCurrentIndex(current)
+		else:
+			self.writeCurrentIndex(indexes[-1])
 		
 		# Inform the layout the size hint of QTableView has changed
 		self.table_view.computeSizeHint()
