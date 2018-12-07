@@ -171,6 +171,12 @@ Not all member functions are documented because this module is under development
 #             1000               1000                         200
 #                                n2n n1 qp2n qpn1
 
+# tag1 vs tag1, QRS equal, QRNS tag2 better, QRC equal, MADSMODEL tag2
+# tag2 is winner
+
+# TODO: rerun unimadssqpr with refactored code to include original algorithm
+#       check against tag2
+
 # no regression bbox constraint for constrained/bound problems, rhoneg=1 for all others
 # 2n+1 history (tag 4)
 #   QRS       26 34   57 60     3  11 26 20   51 53 54 59     6  11 16 27   42 45 43 57
@@ -1085,6 +1091,10 @@ class QPMADS(ConstrainedOptimizer):
 	The maximal number of points is computed as 
 	tuple[0]*n+tuple[1] where n is the problem dimension. 
 	
+	*regressionDistNorm* sets the norm used for computing the point's 
+	distance to determine whether the point is to be used in regression. 
+	can be set to ``L1`` or ``L2``.
+	
 	*boundStepMirroring* turns on mirroring of points that violate 
 	bounds. 
 	
@@ -1113,7 +1123,10 @@ class QPMADS(ConstrainedOptimizer):
 	positive definite Hessian. 
 	
 	*rhoNeg* is the trust region radius used when the Hessian is 
-	not positive definite. 
+	not positive definite and teh problem is unconstrained. 
+	
+	*rhoNegConstr* is the trust region radius used when the Hessian is 
+	not positive definite and the problem is constrained. 
 	
 	Setting *qpFeasibilityRestoration* to ``True`` shrinks the QP 
 	computed step so that it satisfies the model constraints. 
@@ -1179,9 +1192,10 @@ class QPMADS(ConstrainedOptimizer):
 			simplicalUpdatePoisedness=True, 
 			forceRegression=True, pointHistory=(2,1), 
 			minRegressionPoints=(1,1), maxRegressionPoints=(1,1),  
+			regressionDistNorm='L1', relativeSingularValueBound=True, 
 			boundStepMirroring=True, linearUpdateExtend=True, forceSimplicalUpdate=False, 
-			rho=4.0, lastDirectionOrdering=False, modelOrdering=True, normalizeCV=True, 
-			modelSearch=True, beta=0.001, rhoNeg=np.Inf, 
+			rho=4.0, lastDirectionOrdering=False, modelOrdering=True, normalizeCV=False, 
+			modelSearch=True, beta=0.001, rhoNeg=np.Inf, rhoNegConstr=np.Inf, 
 			qpFeasibilityRestoration=False, 
 			speculativeModelSearch=False, 
 			stepCutAffectsUpdate=True, speculativeStepAffectsUpdate=False, 
@@ -1259,6 +1273,8 @@ class QPMADS(ConstrainedOptimizer):
 		self.pointHistory=pointHistory
 		self.minRegressionPoints=minRegressionPoints
 		self.maxRegressionPoints=maxRegressionPoints
+		self.regressionDistNormL1=(regressionDistNorm=='L1')
+		self.relativeSingularValueBound=relativeSingularValueBound
 		self.boundStepMirroring=boundStepMirroring
 		self.linearUpdateExtend=linearUpdateExtend
 		self.forceSimplicalUpdate=forceSimplicalUpdate
@@ -1269,6 +1285,7 @@ class QPMADS(ConstrainedOptimizer):
 		self.modelSearch=modelSearch
 		self.beta=beta
 		self.rhoNeg=rhoNeg
+		self.rhoNegConstr=rhoNegConstr
 		self.speculativeModelSearch=speculativeModelSearch
 		self.qpFeasibilityRestoration=qpFeasibilityRestoration
 		self.stepCutAffectsUpdate=stepCutAffectsUpdate
@@ -1462,7 +1479,7 @@ class QPMADS(ConstrainedOptimizer):
 		# Maximal point set size
 		# Baseline R1, 4n+1
 		# self.maxPoints=self.ndim+1
-		self.maxPoints=2*self.ndim+1
+		# self.maxPoints=2*self.ndim+1
 		# self.maxPoints=2*self.ndim
 		# self.maxPoints=3*self.ndim+1
 		# self.maxPoints=4*self.ndim+1
@@ -1474,7 +1491,7 @@ class QPMADS(ConstrainedOptimizer):
 		
 		# Minimal number of points for regression
 		# Baseline, R1 n+1
-		self.minPoints=self.ndim+1
+		# self.minPoints=self.ndim+1
 		# self.minPoints=2*self.ndim
 		self.minPoints=self.minRegressionPoints[0]*self.ndim+self.minRegressionPoints[1]
 		
@@ -1710,7 +1727,6 @@ class QPMADS(ConstrainedOptimizer):
 			# Rows = constraints, columns = steps
 			
 			# Normalize violations by L1 norm of the corresponding row of J
-			cvnorm=(np.abs(J).max(axis=1)).reshape((self.nc,1))
 			if self.normalizeCV:
 				cvnorm=(np.abs(J).max(axis=1)).reshape((self.nc,1))
 				cvnorm=np.where(cvnorm==0.0, 1.0, cvnorm)
@@ -1902,7 +1918,7 @@ class QPMADS(ConstrainedOptimizer):
 					nm=nm[:self.ndim,:]
 					
 					# QR decompose the last n columns to obtain a random orthogonal matrix
-					Q,R=np.linalg.qr(nm[:,1:]) 
+					Q,R=np.linalg.qr(nm[:,1:])
 					nm[:,1:]=Q
 				
 				# Scale columns to unit length
@@ -2830,8 +2846,10 @@ class QPMADS(ConstrainedOptimizer):
 			
 			# Direction from xbest
 			d=(x-xb)/self.scaling
-			dist=np.abs(d).max() # L1 norm
-			# dist=(d**2).sum()**0.5 # L2 norm
+			if self.regressionDistNormL1:
+				dist=np.abs(d).max() # L1 norm
+			else:
+				dist=(d**2).sum()**0.5 # L2 norm
 			
 			# Skip points outside rho 
 			if dist>self.rho*self.step:
@@ -2867,10 +2885,13 @@ class QPMADS(ConstrainedOptimizer):
 					FC[ii,0:]=(c-cb)[:]
 			ii+=1
 			
-			if ii>=self.maxRegPoints:
+			# Number of collected points and best point must be less than the 
+			# upper bound on regression points count
+			if ii+1>=self.maxRegPoints:
 				break
 		
-		if ii<self.minPoints:
+		# Number of collected points + best point must be at least minPoints
+		if ii+1<self.minPoints:
 			if self.debug:
 				DbgMsgOut("MADSOPT", ("%d points insufficient for regression.") % (ii))
 			return None, None, None, None
@@ -2904,7 +2925,15 @@ class QPMADS(ConstrainedOptimizer):
 			#	# print("insufficient rank", self.ndim-nsmall, "need", self.ndim)
 			#	return None, None, None, None
 			
-			s=np.where(s<eps, eps, s)
+			if self.relativeSingularValueBound:
+				# Relative singular value bound (slightly better)
+				smax=s.max()
+				sbound=eps*smax if smax!=0.0 else eps
+			else:
+				# Fixed singular value bound
+				sbound=eps
+			
+			s=np.where(s<sbound, sbound, s)
 			G=np.dot(v.T, np.dot(np.diag(s**-1), np.dot(u.T, FC)))
 			
 			# print np.abs(G-G1).max()
@@ -3019,7 +3048,8 @@ class QPMADS(ConstrainedOptimizer):
 		return Hmod, tau
 	
 	# TODO: check rho neg trust region
-	def doModelSearchCVXOPT(self, x, f, c, g, H, J, tr=None, minTr=1e-5, minDist=None, maxDist=None):
+	def doModelSearchCVXOPT(self, x, f, c, g, H, J, minDist=None, maxDist=None):
+		# tr=None, 
 		# Hessian modification with Cholesky factorization
 		# L, Hmod, tau = self.hessianModification(H)
 		Hmod, tau = self.hessianModificationEig(H, g)
@@ -3030,52 +3060,23 @@ class QPMADS(ConstrainedOptimizer):
 		
 		# Clip it to rho * step (comment out to disable trust region)
 		# Turn on trust region for indefinite H
-		if (tau>0 and tr is not None and np.isfinite(tr)):
+		if (tau>0):
 			# print "NEG"
-			trr=tr*self.step
 			
-			#if trr<minTr:
-			#	trr=minTr
-			
-			# Apply negative curvature trust region to problems 
-			#   without nonlinear constraints and without any bounds defined
-			#   (i.e. unconstrained problems)
-			# if 0: # if (self.nc==0 and not self.hasBounds):
-			#	xlo=np.where(xlo<-trr, -trr, xlo)
-			#	xhi=np.where(xhi>trr, trr, xhi)
-			# print("NEG", tau)
-			
-			if minDist is not None and maxDist is not None:
-				# Scaled min, max dist with rhoneg
-				#xhi=np.where(xhi>maxDist*tr, maxDist*tr, xhi)
-				#xlo=np.where(xlo<minDist*tr, minDist*tr, xlo)
-				
-				# Shaped min, max dist to max distance rhoneg*scale
-				#d1=np.abs(maxDist).max()
-				#d2=np.abs(minDist).max()
-				#dd=d1 if d1>d2 else d2
-				#maxDist=maxDist/dd*tr*self.step
-				#minDist=minDist/dd*tr*self.step
-				#xhi=np.where(xhi>maxDist, maxDist, xhi)
-				#xlo=np.where(xlo<minDist, minDist, xlo)
-				
-				# Symmetrically expand greater of min, max dist
-				#d1=np.abs(minDist)
-				#d2=np.abs(maxDist)
-				#dd=np.where(d1>d2, d1, d2)
-				#minDist=-dd
-				#maxDist=dd
-				#xhi=np.where(xhi>maxDist, maxDist, xhi)
-				#xlo=np.where(xlo<minDist, minDist, xlo)
-				
-				# Apply trust region to unconstrained problems
-				if self.nc==0 and not self.hasBounds:
+			# Apply trust region
+			if self.nc==0 and not self.hasBounds:
+				# Unconstrained
+				if np.isfinite(self.rhoNeg):
+					trr=self.rhoNeg*self.step
 					xhi=np.where(xhi>trr, trr, xhi)
 					xlo=np.where(xlo<-trr, -trr, xlo)
 			else:
-				xhi=np.where(xhi>trr, trr, xhi)
-				xlo=np.where(xlo<-trr, -trr, xlo)
-			
+				# Constrained
+				if np.isfinite(self.rhoNegConstr):
+					trr=self.rhoNegConstr*self.step
+					xhi=np.where(xhi>trr, trr, xhi)
+					xlo=np.where(xlo<-trr, -trr, xlo)
+		
 		# Prepare CVXOPT constraints, cvxopt default is <=
 		G=np.vstack((
 			np.eye(self.ndim), 
@@ -3500,7 +3501,7 @@ class QPMADS(ConstrainedOptimizer):
 					haveModel=True
 					
 					# Model search step, select solver by uncommenting
-					d,mr = self.doModelSearchCVXOPT(x, f, c, self.modg, self.H, self.modJ, tr=self.rhoNeg, minTr=0e-5, minDist=minDist, maxDist=maxDist)
+					d,mr = self.doModelSearchCVXOPT(x, f, c, self.modg, self.H, self.modJ, minDist=minDist, maxDist=maxDist)
 					# d = self.doModelSearchIPOPT(x, f, c, self.modg, self.H, self.modJ, tr=self.rho)
 					# d = self.doModelSearchSLSQP(x, f, c, self.modg, self.H, self.modJ, tr=self.rho)
 					

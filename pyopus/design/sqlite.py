@@ -30,7 +30,7 @@
 
 import sqlite3 as lite
 import pickle as pickle
-import time, uuid, json, pprint, datetime
+import time, uuid, pprint, datetime
 import numpy as np
 from ..evaluator.aggregate import *
 from .. import PyOpusError
@@ -94,9 +94,9 @@ class SQLDataTask(SQLData):
 	
 	def formatStr(self, aspect, auxData):
 		if aspect=='project':
-			return json.dumps(self.project, indent=2)
+			return pprint.pformat(self.project)
 		elif aspect=="task":
-			return json.dumps(self.task, indent=2)
+			return pprint.pformat(self.task)
 		else: 
 			return None
 
