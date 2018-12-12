@@ -125,7 +125,7 @@ def dumpRequirements(description, task, localsDict={}):
 		
 		# Verify if it is listed in measures table
 		if name not in m2index:
-			raise QPDumpError("No measure is defined for requirement '"+name+"' in row "+(ii+1)+".")
+			raise QPDumpError("No measure is defined for requirement '"+name+"' in row "+str(ii+1)+".")
 		
 		# No need to check requirement names (they were checked when the project was dumped)
 	

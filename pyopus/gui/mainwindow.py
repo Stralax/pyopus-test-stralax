@@ -1046,7 +1046,7 @@ class QPMainWindow(QMainWindow):
 				self.data=deepcopy(blankProject)
 				self.setProject(self.data, fileName)
 				
-				self.log("Started a new blank project named '"+fileName+'.')
+				self.log("Started a new blank project named '"+fileName+"'.")
 				
 				# Are we already in that folder?
 				if folderName!=os.getcwd():
