@@ -900,6 +900,10 @@ from pprint import pprint
 
 __all__=[ 'QPMADS' ]
 
+#
+# IPOPT
+#
+
 class IPOPTproblemWrapper(object):
 	def __init__(self, g, H, c0, J):
 		self.g=g 
@@ -923,6 +927,186 @@ class IPOPTproblemWrapper(object):
 		return self.J
 
 
+#
+# Hessian modification, CVXOPT
+#
+
+def hessianModificationCholesky(H, beta=0.001, debug=0):
+	# Hessian modification with Cholesky factorization
+	ndim=H.shape[0]
+	minHdiag=np.diag(H).min()
+	if minHdiag>0:
+		tau=0.0
+	else:
+		tau=-minHdiag+beta
+	while True:
+		try:	
+			Hmod=H+tau*np.eye(ndim)
+			L=np.linalg.cholesky(Hmod)
+			if debug:
+				DbgMsgOut("MADSOPT", ("Cholesky OK, tau=%e.") % (tau))
+			break
+		except:
+			if 2*tau<beta:
+				tau=beta
+			else:
+				tau=2*tau
+
+			if debug:
+				DbgMsgOut("MADSOPT", ("Trying Cholesky with tau=%e.") % (tau))
+			
+	return L, Hmod, tau
+
+def hessianModificationEigenvalues(H, g, debug=0):
+	# print("eig")
+	e,V = np.linalg.eig(H)
+	
+	# Simple modification has this part commented out
+	# Handle unconstrained
+	#if (self.nc==0 and not self.hasBounds):
+	#	ebnd=(g**2).sum()**0.5/self.rhoNeg
+	#	if e.min()<ebnd:
+	#		tau=1.0
+	#		e=np.where(e<ebnd, ebnd, e)
+	#		Hmod=np.dot(np.dot(V, np.diag(e)), V.T)
+	#	else:
+	#		tau=0.0
+	#		Hmod=H 
+	#	return Hmod, tau
+	
+	# Largest absolute eigenvalue
+	#emax=np.abs(e).max()
+	#tau=emax/1e16
+	if e.min()<0: 
+		tau=1.0
+		e=np.where(e<0, -e, e)
+		Hmod=np.dot(np.dot(V, np.diag(e)), V.T)
+	else:
+		tau=0.0
+		Hmod=H
+	
+	return Hmod, tau
+
+def modelSearchCVXOPT(f, c, g, H, J, clo, chi, xlo, xhi, ndxge=None, ndxle=None, ndxeq=None, trr=np.Inf):
+	ndim=H.shape[0]
+	nc=0 if J is None else J.shape[0]
+	
+	if ndxge is None:
+		ndxge=np.where((clo>-np.inf) & (clo!=chi))[0] if nc>0 else []
+	if ndxle is None:
+		ndxle=np.where((chi<np.inf) & (clo!=chi))[0] if nc>0 else []
+	if ndxeq is None:
+		ndxeq=np.where(np.isfinite(chi) & (clo==chi))[0] if nc>0 else []
+	
+	# Clip bounds to trr
+	if np.isfinite(trr):
+		xhi=np.where(xhi>trr, trr, xhi)
+		xlo=np.where(xlo<-trr, -trr, xlo)
+		
+	# Prepare CVXOPT constraints, cvxopt default is <=
+	G=np.vstack((
+		np.eye(ndim), 
+		-np.eye(ndim)
+	))
+	h=np.hstack((xhi, -xlo))
+	
+	# Purge all bounds that are not finite
+	nzi=np.where(np.isfinite(h))[0]
+	G=G[nzi,:]
+	h=h[nzi]
+	
+	# Get direction by solving the quadratic model
+	d=None
+	mr=None
+	if nc==0:
+		if g is not None and H is not None:
+			# Unconstrained problem
+			
+			# Solve min 0.5 x.T H x + g.T x
+			try:
+				# Use LP when problem is not positive definite
+				sol=solvers.qp(
+					# Function: 1/2 x.T H x + g.T x 
+					# matrix(np.dot(L, L.T)),
+					matrix(H), 
+					matrix(g), 
+					# Inequality: G x <= h
+					matrix(G), matrix(h), 
+					# Equality: A x = b
+					None, None
+				)
+				mr=-sol['primal objective']
+				d=np.array(sol['x']).reshape((ndim))
+			except KeyboardInterrupt:
+				raise
+			except:
+				pass
+	else:
+		# QP problem
+		if g is not None and J is not None and H is not None:
+			# Problem is convex (H is positive definite) 
+			
+			# Add inequality constraints
+			# Normalize rows for >= constraints
+			G1=J[ndxge,:]
+			h1=(clo[ndxge]-c[ndxge])
+			if ndxge.size>0:
+				G1norm=(np.abs(G1)).max(axis=1)
+				G1norm=np.where(G1norm==0.0, 1.0, G1norm)
+				G1=G1/G1norm[:,None]
+				h1=h1/G1norm
+				G=np.vstack((
+					G,
+					-G1
+				))
+				h=np.hstack((h, -h1))
+			# Normalize rows for <= constraints
+			G2=J[ndxle,:]
+			h2=(chi[ndxle]-c[ndxle])
+			if ndxle.size>0:
+				G2norm=(np.abs(G2)).max(axis=1)
+				G2norm=np.where(G2norm==0.0, 1.0, G2norm)
+				G2=G2/G2norm[:,None]
+				h2=h2/G2norm
+				G=np.vstack((
+					G,
+					G2
+				))
+				h=np.hstack((h, h2))
+			
+			# Equality constraints
+			if ndxeq.size==0:
+				# No equality constraints
+				A=None
+				b=None
+			else:
+				# At least one equality constraint
+				# Normalize rows
+				A1=J[ndxeq,:]
+				A1norm=(np.abs(A1)).max(axis=1)
+				A1norm=np.where(A1norm==0.0, 1.0, A1norm)
+				A=matrix(J[ndxeq,:]/A1norm[:,None])
+				b=matrix((clo[ndxeq]-c[ndxeq])/A1norm)
+			
+			try:
+				sol=solvers.qp(
+					# Function: 1/2 x.T H x + p.T x 
+					# matrix(np.dot(L, L.T)),
+					matrix(H), 
+					matrix(g), 
+					# Inequality: G x <= h
+					matrix(G), matrix(h), 
+					# Equality: A x = b
+					A, b
+				)
+				mr=-sol['primal objective']
+				d=np.array(sol['x']).reshape((ndim))
+			except KeyboardInterrupt:
+				raise
+			except:
+				pass
+	
+	return d, mr	
 
 solvers.options['show_progress']=False
 
@@ -1195,7 +1379,7 @@ class QPMADS(ConstrainedOptimizer):
 			regressionDistNorm='L1', relativeSingularValueBound=True, 
 			boundStepMirroring=True, linearUpdateExtend=True, forceSimplicalUpdate=False, 
 			rho=4.0, lastDirectionOrdering=False, modelOrdering=True, normalizeCV=False, 
-			modelSearch=True, beta=0.001, rhoNeg=np.Inf, rhoNegConstr=np.Inf, 
+			modelSearch=True, beta=0.001, hessianModification='eig', rhoNeg=np.Inf, rhoNegConstr=np.Inf, 
 			qpFeasibilityRestoration=False, 
 			speculativeModelSearch=False, 
 			stepCutAffectsUpdate=True, speculativeStepAffectsUpdate=False, 
@@ -1273,7 +1457,12 @@ class QPMADS(ConstrainedOptimizer):
 		self.pointHistory=pointHistory
 		self.minRegressionPoints=minRegressionPoints
 		self.maxRegressionPoints=maxRegressionPoints
-		self.regressionDistNormL1=(regressionDistNorm=='L1')
+		if regressionDistNorm=='L1':
+			self.regressionDistNormL1=True
+		elif regressionDistNorm=='L2':
+			self.regressionDistNormL1=False
+		else:
+			raise Exception(DbgMsg("MADSOPT", "Uknown norm for regression point distance."))
 		self.relativeSingularValueBound=relativeSingularValueBound
 		self.boundStepMirroring=boundStepMirroring
 		self.linearUpdateExtend=linearUpdateExtend
@@ -1284,6 +1473,12 @@ class QPMADS(ConstrainedOptimizer):
 		self.normalizeCV=normalizeCV
 		self.modelSearch=modelSearch
 		self.beta=beta
+		if hessianModification=='eig':
+			self.hessianModificationEig=True
+		elif hessianModification=='chol':
+			self.hessianModificationEig=False
+		else:
+			raise Exception(DbgMsg("MADSOPT", "Uknown Hessiam modification type."))
 		self.rhoNeg=rhoNeg
 		self.rhoNegConstr=rhoNegConstr
 		self.speculativeModelSearch=speculativeModelSearch
@@ -2993,212 +3188,39 @@ class QPMADS(ConstrainedOptimizer):
 		# print V
 		
 		return g, J, minDist, maxDist
-		
-	def hessianModification(self, H):
-		# Hessian modification with Cholesky factorization
-		minHdiag=np.diag(H).min()
-		if minHdiag>0:
-			tau=0.0
-		else:
-			tau=-minHdiag+self.beta
-		while True:
-			try:	
-				Hmod=H+tau*np.eye(self.ndim)
-				L=np.linalg.cholesky(Hmod)
-				if self.debug:
-					DbgMsgOut("MADSOPT", ("Cholesky OK, tau=%e.") % (tau))
-				break
-			except:
-				if 2*tau<self.beta:
-					tau=self.beta
-				else:
-					tau=2*tau
-
-				if self.debug:
-					DbgMsgOut("MADSOPT", ("Trying Cholesky with tau=%e.") % (tau))
-				
-		return L, Hmod, tau
 	
-	def hessianModificationEig(self, H, g, betaMin=1e-9):
-		e,V = np.linalg.eig(H)
-		
-		# Handle unconstrained
-		if (self.nc==0 and not self.hasBounds):
-			ebnd=(g**2).sum()**0.5/self.rhoNeg
-			if e.min()<ebnd:
-				tau=1.0
-				e=np.where(e<ebnd, ebnd, e)
-				Hmod=np.dot(np.dot(V, np.diag(e)), V.T)
-			else:
-				tau=0.0
-				Hmod=H 
-			return Hmod, tau
-		
-		# Largest absolute eigenvalue
-		#emax=np.abs(e).max()
-		#tau=emax/1e16
-		if e.min()<0: 
-			tau=1.0
-			e=np.where(e<0, -e, e)
-			Hmod=np.dot(np.dot(V, np.diag(e)), V.T)
-		else:
-			tau=0.0
-			Hmod=H
-		
-		return Hmod, tau
-	
-	# TODO: check rho neg trust region
-	def doModelSearchCVXOPT(self, x, f, c, g, H, J, minDist=None, maxDist=None):
+	def doModelSearchCVXOPT(self, x, f, c, g, H, J):
 		# tr=None, 
-		# Hessian modification with Cholesky factorization
-		# L, Hmod, tau = self.hessianModification(H)
-		Hmod, tau = self.hessianModificationEig(H, g)
+		if self.hessianModificationEig:
+			# Hessian modification with Eigenvalue decomposition
+			Hmod, tau = hessianModificationEigenvalues(H, g, debug=self.debug)
+		else:
+			# Hessian modification with Cholesky factorization
+			L, Hmod, tau = hessianModificationCholesky(H, self.beta, debug=self.debug)
 		
 		# Handle lower and upper bounds
 		xlo=(self.xlo-x)/self.scaling
 		xhi=(self.xhi-x)/self.scaling
 		
-		# Clip it to rho * step (comment out to disable trust region)
-		# Turn on trust region for indefinite H
+		# Trust region for negative curvature - update bounds
+		trr=np.Inf
 		if (tau>0):
-			# print "NEG"
-			
 			# Apply trust region
 			if self.nc==0 and not self.hasBounds:
 				# Unconstrained
 				if np.isfinite(self.rhoNeg):
 					trr=self.rhoNeg*self.step
-					xhi=np.where(xhi>trr, trr, xhi)
-					xlo=np.where(xlo<-trr, -trr, xlo)
 			else:
 				# Constrained
 				if np.isfinite(self.rhoNegConstr):
 					trr=self.rhoNegConstr*self.step
-					xhi=np.where(xhi>trr, trr, xhi)
-					xlo=np.where(xlo<-trr, -trr, xlo)
-		
-		# Prepare CVXOPT constraints, cvxopt default is <=
-		G=np.vstack((
-			np.eye(self.ndim), 
-			-np.eye(self.ndim)
-		))
-		h=np.hstack((xhi, -xlo))
-		
-		# Purge all bounds that are not finite
-		nzi=np.where(np.isfinite(h))[0]
-		G=G[nzi,:]
-		h=h[nzi]
-		
-		# Get direction by solving the quadratic model
-		d=None
-		mr=None
-		if self.nc==0:
-			if g is not None and Hmod is not None:
-				# Unconstrained problem
-				
-				# Solve min 0.5 x.T H x + g.T x
-				try:
-					# Use LP when problem is not positive definite
-					if 0 and tau>0:
-						sol=solvers.lp(
-							matrix(g), 
-							matrix(G), matrix(h)
-						)
-						mr=-sol['primal objective']
-						d=np.array(sol['x']).reshape((self.ndim))
-						# print "LP"
-					else:
-						sol=solvers.qp(
-							# Function: 1/2 x.T Hmod x + g.T x 
-							# matrix(np.dot(L, L.T)),
-							matrix(Hmod), 
-							matrix(g), 
-							# Inequality: G x <= h
-							matrix(G), matrix(h), 
-							# Equality: A x = b
-							None, None
-						)
-						mr=-sol['primal objective']
-						d=np.array(sol['x']).reshape((self.ndim))
-				except KeyboardInterrupt:
-					raise
-				except:
-					pass
-		else:
-			# QP problem
-			if g is not None and J is not None and Hmod is not None:
-				# Problem is convex (Hmod is positive definite) 
-				
-				# Add inequality constraints
-				# Normalize rows for >= constraints
-				G1=J[self.ndxge,:]
-				h1=(self.clo[self.ndxge]-c[self.ndxge])
-				if self.ndxge.size>0:
-					G1norm=(np.abs(G1)).max(axis=1)
-					G1norm=np.where(G1norm==0.0, 1.0, G1norm)
-					G1=G1/G1norm[:,None]
-					h1=h1/G1norm
-					G=np.vstack((
-						G,
-						-G1
-					))
-					h=np.hstack((h, -h1))
-				# Normalize rows for <= constraints
-				G2=J[self.ndxle,:]
-				h2=(self.chi[self.ndxle]-c[self.ndxle])
-				if self.ndxle.size>0:
-					G2norm=(np.abs(G2)).max(axis=1)
-					G2norm=np.where(G2norm==0.0, 1.0, G2norm)
-					G2=G2/G2norm[:,None]
-					h2=h2/G2norm
-					G=np.vstack((
-						G,
-						G2
-					))
-					h=np.hstack((h, h2))
-				
-				# Equality constraints
-				if self.ndxeq.size==0:
-					# No equality constraints
-					A=None
-					b=None
-				else:
-					# At least one equality constraint
-					# Normalize rows
-					A1=J[self.ndxeq,:]
-					A1norm=(np.abs(A1)).max(axis=1)
-					A1norm=np.where(A1norm==0.0, 1.0, A1norm)
-					A=matrix(J[self.ndxeq,:]/A1norm[:,None])
-					b=matrix((self.clo[self.ndxeq]-c[self.ndxeq])/A1norm)
-				
-				try:
-					if 0 and tau>0:
-						sol=solvers.lp(
-							matrix(g), 
-							matrix(G), matrix(h)
-						)
-						mr=-sol['primal objective']
-						d=np.array(sol['x']).reshape((self.ndim))
-						# print "LP"
-					else:
-						sol=solvers.qp(
-							# Function: 1/2 x.T Hmod x + p.T x 
-							# matrix(np.dot(L, L.T)),
-							matrix(Hmod), 
-							matrix(g), 
-							# Inequality: G x <= h
-							matrix(G), matrix(h), 
-							# Equality: A x = b
-							A, b
-						)
-						mr=-sol['primal objective']
-						d=np.array(sol['x']).reshape((self.ndim))
-				except KeyboardInterrupt:
-					raise
-				except:
-					pass
-		
-		return d, mr
+					
+		return modelSearchCVXOPT(
+			f, c, g, Hmod, J, 
+			self.clo, self.chi, xlo, xhi, 
+			self.ndxge, self.ndxle, self.ndxeq, 
+			trr=trr
+		)
 	
 	def doModelSearchSLSQP(self, x, f, c, g, H, J, tr=None):
 		# Prepare bounds
@@ -3501,7 +3523,7 @@ class QPMADS(ConstrainedOptimizer):
 					haveModel=True
 					
 					# Model search step, select solver by uncommenting
-					d,mr = self.doModelSearchCVXOPT(x, f, c, self.modg, self.H, self.modJ, minDist=minDist, maxDist=maxDist)
+					d,mr = self.doModelSearchCVXOPT(x, f, c, self.modg, self.H, self.modJ)
 					# d = self.doModelSearchIPOPT(x, f, c, self.modg, self.H, self.modJ, tr=self.rho)
 					# d = self.doModelSearchSLSQP(x, f, c, self.modg, self.H, self.modJ, tr=self.rho)
 					

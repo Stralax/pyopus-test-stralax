@@ -61,6 +61,10 @@ class QPMainWindow(QMainWindow):
 		# Create splitter 
 		self.splitter=QSplitter(Qt.Vertical, parent=self)
 		
+		# Splitter minimum size is 40% of screen size
+		ag=QDesktopWidget().availableGeometry()
+		self.splitter.setMinimumSize(ag.width()*0.4, ag.height()*0.4)
+		
 		# Create logger 
 		self.loggerWidget=QPLogger(self)
 			
@@ -1465,7 +1469,6 @@ def main():
 	w.log("Welcome to PyOPUS GUI.")
 	
 	w.show()
-	w.resize(QSize(1000, 744))
 	app.exec_()
 	
 	return 0
