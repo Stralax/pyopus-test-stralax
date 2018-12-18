@@ -957,7 +957,7 @@ def hessianModificationCholesky(H, beta=0.001, debug=0):
 			
 	return L, Hmod, tau
 
-def hessianModificationEigenvalues(H, g, debug=0):
+def hessianModificationEigenvalues(H, debug=0):
 	# print("eig")
 	e,V = np.linalg.eig(H)
 	
@@ -3193,7 +3193,7 @@ class QPMADS(ConstrainedOptimizer):
 		# tr=None, 
 		if self.hessianModificationEig:
 			# Hessian modification with Eigenvalue decomposition
-			Hmod, tau = hessianModificationEigenvalues(H, g, debug=self.debug)
+			Hmod, tau = hessianModificationEigenvalues(H, debug=self.debug)
 		else:
 			# Hessian modification with Cholesky factorization
 			L, Hmod, tau = hessianModificationCholesky(H, self.beta, debug=self.debug)
@@ -3215,12 +3215,14 @@ class QPMADS(ConstrainedOptimizer):
 				if np.isfinite(self.rhoNegConstr):
 					trr=self.rhoNegConstr*self.step
 					
-		return modelSearchCVXOPT(
+		d, mr = modelSearchCVXOPT(
 			f, c, g, Hmod, J, 
 			self.clo, self.chi, xlo, xhi, 
 			self.ndxge, self.ndxle, self.ndxeq, 
 			trr=trr
 		)
+		
+		return d, mr
 	
 	def doModelSearchSLSQP(self, x, f, c, g, H, J, tr=None):
 		# Prepare bounds
@@ -3530,6 +3532,9 @@ class QPMADS(ConstrainedOptimizer):
 					# Do we have a step
 					if d is not None:
 						stepCount=0
+						
+						# ddd=np.abs(d).max()/self.step
+								
 						while True:
 							if self.debug:
 								DbgMsgOut("MADSOPT", "Trying QP step length %.1e" % ((d**2).sum()**0.5))
@@ -3597,6 +3602,9 @@ class QPMADS(ConstrainedOptimizer):
 									stepCut = stepCut or (a<1.0) or slide
 									self.nqpok+=1
 									
+									#if ddd>4 or 1:
+									#	print("OK  ", stepCount, ddd, self.step)
+									
 									# Try speculative step if QP step was not shrinked and the point dominates
 									if self.speculativeModelSearch and stepCount==0 and ittype==2:
 										# Dominating
@@ -3607,9 +3615,12 @@ class QPMADS(ConstrainedOptimizer):
 									
 									break
 								else:
+									#if ddd>4:
+									#	print("FAIL", stepCount, ddd, self.step)
+									
 									if self.debug:
 										DbgMsgOut("MADSOPT", "QP rejected, mesh=%.1e step=%.1e ittype=%d" % (self.mesh, self.step, ittype))
-							
+								
 							d=d/self.modelSearchShrinkFactor
 							stepCount+=1
 							if stepCount>=self.modelSearchStepLimit:

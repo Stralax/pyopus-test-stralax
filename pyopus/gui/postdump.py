@@ -177,7 +177,7 @@ def dumpAxes(aData):
 				if a1['type'] in ['ylog', 'log'] and fp<=0:
 					raise QPDumpError("Logarithmic y-axis lower limit must be positive")
 				
-				a1['xlo']=fp 
+				a1['ylo']=fp 
 			
 			a1['yhi']=None
 			if len(a[1]['yhi'].strip())>0:
@@ -187,7 +187,7 @@ def dumpAxes(aData):
 					raise QPDumpError("Axes y upper limit must be a number. \n"+str(e))
 				if a1['type'] in ['ylog', 'log'] and fp<=0:
 					raise QPDumpError("Logarithmic y-axis upper limit must be positive")
-				a1['xhi']=fp 
+				a1['yhi']=fp 
 			
 			if a1['xlo'] is not None and a1['xhi'] is not None:
 				if a1['xlo']>=a1['xhi']:
@@ -199,7 +199,7 @@ def dumpAxes(aData):
 			
 			
 			a1['traces']=dumpTraces(a[1]['traces'])
-		
+			
 		except QPDumpError as e:
 			raise QPDumpError("In axes definition '"+name+"' (row "+str(ii+1)+"). \n"+str(e))
 		
