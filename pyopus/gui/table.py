@@ -7,6 +7,7 @@ from PyQt5.QtGui import *
 from PyQt5.QtCore import *
 from copy import deepcopy
 from .. import PyOpusError
+from .style import showMenuShortcuts
 
 from .clipboard import isQPTableOnClipboard, tableFromClipboard, tableToClipboard
 
@@ -452,6 +453,8 @@ class QPTable(QWidget):
 		
 		self.menu.addAction(self.addBeforeAction)
 		self.menu.addAction(self.addAfterAction)
+		
+		showMenuShortcuts(self.menu)
 		
 		self.contextMenuEnableActions()
 		

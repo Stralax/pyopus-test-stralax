@@ -5,6 +5,7 @@ from PyQt5.QtCore import *
 from .clipboard import *
 from .. import PyOpusError
 from .dumptools import QPDumpError
+from .style import showMenuShortcuts
 
 from pprint import pprint
 
@@ -645,6 +646,8 @@ class QPTreeView(QTreeView):
 		
 		self.menu.addAction(self.addBeforeAction)
 		self.menu.addAction(self.addAfterAction)
+		
+		showMenuShortcuts(self.menu)
 		
 		self.contextMenuEnableActions()
 		

@@ -4,7 +4,7 @@ from PyQt5.QtCore import *
 
 import platform
 
-__all__ = [ 'styleWidget', 'enableWidget' ]
+__all__ = [ 'styleWidget', 'enableWidget', 'showMenuShortcuts' ]
 
 styles = {
 	'monospace': "font-family: Monospace;", 
@@ -25,5 +25,17 @@ def enableWidget(w, flag=True, baselineStyle=[]):
 	# w.setReadOnly(not flag)
 	w.setEnabled(flag)
 	styleWidget(w, baselineStyle if flag else baselineStyle+['disabled'])
-	
+
+# Fix shortcut display in context menus
+def showMenuShortcuts(menu):
+	for action in menu.actions():
+		if action.isSeparator():
+			pass
+		elif action.menu():
+			addMenuShortcuts(action.menu())
+		else:
+			try:
+				action.setShortcutVisibleInContextMenu(True)
+			except:
+				return
 	
