@@ -304,7 +304,8 @@ class QPCBDResultsPerformance(QPResultsWidget):
 			reqFailed, self
 		)
 		
-		self.layout.replaceWidget(self.table, table)
-		self.table.close()
+		layoutItem=self.layout.replaceWidget(self.table, table)
+		del layoutItem
+		# self.table.close()
 		self.table=table
 		

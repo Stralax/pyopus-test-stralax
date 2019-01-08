@@ -450,8 +450,9 @@ class QPPostPlots(QPPostBase):
 			plotw.installEventFilter(self)
 			
 			# Put it in layout
-			self.fvlayout.replaceWidget(self.plotw, plotw)
-			self.plotw.close()
+			layoutItem=self.fvlayout.replaceWidget(self.plotw, plotw)
+			del layoutItem
+			# self.plotw.close()
 			self.plotw=plotw
 			
 			

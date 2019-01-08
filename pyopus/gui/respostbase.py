@@ -118,4 +118,3 @@ class QPPostBase(QPResultsWidget):
 		# Display
 		self.text.setPlainText(self.errMsg)
 		self.refreshButton.setEnabled(False)
-		

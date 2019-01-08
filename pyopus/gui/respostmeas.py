@@ -316,8 +316,9 @@ class QPPostMeasures(QPPostBase):
 			)
 			
 			# Put it in layout
-			self.fvlayout.replaceWidget(self.table, table)
-			self.table.close()
+			layoutItem=self.fvlayout.replaceWidget(self.table, table)
+			del layoutItem
+			# self.table.close()
 			self.table=table
 			
 			
