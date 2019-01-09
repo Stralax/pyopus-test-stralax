@@ -52,7 +52,7 @@ find build/$basename/demo/gui -type f -name "*.pck" -exec rm \{\} \;
 echo
 echo Packing
 cd build
-tar cf ../dist/$docdemofile $basename
+tar cfz ../dist/$docdemofile $basename
 
 echo
 echo Final cleanup
