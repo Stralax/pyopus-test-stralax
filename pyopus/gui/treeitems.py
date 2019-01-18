@@ -757,12 +757,12 @@ class QPTreeItemTasksRoot(QPTreeItem):
 			d=QPCreateTaskDialog()
 			if not d.exec():
 				return False, None
-			ttype=d.getTaskType()
+			ttype, tvar = d.getTaskType()
 		else:
 			# Only one task type available
-			ttype=taskTypeList[0]
+			ttype, tvar, _ = taskTypeList[0]
 		
-		tsk=createTask[ttype](self.rootData)
+		tsk=createTask[ttype](self.rootData, tvar)
 		return True, tsk
 	
 	def createChild(self, ndx, extra=None):

@@ -20,8 +20,8 @@ class QPCreateTaskDialog(QDialog):
 		
 		first=True
 		self.rblist=[]
-		for taskType in taskTypeList:
-			b=QRadioButton(taskTitle[taskType])
+		for taskType, taskVariant, taskName in taskTypeList:
+			b=QRadioButton(taskName)
 			vb.addWidget(b)
 			if first:
 				b.setChecked(True)
@@ -43,7 +43,7 @@ class QPCreateTaskDialog(QDialog):
 	def getTaskType(self):
 		for ii in range(len(self.rblist)):
 			if self.rblist[ii].isChecked():
-				return taskTypeList[ii]
+				return taskTypeList[ii][0], taskTypeList[ii][1]
 		return None
 	
 	

@@ -5,7 +5,9 @@ from .cbdnew import *
 __all__ = [ 'taskTypeList', 'taskTitle', 'blankTask', 'createTask', 'taskDumper', 'taskRunner' ]
 
 taskTypeList = [
-	'cbd',
+	[ 'cbd', 'eval', 'Evaluation across corners' ], 
+	[ 'cbd', 'local', 'Local design across corners (using QPMADS)' ],
+	[ 'cbd', 'global', 'Global design across corners (using PSADE)' ], 
 ]
 
 taskTitle = {
