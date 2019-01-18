@@ -44,7 +44,7 @@ blankCBDTask={
 }
 
 def newCBDTask(root, variant='eval'):
-	task=deepcopy([ "New_task", blankCBDTask ])
+	task=deepcopy([ "New_task_evaluate", blankCBDTask ])
 	
 	# Copy measures as requirements
 	tmp=[]
@@ -91,8 +91,10 @@ def newCBDTask(root, variant='eval'):
 	task[1]['corners'].append(corner)
 	
 	if variant=='local':
+		task[0]="New_task_local"
 		task[1]['settings']['method']='QPMADS'
 	elif variant=='global':
+		task[0]="New_task_global"
 		task[1]['settings']['method']='ParallelSADE'
 		
 	return task

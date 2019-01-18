@@ -31,6 +31,7 @@ from copy import deepcopy
 import json, shutil, os, os.path, datetime, subprocess, signal, sys, json, platform, time
 from pprint import pprint
 
+__all__ = [ 'QPMainWindow', 'mainWindow' ]
 
 class QPTabWidget(QTabWidget):
 	def __init__(self, parent=None):
@@ -1381,11 +1382,14 @@ def diagnoseVM():
 	
 	return txt
 
+mainWindow=None
+
 def main():
 	import sip 
 	import sys
 	import platform
 	from . import resources
+	global mainWindow
 	
 	sip.setdestroyonexit(False)
 	
@@ -1399,6 +1403,7 @@ def main():
 	app = QApplication(sys.argv)
 	
 	w=QPMainWindow()
+	mainWindow=w
 	icon=QIcon()
 	icon.addFile(":resources/gui.png")
 	icon.addFile(":resources/gui24.png")

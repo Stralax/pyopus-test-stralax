@@ -54,6 +54,7 @@ from .rescbdcost import *
 # Task creators
 from .cbdnew import *
 
+from . import mainwindow
 
 __all__ = [ "QPTreeItem", "QPTreeItemProjectRoot", "QPTreeItemTasksRoot", "QPTreeItemInfo", 
 		    "QPTreeItemSimulators", "QPTreeItemSimulator", "QPTreeItemFiles", "QPTreeItemFile", 
@@ -754,7 +755,7 @@ class QPTreeItemTasksRoot(QPTreeItem):
 	def preCreation(self):
 		if len(taskTypeList)>1:
 			# Open dialog if more than one task type is available
-			d=QPCreateTaskDialog()
+			d=QPCreateTaskDialog(parent=mainwindow.mainWindow)
 			if not d.exec():
 				return False, None
 			ttype, tvar = d.getTaskType()

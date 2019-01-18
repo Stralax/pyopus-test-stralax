@@ -46,9 +46,9 @@ cbdSaveWaveforms = [
 	[ 'For every saved result', 'always' ], 
 ]
 
-blankFile = [ "New file", { 'external': True, 'content': "" } ]
+blankFile = [ "New_file", { 'external': True, 'content': "" } ]
 
-blankHead = [ "New setup", {
+blankHead = [ "New_setup", {
 	'simulator': "SpiceOpus", 
 	'settings': [], 
 	'options': [], 
@@ -56,7 +56,7 @@ blankHead = [ "New setup", {
 	'moddefs': [], 
 }]
 
-blankVariable=[ 'New variable', '' ]
+blankVariable=[ 'New_variable', '' ]
 
 blankStatParam=[ '', 'Normal(0.0,1.0)' ]
 
@@ -65,7 +65,7 @@ blankOpParam=[ '', '', '', '' ]
 blankDesignParam=[ '', '', '', '' ]
 
 blankAnalysis=[
-	"New analysis", {
+	"New_analysis", {
 		'head': '', 
 		'modules': [], 
 		'options': [], 
@@ -80,7 +80,7 @@ blankSave=[ 'default', '' ]
 blankDepends=[ '' ]
 
 blankMeasure=[
-	"New measure", {
+	"New_measure", {
 		'analysis': '', 
 		'depends': [], 
 		'expression': "", 
@@ -93,7 +93,7 @@ blankMeasure=[
 ]
 	
 blankCorner=[
-	'New corner', {
+	'New_corner', {
 		'heads': [], 
 		'params': [], 
 		'modules': [], 

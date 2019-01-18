@@ -12,6 +12,7 @@ class QPCreateTaskDialog(QDialog):
 	def __init__(self, parent=None, *args):
 		QDialog.__init__(self, parent, *args)
 		
+		print(parent)
 		self.setWindowTitle("Select task type")
 		
 		vb=QVBoxLayout(self)
@@ -45,8 +46,7 @@ class QPCreateTaskDialog(QDialog):
 			if self.rblist[ii].isChecked():
 				return taskTypeList[ii][0], taskTypeList[ii][1]
 		return None
-	
-	
+		
 if __name__=='__main__':
 	import sys
 	
