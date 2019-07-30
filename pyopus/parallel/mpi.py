@@ -424,10 +424,10 @@ class MPI(VirtualMachine):
 			
 		return taskIDlist
 	
-	def spawnerCall(self, function, args=(), kwargs={}, async=False):
+	def spawnerCall(self, function, args=(), kwargs={}, asynchr=False):
 		"""
-		Calls *function* with *arg* and *kwargs* in the spawner task. 
-		If *async* is ``False`` waits for the call to finish and returns 
+		Calls *function* with *args* and *kwargs* in the spawner task. 
+		If *asynchr* is ``False`` waits for the call to finish and returns 
 		the function's return value. 
 		
 		If called in a worker task delegates the call to the spawner. 
@@ -449,13 +449,13 @@ class MPI(VirtualMachine):
 			# Send
 			comm=mpi.COMM_WORLD
 			comm.send(
-				(self, descriptor, args, kwargs, async), 
+				(self, descriptor, args, kwargs, asynchr), 
 				dest=0,  # spawner
 				tag=MPIMSGTAG_SPAWNER_CALL
 			)
 			
 			# Await response
-			if not async:
+			if not asynchr:
 				received=receiveMPIMessage(
 					timeout=-1.0, 
 					msgTag=MPIMSGTAG_SPAWNER_CALL_RESULT, 
@@ -576,13 +576,13 @@ class MPI(VirtualMachine):
 					return (MPITaskID(source, fromTaskNumber), message)
 			elif msgTag==MPIMSGTAG_SPAWNER_CALL:
 				# Unpack
-				(descriptor, args, kwargs, async)=msg
+				(descriptor, args, kwargs, asynchr)=msg
 				# Get function from descriptor
 				function=VirtualMachine.desc2func(descriptor)
 				# Call
 				retval=function(*args, **kwargs)
 				# Send back return value
-				if not async:
+				if not asynchr:
 					sendMPIMessage(
 						source.rank, 
 						MPIMSGTAG_SPAWNER_CALL_RESULT, 
@@ -625,8 +625,51 @@ class MPI(VirtualMachine):
 			destination.rank, MPIMSGTAG_MESSAGE, 
 			(MPI.taskNumber, destination.number, message)
 		)
-
+	
+	
+	def _broadcastNewPersistentObject(self, obj, oid):
+		"""
+		Broadcasts object *obj* associated with persistent object id 
+		*id*. to all workers. 
+		"""
+		# Use our custom pickler for object persistence
+		mpi.pickle.dumps=base._dumps
+		mpi.pickle.loads=base._loads
 		
+		if MPI.rank!=0:
+			# Do nothing on workers
+			return
+			# raise PyOpusError(DbgMsg("VM", "Only master can broadcast persistent object management messages."))
+		
+			
+		for r in range(1, self.slots()):
+			if self.debug:
+				DbgMsgOut("MPI", ("Broadcasting persistent object 0x%x to rank %d" % (oid, r)))
+			sendMPIMessage(
+				r, MPIMSGTAG_ADD_PERSISTENT_OBJECT, 
+				(obj, oid)
+			)
+	
+	def _broadcastPersistentObjectDeletion(self, oid):
+		"""
+		Broadcasts a message to all workers that persistent object 
+		with id *id* should be removed from teh table of persistent 
+		objects. 
+		"""
+		if MPI.rank!=0:
+			# Do nothing on workers
+			return
+			# raise PyOpusError(DbgMsg("VM", "Only master can broadcast persistent object management messages."))
+		
+		if self.debug:
+			DbgMsgOut("MPI", ("Broadcasting deletion of persistent object 0x%x to workers." % oid))
+		
+		for r in range(1, self.slots()):
+			sendMPIMessage(
+				r, MPIMSGTAG_REMOVE_PERSISTENT_OBJECT, 
+				oid
+			)
+	
 	@staticmethod
 	def finalize():
 		"""
@@ -699,6 +742,15 @@ MPIMSGTAG_SPAWNER_CALL_RESULT=102
 """
 Response from master with function's return value. 
 """
+MPIMSGTAG_ADD_PERSISTENT_OBJECT=103
+"""
+Add a new object to the persistent object table. 
+"""
+MPIMSGTAG_REMOVE_PERSISTENT_OBJECT=104
+"""
+Remove a persistent object from the persistent object table. 
+"""
+
 
 
 #
@@ -975,7 +1027,7 @@ def updateSpawnerInfo():
 	
 	
 #
-# Mark thet we are the first imported VM
+# Mark that we are the first imported VM
 #
 if base.firstVM is None:
 	base.firstVM=MPI
@@ -1124,13 +1176,29 @@ if myRank>0:
 		
 		elif tag==MPIMSGTAG_SET_DEBUG:
 			debug=msg
+			workerDebug=debug
 			if workerDebug or debug:
 				DbgMsgOut("MPIWORKER", "Setting debug level to %d, rank=%d on %s" % (debug, myRank, MPI.host))
 				# Flush stdout so parent will receive it. 
 				sys.stdout.flush()
-				
-			workerDebug=debug
+			
+		elif tag==MPIMSGTAG_ADD_PERSISTENT_OBJECT:
+			obj, oid = msg
+			
+			VirtualMachine._addPersistentObject(obj, oid)
+			if workerDebug:
+				DbgMsgOut("MPIWORKER", "Adding persistent object 0x%x, rank=%d on %s" % (oid, myRank, MPI.host))
+			
+			# Use our custom pickler for object persistence
+			mpi.pickle.dumps=base._dumps
+			mpi.pickle.loads=base._loads
 		
+		elif tag==MPIMSGTAG_REMOVE_PERSISTENT_OBJECT:
+			oid=msg
+			if workerDebug:
+				DbgMsgOut("MPIWORKER", "Removing persistent object 0x%x, rank=%d on %s" % (oid, myRank, MPI.host))
+			VirtualMachine._removePersistentObject(oid)
+			
 		# At this point all MPIMSGTAG_MESSAGE messages are dropped. 
 		# They are processed only in spawned functions. 
 	

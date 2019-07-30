@@ -80,7 +80,7 @@ class Sensitivity(object):
 	
 	Calling convention: obj(x0) where *x0* is a dictionary of parameter 
 	values specifying the point where the sensitivity should be computed. 
-	If omitted the values in the ``init` member of the *paramDesc* are 
+	If omitted the values in the ``init`` member of the *paramDesc* are 
 	used. 
 	
 	Returns a tuple with performance deltas as the first member, 

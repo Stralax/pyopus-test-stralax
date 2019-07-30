@@ -107,7 +107,8 @@ from ..misc.debug import DbgMsg, DbgMsgOut
 from ..misc.env import environ
 from ..misc.username import username
 from .. import PyOpusError
-import platform 
+import platform
+import pickle, io
 
 from glob import iglob
 import os, sys, shutil, time, tempfile
@@ -115,6 +116,12 @@ import os, sys, shutil, time, tempfile
 __all__ = [ 'TaskID', 'HostID', 'Msg', 'MsgTaskExit', 'MsgHostDelete', 'MsgHostAdd', 
 			'MsgTaskResult', 'VirtualMachine', 'getNumberOfCores', 
 			'translateToAbstractPath', 'translateToActualPath' ] 
+
+# Persistent objects table, global object id for key
+persistentObjects={}
+# Translator from local object id to global object id
+persistentGlobalId={}
+
 
 # This variable holds a reference to the first imported VM module - for resolving conflicts 
 # (e.g. MPI and PVM don't work together)
@@ -515,10 +522,10 @@ class VirtualMachine(object):
 		raise PyOpusError(DbgMsg("VM", "Spawning not implemented."))
 	
 	# This must be overriden by every derived class. 
-	def spawnerCall(self, function, srgs=(), kwargs={}, async=False):
+	def spawnerCall(self, function, srgs=(), kwargs={}, asynchr=False):
 		"""
 		Calls *function* with *arg* and *kwargs* in the spawner task. 
-		If *async* is ``False`` waits for the call to finish and returns 
+		If *asynchr* is ``False`` waits for the call to finish and returns 
 		the function's return value. 
 		
 		If called in a worker task delegates the call to the spawner. 
@@ -824,6 +831,121 @@ class VirtualMachine(object):
 		
 		# Remove task storage folder
 		shutil.rmtree(taskStorage, True)
+		
+	def markPersistentObject(self, obj):
+		"""
+		Marks and object as persistent. Returns its ID which is valid 
+		across the whole virtual machine. Adding the same object 
+		again has no effect unless :meth:`removePersistentObject` is 
+		called first. 
+		"""
+		localId=id(obj)
+		oid=localId
+		
+		# Do nothing if it is already there
+		if oid in persistentObjects: 
+			return oid
+		
+		# Broadcast
+		self._broadcastNewPersistentObject(obj, oid)
+		
+		self._addPersistentObject(obj, oid)
+		
+		return oid
+	
+	def unmarkPersistentObject(self, obj):
+		"""
+		Unmarks an object as persistent. Raises an exception if the 
+		object is not persistent. 
+		"""
+		localId=id(obj)
+		if localId not in persistentGlobalId:
+			raise PyOpusError(DbgMsg("VM", ("Object id=%d is not persistent." % (oid))))
+		
+		oid=persistentGlobalId[localId]
+		self._removePersistentObject(oid)
+		
+		# Broadcast
+		self._broadcastPersistentObjectDeletion(oid)
+	
+	@staticmethod
+	def _addPersistentObject(obj, oid):
+		"""
+		Add object *obj* to to persistent objects table with global 
+		object id *oid*. 
+		"""
+		persistentObjects[oid]=obj
+		persistentGlobalId[id(obj)]=oid
+	
+	@staticmethod
+	def _removePersistentObject(oid):
+		"""
+		Remove persistent object with global object id *oid* from 
+		persistent objects table. 
+		"""
+		if oid in persistentObjects:
+			localId=id(persistentObjects[oid])
+			del persistentObjects[oid]
+			del persistentGlobalId[localId]
+		
+	def _broadcastNewPersistentObject(self, obj, oid):
+		"""
+		Broadcasts object *obj* associated with persistent object id 
+		*id*. to all workers. 
+		
+		This must be implemented in derived classes. 
+		"""
+		raise PyOpusError(DbgMsg("VM", "Persistent objects not implemented."))
+	
+	def _broadcastPersistentObjectDeletion(self, oid):
+		"""
+		Broadcasts a message to all workers that persistent object 
+		with id *id* should be removed from teh table of persistent 
+		objects. 
+		
+		This must be implemented in derived classes. 
+		"""
+		raise PyOpusError(DbgMsg("VM", "Persistent objects not implemented."))
+		
+
+# Persistence aware custom pickler	
+class _PersistencePickler(pickle.Pickler):
+	def persistent_id(self, obj):
+		localId=id(obj)
+		if localId in persistentGlobalId:
+			oid=persistentGlobalId[localId]
+			return ("PI", oid)
+		else:
+			return None
+	
+class _PersistenceUnpickler(pickle.Unpickler):
+	def persistent_load(self, spec):
+		tag, oid = spec
+		if tag=="PI":
+			if oid in persistentObjects:
+				return persistentObjects[oid]
+			else:
+				raise pickle.UnpicklingError("Persistent id=%d object not found." % (oid))
+		else:
+			raise pickle.UnpicklingError("Unsupported persistent object type.")	
+	
+
+bytes_types = (bytes, bytearray)
+
+# Convenience functions that use our persistence aware custom pickler
+def _dumps(obj, protocol=None, *, fix_imports=True):
+	f = io.BytesIO()
+	_PersistencePickler(f, protocol, fix_imports=fix_imports).dump(obj)
+	res = f.getvalue()
+	assert isinstance(res, bytes_types)
+	return res
+
+def _loads(s, *, fix_imports=True, encoding="ASCII", errors="strict"):
+	if isinstance(s, str):
+		raise TypeError("Can't load pickle from unicode string")
+	file = io.BytesIO(s)
+	return _PersistenceUnpickler(file, fix_imports=fix_imports, encoding=encoding, errors=errors).load()
+
 #
 # Helper functions
 #

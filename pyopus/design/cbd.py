@@ -187,7 +187,7 @@ def SQLwaveformDump(sqldb, recordId, pe, folder):
 	cOS.spawnerCall(
 		sqldb.commitWaveforms, 
 		args=(recordId, files), 
-		async=False
+		asynchr=False
 	)
 	
 class SQLDumper(Reporter):
@@ -220,7 +220,7 @@ class SQLDumper(Reporter):
 						parent=self.parentId
 					), 
 				), 
-				async=False
+				asynchr=False
 			)
 			if self.evaluator.storeResults:
 				# If we are storing results, we consume them
@@ -550,7 +550,7 @@ class CornerBasedDesign(object):
 						parent=self.parentId
 					), 
 				), 
-				async=False
+				asynchr=False
 			)
 			
 		# Evaluator
@@ -624,7 +624,7 @@ class CornerBasedDesign(object):
 								parent=self.parentId
 							),
 						), 
-						async=False
+						asynchr=False
 					)
 					if fullPe.storeResults:
 						# If verification waveforms are stored, we consume them (move them to waveforms folder)
@@ -737,7 +737,7 @@ class CornerBasedDesign(object):
 							parent=self.parentId
 						), 
 					),
-					async=False
+					asynchr=False
 				)
 			
 			if self.incrementalCorners:
@@ -921,7 +921,7 @@ class CornerBasedDesign(object):
 						parent=self.parentId
 					), 
 				), 
-				async=False
+				asynchr=False
 			)
 	
 		# Return fullAgg regardless of incrementalCorners

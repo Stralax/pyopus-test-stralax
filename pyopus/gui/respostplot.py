@@ -452,6 +452,7 @@ class QPPostPlots(QPPostBase):
 			# Put it in layout
 			layoutItem=self.fvlayout.replaceWidget(self.plotw, plotw)
 			del layoutItem
+			# Do not delete, leads to a crash if widget is focused immediately after ymin/ymax is changed
 			# self.plotw.close()
 			self.plotw=plotw
 			

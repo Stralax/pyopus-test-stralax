@@ -499,7 +499,6 @@ class PerformanceEvaluator:
 					if c in cs:
 						l.append(c)
 				res[key]=l
-			
 		return res
 	
 	@staticmethod
@@ -748,7 +747,7 @@ class PerformanceEvaluator:
 				for cornerName in cset:
 					key=(cornerName, anName)
 					key2measures[key]=set()
-			
+		
 		# Build key2measures
 		# Compute a measure in every corner where its analysis is computed
 		for measureName in self.computedMeasures:

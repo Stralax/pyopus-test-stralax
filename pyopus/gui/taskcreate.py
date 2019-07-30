@@ -12,7 +12,6 @@ class QPCreateTaskDialog(QDialog):
 	def __init__(self, parent=None, *args):
 		QDialog.__init__(self, parent, *args)
 		
-		print(parent)
 		self.setWindowTitle("Select task type")
 		
 		vb=QVBoxLayout(self)

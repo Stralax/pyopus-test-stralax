@@ -101,7 +101,7 @@ dependencies=[
 ]
 
 if True or platform.system()!="Linux":
-       dependencies.append("pyqt5")
+	dependencies.append("pyqt5")
 
 
 # Extensions

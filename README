@@ -36,7 +36,7 @@ Tested under Debian 9.1 (Stretch) amd64
 2. Install prerequisites (Debian packages)
 	Become root
 	Type
-		apt-get install libstdc++6 libopenmpi-dev liblapack3 liblapack-dev libblas3 libblas-dev kicad python3.5 python3-pip python3-wheel python3-setuptools python3-numpy python3-scipy python3-matplotlib python3-greenlet python3-mpi4py python3-pyqt5 python3-lxml python3-pyqtgraph gfortran
+		apt-get install libstdc++6 libopenmpi-dev liblapack3 liblapack-dev libblas3 libblas-dev kicad python3.7 python3-pip python3-wheel python3-setuptools python3-numpy python3-scipy python3-matplotlib python3-greenlet python3-mpi4py python3-pyqt5 python3-lxml python3-pyqtgraph gfortran
 		
 	This installs packages
 		libstdc++6
@@ -46,7 +46,7 @@ Tested under Debian 9.1 (Stretch) amd64
 		libblas3
 		libblas-dev
 		kicad (needed for schematic entry)
-		python3.5
+		python3.7
 		python3-pip
 		python3-wheel
 		python3-setuptools
@@ -58,18 +58,15 @@ Tested under Debian 9.1 (Stretch) amd64
 		python3-pyqt5
 		python3-lxml
 		python3-pyqtgraph
+		python3-cvxopt
 		gfortran (for CUTEr support)
        
-3. Install cvxopt and PyOPUS
+3. Install PyOPUS
 	Get the PyOPUS .whl file for Linux from
-		http://fides.fe.uni-lj.si/pyopus/download/0.9/PyOPUS-0.9-cp35-cp35m-linux_x86_64.whl
+		http://fides.fe.uni-lj.si/pyopus/download/0.10/PyOPUS-0.10-cp37-cp37m-linux_x86_64.whl
 	
-	Under Debian Stretch cvxopt is not available for python3. 
-	You must install it with pip. Become root and type
-		pip3 install cvxopt
-		
 	Now you can install PyOPUS. Become root and type 
-		pip3 install PyOPUS-0.9-cp35-cp35m-linux_x86_64.whl --no-deps
+		pip3 install PyOPUS-0.10-cp37-cp37m-linux_x86_64.whl --no-deps
 	
 	The --no-deps option is needed because pip does not detect PyQt5 
 	when it is installed as a Debian package (the Stretch version is 
@@ -96,14 +93,14 @@ Tested under Windows 10
     	Install to c:\SpiceOpus
 	Reboot. 
 
-3. Download PyOPUS 0.9 Windows quickstart from 
-	http://fides.fe.uni-lj.si/pyopus/download/0.9/PyOPUS-0.9-quickstart-win_amd64.zip
+3. Download PyOPUS 0.10 Windows quickstart from 
+	http://fides.fe.uni-lj.si/pyopus/download/0.10/PyOPUS-0.10-quickstart-win_amd64.zip
 	
    Unpack the zip file to c:\. 
-   This will create folder c:\PyOPUS-0.9-quickstart-win_amd64
+   This will create folder c:\PyOPUS-0.10-quickstart-win_amd64
    
 4. Install Python3
-   In c:\PyOPUS-0.9-quickstart-win_amd64 run the Python3 installer
+   In c:\PyOPUS-0.10-quickstart-win_amd64 run the Python3 installer
 	python-3.5.4-amd64.exe
 		Check "Add Python to path"
 		Click "Customize installation"
@@ -117,7 +114,7 @@ Tested under Windows 10
 		Install to c:\Python35
 
 5. Install Microsoft MPI
-   In c:\PyOPUS-0.9-quickstart-win_amd64 run the MSMPI installer
+   In c:\PyOPUS-0.10-quickstart-win_amd64 run the MSMPI installer
 	MSMpiSetup.exe
 
 6. Install prerequisite wheel files and PyOPUS
@@ -126,12 +123,12 @@ Tested under Windows 10
    solution is to use packages from Christoph Gohlke's site 
 	http://www.lfd.uci.edu/~gohlke/pythonlibs/
 	
-   The required wheel files from that site are in c:\PyOPUS-0.9-quickstart-win_amd64
+   The required wheel files from that site are in c:\PyOPUS-0.10-quickstart-win_amd64
    along with the PyOPUS wheel file. Install them by running 
    	install.bat
 
 7. Now you can delete
-	c:\PyOPUS-0.9-quickstart-win_amd64
+	c:\PyOPUS-0.10-quickstart-win_amd64
 
 
 Installation for Windows (with Anaconda 5)
@@ -152,7 +149,7 @@ Installation for Windows (with Anaconda 5)
    before working with PyOPUS. 
 
 4. Install Microsoft MPI. You can get it from the following zip archive
-	http://fides.fe.uni-lj.si/pyopus/download/0.9/PyOPUS-0.9-quickstart-win_amd64.zip
+	http://fides.fe.uni-lj.si/pyopus/download/0.10/PyOPUS-0.10-quickstart-win_amd64.zip
    Look for file 
 	MSMpiSetup.exe
 	
@@ -165,10 +162,10 @@ Installation for Windows (with Anaconda 5)
 	pip install pyqtgraph
 	
 6. Download PyOPUS from 
-	http://fides.fe.uni-lj.si/pyopus/download/0.9/PyOPUS-0.9-cp35-cp35m-win_amd64.whl
+	http://fides.fe.uni-lj.si/pyopus/download/0.10/PyOPUS-0.10-cp37-cp37m-win_amd64.whl
    
    Install it by opening the command prompt and typing
-	pip install PyOPUS-0.9-cp35-cp35m-win_amd64.whl
+	pip install PyOPUS-0.10-cp37-cp37m-win_amd64.whl
 	
 	
 Installation for Windows (from your own package sources)
@@ -189,10 +186,10 @@ Tested under Windows 10
    Make sure mpi4py you are using is linked against Microsoft MPI. 
    
 5. Download PyOPUS from 
-	http://fides.fe.uni-lj.si/pyopus/download/0.9/PyOPUS-0.9-cp35-cp35m-win_amd64.whl
+	http://fides.fe.uni-lj.si/pyopus/download/0.10/PyOPUS-0.10-cp37-cp37m-win_amd64.whl
    
    Install it by opening the command prompt and typing
-	pip install PyOPUS-0.9-cp35-cp35m-win_amd64.whl
+	pip install PyOPUS-0.10-cp37-cp37m-win_amd64.whl
 
 
 Configuring KiCad
@@ -252,19 +249,19 @@ This is uncharted territory. Reports are welcome.
 Demos and documentation
 =======================
 Demos and documentation in html format are available as a .tar.gz archive at 
-	http://fides.fe.uni-lj.si/pyopus/download/0.9/PyOPUS-0.9-doc-demo.tar.gz
+	http://fides.fe.uni-lj.si/pyopus/download/0.10/PyOPUS-0.10-doc-demo.tar.gz
 
 Unpacked demos are available for browsing at
-	http://fides.fe.uni-lj.si/pyopus/download/0.9/demo
+	http://fides.fe.uni-lj.si/pyopus/download/0.10/demo
 
 Unpacked docs can be browsed at
-	http://fides.fe.uni-lj.si/pyopus/download/0.9/docsrc/_build/html
+	http://fides.fe.uni-lj.si/pyopus/download/0.10/docsrc/_build/html
 	
 	
 Building PyOPUS from sources
 ============================
 Download the source package from 
-	http://fides.fe.uni-lj.si/pyopus/download/0.9/PyOPUS-0.9.tar.gz
+	http://fides.fe.uni-lj.si/pyopus/download/0.10/PyOPUS-0.10.tar.gz
 and unpack it. 
 
 Building for Linux (wheel, demos and documentation, and source)
@@ -318,13 +315,12 @@ Tested under Windows 10
 
 Install PyOPUS for development (in source folders)
 --------------------------------------------------
-Add the source folder to the PYTHONPATH environmental variable. 
-
+Enter the source folder (where pyopus/ subfolder is located). 
 After building PyOPUS with 
 	python3 setup.py build
 	
 type:
-	python3 setup.py develop --no-deps --install-dir .
+	pip3 install -e .
 	
 Note that this step is automatically performed by the pack script 
 for Linux. pack.bat for Windows does not perform this step. 

@@ -1,7 +1,7 @@
 from pyopus.parallel.cooperative import cOS
 from pyopus.parallel.mpi import MPI
 
-__all__=[ 'printMsg', 'printMsgMPI', 'jobGenerator', 'jobProcessor', 'jobCollector' ]
+__all__=[ 'printMsg', 'printMsgMPI', 'dynJobGenerator', 'echoer', 'jobProcessor', 'resultsCollector' ]
 
 def printMsg(msg, n):
 	# Prints a message n times, allows a context switch after every printed line
@@ -21,6 +21,13 @@ def printMsgMPI(msg, n):
 		cOS.Yield()
 	return n
 
+def echoer(value):
+	hostID=MPI.hostID()
+	taskID=MPI.taskID()
+	
+	print("Echoing value on "+ str(hostID)+" "+str(taskID))
+	return value
+	
 def jobProcessor(value):
 	# Process a job (value), return result (multiply value by 2)
 	hostID=MPI.hostID()

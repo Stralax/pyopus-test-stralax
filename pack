@@ -15,18 +15,13 @@ echo Building wheel
 python3 setup.py build
 python3 setup.py bdist_wheel
 
-# Set PYTHONPATH to . so that  --install-lib will work in .
-# Ignore the errors regarding write permission to /usr/local
-# We need to install binary modules to avoid import problems 
-# when sphinx is generating the docs.
+# Remove past developer install
 echo 
-echo Developer install
-export PYTHONPATH=`pwd`
+echo Removing developer install
 rm -f easy-install.pth
 rm -rf PyOPUS.egg-info
 rm -f PyOPUS.egg-link 
 rm -f site.py*
-python3 setup.py develop --no-deps --install-dir .
 
 echo
 echo Building documentation
@@ -58,3 +53,9 @@ echo
 echo Final cleanup
 cd ..
 rm -rf build/$basename
+
+# Developer install via pip3
+echo
+echo Performing developer install in current folder. 
+pip3 install -e . --no-deps
+

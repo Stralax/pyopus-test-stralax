@@ -957,36 +957,47 @@ def hessianModificationCholesky(H, beta=0.001, debug=0):
 			
 	return L, Hmod, tau
 
-def hessianModificationEigenvalues(H, debug=0):
+def hessianModificationEigenvalues(H, modType='n', deltaRel=True, delta=np.spacing(1), debug=0):
+	# type n: negative eigenvalues are negated
+	# type f: replace negative eigenvalues with delta
+	# type e: add max(0, delta-emin) to all eigenvalues where emin is the smallest eigenvalue
+	
 	# print("eig")
 	e,V = np.linalg.eig(H)
 	
-	# Simple modification has this part commented out
-	# Handle unconstrained
-	#if (self.nc==0 and not self.hasBounds):
-	#	ebnd=(g**2).sum()**0.5/self.rhoNeg
-	#	if e.min()<ebnd:
-	#		tau=1.0
-	#		e=np.where(e<ebnd, ebnd, e)
-	#		Hmod=np.dot(np.dot(V, np.diag(e)), V.T)
-	#	else:
-	#		tau=0.0
-	#		Hmod=H 
-	#	return Hmod, tau
+	if deltaRel:
+		emax=np.abs(e).max()
+		delta=delta*emax if emax>0 else delta
 	
 	# Largest absolute eigenvalue
-	#emax=np.abs(e).max()
-	#tau=emax/1e16
-	if e.min()<0: 
-		tau=1.0
-		e=np.where(e<0, -e, e)
-		Hmod=np.dot(np.dot(V, np.diag(e)), V.T)
-	else:
-		tau=0.0
-		Hmod=H
-	
+	if modType=='n':
+		if e.min()<0: 
+			tau=1.0
+			e=np.where(e<0, -e, e)
+			Hmod=np.dot(np.dot(V, np.diag(e)), V.T)
+		else:
+			tau=0.0
+			Hmod=H
+	elif modType=='f':
+		if (e<delta).any():
+			tau=1.0
+			e=np.where(e<delta, delta, e)
+			Hmod=np.dot(np.dot(V, np.diag(e)), V.T)
+		else:
+			tau=0.0
+			Hmod=H
+	elif modType=='e':
+		emin=e.min()
+		if emin<delta:
+			tau=1.0
+			e=e+delta-emin
+			Hmod=np.dot(np.dot(V, np.diag(e)), V.T)
+		else:
+			tau=0.0
+			Hmod=H
+		
 	return Hmod, tau
-
+	
 def modelSearchCVXOPT(f, c, g, H, J, clo, chi, xlo, xhi, ndxge=None, ndxle=None, ndxeq=None, trr=np.Inf):
 	ndim=H.shape[0]
 	nc=0 if J is None else J.shape[0]
@@ -1249,7 +1260,11 @@ class QPMADS(ConstrainedOptimizer):
 	
 	Setting *linearUpdate* to ``True`` turns on Hessian updating based 
 	on three collinear points. This type of updating works well with 
-	*protoset* set to 1. 
+	*protoset* set to 1. With protoset=0 this update can be applied at 
+	certain steps (speculative search) but by itself is not sufficient 
+	for building a Hessian approximation with a reasonable number of 
+	function evaluations. It can, however, be used together with 
+	*simplicalUpdate* for protoset=0. 
 	
 	Setting *simplicalUpdate* to ``True`` turns on Hessian updating based 
 	on n+2 points. Works well for *protoset* set to 0. 
@@ -1379,7 +1394,10 @@ class QPMADS(ConstrainedOptimizer):
 			regressionDistNorm='L1', relativeSingularValueBound=True, 
 			boundStepMirroring=True, linearUpdateExtend=True, forceSimplicalUpdate=False, 
 			rho=4.0, lastDirectionOrdering=False, modelOrdering=True, normalizeCV=False, 
-			modelSearch=True, beta=0.001, hessianModification='eig', rhoNeg=np.Inf, rhoNegConstr=np.Inf, 
+			modelSearch=True, beta=0.001, hessianModification='eig', # cholesky, eig, eigfrobenius, eigeuclidean
+			hessianModificationEigRelDelta=True, hessianModificationEigDelta=np.spacing(1), 
+			rhoNeg=np.Inf, rhoNegConstr=np.Inf, 
+			rhoPos=np.Inf, trType="MADS", 
 			qpFeasibilityRestoration=False, 
 			speculativeModelSearch=False, 
 			stepCutAffectsUpdate=True, speculativeStepAffectsUpdate=False, 
@@ -1472,15 +1490,26 @@ class QPMADS(ConstrainedOptimizer):
 		self.modelOrdering=modelOrdering
 		self.normalizeCV=normalizeCV
 		self.modelSearch=modelSearch
-		self.beta=beta
 		if hessianModification=='eig':
 			self.hessianModificationEig=True
-		elif hessianModification=='chol':
+			self.hessianModificationEigType='n'
+		elif hessianModification=='eigfrobenius':
+			self.hessianModificationEig=True
+			self.hessianModificationEigType='f'
+		elif hessianModification=='eigeuclidean':
+			self.hessianModificationEig=True
+			self.hessianModificationEigType='e'
+		elif hessianModification=='cholesky':
 			self.hessianModificationEig=False
 		else:
 			raise Exception(DbgMsg("MADSOPT", "Uknown Hessiam modification type."))
+		self.hessianModificationEigRelDelta=hessianModificationEigRelDelta
+		self.hessianModificationEigDelta=hessianModificationEigDelta
+		self.beta=beta
+		self.madsTR=trType=="MADS"
 		self.rhoNeg=rhoNeg
 		self.rhoNegConstr=rhoNegConstr
+		self.rhoPos=rhoPos
 		self.speculativeModelSearch=speculativeModelSearch
 		self.qpFeasibilityRestoration=qpFeasibilityRestoration
 		self.stepCutAffectsUpdate=stepCutAffectsUpdate
@@ -2624,7 +2653,8 @@ class QPMADS(ConstrainedOptimizer):
 			#	print("Simplical update failed, large beta")
 			else:
 				dH=beta*A
-				if self.simplicalUpdatePoisedness and np.abs(dH).max()>1e15:
+				# if self.simplicalUpdatePoisedness and np.abs(dH).max()>1e15:
+				if self.simplicalUpdatePoisedness and np.abs(dH).max()>1e15*self.H.max():
 					success=False
 					#print("Simplical update failed, large dH entry")
 				else:
@@ -2644,11 +2674,11 @@ class QPMADS(ConstrainedOptimizer):
 			# No basis, we are finished
 			return 
 		
-			# Build it, skip point xn1
-			simpSucc, indices, indicesOut = self.simplicalBasis(x0, f0, c0, xn1)
-			if not simpSucc:
-				# Failed, stop
-				return
+			# # Build it, skip point xn1
+			# simpSucc, indices, indicesOut = self.simplicalBasis(x0, f0, c0, xn1)
+			# if not simpSucc:
+			# 	# Failed, stop
+			# 	return
 		
 		# Check if xn1 is given
 		if xn1 is not None:
@@ -2669,10 +2699,9 @@ class QPMADS(ConstrainedOptimizer):
 					break
 		
 		# Does x0 differ from current basis
-		if 0 and (x0!=self.sim_xorigin).any():
-			# return
-			# Yes, compute new basis
-			self.simplicalBasis(x0, f0, c0, None)
+		# if (x0!=self.sim_xorigin).any():
+		# 	# Yes, compute new basis
+		# 	self.simplicalBasis(x0, f0, c0, None)
 			
 		return success
 	
@@ -2922,6 +2951,7 @@ class QPMADS(ConstrainedOptimizer):
 		
 		return True
 	
+	# TODO: remove
 	def gradientRegression_simplical(self, xb, fb, cb, H):
 		# No sim_origin or xb!=self.sim_xorigin
 		if self.sim_xorigin is None or (xb!=self.sim_xorigin).any():
@@ -3096,11 +3126,12 @@ class QPMADS(ConstrainedOptimizer):
 		FC=FC[:ii,:]
 		
 		# Extract min and max distance
-		minDist=V.min(axis=0)
-		maxDist=V.max(axis=0)
+		minDelta=V.min(axis=0)
+		maxDelta=V.max(axis=0)
 		#print(self.ndim, self.rho, ii)
-		#print(minDist)
-		#print(maxDist)
+		#print(minDist/self.step)
+		#print(maxDist/self.step)
+		#print()
 			
 		if self.debug:
 			DbgMsgOut("MADSOPT", ("Computing gradients with %d points, n=%d.") % (ii, self.ndim))
@@ -3187,34 +3218,75 @@ class QPMADS(ConstrainedOptimizer):
 		#print npts, ii, self.step, "gdif", ((g2-g1)**2).sum()**0.5, "hdif", hdif, residues # /(g1**2).sum()**0.5
 		# print V
 		
-		return g, J, minDist, maxDist
+		return g, J, minDelta, maxDelta
 	
-	def doModelSearchCVXOPT(self, x, f, c, g, H, J):
+	def doModelSearchCVXOPT(self, x, f, c, g, H, J, minDelta, maxDelta):
 		# tr=None, 
 		if self.hessianModificationEig:
 			# Hessian modification with Eigenvalue decomposition
-			Hmod, tau = hessianModificationEigenvalues(H, debug=self.debug)
+			Hmod, tau = hessianModificationEigenvalues(
+				H, self.hessianModificationEigType, 
+				deltaRel=self.hessianModificationEigRelDelta, 
+				delta=self.hessianModificationEigDelta, 
+				debug=self.debug
+			)
 		else:
 			# Hessian modification with Cholesky factorization
 			L, Hmod, tau = hessianModificationCholesky(H, self.beta, debug=self.debug)
 		
-		# Handle lower and upper bounds
+		# All model coordinates are unscaled and relative to best point
+		
+		# Assume infinite trust region around x0 for modelSearchCVXOPT()
+		trr=np.Inf
+		
+		# Lower and upper bounds unscaled
 		xlo=(self.xlo-x)/self.scaling
 		xhi=(self.xhi-x)/self.scaling
+			
+		if self.madsTR:
+			# MADS Trust region
+			# Compute rectangle containing all regression points
+			xreglo=x+minDelta
+			xreghi=x+maxDelta
+			xreg0=(xreglo+xreghi)/2
+			xregdelta=(xreghi-xreglo)/2
+			
+			# Convert to model coordinates
+			xreg0=(xreg0-x)/self.scaling
+			xregdelta=xregdelta/self.scaling
+			
+			# Shrink by factor 1/rho
+			xregdelta/=self.rho
+			
+			# If trust region radius is 0 in some direction, set it to 1/rho 
+			# This is different than in MADS which sets the corresponding variable to a fixed value
+			xregdelta=np.where(xregdelta<=0, 1/self.rho, xregdelta)
+			
+			# Regression-based trust region
+			xreglo=xreg0-xregdelta
+			xreghi=xreg0+xregdelta
+			
+			# Clip bounds to trust region
+			xlo=np.where(xlo>xreglo, xlo, xreglo)
+			xhi=np.where(xhi<xreghi, xhi, xreghi)
 		
-		# Trust region for negative curvature - update bounds
-		trr=np.Inf
-		if (tau>0):
-			# Apply trust region
-			if self.nc==0 and not self.hasBounds:
-				# Unconstrained
-				if np.isfinite(self.rhoNeg):
-					trr=self.rhoNeg*self.step
+		else:
+			# QPMADS trust region
+			# Trust region for negative curvature - update bounds
+			if (tau>0):
+				# Apply trust region for negative curvature
+				if self.nc==0 and not self.hasBounds:
+					# Unconstrained
+					if np.isfinite(self.rhoNeg):
+						trr=self.rhoNeg*self.step
+				else:
+					# Constrained
+					if np.isfinite(self.rhoNegConstr):
+						trr=self.rhoNegConstr*self.step
 			else:
-				# Constrained
-				if np.isfinite(self.rhoNegConstr):
-					trr=self.rhoNegConstr*self.step
-					
+				# Trust region for positive curvature
+				trr=self.rhoPos*self.step
+		
 		d, mr = modelSearchCVXOPT(
 			f, c, g, Hmod, J, 
 			self.clo, self.chi, xlo, xhi, 
@@ -3500,7 +3572,7 @@ class QPMADS(ConstrainedOptimizer):
 					if self.powellUpdate:
 						self.H=self.pH[0]
 					# print("grmodel")
-					gr, Jr, minDist, maxDist=self.gradientRegression(x, f, c, self.H)
+					gr, Jr, minDelta, maxDelta=self.gradientRegression(x, f, c, self.H)
 				else:
 					# Use Powell update gradients
 					gr, Jr=self.collect_powell()
@@ -3525,7 +3597,7 @@ class QPMADS(ConstrainedOptimizer):
 					haveModel=True
 					
 					# Model search step, select solver by uncommenting
-					d,mr = self.doModelSearchCVXOPT(x, f, c, self.modg, self.H, self.modJ)
+					d,mr = self.doModelSearchCVXOPT(x, f, c, self.modg, self.H, self.modJ, minDelta, maxDelta)
 					# d = self.doModelSearchIPOPT(x, f, c, self.modg, self.H, self.modJ, tr=self.rho)
 					# d = self.doModelSearchSLSQP(x, f, c, self.modg, self.H, self.modJ, tr=self.rho)
 					
@@ -3593,6 +3665,12 @@ class QPMADS(ConstrainedOptimizer):
 								ittypeCum=ittype
 								
 								if ittype==2 or ittype==1:
+									#rr=(xt-x)/self.scaling
+									#rrn=(rr**2).sum()**0.5
+									#bt1=(rr>=minDelta).all()
+									#bt2=(rr<=maxDelta).all()
+									#print(rrn/self.step, self.step, ((maxDelta-minDelta)/self.step).max(), "OK")
+									
 									# Dominating or improving
 									x=xt
 									f=ft
@@ -3615,6 +3693,12 @@ class QPMADS(ConstrainedOptimizer):
 									
 									break
 								else:
+									#rr=(xt-x)/self.scaling
+									#rrn=(rr**2).sum()**0.5
+									#bt1=(rr>=minDelta).all()
+									#bt2=(rr<=maxDelta).all()
+									# print(rrn/self.step, rrn, bt1 and bt2, self.step, "FAIL")
+									
 									#if ddd>4:
 									#	print("FAIL", stepCount, ddd, self.step)
 									
@@ -3659,7 +3743,7 @@ class QPMADS(ConstrainedOptimizer):
 						if self.powellUpdate:
 							self.H=self.pH[0]
 						# print("grordering")
-						gr, Jr, minDist, maxDist=self.gradientRegression(x, f, c, self.H)
+						gr, Jr, minDelta, maxDelta=self.gradientRegression(x, f, c, self.H)
 					else:
 						# Use Powell update gradients
 						gr, Jr=self.collect_powell()
@@ -4342,10 +4426,6 @@ class QPMADS(ConstrainedOptimizer):
 					for ii in range(1):
 						for index in indicesOut:
 							(xp1,fp1,cp1)=self.pointSet[index]
-							if not np.isfinite(fp1):
-								continue
-							if not np.isfinite(cp1).all():
-								continue
 							self.updateH_simplical_engine(
 								xp1, 
 								fp1, 

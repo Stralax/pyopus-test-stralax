@@ -68,7 +68,7 @@ optimization run or even during an optimization run.
 """
 
 from .misc.identify import revision, locationID 
-# print("PyOpus library R%d @ %s, (c)2008-2015 Arpad Buermen" % (revision, locationID()))
+# print("PyOpus library R%d @ %s, (c)2008-2019 Arpad Buermen" % (revision, locationID()))
 
 __all__ = [ 'PyOpusError' ]
 

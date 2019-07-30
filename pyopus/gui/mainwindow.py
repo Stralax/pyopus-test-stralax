@@ -1369,16 +1369,16 @@ def diagnoseVM():
 	from . import guiglobals
 	
 	if not guiglobals.mpiSupported:
-		txt="MPI is not supported on this computer.\n"
+		txt="MPI launcher not found.\nMPI is not supported on this computer.\n"
 	else:
 		txt="Found MPI launcher: "+guiglobals.mpiLauncher+"\n"
 	
-		txt+="Local machine's VM mirrored storage:\n"
+		txt+="Machine's VM mirrored storage:\n"
 		ii=1
 		for name in base.ParallelMirroredStorage:
 			txt+="-- %d: %s\n" % (ii, name)
 			ii+=1
-		txt+="Local machine's VM local storage: "+base.ParallelLocalStorage+"\n"
+		txt+="Machine's VM local storage: "+base.ParallelLocalStorage+"\n"
 	
 	return txt
 
@@ -1412,9 +1412,11 @@ def main():
 	icon.addFile(":resources/gui256.png")
 	w.setWindowIcon(icon)
 	
-	w.log("Running on host '%s' with %d CPU(s)." % (guiglobals.hostname, guiglobals.localCPUcount))
+	w.log("Running diagnostic tests on local machine.")
+	w.log("Hostname '%s', %d CPU(s)." % (guiglobals.hostname, guiglobals.localCPUcount))
 	w.log(diagnoseSimulators())
 	w.log(diagnoseVM())
+	w.log("Local machine diagnostic tests finished.")
 	w.log("Using PyOPUS GUI file format version %s." % version)
 	
 	if len(sys.argv)>1:

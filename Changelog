@@ -18,6 +18,7 @@ parallel
 --------
 - added support for function call delegation to spawner
 - exception forwarding to spawner
+- added support for persistent object storage
 
 design
 ------
@@ -37,11 +38,7 @@ gui
 - support for blank analyses
 - trace styling
 - task creation dialog
-
-Documentation
--------------
-- TODO: docs for bipolar amplifier demo
-- TODO: update GUI docs
+- result file format changed, old projects need to be rerun
 
 
 Changelog for PyOPUS 0.9 (with respect to PyOPUS 0.8)
