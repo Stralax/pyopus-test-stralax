@@ -194,19 +194,54 @@ Tested under Windows 10
 
 Configuring KiCad
 =================
-Select Tools/Generate Netlist File in Eeschema menu. 
-Click "Add Plugin". Under "Title" enter
-	Spice Opus
-	
-Under "Netlist command" enter: 
-	python3 -m pyopus.netlister.kicad -i "%I" -o "%O"
+PyOPUS requires KiCad 5. Start the schematic editor (eeschema). 
+Select Tools/Generate Netlist File in the menu. 
+Click "Add Plugin". Under "Name" enter::
 
-For Windows the command for running the netlister is: 
-	C:\Python35\pythonw.exe -m pyopus.netlister.kicad -i "%I" -o "%O"
+  Spice Opus
+
+Under "Netlist command" enter::
+
+  python3 -m pyopus.netlister.kicad -i "%I" -o "%O"
+
+For Windows the command for running the netlister is::
+
+  <full path to pythonw.exe> -m pyopus.netlister.kicad -i "%I" -o "%O"
 
 Click "OK". A tab will appear for generating Spice Opus netlists. 
+You need to do this only once. KiCad will store your settings in its 
+configuration. For Linux make sure python3 is in your path. Also make 
+sure the PyOPUS installation folder is listed in the PYTHONPATH 
+environmental variable if PyOPUS is not installed in the Python libraries 
+folder. 
 
-This procedure needs to be done only once. 
+To make KiCad 5 behave in the same manner as KiCad 4 when placing symbols, 
+select Preferences/General Options in the menu. Select the Editing tab. 
+Uncheck:
+  
+  * Automatically place symbol fields
+  * Allow field autoplace to change justification
+  * Always allign autoplaced fields to the 50 mil grid
+
+The pyopus symbol library is distributed with PyOPUS demos in demo/kicad/library 
+as two files: pyopus.lib (symbol definitons) and pyopus.dcm (auxiliary data). 
+To specify the location of the pyopus symbol library, select 
+Preferences/Manage Symbol Libraries in the menu. In the Global Libraries 
+tab click on Append Library. Fill the created entry with the following values: 
+
+  * Active: mark checkbox
+  * Nickname: pyopus
+  * Library Path: <absolute path to pyopus.lib>/pyopus.lib
+  * Plugin Type: Legacy
+  * Decription: PyOPUS symbol library
+  
+Leave the Options field empty. This procedure also needs to be done only once. 
+
+To generate a Spice Opus netlist, select Tools/Generate Netlist File in the 
+menu. Choose the "Spice Opus" tab, and click on "Generate". A window with the 
+generated netlist will pop up. In case of an error the window will show 
+the error message. To disable the popup window and show it only in case 
+of an error add the ``-n`` option to the Netlist command. 
 
 
 Preparing PyOPUS for parallel processing with MPI 

@@ -3,11 +3,11 @@
 * (c)2017 EDA Lab FE Uni-Lj
 *
 * Netlister : KiCad -> Spice Opus
-* Config    : /mnt/data/Data/pytest/demo/kicad/05-genmmpar/netlister.json
-* Source    : /mnt/data/Data/pytest/demo/kicad/05-genmmpar/topdc.sch
-* XML input : /mnt/data/Data/pytest/demo/kicad/05-genmmpar/topdc.xml
-* Output    : /mnt/data/Data/pytest/demo/kicad/05-genmmpar/topdc.cir
-* Date      : Wed 31 Jul 2019 10:13:13 AM CEST
+* Config    : /home/arpadb/pytest/demo/kicad/05-genmmpar/netlister.json
+* Source    : /home/arpadb/pytest/demo/kicad/05-genmmpar/topdc.sch
+* XML input : /home/arpadb/pytest/demo/kicad/05-genmmpar/topdc.xml
+* Output    : /home/arpadb/pytest/demo/kicad/05-genmmpar/topdc.cir
+* Date      : Wed 31 Jul 2019 02:02:35 PM CEST
 * Tool      : Eeschema 5.0.2+dfsg1-1
 * Sheet 1   : / -- topdc.sch
 *********

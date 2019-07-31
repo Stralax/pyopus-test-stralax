@@ -37,7 +37,7 @@ By netlisting the ``miller.sch`` schematic we get the following netlist.
    :language: none
 
 For the simulation all the generated global circuit parameters must be defined. 
-We do that in the top level schematic ``topdc.cir``. There are two ways how to 
+We do that in the top level schematic ``topdc.sch``. There are two ways how to 
 add parameter values to a schematic. 
 
 The first if to use the PARAM component from the KiCad pyopus library. One PARAM 

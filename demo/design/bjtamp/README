@@ -1,5 +1,3 @@
-pyopus.dcm        - pyopus symbol library for KiCAD (aux info)
-pyopus.lib        - pyopus symbol library for KiCAD (main part)
 bjtamp.pro        - KiCAD project file
 bjtamp.sch        - KiCAD schematic of the amplifier
 2n3510.inc        - NPN transistor model

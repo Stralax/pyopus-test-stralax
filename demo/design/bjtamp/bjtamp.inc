@@ -4,10 +4,10 @@
 *
 * Netlister : KiCad -> Spice Opus
 * Config    : default used
-* Source    : /mnt/data/Data/pytest/demo/design/bjtamp/bjtamp.sch
-* XML input : /mnt/data/Data/pytest/demo/design/bjtamp/bjtamp.xml
-* Output    : /mnt/data/Data/pytest/demo/design/bjtamp/bjtamp.inc
-* Date      : Wed 31 Jul 2019 10:14:21 AM CEST
+* Source    : /home/arpadb/pytest/demo/design/bjtamp/bjtamp.sch
+* XML input : /home/arpadb/pytest/demo/design/bjtamp/bjtamp.xml
+* Output    : /home/arpadb/pytest/demo/design/bjtamp/bjtamp.inc
+* Date      : Wed 31 Jul 2019 02:07:54 PM CEST
 * Tool      : Eeschema 5.0.2+dfsg1-1
 * Sheet 1   : / -- bjtamp.sch
 *********

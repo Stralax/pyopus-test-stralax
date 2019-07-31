@@ -8,6 +8,8 @@ the KiCad schematic editor (eeschema) and then start reading this tutorial.
 Currently a KiCad schematic editor plugin is available for generating 
 SpiceOpus netlists. In the future other output formats will also be supported. 
 
+Before you start using KiCad you need to set it up. See :ref:`kicadsetup`.
+
 .. toctree::
    :maxdepth: 2
    

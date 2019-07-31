@@ -2,11 +2,6 @@
 """
 Outputs a Spice Opus netlist from data imported from a kicad XML netlist. 
 
-Make sure pyopus.lib and pyopus.dcm are installed. Add pyopus to your  
-libraries list by selecting Preferences/Component Libraries in the 
-Eeschema menu and clicking Add. This will add the pyopus symbols to 
-the list of libraries so that you can use them in the schematic editor. 
-
 One KiCad sheet with its subsheets (one schematic project) defines one 
 subcircuit or one toplevel circuit. The following symbols are available.
 

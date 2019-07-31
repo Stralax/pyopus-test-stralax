@@ -1,5 +1,8 @@
 # -*- coding: UTF-8 -*-
 """
+.. _pyopus.lib : ../../../demo/kicad/library/pyopus.lib
+.. _pyopus.dcm : ../../../demo/kicad/library/pyopus.dcm
+
 Main KiCad netlister module. 
 
 Invoke it by running
@@ -40,30 +43,59 @@ list. Every component mapping is a list with 3 elements: library name,
 component name, and an associative array with the same keys as the 
 description of an entry in the ``mapping`` member of *config*. 
 
-To use it from KiCad, select Tools/Generate Netlist File in Eeschema menu. 
-Click "Add Plugin" and enter::
 
-  python3 -m pyopus.netlister.kicad -i "%I" -o "%O"
+.. _kicadsetup:
 
-as the "Netlist command". For Windows the command should be:: 
-
-  <full path to pythonw.exe> -m pyopus.netlister.kicad -i "%I" -o "%O"
-
-Enter::
+Setting up KiCad
+================
+PyOPUS requires KiCad 5. Start the schematic editor (eeschema). 
+Select Tools/Generate Netlist File in the menu. 
+Click "Add Plugin". Under "Name" enter::
 
   Spice Opus
 
-as the "Title". A new tab named "Spice Opus" will appear. You only need to 
-do this once. KiCad will store your settings in its configuration. For Linux 
-make sure python3 is in your path. Also make sure PyOPUS installation 
-folder is listed in the PYTHONPATH environmental variable if PyOPUS is not 
-installed in the Python libraries folder. 
+Under "Netlist command" enter::
 
-To generate a Spice Opus netlist, select the "Spice Opus" tab, click on 
-"Generate" and select an output file for the netlist. A window with the 
+  python3 -m pyopus.netlister.kicad -i "%I" -o "%O"
+
+For Windows the command for running the netlister is::
+
+  <full path to pythonw.exe> -m pyopus.netlister.kicad -i "%I" -o "%O"
+
+Click "OK". A tab will appear for generating Spice Opus netlists. 
+You need to do this only once. KiCad will store your settings in its 
+configuration. For Linux make sure python3 is in your path. Also make 
+sure the PyOPUS installation folder is listed in the PYTHONPATH 
+environmental variable if PyOPUS is not installed in the Python libraries 
+folder. 
+
+To make KiCad 5 behave in the same manner as KiCad 4 when placing symbols, 
+select Preferences/General Options in the menu. Select the Editing tab. 
+Uncheck:
+  
+  * Automatically place symbol fields
+  * Allow field autoplace to change justification
+  * Always allign autoplaced fields to the 50 mil grid
+
+The pyopus symbol library is distributed with PyOPUS demos in demo/kicad/library 
+as two files: pyopus.lib_ (symbol definitons) and pyopus.dcm_ (auxiliary data). 
+To specify the location of the pyopus symbol library, select 
+Preferences/Manage Symbol Libraries in the menu. In the Global Libraries 
+tab click on Append Library. Fill the created entry with the following values: 
+
+  * Active: mark checkbox
+  * Nickname: pyopus
+  * Library Path: <absolute path to pyopus.lib>/pyopus.lib
+  * Plugin Type: Legacy
+  * Decription: PyOPUS symbol library
+  
+Leave the Options field empty. This procedure also needs to be done only once. 
+
+To generate a Spice Opus netlist, select Tools/Generate Netlist File in the 
+menu. Choose the "Spice Opus" tab, and click on "Generate". A window with the 
 generated netlist will pop up. In case of an error the window will show 
 the error message. To disable the popup window and show it only in case 
-of an error add the ``-n`` option to the netlister. 
+of an error add the ``-n`` option to the Netlist command. 
 """
 
 import argparse, json, traceback, sys, os

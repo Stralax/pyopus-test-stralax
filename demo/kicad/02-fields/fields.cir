@@ -4,10 +4,10 @@
 *
 * Netlister : KiCad -> Spice Opus
 * Config    : default used
-* Source    : /mnt/data/Data/pytest/demo/kicad/02-fields/fields.sch
-* XML input : /mnt/data/Data/pytest/demo/kicad/02-fields/fields.xml
-* Output    : /mnt/data/Data/pytest/demo/kicad/02-fields/fields.cir
-* Date      : Wed 31 Jul 2019 10:03:55 AM CEST
+* Source    : /home/arpadb/pytest/demo/kicad/02-fields/fields.sch
+* XML input : /home/arpadb/pytest/demo/kicad/02-fields/fields.xml
+* Output    : /home/arpadb/pytest/demo/kicad/02-fields/fields.cir
+* Date      : Wed 31 Jul 2019 02:01:05 PM CEST
 * Tool      : Eeschema 5.0.2+dfsg1-1
 * Sheet 1   : / -- fields.sch
 *********

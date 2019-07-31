@@ -3,11 +3,11 @@
 * (c)2017 EDA Lab FE Uni-Lj
 *
 * Netlister : KiCad -> Spice Opus
-* Config    : /mnt/data/Data/pytest/demo/kicad/05-genmmpar/netlister.json
-* Source    : /mnt/data/Data/pytest/demo/kicad/05-genmmpar/miller.sch
-* XML input : /mnt/data/Data/pytest/demo/kicad/05-genmmpar/miller.xml
-* Output    : /mnt/data/Data/pytest/demo/kicad/05-genmmpar/miller.inc
-* Date      : Wed 31 Jul 2019 10:12:50 AM CEST
+* Config    : /home/arpadb/pytest/demo/kicad/05-genmmpar/netlister.json
+* Source    : /home/arpadb/pytest/demo/kicad/05-genmmpar/miller.sch
+* XML input : /home/arpadb/pytest/demo/kicad/05-genmmpar/miller.xml
+* Output    : /home/arpadb/pytest/demo/kicad/05-genmmpar/miller.inc
+* Date      : Wed 31 Jul 2019 02:02:25 PM CEST
 * Tool      : Eeschema 5.0.2+dfsg1-1
 * Sheet 1   : / -- miller.sch
 *********

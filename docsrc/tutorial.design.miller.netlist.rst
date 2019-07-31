@@ -3,11 +3,8 @@
 Simulator input files (Spice Opus)
 ==================================
 
-The circuit we are going to simulate is a Miller OpAmp. In the folder with the 
-demo there are two files: `pyopus.lib <../../../demo/design/miller/pyopus.lib>`_ 
-and `pyopus.dcm <../../../demo/design/miller/pyopus.dcm>`_) with the symbol 
-definitions for the KiCad schematic editor. The amplifier schematic is in the 
-`miller.sch <../../../demo/design/miller/miller.sch>`_ 
+The circuit we are going to simulate is a Miller OpAmp. The amplifier 
+schematic is in file `miller.sch <../../../demo/design/miller/miller.sch>`_ 
 in folder `demo/design/miller/ <../../../demo/design/miller/>`_. 
 
 .. figure:: design-miller.png
@@ -66,7 +63,7 @@ parameterized. The amplifier output is separated from the feedback with a
 voltage-controlled voltage source so that the feedback circuit does not pose 
 as an addittional load for the amplifier output. After netlisting the `topdc.inc <../../../demo/design/miller/topdc.inc>`_ include file is obtained. 
 
-The top-level circuit schematic for computing rejection rations is defined in 
+The top-level circuit schematic for computing rejection ratios is defined in 
 file `toprr.sch <../../../demo/design/miller/toprr.sch>`_ 
 in folder `demo/design/miller/ <../../../demo/design/miller/>`_. 
 
