@@ -7,8 +7,8 @@
 * Source    : /mnt/data/Data/pytest/demo/kicad/04-subcktmodel/topdc.sch
 * XML input : /mnt/data/Data/pytest/demo/kicad/04-subcktmodel/topdc.xml
 * Output    : /mnt/data/Data/pytest/demo/kicad/04-subcktmodel/topdc.cir
-* Date      : Thu 26 Oct 2017 03:25:50 PM CEST
-* Tool      : Eeschema 4.0.5+dfsg1-4
+* Date      : Wed 31 Jul 2019 10:11:53 AM CEST
+* Tool      : Eeschema 5.0.2+dfsg1-1
 * Sheet 1   : / -- topdc.sch
 *********
 

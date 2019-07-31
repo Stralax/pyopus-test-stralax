@@ -7,8 +7,8 @@
 * Source    : /mnt/data/Data/pytest/demo/kicad/05-genmmpar/topdc.sch
 * XML input : /mnt/data/Data/pytest/demo/kicad/05-genmmpar/topdc.xml
 * Output    : /mnt/data/Data/pytest/demo/kicad/05-genmmpar/topdc.cir
-* Date      : Thu 26 Oct 2017 03:26:29 PM CEST
-* Tool      : Eeschema 4.0.5+dfsg1-4
+* Date      : Wed 31 Jul 2019 10:13:13 AM CEST
+* Tool      : Eeschema 5.0.2+dfsg1-1
 * Sheet 1   : / -- topdc.sch
 *********
 

@@ -7,8 +7,8 @@
 * Source    : /mnt/data/Data/pytest/demo/design/miller/toprr.sch
 * XML input : /mnt/data/Data/pytest/demo/design/miller/toprr.xml
 * Output    : /mnt/data/Data/pytest/demo/design/miller/toprr.inc
-* Date      : Fri 24 Aug 2018 01:54:04 PM CEST
-* Tool      : Eeschema 4.0.5+dfsg1-4
+* Date      : Wed 31 Jul 2019 10:16:03 AM CEST
+* Tool      : Eeschema 5.0.2+dfsg1-1
 * Sheet 1   : / -- toprr.sch
 *********
 

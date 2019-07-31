@@ -1,35 +1,5 @@
-EESchema Schematic File Version 2
-LIBS:power
-LIBS:device
-LIBS:transistors
-LIBS:conn
-LIBS:linear
-LIBS:regul
-LIBS:74xx
-LIBS:cmos4000
-LIBS:adc-dac
-LIBS:memory
-LIBS:xilinx
-LIBS:microcontrollers
-LIBS:dsp
-LIBS:microchip
-LIBS:analog_switches
-LIBS:motorola
-LIBS:texas
-LIBS:intel
-LIBS:audio
-LIBS:interface
-LIBS:digital-audio
-LIBS:philips
-LIBS:display
-LIBS:cypress
-LIBS:siliconi
-LIBS:opto
-LIBS:atmel
-LIBS:contrib
-LIBS:valves
-LIBS:pyopus
-EELAYER 25 0
+EESchema Schematic File Version 4
+EELAYER 26 0
 EELAYER END
 $Descr A4 11693 8268
 encoding utf-8
@@ -44,7 +14,7 @@ Comment3 ""
 Comment4 ""
 $EndDescr
 $Comp
-L NMOS M2
+L pyopus:NMOS M2
 U 1 1 59CE21E6
 P 3950 5250
 F 0 "M2" H 4150 5450 50  0000 L CNN
@@ -59,7 +29,7 @@ F 7 "1" H 3900 5100 50  0000 R CNN "m"
 	1    0    0    -1  
 $EndComp
 $Comp
-L NMOS M1
+L pyopus:NMOS M1
 U 1 1 59CE2249
 P 2650 5250
 F 0 "M1" H 2850 5450 50  0000 L CNN
@@ -74,7 +44,7 @@ F 7 "1" H 2600 5100 50  0000 R CNN "m"
 	-1   0    0    -1  
 $EndComp
 $Comp
-L NMOS M3
+L pyopus:NMOS M3
 U 1 1 59CE22B1
 P 5850 5250
 F 0 "M3" H 6050 5450 50  0000 L CNN
@@ -89,7 +59,7 @@ F 7 "1" H 5800 5100 50  0000 R CNN "m"
 	1    0    0    -1  
 $EndComp
 $Comp
-L PMOS M6
+L pyopus:PMOS M6
 U 1 1 59CE2309
 P 3600 3300
 F 0 "M6" H 3800 3500 50  0000 L CNN
@@ -104,7 +74,7 @@ F 7 "1" H 3550 3150 50  0000 R CNN "m"
 	-1   0    0    1   
 $EndComp
 $Comp
-L PMOS M7
+L pyopus:PMOS M7
 U 1 1 59CE23A0
 P 4500 3300
 F 0 "M7" H 4700 3500 50  0000 L CNN
@@ -119,7 +89,7 @@ F 7 "1" H 4450 3150 50  0000 R CNN "m"
 	1    0    0    1   
 $EndComp
 $Comp
-L PMOS M8
+L pyopus:PMOS M8
 U 1 1 59CE2470
 P 5850 3300
 F 0 "M8" H 6050 3500 50  0000 L CNN
@@ -134,7 +104,7 @@ F 7 "2" H 5800 3150 50  0000 R CNN "m"
 	1    0    0    1   
 $EndComp
 $Comp
-L ISRC I1
+L pyopus:ISRC I1
 U 1 1 59CE2F9A
 P 2550 3950
 F 0 "I1" V 2400 3950 50  0000 C CNN
@@ -146,7 +116,7 @@ F 4 "dc=100u" V 2700 3950 50  0000 C CNN "Specification"
 	1    0    0    -1  
 $EndComp
 $Comp
-L RES R1
+L pyopus:RES R1
 U 1 1 59CE39B2
 P 5750 3900
 F 0 "R1" V 5650 3900 50  0000 C CNN
@@ -158,7 +128,7 @@ F 4 "67.6k" V 5850 3900 50  0000 C CNN "r"
 	0    1    1    0   
 $EndComp
 $Comp
-L CAP C1
+L pyopus:CAP C1
 U 1 1 59CE3A28
 P 5350 3900
 F 0 "C1" V 5200 3900 50  0000 C CNN
@@ -180,7 +150,7 @@ vdd
 Text GLabel 2150 5600 0    60   Input ~ 0
 vss
 $Comp
-L NMOS M4
+L pyopus:NMOS M4
 U 1 1 59CE412B
 P 3400 4400
 F 0 "M4" H 3600 4600 50  0000 L CNN
@@ -195,7 +165,7 @@ F 7 "1" H 3350 4250 50  0000 R CNN "m"
 	1    0    0    -1  
 $EndComp
 $Comp
-L NMOS M5
+L pyopus:NMOS M5
 U 1 1 59CE41C7
 P 4700 4400
 F 0 "M5" H 4900 4600 50  0000 L CNN
@@ -210,7 +180,7 @@ F 7 "1" H 4650 4250 50  0000 R CNN "m"
 	-1   0    0    -1  
 $EndComp
 $Comp
-L SUBCKT A2
+L pyopus:SUBCKT A2
 U 1 1 59CE4A2A
 P 6950 3450
 F 0 "A2" H 6550 3500 50  0000 L CNN
@@ -223,7 +193,7 @@ F 5 "inp inn out vdd vss" H 6550 3100 50  0000 L CNN "Pins"
 	1    0    0    -1  
 $EndComp
 $Comp
-L OUTPUT_FILE A1
+L pyopus:OUTPUT_FILE A1
 U 1 1 59CE4ADD
 P 6950 3000
 F 0 "A1" H 6550 3050 50  0000 L CNN
@@ -260,20 +230,20 @@ Wire Wire Line
 	6100 5600 6100 5250
 Connection ~ 5950 5600
 Wire Wire Line
-	3500 3500 3500 4200
+	3500 3500 3500 3700
 Wire Wire Line
-	4600 3500 4600 4200
+	4600 3500 4600 3900
 Wire Wire Line
 	3500 4600 3500 4750
 Wire Wire Line
-	3500 4750 4600 4750
+	3500 4750 4050 4750
 Wire Wire Line
 	4600 4750 4600 4600
 Wire Wire Line
 	4050 5050 4050 4750
 Connection ~ 4050 4750
 Wire Wire Line
-	3800 3300 4300 3300
+	3800 3300 4050 3300
 Wire Wire Line
 	4050 3300 4050 3700
 Wire Wire Line
@@ -285,11 +255,11 @@ Wire Wire Line
 	5950 3100 5950 2950
 Connection ~ 5950 2950
 Wire Wire Line
-	5950 3500 5950 5050
+	5950 3500 5950 3900
 Wire Wire Line
 	6100 2950 6100 3300
 Wire Wire Line
-	2550 4100 2550 5050
+	2550 4100 2550 4950
 Wire Wire Line
 	3500 4950 3500 5250
 Wire Wire Line
@@ -298,27 +268,27 @@ Wire Wire Line
 	5500 5250 5650 5250
 Connection ~ 3500 4950
 Wire Wire Line
-	2150 5600 6100 5600
+	2150 5600 2400 5600
 Wire Wire Line
 	2550 3800 2550 2950
 Connection ~ 2550 2950
 Wire Wire Line
-	2150 2950 6100 2950
+	2150 2950 2550 2950
 Connection ~ 2550 5600
 Wire Wire Line
 	5500 3900 5600 3900
 Wire Wire Line
-	5900 3900 6050 3900
+	5900 3900 5950 3900
 Connection ~ 5950 3900
 Wire Wire Line
-	4600 3900 5200 3900
+	4600 3900 5150 3900
 Connection ~ 5150 3900
 Wire Wire Line
 	3100 4400 3200 4400
 Wire Wire Line
 	4900 4400 5000 4400
 Wire Wire Line
-	3650 4400 4450 4400
+	3650 4400 4350 4400
 Wire Wire Line
 	4350 4400 4350 5600
 Connection ~ 4350 5600
@@ -335,9 +305,55 @@ Connection ~ 2400 5600
 Wire Wire Line
 	5500 4950 5500 5250
 Wire Wire Line
-	2550 4950 5500 4950
+	2550 4950 3150 4950
 Wire Wire Line
 	5150 3300 5650 3300
 Wire Wire Line
 	5150 3900 5150 3300
+Wire Wire Line
+	4050 5600 4200 5600
+Wire Wire Line
+	4600 2950 4750 2950
+Wire Wire Line
+	3500 2950 4600 2950
+Wire Wire Line
+	3350 2950 3500 2950
+Wire Wire Line
+	4750 2950 5950 2950
+Wire Wire Line
+	4200 5600 4350 5600
+Wire Wire Line
+	5950 5600 6100 5600
+Wire Wire Line
+	4050 4750 4600 4750
+Wire Wire Line
+	3500 3700 3500 4200
+Wire Wire Line
+	4050 3300 4300 3300
+Wire Wire Line
+	4600 3900 4600 4200
+Wire Wire Line
+	5950 2950 6100 2950
+Wire Wire Line
+	3500 4950 5500 4950
+Wire Wire Line
+	2550 2950 3350 2950
+Wire Wire Line
+	2550 5600 4050 5600
+Wire Wire Line
+	5950 3900 5950 5050
+Wire Wire Line
+	5950 3900 6050 3900
+Wire Wire Line
+	5150 3900 5200 3900
+Wire Wire Line
+	4350 5600 5950 5600
+Wire Wire Line
+	4350 4400 4450 4400
+Wire Wire Line
+	3150 4950 3500 4950
+Wire Wire Line
+	2550 4950 2550 5050
+Wire Wire Line
+	2400 5600 2550 5600
 $EndSCHEMATC

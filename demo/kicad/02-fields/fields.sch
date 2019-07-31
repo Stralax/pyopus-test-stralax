@@ -1,35 +1,6 @@
-EESchema Schematic File Version 2
-LIBS:power
-LIBS:device
-LIBS:transistors
-LIBS:conn
-LIBS:linear
-LIBS:regul
-LIBS:74xx
-LIBS:cmos4000
-LIBS:adc-dac
-LIBS:memory
-LIBS:xilinx
-LIBS:microcontrollers
-LIBS:dsp
-LIBS:microchip
-LIBS:analog_switches
-LIBS:motorola
-LIBS:texas
-LIBS:intel
-LIBS:audio
-LIBS:interface
-LIBS:digital-audio
-LIBS:philips
-LIBS:display
-LIBS:cypress
-LIBS:siliconi
-LIBS:opto
-LIBS:atmel
-LIBS:contrib
-LIBS:valves
-LIBS:pyopus
-EELAYER 25 0
+EESchema Schematic File Version 4
+LIBS:fields-cache
+EELAYER 26 0
 EELAYER END
 $Descr A4 11693 8268
 encoding utf-8
@@ -44,7 +15,7 @@ Comment3 ""
 Comment4 ""
 $EndDescr
 $Comp
-L Q_NPN_BEC Q1
+L fields-rescue:Q_NPN_BEC Q1
 U 1 1 59E34EF6
 P 4650 3350
 F 0 "Q1" H 4850 3400 50  0000 L CNN
@@ -56,7 +27,7 @@ F 4 "3 1 2" H 4650 3350 60  0001 C CNN "PinMap"
 	1    0    0    -1  
 $EndComp
 $Comp
-L VSRC Vbe1
+L pyopus:VSRC Vbe1
 U 1 1 59E34F46
 P 4150 3500
 F 0 "Vbe1" V 4000 3500 50  0000 C CNN
@@ -68,7 +39,7 @@ F 4 "dc=0" V 4300 3500 50  0000 C CNN "Specification"
 	1    0    0    -1  
 $EndComp
 $Comp
-L VSRC Vce1
+L pyopus:VSRC Vce1
 U 1 1 59E34FB7
 P 5600 3300
 F 0 "Vce1" V 5450 3300 50  0000 C CNN
@@ -80,7 +51,7 @@ F 4 "dc=0" V 5750 3300 50  0000 C CNN "Specification"
 	1    0    0    -1  
 $EndComp
 $Comp
-L GND #PWR01
+L power:GND #PWR01
 U 1 1 59E34FFA
 P 4150 3650
 F 0 "#PWR01" H 4150 3400 50  0001 C CNN
@@ -91,7 +62,7 @@ F 3 "" H 4150 3650 50  0000 C CNN
 	1    0    0    -1  
 $EndComp
 $Comp
-L GND #PWR02
+L power:GND #PWR02
 U 1 1 59E35015
 P 5600 3450
 F 0 "#PWR02" H 5600 3200 50  0001 C CNN
@@ -102,7 +73,7 @@ F 3 "" H 5600 3450 50  0000 C CNN
 	1    0    0    -1  
 $EndComp
 $Comp
-L GND #PWR03
+L power:GND #PWR03
 U 1 1 59E35029
 P 4750 3550
 F 0 "#PWR03" H 4750 3300 50  0001 C CNN
@@ -117,7 +88,7 @@ Wire Wire Line
 Wire Wire Line
 	4750 3150 5600 3150
 $Comp
-L OUTPUT_FILE A1
+L pyopus:OUTPUT_FILE A1
 U 1 1 59E3511E
 P 4350 2450
 F 0 "A1" H 3950 2500 50  0000 L CNN
@@ -137,7 +108,7 @@ Wire Wire Line
 Wire Wire Line
 	4150 3250 4150 3350
 $Comp
-L Q_NPN_BEC Q2
+L fields-rescue:Q_NPN_BEC Q2
 U 1 1 59E3557C
 P 4650 4600
 F 0 "Q2" H 4850 4650 50  0000 L CNN
@@ -150,7 +121,7 @@ F 5 "Q" H 4650 4600 60  0001 C CNN "NamePrefix"
 	1    0    0    -1  
 $EndComp
 $Comp
-L VSRC Vbe2
+L pyopus:VSRC Vbe2
 U 1 1 59E35583
 P 4150 4750
 F 0 "Vbe2" V 4000 4750 50  0000 C CNN
@@ -162,7 +133,7 @@ F 4 "dc=0" V 4300 4750 50  0000 C CNN "Specification"
 	1    0    0    -1  
 $EndComp
 $Comp
-L VSRC Vce2
+L pyopus:VSRC Vce2
 U 1 1 59E3558A
 P 5600 4550
 F 0 "Vce2" V 5450 4550 50  0000 C CNN
@@ -174,7 +145,7 @@ F 4 "dc=0" V 5750 4550 50  0000 C CNN "Specification"
 	1    0    0    -1  
 $EndComp
 $Comp
-L GND #PWR04
+L power:GND #PWR04
 U 1 1 59E35590
 P 4150 4900
 F 0 "#PWR04" H 4150 4650 50  0001 C CNN
@@ -185,7 +156,7 @@ F 3 "" H 4150 4900 50  0000 C CNN
 	1    0    0    -1  
 $EndComp
 $Comp
-L GND #PWR05
+L power:GND #PWR05
 U 1 1 59E35596
 P 5600 4700
 F 0 "#PWR05" H 5600 4450 50  0001 C CNN
@@ -196,7 +167,7 @@ F 3 "" H 5600 4700 50  0000 C CNN
 	1    0    0    -1  
 $EndComp
 $Comp
-L GND #PWR06
+L power:GND #PWR06
 U 1 1 59E3559C
 P 4750 4800
 F 0 "#PWR06" H 4750 4550 50  0001 C CNN
@@ -219,7 +190,7 @@ Wire Wire Line
 Wire Wire Line
 	4150 4500 4150 4600
 $Comp
-L Q_NPN_BEC Q3
+L fields-rescue:Q_NPN_BEC Q3
 U 1 1 59E357D2
 P 6850 3350
 F 0 "Q3" H 7050 3400 50  0000 L CNN
@@ -235,7 +206,7 @@ F 8 "8" H 6850 3350 60  0001 C CNN "area"
 	1    0    0    -1  
 $EndComp
 $Comp
-L VSRC Vbe3
+L pyopus:VSRC Vbe3
 U 1 1 59E357D9
 P 6350 3500
 F 0 "Vbe3" V 6200 3500 50  0000 C CNN
@@ -247,7 +218,7 @@ F 4 "dc=0" V 6500 3500 50  0000 C CNN "Specification"
 	1    0    0    -1  
 $EndComp
 $Comp
-L VSRC Vce3
+L pyopus:VSRC Vce3
 U 1 1 59E357E0
 P 7800 3300
 F 0 "Vce3" V 7650 3300 50  0000 C CNN
@@ -259,7 +230,7 @@ F 4 "dc=0" V 7950 3300 50  0000 C CNN "Specification"
 	1    0    0    -1  
 $EndComp
 $Comp
-L GND #PWR07
+L power:GND #PWR07
 U 1 1 59E357E6
 P 6350 3650
 F 0 "#PWR07" H 6350 3400 50  0001 C CNN
@@ -270,7 +241,7 @@ F 3 "" H 6350 3650 50  0000 C CNN
 	1    0    0    -1  
 $EndComp
 $Comp
-L GND #PWR08
+L power:GND #PWR08
 U 1 1 59E357EC
 P 7800 3450
 F 0 "#PWR08" H 7800 3200 50  0001 C CNN
@@ -281,7 +252,7 @@ F 3 "" H 7800 3450 50  0000 C CNN
 	1    0    0    -1  
 $EndComp
 $Comp
-L GND #PWR09
+L power:GND #PWR09
 U 1 1 59E357F2
 P 6950 3550
 F 0 "#PWR09" H 6950 3300 50  0001 C CNN
@@ -304,7 +275,7 @@ Wire Wire Line
 Wire Wire Line
 	6350 3250 6350 3350
 $Comp
-L Q_NPN_BEC Q4
+L fields-rescue:Q_NPN_BEC Q4
 U 1 1 59E35B39
 P 6850 4600
 F 0 "Q4" H 7050 4650 50  0000 L CNN
@@ -321,7 +292,7 @@ F 9 "8" H 6850 4600 60  0001 C CNN "area"
 	1    0    0    -1  
 $EndComp
 $Comp
-L VSRC Vbe4
+L pyopus:VSRC Vbe4
 U 1 1 59E35B40
 P 6350 4750
 F 0 "Vbe4" V 6200 4750 50  0000 C CNN
@@ -333,7 +304,7 @@ F 4 "dc=0" V 6500 4750 50  0000 C CNN "Specification"
 	1    0    0    -1  
 $EndComp
 $Comp
-L VSRC Vce4
+L pyopus:VSRC Vce4
 U 1 1 59E35B47
 P 7800 4550
 F 0 "Vce4" V 7650 4550 50  0000 C CNN
@@ -345,7 +316,7 @@ F 4 "dc=0" V 7950 4550 50  0000 C CNN "Specification"
 	1    0    0    -1  
 $EndComp
 $Comp
-L GND #PWR?
+L power:GND #PWR?
 U 1 1 59E35B4D
 P 6350 4900
 F 0 "#PWR?" H 6350 4650 50  0001 C CNN
@@ -356,7 +327,7 @@ F 3 "" H 6350 4900 50  0000 C CNN
 	1    0    0    -1  
 $EndComp
 $Comp
-L GND #PWR?
+L power:GND #PWR?
 U 1 1 59E35B53
 P 7800 4700
 F 0 "#PWR?" H 7800 4450 50  0001 C CNN
@@ -367,7 +338,7 @@ F 3 "" H 7800 4700 50  0000 C CNN
 	1    0    0    -1  
 $EndComp
 $Comp
-L GND #PWR?
+L power:GND #PWR?
 U 1 1 59E35B59
 P 6950 4800
 F 0 "#PWR?" H 6950 4550 50  0001 C CNN

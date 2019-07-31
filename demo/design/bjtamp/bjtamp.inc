@@ -7,8 +7,8 @@
 * Source    : /mnt/data/Data/pytest/demo/design/bjtamp/bjtamp.sch
 * XML input : /mnt/data/Data/pytest/demo/design/bjtamp/bjtamp.xml
 * Output    : /mnt/data/Data/pytest/demo/design/bjtamp/bjtamp.inc
-* Date      : Thu 13 Sep 2018 10:04:17 AM CEST
-* Tool      : Eeschema 4.0.5+dfsg1-4
+* Date      : Wed 31 Jul 2019 10:14:21 AM CEST
+* Tool      : Eeschema 5.0.2+dfsg1-1
 * Sheet 1   : / -- bjtamp.sch
 *********
 

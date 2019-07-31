@@ -7,8 +7,8 @@
 * Source    : /mnt/data/Data/pytest/demo/design/miller/topdc.sch
 * XML input : /mnt/data/Data/pytest/demo/design/miller/topdc.xml
 * Output    : /mnt/data/Data/pytest/demo/design/miller/topdc.inc
-* Date      : Fri 24 Aug 2018 10:18:43 AM CEST
-* Tool      : Eeschema 4.0.5+dfsg1-4
+* Date      : Wed 31 Jul 2019 10:15:37 AM CEST
+* Tool      : Eeschema 5.0.2+dfsg1-1
 * Sheet 1   : / -- topdc.sch
 *********
 

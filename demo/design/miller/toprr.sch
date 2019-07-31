@@ -1,36 +1,6 @@
-EESchema Schematic File Version 2
-LIBS:power
-LIBS:device
-LIBS:transistors
-LIBS:conn
-LIBS:linear
-LIBS:regul
-LIBS:74xx
-LIBS:cmos4000
-LIBS:adc-dac
-LIBS:memory
-LIBS:xilinx
-LIBS:microcontrollers
-LIBS:dsp
-LIBS:microchip
-LIBS:analog_switches
-LIBS:motorola
-LIBS:texas
-LIBS:intel
-LIBS:audio
-LIBS:interface
-LIBS:digital-audio
-LIBS:philips
-LIBS:display
-LIBS:cypress
-LIBS:siliconi
-LIBS:opto
-LIBS:atmel
-LIBS:contrib
-LIBS:valves
-LIBS:pyopus
+EESchema Schematic File Version 4
 LIBS:toprr-cache
-EELAYER 25 0
+EELAYER 26 0
 EELAYER END
 $Descr A4 11693 8268
 encoding utf-8
@@ -45,7 +15,7 @@ Comment3 ""
 Comment4 ""
 $EndDescr
 $Comp
-L OPAMP X1
+L pyopus:OPAMP X1
 U 1 1 59CE2C92
 P 2600 2300
 F 0 "X1" H 2600 2500 50  0000 C CNN
@@ -56,7 +26,7 @@ F 3 "" H 2600 2500 50  0000 C CNN
 	1    0    0    -1  
 $EndComp
 $Comp
-L VSRC Vdd1
+L pyopus:VSRC Vdd1
 U 1 1 59CE2D2E
 P 2900 3550
 F 0 "Vdd1" V 2750 3550 50  0000 C CNN
@@ -68,7 +38,7 @@ F 4 "dc={vdd/2} ac={acvdd}" V 3050 3550 50  0000 C CNN "Specification"
 	1    0    0    -1  
 $EndComp
 $Comp
-L RES R2
+L pyopus:RES R2
 U 1 1 59CE2DAF
 P 2650 1550
 F 0 "R2" V 2550 1550 50  0000 C CNN
@@ -80,7 +50,7 @@ F 4 "{rfb}" V 2750 1550 50  0000 C CNN "r"
 	0    1    1    0   
 $EndComp
 $Comp
-L VSRC Vcom1
+L pyopus:VSRC Vcom1
 U 1 1 59CE2E3F
 P 2100 3200
 F 0 "Vcom1" V 1950 3200 50  0000 C CNN
@@ -92,7 +62,7 @@ F 4 "dc=0 ac={accom}" V 2250 3350 50  0000 R CNN "Specification"
 	1    0    0    -1  
 $EndComp
 $Comp
-L GND #PWR01
+L power:GND #PWR01
 U 1 1 59CE3012
 P 2900 3750
 F 0 "#PWR01" H 2900 3500 50  0001 C CNN
@@ -103,7 +73,7 @@ F 3 "" H 2900 3750 50  0000 C CNN
 	1    0    0    -1  
 $EndComp
 $Comp
-L GND #PWR02
+L power:GND #PWR02
 U 1 1 59CE3058
 P 2100 3450
 F 0 "#PWR02" H 2100 3200 50  0001 C CNN
@@ -114,7 +84,7 @@ F 3 "" H 2100 3450 50  0000 C CNN
 	1    0    0    -1  
 $EndComp
 $Comp
-L VSRC Vdif1
+L pyopus:VSRC Vdif1
 U 1 1 59CE307C
 P 1100 2550
 F 0 "Vdif1" V 950 2550 50  0000 C CNN
@@ -134,7 +104,7 @@ vdd
 Text GLabel 2450 2700 3    60   Input ~ 0
 vss
 $Comp
-L OUTPUT_FILE A1
+L pyopus:OUTPUT_FILE A1
 U 1 1 59CE4456
 P 1500 1050
 F 0 "A1" H 1100 1100 50  0000 L CNN
@@ -148,7 +118,7 @@ $EndComp
 Text GLabel 4350 2300 2    60   Input ~ 0
 out
 $Comp
-L CAP Cl1
+L pyopus:CAP Cl1
 U 1 1 59D772E6
 P 3100 2550
 F 0 "Cl1" V 2950 2550 50  0000 C CNN
@@ -160,7 +130,7 @@ F 4 "{cload}" V 3250 2550 50  0000 C CNN "c"
 	1    0    0    -1  
 $EndComp
 $Comp
-L GND #PWR03
+L power:GND #PWR03
 U 1 1 59D77379
 P 3100 2800
 F 0 "#PWR03" H 3100 2550 50  0001 C CNN
@@ -171,7 +141,7 @@ F 3 "" H 3100 2800 50  0000 C CNN
 	1    0    0    -1  
 $EndComp
 $Comp
-L VCVS E1
+L pyopus:VCVS E1
 U 1 1 59E105E0
 P 4000 2550
 F 0 "E1" H 4000 2750 50  0000 C CNN
@@ -185,7 +155,7 @@ $EndComp
 Wire Wire Line
 	1100 2150 1100 2400
 Wire Wire Line
-	1100 2150 2200 2150
+	1100 2150 1750 2150
 Wire Wire Line
 	2450 1900 2450 2000
 Wire Wire Line
@@ -201,7 +171,7 @@ Wire Wire Line
 Wire Wire Line
 	2800 1550 4100 1550
 Wire Wire Line
-	3000 2300 3900 2300
+	3000 2300 3100 2300
 Wire Wire Line
 	4100 2300 4350 2300
 Wire Wire Line
@@ -210,7 +180,7 @@ Connection ~ 3100 2300
 Wire Wire Line
 	3100 2800 3100 2700
 $Comp
-L GND #PWR04
+L power:GND #PWR04
 U 1 1 59E1098B
 P 4100 2800
 F 0 "#PWR04" H 4100 2550 50  0001 C CNN
@@ -223,7 +193,7 @@ $EndComp
 Wire Wire Line
 	4100 2700 4100 2800
 $Comp
-L GND #PWR05
+L power:GND #PWR05
 U 1 1 59E10A6B
 P 3900 2800
 F 0 "#PWR05" H 3900 2550 50  0001 C CNN
@@ -236,7 +206,7 @@ $EndComp
 Wire Wire Line
 	3900 2700 3900 2800
 $Comp
-L RES Rl1
+L pyopus:RES Rl1
 U 1 1 59E10C5C
 P 3500 2550
 F 0 "Rl1" V 3400 2550 50  0000 C CNN
@@ -250,7 +220,7 @@ $EndComp
 Wire Wire Line
 	3500 2300 3500 2400
 $Comp
-L GND #PWR06
+L power:GND #PWR06
 U 1 1 59E10CEE
 P 3500 2800
 F 0 "#PWR06" H 3500 2550 50  0001 C CNN
@@ -266,10 +236,10 @@ Connection ~ 3500 2300
 Wire Wire Line
 	3900 2300 3900 2400
 Wire Wire Line
-	4100 1550 4100 2400
+	4100 1550 4100 2300
 Connection ~ 4100 2300
 $Comp
-L SUPPRESS_END A2
+L pyopus:SUPPRESS_END A2
 U 1 1 5B7E8725
 P 2500 1050
 F 0 "A2" H 2100 1100 50  0000 L CNN
@@ -285,7 +255,7 @@ Wire Wire Line
 Text GLabel 2450 1900 1    60   Input ~ 0
 vdd
 $Comp
-L VSRC Vss1
+L pyopus:VSRC Vss1
 U 1 1 5B7E8F2A
 P 3500 3550
 F 0 "Vss1" V 3350 3550 50  0000 C CNN
@@ -297,7 +267,7 @@ F 4 "dc={-vdd/2} ac={acvss}" V 3650 3550 50  0000 C CNN "Specification"
 	1    0    0    -1  
 $EndComp
 $Comp
-L GND #PWR07
+L power:GND #PWR07
 U 1 1 5B7E8F30
 P 3500 3750
 F 0 "#PWR07" H 3500 3500 50  0001 C CNN
@@ -316,7 +286,7 @@ Wire Wire Line
 Wire Wire Line
 	2100 1550 2500 1550
 $Comp
-L CAP Cin1
+L pyopus:CAP Cin1
 U 1 1 5B7E9544
 P 2100 2700
 F 0 "Cin1" V 1950 2700 50  0000 C CNN
@@ -328,14 +298,14 @@ F 4 "{cin}" V 2250 2700 50  0000 C CNN "c"
 	1    0    0    -1  
 $EndComp
 Wire Wire Line
-	2100 2850 2100 3050
+	2100 2850 2100 2950
 Text GLabel 1650 2450 0    60   Input ~ 0
 inn
 Wire Wire Line
-	1100 2950 2100 2950
+	1100 2950 1750 2950
 Connection ~ 2100 2950
 Wire Wire Line
-	1650 2450 2200 2450
+	1650 2450 2100 2450
 Wire Wire Line
 	1750 1900 1750 2150
 Connection ~ 1750 2150
@@ -345,5 +315,21 @@ Wire Wire Line
 	1750 3200 1750 2950
 Connection ~ 1750 2950
 Wire Wire Line
-	2100 2550 2100 1550
+	2100 2550 2100 2450
+Wire Wire Line
+	3100 2300 3500 2300
+Wire Wire Line
+	3500 2300 3900 2300
+Wire Wire Line
+	4100 2300 4100 2400
+Wire Wire Line
+	2100 2450 2200 2450
+Wire Wire Line
+	2100 2450 2100 1550
+Wire Wire Line
+	2100 2950 2100 3050
+Wire Wire Line
+	1750 2150 2200 2150
+Wire Wire Line
+	1750 2950 2100 2950
 $EndSCHEMATC
