@@ -27,7 +27,7 @@ Installation from wheel files
 
 Installation for Linux
 ----------------------
-Tested under Debian 9.1 (Stretch) amd64
+Tested under Debian 10 (Buster) amd64
 
 1. Install Spice Opus (if you are not using some other supported simulator)
 	Download from http://www.spiceopus.si
@@ -36,7 +36,7 @@ Tested under Debian 9.1 (Stretch) amd64
 2. Install prerequisites (Debian packages)
 	Become root
 	Type
-		apt-get install libstdc++6 libopenmpi-dev liblapack3 liblapack-dev libblas3 libblas-dev kicad python3.7 python3-pip python3-wheel python3-setuptools python3-numpy python3-scipy python3-matplotlib python3-greenlet python3-mpi4py python3-pyqt5 python3-lxml python3-pyqtgraph gfortran
+		apt-get install libstdc++6 libopenmpi-dev liblapack3 liblapack-dev libblas3 libblas-dev kicad python3.7 python3-pip python3-wheel python3-setuptools python3-numpy python3-scipy python3-matplotlib python3-greenlet python3-mpi4py python3-pyqt5 python3-lxml python3-pyqtgraph python3-cvxopt gfortran
 		
 	This installs packages
 		libstdc++6
@@ -69,7 +69,7 @@ Tested under Debian 9.1 (Stretch) amd64
 		pip3 install PyOPUS-0.10-cp37-cp37m-linux_x86_64.whl --no-deps
 	
 	The --no-deps option is needed because pip does not detect PyQt5 
-	when it is installed as a Debian package (the Stretch version is 
+	when it is installed as a Debian package (the Buster version is 
 	missing the corresponding .egg-info file). Without this option pip will 
 	download PyQt5 as a .whl file and install it to /usr/local. 
 	

@@ -5,7 +5,7 @@
 
 from numpy import array, zeros, arange
 from pickle import dump, load
-import pyopus.plotter as pyopl
+from pyopus.plotter import interface as pyopl
 from pprint import pprint
 
 if __name__=='__main__':
@@ -22,10 +22,6 @@ if __name__=='__main__':
 	# Read the history from a file
 	with open("fhist_f%d_p%d_r%d.pck" % (findex, popsize, runindex), "rb") as f:
 		fhist=load(f)
-	
-	# Initialize plotting
-	pyopl.init()
-	pyopl.close()
 	
 	# Create a figure
 	f1=pyopl.figure()

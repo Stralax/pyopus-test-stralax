@@ -3,7 +3,7 @@
 from pyopus.evaluator.performance import PerformanceEvaluator
 # Plotter import
 from pyopus.plotter.evalplotter import EvalPlotter
-import pyopus.plotter as plt
+from pyopus.plotter import interface as plt
 # End plotter import
 
 # Need to protect this from being evaluated at import. 

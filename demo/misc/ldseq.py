@@ -1,7 +1,7 @@
 # Low discrepancy Halton/Sobol sequence for generating uniformly distributed points on a hypersphere
 
 import numpy as np
-import pyopus.plotter as pyopl
+from pyopus.plotter import interface as pyopl
 import pyopus.misc.ghalton as ghalton
 import pyopus.misc.sobol as sobol
 
@@ -21,10 +21,6 @@ if __name__=='__main__':
 	
 	# Skip first nn entries
 	gen.get(nn)
-	
-	# Initialize gui thread, clean up.
-	pyopl.init()
-	pyopl.close()
 	
 	# Create first figure (plot window). This is now the active figure.
 	f1=pyopl.figure(windowTitle="Random points inside a disc", figpx=(600,400), dpi=100)

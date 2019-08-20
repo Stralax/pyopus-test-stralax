@@ -1,14 +1,6 @@
-import pyopus.plotter as pyopl
-
+from pyopus.plotter import interface as pyopl
+		
 if __name__ == '__main__':
-	# Initialize gui thread. The thread exits when control window is closed. 
-	pyopl.init()
-	
-	# If the GUI thread was running before init(), 
-	# there might be some plot windows around. 
-	# Close them. 
-	pyopl.close()
-	
 	# Create a figure with default size (matplotlibrc). 
 	f0=pyopl.figure()
 	print("pyopl.figure() returned: "+str(f0))
@@ -33,6 +25,6 @@ if __name__ == '__main__':
 	# Raise figure / active figure 
 	# pyopl.raiseFigure(f0)
 	
-	# Wait for the user to close the GUI Control Window. 
+	# Wait for the control window to be closed
 	pyopl.join()
 	

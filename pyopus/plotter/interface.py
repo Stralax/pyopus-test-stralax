@@ -7,12 +7,8 @@ intervention is needed (like calling some refresh function from time-to time).
 
 An example will explain more than ten paragraphs of text::
 
-	import pyopus.plotter as pyopl
+	from pyopus.plotter import interface as pyopl
 	from numpy import arange, sin, cos, exp, pi, e
-
-	# Initialize gui thread, clean up. 
-	pyopl.init()
-	pyopl.close()
 
 	# Plot data - sin(x), cos(x), exp(x/pi) .. for x in [0, 2pi] with 0.2 step. 
 	x = arange(0.0, 2*pi, 0.2)
@@ -62,11 +58,8 @@ An example will explain more than ten paragraphs of text::
 5. Request a manual redraw of the plot window by calling :func:`draw` and 
    passing it the :class:`Figure` object. 
 6. Unlock the GUI event loop by calling :func:`lock` with ``False``.
-7. At the end of your program call :func:`join`. This will take proper care 
-   of the keyboard interrupt when the program is finished. The program exits
-   when you close the Control Window. If you don't call :func:`join` keyboard 
-   interrupt is not handled properly (i.e. ignored) and the only way to exit 
-   the program is to close the Control Window (or kill the interpreter). 
+7. At the end of your program call :func:`join`. The program exits
+   when you close the Control Window. 
 """
 
 from .manager import QPController
@@ -85,28 +78,9 @@ GUIctl=None
 
 def init():
 	"""
-	Initializes the GUI thread and pops up the Control window. Closing 
-	the control window closes all plots and exits the graphical thread. To 
-	use graphics again a new call to :func:`init` is needed. 
-	
-	If the graphical thread is already running calling :func:`init` has no 
-	effect. 
+	This is an obsolete function present only for compatibility reasons.
 	"""
-	global GUIctl
-	
-	if GUIctl is None:
-		# print("new controller")
-		GUIctl=QPController()
-		
-	GUIctl.startGUI()
-	updateRCParams({
-		'font.size': 10,
-		'axes.titlesize': 10,
-		'axes.labelsize': 9,
-		'xtick.labelsize': 9,
-		'ytick.labelsize': 9,
-		'legend.fontsize': 9
-	})
+	print("init() function is no longer needed. GUI thread starts automatically at import.")
 	
 def shutdown():
 	"""
@@ -314,11 +288,24 @@ def saveFigure(fig, fileName):
 		}
 	)
 
+# At import execute the code that initializes the GUI thread
+GUIctl=QPController()
+		
+GUIctl.startGUI()
+updateRCParams({
+	'font.size': 10,
+	'axes.titlesize': 10,
+	'axes.labelsize': 9,
+	'xtick.labelsize': 9,
+	'ytick.labelsize': 9,
+	'legend.fontsize': 9
+})
+
+# When join is invoked, show the control window and wait until all plots are closed
+
+
 if __name__=='__main__':
 	import numpy as np
-	
-	init()
-	close()
 	
 	x = np.arange(0.0, 2*np.pi, 0.2)
 	y1 = np.sin(x)
@@ -347,5 +334,4 @@ if __name__=='__main__':
 	lock(False)
 	
 	join()
-	
 	

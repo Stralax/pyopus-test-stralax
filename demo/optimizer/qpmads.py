@@ -4,11 +4,10 @@
 from pyopus.optimizer.qpmads import QPMADS
 from pyopus.problems.madsprob import STYRENE
 from pyopus.optimizer.base import Reporter, CostCollector
-import pyopus.plotter as pyopl
 import numpy as np
 from numpy import array, zeros, arange
 from numpy.random import seed
-
+from pyopus.plotter import interface as pyopl
 
 if __name__=='__main__':
 	seed(0)
@@ -29,8 +28,6 @@ if __name__=='__main__':
 	opt.run()
 	cc.finalize()
 	
-	pyopl.init()
-	pyopl.close()
 	f1=pyopl.figure()
 	pyopl.lock(True)
 	

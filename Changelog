@@ -40,6 +40,13 @@ gui
 - task creation dialog
 - result file format changed, old projects need to be rerun
 
+plotter
+-------
+- import with 'from pyopus.plotter import interface as pyopl'
+- no need to do an init()
+- once the control window is closed, no plotting is possible until 
+  the program ends
+  
 
 Changelog for PyOPUS 0.9 (with respect to PyOPUS 0.8)
 =====================================================

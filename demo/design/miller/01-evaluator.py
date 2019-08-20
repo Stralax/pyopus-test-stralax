@@ -11,7 +11,7 @@ from pyopus.parallel.mpi import MPI
 # Import cooperative multitasking OS which will also take care of job distribution
 from pyopus.parallel.cooperative import cOS
 # Plotting support
-import pyopus.plotter as pyopl
+from pyopus.plotter import interface as pyopl
 # pprint for pretty printing data structures
 from pprint import pprint
 # pickle for loading results
@@ -108,7 +108,6 @@ if __name__=='__main__':
 	gain=20*np.log10(np.abs(acRes.v('out')/acRes.v('inp', 'inn')))
 	
 	# Plot gain. 
-	pyopl.init()
 	f1=pyopl.figure(windowTitle="AC analysis", figpx=(600,400), dpi=100)	
 	pyopl.lock(True)
 	if pyopl.alive(f1):

@@ -1,11 +1,7 @@
-import pyopus.plotter as pyopl
+from pyopus.plotter import interface as pyopl
 from numpy import arange, sin, cos, exp, pi, e
 
 if __name__ == '__main__':
-	# Initialize gui thread, clean up. 
-	pyopl.init()
-	pyopl.close()
-
 	# Plot data - sin(x), cos(x), exp(x/pi) .. for x in [0, 2pi] with 0.2 step. 
 	x = arange(0.1, 100.0, 0.2)
 	y1 = x**0.8 
@@ -61,5 +57,5 @@ if __name__ == '__main__':
 	# Unlock GUI
 	pyopl.lock(False)
 	
-	# Handle keyboard interrupts properly. 
+	# Wait for the control window to be closed
 	pyopl.join()

@@ -162,9 +162,6 @@ class EvalPlotter(object):
 	exist. If a plot window does not exist and it is not created then the 
 	traces that are supposed to be displayed by that plot window are not 
 	plotted. 
-	
-	If *initializePlotting* is ``True`` the plotting system is initialized 
-	(graphical thread is started) automatically when needed. 
 	"""
 	log2minors=[2**(x/12.0)-1 for x in range(12)]
 	log10minors=range(10)
@@ -298,12 +295,8 @@ class EvalPlotter(object):
 		self.titleArtist={}
 		self.plotAxes={}
 	
-	def __call__(self, prefixText='', postfixText='', createPlots=True, initalizePlotting=True):
+	def __call__(self, prefixText='', postfixText='', createPlots=True):
 		try:
-			# Initialize plotting system
-			if initalizePlotting:
-				pyopl.init()
-
 			# Lock GUI
 			pyopl.lock()
 				

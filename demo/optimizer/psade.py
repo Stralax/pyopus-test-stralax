@@ -5,12 +5,12 @@
 from pyopus.optimizer.psade import ParallelSADE
 from pyopus.problems import glbc
 from pyopus.optimizer.base import Reporter, CostCollector, RandomDelay
-import pyopus.plotter as pyopl
 from numpy import array, zeros, arange
 from numpy.random import seed
 from pyopus.parallel.cooperative import cOS
 from pyopus.parallel.mpi import MPI
-
+# Import after MPI is imported so that only the master process fires up the GUI thread
+from pyopus.plotter import interface as pyopl
 
 if __name__=='__main__':
 	cOS.setVM(MPI())
@@ -30,8 +30,6 @@ if __name__=='__main__':
 	opt.run()
 	cc.finalize()
 	
-	pyopl.init()
-	pyopl.close()
 	f1=pyopl.figure()
 	pyopl.lock(True)
 	if pyopl.alive(f1):

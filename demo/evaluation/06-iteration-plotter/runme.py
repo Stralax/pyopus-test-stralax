@@ -7,7 +7,7 @@ from pyopus.evaluator.auxfunc import listParamDesc
 from pyopus.optimizer import optimizerClass
 from pyopus.plotter.evalplotter import EvalPlotter
 from pyopus.plotter.optplugin import IterationPlotter
-import pyopus.plotter as plt
+from pyopus.plotter import interface as plt
 # End imports
 
 if __name__=='__main__':
