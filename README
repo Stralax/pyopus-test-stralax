@@ -358,4 +358,6 @@ type:
 	pip3 install -e .
 	
 Note that this step is automatically performed by the pack (Linux) and 
-pack.bat (Windows) scripts. 
+pack.bat (Windows) scripts. To skip this step coment out the last part 
+of the two scripts. 
+
