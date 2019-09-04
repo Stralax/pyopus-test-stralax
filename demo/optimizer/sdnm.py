@@ -6,8 +6,8 @@ from pyopus.problems.mgh import *
 from numpy import array, sqrt
 from platform import system
 if system()=='Windows':
-	# clock() is the most precise timer in Windows
-	from time import clock as timer
+	# perf_counter() is the most precise timer in Windows
+	from time import perf_counter as timer
 else:
 	# time() is the most precise timer in Linux
 	from time import time as timer

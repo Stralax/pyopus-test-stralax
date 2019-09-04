@@ -26,7 +26,7 @@ from .nm import NelderMead
 
 from numpy import abs, argsort, lexsort, where, round, sign, diag, sqrt, log, array, zeros, dot, ones, pi, e
 from numpy.linalg import qr, det
-from scipy.misc import factorial
+from scipy.special import factorial
 
 # import matplotlib.pyplot as pl
 

@@ -633,8 +633,9 @@ class MPI(VirtualMachine):
 		*id*. to all workers. 
 		"""
 		# Use our custom pickler for object persistence
-		mpi.pickle.dumps=base._dumps
-		mpi.pickle.loads=base._loads
+		# mpi.pickle.dumps=base._dumps # Does not work under Windows, Python 3.7.4
+		# mpi.pickle.loads=base._loads
+		mpi.pickle.__init__(base._dumps, base._loads)
 		
 		if MPI.rank!=0:
 			# Do nothing on workers
@@ -1190,8 +1191,10 @@ if myRank>0:
 				DbgMsgOut("MPIWORKER", "Adding persistent object 0x%x, rank=%d on %s" % (oid, myRank, MPI.host))
 			
 			# Use our custom pickler for object persistence
-			mpi.pickle.dumps=base._dumps
-			mpi.pickle.loads=base._loads
+			# mpi.pickle.dumps=base._dumps # Does not work under Windows, Python 3.7.4
+			# mpi.pickle.loads=base._loads
+			mpi.pickle.__init__(base._dumps, base._loads)
+			
 		
 		elif tag==MPIMSGTAG_REMOVE_PERSISTENT_OBJECT:
 			oid=msg
