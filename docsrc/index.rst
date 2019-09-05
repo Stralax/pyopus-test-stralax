@@ -3,12 +3,10 @@
    You can adapt this file completely to your liking, but it should at least
    contain the root `toctree` directive.
 
-Welcome to PyOPUS documentation!
-================================
+PyOPUS documentation - table of contents
+========================================
 
 .. automodule:: pyopus
-
-Contents:
 
 .. toctree::
    :numbered:
