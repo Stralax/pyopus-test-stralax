@@ -131,21 +131,21 @@ Tested under Windows 10
 	c:\PyOPUS-0.10-quickstart-win_amd64
 
 
-Installation for Windows (with Anaconda 5)
-------------------------------------------
+Installation for Windows (with Anaconda 2019.07)
+------------------------------------------------
 1. Go through steps 1-2 of Installation for Windows (quickstart)
 
 2. Download Anaconda for AMD64 Windows and install it. 
-   Update it by opening the command prompt and typing
+   Update it by opening the Anaconda prompt and typing
 	conda update --all
 
-3. Create an Anaconda environment for Python 3.5.x by opening a command prompt and typing
-	conda create -n py35 anaconda python=3.5
+3. Create an Anaconda environment for Python 3.7.x by opening a command prompt and typing
+	conda create -n py37 anaconda python=3.7
 	conda update all
-	activate py35
+	activate py37
 	
    If youare going to use multiple versions of Python with Anaconda, you must type
-	activate py35 
+	activate py37 
    before working with PyOPUS. 
 
 4. Install Microsoft MPI. You can get it from the following zip archive
@@ -153,18 +153,21 @@ Installation for Windows (with Anaconda 5)
    Look for file 
 	MSMpiSetup.exe
 	
-5. Open command prompt, install the Anaconda cvxopt package
+5. Open Anaconda prompt, install the Anaconda cvxopt package
 	conda install cvxopt
 	
    Install mpi4py, PyQt5, and pyqtgraph with pip
 	pip install mpi4py
-	pip install pyqt5
+	pip install pyqt5==5.12
 	pip install pyqtgraph
-	
+
+   Note that Spyder works with pyqt5 versions <=5.12. Therefore you must 
+   explicitly set the PyQt5 version. 
+   
 6. Download PyOPUS from 
 	http://fides.fe.uni-lj.si/pyopus/download/0.10/PyOPUS-0.10-cp37-cp37m-win_amd64.whl
    
-   Install it by opening the command prompt and typing
+   Install it by opening the Anaconda prompt and typing
 	pip install PyOPUS-0.10-cp37-cp37m-win_amd64.whl
 	
 	
