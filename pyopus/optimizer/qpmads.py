@@ -2623,6 +2623,7 @@ class QPMADS(ConstrainedOptimizer):
 			#):
 			#	success=False
 			#	print("sim hess upd fail 1")
+			
 			if self.simplicalUpdatePoisedness:
 				if (alpha_sorted>1e15).any():
 					success=False
@@ -2630,7 +2631,6 @@ class QPMADS(ConstrainedOptimizer):
 				if (alpha_sorted<1e-5).all():
 					success=False
 					# print("Simplical update failed, small alpha")
-					
 		
 		if success:
 			# Compute a and A
@@ -2640,33 +2640,6 @@ class QPMADS(ConstrainedOptimizer):
 				A+=alpha[ii]*np.dot(v,v.T)
 			A-=np.dot(vn1.reshape((self.ndim,1)), vn1.reshape((1,self.ndim)))
 			a=2*((alpha*self.dfc[0,:]).sum()-dfn1)
-			
-			
-			# Compute gamma1 and gamma2 for convergence checking
-			Af2=(A*A).sum(axis=None)
-			fden=4*Af2
-			
-			alphafull=np.concatenate((alpha, np.array([-1]))).reshape((self.ndim+1,1))
-			Vfull=np.concatenate((self.V,vn1.reshape((self.ndim,1))), axis=1)
-			
-			# Artificial data
-			#alphafull=-np.ones((self.ndim+1,1))/self.ndim**0.5
-			#alphafull[-1,0]=-1
-			#alphafull[-1,0]=-1
-			#Vfull=np.zeros((self.ndim, self.ndim+1))
-			#Vfull[:self.ndim,:self.ndim]=np.eye(self.ndim)
-			#Vfull[:,-1]=-1/self.ndim**0.5
-			#fden=(np.matmul(Vfull.T, Vfull)**2 * np.matmul(alphafull, alphafull.T)).sum(axis=None)
-						
-			d2=(Vfull*Vfull).sum(axis=0).reshape((self.ndim+1,1))
-			fnum=(np.matmul(d2, d2.T)*np.matmul(alphafull, alphafull.T)).sum(axis=None)
-			f=fnum/fden
-			
-			gamma1=(2+f)/(self.ndim*(self.ndim+2))
-			gamma2=((self.ndim+1)*f-2)/((self.ndim-1)*self.ndim*(self.ndim+2))
-			
-			print(self.ndim, f, self.niter, gamma1, gamma2)
-			
 			
 			# Apply update
 			num=(a-(A*self.H).sum())
