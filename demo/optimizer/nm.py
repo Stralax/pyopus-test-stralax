@@ -25,7 +25,7 @@ class MyReporter(Reporter):
 		self.lastPrintout=None
 	
 	def reset(self):
-		fbest=None
+		self.fbest=None
 		
 	def __call__(self, x, f, opt):
 		report=False
