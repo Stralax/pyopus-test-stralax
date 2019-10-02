@@ -461,10 +461,10 @@ if not 'MASTSIF' in os.environ:
 if not 'PYCUTER_CACHE' in os.environ:
     print("Warning: the PYCUTER_CACHE environmental variable is not set.\nCurrent folder will be used for caching.")
 
-if not os.path.isfile(os.path.join(os.environ['MYCUTER'], 'double', 'lib', 'libcuter.a')):
+if not ('MYCUTER' in os.environ and os.path.isfile(os.path.join(os.environ['MYCUTER'], 'double', 'lib', 'libcuter.a'))):
     raiseWrapper(TestFunctionError("libcuter.a is not available. Is CUTEr installed?"))
 
-if not os.environ['PYCUTER_CACHE'] in sys.path:
+if not ('PYCUTER_CACHE' in os.environ and os.environ['PYCUTER_CACHE'] in sys.path):
     raiseWrapper(TestFunctionError("$PYCUTER_CACHE is not in PYTHONPATH."))
 	
 	
