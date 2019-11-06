@@ -3460,7 +3460,7 @@ class QPMADS(ConstrainedOptimizer):
 								
 								# Add to list
 								if self.model: 
-									self.appendPoint(self.niter, xt, ft, ct):
+									self.appendPoint(self.niter, xt, ft, ct)
 								
 								# Simplical update
 								if (
