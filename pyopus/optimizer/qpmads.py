@@ -1229,9 +1229,9 @@ class QPMADS(ConstrainedOptimizer):
 	bound violation to such extent that the resulting point lies on the 
 	bound with largest violation. This makes the point feasible. 
 	
-	Setting *roundOnFinestMeshEntry* to ``True`` rounds the points examined 
-	on the finest-yet mesh to the nearest mesh point. Otherwise these 
-	points are not rounded. 
+	Setting *roundOnFinestMeshEntry* to ``True`` rounds the first point 
+	examined on the finest-yet mesh to the nearest mesh point. Otherwise 
+	this point is not rounded. 
 	
 	*greedy* turns on greedy evaluation in the poll step (stops the poll 
 	step as soon as a better point is found).
@@ -1267,14 +1267,7 @@ class QPMADS(ConstrainedOptimizer):
 	*simplicalUpdate* for protoset=0. 
 	
 	Setting *simplicalUpdate* to ``True`` turns on Hessian updating based 
-	on n+2 points. Works well for *protoset* set to 0. 
-	
-	*powellUpdate* turns on experimental Hessian updating based on 
-	minimum Frobenius norm updating developed by Powell. 
-	
-	*forceRegression* forces the computation of the gradients based 
-	on linear regression for the *powellUpdate*. For other updates 
-	the gradients are computed using linear regression. 
+	on n+2 points. Works well for *protoset* set to 2. 
 	
 	*pointHistory* is a tuple specifying the point history size. 
 	The point history length is computed as tuple[0]*n+tuple[1] where n 
@@ -1387,9 +1380,9 @@ class QPMADS(ConstrainedOptimizer):
 			# Habstol=2**-1075, Hreltol=1e-2, 
 			Habstol=None, Hreltol=None, 
 			HinitialDiag=0.0, 
-			model=True, linearUpdate=True, simplicalUpdate=False, powellUpdate=False, 
+			model=True, linearUpdate=True, simplicalUpdate=False, 
 			simplicalUpdatePoisedness=True, 
-			forceRegression=True, pointHistory=(2,1), 
+			pointHistory=(2,1), 
 			minRegressionPoints=(1,1), maxRegressionPoints=(1,1),  
 			regressionDistNorm='L1', relativeSingularValueBound=True, 
 			boundStepMirroring=True, linearUpdateExtend=True, forceSimplicalUpdate=False, 
@@ -1469,9 +1462,7 @@ class QPMADS(ConstrainedOptimizer):
 		self.model=model
 		self.linearUpdate=linearUpdate
 		self.simplicalUpdate=simplicalUpdate
-		self.powellUpdate=powellUpdate
 		self.simplicalUpdatePoisedness=simplicalUpdatePoisedness
-		self.forceRegression=forceRegression
 		self.pointHistory=pointHistory
 		self.minRegressionPoints=minRegressionPoints
 		self.maxRegressionPoints=maxRegressionPoints
@@ -1724,17 +1715,6 @@ class QPMADS(ConstrainedOptimizer):
 		# Call constructor of parent class to set nc
 		ConstrainedOptimizer.reset(self, x0)
 		
-		# Initialize Powell update structures
-		if self.powellUpdate:
-			self.pH=[]
-			self.pg=[]
-			for ii in range(self.nc+1):
-				self.pH.append(np.zeros((self.ndim,self.ndim)))
-				self.pg.append(np.zeros(self.ndim))
-			self.px0=None
-			self.pf0=None
-			self.pc0=None
-			
 		# Sort bounds
 		self.ndxbge=np.where(self.xlo>-np.inf)[0]
 		self.ndxble=np.where(self.xhi<np.inf)[0]
@@ -2705,162 +2685,6 @@ class QPMADS(ConstrainedOptimizer):
 			
 		return success
 	
-	def updateH_powell(self, x0, f0, c0):
-		self.pH[0]=self.H
-		
-		npts=len(self.pointSet)
-		
-		# Prepare blank matrix, columns are vectors x-x0
-		X=np.zeros((self.ndim, npts))
-		
-		# Prepare blank matrix, column 0 corresponds to f, columns 1..n to constrants
-		# Rows correspond to vectors x-x0
-		dfc=np.zeros((npts, self.nc+1))
-		
-		# Skip points equal to x0
-		ii=0
-		#flist=[]
-		for age in self.pointSet.keys():
-			# Extract point	
-			x,f,c=self.pointSet[age]
-			
-			# Skip x0
-			# TODO: base criterion on mesh not step
-			if (
-				(self.px0 is not None and np.abs((x-self.px0)/self.scaling).max()<=self.step*1e-12)
-			):
-				continue
-			
-			# Compute vector difference for i-th point
-			dx=(x-self.px0)/self.scaling
-			X[:,ii]=dx
-			
-			# Compute function differences at i-th point
-			df=f-(
-				0.5*np.dot(dx.reshape((1,self.ndim)), np.dot(self.pH[0], dx.reshape((self.ndim,1))))
-				+np.dot(self.pg[0].reshape((1,self.ndim)), dx.reshape((self.ndim,1)))
-				+self.pf0
-			)
-			dfc[ii,0]=df
-			
-			# Loop through constraints
-			for jj in range(self.nc):
-				dc=c[jj]-(
-					0.5*np.dot(dx.reshape((1,self.ndim)), np.dot(self.pH[jj+1], dx.reshape((self.ndim,1))))
-					+np.dot(self.pg[jj+1].reshape((1,self.ndim)), dx.reshape((self.ndim,1)))
-					+self.pc0[jj]
-				)
-				dfc[ii,jj+1]=dc
-			
-			#flist.append(f)
-			ii+=1
-		
-		# Truncate X, dfc
-		X=X[:,:ii]
-		dfc=dfc[:ii,:]
-		npts=ii
-		
-		failed=True
-		if npts>self.ndim+1:
-			# Form matrix A
-			A=0.5*np.dot(X.T,X)**2
-			
-			# Form matrix of the system
-			W=np.zeros((self.ndim+npts,self.ndim+npts))
-			W[:npts,:npts]=A 
-			W[:npts,npts:]=X.T 
-			W[npts:,:npts]=X 
-			rhs=np.zeros((self.ndim+npts, self.nc+1))
-			rhs[:npts,:]=dfc
-			
-			# Solve
-			
-			try:
-				lamdg=np.linalg.solve(W, rhs)
-				# Check if solution makes sense (no Inf or NaN)
-				if np.isfinite(lamdg).all():
-					failed=False
-				else:
-					failed=True
-			except:
-				pass
-			
-			# Rows are lambda and dg, columns are objective and constraints
-			
-			if not failed:
-				# Update Hessians
-				for jj in range(npts):
-					# Compute (xj-x0) (xj-x0).T
-					dx=X[:,jj].reshape((self.ndim,1))
-					xxt=np.dot(dx, dx.T)
-					for kk in range(self.nc+1):
-						self.pH[kk]+=xxt*lamdg[jj,kk]
-				
-				# Update gradients
-				for kk in range(self.nc+1):
-					self.pg[kk]+=lamdg[npts:,kk]
-		
-		self.H=self.pH[0]
-		
-		# Verify H, g, and f0 vs known function (Hilbert)
-		#Hexact=scipy.linalg.hilbert(self.ndim)
-		#gexact=np.dot(Hexact,self.px0.reshape((self.ndim,1))).reshape(self.ndim)
-		#fexact=0.5*np.dot(self.px0.reshape((1,self.ndim)), np.dot(Hexact,self.px0.reshape((self.ndim,1))))
-		#print failed
-		#print "Hdif", ((self.pH[0]-Hexact)**2).sum()**0.5
-		#print "gdif", ((self.pg[0]-gexact)**2).sum()**0.5
-		#print "fdif", np.abs(self.pf0-fexact).sum()
-		
-		# Verify points vs updated model
-		#for kk in range(npts):
-		#	dx=X[:,kk].reshape(self.ndim)
-		#	print "diff", kk, (
-		#		0.5*np.dot(dx.reshape((1,self.ndim)), np.dot(self.pH[0], dx.reshape((self.ndim,1))))+
-		#		np.dot(self.pg[0].reshape((1,self.ndim)), dx.reshape((self.ndim,1)))+
-		#		self.pf0
-		#	) - flist[kk]
-			
-	
-	def updateOrigin_powell(self, x0, f0, c0):
-		# Do we have an origin
-		# If no x0 available, store x0 - initialization
-		if self.px0 is None:
-			self.px0=x0
-			self.pf0=f0
-			self.pc0=c0
-		elif (x0!=self.px0).any():
-			# Compute x0 change
-			dx0=(x0-self.px0)/self.scaling
-			
-			for kk in range(self.nc+1):
-				# Update gradient
-				self.pg[kk]+=np.dot(self.pH[kk], dx0.reshape((self.ndim,1))).reshape(self.ndim)
-				
-			# Update x0, f0, c0
-			self.px0=x0
-			self.pf0=f0
-			self.pc0=c0
-		
-	def collect_powell(self):
-		"""
-		Used together with the Powell update. 
-		
-		Copies the gradient, the Hessian, and the Jabobian from the 
-		internal structures of the update procedure. 
-		
-		Returns the gradient of objective and the Jacobian of 
-		the constraints. 
-		"""
-		# Jacobian of the constraints
-		J=np.zeros((self.nc,self.ndim))
-		for kk in range(self.nc):
-			J[kk,:]=self.pg[kk+1]
-	
-		# Gradient and Hessian of the objective
-		g=self.pg[0]
-		
-		return g, J
-	
 	def explicit_gHJ(self, x0):
 		"""
 		Computes the explicitly given gradients and Hessian. 
@@ -3541,10 +3365,6 @@ class QPMADS(ConstrainedOptimizer):
 					DbgMsgOut("MADSOPT", "Iteration i="+str(self.niter)+": step size small enough, stopping")
 				break
 			
-			# Update origin of Powell update
-			if self.powellUpdate:
-				self.updateOrigin_powell(x, f, c)
-								
 			# Remember position so we can calculate speculative search direction
 			xold=x.copy()
 			fold=f
@@ -3567,15 +3387,7 @@ class QPMADS(ConstrainedOptimizer):
 					self.H=H
 					
 				# Construct a model (compute gradients for linear and simplical update)
-				if not self.powellUpdate or self.forceRegression:
-					# self.modg, self.modJ=self.gradientRegression(x, f, c, self.H)
-					if self.powellUpdate:
-						self.H=self.pH[0]
-					# print("grmodel")
-					gr, Jr, minDelta, maxDelta=self.gradientRegression(x, f, c, self.H)
-				else:
-					# Use Powell update gradients
-					gr, Jr=self.collect_powell()
+				gr, Jr, minDelta, maxDelta=self.gradientRegression(x, f, c, self.H)
 				
 				# Use regression results if explicit information not available
 				if g is None:
@@ -3647,10 +3459,8 @@ class QPMADS(ConstrainedOptimizer):
 								itt=self.niter
 								
 								# Add to list
-								if self.model and self.appendPoint(self.niter, xt, ft, ct):
-									# Added to list
-									if self.powellUpdate:
-										self.updateH_powell(x, f, c)
+								if self.model: 
+									self.appendPoint(self.niter, xt, ft, ct):
 								
 								# Simplical update
 								if (
@@ -3725,10 +3535,6 @@ class QPMADS(ConstrainedOptimizer):
 			
 			# Poll if search failed
 			if not iterationSuccess:
-				# Update origin of Powell update
-				if self.powellUpdate:
-					self.updateOrigin_powell(x, f, c)
-				
 				# Construct a model (again, because a failed QP step may have added a point)
 				if self.model:
 					# Evaluiate explicit parts of the model
@@ -3738,15 +3544,7 @@ class QPMADS(ConstrainedOptimizer):
 						self.H=H
 						
 					# Construct a model (compute gradients for linear and simplical update)
-					if not self.powellUpdate or self.forceRegression:
-						# self.modg, self.modJ=self.gradientRegression(x, f, c, self.H)
-						if self.powellUpdate:
-							self.H=self.pH[0]
-						# print("grordering")
-						gr, Jr, minDelta, maxDelta=self.gradientRegression(x, f, c, self.H)
-					else:
-						# Use Powell update gradients
-						gr, Jr=self.collect_powell()
+					gr, Jr, minDelta, maxDelta=self.gradientRegression(x, f, c, self.H)
 					
 					# Use regression results if explicit information not available
 					if g is None:
@@ -3960,10 +3758,6 @@ class QPMADS(ConstrainedOptimizer):
 				# Poll
 				pollSuccess=False
 				for ii in range(steps.shape[1]):
-					if self.powellUpdate:
-						self.updateOrigin_powell(x, f, c)
-						self.H=self.pH[0]
-						
 					if self.boundSnap:
 						xt,a,slide = self.restoreFeasibility(x, steps[:,ii], None, None, None, None, True, self.boundSlide, mustRound)
 					else:
@@ -3991,11 +3785,9 @@ class QPMADS(ConstrainedOptimizer):
 						ft,ct=self.funcon(xt)
 						itt=self.niter
 						
-						if self.model and self.appendPoint(self.niter, xt, ft, ct):
-							# Append to point set
-							if self.powellUpdate:
-								self.updateH_powell(x, f, c)
-					
+						if self.model:
+							self.appendPoint(self.niter, xt, ft, ct)
+							
 					ht=self.aggregateConstraintViolation(ct)
 					
 					# Store f, x, and cut factor
@@ -4039,10 +3831,7 @@ class QPMADS(ConstrainedOptimizer):
 								self.updateH_simplical(x, f, c, xe, fe, ce)
 								# self.updateH_simplical()
 								
-							if self.appendPoint(self.niter, xe, fe, ce):
-								# Added to list
-								if self.powellUpdate:
-									self.updateH_powell(x, f, c)
+							self.appendPoint(self.niter, xe, fe, ce)
 							
 					# Hessian update (original point)
 					if self.model:
@@ -4192,12 +3981,9 @@ class QPMADS(ConstrainedOptimizer):
 						fu1,cu1=self.funcon(xu1)
 						itt=self.niter
 						
-						if 1 and self.model and self.appendPoint(self.niter, xu1, fu1, cu1):
-							# Append to point set
-							if self.powellUpdate:
-								self.updateH_powell(x, f, c)
-					
-						
+						if self.model:
+							self.appendPoint(self.niter, xu1, fu1, cu1)
+							
 						if np.isfinite(fu1):
 							# Store it
 							
@@ -4242,9 +4028,6 @@ class QPMADS(ConstrainedOptimizer):
 				ii=0
 				doptimist=(x0-xold)
 				while not self.stop and ii<self.speculativeSteps:
-					if self.powellUpdate:
-						self.updateOrigin_powell(x, f, c)
-						
 					# Calculate step
 					delta=scale*doptimist
 					
@@ -4279,11 +4062,8 @@ class QPMADS(ConstrainedOptimizer):
 					
 					# Hessian update
 					if self.model:
-						# Append to point set (may cause problems with Powell update)
-						if self.appendPoint(self.niter, xt, ft, ct): 
-							# Added to list
-							if self.powellUpdate:
-								self.updateH_powell(x, f, c)
+						# Append to point set
+						self.appendPoint(self.niter, xt, ft, ct)
 							
 						# Linear update, requires
 						#   - step was finite (a>0)
