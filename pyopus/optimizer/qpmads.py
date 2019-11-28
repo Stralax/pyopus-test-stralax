@@ -885,6 +885,7 @@ from ..misc import ghalton, sobol
 from ..misc.debug import DbgMsgOut, DbgMsg
 from .base import ConstrainedOptimizer
 from .optfilter import Filter
+from .vptree import VPTree
 from numpy import max, abs, array
 import numpy as np
 import scipy.linalg
@@ -899,6 +900,16 @@ from pprint import pprint
 # import scipy.optimize
 
 __all__=[ 'QPMADS' ]
+
+#
+# Euclidean distance
+#
+
+def euclidean(p1, p2):
+	"""
+	Computes euclidean distance between two points.
+	"""
+	return ((p1-p2)**2).sum()**0.5
 
 #
 # IPOPT
@@ -1152,7 +1163,7 @@ class QPMADS(ConstrainedOptimizer):
 	scaling can be specified independently for every component.
 	
 	*meshBase* is the base for constructing the mesh. Mesh densities are 
-	powers of thin number. 
+	powers of this number. 
 	
 	*initialMeshDensity* specifies the density of the initial mesh. 
 	The mesh size is obtained by dividing the power of the *meshBase* 
@@ -1168,6 +1179,8 @@ class QPMADS(ConstrainedOptimizer):
 	*maxStep* is the upper limit for step size. 
 	
 	*stopStep* is the step size at which the algorithm stops. 
+	
+	*irregularMesh* turns on irregular mesh implemented via a VP-tree. 
 	
 	*generator* is the direction generator method.
 	
@@ -1370,6 +1383,7 @@ class QPMADS(ConstrainedOptimizer):
 			debug=0, fstop=None, maxiter=None, 
 			scaling=1.0, meshBase=4.0, initialMeshDensity=1.0, 
 			stepBase=2.0, startStep=1.0, maxStep=np.Inf, stopStep=1e-12, 
+			irregularMesh=False, 
 			generator=2, qraugment=0, unifmat=0, protoset=1, 
 			rounding=1, sequenceReset=False, 
 			boundSnap=False, boundSlide=False, 
@@ -1443,6 +1457,8 @@ class QPMADS(ConstrainedOptimizer):
 		self.maxStep=maxStep
 		
 		self.stopStep=stopStep
+		
+		self.irregularMesh=irregularMesh
 		
 		# Stopping condition (poll step size)
 		self.stopStep=stopStep
@@ -1563,6 +1579,12 @@ class QPMADS(ConstrainedOptimizer):
 		if self.scaling.size==1:
 			self.scaling=np.ones(self.ndim)*self.scaling
 		
+		# Prepare VP-tree for irregular mesh
+		self.vpQueries=0
+		self.vpHits=0
+		if self.irregularMesh:
+			self.vptree=VPTree([], euclidean)
+			
 		# Create proto set
 		if self.generator==1 or self.generator==2:
 			# QRMADS or UniMADS
@@ -1731,7 +1753,7 @@ class QPMADS(ConstrainedOptimizer):
 			
 		# Prepare filter
 		self.filt.reset(self.hmax)
-	
+		
 	def gridRestrain(self, x, avoidOrigin=False):
 		"""
 		Returns a point restrained to the current grid. 
@@ -1740,6 +1762,21 @@ class QPMADS(ConstrainedOptimizer):
 		The point is a normalized point (i.e. needs to be multiples by self.scaling
 		to get the actual step). 
 		"""
+		if self.irregularMesh:
+			self.vpQueries+=1
+			ret = self.vptree.get_nearest_neighbour(x)
+			if ret is None:
+				# print("empty vp tree", self.vptree.npoints())
+				self.vptree.append(x.copy())
+				return x.copy()
+			dist, xn = ret
+			if dist<=self.mesh:
+				# print("hit")
+				self.vpHits+=1
+				return xn.copy()
+			else:
+				self.vptree.append(x.copy())
+				return x.copy()
 		if avoidOrigin:
 			return np.sign(x)*np.ceil(np.abs(x)/self.mesh)*self.mesh
 		else:
@@ -1776,14 +1813,12 @@ class QPMADS(ConstrainedOptimizer):
 			else:
 				a=1.0
 				
-			# Step
-			if rounding:
-				dr=self.gridRestrain(a*d)
-			else:
-				dr=a*d
+			# Compute step
+			dr=self.gridRestrain(a*d)
 				
+			# Compute point
 			x=x0+dr*self.scaling
-		
+			
 			# Assume the point is OK
 			OK=True
 			
@@ -2718,10 +2753,6 @@ class QPMADS(ConstrainedOptimizer):
 		return None, None, None
 	
 	def appendPoint(self, ndx, x, f, c):
-		# Do this only if model is built
-		if not self.model:
-			return False
-		
 		# Skip infinite values of f and c
 		if not (np.isfinite(f) and np.isfinite(c).all()):
 			return False
@@ -3306,7 +3337,10 @@ class QPMADS(ConstrainedOptimizer):
 		
 		# Evaluate initial point
 		if self.f is None:
-			self.f,self.c=self.funcon(self.x)
+			# Need to evaluate initial point
+			x=self.x.copy()
+			self.f,self.c=self.funcon(x)
+				
 			if self.model:
 				self.appendPoint(self.niter, self.x, self.f, self.c)
 		
@@ -3341,7 +3375,7 @@ class QPMADS(ConstrainedOptimizer):
 		mustRound=True
 		
 		# Last success - for aligning poll steps
-		self.xbestold=self.x.copy()
+		self.xbestold=x.copy()
 		self.fbestold=self.f
 		iterationSuccess=False
 		
@@ -3441,6 +3475,7 @@ class QPMADS(ConstrainedOptimizer):
 								if mustRound:
 									xt = x+self.gridRestrain(duse)*self.scaling
 								else:
+									# No rounding
 									xt = x+duse*self.scaling
 								a = 1.0
 								slide=False
@@ -3810,13 +3845,16 @@ class QPMADS(ConstrainedOptimizer):
 						cutfactor[ii]==1.0 and
 						slidevec[ii]==0
 					):
-						xe=x+2.0*steps[:,ii]*self.scaling
+						# Round extension point (needed for irregular grid)
+						dxe=self.gridRestrain(2.0*steps[:,ii])
+						xe=x+dxe*self.scaling
 						fe,ce=self.funcon(xe)
 						ite=self.niter
 						he=self.aggregateConstraintViolation(ce)
 						# No bound snapping this time
 						if np.isfinite(fe):
 							# Apply linear update
+							# TODO - check colinearity
 							self.updateH_linear(x0=x/self.scaling, d=steps[:,ii], 
 								f0=f, fp=fevaluated[ii], fn=fe, 
 								ap=1.0, an=2.0
@@ -3850,6 +3888,7 @@ class QPMADS(ConstrainedOptimizer):
 							slidevec[ii-1]==0 and slidevec[ii]==0
 						): 
 							# 2n steps, even +, odd -
+							# TODO - check colinearity
 							self.updateH_linear(x0=x/self.scaling, d=steps[:,ii-1], 
 								f0=f, fp=fevaluated[ii-1], fn=fevaluated[ii], 
 								ap=1.0, an=-1.0
@@ -4028,8 +4067,8 @@ class QPMADS(ConstrainedOptimizer):
 				ii=0
 				doptimist=(x0-xold)
 				while not self.stop and ii<self.speculativeSteps:
-					# Calculate step
-					delta=scale*doptimist
+					# Calculate step and round it (must do so for irregular grid)
+					delta=self.gridRestrain(scale*doptimist)
 					
 					# Incumbent
 					fspecinc=f 
@@ -4081,6 +4120,7 @@ class QPMADS(ConstrainedOptimizer):
 							a==1.0 and
 							not slide
 						): 
+							# TODO - check colinearity
 							self.updateH_linear(
 								x0=x0/self.scaling, d=doptimist/self.scaling, 
 								fn=fold, f0=f0, fp=ft, 

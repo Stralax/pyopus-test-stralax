@@ -784,7 +784,6 @@ class CornerBasedDesign(object):
 					'linearUpdate': True, 'simplicalUpdate': True, 
 					'boundStepMirroring': False, 
 					'linearUpdateExtend': False, 
-					'forceRegression': True, 
 					'scaling': scale, 
 					# 'debug': 2, 
 					'hmax': 100.0, 
