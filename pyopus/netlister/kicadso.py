@@ -14,9 +14,9 @@ Built-in devices:
 * IND           - inductor
 * IND_COUPLING  - inductive coupling 
 * VSRC          - independent voltage source. Its function is specifid with 
-                  SPICE syntax by setting the Specification field
+  SPICE syntax by setting the Specification field
 * ISRC          - independent current source. Its function is specifid with 
-                  SPICE syntax by setting the Specification field
+  SPICE syntax by setting the Specification field
 * VCVS          - voltage-controlled voltage source
 * CCVS          - current-controlled voltage source
 * VCCS          - voltage-controlled current source
@@ -61,24 +61,22 @@ Special directives:
 * LIB          - includes a section of an external library file
 * MODEL        - defines a model
 * SUPPRESS_END - does not add ``.end`` at the end of netlists that do not
-                 define a subcircuit. Useful for netlisting a top-level circuit 
-                 as an include file. The ``.end`` can also be suppressed by 
-                 setting ``SuppressEnd`` in the configuration to ``True``. 
+  define a subcircuit. Useful for netlisting a top-level circuit as an 
+  include file. The ``.end`` can also be suppressed by setting 
+  ``SuppressEnd`` in the configuration to ``True``. 
 * SUBCKT       - specifies this sheet and its subsheets define a subcircuit. 
-                 The subcircuit name and pin order are fields of this
-                 component. Pins are specified with the corresponding net 
-                 names. To specify a net name for a net, use a global label. 
+  The subcircuit name and pin order are fields of this component. Pins are 
+  specified with the corresponding net names. To specify a net name for a net, 
+  use a global label. 
 * SUBCKT PARAM - defines a subcircuit parameter and its default value. 
 * PARAM        - defines a new parameter whose value is defined by an 
-                 expression. 
+  expression. 
 * OUTPUT_FILE  - specifies the output file name for the netlister. Overrides 
-		 the file name chosen in the Netlist Export dialog. The file 
-		 name specified in the dialog is used for the intermediate 
-		 XML netlist, but not for the final output file. 
-		 The output file can be a relative path (relative to the 
-		 folder where the XML netlist is stored). Absolute paths are 
-		 not allowed. 
-		 
+  the file name chosen in the Netlist Export dialog. The file name specified 
+  in the dialog is used for the intermediate XML netlist, but not for the 
+  final output file. The output file can be a relative path (relative to the 
+  folder where the XML netlist is stored). Absolute paths are not allowed. 
+
 All special directives have a refdes of the form ``A<number>``. INCLUDE and 
 LIB directives also have a ``Position`` field which places the directive 
 at the top (bottom) of the netlist when set to ``top`` (``bottom``). 
