@@ -781,7 +781,7 @@ class CornerBasedDesign(object):
 					'qpFeasibilityRestoration': False, 
 					'stepCutAffectsUpdate': True, 'speculativeStepAffectsUpdate': True, 
 					'rho':16, 'rhoNeg': 1.0, 
-					'linearUpdate': True, 'simplicalUpdate': True, 'powellUpdate': False, 
+					'linearUpdate': True, 'simplicalUpdate': True, 
 					'boundStepMirroring': False, 
 					'linearUpdateExtend': False, 
 					'forceRegression': True, 
