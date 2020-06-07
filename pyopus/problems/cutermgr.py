@@ -21,6 +21,7 @@ recompiled every time one wants to use the CUTEr problem.
 **Installing CUTEr**
 
 Before you use this module, you must build sifdecode and the CUTEr tools library. 
+This module was tested with CUTEr r152 and Sifdec r152. 
 
 Unpack the SIF decoder, build it by running install_sifdec (answers to the first 
 five questions should be: PC, Linux, gfortran, double precision, large). Set 
@@ -28,9 +29,9 @@ the SIFDEC enavironmental variable so that it contains teh path to the folder
 where you unpacked the sifdecode source (where install_sifdec is located). 
 After sifdecode is built a subfolder named SifDec.large.pc.lnx.gfo is created 
 in $SIFDEC. Set the MYSIFDEC environmental variable so that it contains the 
-path to this folder. Add $MYSIFDEC/bin to PATH so sifdecode will be accessible 
-from anywhere. Also add $SIFDEC/common/man to the MANPATH environmental 
-variable. 
+path to this folder. Optionally, you can add $MYSIFDEC/bin to PATH (so sifdecode 
+will be accessible from anywhere) and $SIFDEC/common/man to the MANPATH 
+environmental variable. 
 
 Unpack CUTEr. The tools library (libcuter.a) must be built with -fPIC (as 
 position independent code). To achieve this, the file config/linux.cf in CUTEr 
@@ -45,9 +46,8 @@ Set the CUTER environmental variable so that it contains the path to the
 folder where you unpacked CUTEr (the one where install_cuter is located). 
 After CUTEr is compiled (i.e. libcuter.a is built) a subfolder named 
 CUTEr.large.pc.lnx.gfo is created. Set the MYCUTER environmental variable so 
-that it contains the path to this folder. Add $CUTER/common/man to MANPATH  
-$CUTER/common/include to C_INCLUDE_PATH, $MYCUTER/double/lib to LIBPATH, and 
-$MYCUTER/bin to PATH. 
+that it contains the path to this folder. Optionally, you can Add 
+$CUTER/common/man to MANPATH and $MYCUTER/bin to PATH. 
 
 On 64-bit systems use the standard version of CUTEr (not the 64-bit one). 
 
@@ -523,7 +523,7 @@ setup(name='PyCuter_function',
 #
 setupScriptLinux="""
 define_macros=[('LINUX', None)]
-include_dirs=[]
+include_dirs=[os.path.join(os.environ['CUTER'], 'common', 'include')]
 objFileList=glob('*.o')
 objFileList.append(os.path.join(os.environ['MYCUTER'], 'double', 'lib', 'libcuter.a'))
 libraries=['gfortran', 'lapack', 'blas']
@@ -956,13 +956,13 @@ def decodeAndCompileProblem(problemName, destination=None, sifParams=None, sifOp
 				raise TestFunctionError("sifOptions must consist of strings")
 			args+=[str(opt)]
 	
-	# Call sifdecode (assume it is in PATH)
+	# Call sifdecode (based on the MYSIFDEC environmental variable)
 	spawnOK=True
 	p=None
 	try:
 		# Start sifdecode
 		p=subprocess.Popen(
-				['sifdecode']+args+[problemName], 
+				[os.path.join(os.environ['MYSIFDEC'], 'bin', 'sifdecode')]+args+[problemName], 
 				universal_newlines=True, 
 				stdout=subprocess.PIPE, stderr=subprocess.STDOUT
 			)

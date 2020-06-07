@@ -46,7 +46,12 @@ plotter
 - no need to do an init()
 - once the control window is closed, no plotting is possible until 
   the program ends
-  
+
+problems
+--------
+- simplified CUTEr interface, no need to define the C_INCLUDE_PATH and 
+  LIBPATH environmental variables  
+
 
 Changelog for PyOPUS 0.9 (with respect to PyOPUS 0.8)
 =====================================================
