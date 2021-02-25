@@ -4,7 +4,7 @@ A simple TkInter/Qt popup with customizable title that displays text.
 
 The dialog also displays a button for launching a simulation. 
 """
-import sys, platform, subprocess
+import sys, platform, subprocess, os
 
 try:
 	from PyQt5.QtWidgets import *
@@ -46,7 +46,7 @@ if toolkit == "Tkinter":
 			frame1.pack(side=TOP, fill=BOTH, expand=True)
 			
 			frame2 = Frame(self)
-			frame2.pack(side=TOP, expand=False)
+			frame2.pack(side=TOP)
 			
 			vscroll=Scrollbar(frame1)
 			vscroll.pack(side=RIGHT, fill=Y)
@@ -87,15 +87,23 @@ if toolkit == "Tkinter":
 					from ..simulator.spiceopus import SpiceOpus
 					sim=SpiceOpus.findSimulator()
 					if sim is not None:
+						apath=os.path.abspath(self.simulatorFile)
+						wd, fname = os.path.split(apath)
 						p=subprocess.Popen(
-							[sim, self.simulatorFile], 
+							[sim, fname], cwd=wd
 						)
 			self.root.destroy()
 		
 	def popup(title, text, simulator=None, simulatorFile=None, error=False):
 		root = Tk()
 		app = MessageBox(root, title, text, simulator, simulatorFile)
-		root.geometry("640x480")
+		
+		root.update_idletasks()
+		w = root.winfo_width()
+		h = root.winfo_height()
+		if w<600 and h<400:
+			root.geometry("600x400")
+		
 		root.mainloop()  
 
 elif toolkit == "Qt":
@@ -168,10 +176,11 @@ elif toolkit == "Qt":
 					from ..simulator.spiceopus import SpiceOpus
 					sim=SpiceOpus.findSimulator()
 					if sim is not None:
+						apath=os.path.abspath(self.simulatorFile)
+						wd, fname = os.path.split(apath)
 						p=subprocess.Popen(
-							[sim, self.simulatorFile], 
+							[sim, fname], cwd=wd
 						)
-					# print("hello")
 			self.close()
 		
 	def popup(title, text, simulator=None, simulatorFile=None, error=False):
