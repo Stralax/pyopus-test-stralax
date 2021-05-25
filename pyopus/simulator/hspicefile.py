@@ -3,7 +3,7 @@
 
 Contributed by Janez Puhan. 
 
-HSPICE OPUS results are stored in binary output files. 
+HSPICE results are stored in binary output files. 
 Every file stores the results of only one analysis. 
 
 Only reading of result files is supported. 
@@ -40,7 +40,7 @@ def hspice_read(filename, debug=0):
 	    
 		0. ``None``
 		1. ``None``
-		2. A list with one dictionay as the only memebr. The dictionary holds 
+		2. A list with one dictionay as the only member. The dictionary holds 
 		   the simulation results. The name of a result is the key while values 
 		   are arrays. 
 		   
