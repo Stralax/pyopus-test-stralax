@@ -221,6 +221,7 @@ class QPOverlay(QWidget):
 		if self.crosshairEnabled and self.crosshair is not None:
 			p=painter.pen()
 			p.setWidth(0)
+			p.setColor(QColor(0, 0, 0))
 			painter.setPen(p)
 			x, y = self.crosshair
 			y = self.height()-1-y
