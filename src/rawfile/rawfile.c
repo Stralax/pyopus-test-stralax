@@ -17,6 +17,14 @@
 /* Debug file */
 #define df stdout
 
+/* Code inlining */
+#ifdef _MSC_VER
+/* MSVC, __inline is for function inlining */
+#else
+/* GCC */
+#define __inline inline
+#endif
+
 /* Methods table */
 static PyMethodDef module_methods[] = {
 	{"raw_write", raw_write, METH_VARARGS, "Write SPICE3 raw file.\n"},
@@ -89,7 +97,7 @@ __inline npy_intp validateKeyData(PyObject *key, PyObject *value, const char **k
 	return 1;
 }
 
-__inline void reverse(void *ptr, int chunksize, int nchunks) {
+static __inline void reverse(void *ptr, int chunksize, int nchunks) {
   int i;
   char *p, *p1, *p2, tmp;
   p=(char *)ptr;
