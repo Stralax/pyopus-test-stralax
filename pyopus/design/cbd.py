@@ -593,9 +593,11 @@ class CornerBasedDesign(object):
 			# - we build the relevant corners list incrementally (incrementalCorners=True)
 			# - this is the beginning of the second pass with incrementalCorners=False
 			#   (just before we exit we need a full evaluation)
+			# - method is none
 			if (
 				self.incrementalCorners or
-				(not self.incrementalCorners and atPass==2)
+				(not self.incrementalCorners and atPass==2) or
+				self.method=='none'
 			):
 				# Evaluate all corners at current point
 				if self.debug:
