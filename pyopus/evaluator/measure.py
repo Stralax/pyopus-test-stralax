@@ -463,7 +463,7 @@ def DCgain(output, input):
 	*output* and *input* are 1-dimensional arrays of the same size. 
 	"""
 	# Get gain
-	A=dYdX(output, input)
+	A=abs(dYdX(output, input))
 	
 	# Return maximum
 	return A.max()
