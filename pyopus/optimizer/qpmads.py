@@ -1762,26 +1762,27 @@ class QPMADS(ConstrainedOptimizer):
 		The point is a normalized point (i.e. needs to be multiples by self.scaling
 		to get the actual step). 
 		"""
-		if self.irregularMesh:
-			self.vpQueries+=1
-			ret = self.vptree.get_nearest_neighbour(x)
-			if ret is None:
-				# print("empty vp tree", self.vptree.npoints())
-				self.vptree.append(x.copy())
-				return x.copy()
-			dist, xn = ret
-			if dist<=self.mesh:
-				# print("hit")
-				self.vpHits+=1
-				return xn.copy()
-			else:
-				self.vptree.append(x.copy())
-				return x.copy()
 		if avoidOrigin:
 			return np.sign(x)*np.ceil(np.abs(x)/self.mesh)*self.mesh
 		else:
 			return np.round(x/self.mesh)*self.mesh
 	
+	def roundToMesh(self, x):
+		self.vpQueries+=1
+		ret = self.vptree.getNearest(x)
+		if ret is None:
+			# print("empty vp tree", self.vptree.npoints())
+			self.vptree.append(x.copy())
+			return x.copy(), False
+		dist, xn = ret
+		if dist<=self.mesh:
+			# print("hit")
+			self.vpHits+=1
+			return xn.copy(), True
+		else:
+			self.vptree.append(x.copy())
+			return x.copy(), False
+		
 	def restoreFeasibility(self, x0, d, H=None, g=None, J=None, c=None, boundCheck=True, boundSlide=False, rounding=True):
 		"""
 		Restore feasibility by shrinking *d* until *x0* + *d* * *self.scaling* 
@@ -1814,10 +1815,12 @@ class QPMADS(ConstrainedOptimizer):
 				a=1.0
 				
 			# Compute step
-			dr=self.gridRestrain(a*d)
-				
+			dr=self.gridRestrain(a*d) if not self.irregularMesh else a*d
+			
 			# Compute point
 			x=x0+dr*self.scaling
+			if self.irregularMesh:
+				x, roudned = self.roundToMesh(x)
 			
 			# Assume the point is OK
 			OK=True
@@ -2206,9 +2209,10 @@ class QPMADS(ConstrainedOptimizer):
 			
 			# Grid restrain (round)
 			pround=pscaled.copy()
-			for ii in range(p.shape[1]):
-				tmp=self.gridRestrain(pscaled[:,ii])
-				pround[:,ii]=tmp
+			if not self.irregularMesh:
+				for ii in range(p.shape[1]):
+					tmp=self.gridRestrain(pscaled[:,ii])
+					pround[:,ii]=tmp
 			
 			# Build poll steps
 			if self.protoset==1:
@@ -3473,7 +3477,10 @@ class QPMADS(ConstrainedOptimizer):
 								
 							else:
 								if mustRound:
-									xt = x+self.gridRestrain(duse)*self.scaling
+									if not self.irregularMesh:
+										xt = x+self.gridRestrain(duse)*self.scaling
+									else:
+										xt, rounded = self.roundToMesh(x+duse*self.scaling)
 								else:
 									# No rounding
 									xt = x+duse*self.scaling
@@ -3798,6 +3805,8 @@ class QPMADS(ConstrainedOptimizer):
 					else:
 						# Steps are already rounded
 						xt=x+steps[:,ii]*self.scaling
+						if self.irregularMesh:
+							xt, rounded = self.roundToMesh(xt)
 						a=1.0
 						slide=False
 					
@@ -3846,8 +3855,12 @@ class QPMADS(ConstrainedOptimizer):
 						slidevec[ii]==0
 					):
 						# Round extension point (needed for irregular grid)
-						dxe=self.gridRestrain(2.0*steps[:,ii])
+						dxe=self.gridRestrain(2.0*steps[:,ii]) if not self.irregularMesh else 2.0*steps[:,ii]
+						
 						xe=x+dxe*self.scaling
+						if self.irregularMesh:
+							xe, rounded = self.roundToMesh(xe)
+							
 						fe,ce=self.funcon(xe)
 						ite=self.niter
 						he=self.aggregateConstraintViolation(ce)
@@ -4068,7 +4081,7 @@ class QPMADS(ConstrainedOptimizer):
 				doptimist=(x0-xold)
 				while not self.stop and ii<self.speculativeSteps:
 					# Calculate step and round it (must do so for irregular grid)
-					delta=self.gridRestrain(scale*doptimist)
+					delta=self.gridRestrain(scale*doptimist/self.scaling)*self.scaling if not self.irregularMesh else scale*doptimist
 					
 					# Incumbent
 					fspecinc=f 
@@ -4080,6 +4093,8 @@ class QPMADS(ConstrainedOptimizer):
 					else:
 						# Step is already rounded (i.e. it was a QP search or poll step)
 						xt=x0+delta
+						if self.irregularMesh:
+							xt, rounded = self.roundToMesh(xt)
 						a=1.0
 						slide=False
 					
