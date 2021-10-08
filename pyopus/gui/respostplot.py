@@ -36,7 +36,7 @@ import time
 pg.setConfigOption('background', 'w')
 pg.setConfigOption('foreground', 'k')
 
-__all__ = [ "QPPostPlots" ]
+__all__ = [ "QPPostPlots" ] 
 
 
 class QPPostPlots(QPPostBase):
