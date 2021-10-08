@@ -370,6 +370,8 @@ class QPPostPlots(QPPostBase):
 						brush=QBrush(qcolor)
 						
 						# Plot
+						# print(scl)
+						# print(vec)
 						trc=axw.plot(
 							scl, vec, 
 							name="%s:%s" % (traceName, cornerName), 
@@ -439,6 +441,7 @@ class QPPostPlots(QPPostBase):
 			self.positionLabel.setAttribute(Qt.WA_TransparentForMouseEvents, True)
 			pal=self.positionLabel.palette()
 			pal.setColor(self.plotw.backgroundRole(), QColor(240, 240, 255))
+			pal.setColor(self.plotw.foregroundRole(), QColor(0, 0, 0))
 			self.positionLabel.setPalette(pal)
 			self.positionLabel.move(0, 0)
 			self.positionLabel.hide()

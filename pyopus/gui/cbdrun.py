@@ -75,7 +75,7 @@ def runCBD(project, task, sqldb):
 	tradeoffs={}
 	for name in activeMeasures:
 		if name in task['requirements']['tradeoff']:
-			tradeoff[name]=task['requirements']['tradeoff'][name]*task['settings']['tradeoffmultiplier']
+			tradeoffs[name]=task['requirements']['tradeoff'][name]*task['settings']['tradeoffmultiplier']
 	# Default tradeoff (always a nonnegative number) if no tradeoffs defined
 	if len(tradeoffs)==0:
 		tradeoffs=task['settings']['tradeoffmultiplier']
