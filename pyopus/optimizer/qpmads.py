@@ -1686,7 +1686,13 @@ class QPMADS(ConstrainedOptimizer):
 			self.sim_forigin=None
 			self.sim_corigin=None
 		
+		# xgo, fo, co, ito, modH, modg, and modJ are used by design.wc and design.wcd
+		# Do not remove them, even if they seem to be useless. 
 		# No model
+		self.xgo=None
+		self.fo=None
+		self.co=None
+		self.ito=None
 		self.modH=None
 		self.modg=None
 		self.modJ=None
@@ -3438,7 +3444,11 @@ class QPMADS(ConstrainedOptimizer):
 				
 				# Store Hessian
 				if self.modg is not None and self.modJ is not None:
+					self.xgo=x.copy()
+					self.fo=f
+					self.co=c.copy()
 					self.modH=self.H.copy()
+					self.ito=it
 								
 				# If we have a model, use it for QP
 				self.nqp+=1
@@ -3599,8 +3609,12 @@ class QPMADS(ConstrainedOptimizer):
 					
 					# Store Hessian
 					if self.modg is not None and self.modJ is not None:
+						self.xgo=x.copy()
+						self.fo=f
+						self.co=c.copy()
 						self.modH=self.H.copy()
-						
+						self.ito=it
+					
 				else:
 					self.modg=None
 					self.modh=None
