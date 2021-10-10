@@ -25,6 +25,37 @@ from copy import deepcopy
 
 __all__ = [ 'generateCorners', 'CornerBasedDesign' ] 
 
+class LogScalingWrapper(object):
+	def __init__(self, xlo, xhi, f):
+		self.xlo=xlo
+		self.xhi=xhi
+		self.f=f
+		self.logScaleIndices=np.where((xlo>0)&(xhi>0))[0]
+		self.xlon=xlo.copy()
+		self.xhin=xhi.copy()
+		for ii in self.logScaleIndices:
+			self.xlon[ii]=np.log(self.xlo[ii])
+			self.xhin[ii]=np.log(self.xhi[ii])
+	
+	def normalize(self, x):
+		xn=x.copy()
+		for ii in self.logScaleIndices: 
+			xn[ii]=np.log(x[ii])
+		return (xn-self.xlon)/(self.xhin-self.xlon)
+        
+	def denormalize(self, xn):
+		x=self.xlon+xn*(self.xhin-self.xlon)
+		for ii in self.logScaleIndices:
+			x[ii]=np.exp(x[ii])
+		# Truncate back into limits (rounding can put denormalized values outside limits)
+		x=np.where(x<self.xlo, self.xlo, x)
+		x=np.where(x>self.xhi, self.xhi, x)
+		return x
+	
+	def __call__(self, x):
+		return self.f(self.denormalize(x))
+		
+	
 class AnCountAnnotator(Annotator):
 	"""
 	Transfers analysis counts from remote tasks to local tasks. 
@@ -165,16 +196,19 @@ def generateCorners(specs, heads, prefix='c', enumStart=1):
 	return cornerDict, specList
 	
 class OptReporter(Reporter):
-	def __init__(self, aggregator, saveAll=False):
+	def __init__(self, aggregator, transform=None, saveAll=False):
 		Reporter.__init__(self)
 		self.aggregator=aggregator
 		self.saveAll=saveAll
+		self.transform=transform
 		
 	def reset(self):
 		Reporter.reset(self)
 		
 	def __call__(self, x, ft, opt):
 		if (self.saveAll or opt.niter==opt.bestIter) and not self.quiet:
+			if self.transform is not None:
+				x=self.transform.denormalize(x)
 			DbgMsgOut("CBD", "iter %d, f=%e" % (opt.niter, opt.f))
 			DbgMsgOut("CBD", formatParameters(paramDict(x, self.aggregator.inputOrder), self.aggregator.inputOrder))
 			DbgMsgOut("CBD", self.aggregator.formatResults())
@@ -761,6 +795,7 @@ class CornerBasedDesign(object):
 				**self.evaluatorOptions
 			)
 			agg=Aggregator(pe, aggDef, self.paramNames, **self.aggregatorOptions)
+			wAgg=LogScalingWrapper(self.paramLo, self.paramHi, agg)
 			
 			# Prepare optimizer
 			if self.method in ['local', 'QPMADS']:
@@ -797,7 +832,7 @@ class CornerBasedDesign(object):
 					'stopStep': self.stepTol,
 				})
 				opt=optimizerClass("QPMADS")(
-					agg, self.paramLo, self.paramHi, 
+					wAgg, np.zeros_like(self.paramLo), np.ones_like(self.paramHi), 
 					**optimizerDefaults
 				)
 			elif self.method in [ 'BoxComplex' ]: 
@@ -809,7 +844,7 @@ class CornerBasedDesign(object):
 					'initial_box': 1.0/self.stepScaling, 
 				})
 				opt=optimizerClass("BoxComplex")(
-					agg, self.paramLo, self.paramHi, 
+					wAgg, np.zeros_like(self.paramLo), np.ones_like(self.paramHi), 
 					**optimizerDefaults
 				)
 			elif self.method in [ 'HookeJeeves' ]: 
@@ -822,7 +857,7 @@ class CornerBasedDesign(object):
 					'step0': scale, 
 				})
 				opt=optimizerClass("HookeJeeves")(
-					agg, self.paramLo, self.paramHi, 
+					wAgg, np.zeros_like(self.paramLo), np.ones_like(self.paramHi), 
 					**optimizerDefaults
 				)
 			elif self.method in [ 'DifferentialEvolution' ]: 
@@ -834,7 +869,7 @@ class CornerBasedDesign(object):
 					'maxiter': self.maxiter, 
 				})
 				opt=optimizerClass("DifferentialEvolution")(
-					agg, self.paramLo, self.paramHi, 
+					wAgg, np.zeros_like(self.paramLo), np.ones_like(self.paramHi), 
 					spawnerLevel=self.spawnerLevel, 
 					**optimizerDefaults
 				)
@@ -847,7 +882,7 @@ class CornerBasedDesign(object):
 					'maxiter': self.maxiter, 
 				})
 				opt=optimizerClass("ParallelSADE")(
-					agg, self.paramLo, self.paramHi, 
+					wAgg, np.zeros_like(self.paramLo), np.ones_like(self.paramHi), 
 					spawnerLevel=self.spawnerLevel, 
 					**optimizerDefaults
 				)
@@ -860,7 +895,7 @@ class CornerBasedDesign(object):
 			
 			# Install reporter 
 			if self.debug:
-				opt.installPlugin(OptReporter(agg, saveAll=self.saveAll))
+				opt.installPlugin(OptReporter(agg, transform=wAgg, saveAll=self.saveAll))
 			
 			if self.sqldb is not None:
 				opt.installPlugin(
@@ -879,15 +914,15 @@ class CornerBasedDesign(object):
 			
 			# Set initial point
 			if self.forwardSolution:
-				opt.reset(atParam)
+				opt.reset(wAgg.normalize(atParam))
 			else:
-				opt.reset(self.paramInit)
+				opt.reset(wAgg.normalize(self.paramInit))
 			
 			# Run
 			opt.run()
 			
 			# Collect result
-			atParam=opt.x
+			atParam=wAgg.denormalize(opt.x)
 			
 			# Update analysis counts
 			updateAnalysisCount(self.analysisCount, pe.analysisCount, opt.niter)
@@ -931,6 +966,19 @@ class CornerBasedDesign(object):
 	
 
 if __name__=='__main__':
+	# xl=np.array([0.1, -0.1, 0.0])
+	# xh=np.array([100.0, 10, 20])
+	# print(xl)
+	# print(xh)
+	# lw=LogScalingWrapper(xl, xh)
+	# x=np.array([1.0, 0.0, 5.0])
+	# xn=lw.normalize(x)
+	# print(x)
+	# print(xn)
+	# x=lw.denormalize(xn)
+	# print(x)
+	# 1/0
+	
 	corners, names = generateCorners(
 		specs=[
 			(
