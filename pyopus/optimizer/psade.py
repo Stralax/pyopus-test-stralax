@@ -219,7 +219,8 @@ class ParallelSADE(BoxConstrainedOptimizer):
 		T2=self.T[it2]
 
 		# Calculate PT
-		PT=min(1, exp((f1-f2)*(1/T1-1/T2)))
+		# PT=min(1, exp((f1-f2)*(1/T1-1/T2)))
+		PT=exp(min(0, (f1-f2)*(1/T1-1/T2)))
 		
 		# Random number, is it lower than PT
 		# if rand(1)[0]<PT:
@@ -358,7 +359,8 @@ class ParallelSADE(BoxConstrainedOptimizer):
 		
 		# Acceptance probability (Metropolis)
 		fp=self.fpopulation[ip]
-		PM=min(1.0, exp(-(ft-fp)/self.T[itR]))
+		# PM=min(1.0, exp(-(ft-fp)/self.T[itR]))
+		PM=exp(min(0, -(ft-fp)/self.T[itR]))
 		
 		# Is ip the best point in the population
 		ipIsBest=(self.fpopulation[ip]==self.fpopulation.min())
