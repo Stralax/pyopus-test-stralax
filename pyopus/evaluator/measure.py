@@ -94,11 +94,11 @@ def gain2dB(x, unit='db20'):
 	  (gain factor of 10.0 = 10dB)
 	"""
 	if unit=='db':
-		return 20.0*log10(x)
+		return 20.0*log10(np.abs(x))
 	elif unit=='db20':
-		return 20.0*log10(x)
+		return 20.0*log10(np.abs(x))
 	elif unit=='db10':
-		return 10.0*log10(x)
+		return 10.0*log10(np.abs(x))
 	else:
 		raise PyOpusError("Bad magnitude unit.")
 
@@ -379,8 +379,58 @@ def dYdX(y, x):
 	Derivative of a 1-dimensional vector *y* with respect to the 1-dimensional 
 	vector *x*. The arrays representing *y* and *x* must be of the same size. 
 	"""
-	return dYdI(y)/dYdI(x)
-
+	n=array(y).shape[0]
+	if n>2:
+		yminus=array(y[:-2])
+		y0=array(y[1:-1])
+		yplus=array(y[2:])
+		
+		xminus=array(x[:-2])
+		x0=array(x[1:-1])
+		xplus=array(x[2:])
+		
+		# Differences
+		dyminus=yminus-y0
+		dyplus=yplus-y0
+		
+		dxminus=xminus-x0
+		dxplus=xplus-x0
+		
+		# Interpolating polynomial
+		a=(dyplus/dxplus-dyminus/dxminus)/(dxplus-dxminus)
+		b=dyminus/dxminus-a*dxminus
+		# c=0
+		
+		# Derivative polynomial
+		c=b
+		b=2*a
+		a=0
+		
+		# Generate edge points
+		# For i=0 (effective index x=-1)
+		# dlo=-b[0]+c[0] # interpolated value at edge
+		dlo=dyminus[0]/dxminus[0] # Simple difference
+		# For i=n-1 (effective index x=1)
+		# dhi=b[-1]+c[-1] # interpolated value at edge
+		dhi=dyplus[-1]/dxplus[-1] # Simple difference
+		# For everything else (effective index x=0)
+		coreVector=c
+		
+		# Done
+		return hstack((dlo, coreVector, dhi))
+	elif n>1:
+		y=array(y)
+		x=array(x)
+		
+		dy=y[-1]-y[0]
+		dx=x[-1]-x[0]
+		
+		d=dy/dx
+		
+		return hstack((d, d))
+	else:
+		raise PyOpusError("Vector too short for computing the derivative.")
+	
 
 # Integrate vector wrt scale
 # Returns an array of values. Each value is an integral from the beginning to belonging x component.
@@ -1284,3 +1334,19 @@ class Poverdrive:
 			diff=diff[0]
 		
 		return diff
+
+
+# if __name__=="__main__":
+# 	import numpy as np 
+# 	
+# 	x=np.arange(0, 10, 0.1)
+# 	
+# 	print("d(x**2/2):", dYdX(x**2/2,x))
+# 	print("d(sin(x)):", dYdX(np.sin(x),x))
+# 	
+# 	# x=np.array([10, 11])
+# 	# y=np.array([8, 9])
+# 	# rint("d(lin):", dYdX(y,x))
+# 	
+# 	# print("d(lin):", dYdX([1], [2]))
+	
