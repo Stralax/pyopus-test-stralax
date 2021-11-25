@@ -94,11 +94,11 @@ def gain2dB(x, unit='db20'):
 	  (gain factor of 10.0 = 10dB)
 	"""
 	if unit=='db':
-		return 20.0*log10(np.abs(x))
+		return 20.0*log10(abs(x))
 	elif unit=='db20':
-		return 20.0*log10(np.abs(x))
+		return 20.0*log10(abs(x))
 	elif unit=='db10':
-		return 10.0*log10(np.abs(x))
+		return 10.0*log10(abs(x))
 	else:
 		raise PyOpusError("Bad magnitude unit.")
 
