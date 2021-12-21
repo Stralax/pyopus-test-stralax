@@ -7,7 +7,8 @@
 **Normalization** is the process where a performance measure is scaled in such 
 way that values not satifying the goal result in normalized values smaller than 
 0. If the performance measure value exceeds the goal the normalized value is 
-greater than 0. 
+greater than 0. Complex values are treated as failures and failure penalty is
+used for norm. 
 
 **Shaping** is the process where the normalized performance is shaped. 
 Usually positive values (corresponding to performance not satifying the goal) 
@@ -44,7 +45,7 @@ from ..optimizer.base import Reporter, Stopper, Plugin, CostCollector, Annotator
 from ..misc.debug import DbgMsgOut, DbgMsg
 from .auxfunc import paramList, paramDict
 from .. import PyOpusError
-from numpy import concatenate, array, ndarray, where, zeros, sum, abs, array, ndarray
+from numpy import concatenate, array, ndarray, where, zeros, sum, abs, array, ndarray, iscomplex
 import sys
 
 normalizationNames = [ 'Nbase', 'Nabove', 'Nbelow', 'Nbetween' ]
@@ -822,6 +823,7 @@ class Aggregator:
 			
 			# Add remaining corners (the ones where measure didn't fail)
 			normMeasureGood=component['norm'](resultVector)
+			normMeasureGood=where(iscomplex(normMeasureGood), component['norm'].failure, normMeasureGood)
 			
 			# Check if the measure is fulfilled (in all corners)
 			if len(failedCorners)<=0:
