@@ -1207,15 +1207,17 @@ class PerformanceEvaluator:
 				# It is an array
 				# Check if it is complex
 				if iscomplex(measureValue).any():
-					# Bad. Complex value not allowed.
-					if debug:
-						DbgMsgOut("PE", "        Measurement produced a complex array.")
-					measureValue=None
+					#if debug:
+					#	DbgMsgOut("PE", "        Measurement produced a complex array.")
+					#measureValue=None
+					
+					# Complex values are now allowed. They are treated as failures during normalization in the aggregator. 
+					pass
 				elif measureValue.dtype is not dtype('float64'):
 					# Not complex. Convert it to float64. 
 					# On conversion failure we get an exception and a failed measurement. 
 					try:
-						measureValue=measureValue.astype(dtype('float64'))
+						measureValue=np.real(measureValue).astype(dtype('float64'))
 					except KeyboardInterrupt:
 						DbgMsgOut("PE", "keyboard interrupt")
 						raise
