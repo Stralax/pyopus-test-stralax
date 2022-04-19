@@ -176,8 +176,19 @@ def readNets(node):
 		
 	return nets
 
+# start of string, "Text notes ", 0 or more any character except newline, before end of line or end of string
 textSchPat=re.compile("^Text Notes .*$", flags=re.MULTILINE)
+
+# start of string, 0 or more whitespaces, "Text", integer, 1 or more space or tab, "position", 1 or more space or tab, "=", 1 or more space or tab
+# "top" or "bottom", 0 or more whitespaces, 0 or more any character except newline, before end of line or end of string
 verbatimTextPat=re.compile(r"^\s*Text([1-9][0-9]*)[ \t]+position[ \t]*=[ \t]*(top|bottom)\s*(.*)$", flags=re.MULTILINE)
+
+
+textSchPatV6=re.compile("^\s*\(text\s+\"", flags=re.MULTILINE)
+
+# start of string, 0 or more whitespaces, "Text", integer, 1 or more space or tab, "position", 1 or more space or tab, "=", 1 or more space or tab
+# "top" or "bottom", 0 or more whitespaces, 0 or more any character except newline, before end of line or end of string
+verbatimTextPatV6=re.compile(r"Text([1-9][0-9]*)[ \t]+position[ \t]*=[ \t]*(top|bottom)\s*(.*)$", flags=re.MULTILINE)
 
 def collectTexts(xmlFile, data):
 	data["texts"]={}
@@ -195,21 +206,42 @@ def collectTexts(xmlFile, data):
 		except IOError:
 			raise PyNetlisterError("Failed to read schematic file '"+source+"'.")
 		
+		# Determine file format
+		if txt.startswith("EESchema Schematic File Version 4"):
+			isV6=False
+			textFindPattern=textSchPat
+			textPattern=verbatimTextPat
+		else:
+			isV6=True
+			textFindPattern=textSchPatV6
+			textPattern=verbatimTextPatV6
+		
 		# Find text blocks
-		for match in textSchPat.finditer(txt):
+		for match in textFindPattern.finditer(txt):
 			if match:
 				pos=match.end()
-				#print("1-")
-				#print(txt[pos:pos+100])
-				#print("--1")
+				# print("1-")
+				# print(txt[pos:pos+100])
+				# print("--1")
 				
 				# Parse text block
-				match=verbatimTextPat.search(txt, pos)
+				match=textPattern.search(txt, pos)
 				if match:
-					num=int(match.group(1))
-					position=match.group(2)
-					# Get rid of escape sequences
-					text=match.group(3).encode("utf-8").decode("unicode_escape").strip()
+					if isV6:
+						num=int(match.group(1))
+						position=match.group(2)
+						# Get rid of escape sequences
+						text=match.group(3).encode("utf-8").decode("unicode_escape").strip()
+						# Remove trailing quote
+						if text[-1]=="\"":
+							text=text[:-1]
+						text=text.strip()
+					else:
+						num=int(match.group(1))
+						position=match.group(2)
+						# Get rid of escape sequences
+						text=match.group(3).encode("utf-8").decode("unicode_escape").strip()
+						
 					# print("Number:   %d" % num)
 					# print("Position: "+position)
 					# print("Text:     "+text)

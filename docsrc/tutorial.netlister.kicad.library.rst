@@ -12,6 +12,11 @@ netlisting rule will be good enough.
 
 Getting started with your first schematic
 =========================================
+First, note that in KiCad 6 schematic files have the .kicad_sch extension. 
+This tutorial was written for KiCad 5. So if you are using KiCad 6, 
+whenever you encounter .sch in this tutorial, note that the correct extension 
+should be .kicad_sch. 
+
 One KiCad schematic can be subdivied in several .sch files, but in the end 
 this hierarchy will be flattened to produce one netlist file which is 
 either a top-level netlist or defines one subcircuit. 
@@ -39,7 +44,9 @@ The ``pwd`` prefix must be added because eeschema requires a full path to be
 specified. If you open the schematic file by doubleclicking it in the file
 manager (e.g. Dolphin) a full path to the file will be passed to eeschema 
 automatically. Under Windows use the File Explorer for opening schematic files 
-to avoid typing the full path when invoking eeschema. 
+to avoid typing the full path when invoking eeschema. This behavior seems to 
+be gone in KiCad 6, where you can again specify only the schematic file without 
+the fuill path. 
 
 The Miller OTA schematic is constructed using the following components from 
 the pyopus symbol library

@@ -4,12 +4,12 @@
 *
 * Netlister : KiCad -> Spice Opus
 * Config    : default used
-* Source    : /home/arpadb/pytest/demo/kicad/01-schem/topdc.sch
-* XML input : /home/arpadb/pytest/demo/kicad/01-schem/topdc.xml
-* Output    : /home/arpadb/pytest/demo/kicad/01-schem/topdc.cir
-* Date      : Wed 31 Jul 2019 02:00:27 PM CEST
-* Tool      : Eeschema 5.0.2+dfsg1-1
-* Sheet 1   : / -- topdc.sch
+* Source    : /home/arpadb/pytest/demo/kicad/01-schem/topdc.kicad_sch
+* XML input : topdc.xml
+* Output    : topdc.cir
+* Date      : Tue Apr 19 08:54:27 2022
+* Tool      : Eeschema 6.0.4+dfsg-1~bpo11+1
+* Sheet 1   : / -- topdc.kicad_sch
 *********
 
 .include miller.inc
@@ -17,16 +17,16 @@
 
 
 * Sheet: /
-x1 (inp inn net001 vdd vss) miller   
-vdd1 (vdd 0)  dc=0.9
-r2 (out inn) r=1meg 
-r1 (inn in) r=1meg 
-vcom1 (inp 0)  dc=0
-vin1 (in 0)  dc=0 ac=1
-vss1 (vss 0)  dc=-0.9
 cl1 (net001 0) c=1p 
 e1 (out 0 net001 0) gain=1 
+r1 (inn in) r=1meg 
+r2 (out inn) r=1meg 
 rl1 (net001 0) r=100meg 
+vcom1 (inp 0)  dc=0
+vdd1 (vdd 0)  dc=0.9
+vin1 (in 0)  dc=0 ac=1
+vss1 (vss 0)  dc=-0.9
+x1 (inp inn net001 vdd vss) miller   
 
 * Verbatim block Text1 from sheet /
 .control

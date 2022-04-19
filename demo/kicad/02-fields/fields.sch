@@ -15,7 +15,7 @@ Comment3 ""
 Comment4 ""
 $EndDescr
 $Comp
-L fields-rescue:Q_NPN_BEC Q1
+L Device:Q_NPN_BEC Q1
 U 1 1 59E34EF6
 P 4650 3350
 F 0 "Q1" H 4850 3400 50  0000 L CNN
@@ -108,7 +108,7 @@ Wire Wire Line
 Wire Wire Line
 	4150 3250 4150 3350
 $Comp
-L fields-rescue:Q_NPN_BEC Q2
+L Device:Q_NPN_BEC Q2
 U 1 1 59E3557C
 P 4650 4600
 F 0 "Q2" H 4850 4650 50  0000 L CNN
@@ -190,7 +190,7 @@ Wire Wire Line
 Wire Wire Line
 	4150 4500 4150 4600
 $Comp
-L fields-rescue:Q_NPN_BEC Q3
+L Device:Q_NPN_BEC Q3
 U 1 1 59E357D2
 P 6850 3350
 F 0 "Q3" H 7050 3400 50  0000 L CNN
@@ -275,7 +275,7 @@ Wire Wire Line
 Wire Wire Line
 	6350 3250 6350 3350
 $Comp
-L fields-rescue:Q_NPN_BEC Q4
+L Device:Q_NPN_BEC Q4
 U 1 1 59E35B39
 P 6850 4600
 F 0 "Q4" H 7050 4650 50  0000 L CNN

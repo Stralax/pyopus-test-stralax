@@ -2,6 +2,7 @@
 """
 .. _pyopus.lib : ../../../demo/kicad/library/pyopus.lib
 .. _pyopus.dcm : ../../../demo/kicad/library/pyopus.dcm
+.. _pyopus.kicad_sym : ../../../demo/kicad/library/pyopus.kicad_sym
 
 Main KiCad netlister module. 
 
@@ -48,8 +49,10 @@ description of an entry in the ``mapping`` member of *config*.
 
 Setting up KiCad
 ================
-PyOPUS requires KiCad 5. Start the schematic editor (eeschema). 
-Select Tools/Generate Netlist File in the menu. 
+PyOPUS requires KiCad 5 or 6. 
+Start the schematic editor (eeschema). 
+In KiCad 5 select Tools/Generate Netlist File in the menu. 
+In KiCad 6 select File/Export/Netlist in the menu.  
 Click "Add Plugin". Under "Name" enter::
 
   Spice Opus
@@ -77,22 +80,24 @@ Uncheck:
   * Allow field autoplace to change justification
   * Always allign autoplaced fields to the 50 mil grid
 
-The pyopus symbol library is distributed with PyOPUS demos in demo/kicad/library 
-as two files: pyopus.lib_ (symbol definitons) and pyopus.dcm_ (auxiliary data). 
+The pyopus symbol library is distributed with PyOPUS demos in demo/kicad/library. 
+For KiCad 5 you need files: pyopus.lib_ (symbol definitons) and pyopus.dcm_ (auxiliary data). 
+For KiCad 6 the symbol library is in pyopus.kicad_sym_ (definitions and auxiliary data). 
 To specify the location of the pyopus symbol library, select 
 Preferences/Manage Symbol Libraries in the menu. In the Global Libraries 
 tab click on Append Library. Fill the created entry with the following values: 
 
   * Active: mark checkbox
   * Nickname: pyopus
-  * Library Path: <absolute path to pyopus.lib>/pyopus.lib
-  * Plugin Type: Legacy
+  * Library Path: <absolute path to pyopus.lib for V5 or pyopus.kicad_sym for V6>
+  * Plugin Type: Legacy for V5, KiCad for V6
   * Decription: PyOPUS symbol library
   
 Leave the Options field empty. This procedure also needs to be done only once. 
 
-To generate a Spice Opus netlist, select Tools/Generate Netlist File in the 
-menu. Choose the "Spice Opus" tab, and click on "Generate". A window with the 
+To generate a Spice Opus netlist in KiCad 5, select Tools/Generate Netlist File 
+in the menu. In KiCad 6 choose File/Export/Netlist. 
+Choose the "Spice Opus" tab, and click on "Generate". A window with the 
 generated netlist will pop up. In case of an error the window will show 
 the error message. To disable the popup window and show it only in case 
 of an error add the ``-n`` option to the Netlist command. 

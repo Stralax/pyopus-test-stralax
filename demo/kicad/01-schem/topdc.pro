@@ -1,4 +1,4 @@
-update=Wed 31 Jul 2019 10:02:49 AM CEST
+update=Tue Apr 19 07:42:17 2022
 version=1
 last_client=eeschema
 [general]
@@ -30,3 +30,13 @@ NetIExt=net
 [eeschema]
 version=1
 LibDir=
+[schematic_editor]
+version=1
+PageLayoutDescrFile=
+PlotDirectoryName=
+SubpartIdSeparator=0
+SubpartFirstId=65
+NetFmtName=Pcbnew
+SpiceAjustPassiveValues=0
+LabSize=50
+ERC_TestSimilarLabels=1

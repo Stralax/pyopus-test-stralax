@@ -52,6 +52,11 @@ problems
 - simplified CUTEr interface, no need to define the C_INCLUDE_PATH and 
   LIBPATH environmental variables  
 
+netlister
+---------
+Added support for KiCad 6. 
+All demos are available in V5 and V6 format. 
+
 
 Changelog for PyOPUS 0.9 (with respect to PyOPUS 0.8)
 =====================================================

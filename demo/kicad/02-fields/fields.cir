@@ -7,24 +7,24 @@
 * Source    : /home/arpadb/pytest/demo/kicad/02-fields/fields.sch
 * XML input : /home/arpadb/pytest/demo/kicad/02-fields/fields.xml
 * Output    : /home/arpadb/pytest/demo/kicad/02-fields/fields.cir
-* Date      : Wed 31 Jul 2019 02:01:05 PM CEST
-* Tool      : Eeschema 5.0.2+dfsg1-1
+* Date      : Tue Apr 19 09:30:15 2022
+* Tool      : Eeschema 6.0.4+dfsg-1~bpo11+1
 * Sheet 1   : / -- fields.sch
 *********
 
 
 * Sheet: /
 xq1 (c1 b1 0) T2N2222   
-vbe1 (b1 0)  dc=0
-vce1 (c1 0)  dc=0
 q2 (c2 b2 0) T2N2222   
-vbe2 (b2 0)  dc=0
-vce2 (c2 0)  dc=0
 q3 (c3 b3 0) T2N2222 param: m=4 area=8 
-vbe3 (b3 0)  dc=0
-vce3 (c3 0)  dc=0
 q4 (c4 b4 0) T2N2222 m=4 area=8 
+vbe1 (b1 0)  dc=0
+vbe2 (b2 0)  dc=0
+vbe3 (b3 0)  dc=0
 vbe4 (b4 0)  dc=0
+vce1 (c1 0)  dc=0
+vce2 (c2 0)  dc=0
+vce3 (c3 0)  dc=0
 vce4 (c4 0)  dc=0
 
 .end
