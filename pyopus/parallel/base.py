@@ -276,6 +276,7 @@ def translateToAbstractPath(path):
 	"""
 	# Make path canonical
 	canonical=os.path.realpath(path)
+	
 	# Mark it as not found in PARALLEL_MIRRORED_STORAGE
 	for index in range(len(ParallelMirroredStorage)):
 		masterMirroredDir=ParallelMirroredStorage[index]
@@ -1088,9 +1089,8 @@ if 'PARALLEL_MIRRORED_STORAGE' in environ:
 else:
 	if platform.platform().startswith('Windows'):
 		# Reasonable default for Windows is the current working directory
-		ParallelMirroredStorage=[os.getcwd()]
+		ParallelMirroredStorage=[os.path.realpath(os.getcwd())]
 	else:
 		# Reasonable default for Linux is the user's home
-		ParallelMirroredStorage=[os.path.expanduser("~")]
-	
+		ParallelMirroredStorage=[os.path.realpath(os.path.expanduser("~"))]
 	

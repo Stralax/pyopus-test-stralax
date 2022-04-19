@@ -195,7 +195,7 @@ class QPResultsViewer(QPFileViewer):
 		self.editorScroller.setWidgetResizable(True)
 		self.viewSplitter.addWidget(self.postprocPlaceholder)
 		self.viewSplitter.addWidget(self.editorScroller)
-		self.viewSplitter.setSizes([2**15, 2**15/2])
+		self.viewSplitter.setSizes([2**15, 2**15//2])
 		self.viewSplitter.hide()
 		self.postprocWidget=None
 		
@@ -256,7 +256,7 @@ class QPResultsViewer(QPFileViewer):
 		w=self.sizeHint().width()
 		tw=min(self.tree.sizeHint().width(), w*0.45*0.55)
 		ppw=min(self.postprocTree.sizeHint().width(), w*0.45*0.45)
-		self.splitter.setSizes([tw, ppw, w-tw-ppw])
+		self.splitter.setSizes([int(tw), int(ppw), w-int(tw)-int(ppw)])
 		
 	def savePostprocessingFile(self):
 		try:

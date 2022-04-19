@@ -64,7 +64,7 @@ class QPMainWindow(QMainWindow):
 		
 		# Splitter minimum size is 40% of screen size
 		ag=QDesktopWidget().availableGeometry()
-		self.splitter.setMinimumSize(ag.width()*0.4, ag.height()*0.4)
+		self.splitter.setMinimumSize(int(ag.width()*0.4), int(ag.height()*0.4))
 		
 		# Create logger 
 		self.loggerWidget=QPLogger(self)
