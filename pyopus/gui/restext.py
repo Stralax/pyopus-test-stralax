@@ -29,7 +29,7 @@ class QPTextResults(QPResultsWidget):
 		
 		self.setLayout(l)
 		
-		if self.aspect is not None and self.aspect is not "":
+		if self.aspect is not None and self.aspect != "":
 			txt=self.rec.formatStr(self.aspect)
 		else:
 			txt=""

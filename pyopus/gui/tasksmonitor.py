@@ -339,7 +339,7 @@ class QPTasksMonitor(QObject):
 					st['pid']=None
 					st['vmLayout']=None
 					st['exitStatus']=exitStatus
-				elif state is "ready":
+				elif state=="ready":
 					# Task in initial state
 					self.removeFromTasksOnHost(taskName)
 					st['startTime']=None
