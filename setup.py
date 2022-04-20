@@ -98,12 +98,13 @@ dependencies=[
         'cvxopt', 
         'pyqtgraph', 
         'lxml', 
+        'pyqt5', 
 ]
 
 # Debian bug still present, pyqt5 from .deb package is not correctly registered 
 # so it appears as if it is not installed
-if platform.system()!="Linux":
-	dependencies.append("pyqt5")
+# if platform.system()!="Linux":
+# 	dependencies.append("pyqt5")
 
 
 # Extensions

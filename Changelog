@@ -13,6 +13,8 @@ evaluator
 - changed job naming to <corner>.<analysis>
 - temporary results file name changed to <prefix><ID>.<job name>.<tmp code>
 - collected results file name changed to <prefix><corner>.<analysis>.pck
+- performance evaluator now allows complex results
+- aggregator considers complex results from performance evaluator as failed
 
 parallel
 --------

@@ -27,7 +27,7 @@ Installation from wheel files
 
 Installation for Linux
 ----------------------
-Tested under Debian 10 (Buster) amd64
+Tested under Debian 11 (Bullseye) amd64
 
 1. Install Spice Opus (if you are not using some other supported simulator)
 	Download from http://www.spiceopus.si
@@ -36,7 +36,7 @@ Tested under Debian 10 (Buster) amd64
 2. Install prerequisites (Debian packages)
 	Become root
 	Type
-		apt-get install libstdc++6 libopenmpi-dev liblapack3 liblapack-dev libblas3 libblas-dev kicad python3.7 python3-pip python3-wheel python3-setuptools python3-numpy python3-scipy python3-matplotlib python3-greenlet python3-mpi4py python3-pyqt5 python3-lxml python3-pyqtgraph python3-cvxopt gfortran
+		apt-get install libstdc++6 libopenmpi-dev liblapack3 liblapack-dev libblas3 libblas-dev kicad python3.9 python3-pip python3-wheel python3-setuptools python3-numpy python3-scipy python3-matplotlib python3-greenlet python3-mpi4py python3-pyqt5 python3-lxml python3-pyqtgraph python3-cvxopt gfortran
 		
 	This installs packages
 		libstdc++6
@@ -46,7 +46,7 @@ Tested under Debian 10 (Buster) amd64
 		libblas3
 		libblas-dev
 		kicad (needed for schematic entry)
-		python3.7
+		python3.9
 		python3-pip
 		python3-wheel
 		python3-setuptools
@@ -63,29 +63,18 @@ Tested under Debian 10 (Buster) amd64
        
 3. Install PyOPUS
 	Get the PyOPUS .whl file for Linux from
-		http://fides.fe.uni-lj.si/pyopus/download/0.10/PyOPUS-0.10-cp37-cp37m-linux_x86_64.whl
+		http://fides.fe.uni-lj.si/pyopus/download/0.10/PyOPUS-0.10-cp39-cp39-linux_x86_64.whl
 	
 	Now you can install PyOPUS. Become root and type 
-		pip3 install PyOPUS-0.10-cp37-cp37m-linux_x86_64.whl --no-deps
+		pip3 install PyOPUS-0.10-cp39-cp39-linux_x86_64.whl
 	
-	The --no-deps option is needed because pip does not detect PyQt5 
-	when it is installed as a Debian package (the Buster version is 
-	missing the corresponding .egg-info file). Without this option pip will 
-	download PyQt5 as a .whl file and install it to /usr/local. 
-	
-	If you will keep this pip-installed version of PyQt5 you could run 
-	into problems because it is linked against a different version of Qt 
-	than the one provided by Debian. To remove it, type
-		pip3 uninstall pyqt5
-		pip3 uninstall pyqt5-sip
-
 
 Installation for Windows (quickstart)
 -------------------------------------
 Tested under Windows 10
 
-1. Install KiCad (for schematic entry), tested with 5.1.4 x86_64
-	Download from http://kicad-pcb.org/
+1. Install KiCad (for schematic entry), tested with 6.0.4 x86_64
+	Download from http://www.kicad.org/
     	Install
 
 2. Install Spice Opus (if you are not using some other supported simulator)
@@ -101,7 +90,7 @@ Tested under Windows 10
    
 4. Install Python3
    In c:\PyOPUS-0.10-quickstart-win_amd64 run the Python3 installer
-	python-3.7.4-amd64.exe
+	python-3.10.4-amd64.exe
 		Check "Add Python to path"
 		Click "Customize installation"
 		Check "PIP"
@@ -111,16 +100,14 @@ Tested under Windows 10
 		Check "Associate files with Python"
 		Check "Add Python to environment variables"
 		Check "Precompile standard library"
-		Install to c:\Python37
+		Install to c:\Python310
 
 5. Install Microsoft MPI
    In c:\PyOPUS-0.10-quickstart-win_amd64 run the MSMPI installer
 	msmpisetup.exe
 
 6. Install prerequisite wheel files and PyOPUS
-   There is no binary wheel available for cvxopt in PyPI. Because building 
-   stuff under Windows is not as trivial as under Linux the simplest 
-   solution is to use packages from Christoph Gohlke's site 
+   We suggest you use packages from Christoph Gohlke's site 
 	http://www.lfd.uci.edu/~gohlke/pythonlibs/
 	
    The required wheel files from that site are in c:\PyOPUS-0.10-quickstart-win_amd64
@@ -129,46 +116,6 @@ Tested under Windows 10
 
 7. Now you can delete
 	c:\PyOPUS-0.10-quickstart-win_amd64
-
-
-Installation for Windows (with Anaconda 2019.07)
-------------------------------------------------
-1. Go through steps 1-2 of Installation for Windows (quickstart)
-
-2. Download Anaconda for AMD64 Windows and install it. 
-   Update it by opening the Anaconda prompt and typing
-	conda update --all
-
-3. Create an Anaconda environment for Python 3.7.x by opening a command prompt and typing
-	conda create -n py37 anaconda python=3.7
-	conda update all
-	activate py37
-	
-   If youare going to use multiple versions of Python with Anaconda, you must type
-	activate py37 
-   before working with PyOPUS. 
-
-4. Install Microsoft MPI. You can get it from the following zip archive
-	http://fides.fe.uni-lj.si/pyopus/download/0.10/PyOPUS-0.10-quickstart-win_amd64.zip
-   Look for file 
-	MSMpiSetup.exe
-	
-5. Open Anaconda prompt, install the Anaconda cvxopt package
-	conda install cvxopt
-	
-   Install mpi4py, PyQt5, and pyqtgraph with pip
-	pip install mpi4py
-	pip install pyqt5==5.12
-	pip install pyqtgraph
-
-   Note that Spyder works with pyqt5 versions <=5.12. Therefore you must 
-   explicitly set the PyQt5 version. 
-   
-6. Download PyOPUS from 
-	http://fides.fe.uni-lj.si/pyopus/download/0.10/PyOPUS-0.10-cp37-cp37m-win_amd64.whl
-   
-   Install it by opening the Anaconda prompt and typing
-	pip install PyOPUS-0.10-cp37-cp37m-win_amd64.whl
 	
 	
 Installation for Windows (from your own package sources)
@@ -177,9 +124,9 @@ Tested under Windows 10
 
 1. Go through steps 1-3 of Installation for Windows (quickstart)
 
-2. Download Python 3.7.x and install it to c:\Python37. 
+2. Download Python 3.10.x and install it to c:\Python310. 
    Make sure the Python interpreter is in the system path, i.e. add
-   c:\Python37 and c:\Python37\Scripts to the PATH environmental variable. 
+   c:\Python310 and c:\Python310\Scripts to the PATH environmental variable. 
 
 3. Download Microsoft MPI and install it. 
 
@@ -189,16 +136,18 @@ Tested under Windows 10
    Make sure mpi4py you are using is linked against the installed version of Microsoft MPI. 
    
 5. Download PyOPUS from 
-	http://fides.fe.uni-lj.si/pyopus/download/0.10/PyOPUS-0.10-cp37-cp37m-win_amd64.whl
+	http://fides.fe.uni-lj.si/pyopus/download/0.10/PyOPUS-0.10-cp310-cp310-win_amd64.whl
    
    Install it by opening the command prompt and typing
-	pip install PyOPUS-0.10-cp37-cp37m-win_amd64.whl
+	pip install PyOPUS-0.10-cp310-cp310-win_amd64.whl
 
 
 Configuring KiCad
 =================
-PyOPUS requires KiCad 5. Start the schematic editor (eeschema). 
-Select Tools/Generate Netlist File in the menu. 
+PyOPUS uses KiCad 5/6 as schematic editor. 
+Start the schematic editor (eeschema). 
+In KiCad 5 select Tools/Generate Netlist File in the menu. 
+In KiCad 6 select File/Export/Netlist in the menu. 
 Click "Add Plugin". Under "Name" enter::
 
   Spice Opus
@@ -226,25 +175,28 @@ Uncheck:
   * Allow field autoplace to change justification
   * Always allign autoplaced fields to the 50 mil grid
 
-The pyopus symbol library is distributed with PyOPUS demos in demo/kicad/library 
-as two files: pyopus.lib (symbol definitons) and pyopus.dcm (auxiliary data). 
+The pyopus symbol library for KiCad 5 is distributed with PyOPUS demos in 
+demo/kicad/library as two files: pyopus.lib (symbol definitons) and 
+pyopus.dcm (auxiliary data). 
+For KiCad 6 there is only one file named pyopus.kicad_sym. 
 To specify the location of the pyopus symbol library, select 
 Preferences/Manage Symbol Libraries in the menu. In the Global Libraries 
-tab click on Append Library. Fill the created entry with the following values: 
+tab click on Append Library. Fill the created entry with the following values:
 
   * Active: mark checkbox
   * Nickname: pyopus
-  * Library Path: <absolute path to pyopus.lib>/pyopus.lib
-  * Plugin Type: Legacy
+  * Library Path: <absolute path to pyopus.lib for V5 or pyopus.kicad_sym for V6>
+  * Plugin Type: Legacy for V5, KiCad for V6
   * Decription: PyOPUS symbol library
-  
+
 Leave the Options field empty. This procedure also needs to be done only once. 
 
-To generate a Spice Opus netlist, select Tools/Generate Netlist File in the 
-menu. Choose the "Spice Opus" tab, and click on "Generate". A window with the 
-generated netlist will pop up. In case of an error the window will show 
-the error message. To disable the popup window and show it only in case 
-of an error add the ``-n`` option to the Netlist command. 
+To generate a Spice Opus netlist, select Tools/Generate Netlist File (KiCad 5)
+or File/Export/Netlist (KiCad 6) in the menu. Choose the "Spice Opus" tab, and 
+click on "Generate". A window with the generated netlist will pop up. In case 
+of an error the window will show the error message. To disable the popup 
+window and show it only in case of an error add the ``-n`` option to the 
+Netlist command. 
 
 
 Preparing PyOPUS for parallel processing with MPI 
@@ -309,12 +261,12 @@ Tested under Debian 10 (Buster) amd64
 1. Install prerequisites for Linux PyOPUS installation
 
 2. Install prerequisites for building. Type
-	apt-get install gcc g++ libstdc++-8-dev make texlive texlive-latex-extra dvipng graphviz python3-wheel python3-dev python3-sphinx python3-sphinx-rtd-theme python3-setuptools
+	apt-get install gcc g++ libstdc++-10-dev make texlive texlive-latex-extra dvipng graphviz python3-wheel python3-dev python3-sphinx python3-sphinx-rtd-theme python3-setuptools
 
    This installs packages
 	gcc
 	g++
-	libstdc++-8-dev
+	libstdc++-10-dev
 	make
 	texlive
 	texlive-latex-extra
@@ -340,12 +292,12 @@ Tested under Windows 10
 1. Install prerequisites for Windows PyOPUS installation
 
 2. Install prerequisites for building
-	Visual Studio 2015
+	Visual Studio 2019
 	Python libraries (in command prompt)
 		pip install setuptools
 		pip install wheel
 	pzthon -
-3. Start VS 2015 x64 Native Tools Command Prompt, 
+3. Start VS 2019 x64 Native Tools Command Prompt, 
    go to the folder where PyOPUS sources are located, and type
 	pack.bat
    
