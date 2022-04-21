@@ -6,7 +6,7 @@ Also provides the PyOPUS revision number.
 This module is imported automatically when PyOPUS is imported. 
 """
 
-from os import getpid
+from os import getpid 
 from socket import gethostname
 
 __all__ = [ 'locationID', 'revision' ] 
