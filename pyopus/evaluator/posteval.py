@@ -142,6 +142,7 @@ class PostEvaluator:
 			with open(fileName, "rb") as f:
 				res=pickle.load(f)
 		except:
+			
 			res=None
 		
 		if res is not None:

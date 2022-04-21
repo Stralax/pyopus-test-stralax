@@ -268,7 +268,7 @@ class QPPostPlots(QPPostBase):
 				self.crosshairPosition.emit(name, x, y)
 				
 				self.positionLabel.setText("%s\nx=%e y=%e" % (name, x, y))
-				self.positionLabel.move(brect.topLeft().x(), brect.topLeft().y())
+				self.positionLabel.move(int(brect.topLeft().x()), int(brect.topLeft().y()))
 				self.positionLabel.adjustSize()
 				self.positionLabel.show()
 				

@@ -225,8 +225,8 @@ class QPOverlay(QWidget):
 			painter.setPen(p)
 			x, y = self.crosshair
 			y = self.height()-1-y
-			painter.drawLine(0, y, self.width(), y)
-			painter.drawLine(x, 0, x, self.height())
+			painter.drawLine(0, int(y), self.width(), int(y))
+			painter.drawLine(int(x), 0, int(x), self.height())
 		
 		painter.setPen(QPen(Qt.NoPen))   
 		
