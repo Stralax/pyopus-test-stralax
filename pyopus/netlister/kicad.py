@@ -101,6 +101,23 @@ Choose the "Spice Opus" tab, and click on "Generate". A window with the
 generated netlist will pop up. In case of an error the window will show 
 the error message. To disable the popup window and show it only in case 
 of an error add the ``-n`` option to the Netlist command. 
+
+Generating the netlist via the File/Export/Netlist menu entry in KiCad 6 is a 
+bit awkward. An alternative approach is to set up the netlister as a bill of 
+materials (BOM) generator script. You can achieve this in the following 
+way. Click the BOM icon or select Tools/Generate BOM. Click the "+" icon to add 
+a new BOM script. Select any .py file on your computer and click Open. Give a 
+name to to the script (e.g. PyOPUS Netlister for KiCad). Change the command line 
+running the generator into: 
+
+  "/usr/bin/python3" -m pyopus.netlister.kicad -i "%I" -o "%O"
+  
+For Windows change it to
+
+  "<full path to pythonw.exe>" -m pyopus.netlister.kicad -i "%I" -o "%O"
+  
+Now you can generate the netlist by clicking the BOM icon, choosing the 
+"PyOpus Netlister for KiCad" BOM generator script and clicking Generate. 
 """
 
 import argparse, json, traceback, sys, os
