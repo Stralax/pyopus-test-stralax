@@ -256,7 +256,7 @@ and unpack it.
 
 Building for Linux (wheel, demos and documentation, and source)
 ---------------------------------------------------------------
-Tested under Debian 10 (Buster) amd64
+Tested under Debian 11 (Bullseye) amd64
 
 1. Install prerequisites for Linux PyOPUS installation
 
