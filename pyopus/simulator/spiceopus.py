@@ -80,7 +80,7 @@ from ..misc.debug import DbgMsgOut, DbgMsg
 from .. import PyOpusError
 
 __all__ = [ 'ipath', 'save_all', 'save_voltage', 'save_current', 'save_property', 
-			'an_op', 'an_dc', 'an_ac', 'an_tran', 'an_noise', 'SpiceOpus', 
+			'an_op', 'an_dc', 'an_tf', 'an_ac', 'an_tran', 'an_noise', 'SpiceOpus', 
 			'SpiceOpusSimulationResults' ] 
 
 simulatorDescription=("SpiceOpus", "Spice Opus")
@@ -324,6 +324,30 @@ def an_dc(start, stop, sweep, points, name, parameter, index=None):
 	else:
 		raise PyOpusError(DbgMsg("SOSI", "Bad sweep type."))
 
+def an_tf(src, outp=None, outn=None, outcur=None):
+	"""
+	Generats the SPICE OPUS simulator command that invokes the small signal 
+	(TF) analysis. 
+	
+	*input* is the name of the independent voltage/current source that 
+	generates the input signal. 
+	*outp* and *outn* give the voltage that is used as the output voltage. If 
+	only *outp* is given the output voltage is the voltage at node *outp*. If 
+	*outn* is also given, the output voltage is the voltage between nodes 
+	*outp* and *outn*. If *outcur* is given the current flowing through the 
+	voltage source with that name is considered to be the output. 
+	"""
+	if outcur is not None and outp is None and outn is None:
+		outspec="i("+str(outcur)+")"
+	elif outcur is None and outp is not None and outn is None:
+		outspec="v("+str(outp)+")"
+	elif outcur is None and outp is not None and outn is not None:
+		outspec="v("+str(outp)+","+str(outn)+")"
+	else:
+		raise PyOpusError(DbgMsg("SOSI", "Bad output specification for TF analysis."))
+	
+	return 'tf '+outspec+' '+src
+	
 def an_ac(start, stop, sweep, points):
 	"""
 	Generats the SPICE OPUS simulator command that invokes the small signal 
@@ -374,7 +398,7 @@ def an_tran(step, stop, start=0.0, maxStep=None, uic=False):
 		else:
 			return 'tran '+str(step)+" "+str(stop)+" "+str(start)+" "+str(maxStep)
 
-def an_noise(start, stop, sweep, points, input, outp, outn=None, ptsSum=1):
+def an_noise(start, stop, sweep, points, input, outp=None, outn=None, outcur=None, ptsSum=1):
 	"""
 	Generats the SPICE OPUS simulator command that invokes the small signal 
 	noise analysis. The range of the frequency sweep is given by *start* and 
@@ -391,17 +415,22 @@ def an_noise(start, stop, sweep, points, input, outp, outn=None, ptsSum=1):
 	*outp* and *outn* give the voltage that is used as the output voltage. If 
 	only *outp* is given the output voltage is the voltage at node *outp*. If 
 	*outn* is also given, the output voltage is the voltage between nodes 
-	*outp* and *outn*. *ptsSum* gives the number of points pwer summary 
-	(integrated noise) vector. 
+	*outp* and *outn*. If *outcur* is given the current flowing through the 
+	voltage source with that name is considered to be the output. 
+	*ptsSum* gives the number of points per summary (integrated noise) vector. 
 	
 	Equivalent of SPICE OPUS 
 	``noise outspec input sweep points start stop ptsSum`` 
 	simulator command. 
 	"""
-	if outn is None:
+	if outp is not None and outn is None and outcur is None:
 		outspec="v("+str(outp)+")"
-	else:
+	elif outp is not None and outn is not None and outcur is None:
 		outspec="v("+str(outp)+","+str(outn)+")"
+	elif outp is None and outn is None and outcur is not None:
+		outspec="i("+str(outcur)+")"
+	else:
+		raise PyOpusError(DbgMsg("SOSI", "Bad output specification for NOISE analysis."))
 	if sweep=='lin':
 		anstr='noise '+outspec+" "+str(input)+' lin '+str(points)+" "+str(start)+" "+str(stop)+" "+str(ptsSum)
 	elif sweep=='dec':
@@ -445,6 +474,7 @@ class SpiceOpus(Simulator):
 	
 	* ``op`` - a reference to the :func:`an_op` function
 	* ``dc`` - a reference to the :func:`an_dc` function
+	* ``tf`` - a reference to the :func:`an_tf` function
 	* ``ac`` - a reference to the :func:`an_ac` function
 	* ``tran`` - a reference to the :func:`an_tran` function
 	* ``noise`` - a reference to the :func:`an_noise` function
@@ -509,6 +539,7 @@ class SpiceOpus(Simulator):
 		self.analysisLocals={
 			'op': an_op, 
 			'dc': an_dc, 
+			'tf': an_tf, 
 			'ac': an_ac, 
 			'tran': an_tran, 
 			'noise': an_noise, 
@@ -793,14 +824,22 @@ class SpiceOpus(Simulator):
 		"""
 		if self.debug>0:
 			DbgMsgOut("SOSI", "Running file '"+fileName+"'")
-				
+		
+		cmdLineList=[self.binary, '-c']+self.cmdline+[fileName]
+		
+		if self.debug>3:
+			with open(fileName) as dbgf:
+				DbgMsgOut("SOSI", dbgf.read())
+			
+			DbgMsgOut("SOSI", "Starting simulator: "+str(cmdLineList))
+			
 		# Run the file
 		spawnOK=True
 		p=None
 		try:
 			# Start simulator
 			p=subprocess.Popen(
-					[self.binary, '-c']+self.cmdline+[fileName], 
+					cmdLineList, 
 					# universal_newlines=True, # Does not work with python3
 					stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.PIPE
 				)
@@ -1132,6 +1171,9 @@ class SpiceOpusSimulationResults(SimulationResults):
 		
 		Equivalent to SPICE OPUS expression ``v(node1)`` 
 		(or ``v(node1,node2)``). 
+		
+		Also used for retrieving results of tf analysis. Set *node1* to 
+		``input_impedance``, ``output_impedance``, or ``transfer_function``. 
 		"""
 		if node2 is None:
 			return self.vector(node1, resIndex=resIndex)
@@ -1206,7 +1248,7 @@ class SpiceOpusSimulationResults(SimulationResults):
 				spec=self.vector("onoise_"+str(name)+"_"+str(contrib), resIndex=resIndex)/A
 		
 		return spec
-		
+	
 	def driverTable(self):
 		"""
 		Returns a dictionary of available driver functions for 
@@ -1220,6 +1262,6 @@ class SpiceOpusSimulationResults(SimulationResults):
 			'vector': self.vector, 
 			'v': self.v, 
 			'i': self.i, 
-			'p': self.p, 
+			'p': self.p,
 			'ns': self.ns, 
 		}
