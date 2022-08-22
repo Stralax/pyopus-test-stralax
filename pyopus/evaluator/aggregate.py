@@ -574,6 +574,8 @@ class Aggregator:
 	for every aggregate function component) of dictionaries with the following 
 	members:
 	
+	* ``measure`` - the name of the performance measure on which this 
+	  component is based
 	* ``worst`` - the worst value of corresponding performance mesure across 
 	  corners where the performance measure was computed. This is the return 
 	  value of the normalization object's :meth:`Nbase.worst` method when 
@@ -811,7 +813,7 @@ class Aggregator:
 				
 				# Worst corner
 				worstCorner=component['norm'].worstCornerIndex(worstValueVector, worstCornerVector, True)
-			
+						
 			# Warning... corners where measurements were successfull come first, followed
 			# by corners where measurements failed. 
 			
@@ -867,6 +869,7 @@ class Aggregator:
 				
 			# Put it in results structure
 			thisResult={}
+			thisResult['measure']=measureName
 			thisResult['worst']=worstValue
 			thisResult['worst_corner']=worstCorner
 			thisResult['worst_vector']=worstValueVector
