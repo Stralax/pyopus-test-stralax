@@ -676,8 +676,10 @@ class PerformanceEvaluator:
 			else:
 				head2an[headName].append(name)
 
-		# Store head2an
+		# Store head2an and sort the lists
 		self.head2an=head2an
+		for (headName, anList) in self.head2an.items():
+			anList.sort()
 		
 		# These lists take into account dependencies
 		# List of corners to evaluate for every analysis (including None)
@@ -897,9 +899,10 @@ class PerformanceEvaluator:
 				
 			# Create simulator
 			simulator=SimulatorClass(**(head['settings'] if 'settings' in head else {}))
-			simulator.setJobList(jobListForHead[headName]) 
-			
-			self.simulatorForHead[headName]=simulator
+			if headName in jobListForHead:
+				simulator.setJobList(jobListForHead[headName]) 
+				
+				self.simulatorForHead[headName]=simulator
 		
 		# Compile measures
 		self.compiledMeasures={}
