@@ -267,14 +267,16 @@ def filterI(i, direction='right', start=None, includeStart=False):
 	return i[where(selector)[0]]
 
 
-def XatIrange(x, i1, i2=None):
+def XatIrange(x, i1=None, i2=None):
 	"""
 	Returns a subvector (1-dimensional array) of a vector given by 
 	1-dimensional array *x*. The endpoints of the subvector correspond to 
 	fractional indices *i1* and *i2*. 
 	
-	If *i2* is not given the return value is the same as the return value of 
-	``XatI(x, i1)``. 
+	*i1* and *i2* defautl to 0 and the index of the last component of *x*, 
+	respectively. 
+	
+	If *i1* and *i2* are identical, the return value has a single component. 
 	
 	*i1* and *i2* must satisfy 
 	
@@ -288,17 +290,23 @@ def XatIrange(x, i1, i2=None):
 	"""
 	xLen=x.size
 	
+	if i1 is None:
+		i1=0
+	
+	if i2 is None:
+		i2=xLen-1
+		
 	if (i1<0) or (i1>xLen-1):
 		raise PyOpusError("Bad fractional index (i1).")
 	
-	if i2 is None:
-		return XatI(x, i1)
+	if (i2<0) or (i2>xLen-1):
+		raise PyOpusError("Bad fractional index (i2).")
 	
-	if (i2<i1) or (i2<0) or (i2>xLen-1):
+	if (i2<i1):
 		raise PyOpusError("Bad fractional index range.")
 	
 	if i1==i2:
-		return XatI(x, i1)
+		return np.array([XatI(x, i1)])
 	
 	# Get integer subrange
 	ilo=ceil(i1).astype(int)
@@ -312,13 +320,16 @@ def XatIrange(x, i1, i2=None):
 	
 	# Construct result
 	if i1!=ilo:
-		retval=XatI(x, i1)
+		headval=XatI(x, i1)
 	else:
-		retval=[]
-	
-	retval=hstack((retval, coreVector))
+		headval=[]
+		
 	if i2!=ihi:
-		retval=hstack((retval, XatI(x, i2)))
+		tailval=XatI(x, i2)
+	else:
+		tailval=[]
+	
+	retval=hstack((headval, coreVector, tailval))
 	
 	# Done
 	return retval
