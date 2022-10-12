@@ -20,7 +20,7 @@ every corner.
 individual corners are incorporated into the aggregate function. There are 
 several ways how to achieve this. For instance one could incorporate only the 
 contribution of the corner in which worst peroformance is observed, or on the 
-other hand one could incorporate the mean contribution of all corners. 
+other hand, one could incorporate the mean contribution of all corners. 
 
 The main data structure is the **aggregate function description** which is a list 
 of **component descriptions**. 
@@ -45,10 +45,10 @@ from ..optimizer.base import Reporter, Stopper, Plugin, CostCollector, Annotator
 from ..misc.debug import DbgMsgOut, DbgMsg
 from .auxfunc import paramList, paramDict
 from .. import PyOpusError
-from numpy import concatenate, array, ndarray, where, zeros, sum, abs, array, ndarray, iscomplex
+from numpy import concatenate, array, ndarray, where, zeros, sum, abs, array, ndarray, iscomplex, log
 import sys
 
-normalizationNames = [ 'Nbase', 'Nabove', 'Nbelow', 'Nbetween' ]
+normalizationNames = [ 'Nbase', 'Nabove', 'Nbelow', 'Nbetween', 'NlogAbove', 'NlogBelow', 'NlogBetween' ]
 shaperNames = [ 'Slinear2' ]
 reductionNames = [ 'Rbase', 'Rexcluded', 'Rworst', 'Rmean' ]
 
@@ -218,7 +218,7 @@ class Nabove(Nbase):
 		else:
 			return "%*s  >  %-*.*e" % (nName, name, nGoal, nSigGoal, self.goal)
 
-			
+
 # Normalization for targets of the form value<goal. 
 class Nbelow(Nbase):
 	"""
@@ -268,6 +268,91 @@ class Nbelow(Nbase):
 			return "%*s  <  %-*.*e" % (nName, name,nGoal, nSigGoal, self.goal)
 
 
+class NlogBelow(Nbelow):
+	"""
+	Performance normalization class requiring the performance to to be below 
+	the given *goal*. Logarithmic scale is applied. 
+	
+	For positive *goal* the normalized value is computed as ln(value/goal)/ln(base). 
+	If *theta* is given this function is linearized below theta * goal so that 
+	the first derivative is continuous. 
+	
+	For negative *goal* the normalized value is ln(goal/value)/ln(base). 
+	If *theta* is given this function is linearized above theta * goal. 
+	
+	See :class:`Nbase` for more information. 
+	"""
+	
+	def __init__(self, goal, base=10, theta=None, failure=10000.0):
+		if goal==0:
+			raise PyOpusError(DbgMsg("AG", "Log normalization must have a nonzero goal."))
+		
+		if theta is not None and (theta>1.0 or theta<=0):
+			raise PyOpusError(DbgMsg("AG", "Theta must be greater than 0 and not greater than 1."))
+		
+		Nbelow.__init__(self, goal, base, failure)
+		self.theta=theta
+		
+	def __call__(self, value):
+		if self.goal>0:
+			val=value/self.goal
+		else:
+			val=self.goal/value
+		
+		if self.theta is not None:
+			# linearize
+			x0=self.goal*self.theta
+			y0=log(self.theta)/log(self.norm) if x0>0 else -log(self.theta)/log(self.norm)
+			slope=1/(self.goal*self.theta*log(self.norm)) if self.goal>0 else -1/(self.goal*self.theta*log(self.norm))
+			linearized=slope*(value-x0)+y0
+			nonlinear=log(val)/log(self.norm)
+			return where(value<self.goal*self.theta, linearized, nonlinear) if self.goal>0 else where(value>self.goal*self.theta, linearized, nonlinear)
+		else:
+			return log(val)/log(self.norm)
+			
+
+class NlogAbove(Nabove):
+	"""
+	Performance normalization class requiring the performance to to be above 
+	the given *goal*. Logarithmic scale is applied. 
+	
+	For positive *goal* the normalized value is computed as ln(goal/value)/ln(base). 
+	If *theta* is given this function is linearized below theta * goal so that 
+	the first derivative is continuous. 
+	
+	For negative *goal* the normalized value is ln(value/goal)/ln(base). 
+	If *theta* is given this function is linearized above theta * goal. 
+	
+	See :class:`Nbase` for more information. 
+	"""
+	def __init__(self, goal, base=10, theta=None, failure=10000.0):
+		if goal==0:
+			raise PyOpusError(DbgMsg("AG", "Log normalization must have a nonzero goal."))
+		
+		if theta is not None and (theta>1.0 or theta<=0):
+			raise PyOpusError(DbgMsg("AG", "Theta must be greater than 0 and not greater than 1."))
+		
+		Nabove.__init__(self, goal, base, failure)
+		self.theta=theta
+		
+	def __call__(self, value):
+		if self.goal>0:
+			val=self.goal/value
+		else:
+			val=value/self.goal
+		
+		if self.theta is not None:
+			# linearize
+			x0=self.goal*self.theta
+			y0=-log(self.theta)/log(self.norm) if x0>0 else log(self.theta)/log(self.norm)
+			slope=-1/(self.goal*self.theta*log(self.norm)) if self.goal>0 else 1/(self.goal*self.theta*log(self.norm))
+			linearized=slope*(value-x0)+y0
+			nonlinear=log(val)/log(self.norm)
+			return where(value<self.goal*self.theta, linearized, nonlinear) if self.goal>0 else where(value>self.goal*self.theta, linearized, nonlinear)
+		else:
+			return log(val)/log(self.norm)
+			
+		
 # Normalization for targets of the form goal<value<goalHigh. 
 class Nbetween(Nbase):
 	"""
@@ -340,15 +425,92 @@ class Nbetween(Nbase):
 			return "%*s < > %-*s" % (nName, name, nGoal, 'vector')
 		else:
 			return "%*s < > %-*.*e" % (nName, name, nGoal, nSigGoal, (self.goal+self.goalHigh)/2)
-			
 
+
+class NlogBetween(Nbase):
+	"""
+	Performance normalization class requiring the performance to to be between 
+	*goal* and *goalHigh*. Logarithmic scale is applied. Both values, as well as, 
+	the value to be normalized must be positive. 
+	
+	The central value is the geometric mean of *goal* and *goalHigh*.  
+	
+	The normalized value is computed as ln(value/goalHigh)/ln(base) if value is
+	above the central value. If not, the normalized value is ln(goal/value)/ln(base). 
+	
+	See :class:`Nbase` for more information. 
+	"""
+	def __init__(self, goal, goalHigh, base=10, failure=10000.0):
+		Nbase.__init__(self, goal, base, failure)
+		
+		self.goalHigh=array(goalHigh)
+		
+		if (self.goal>self.goalHigh).any():
+			raise PyOpusError(DbgMsg("AG", "Lower bound is above upper bound."))
+		
+		if (self.goal<=0).any() or (self.goalHigh<=0).any():
+			raise PyOpusError(DbgMsg("AG", "Lower and upper bound must be positive."))
+		
+	def worst(self, values, total=False):
+		"""
+		Find the worst *value*. See :meth:`Nbase.worst` method for more 
+		information. 
+		"""
+		# Distance from center
+		center=(self.goal*self.goalHigh)**0.5
+		distance=abs(log(values/center))
+		
+		if values.size==1:
+			return values
+		else:
+			if not total:
+				return values[distance.argmax(0)]
+			else:
+				return values[distance.argmax()]
+		
+	def worstCornerIndex(self, values, corners, total=False):
+		"""
+		Find the worst corner index. See :meth:`Nbase.worstCornerIndex` method 
+		for more information. 
+		"""
+		# Distance from center
+		center=(self.goal*self.goalHigh)**0.5
+		distance=abs(log(values/center))
+		
+		if not total:
+			return corners[distance.argmax(0)]
+		else:
+			return corners.ravel()[distance.argmax()]
+	
+	def __call__(self, value):
+		center=(self.goal*self.goalHigh)**0.5
+		
+		if (value<=0).any():
+			raise PyOpusError(DbgMsg("AG", "NlogBetween normalization requires values to be positive."))
+			
+		return where(value>center, log(value/self.goalHigh)/log(self.norm), log(self.goal/value)/log(self.norm))
+	
+	def report(self, name, nName=12, nGoal=12, nSigGoal=3):
+		"""
+		Format the goal as a string. The output is a string of the form 
+		
+		*name* < > (*goal* * *goalHigh*) ** 0.5
+		
+		See :meth:`Nbase.report` method for more information. 
+		"""
+		if self.goal.size!=1:
+			return "%*s < > %-*s" % (nName, name, nGoal, 'vector')
+		else:
+			return "%*s < > %-*.*e" % (nName, name, nGoal, nSigGoal, (self.goal*self.goalHigh)**0.5)
+		
+		
 # Linear two-segment shaping 
 class Slinear2(object):
 	"""
 	Two-segment linear shaping. Normalized performances above 0 (failing 
 	to satify the goal) are multiplied by *w*, while the ones below 0 
-	(satisfying the goal) are multiplied by *tw*. This shaping has a 
-	discontinuous first derivative at 0. 
+	(satisfying the goal) are multiplied by *tw*. If *w* differs from 
+	*tw* this shaping has a discontinuous first derivative at 0. 
 	
 	Objects of this class are callable. The calling comvention is 
 	``object(value)`` where *value* is an array of normalized performance 
@@ -371,7 +533,7 @@ class Slinear2(object):
 		shapedMeasure[badI]*=self.w
 		
 		return shapedMeasure
-		
+
 
 # Basic corner reduction class
 # Reducing contributions from multiple corners to one. 
