@@ -38,10 +38,12 @@ __all__ = [
 #------------------------------------------------------------------------------
 # Debugging
 
-def debug(msg):
+def debug(*args):
 	"""
 	Prints a debug message in the log. 
 	"""
+	# Format args as string and concatenate them
+	msg=" ".join([str(s) for s in args])
 	DbgMsgOut("MEAS", msg)
 
 #------------------------------------------------------------------------------
