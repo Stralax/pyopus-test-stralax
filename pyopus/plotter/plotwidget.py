@@ -707,7 +707,8 @@ class QPPlotWindow(QMainWindow):
 		
 		# Not limited
 		rect=self.childrenRect()
-		self.resize(rect.width(), rect.height())
+		# self.resize(rect.width(), rect.height())
+		self.canvasWidget.resize(rect.width(), rect.height())
 		
 	"""
 	This signal is emitted whenever the window is about to close. 
