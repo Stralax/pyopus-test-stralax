@@ -1,3 +1,24 @@
+Changelog for PyOPUS 0.11 (with respect to PyOPUS 0.10)
+======================================================
+simulator
+---------
+- support for current output in Spice Opus noise analysis
+- tf analysis support for Spice Opus
+- Ngspice simulator support
+- tf analysis support for Ngspice
+
+evaluator
+---------
+- analyses are sorted in PerformanceEvaluator to make it more deterministic
+- XatIrange improved, more sensible defaults
+- logarithmic normalization of measures
+- improved debug() function
+
+demo
+----
+- added a simple Ngspice example
+
+
 Changelog for PyOPUS 0.10 (with respect to PyOPUS 0.9)
 ======================================================
 simulator
