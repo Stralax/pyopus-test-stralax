@@ -326,7 +326,7 @@ def an_dc(start, stop, sweep, points, name, parameter, index=None):
 
 def an_tf(src, outp=None, outn=None, outcur=None):
 	"""
-	Generats the SPICE OPUS simulator command that invokes the small signal 
+	Generates the SPICE OPUS simulator command that invokes the small signal 
 	(TF) analysis. 
 	
 	*input* is the name of the independent voltage/current source that 
@@ -350,7 +350,7 @@ def an_tf(src, outp=None, outn=None, outcur=None):
 	
 def an_ac(start, stop, sweep, points):
 	"""
-	Generats the SPICE OPUS simulator command that invokes the small signal 
+	Generates the SPICE OPUS simulator command that invokes the small signal 
 	(AC) analysis. The range of the frequency sweep is given by *start* and 
 	*stop*. *sweep* is one of
 	
@@ -373,7 +373,7 @@ def an_ac(start, stop, sweep, points):
 		
 def an_tran(step, stop, start=0.0, maxStep=None, uic=False):
 	"""
-	Generats the SPICE OPUS simulator command that invokes the transient 
+	Generates the SPICE OPUS simulator command that invokes the transient 
 	analysis. The range of the time sweep is given by *start* and *stop*. 
 	*step* is the intiial time step. The upper limit on the time step is given 
 	by *maxStep*. If the *uic* flag is set to ``True`` the initial conditions 
@@ -400,7 +400,7 @@ def an_tran(step, stop, start=0.0, maxStep=None, uic=False):
 
 def an_noise(start, stop, sweep, points, input, outp=None, outn=None, outcur=None, ptsSum=1):
 	"""
-	Generats the SPICE OPUS simulator command that invokes the small signal 
+	Generates the SPICE OPUS simulator command that invokes the small signal 
 	noise analysis. The range of the frequency sweep is given by *start* and 
 	*stop*. sweep* is one of
 	

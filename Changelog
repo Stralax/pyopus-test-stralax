@@ -4,6 +4,8 @@ simulator
 ---------
 - spiceopus input file naming changed to <ID>.group_<n>.cir
 - spiceopus output file naming changed to <ID>.job_<n>.<job name>.raw
+- tf analysis support
+- Ngspice simulator support
 
 evaluator
 ---------
@@ -32,6 +34,7 @@ demo
 ----
 - added a simple bipolar amplifier design demo
 - added a simple bipolar amplifier design demo for gui
+- simple Ngspice example
 
 gui
 ---
