@@ -134,6 +134,10 @@ class QPMainWindow(QMainWindow):
 		# Create actions
 		self.createActions()
 		
+		# Print origin of PyOpus
+		import pyopus as _testimport
+		self.log("Using PyOpus from '%s'." % _testimport.__file__)
+		
 		# Load GUI config
 		self.readGUIConfig()
 		

@@ -232,7 +232,11 @@ def save_property(devices, params, indices=None):
 		
 	if indices is not None:
 		raise PyOpusError(DbgMsg("NGSI", "Property index is not supported."))
-		
+	else:
+		for name in inputDevices:
+			for param in inputParams:
+				compiledList.append('@'+name+'['+param+']')
+	
 	return compiledList
 
 
@@ -1236,10 +1240,21 @@ class NgspiceSimulationResults(SimulationResults):
 			else:
 				raise PyOpusError("Bad noise reference.")
 			
+			# Try both _ and . as separator, Ngspice is inconsistent in vector naming. 
 			if contrib is None:
-				spec=self.vector("onoise_"+str(name), resIndex=resIndex)/A
+				vec=self.vector_("onoise_"+str(name), resIndex=resIndex)
+				if vec is None:
+					vec=self.vector_("onoise."+str(name), resIndex=resIndex)
+					if vec is None:
+						raise PyOpusError("Output noise contribution from '%s' not found." % str(name))
+				spec=vec/A
 			else:
-				spec=self.vector("onoise_"+str(name)+"_"+str(contrib), resIndex=resIndex)/A
+				vec=self.vector_("onoise_"+str(name)+"_"+str(contrib), resIndex=resIndex)
+				if vec is None:
+					vec=self.vector_("onoise."+str(name)+"."+str(contrib), resIndex=resIndex)
+					if vec is None:
+						raise PyOpusError("Output noise contribution from '%s', '%s' not found." % (str(name), str(contrib)))
+				spec=vec/A
 		
 		return spec
 	
