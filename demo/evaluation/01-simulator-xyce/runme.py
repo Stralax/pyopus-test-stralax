@@ -89,29 +89,30 @@ if __name__=='__main__':
 			'saves': [
 				"all()", 
 				"i('vdd')", 
+				"p('X1:XMN4:M0', 'VGS')"
 			], 
 			'command': 'op()'
 		},
-		{	# Sixth job - noise analysis
-			'name': 'noise', 
-			'definitions': [
-				{ 'file': 'cmos180n.lib', 'section': 'tm' }, 
-				{ 'file': 'opamp.cir' }
-			], 
-			'params': {
-				'vdd': 2.0, 
-				'temperature': 100
-			}, 
-			'options': {
-				# Xyce complains about this option if noise analysis is run
-				# 'timeint method': 'trap'
-			}, 
-			'saves': [
-				'save_ns("x1:xmn2:m0", "id")', 
-				'save_ns("x1:xmn3:m0")'
-			], 
-			'command': 'noise(1, 1e6, "dec", 10, "vin", "out")'
-}
+		# {	# Sixth job - noise analysis
+		# 	'name': 'noise', 
+		# 	'definitions': [
+		# 		{ 'file': 'cmos180n.lib', 'section': 'tm' }, 
+		# 		{ 'file': 'opamp.cir' }
+		# 	], 
+		# 	'params': {
+		# 		'vdd': 2.0, 
+		# 		'temperature': 100
+		# 	}, 
+		# 	'options': {
+		# 		# Xyce complains about this option if noise analysis is run
+		# 		# 'timeint method': 'trap'
+		# 	}, 
+		# 	'saves': [
+		# 		'save_ns("x1:xmn2:m0", "id")', 
+		# 		'save_ns("x1:xmn3:m0")'
+		# 	], 
+		# 	'command': 'noise(1, 1e6, "dec", 10, "vin", "out")'
+		# }
 	]
 
 	# Input parameters
