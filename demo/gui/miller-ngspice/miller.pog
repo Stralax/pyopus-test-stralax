@@ -3852,6 +3852,6 @@
   ],
   "info": {
     "version": "1.1",
-    "description": "Analyzing a Miller opamp and postprocessing the results"
+    "description": "Analyzing a Miller opamp and postprocessing the results, nominal and corner-based design. "
   }
 }

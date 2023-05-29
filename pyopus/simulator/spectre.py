@@ -75,11 +75,11 @@ def ipath(input, outerHierarchy=None, innerHierarchy=None, objectType='inst'):
 	(equivalent to a list with only one string as a member). 
 	
 	The *objectType* argument is for compatibility with other simulators. 
-	Because SPICE OPUS treats the hierarchical paths of all objects in the 
+	Because Spectre treats the hierarchical paths of all objects in the 
 	same way, the return value does not depend on *objectType*. The available 
 	values of *objectType* are ``'inst'``, ``'mod'``, and ``'node'``. 
 	
-	SPICE OPUS hierarchical paths begin with the innermost instance followed 
+	Spectre hierarchical paths begin with the innermost instance followed 
 	by its enclosing instances. Colon (``:``) is used as the separator between 
 	instances in the hierarchy. So ``m1:x1:x2`` is an instance named ``m1`` 
 	that is a part of ``x1`` (inside ``x1``) which in turn is a part of ``x2`` 
@@ -143,7 +143,7 @@ def ipath(input, outerHierarchy=None, innerHierarchy=None, objectType='inst'):
 def save_all():
 	"""
 	Returns a save directive that saves all results the simulator normally 
-	saves in its output (in SPICE OPUS these are all node voltages and all 
+	saves in its output (in Spectre these are all node voltages and all 
 	currents flowing through voltage sources and inductances). 
 	"""
 	return [ '--all--' ]
@@ -155,8 +155,6 @@ def save_voltage(what):
 	If *what* is a list of strings a multiple save directives are returned 
 	instructing the simulator to save the voltages of nodes with names given 
 	by the *what* list. 
-	
-	Equivalent of SPICE OPUS ``save v(what)`` simulator command. 
 	"""
 	compiledList=[]
 	
@@ -479,19 +477,19 @@ class Spectre(Simulator):
 	The save directives from the simulator job description are evaluated in an 
 	environment where the following objects are available: 
 	
-	* ``all`` - a reference to the :func:`save_all` function
-	* ``v`` - a reference to the :func:`save_voltage` function
-	* ``i`` - a reference to the :func:`save_current` function
-	* ``p`` - a reference to the :func:`save_property` function
+	* ``all``   - a reference to the :func:`save_all` function
+	* ``v``     - a reference to the :func:`save_voltage` function
+	* ``i``     - a reference to the :func:`save_current` function
+	* ``p``     - a reference to the :func:`save_property` function
 	* ``ipath`` - a reference to the :func:`ipath` function
 	
 	Similarly the environment for evaluating the analysis command given in the 
 	job description consists of the following objects: 
 	
-	* ``op`` - a reference to the :func:`an_op` function
-	* ``dc`` - a reference to the :func:`an_dc` function
-	* ``ac`` - a reference to the :func:`an_ac` function
-	* ``tran`` - a reference to the :func:`an_tran` function
+	* ``op``    - a reference to the :func:`an_op` function
+	* ``dc``    - a reference to the :func:`an_dc` function
+	* ``ac``    - a reference to the :func:`an_ac` function
+	* ``tran``  - a reference to the :func:`an_tran` function
 	* ``noise`` - a reference to the :func:`an_noise` function
 	* ``ipath`` - a reference to the :func:`ipath` function
 	* ``param`` - a dictionary containing the members of the ``params`` entry 
@@ -506,9 +504,9 @@ class Spectre(Simulator):
 	``False`` (default) joins the save directives from all jobs in a job 
 	group. 
 	"""
-	def __init__(self, binary=None, args=[], debug=0, saveSplit=False):
+	def __init__(self, binary=None, args=[], debug=0, saveSplit=False, timeout=None):
 		Simulator.__init__(self, binary, args, debug)
-		
+		self.timeout = timeout
 		# Index of job group whose results were loaded last
 		self.loadedResultsGroup=None
 		# Loaded results for the loadedResultsGroup
@@ -880,14 +878,22 @@ class Spectre(Simulator):
 		try:
 			# Start simulator
 			p=subprocess.Popen(
-					[self.binary]+self.cmdline+[fileName], 
-					# universal_newlines=True, 
-					stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.PIPE
-				)
+				[self.binary]+self.cmdline+[fileName], 
+				# universal_newlines=True, 
+				stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.PIPE
+			)
 			
-			# Collect output
-			self.messages=p.stdout.read().decode("utf-8")
-			
+			try:
+				msgs, _ = p.communicate(timeout=self.timeout)
+				self.messages = msgs.decode("utf-8")
+			except subprocess.TimeoutExpired:
+				if self.debug>1:
+					DbgMsgOut("SPSI", "Simulation timeout")
+				p.kill()
+				msgs, _ = p.communicate()
+				self.messages = msgs.decode("utf-8")
+				spawnOK = False
+
 			if self.debug>2:
 				DbgMsgOut("SPSI", self.messages)
 			elif self.debug>1:

@@ -1,4 +1,4 @@
-* Simple opamp, 0.18u, 1.8V, SpiceOpus
+* Simple opamp, 0.18u, 1.8V, Ngspice
 
 * Any include or lib that is set from PyOPUS (specified in problem definition) 
 * must not be specified here. 
@@ -47,9 +47,9 @@ rout 5 5a r={r_out}
 .ends
 
 * Test topology
-x1 inp inn out vdd 0 bias 0 vdd) amp
-vdd vdd 0 dc={vdd}
-ibias vdd bias dc={ibias}
+x1 inp inn out vdd 0 bias 0 vdd amp
+vdd vdd 0 dc {vdd}
+ibias vdd bias dc {ibias}
 rfb out inn r={rfb}
 rin in inn r={rin}
 vcom inp 0 dc={vdd/2}

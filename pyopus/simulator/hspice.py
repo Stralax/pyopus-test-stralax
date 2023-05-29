@@ -89,7 +89,8 @@ def ipath(input, outerHierarchy=None, innerHierarchy=None, objectType='inst'):
 	specifying the instance hierarchy inner to the *input* instance. The 
 	innermost instance name is listed first. If *outerHierarchy* is not given 
 	*input* is assumed to be the outermost element in the hierarchy. Similarly 
-	if *innerHierarchy* is not given *input* is assumed to be the innermost element in teh hierarchy. 
+	if *innerHierarchy* is not given *input* is assumed to be the innermost 
+	element in the hierarchy. 
 	
 	Returns a string representing a hierarchical path. 
 	
@@ -169,7 +170,7 @@ def save_voltage(what):
 	"""
 	If *what* is a string it returns a save directive that instructs the 
 	simulator to save the voltage of node named *what* in simulator output. 
-	If *what* is a list of strings a multiple save directives are returned 
+	If *what* is a list of strings multiple save directives are returned 
 	instructing the simulator to save the voltages of nodes with names given 
 	by the *what* list. 
 	"""
@@ -208,17 +209,13 @@ def save_current(what):
 def save_property(devices, params, indices=None):
 	"""
 	Saves the properties given by the list of property names in *params* of 
-	instances with names given by the *devices* list. Also capable of handling 
-	properties that are vectors (although currently SPICE OPUS devices have no 
-	such properties). The indices of vector components that need to be saved is 
-	given by the *indices* list. 
+	instances with names given by the *devices* list. 
+	
+	*indices* is not supported by HSPICE.
 	
 	If *params*, *devices*, and *indices* have n, m, and o memebrs, n*m*o save 
 	directives are are returned describing all combinations of device name, 
 	property name, and index. 
-	
-	If *indices* is not given, save directives for scalar device properties 
-	are returned. Currently HSPICE devices have no vector properties. 
 	"""
 	compiledList=[]
 	
@@ -237,7 +234,7 @@ def save_property(devices, params, indices=None):
 			for param in inputParams:
 				compiledList.append(name+':'+param)
 	else:
-		raise PyOpusError("HSPICE does not support properties with indices.")
+		raise PyOpusError(DbgMsg("HSSI", "HSPICE does not support properties with indices."))
 	
 	return compiledList
 
@@ -292,12 +289,12 @@ def an_dc(start, stop, sweep, points, name, parameter, index=None):
 				devstr=str(parameter)
 		else:
 			if name[0].lower()!='v' and name[0].lower()!='i':
-				raise PyOpusError("HSPICE can't sweep elements other than independent sources")
+				raise PyOpusError(DbgMsg("HSSI", "HSPICE can't sweep elements other than independent sources"))
 			if parameter is not None and parameter.lower()!='dc':
-				raise PyOpusError("HSPICE can sweep only the dc parameter of independent sources")
+				raise PyOpusError(DbgMsg("HSSI", "HSPICE can sweep only the dc parameter of independent sources"))
 			devStr=str(name)
 	else:
-		raise PyOpusError("HSPICE does not support vector parameter sweep")
+		raise PyOpusError(DbgMsg("HSSI", "HSPICE does not support vector parameter sweep"))
 	
 	if sweep == 'lin':
 		anstr='.dc '+devStr+' lin '+str(points)+' '+str(start)+' '+str(stop)
@@ -306,7 +303,7 @@ def an_dc(start, stop, sweep, points, name, parameter, index=None):
 	elif sweep == 'oct':
 		anstr='.dc '+devStr+' oct '+str(points)+' '+str(start)+' '+str(stop)
 	else:
-		raise PyOpusError("Bad sweep type.")
+		raise PyOpusError(DbgMsg("HSSI", "Bad sweep type."))
 	
 	return ('dc', 'sw', anstr)
 
@@ -329,7 +326,7 @@ def an_ac(start, stop, sweep, points):
 	elif sweep == 'oct':
 		anstr='.ac oct '+str(points)+' '+str(start)+' '+str(stop)
 	else:
-		raise PyOpusError("Bad sweep type.")
+		raise PyOpusError(DbgMsg("HSSI", "Bad sweep type."))
 	
 	return ('ac', 'ac', anstr)
 
@@ -392,7 +389,7 @@ def an_noise(start, stop, sweep, points, input, outp, outn=None, ptsSum=1):
 	elif sweep=='oct':
 		anstr='.ac '+' oct '+str(points)+" "+str(start)+" "+str(stop)
 	else:
-		raise PyOpusError("Bad sweep type.")
+		raise PyOpusError(DbgMsg("HSSI", "Bad sweep type."))
 	
 	return ('noise', 'ac', anstr+'\n.noise '+outspec+' '+input)
 
@@ -416,19 +413,19 @@ class HSpice(Simulator):
 	The save directives from the simulator job description are evaluated in an 
 	environment where the following objects are available: 
 	
-	* ``all`` - a reference to the :func:`save_all` function
-	* ``v`` - a reference to the :func:`save_voltage` function
-	* ``i`` - a reference to the :func:`save_current` function
-	* ``p`` - a reference to the :func:`save_property` function
+	* ``all``   - a reference to the :func:`save_all` function
+	* ``v``     - a reference to the :func:`save_voltage` function
+	* ``i``     - a reference to the :func:`save_current` function
+	* ``p``     - a reference to the :func:`save_property` function
 	* ``ipath`` - a reference to the :func:`ipath` function
 	
 	Similarly the environment for evaluating the analysis command given in the 
 	job description consists of the following objects: 
 	
-	* ``op`` - a reference to the :func:`an_op` function
-	* ``dc`` - a reference to the :func:`an_dc` function
-	* ``ac`` - a reference to the :func:`an_ac` function
-	* ``tran`` - a reference to the :func:`an_tran` function
+	* ``op``    - a reference to the :func:`an_op` function
+	* ``dc``    - a reference to the :func:`an_dc` function
+	* ``ac``    - a reference to the :func:`an_ac` function
+	* ``tran``  - a reference to the :func:`an_tran` function
 	* ``noise`` - a reference to the :func:`an_noise` function
 	* ``ipath`` - a reference to the :func:`ipath` function
 	* ``param`` - a dictionary containing the members of the ``params`` entry 
@@ -437,9 +434,9 @@ class HSpice(Simulator):
 	  method. The parameters values given in the job description take 
 	  precedence over the values passed to the :meth:`setInputParameters` method. 
 	"""
-	def __init__(self, binary=None, args=[], debug=0):
+	def __init__(self, binary=None, args=[], debug=0, timeout=None):
 		Simulator.__init__(self, binary, args, debug)
-		
+		self.timeout = timeout
 		self._compile()
 	
 	@classmethod
@@ -539,11 +536,11 @@ class HSpice(Simulator):
 			saveList=eval(saveDirective, globals(), evalEnv)
 
 			if type(saveList) is not list: 
-				raise PyOpusError("Save directives must evaluate to a list of strings.")
+				raise PyOpusError(DbgMsg("HSSI", "Save directives must evaluate to a list of strings."))
 				
 			for save in saveList:
 				if type(save) is not str:
-					raise PyOpusError("Save directives must evaluate to a list of strings.")
+					raise PyOpusError(DbgMsg("HSSI", "Save directives must evaluate to a list of strings."))
 			
 			compiledList+=saveList
 			
@@ -911,12 +908,22 @@ class HSpice(Simulator):
 					stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.PIPE
 				)
 				
-				# Collect output
-				self.messages=p.stdout.read().decode("utf-8")
-			
 			# Now wait for the process to finish. If we don't wait p might get garbage-collected before the
 			# actual process finishes which can result in a crash of the interpreter. 
-			retcode=p.wait()
+
+			# Nothing important goes to stdout, throw away
+			try:
+				if platform.system()=='Windows':
+					# Nothing goes to output, wait
+					retcode=p.wait(timeout=self.timeout)
+				else:
+					# On Linux collect output and throw away, we will read the .lis file
+					_, _ = p.communicate(timeout=self.timeout)
+			except subprocess.TimeoutExpired:
+				if self.debug>1:
+					DbgMsgOut("HSSI", "Simulation timeout")
+				p.kill()
+				spawnOK = False
 			
 			# Nothing goes to stdout so we must read the .lis file
 			if 1 or platform.system()=='Windows':
@@ -931,7 +938,16 @@ class HSpice(Simulator):
 				DbgMsgOut("HSSI", self.messages)
 			elif self.debug>1:
 				DbgMsgOut("HSSI", self.messages[-400:])
-			
+
+			# Now wait for the process to finish. If we don't wait p might get garbage-collected before the
+			# actual process finishes which can result in a crash of the interpreter. 
+			if platform.system()=='Windows':
+				retcode=p.wait()		
+			else:
+				# On Linux collect the rest of the output
+				_, _ = p.communicate()
+				retcode=p.returncode
+
 			# Check return code. Nonzero return code means that something has gone bad. 
 			# At least the simulator says so. 
 			if retcode!=0:

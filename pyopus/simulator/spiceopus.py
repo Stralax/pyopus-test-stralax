@@ -182,7 +182,7 @@ def save_voltage(what):
 	"""
 	If *what* is a string it returns a save directive that instructs the 
 	simulator to save the voltage of node named *what* in simulator output. 
-	If *what* is a list of strings a multiple save directives are returned 
+	If *what* is a list of strings multiple save directives are returned 
 	instructing the simulator to save the voltages of nodes with names given 
 	by the *what* list. 
 	
@@ -463,20 +463,20 @@ class SpiceOpus(Simulator):
 	The save directives from the simulator job description are evaluated in an 
 	environment where the following objects are available: 
 	
-	* ``all`` - a reference to the :func:`save_all` function
-	* ``v`` - a reference to the :func:`save_voltage` function
-	* ``i`` - a reference to the :func:`save_current` function
-	* ``p`` - a reference to the :func:`save_property` function
+	* ``all``   - a reference to the :func:`save_all` function
+	* ``v``     - a reference to the :func:`save_voltage` function
+	* ``i``     - a reference to the :func:`save_current` function
+	* ``p``     - a reference to the :func:`save_property` function
 	* ``ipath`` - a reference to the :func:`ipath` function
 	
 	Similarly the environment for evaluating the analysis command given in the 
 	job description consists of the following objects: 
 	
-	* ``op`` - a reference to the :func:`an_op` function
-	* ``dc`` - a reference to the :func:`an_dc` function
-	* ``tf`` - a reference to the :func:`an_tf` function
-	* ``ac`` - a reference to the :func:`an_ac` function
-	* ``tran`` - a reference to the :func:`an_tran` function
+	* ``op``    - a reference to the :func:`an_op` function
+	* ``dc``    - a reference to the :func:`an_dc` function
+	* ``tf``    - a reference to the :func:`an_tf` function
+	* ``ac``    - a reference to the :func:`an_ac` function
+	* ``tran``  - a reference to the :func:`an_tran` function
 	* ``noise`` - a reference to the :func:`an_noise` function
 	* ``ipath`` - a reference to the :func:`ipath` function
 	* ``param`` - a dictionary containing the members of the ``params`` entry 
@@ -488,7 +488,7 @@ class SpiceOpus(Simulator):
 	"""
 	def __init__(self, binary=None, args=[], debug=0, timeout=None):
 		Simulator.__init__(self, binary, args, debug)
-		self.timeout = timeout;
+		self.timeout = timeout
 		self._compile()
 	
 	@classmethod
@@ -839,26 +839,24 @@ class SpiceOpus(Simulator):
 		try:
 			# Start simulator
 			p=subprocess.Popen(
-					cmdLineList, 
-					# universal_newlines=True, # Does not work with python3
-					stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.PIPE
-				)
+				cmdLineList, 
+				# universal_newlines=True, # Does not work with python3
+				stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.PIPE
+			)
 			
 			# Send quit command
 			try:
-				self.messages, _ = p.communicate(
+				msgs, _ = p.communicate(
 					bytes('set noaskquit\nquit\n', 'utf-8'), 
 					timeout=self.timeout
 				)
-				if self.debug>0:
-					self.messages=self.messages.decode("utf-8")
+				self.messages=msgs.decode("utf-8")
 			except subprocess.TimeoutExpired:
 				if self.debug>1:
 					DbgMsgOut("SOSI", "Simulation timeout")
 				p.kill()
-				self.messages, _ = p.communicate()
-				if self.debug>0:
-					self.messages=self.messages.decode("utf-8")
+				msgs, _ = p.communicate()
+				self.messages=msgs.decode("utf-8")
 				spawnOK = False
 			#p.stdin.write(bytes('set noaskquit\nquit\n', 'utf-8'))
 			#p.stdin.flush()
