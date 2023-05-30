@@ -17,3 +17,4 @@ m0 drain gate_int source bulk nmosmod w={w*(1+vu0r)} l={l} m={m} ad={w*0.18u} as
 vgmm gate gate_int dc={vvt}
 m0 drain gate_int source bulk pmosmod w={w*(1+vu0r)} l={l} m={m} ad={w*0.18u} as={w*0.18u} pd={2*(w+0.18u)} ps={2*(w+0.18u)} nrs={0.18u/w} nrd={0.18u/w}
 .ends
+

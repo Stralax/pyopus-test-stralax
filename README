@@ -313,7 +313,7 @@ Tested under Windows 10
 	Python libraries (in command prompt)
 		pip install setuptools
 		pip install wheel
-	pzthon -
+	python -
 3. Start VS 2019 x64 Native Tools Command Prompt, 
    go to the folder where PyOPUS sources are located, and type
 	pack.bat

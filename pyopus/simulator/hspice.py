@@ -572,7 +572,7 @@ class HSpice(Simulator):
 		* ``simulatorID.sp`` - the main simulator input file
 		
 		These files must be generated every time new input parameter values 
-		are set with the :meth:`setInputParaneters` method. 
+		are set with the :meth:`setInputParameters` method. 
 		
 		The ``simulatorID_analysis.lib`` file is a library file with sections 
 		named ``anFileEndingIndex`` where ``FileEnding`` is the one returned 

@@ -344,7 +344,7 @@ def an_ac(start, stop, sweep, points):
 	* ``'oct'`` - logarithmic sweep with points per octave 
 	  (scale range of 1..2) given by *points*
 	
-	Equivalent of Xyce ``ac `` simulator command. 
+	Equivalent of Xyce ``.ac`` simulator command. 
 	"""
 	if sweep == 'lin':
 		return ('ac', '.ac lin '+str(points)+' '+str(start)+' '+str(stop))
@@ -362,14 +362,14 @@ def an_tran(step, stop, start=0.0, maxStep=None, uic=False):
 	*step* is the intiial time step. The upper limit on the time step is given 
 	by *maxStep*. If the *uic* flag is set to ``True`` the initial conditions 
 	given by ``.ic`` simulator directives and initial conditions specified as 
-	instance parameters (e.g. ``ic`` paraneter of capacitor) are used as the 
+	instance parameters (e.g. ``ic`` parameter of capacitor) are used as the 
 	first point of the transient analysis instead of the operating point 
 	analysis results. 
 	
 	If *uic* is ``True`` and *maxStep* is not given, the default value 
 	*maxStep* is *step*. 
 	
-	Equivalent of Xyce ``tran`` simulator command. 
+	Equivalent of Xyce ``.tran`` simulator command. 
 	"""
 	if uic:
 		if maxStep is None:
@@ -403,7 +403,7 @@ def an_noise(start, stop, sweep, points, input, outp=None, outn=None, outcur=Non
 	
 	*ptsSum* is not supported by Xyce and is ignored.
 	
-	Equivalent of Xyce ``noise`` simulator command. 
+	Equivalent of Xyce ``.noise`` simulator command. 
 	"""
 	if outp is not None and outn is None and outcur is None:
 		outspec="v("+str(outp)+")"

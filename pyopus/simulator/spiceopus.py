@@ -378,7 +378,7 @@ def an_tran(step, stop, start=0.0, maxStep=None, uic=False):
 	*step* is the intiial time step. The upper limit on the time step is given 
 	by *maxStep*. If the *uic* flag is set to ``True`` the initial conditions 
 	given by ``.ic`` simulator directives and initial conditions specified as 
-	instance parameters (e.g. ``ic`` paraneter of capacitor) are used as the 
+	instance parameters (e.g. ``ic`` parameter of capacitor) are used as the 
 	first point of the transient analysis instead of the operating point 
 	analysis results. 
 	

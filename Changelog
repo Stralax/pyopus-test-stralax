@@ -3,9 +3,10 @@ Changelog for PyOPUS 0.11 (with respect to PyOPUS 0.10)
 simulator
 ---------
 - support for current output in Spice Opus noise analysis
-- tf analysis support for Spice Opus
 - Ngspice simulator support
-- tf analysis support for Ngspice
+- Xyce simulator support
+- tf analysis support for Spice Opus and Ngspice
+- timeout support for HSPICE and Spectre
 
 evaluator
 ---------
@@ -17,6 +18,8 @@ evaluator
 demo
 ----
 - added a simple Ngspice example
+- Miller OTA demo examples for Ngspice and Xyce
+- GUI Miller OTA example for Ngspice and Xyce
 
 
 Changelog for PyOPUS 0.10 (with respect to PyOPUS 0.9)
