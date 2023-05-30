@@ -10,9 +10,10 @@
    simulator.base.rst
    simulator.spiceopus.rst
    simulator.ngspice.rst
+   simulator.xyce.rst
    simulator.spectre.rst
-   simulator.rawfile.rst
    simulator.hspice.rst
+   simulator.rawfile.rst
    simulator.hspicefile.rst
    
    
