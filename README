@@ -60,13 +60,22 @@ Tested under Debian 11 (Bullseye) amd64
 		python3-pyqtgraph
 		python3-cvxopt
 		gfortran (for CUTEr support)
+
+    Debian 11 (Bullseye) does not provide python3 datatable. Therefore you 
+    have to install it manually via pip. If run pip3 as root the package 
+    will be installed in 
+        /usr/local 
+    If you run pip3 as an ordinary user it will install the package in
+        ~/.local/lib/python*.*/site-packages
+    Install datatable by typing
+        pip3 install datatable
        
 3. Install PyOPUS
 	Get the PyOPUS .whl file for Linux from
-		http://fides.fe.uni-lj.si/pyopus/download/0.10/PyOPUS-0.10-cp39-cp39-linux_x86_64.whl
+		http://fides.fe.uni-lj.si/pyopus/download/0.11/PyOPUS-0.11-cp39-cp39-linux_x86_64.whl
 	
 	Now you can install PyOPUS. Become root and type 
-		pip3 install PyOPUS-0.10-cp39-cp39-linux_x86_64.whl
+		pip3 install PyOPUS-0.11-cp39-cp39-linux_x86_64.whl
 	
 
 Installation for Windows (quickstart)
@@ -82,14 +91,14 @@ Tested under Windows 10
     	Install to c:\SpiceOpus
 	Reboot. 
 
-3. Download PyOPUS 0.10 Windows quickstart from 
+3. Download PyOPUS 0.11 Windows quickstart from 
 	http://fides.fe.uni-lj.si/pyopus/download/0.10/PyOPUS-0.10-quickstart-win_amd64.zip
 	
-   Unpack the zip file to c:\. 
-   This will create folder c:\PyOPUS-0.10-quickstart-win_amd64
+    Unpack the zip file to c:\. 
+    This will create folder c:\PyOPUS-0.11-quickstart-win_amd64
    
 4. Install Python3
-   In c:\PyOPUS-0.10-quickstart-win_amd64 run the Python3 installer
+    In c:\PyOPUS-0.11-quickstart-win_amd64 run the Python3 installer
 	python-3.10.4-amd64.exe
 		Check "Add Python to path"
 		Click "Customize installation"
@@ -103,19 +112,16 @@ Tested under Windows 10
 		Install to c:\Python310
 
 5. Install Microsoft MPI
-   In c:\PyOPUS-0.10-quickstart-win_amd64 run the MSMPI installer
-	msmpisetup.exe
+    In c:\PyOPUS-0.11-quickstart-win_amd64 run the MSMPI installer
+    msmpisetup.exe
 
 6. Install prerequisite wheel files and PyOPUS
-   We suggest you use packages from Christoph Gohlke's site 
-	http://www.lfd.uci.edu/~gohlke/pythonlibs/
-	
-   The required wheel files from that site are in c:\PyOPUS-0.10-quickstart-win_amd64
-   along with the PyOPUS wheel file. Install them by running 
+    The required wheel files are in c:\PyOPUS-0.10-quickstart-win_amd64
+    along with the PyOPUS wheel file. Install them by running 
    	install.bat
 
 7. Now you can delete
-	c:\PyOPUS-0.10-quickstart-win_amd64
+	c:\PyOPUS-0.11-quickstart-win_amd64
 	
 	
 Installation for Windows (from your own package sources)
@@ -256,19 +262,19 @@ This is uncharted territory. Reports are welcome.
 Demos and documentation
 =======================
 Demos and documentation in html format are available as a .tar.gz archive at 
-	http://fides.fe.uni-lj.si/pyopus/download/0.10/PyOPUS-0.10-doc-demo.tar.gz
+	http://fides.fe.uni-lj.si/pyopus/download/0.11/PyOPUS-0.11-doc-demo.tar.gz
 
 Unpacked demos are available for browsing at
-	http://fides.fe.uni-lj.si/pyopus/download/0.10/demo
+	http://fides.fe.uni-lj.si/pyopus/download/0.11/demo
 
 Unpacked docs can be browsed at
-	http://fides.fe.uni-lj.si/pyopus/download/0.10/docsrc/_build/html
+	http://fides.fe.uni-lj.si/pyopus/download/0.11/docsrc/_build/html
 	
 	
 Building PyOPUS from sources
 ============================
 Download the source package from 
-	http://fides.fe.uni-lj.si/pyopus/download/0.10/PyOPUS-0.10.tar.gz
+	http://fides.fe.uni-lj.si/pyopus/download/0.11/PyOPUS-0.11.tar.gz
 and unpack it. 
 
 Building for Linux (wheel, demos and documentation, and source)

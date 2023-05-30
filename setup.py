@@ -99,6 +99,7 @@ dependencies=[
         'pyqtgraph', 
         'lxml', 
         'pyqt5', 
+		'datatable'
 ]
 
 # Debian bug still present, pyqt5 from .deb package is not correctly registered 
@@ -218,7 +219,7 @@ else:
 
 # Settings
 setup(name='PyOPUS',
-	version='0.10',
+	version='0.11',
 	description='A simulation-based design optimization library',
 	long_description=\
 """
@@ -243,10 +244,10 @@ thousands of problems in the CUTEr/CUTEst collection. Benchmark results can
 be converted to data profiles that visualize the relative performance of 
 optimization algorithms. 
 
-The ``pyopus.simulator`` module currently supports SPICE OPUS, HSPICE, and 
-SPECTRE (supports OP, DC, AC, TRAN, and NOISE analyses, as well as, collecting 
-device properties like Vdsat). The interface is simple can be easily extended to 
-support any simulator.
+The ``pyopus.simulator`` module currently supports SPICE OPUS, Ngspice, Xyce, 
+HSPICE, and SPECTRE (supports OP, DC, TF, AC, TRAN, and NOISE analyses, as 
+well as, collecting device properties like Vdsat). The interface is simple 
+can be easily extended to support any simulator.
 
 PyOPUS provides an extensible library of postprocessing functions which
 enable you to easily extract performance measures like gain, bandwidth, rise
