@@ -1,6 +1,6 @@
 #!/bin/bash
 
-basename="PyOPUS-0.10"
+basename="PyOPUS-0.11"
 
 docdemofile=$basename-doc-demo.tar.gz
 
