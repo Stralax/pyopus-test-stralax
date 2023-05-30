@@ -1,5 +1,7 @@
 @echo off
 
+pip uninstall pyopus
+
 echo Cleaning up
 rmdir /s /q build
 rmdir /s /q dist
