@@ -99,8 +99,14 @@ dependencies=[
         'pyqtgraph', 
         'lxml', 
         'pyqt5', 
-		'datatable'
 ]
+
+# We are using python-datatable instead of datatable under Windows
+# python-datatable is built automatically and is available in binary form
+if platform.system()=='Windows':
+	dependencies.append('python-datatable')
+else:
+	dependencies.append('datatable')
 
 # Debian bug still present, pyqt5 from .deb package is not correctly registered 
 # so it appears as if it is not installed
