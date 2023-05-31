@@ -28,13 +28,6 @@ rm -f PyOPUS.egg-link
 rm -f site.py*
 
 echo
-echo Building documentation
-cd docsrc
-make clean
-make html
-cd ..
-
-echo
 echo Building source distribution
 python3 setup.py sdist
 
@@ -59,6 +52,18 @@ cd ..
 rm -rf build/$basename
 
 # Developer install via pip3
-# echo
-# echo Performing developer install in current folder. 
-# pip3 install -e . --no-deps
+echo
+echo Performing developer install in current folder. 
+pip3 install -e . --no-deps
+
+echo
+echo Building documentation
+cd docsrc
+make clean
+make html
+cd ..
+
+# Uninstall PyOpus
+pip3 uninstall -y pyopus
+
+

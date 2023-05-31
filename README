@@ -304,13 +304,7 @@ Tested under Debian 11 (Bullseye) amd64
 	python3-wheel
 	python3-setuptools
 
-3. If PyOpus was installed in development mode (editable install) 
-   uninstall it before building by typing
-    pip3 uninstall pyopus
-
-   This command is commented out in the beginning of the pack script. 
-
-4. In the folder where PyOPUS sources are located type
+3. In the folder where PyOPUS sources are located type
 	./pack
    
    The wheel file, demos and documentation, and the source package 
@@ -360,5 +354,14 @@ Under Linux type:
 Under Windows type:
     pip install -e .
 
-This command is commented out at the end of the pack script for 
-Linux (i.e. pack.bat file for Windows). 
+This command is commented out at the end of the pack.bat script for 
+Windows. 
+
+Under Linux development install is performed by the pack script before 
+the documetation is built in order for Sphinx to be able to import 
+PyOpus modules. After the documentation is buil PyOpus in uninstalled. 
+If you want to keep PyOpus installed in development mode, comment out 
+the line 
+    pip3 uninstall -y pyopus
+
+at the end of the pack script. 

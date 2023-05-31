@@ -24,7 +24,7 @@ revision=int(revision_str.split(' ')[1])
 # Get host ID (IP and hostname), works only for IPv4 
 # (myName, myAliases, myIPs)=gethostbyname_ex(gethostname()) 
 myName=gethostname()
-"Hostname where this instance of PyOPUS is running."
+"Hostname where this instance of PyOPUS is running." 
 
 # Task id
 pid=getpid()
