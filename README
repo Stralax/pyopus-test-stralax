@@ -359,7 +359,7 @@ Windows.
 
 Under Linux development install is performed by the pack script before 
 the documetation is built in order for Sphinx to be able to import 
-PyOpus modules. After the documentation is buil PyOpus in uninstalled. 
+PyOpus modules. After the documentation is built PyOpus in uninstalled. 
 If you want to keep PyOpus installed in development mode, comment out 
 the line 
     pip3 uninstall -y pyopus
