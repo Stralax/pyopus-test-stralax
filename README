@@ -303,8 +303,14 @@ Tested under Debian 11 (Bullseye) amd64
 	python3-sphinx-rtd-theme
 	python3-wheel
 	python3-setuptools
-	
-3. In the folder where PyOPUS sources are located type
+
+3. If PyOpus was installed in development mode (editable install) 
+   uninstall it before building by typing
+    pip3 uninstall pyopus
+
+   This command is commented out in the beginning of the pack script. 
+
+4. In the folder where PyOPUS sources are located type
 	./pack
    
    The wheel file, demos and documentation, and the source package 
@@ -323,7 +329,14 @@ Tested under Windows 10
 		pip install setuptools
 		pip install wheel
 	python -
-3. Start VS 2019 x64 Native Tools Command Prompt, 
+
+3. If PyOpus was installed in development mode (editable install) 
+   uninstall it before building by typing
+    pip uninstall pyopus
+
+   This command is commented out in the beginning of pack.bat. 
+
+4. Start VS 2019 x64 Native Tools Command Prompt, 
    go to the folder where PyOPUS sources are located, and type
 	pack.bat
    
@@ -332,14 +345,20 @@ Tested under Windows 10
 
 Install PyOPUS for development (in source folders)
 --------------------------------------------------
+In this way PyOpus is installed in the folder where the sources 
+used for building it are located. In this way all changes to .py 
+files will affect te behavior of the library immediately. This 
+kind of installation is also referred to as editable install. 
+
 Enter the source folder (where pyopus/ subfolder is located). 
-After building PyOPUS with 
+First, build PyOpus with 
 	python3 setup.py build
 	
-type:
+Under Linux type:
 	pip3 install -e .
-	
-Note that this step is automatically performed by the pack (Linux) and 
-pack.bat (Windows) scripts. To skip this step coment out the last part 
-of the two scripts. 
 
+Under Windows type:
+    pip install -e .
+
+This command is commented out at the end of the pack script for 
+Linux (i.e. pack.bat file for Windows). 

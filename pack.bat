@@ -1,6 +1,8 @@
 @echo off
 
-pip uninstall pyopus
+rem Uninstall before building
+rem echo Uninstalling PyOpus. 
+rem pip uninstall pyopus
 
 echo Cleaning up
 rmdir /s /q build
@@ -10,5 +12,7 @@ echo Building wheel
 python setup.py build
 python setup.py bdist_wheel
 
-echo Developer install
-pip install -e .
+rem Developer install via pip3
+rem echo
+rem echo Performing developer install in current folder. 
+rem pip install -e .

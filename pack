@@ -4,6 +4,10 @@ basename="PyOPUS-0.11"
 
 docdemofile=$basename-doc-demo.tar.gz
 
+# Uninstall before building
+# echo Uninstalling PyOpus. 
+# pip3 uninstall pyopus
+
 #######
 
 echo Cleaning up
@@ -55,7 +59,6 @@ cd ..
 rm -rf build/$basename
 
 # Developer install via pip3
-echo
-echo Performing developer install in current folder. 
-pip3 install -e . --no-deps
-
+# echo
+# echo Performing developer install in current folder. 
+# pip3 install -e . --no-deps

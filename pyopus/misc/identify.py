@@ -14,7 +14,7 @@ __all__ = [ 'locationID', 'revision' ]
 revision_str="$Rev$"  
 """
 Temporary storage for revision number where Subversion writes the 
-revision number.
+revision number. 
 """
 
 revision=int(revision_str.split(' ')[1])
