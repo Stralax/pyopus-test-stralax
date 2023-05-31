@@ -326,7 +326,7 @@ Tested under Windows 10
 
 3. If PyOpus was installed in development mode (editable install) 
    uninstall it before building by typing
-    pip uninstall pyopus
+	pip uninstall pyopus
 
    This command is commented out in the beginning of pack.bat. 
 
@@ -352,7 +352,7 @@ Under Linux type:
 	pip3 install -e .
 
 Under Windows type:
-    pip install -e .
+	pip install -e .
 
 This command is commented out at the end of the pack.bat script for 
 Windows. 
@@ -362,6 +362,6 @@ the documetation is built in order for Sphinx to be able to import
 PyOpus modules. After the documentation is built PyOpus in uninstalled. 
 If you want to keep PyOpus installed in development mode, comment out 
 the line 
-    pip3 uninstall -y pyopus
+	pip3 uninstall -y pyopus
 
 at the end of the pack script. 
