@@ -59,11 +59,14 @@ Tested under Debian 11 (Bullseye) amd64
 		python3-lxml
 		python3-pyqtgraph
 		python3-cvxopt
+        python3-pandas
 		gfortran (for CUTEr support)
 
-    Debian 11 (Bullseye) does not provide python3 datatable. Therefore you 
-    have to install it manually via pip. If run pip3 as root the package 
-    will be installed in 
+    You can also install datatable. It is faster than pandas. Datatable is 
+    not a replacement for pandas, but PyOpus uses it if it is available. 
+    Because there is no Debian package for datatables you have to install 
+    it manually with pip3 from PyPI. If you run pip3 as root the package will 
+    be installed in 
         /usr/local 
     If you run pip3 as an ordinary user it will install the package in
         ~/.local/lib/python*.*/site-packages
@@ -140,7 +143,10 @@ Tested under Windows 10
 3. Download Microsoft MPI and install it. 
 
 4. Install Python libraries
-   wheel setuptools numpy scipy cvxopt matplotlib greenlet mpi4py lxml pyqt5 pyqtgraph python-datatable
+   wheel setuptools numpy scipy cvxopt matplotlib greenlet mpi4py lxml pyqt5 pyqtgraph pandas
+
+   Optionally you can also install 
+   python-datatable
    
    Make sure mpi4py you are using is linked against the installed version of Microsoft MPI. 
    

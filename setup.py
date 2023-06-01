@@ -99,14 +99,13 @@ dependencies=[
         'pyqtgraph', 
         'lxml', 
         'pyqt5', 
+		'pandas', 
 ]
 
-# We are using python-datatable instead of datatable under Windows
-# python-datatable is built automatically and is available in binary form
-if platform.system()=='Windows':
-	dependencies.append('python-datatable')
-else:
-	dependencies.append('datatable')
+# You can use datatable. It is faster than pandas. If datatable is 
+# found PyOpus uses it. You can install it with pip. Under Windows
+# install python-datatable because the datatable package in PyPI 
+# has no Windows binaries. 
 
 # Debian bug still present, pyqt5 from .deb package is not correctly registered 
 # so it appears as if it is not installed

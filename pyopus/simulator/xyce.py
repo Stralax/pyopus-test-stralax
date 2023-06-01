@@ -19,9 +19,12 @@ appear in the simulator options list.
 The Xyce interface does no joblist optimization because there can be none due 
 to the way Xyce is designed. 
 
-Furthermore, Xyce noise analysis cannot store results in rawfile format. We 
-have to resort to csv format which is less efficient. We read it with the 
-datatable Python package. 
+Furthermore, Xyce noise analysis cannot store results in rawfile format.  
+Therefore csv format is used which is less efficient. It is read with the 
+datatable Python package. If datatable is not available Pandas is used 
+which is somewhat slower. You can check if datatable is used by looking at 
+``pyopus.simulator.xyce.datatable``. If it is not ``None`` datatable is 
+used for loading csv files. 
 """
 
 import subprocess
@@ -34,8 +37,12 @@ from ..misc.env import environ
 from ..misc.debug import DbgMsgOut, DbgMsg
 from .. import PyOpusError
 from pprint import pprint
-import datatable as dt
 from datetime import datetime
+try:
+	import datatable
+except:
+	import pandas
+	datatable=None
 
 
 __all__ = [ 'ipath', 'save_all', 'save_voltage', 'save_current', 'save_property', 
@@ -922,6 +929,7 @@ class Xyce(Simulator):
 				else:
 					rawData=raw_read(fileName)
 			except:
+				raise
 				rawData=None
 			
 		else:
@@ -992,9 +1000,6 @@ class Xyce(Simulator):
 		return [[i] for i in range(len(self.jobList))]
 
 def loadCsvAsRaw(fileName, title, name):
-	# Skip header because it is incorrectly formated (names with commas are not quoted)
-	data=dt.fread(fileName, header=False, skip_to_line=2)
-	
 	# Bad column names when a column name contains a comma
 	# cnames=data.names 
 	
@@ -1014,9 +1019,21 @@ def loadCsvAsRaw(fileName, title, name):
 				cnames.append(l[last:ii])
 				last=ii+1
 	
-	vectors={cnames[ii]: data.to_numpy(column=ii) for ii in range(len(cnames))}
-	scaleName=cnames[0]
+	# Skip header because it is incorrectly formated (names with commas are not quoted)
+	if datatable is not None:
+		# Use datatable
+		data=datatable.fread(fileName, header=False, skip_to_line=2)
 	
+		vectors={cnames[ii]: data.to_numpy(column=ii) for ii in range(len(cnames))}
+		scaleName=cnames[0]
+	else:
+		# Use pandas
+		data=pandas.read_csv(fileName, header=None, skiprows=1)
+		
+		npData=data.to_numpy()
+		vectors={cnames[ii]: npData[:,ii] for ii in range(len(cnames))}
+		scaleName=cnames[0]
+
 	tstamp=os.path.getmtime(fileName)
 	# Format as 'Mon May 29 07:34:26 2023'
 	date=datetime.utcfromtimestamp(tstamp).strftime('%a %b %d %H:%M:%S %Y')
