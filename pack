@@ -64,6 +64,6 @@ make html
 cd ..
 
 # Uninstall PyOpus
-pip3 uninstall -y pyopus
+# pip3 uninstall -y pyopus
 
 

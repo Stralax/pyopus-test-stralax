@@ -31,7 +31,7 @@ pid=getpid()
 "Task ID of the process under which this instance of PyOPUS is running." 
 
 tid=0
-"Microthread ID. Set by module :mod:`pyopus.parallel.cooperative`"
+"Microthread ID. Set by module :mod:`pyopus.parallel.cooperative`" 
 
 # Fingerprint: hostname_pid_microthread
 def locationID():
