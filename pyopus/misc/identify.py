@@ -28,7 +28,7 @@ myName=gethostname()
 
 # Task id
 pid=getpid()
-"Task ID of the process under which this instance of PyOPUS is running."
+"Task ID of the process under which this instance of PyOPUS is running." 
 
 tid=0
 "Microthread ID. Set by module :mod:`pyopus.parallel.cooperative`"
