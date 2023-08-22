@@ -17,7 +17,7 @@ rm -rf dist
 
 echo
 echo Building wheel
-python3 -m build --wheel
+python3 -m build --no-isolation --wheel
 
 # Remove past developer install
 echo 
@@ -30,7 +30,7 @@ rm -f site.py*
 echo
 echo Building source distribution
 rm MANIFEST
-python3 -m build --sdist
+python3 -m build --no-isolation --sdist
 
 echo
 echo Collecting files for docs and demos

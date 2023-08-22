@@ -373,7 +373,7 @@ Tested under Windows 10
 	Python libraries (in command prompt)
 		pip install setuptools
 		pip install wheel
-	python -
+		pip install build
 
 3. If PyOpus was installed in development mode (editable install) 
    uninstall it before building by typing
