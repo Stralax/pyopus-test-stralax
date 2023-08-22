@@ -72,9 +72,9 @@ sure the PyOPUS installation folder is listed in the PYTHONPATH
 environmental variable if PyOPUS is not installed in the Python libraries 
 folder. 
 
-To make KiCad 5 behave in the same manner as KiCad 4 when placing symbols, 
-select Preferences/General Options in the menu. Select the Editing tab. 
-Uncheck:
+To make KiCad 5/6 behave in the same manner as KiCad 4 when placing symbols, 
+select Preferences/General Options (Preferences/Editing Options in KiCad 6) 
+in the menu. Select the Editing tab. Uncheck:
   
   * Automatically place symbol fields
   * Allow field autoplace to change justification

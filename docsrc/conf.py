@@ -179,3 +179,5 @@ epub_exclude_files = ['search.html']
 
 
 # -- Extension configuration -------------------------------------------------
+
+toc_object_entries = False

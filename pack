@@ -59,11 +59,13 @@ pip3 install -e . --no-deps
 echo
 echo Building documentation
 cd docsrc
+export LC_ALL=C
 make clean
-make html
+make html SPHINXBUILD='python3 -m sphinx'
 cd ..
 
 # Uninstall PyOpus
 # pip3 uninstall -y pyopus
 
+echo Done.
 
