@@ -173,7 +173,7 @@ class UnifRelTol(Uniform):
 		self.tol=tol 
 		if tol<=0:
 			raise PyOpusError("Tolerance must be greater than zero.")
-		Uniform.__init__(self, center*(1-tol), center*1(+tol))
+		Uniform.__init__(self, center*(1-tol), center*(1+tol))
 
 distList=[
 	Normal, 

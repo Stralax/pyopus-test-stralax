@@ -1,0 +1,39 @@
+# Packaging setup
+
+[build-system]
+requires = [
+    "setuptools >= 65",
+    "wheel >= 0.38", 
+]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "PyOPUS"
+version = "0.11"
+description = "A simulation-based design optimization library"
+readme = "README.md"
+license = { text = "GPL-3.0-only" }
+authors = [
+	{ name = "Árpád Bűrmen", email = "arpad.buermen@fe.uni-lj.si" }, 
+]
+urls = { homepage = "http://fides.fe.uni-lj.si/pyopus/", documentation = "http://fides.fe.uni-lj.si/pyopus/" }
+dependencies = [
+    "numpy",
+    "scipy", 
+	"matplotlib", 
+	"greenlet", 
+	"mpi4py", 
+	"cvxopt", 
+	"pyqtgraph", 
+	"lxml", 
+	"pyqt5", 
+	"pandas", 
+	"pyqt5", 
+]
+
+[tool.setuptools]
+platforms = [ "Linux", "Windows" ]
+
+[project.scripts]
+pyog = "pyopus.gui.mainwindow:main"
+pyori = "pyopus.design.sqlite:main"

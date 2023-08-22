@@ -62,23 +62,65 @@ Tested under Debian 11 (Bullseye) amd64
         python3-pandas
 		gfortran (for CUTEr support)
 
-    You can also install datatable. It is faster than pandas. Datatable is 
-    not a replacement for pandas, but PyOpus uses it if it is available. 
+3. Python virtual environment (Debian 12 and newer)
+	Starting with Debian 12 you will need a Python virtual environment. Since 
+	Debian 12 .whl files are not allowed to be installed in the system-wide 
+	Python environment because they can change the behavior of the interpreter 
+	which could affect system packages that depend on Python. A virtual 
+	environment is isolated from the system-wide Python installation. 
+	
+	First install the venv module (python3-venv). 
+	
+	Next, create a virtual environment. Give virtual environment access to 
+	system site-packaged directory (i.e. the virtual environment will include 
+	all python modules that were installed with apt). 
+	
+	python3 -m venv --system-site-packages <path to virtual environment>
+	
+	To run the interpreter in the virtual environment, type
+	
+		<path to virtual environment>/python3
+	
+	or 
+	
+		<path to virtual environment>/python
+	
+	To install a .whl file in the environment, type
+	
+		<path to virtual environment>/pip3 ...
+	
+	or
+	
+		<path to virtual environment>/pip ...
+	
+	If you want a program that depends on python to use the virtual python 
+	environment, you need to activate it by sourcing the appropriate shell 
+	script in <path to virtual environment>/bin. If you are using Bash, type 
+	
+		source <path to virtual environment>/bin/activate
+		
+	The prompt will change to reflect the virtual environment you are using. 
+	To deactivate the virtual environment, type
+		
+		deactivate
+	
+	You will need to activate the virtual environment before you use the 
+	PyOpus GUI (i.e. before you run the pyog command). 
+	
+4. Datatable module (optional)
+    You can also install datatable. It is faster than Pandas. Datatable is 
+    not a replacement for Pandas, but PyOpus uses it if it is available. 
     Because there is no Debian package for datatables you have to install 
-    it manually with pip3 from PyPI. If you run pip3 as root the package will 
-    be installed in 
-        /usr/local 
-    If you run pip3 as an ordinary user it will install the package in
-        ~/.local/lib/python*.*/site-packages
-    Install datatable by typing
-        pip3 install datatable
+    it manually with pip3 from PyPI. 
+    
+		pip3 install datatable
        
 3. Install PyOPUS
 	Get the PyOPUS .whl file for Linux from
-		http://fides.fe.uni-lj.si/pyopus/download/0.11/PyOPUS-0.11-cp39-cp39-linux_x86_64.whl
+		http://fides.fe.uni-lj.si/pyopus/download/0.11/PyOPUS-0.11-cp311-cp311-linux_x86_64.whl
 	
 	Now you can install PyOPUS. Become root and type 
-		pip3 install PyOPUS-0.11-cp39-cp39-linux_x86_64.whl
+		pip3 install PyOPUS-0.11-cp311-cp311-linux_x86_64.whl
 	
 
 Installation for Windows (quickstart)
@@ -160,7 +202,8 @@ Tested under Windows 10
 Configuring KiCad
 =================
 PyOPUS uses KiCad 5/6 as schematic editor. 
-Start the schematic editor (eeschema). 
+Start the schematic editor (eeschema). If you have a Python virtual 
+environment, activate it first and then start eeschema. 
 In KiCad 5 select Tools/Generate Netlist File in the menu. 
 In KiCad 6 select File/Export/Netlist in the menu. 
 Click "Add Plugin". Under "Name" enter::
@@ -221,7 +264,7 @@ a new BOM script. Select any .py file on your computer and click Open. Give a
 name to to the script (e.g. PyOPUS Netlister for KiCad). Change the command line 
 running the generator into: 
 
-  "/usr/bin/python3" -m pyopus.netlister.kicad -i "%I" -o "%O"
+  "python3" -m pyopus.netlister.kicad -i "%I" -o "%O"
   
 For Windows change it to
 
@@ -293,12 +336,12 @@ Tested under Debian 11 (Bullseye) amd64
 1. Install prerequisites for Linux PyOPUS installation
 
 2. Install prerequisites for building. Type
-	apt-get install gcc g++ libstdc++-10-dev make texlive texlive-latex-extra dvipng graphviz python3-wheel python3-dev python3-sphinx python3-sphinx-rtd-theme python3-setuptools
+	apt-get install gcc g++ libstdc++-12-dev make texlive texlive-latex-extra dvipng graphviz python3-wheel python3-dev python3-sphinx python3-sphinx-rtd-theme python3-setuptools
 
    This installs packages
 	gcc
 	g++
-	libstdc++-10-dev
+	libstdc++-12-dev
 	make
 	texlive
 	texlive-latex-extra
@@ -309,8 +352,10 @@ Tested under Debian 11 (Bullseye) amd64
 	python3-sphinx-rtd-theme
 	python3-wheel
 	python3-setuptools
+	python3-build
 
-3. In the folder where PyOPUS sources are located type
+3. Activate the Python virtual environemnt (if you have one). 
+   In the folder where PyOPUS sources are located type
 	./pack
    
    The wheel file, demos and documentation, and the source package 
@@ -365,9 +410,4 @@ Windows.
 
 Under Linux development install is performed by the pack script before 
 the documetation is built in order for Sphinx to be able to import 
-PyOpus modules. After the documentation is built PyOpus in uninstalled. 
-If you want to keep PyOpus installed in development mode, comment out 
-the line 
-	pip3 uninstall -y pyopus
-
-at the end of the pack script. 
+PyOpus modules. 
