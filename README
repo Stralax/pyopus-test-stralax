@@ -117,10 +117,10 @@ Tested under Debian 11 (Bullseye) amd64
        
 3. Install PyOPUS
 	Get the PyOPUS .whl file for Linux from
-		http://fides.fe.uni-lj.si/pyopus/download/0.11/PyOPUS-0.11-cp311-cp311-linux_x86_64.whl
+		http://fides.fe.uni-lj.si/pyopus/download/0.11.1/PyOPUS-0.11.1-cp311-cp311-linux_x86_64.whl
 	
 	Now you can install PyOPUS. Become root and type 
-		pip3 install PyOPUS-0.11-cp311-cp311-linux_x86_64.whl
+		pip3 install PyOPUS-0.11.1-cp311-cp311-linux_x86_64.whl
 	
 
 Installation for Windows (quickstart)
@@ -136,14 +136,14 @@ Tested under Windows 10
     	Install to c:\SpiceOpus
 	Reboot. 
 
-3. Download PyOPUS 0.11 Windows quickstart from 
-	http://fides.fe.uni-lj.si/pyopus/download/0.11/PyOPUS-0.11-quickstart-win_amd64.zip
+3. Download PyOPUS 0.11.1 Windows quickstart from 
+	http://fides.fe.uni-lj.si/pyopus/download/0.11.1/PyOPUS-0.11.1-quickstart-win_amd64.zip
 	
     Unpack the zip file to c:\. 
-    This will create folder c:\PyOPUS-0.11-quickstart-win_amd64
+    This will create folder c:\PyOPUS-0.11.1-quickstart-win_amd64
    
 4. Install Python3
-    In c:\PyOPUS-0.11-quickstart-win_amd64 run the Python3 installer
+    In c:\PyOPUS-0.11.1-quickstart-win_amd64 run the Python3 installer
 	python-3.11.3-amd64.exe
 		Check "Add Python to path"
 		Click "Customize installation"
@@ -160,16 +160,16 @@ Tested under Windows 10
     path length limitation. 
 
 5. Install Microsoft MPI
-    In c:\PyOPUS-0.11-quickstart-win_amd64 run the MSMPI installer
+    In c:\PyOPUS-0.11.1-quickstart-win_amd64 run the MSMPI installer
     msmpisetup.exe
 
 6. Install prerequisite wheel files and PyOPUS
-    The required wheel files are in c:\PyOPUS-0.11-quickstart-win_amd64
+    The required wheel files are in c:\PyOPUS-0.11.1-quickstart-win_amd64
     along with the PyOPUS wheel file. Install them by running 
    	install.bat
 
 7. Now you can delete
-	c:\PyOPUS-0.11-quickstart-win_amd64
+	c:\PyOPUS-0.11.1-quickstart-win_amd64
 	
 	
 Installation for Windows (from your own package sources)
@@ -193,10 +193,10 @@ Tested under Windows 10
    Make sure mpi4py you are using is linked against the installed version of Microsoft MPI. 
    
 5. Download PyOPUS from 
-	http://fides.fe.uni-lj.si/pyopus/download/0.11/PyOPUS-0.11-cp311-cp311-win_amd64.whl
+	http://fides.fe.uni-lj.si/pyopus/download/0.11.1/PyOPUS-0.11.1-cp311-cp311-win_amd64.whl
    
    Install it by opening the command prompt and typing
-	pip install PyOPUS-0.11-cp311-cp311-win_amd64.whl
+	pip install PyOPUS-0.11.1-cp311-cp311-win_amd64.whl
 
 
 Configuring KiCad
@@ -314,19 +314,19 @@ This is uncharted territory. Reports are welcome.
 Demos and documentation
 =======================
 Demos and documentation in html format are available as a .tar.gz archive at 
-	http://fides.fe.uni-lj.si/pyopus/download/0.11/PyOPUS-0.11-doc-demo.tar.gz
+	http://fides.fe.uni-lj.si/pyopus/download/0.11.1/PyOPUS-0.11.1-doc-demo.tar.gz
 
 Unpacked demos are available for browsing at
-	http://fides.fe.uni-lj.si/pyopus/download/0.11/demo
+	http://fides.fe.uni-lj.si/pyopus/download/0.11.1/demo
 
 Unpacked docs can be browsed at
-	http://fides.fe.uni-lj.si/pyopus/download/0.11/docsrc/_build/html
+	http://fides.fe.uni-lj.si/pyopus/download/0.11.1/docsrc/_build/html
 	
 	
 Building PyOPUS from sources
 ============================
 Download the source package from 
-	http://fides.fe.uni-lj.si/pyopus/download/0.11/PyOPUS-0.11.tar.gz
+	http://fides.fe.uni-lj.si/pyopus/download/0.11.1/PyOPUS-0.11.1.tar.gz
 and unpack it. 
 
 Building for Linux (wheel, demos and documentation, and source)

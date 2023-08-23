@@ -1,3 +1,11 @@
+Changelog for PyOPUS 0.11.1 (with respect to PyOPUS 0.11)
+=========================================================
+Switched from setuptools to pyproject.toml and build. 
+Setuptools is still used as the backend. 
+The packages are built using the build frontend. 
+Linux version tested with Debian 12 Bookworm. 
+
+
 Changelog for PyOPUS 0.11 (with respect to PyOPUS 0.10)
 ======================================================
 simulator
