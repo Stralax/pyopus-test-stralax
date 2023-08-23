@@ -33,7 +33,7 @@ pid=getpid()
 tid=0
 "Microthread ID. Set by module :mod:`pyopus.parallel.cooperative`" 
 
-# Fingerprint: hostname_pid_microthread
+# Fingerprint: hostname_pid_microthread 
 def locationID():
 	"""
 	Generates a unique identifier for every microthread. 

@@ -27,7 +27,7 @@ Installation from wheel files
 
 Installation for Linux
 ----------------------
-Tested under Debian 11 (Bullseye) amd64
+Tested under Debian 12 (Bullseye) amd64
 
 1. Install Spice Opus (if you are not using some other supported simulator)
 	Download from http://www.spiceopus.si
@@ -36,7 +36,7 @@ Tested under Debian 11 (Bullseye) amd64
 2. Install prerequisites (Debian packages)
 	Become root
 	Type
-		apt-get install libstdc++6 libopenmpi-dev liblapack3 liblapack-dev libblas3 libblas-dev kicad python3.9 python3-pip python3-wheel python3-setuptools python3-numpy python3-scipy python3-matplotlib python3-greenlet python3-mpi4py python3-pyqt5 python3-lxml python3-pyqtgraph python3-cvxopt gfortran
+		apt-get install libstdc++6 libopenmpi-dev liblapack3 liblapack-dev libblas3 libblas-dev kicad python3.11 python3-pip python3-wheel python3-setuptools python3-numpy python3-scipy python3-matplotlib python3-greenlet python3-mpi4py python3-pyqt5 python3-lxml python3-pyqtgraph python3-cvxopt gfortran
 		
 	This installs packages
 		libstdc++6
@@ -46,7 +46,7 @@ Tested under Debian 11 (Bullseye) amd64
 		libblas3
 		libblas-dev
 		kicad (needed for schematic entry)
-		python3.9
+		python3.11
 		python3-pip
 		python3-wheel
 		python3-setuptools
@@ -72,7 +72,7 @@ Tested under Debian 11 (Bullseye) amd64
 	First install the venv module (python3-venv). 
 	
 	Next, create a virtual environment. Give virtual environment access to 
-	system site-packaged directory (i.e. the virtual environment will include 
+	system site-packages directory (i.e. the virtual environment will include 
 	all python modules that were installed with apt). 
 	
 	python3 -m venv --system-site-packages <path to virtual environment>
@@ -331,17 +331,17 @@ and unpack it.
 
 Building for Linux (wheel, demos and documentation, and source)
 ---------------------------------------------------------------
-Tested under Debian 11 (Bullseye) amd64
+Tested under Debian 12 (Bullseye) amd64
 
 1. Install prerequisites for Linux PyOPUS installation
 
 2. Install prerequisites for building. Type
-	apt-get install gcc g++ libstdc++-12-dev make texlive texlive-latex-extra dvipng graphviz python3-wheel python3-dev python3-sphinx python3-sphinx-rtd-theme python3-setuptools
+	apt-get install gcc g++ libstdc++-6-dev make texlive texlive-latex-extra dvipng graphviz python3-wheel python3-dev python3-sphinx python3-sphinx-rtd-theme python3-setuptools
 
    This installs packages
 	gcc
 	g++
-	libstdc++-12-dev
+	libstdc++-6-dev
 	make
 	texlive
 	texlive-latex-extra

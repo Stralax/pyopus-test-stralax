@@ -1,13 +1,15 @@
 Changelog for PyOPUS 0.11.1 (with respect to PyOPUS 0.11)
 =========================================================
-Switched from setuptools to pyproject.toml and build. 
-Setuptools is still used as the backend. 
-The packages are built using the build frontend. 
-Linux version tested with Debian 12 Bookworm. 
+- Switched from setuptools to pyproject.toml and build. 
+  Setuptools is still used as the backend. 
+  The packages are built using the build frontend. 
+- Instructions for using PyOPUS with venv Python virtual environments. 
+  This is mandatory since Debian 12 if you want to install .whl files. 
+- Linux version tested with Debian 12 Bookworm. 
 
 
 Changelog for PyOPUS 0.11 (with respect to PyOPUS 0.10)
-======================================================
+=======================================================
 simulator
 ---------
 - support for current output in Spice Opus noise analysis
