@@ -2521,7 +2521,7 @@ class QPMADS(ConstrainedOptimizer):
 		# dfc columns contain function and constraint value differences corresponding to columns of V
 		dfc=np.zeros((nc+1,npts))
 		# Indices of original points
-		indices=np.zeros(npts, dtype=np.int)
+		indices=np.zeros(npts, dtype=np.intc)
 		
 		# for age in self.pointSet.keys():
 		ii=0
