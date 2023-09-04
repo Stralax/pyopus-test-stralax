@@ -26,7 +26,9 @@ if __name__=='__main__':
 		DbgMsgOut("LNCH", "Logging started by launcher process on host %s, pid=0x%x (%d)" % (lnchHost, lnchPid, lnchPid), fpr)
 		DbgMsgOut("LNCH", "Folder "+cwd, fpr)
 		
-		_, executable = os.path.split(sys.executable)
+		# Do not remove path prefix because we might be using a virtual environment
+		# _, executable = os.path.split(sys.executable)
+		executable = sys.executable
 		if len(sys.argv)<=2:
 			p=subprocess.Popen([sys.executable, 'runme.py'], stdout=f, bufsize=1)
 			executable = executable+" runme.py"
