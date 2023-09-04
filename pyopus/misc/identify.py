@@ -27,7 +27,7 @@ myName=gethostname()
 "Hostname where this instance of PyOPUS is running." 
 
 # Task id
-pid=getpid()
+pid=getpid() 
 "Task ID of the process under which this instance of PyOPUS is running." 
 
 tid=0

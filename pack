@@ -32,6 +32,19 @@ echo Building source distribution
 rm MANIFEST
 python3 -m build --no-isolation --sdist
 
+# Developer install via pip3
+echo
+echo Performing developer install in current folder. 
+pip3 install -e . --no-deps
+
+echo
+echo Building documentation
+cd docsrc
+export LC_ALL=C
+make clean
+make html SPHINXBUILD='python3 -m sphinx'
+cd ..
+
 echo
 echo Collecting files for docs and demos
 mkdir -p build/$basename/docsrc/_build/html
@@ -51,19 +64,6 @@ echo
 echo Final cleanup
 cd ..
 rm -rf build/$basename
-
-# Developer install via pip3
-echo
-echo Performing developer install in current folder. 
-pip3 install -e . --no-deps
-
-echo
-echo Building documentation
-cd docsrc
-export LC_ALL=C
-make clean
-make html SPHINXBUILD='python3 -m sphinx'
-cd ..
 
 # Uninstall PyOpus
 # At this time (Debian 12, 2023-08-22) this does not work in a virtual environment
