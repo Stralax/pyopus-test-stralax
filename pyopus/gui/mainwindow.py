@@ -134,6 +134,9 @@ class QPMainWindow(QMainWindow):
 		# Create actions
 		self.createActions()
 		
+		# Print Python intepreter
+		self.log("Using Python interpreter version '%s' from '%s'." % (sys.version, sys.executable))
+		
 		# Print origin of PyOpus
 		import pyopus as _testimport
 		self.log("Using PyOpus from '%s'." % _testimport.__file__)
