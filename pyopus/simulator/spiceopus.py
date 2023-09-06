@@ -503,12 +503,18 @@ class SpiceOpus(Simulator):
 			if platform.system()=='Windows':
 				opusbinary=os.path.join(opuspath, 'spiceopus.exe')
 			else:
-				opusbinary=os.path.join(opuspath, 'spiceopus.bin')
+				# Look for wrapper first, core binary next
+				opusbinary=os.path.join(opuspath, 'spiceopus')
+				if opusbinary is None:
+					opusbinary=os.path.join(opuspath, 'spiceopus.bin')
 		else:
 			if platform.system()=='Windows':
 				opusbinary=shutil.which("spiceopus.exe")
 			else:
-				opusbinary=shutil.which("spiceopus.bin")
+				# Linux: look for wrapper if OPUSHOME is not set
+				opusbinary=shutil.which("spiceopus")
+				if opusbinary is None:
+					opusbinary=os.path.join(opuspath, 'spiceopus.bin')
 		
 		# Verify binary
 		if opusbinary is None:

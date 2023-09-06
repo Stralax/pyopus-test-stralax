@@ -17,7 +17,7 @@ Temporary storage for revision number where Subversion writes the
 revision number. 
 """
 
-revision=int(revision_str.split(' ')[1])
+revision=int(revision_str.split(' ')[1]) 
 "PyOPUS revision number."
 
 # Unique location fingerprint for debug output 
