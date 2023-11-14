@@ -27,7 +27,7 @@ Installation from wheel files
 
 Installation for Linux
 ----------------------
-Tested under Debian 12 (Bullseye) amd64
+Tested under Debian 12 (Bookworm) amd64
 
 1. Install Spice Opus (if you are not using some other supported simulator)
 	Download from http://www.spiceopus.si
@@ -36,7 +36,7 @@ Tested under Debian 12 (Bullseye) amd64
 2. Install prerequisites (Debian packages)
 	Become root
 	Type
-		apt-get install libstdc++6 libopenmpi-dev liblapack3 liblapack-dev libblas3 libblas-dev kicad python3.11 python3-pip python3-wheel python3-setuptools python3-numpy python3-scipy python3-matplotlib python3-greenlet python3-mpi4py python3-pyqt5 python3-lxml python3-pyqtgraph python3-cvxopt gfortran
+		apt-get install libstdc++6 libopenmpi-dev liblapack3 liblapack-dev libblas3 libblas-dev kicad python3.11 python3-venv python3-pip python3-wheel python3-setuptools python3-numpy python3-scipy python3-matplotlib python3-greenlet python3-mpi4py python3-pyqt5 python3-lxml python3-pyqtgraph python3-cvxopt gfortran
 		
 	This installs packages
 		libstdc++6
@@ -47,6 +47,7 @@ Tested under Debian 12 (Bullseye) amd64
 		libblas-dev
 		kicad (needed for schematic entry)
 		python3.11
+		python3-venv
 		python3-pip
 		python3-wheel
 		python3-setuptools
@@ -68,8 +69,6 @@ Tested under Debian 12 (Bullseye) amd64
 	Python environment because they can change the behavior of the interpreter 
 	which could affect system packages that depend on Python. A virtual 
 	environment is isolated from the system-wide Python installation. 
-	
-	First install the venv module (python3-venv). 
 	
 	Next, create a virtual environment. Give virtual environment access to 
 	system site-packages directory (i.e. the virtual environment will include 
@@ -106,8 +105,12 @@ Tested under Debian 12 (Bullseye) amd64
 	
 	You will need to activate the virtual environment before you use the 
 	PyOpus GUI (i.e. before you run the pyog command). 
-	
-4. Datatable module (optional)
+	You will also need to activate it before you install any .whl file. 
+
+4. Activate virtual environment
+	source 	<path to virtual environment>/bin/activate
+
+5. Datatable module (optional)
     You can also install datatable. It is faster than Pandas. Datatable is 
     not a replacement for Pandas, but PyOpus uses it if it is available. 
     Because there is no Debian package for datatables you have to install 
@@ -115,13 +118,13 @@ Tested under Debian 12 (Bullseye) amd64
     
 		pip3 install datatable
        
-3. Install PyOPUS
+6. Install PyOPUS
 	Get the PyOPUS .whl file for Linux from
 		http://fides.fe.uni-lj.si/pyopus/download/0.11.1/PyOPUS-0.11.1-cp311-cp311-linux_x86_64.whl
 	
 	Now you can install PyOPUS. Become root and type 
 		pip3 install PyOPUS-0.11.1-cp311-cp311-linux_x86_64.whl
-	
+
 
 Installation for Windows (quickstart)
 -------------------------------------
@@ -331,7 +334,7 @@ and unpack it.
 
 Building for Linux (wheel, demos and documentation, and source)
 ---------------------------------------------------------------
-Tested under Debian 12 (Bullseye) amd64
+Tested under Debian 12 (Bookworm) amd64
 
 1. Install prerequisites for Linux PyOPUS installation
 
