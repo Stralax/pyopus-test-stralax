@@ -22,7 +22,7 @@ revision=int(revision_str.split(' ')[1])
 
 # Unique location fingerprint for debug output 
 # Get host ID (IP and hostname), works only for IPv4 
-# (myName, myAliases, myIPs)=gethostbyname_ex(gethostname()) 
+# (myName, myAliases, myIPs)=gethostbyname_ex(gethostname())  
 myName=gethostname() 
 "Hostname where this instance of PyOPUS is running." 
 
