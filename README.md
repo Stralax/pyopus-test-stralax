@@ -55,11 +55,12 @@ introduced on multiple levels of the program (i.e. parallel performance
 evaluation across multiple corners, parallel optimization algorithms, solving 
 multiple worst case performance problems in parallel, ...). 
 
-PyOPUS provides a plotting mechanism based on MatPlotLib and wxPython with 
+PyOPUS provides a plotting mechanism based on MatPlotLib and PyQt5 with 
 an interface and capabilities similar to those available in MATLAB.
 The plots are handled by a separate thread so you can write your programs
 just like in MATLAB. Professional quality plots can be 
 easily exported to a large number of raster and vector formats for inclusion 
 in your documents. The plotting capability is used in the ``pyopus.visual`` module 
 that enables the programmer to visualize the simulation results after an 
-optimization run or even during an optimization run. 
+optimization run or even during an optimization run. The GUI uses an embedded 
+pyqtgraph widget for producing plots.  
