@@ -11,7 +11,7 @@ Gregor Cijan (cost collector)
 
 Credits 
 =======
-PyOpus uses code from the following packages
+PyOPUS uses code from the following packages
 - FORTRAN test problems implemented by
   - Napsu Karmitsa
   - Ladislav Luksan and Jan Vlcek
@@ -104,7 +104,7 @@ Tested under Debian 12 (Bookworm) amd64
 		deactivate
 	
 	You will need to activate the virtual environment before you use the 
-	PyOpus GUI (i.e. before you run the pyog command). 
+	PyOPUS GUI (i.e. before you run the pyog command). 
 	You will also need to activate it before you install any .whl file. 
 
 4. Activate virtual environment
@@ -112,7 +112,7 @@ Tested under Debian 12 (Bookworm) amd64
 
 5. Datatable module (optional)
     You can also install datatable. It is faster than Pandas. Datatable is 
-    not a replacement for Pandas, but PyOpus uses it if it is available. 
+    not a replacement for Pandas, but PyOPUS uses it if it is available. 
     Because there is no Debian package for datatables you have to install 
     it manually with pip3 from PyPI. 
     
@@ -274,7 +274,7 @@ For Windows change it to
   "<full path to pythonw.exe>" -m pyopus.netlister.kicad -i "%I" -o "%O"
   
 Now you can generate the netlist by clicking the BOM icon, choosing the 
-"PyOpus Netlister for KiCad" BOM generator script and clicking Generate. 
+"PyOPUS Netlister for KiCad" BOM generator script and clicking Generate. 
 
 
 Preparing PyOPUS for parallel processing with MPI 
@@ -378,7 +378,7 @@ Tested under Windows 10
 		pip install wheel
 		pip install build
 
-3. If PyOpus was installed in development mode (editable install) 
+3. If PyOPUS was installed in development mode (editable install) 
    uninstall it before building by typing
 	pip uninstall pyopus
 
@@ -393,13 +393,13 @@ Tested under Windows 10
 
 Install PyOPUS for development (in source folders)
 --------------------------------------------------
-In this way PyOpus is installed in the folder where the sources 
+In this way PyOPUS is installed in the folder where the sources 
 used for building it are located. In this way all changes to .py 
 files will affect te behavior of the library immediately. This 
 kind of installation is also referred to as editable install. 
 
 Enter the source folder (where pyopus/ subfolder is located). 
-First, build PyOpus with 
+First, build PyOPUS with 
 	python3 setup.py build
 	
 Under Linux type:
@@ -413,4 +413,4 @@ Windows.
 
 Under Linux development install is performed by the pack script before 
 the documetation is built in order for Sphinx to be able to import 
-PyOpus modules. 
+PyOPUS modules. 

@@ -139,7 +139,7 @@ class QPMainWindow(QMainWindow):
 		
 		# Print origin of PyOpus
 		import pyopus as _testimport
-		self.log("Using PyOpus from '%s'." % _testimport.__file__)
+		self.log("Using PyOPUS from '%s'." % _testimport.__file__)
 		
 		# Load GUI config
 		self.readGUIConfig()

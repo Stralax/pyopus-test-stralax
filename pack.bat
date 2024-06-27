@@ -1,7 +1,7 @@
 @echo off
 
 rem Uninstall before building
-rem echo Uninstalling PyOpus. 
+rem echo Uninstalling PyOPUS. 
 rem pip uninstall pyopus
 
 echo Cleaning up
