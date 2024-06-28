@@ -3,14 +3,13 @@
 from setuptools import setup, Extension
 import platform
 import os, sys, shutil, glob
-# TODO: pkg_resouces deprecated
-from pkg_resources import get_build_platform
 
 # Detect platform, set up include directories and preprocessor macros, modify options (disable warnings)
 if platform.system()=='Windows':
 	import numpy as np
 	define_macros=[('WINDOWS', None)]
 	include_dirs=[os.path.join(*(np.__path__+['core', 'include']))]
+	include_dirs=[]
 	f2clib=["vcf2c"]
 	cxxlib=[]
 else:
@@ -40,10 +39,7 @@ else:
 
 # Build libf2c
 if platform.system()=='Windows':
-	if get_build_platform()=="win-amd64":
-		libf2cpath=os.path.join("src", "libf2c")
-	else:
-		libf2cpath=os.path.join("src", "libf2c.win32")
+	libf2cpath=os.path.join("src", "libf2c")
 else:
 	libf2cpath=os.path.join("src", "libf2c")
 	
@@ -52,22 +48,9 @@ if not os.path.exists(os.path.join(libf2cpath, "vcf2c.lib")):
 	wd=os.getcwd()
 	
 	if platform.system()=='Windows':
-		if get_build_platform()=="win-amd64":
-			# Windows AMD64
-			os.chdir("src")
-			os.chdir("libf2c")
-		else:
-			# Windows 32-bit
-			# Copy to src/libf2c.win32
-			src=os.path.join("src", "libf2c")
-			dest=libf2cpath
-			if not os.path.isdir(dest):
-				os.mkdir(dest)
-				for pat in [ "*.add", "*.c", "*.h", "*.h0", "*.hvc", "*.lbc", "*.out", "*.plan9", "*.sy", "*.u", "*.vc", "*.wat", "*.bat" ]:
-					for file in glob.glob(os.path.join(src, pat)):
-						shutil.copy(file, dest)
-			# Go to folder
-			os.chdir(dest)
+		# Windows AMD64
+		os.chdir("src")
+		os.chdir("libf2c")
 			
 		if os.system("nmake -f makefile.vc"):
 			print("Failed to compile libf2c.")
