@@ -9,7 +9,6 @@ if platform.system()=='Windows':
 	import numpy as np
 	define_macros=[('WINDOWS', None)]
 	include_dirs=[os.path.join(*(np.__path__+['core', 'include']))]
-	include_dirs=[]
 	f2clib=["vcf2c"]
 	cxxlib=[]
 else:
