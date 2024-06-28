@@ -234,7 +234,7 @@ Uncheck:
   
   * Automatically place symbol fields
   * Allow field autoplace to change justification
-  * Always allign autoplaced fields to the 50 mil grid
+  * Always align autoplaced fields to the 50 mil grid
 
 The pyopus symbol library for KiCad 5 is distributed with PyOPUS demos in 
 demo/kicad/library as two files: pyopus.lib (symbol definitons) and 
@@ -248,7 +248,7 @@ tab click on Append Library. Fill the created entry with the following values:
   * Nickname: pyopus
   * Library Path: <absolute path to pyopus.lib for V5 or pyopus.kicad_sym for V6>
   * Plugin Type: Legacy for V5, KiCad for V6
-  * Decription: PyOPUS symbol library
+  * Description: PyOPUS symbol library
 
 Leave the Options field empty. This procedure also needs to be done only once. 
 
@@ -328,9 +328,16 @@ Unpacked docs can be browsed at
 	
 Building PyOPUS from sources
 ============================
-Download the source package from 
+Download the source tarball from 
 	http://fides.fe.uni-lj.si/pyopus/download/0.11.1/PyOPUS-0.11.1.tar.gz
-and unpack it. 
+
+and unpack it. Since 0.11.2 you can also clone the main branch from the 
+repository to get the latest merged bugfixes
+    git clone https://codeberg.org/arpadbuermen/PyOPUS.git
+
+or clone a tagged version (0.11.2 or newer)
+    git clone --branch v0.11.2 https://codeberg.org/arpadbuermen/PyOPUS.git
+
 
 Building for Linux (wheel, demos and documentation, and source)
 ---------------------------------------------------------------
@@ -355,6 +362,8 @@ Tested under Debian 12 (Bookworm) amd64
 	python3-sphinx-rtd-theme
 	python3-wheel
 	python3-setuptools
+    python3-setuptools-scm
+    python3-setuptools-whl
 	python3-build
 
 3. Activate the Python virtual environemnt (if you have one). 
@@ -400,10 +409,10 @@ kind of installation is also referred to as editable install.
 
 Enter the source folder (where pyopus/ subfolder is located). 
 First, build PyOPUS with 
-	python3 setup.py build
+    python3 -m build --no-isolation --wheel
 	
 Under Linux type:
-	pip3 install -e .
+    pip3 install -e . --no-deps
 
 Under Windows type:
 	pip install -e .

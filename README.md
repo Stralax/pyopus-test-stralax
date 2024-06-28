@@ -68,7 +68,40 @@ optimization run or even during an optimization run. The GUI uses an embedded
 pyqtgraph widget for producing plots.  
 
 
-# Want to start quickly with PyOPUS?
+# Obtaining PyOPUS
+
+You can obtain the official releases at [the PyOPUS homepage](https://fides.fe.uni-lj.si/pyopus). 
+Source packages, documentation and demos, and prebuilt wheel files can be found 
+there. For Windows users a PyOPUS quickstart package is available for the latest 
+PyOPUS release. The package includes a Python installer, Microsoft MPI installer, 
+all the dependencies in form of wheel files, and the PyOPUS wheel file. Read the 
+[README](README) file to find out more. 
+
+If you want to contribute to PyOPUS or just fiddle with the source code look at 
+[the official PyOPUS git repository](https://codeberg.org/arpadbuermen/PyOPUS). 
+
+
+# Building, installing, and setting it up
+
+Instructions can be found in the [README](README) file. Also read it if you want 
+to build a development version of PyOPUS from [the git repository](https://codeberg.org/arpadbuermen/PyOPUS). 
+
+A tarball of the source code is available for each PyOPUS release. More 
+adventurous users can clone [the git repository](https://codeberg.org/arpadbuermen/PyOPUS). 
+
+
+# Documentation
+
+Yes, there is documentation. The online version of the documentation for the 
+latest PyOPUS release is available at [the PyOPUS homepage](https://fides.fe.uni-lj.si/pyopus). 
+The documentation includes a reference manual (pretty much up to date) and tutorials
+(can be a bit outdated, but still useful). 
+
+Tarballs containing documentation in html format, as well as, demos are supplied 
+with each PyOPUS release. 
+
+
+# Want to start quickly with PyOPUS and see some results? 
 
 Install it. Download and unpack the documentation and examples. Make sure one of the supported simulators is in the system PATH. Then run one of the GUI examples (one for each simulator) under 
 `demo/gui/miller*` by typing
