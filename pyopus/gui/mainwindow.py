@@ -15,7 +15,7 @@ from .values import blankProject
 from .fstools import *
 from .tasksmonitor import *
 from . import guiglobals
-from ..misc.identify import revision
+from .. import __version__ as libVersion
 from .fixproject import *
 from .convert import *
 
@@ -137,10 +137,10 @@ class QPMainWindow(QMainWindow):
 		# Print Python intepreter
 		self.log("Using Python interpreter version '%s' from '%s'." % (sys.version, sys.executable))
 		
-		# Print origin of PyOpus
+		# Print PyOPUS version and origin
 		import pyopus as _testimport
-		self.log("Using PyOPUS from '%s'." % _testimport.__file__)
-		
+		self.log("PyOPUS version %s from '%s'." % (libVersion, _testimport.__file__))
+
 		# Load GUI config
 		self.readGUIConfig()
 		
@@ -1347,7 +1347,7 @@ class QPMainWindow(QMainWindow):
 		QMessageBox.information(
 			self, "About PyOPUS GUI",
 			"<p>This is <b>PyOPUS GUI</b></p>"
-			"<p>Version 0.10, revision "+str(revision)+"</p>"+
+			"<p>Version "+libVersion+"</p>"+
 			"<p>(c)2017 EDA Lab FE Uni-LJ</p>"
 		);
 	

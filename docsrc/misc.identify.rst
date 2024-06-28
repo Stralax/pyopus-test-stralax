@@ -1,5 +1,5 @@
-:mod:`pyopus.misc.identify` --- Process, location, and revision identifiers
-===========================================================================
+:mod:`pyopus.misc.identify` --- Process and location identifiers
+================================================================
 
 .. automodule:: pyopus.misc.identify
 	:members:

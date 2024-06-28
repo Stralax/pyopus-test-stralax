@@ -1,15 +1,17 @@
 # Packaging setup
 
+# To autodetect version from GIT tags install python3-setuptools-scm
+# Test with: python -m setuptools_scm
 [build-system]
 requires = [
     "setuptools >= 65",
+    "setuptools_scm >= 7",
     "wheel >= 0.38", 
 ]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "PyOPUS"
-version = "0.11.1"
 description = "A simulation-based design optimization library"
 readme = "README.md"
 license = { text = "GPL-3.0-only" }
@@ -30,9 +32,13 @@ dependencies = [
 	"pandas", 
 	"pyqt5", 
 ]
+dynamic = [ "version" ]
 
 [tool.setuptools]
 platforms = [ "Linux", "Windows" ]
+
+[tool.setuptools_scm]
+write_to = "pyopus/_version.py"
 
 [project.scripts]
 pyog = "pyopus.gui.mainwindow:main"

@@ -1,24 +1,13 @@
 """
 **A unique identifier generator module**  
 
-Also provides the PyOPUS revision number. 
-
 This module is imported automatically when PyOPUS is imported. 
 """
 
 from os import getpid 
 from socket import gethostname
 
-__all__ = [ 'locationID', 'revision' ] 
-
-revision_str="$Rev$" 
-"""
-Temporary storage for revision number where Subversion writes the 
-revision number. 
-"""
-
-revision=int(revision_str.split(' ')[1]) 
-"PyOPUS revision number."
+__all__ = [ 'locationID' ] 
 
 # Unique location fingerprint for debug output 
 # Get host ID (IP and hostname), works only for IPv4 

@@ -10,3 +10,6 @@ src/libf2c/f2c.h
 src/libf2c/signal1.h
 src/libf2c/sysdep1.h
 __pycache__
+pyopus/_version.py
+pyopusgui.config
+*.pck
