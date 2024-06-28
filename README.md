@@ -96,8 +96,8 @@ adventurous users can clone [the git repository](https://codeberg.org/arpadbuerm
 
 # Documentation
 
-Yes, there is documentation. The online version of the documentation for the 
-latest PyOPUS release is available at [the PyOPUS homepage](https://fides.fe.uni-lj.si/pyopus). 
+The online version of the documentation for the latest PyOPUS release 
+is available at [the PyOPUS homepage](https://fides.fe.uni-lj.si/pyopus). 
 The documentation includes a reference manual (pretty much up to date) and tutorials
 (can be a bit outdated, but still useful). 
 
