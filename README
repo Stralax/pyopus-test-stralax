@@ -414,8 +414,15 @@ First, build PyOPUS with
 Under Linux type:
     pip3 install -e . --no-deps
 
-Under Windows type:
-	pip install -e .
+Due to some quirk in pip that prevents editable installation of PyOPUS 
+use the following command under Windows:
+	python setup.py develop
+
+Under Linux the editable installation of PyOPUS can be removed by typing: 
+	pip3 uninstall pyopus
+
+Under Windows use: 
+	pip uninstall pyopus
 
 This command is commented out at the end of the pack.bat script for 
 Windows. 
