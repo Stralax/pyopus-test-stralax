@@ -78,19 +78,19 @@ Tested under Debian 12 (Bookworm) amd64
 	
 	To run the interpreter in the virtual environment, type
 	
-		<path to virtual environment>/python3
+		<path to virtual environment>/bin/python3
 	
 	or 
 	
-		<path to virtual environment>/python
+		<path to virtual environment>/bin/python
 	
 	To install a .whl file in the environment, type
 	
-		<path to virtual environment>/pip3 ...
+		<path to virtual environment>/bin/pip3 ...
 	
 	or
 	
-		<path to virtual environment>/pip ...
+		<path to virtual environment>/bin/pip ...
 	
 	If you want a program that depends on python to use the virtual python 
 	environment, you need to activate it by sourcing the appropriate shell 
