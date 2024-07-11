@@ -514,7 +514,7 @@ class SpiceOpus(Simulator):
 				# Linux: look for wrapper if OPUSHOME is not set
 				opusbinary=shutil.which("spiceopus")
 				if opusbinary is None:
-					opusbinary=os.path.join(opuspath, 'spiceopus.bin')
+					opusbinary=shutil.which('spiceopus.bin')
 		
 		# Verify binary
 		if opusbinary is None:
