@@ -4,9 +4,9 @@
 # Test with: python -m setuptools_scm
 [build-system]
 requires = [
-    "setuptools >= 59",
-    "setuptools_scm >= 6",
-    "wheel >= 0.37", 
+    "setuptools >= 65",
+    "setuptools_scm >= 7",
+    "wheel >= 0.38", 
 ]
 build-backend = "setuptools.build_meta"
 
