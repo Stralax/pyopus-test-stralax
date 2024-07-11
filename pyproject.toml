@@ -4,9 +4,9 @@
 # Test with: python -m setuptools_scm
 [build-system]
 requires = [
-    "setuptools >= 65",
-    "setuptools_scm >= 7",
-    "wheel >= 0.38", 
+    "setuptools >= 59",
+    "setuptools_scm >= 6",
+    "wheel >= 0.37", 
 ]
 build-backend = "setuptools.build_meta"
 
@@ -20,7 +20,7 @@ authors = [
 ]
 urls = { homepage = "http://fides.fe.uni-lj.si/pyopus/", documentation = "http://fides.fe.uni-lj.si/pyopus/" }
 dependencies = [
-    "numpy",
+    "numpy<2",
     "scipy", 
 	"matplotlib", 
 	"greenlet", 
