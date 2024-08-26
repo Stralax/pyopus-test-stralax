@@ -15,5 +15,6 @@ src/libf2c/sysdep1.h
 src/libf2c/math.h
 __pycache__
 pyopus/_version.py
+docsrc/_build
 pyopusgui.config
 *.pck

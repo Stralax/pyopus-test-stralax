@@ -39,6 +39,7 @@ platforms = [ "Linux", "Windows" ]
 
 [tool.setuptools_scm]
 write_to = "pyopus/_version.py"
+version_scheme = "post-release"
 
 [project.scripts]
 pyog = "pyopus.gui.mainwindow:main"

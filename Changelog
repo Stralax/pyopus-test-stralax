@@ -1,4 +1,4 @@
-Changelog for PyOPUS 0.11.1 (with respect to PyOPUS 0.11)
+Changelog for PyOPUS 0.11.2 (with respect to PyOPUS 0.11)
 =========================================================
 - Switched from setuptools to pyproject.toml and build. 
   Setuptools is still used as the backend. 
@@ -6,6 +6,8 @@ Changelog for PyOPUS 0.11.1 (with respect to PyOPUS 0.11)
 - Instructions for using PyOPUS with venv Python virtual environments. 
   This is mandatory since Debian 12 if you want to install .whl files. 
 - Linux version tested with Debian 12 Bookworm. 
+- Switched to git. 
+- Using setuptools_scm for version number extraction. 
 
 
 Changelog for PyOPUS 0.11 (with respect to PyOPUS 0.10)
