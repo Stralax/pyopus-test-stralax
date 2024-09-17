@@ -417,7 +417,7 @@ class SQLiteRecord(object):
 		self.waveforms={}
 		
 		if type(recordId) is str:
-			raise PyOpusError("bum")
+			raise PyOpusError(DbgMsg("SQLITE", "Record is a string."))
 		
 		self.recordId=recordId
 		self.parent=parent
@@ -480,23 +480,6 @@ class SQLiteRecord(object):
 		
 		return txt
 
-class SQLiteConnection(object):
-	def __init__(self, fpath):
-		self.fpath=fpath
-		
-	def __enter__(self):
-		try:
-			self.con=lite.connect(self.fpath)
-			return self.con
-		except lite.Error as e:
-			# Log failure
-			self.con=None
-			PyOpusSqliteError("Failed to open database '"+str(fpath)+"'.")
-		
-	def __exit__(self, t, value, traceback):
-		if self.con is not None:
-			self.con.close()
-	
 class SQLiteDatabase(object):
 	def __init__(self, fpath):
 		self.fpath=fpath
@@ -505,14 +488,6 @@ class SQLiteDatabase(object):
 		self.uuid=None
 		self.processedPayloadTypes={}
 		
-	def openDb(self):
-		try:
-			return lite.connect(self.fpath)
-		except lite.Error as e:
-			# Log failure
-			DbgMsgOut("SQLITE", "Failed to open database")
-			return None
-	
 	def payloadTypeId(self, typeName, con):
 		cur=con.cursor()
 		
@@ -542,7 +517,8 @@ class SQLiteDatabase(object):
 			
 	# Drop all tables, rebuild database
 	def reset(self):
-		with SQLiteConnection(self.fpath) as con:
+		with lite.connect(self.fpath) as con:
+			con.isolation_level = None
 			cur=con.cursor()
 			
 			# Drop tables
@@ -608,8 +584,8 @@ class SQLiteDatabase(object):
 		# Did we see it
 		if self.rootId is None:
 			# No, it must already be there. Get it. 
-			# with self.openDb() as con:
-			with SQLiteConnection(self.fpath) as con:
+			with lite.connect(self.fpath) as con:
+				con.isolation_level = None
 				cur=con.cursor()
 				cur.execute("""
 					SELECT payloads.id, data.id, data.data FROM payloads, data 
@@ -623,8 +599,8 @@ class SQLiteDatabase(object):
 		return self.rootTypeId, self.rootId
 	
 	def getAncestorByType(self, recordId, ancestorType):
-		# with self.openDb() as con:
-		with SQLiteConnection(self.fpath) as con:
+		with lite.connect(self.fpath) as con:
+			con.isolation_level = None
 			cur=con.cursor()
 			
 			atId=recordId
@@ -655,8 +631,8 @@ class SQLiteDatabase(object):
 					return None
 	
 	def getFirstChild(self, recordId):
-		# with self.openDb() as con:
-		with SQLiteConnection(self.fpath) as con:
+		with lite.connect(self.fpath) as con:
+			con.isolation_level = None
 			cur=con.cursor()
 			
 			cur.execute(
@@ -679,8 +655,8 @@ class SQLiteDatabase(object):
 			
 	# Get a record
 	def get(self, recordId, getPayload=True):
-		# with self.openDb() as con:
-		with SQLiteConnection(self.fpath) as con:
+		with lite.connect(self.fpath) as con:
+			con.isolation_level = None
 			cur=con.cursor()
 			
 			if getPayload:
@@ -719,7 +695,8 @@ class SQLiteDatabase(object):
 					)
 	
 	def getWaveforms(self, recordId):
-		with SQLiteConnection(self.fpath) as con:
+		with lite.connect(self.fpath) as con:
+			con.isolation_level = None
 			cur=con.cursor()
 			
 			cur.execute(
@@ -744,8 +721,8 @@ class SQLiteDatabase(object):
 		
 	# Get children with child counts. Does not fetch payloads. 
 	def getChildren(self, recordId):
-		# with self.openDb() as con:
-		with SQLiteConnection(self.fpath) as con:
+		with lite.connect(self.fpath) as con:
+			con.isolation_level = None
 			cur=con.cursor()
 			
 			cur.execute(
@@ -776,8 +753,8 @@ class SQLiteDatabase(object):
 	
 	# Get children with child counts. Does not fetch payloads. 
 	def getNewNodes(self, startId):
-		# with self.openDb() as con:
-		with SQLiteConnection(self.fpath) as con:
+		with lite.connect(self.fpath) as con:
+			con.isolation_level = None
 			cur=con.cursor()
 			
 			cur.execute(
@@ -806,8 +783,8 @@ class SQLiteDatabase(object):
 			return ids, parents, names, types
 	
 	def lastId(self):
-		# with self.openDb() as con:
-		with SQLiteConnection(self.fpath) as con:
+		with lite.connect(self.fpath) as con:
+			con.isolation_level = None
 			cur=con.cursor()
 			
 			cur.execute(
@@ -832,8 +809,8 @@ class SQLiteDatabase(object):
 		if record.parent is None:
 			_, record.parent = self.root()
 		
-		# with self.openDb() as con:
-		with SQLiteConnection(self.fpath) as con:
+		with lite.connect(self.fpath) as con:
+			con.isolation_level = None
 			cur=con.cursor()
 			
 			# Add type
@@ -848,17 +825,20 @@ class SQLiteDatabase(object):
 			con.commit()
 			
 			record.recordId=cur.lastrowid
+			# DbgMsgOut("SQLITE", "Commit record, id=%d" % (record.recordId))
 			
 		return record.recordId
 	
 	def commitWaveform(self, recordId, corner, analysis, fileName):
-		with SQLiteConnection(self.fpath) as con:
+		with lite.connect(self.fpath) as con:
+			con.isolation_level = None
 			cur=con.cursor()
 			
 			# Convert None to ''
 			if analysis is None:
 				analysis=''
-				
+			
+			# DbgMsgOut("SQLITE", "Commit waveform, id=%d co=%s an=%s file=%s" % (recordId, corner, analysis, fileName))
 			cur.execute(
 				"INSERT INTO waveforms (id, corner, analysis, filename) VALUES (?,?,?,?)", 
 				(recordId, corner, analysis, fileName)
@@ -868,7 +848,8 @@ class SQLiteDatabase(object):
 		
 	# files is a dictionary with (corner, analysis) for key and filename for value
 	def commitWaveforms(self, recordId, files): 
-		with SQLiteConnection(self.fpath) as con:
+		with lite.connect(self.fpath) as con:
+			con.isolation_level = None
 			cur=con.cursor()
 			
 			for (corner, analysis), fileName in files.items():
@@ -876,6 +857,7 @@ class SQLiteDatabase(object):
 				if analysis is None:
 					analysis=''
 				
+				# DbgMsgOut("SQLITE", "Commit waveforms, mul id=%d co=%s an=%s file=%s" % (recordId, corner, analysis, fileName))
 				cur.execute(
 					"INSERT INTO waveforms (id, corner, analysis, filename) VALUES (?,?,?,?)", 
 					(recordId, corner, analysis, fileName)
