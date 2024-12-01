@@ -69,7 +69,8 @@ pyqtgraph widget for producing plots.
 
 PyOPUS is being developed by Árpád Bűrmen at the EDA Laboratory, University of Ljubljana, 
 Slovenia with contributions from Janez Puhan, Jernej Olenšek, Gregor Cijan, and Iztok Fajfar. 
-It is free software released under the [GNU General Public License 3.0](LICENSE). 
+It is free software released under the [GNU Affero General Public License 3.0](LICENSE), 
+unless otherwise noted in individual files. 
 
 
 # Obtaining PyOPUS
