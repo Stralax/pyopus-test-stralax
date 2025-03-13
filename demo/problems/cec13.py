@@ -11,6 +11,6 @@ if __name__=='__main__':
 		f0=prob(np.zeros(10))
 		fmincalc=prob(prob.xmin)
 		
-		print("%2d: %40s: f0=%14e fmincalc=%14e fmin=%14e" % (ii, prob.name, f0, fmincalc, prob.fmin))
+		print("%2d: %40s: f0=%14e fmincalc=%14e fmin=%14e" % (ii, prob.name, f0[0], fmincalc[0], prob.fmin))
 	print()
 

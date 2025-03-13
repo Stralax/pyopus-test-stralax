@@ -534,10 +534,10 @@ class WorstCaseDistance(WorstCase):
 		if wcdSign>0:
 			# Look in infeasible region
 			clo=np.array([0])
-			chi=np.array([np.Inf])
+			chi=np.array([np.inf])
 		else:
 			# Look in feasible region
-			clo=np.array([-np.Inf])
+			clo=np.array([-np.inf])
 			chi=np.array([0])
 			
 		opt=optimizerClass("QPMADS")(

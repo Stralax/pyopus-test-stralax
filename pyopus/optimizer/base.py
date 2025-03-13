@@ -21,7 +21,7 @@ from ..misc.debug import DbgMsgOut, DbgMsg
 from .cache import Cache
 
 import numpy as np
-from numpy import sqrt, isinf, Inf, where, zeros, array, concatenate
+from numpy import sqrt, isinf, where, zeros, array, concatenate
 from numpy import random
 from time import sleep
 
@@ -291,7 +291,7 @@ def UCEvaluator(x, f, annGrp, nanBarrier):
 	"""
 	fval=f(x)
 	if nanBarrier and np.isnan(fval):
-		fval=np.Inf
+		fval=np.inf
 	
 	return np.array(fval), annGrp.produce()
 
@@ -316,7 +316,7 @@ def BCEvaluator(x, xlo, xhi, f, annGrp, extremeBarrierBox, nanBarrier):
 	# Enforce box constraints if extreme barrier approach is used
 	if extremeBarrierBox:
 		if violatedLo or violatedHi:
-			return Inf
+			return np.inf
 	else:
 		if violatedLo:
 			raise Exception(DbgMsg("BCOPT", "Point violates lower bound."))
@@ -327,7 +327,7 @@ def BCEvaluator(x, xlo, xhi, f, annGrp, extremeBarrierBox, nanBarrier):
 	fval=f(x)
 		
 	if nanBarrier and np.isnan(fval):
-		fval=np.Inf
+		fval=np.inf
 	
 	return np.array(fval), annGrp.produce()
 
@@ -353,7 +353,7 @@ def CEvaluator(x, xlo, xhi, f, fc, c, annGrp, extremeBarrierBox, nanBarrier):
 	# Enforce box constraints with extreme barrier approach 
 	if extremeBarrierBox:
 		if violatedLo or violatedHi:
-			fval=Inf
+			fval=np.inf
 			cval=np.array([])
 			return fval, cval, None
 	else:
@@ -382,7 +382,7 @@ def CEvaluator(x, xlo, xhi, f, fc, c, annGrp, extremeBarrierBox, nanBarrier):
 				
 		# Nan barrier
 		if nanBarrier and np.isnan(fval):
-			fval=np.Inf
+			fval=np.inf
 	
 	return np.array(fval), np.array(cval), annGrp.produce()
 	
@@ -403,7 +403,7 @@ class Optimizer(object):
 	the algorithm is stopped. If it is ``None`` the number of cost function 
 	evaluations is unlimited. 
 	
-	*nanBarrier* specifies if NaN function values should be treated as 
+	*nanBarrier* specifies if nan function values should be treated as 
 	infinite thus resulting in an extreme barrier. 
 	
 	*cache* turns on local point caching. Currently works only for 
@@ -450,7 +450,7 @@ class Optimizer(object):
 		self.fstop=fstop
 		self.maxiter=maxiter
 		
-		# NaN barrier
+		# nan barrier
 		self.nanBarrier=nanBarrier
 		
 		# Cache
@@ -698,11 +698,11 @@ class BoxConstrainedOptimizer(Optimizer):
 	
 	*xlo* and *xhi* are 1-dimensional arrays or lists holding the lower and 
 	the upper bounds on the components of *x*. Some algorithms allow the 
-	components of *xlo* to be :math:`- \infty` and the components of *xhi* to 
-	be :math:`+ \infty`. 
+	components of *xlo* to be :math:`- \\infty` and the components of *xhi* to 
+	be :math:`+ \\infty`. 
 	
 	If *extremeBarrierBox* is set to ``True`` the :meth:`fun` method returns 
-	:math:`\infty` if the supplied point violates the box constraints. 
+	:math:`\\infty` if the supplied point violates the box constraints. 
 	
 	See the :class:`Optimizer` class for more information. 
 	"""
@@ -748,14 +748,14 @@ class BoxConstrainedOptimizer(Optimizer):
 		Normalization origin :math:`n_o` and scaling :math:`n_s` are calculated 
 		from the values of *xlo*, *xhi*, and intial point *x0*:
 		
-		* If a lower bound :math:`x_{lo}^i` is :math:`- \infty` 
+		* If a lower bound :math:`x_{lo}^i` is :math:`- \\infty` 
 		  
 		  .. math::
 		  
 		    n_s^i &= 2 (x_{hi}^i - x_0^i) \\\\
 		    n_o^i &= x_0^i - n_s^i / 2
 		  
-		* If an upper bound :math:`x_{hi}^i` is :math:`+ \infty` 
+		* If an upper bound :math:`x_{hi}^i` is :math:`+ \\infty` 
 		
 		  .. math::
 
@@ -782,16 +782,16 @@ class BoxConstrainedOptimizer(Optimizer):
 			DbgMsgOut("BCOPT", "Resetting.")
 		
 		# The dimension is now known
-		# Set default bounds to Inf, -Inf
+		# Set default bounds to inf, -inf
 		if self.xlo is None:
 			self.xlo=zeros(self.ndim)
-			self.xlo.fill(-Inf)
+			self.xlo.fill(-np.inf)
 		else:
 			self.xlo=array(self.xlo)
 		
 		if self.xhi is None:
 			self.xhi=zeros(self.ndim)
-			self.xhi.fill(Inf)
+			self.xhi.fill(np.inf)
 		else:
 			self.xhi=array(self.xhi)
 		
@@ -923,15 +923,15 @@ class ConstrainedOptimizer(BoxConstrainedOptimizer):
 	
 	*xlo* and *xhi* are 1-dimensional arrays or lists holding the lower and 
 	upper bounds on the components of *x*. Some algorithms allow the 
-	components of *xlo* to be :math:`- \infty` and the components of *xhi* to 
-	be :math:`+ \infty`. 
+	components of *xlo* to be :math:`- \\infty` and the components of *xhi* to 
+	be :math:`+ \\infty`. 
 	
 	*constraints* is a function that returns an array holding the values of 
 	the general nonlinear constraints. 
 	
 	*clo* and *chi* are vectors of lower and upper bounds on the constraint 
 	functions in *constraints*. Nonlinear constraints are of the form 
-	:math:`\leq c_{lo} \leq f(x) \leq c_{hi}`. 
+	:math:`\\leq c_{lo} \\leq f(x) \\leq c_{hi}`. 
 	
 	*fc* is a function that simultaneously evaluates the function and the 
 	constraints. When it is given, *function* and *constraints* must be 
@@ -1003,13 +1003,13 @@ class ConstrainedOptimizer(BoxConstrainedOptimizer):
 		if (self.constraints is not None or self.fc is not None):
 			if self.clo is None:
 				self.clo=zeros(self.chi.shape[0])
-				self.clo.fill(-Inf)
+				self.clo.fill(-np.inf)
 			else:
 				self.clo=array(self.clo)
 			
 			if self.chi is None:
 				self.chi=zeros(self.clo.shape[0])
-				self.chi.fill(Inf)
+				self.chi.fill(np.inf)
 			else:
 				self.chi=array(self.chi)
 		
@@ -1052,7 +1052,7 @@ class ConstrainedOptimizer(BoxConstrainedOptimizer):
 		and the constraints for debugging purposes. 
 		
 		Returns the value of the cost function at *x* adjusted for extreme 
-		barrier (i.e. ``Inf`` when box constraints are violated or the function 
+		barrier (i.e. ``inf`` when box constraints are violated or the function 
 		value is ``Nan``) and a vector of constraint function values. 
 		"""
 		data=None

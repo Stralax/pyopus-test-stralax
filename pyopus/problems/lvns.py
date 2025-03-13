@@ -494,19 +494,19 @@ class LCMM(CPI):
 		if bt.shape[0]==0:
 			# No bounds vector given, infinite bounds
 			self.xl=np.zeros(self.n)
-			self.xl.fill(-np.Inf);
+			self.xl.fill(-np.inf)
 			self.xh=np.zeros(self.n)
-			self.xh.fill(np.Inf);
+			self.xh.fill(np.inf)
 		else:
 			self.xl=info['xl']
 			self.xh=info['xh']
 			# No bound
-			self.xl=np.where(bt==0, -np.Inf, self.xl)
-			self.xh=np.where(bt==0, np.Inf, self.xh)
+			self.xl=np.where(bt==0, -np.inf, self.xl)
+			self.xh=np.where(bt==0, np.inf, self.xh)
 			# Lower bound only
-			self.xh=np.where(bt==1, np.Inf, self.xh)
+			self.xh=np.where(bt==1, np.inf, self.xh)
 			# Upper bound only
-			self.xl=np.where(bt==2, -np.Inf, self.xl)
+			self.xl=np.where(bt==2, -np.inf, self.xl)
 
 		# Fix a bug in original lvlcmm.f (eild22)
 		#   Lower and upper bound for problem 6 (MAD6), variable 7 should be set to 3.5
@@ -529,12 +529,12 @@ class LCMM(CPI):
 		self.cl=info['cl']
 		self.ch=info['ch']
 		# No constraint
-		self.cl=np.where(ct==0, -np.Inf, self.cl)
-		self.ch=np.where(ct==0, np.Inf, self.ch)
+		self.cl=np.where(ct==0, -np.inf, self.cl)
+		self.ch=np.where(ct==0, np.inf, self.ch)
 		# Lower bound only
-		self.ch=np.where(ct==1, np.Inf, self.ch)
+		self.ch=np.where(ct==1, np.inf, self.ch)
 		# Upper bound only
-		self.cl=np.where(ct==2, -np.Inf, self.cl)
+		self.cl=np.where(ct==2, -np.inf, self.cl)
 		
 		self.Jc=info['Jc']
 		

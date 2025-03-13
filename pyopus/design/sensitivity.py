@@ -454,7 +454,7 @@ def screen(diffVector, delta, paramNames=None, contribThreshold=0.01, cumulative
 	if not np.isfinite(pSens).all():
 		# No, no parameter is marked as insignificant
 		if debug:
-			DbgMsgOut("SENS", "Infinite or NaN sensitivity, all parameters are significant.")
+			DbgMsgOut("SENS", "Infinite or nan sensitivity, all parameters are significant.")
 		outIndex=np.array([])
 		inIndex=range(len(paramNames))
 		return outIndex, inIndex

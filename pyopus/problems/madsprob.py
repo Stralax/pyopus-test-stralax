@@ -125,9 +125,9 @@ class MADSPROB(CPI):
 		
 		# No bounds by default
 		self.xl=np.ones(n)
-		self.xl.fill(-np.Inf)
+		self.xl.fill(-np.inf)
 		self.xh=np.ones(n)
-		self.xh.fill(np.Inf)
+		self.xh.fill(np.inf)
 		
 		# Equality constraint of the form =0 by default
 		self.cl=np.zeros(nc)
@@ -233,11 +233,11 @@ class SNAKE(MADSPROB):
 		
 		self.fmin=0.08098
 		
-		self.cl[0]=-np.Inf
+		self.cl[0]=-np.inf
 		self.ch[0]=0
 		
 		self.cl[1]=0
-		self.ch[1 ]=np.Inf
+		self.ch[1 ]=np.inf
 		
 	def __call__(self, x, gradient=False):
 		self.fi[0]=((x[0]-20)**2+(x[1]-1)**2)**0.5
@@ -275,7 +275,7 @@ class DISK(MADSPROB):
 		
 		self.fmin=-3**0.5*n
 		
-		self.cl[0]=-np.Inf
+		self.cl[0]=-np.inf
 		self.ch[0]=0.0
 		
 	def __call__(self, x, gradient=False):
@@ -309,11 +309,11 @@ class CRESCENT(MADSPROB):
 		
 		self.fmin=1.0-n
 		
-		self.cl[0]=-np.Inf
+		self.cl[0]=-np.inf
 		self.ch[0]=0.0
 		
 		self.cl[1]=0.0
-		self.ch[1]=np.Inf
+		self.ch[1]=np.inf
 		
 	def __call__(self, x, gradient=False):
 		self.fi[0]=x[-1]
@@ -352,10 +352,10 @@ class G2(MADSPROB):
 		self.xl[:]=0.0
 		self.xh[:]=10.0
 		
-		self.cl[0]=-np.Inf
+		self.cl[0]=-np.inf
 		self.ch[0]=0.0
 		
-		self.cl[1]=-np.Inf
+		self.cl[1]=-np.inf
 		self.ch[1]=0.0
 		
 	def __call__(self, x, gradient=False):
@@ -573,7 +573,7 @@ class B500(B250):
 			1.3400000000000000000303577, 0.4599999999999999999533793
 		])
 		self.cl[0]=500.0
-		self.ch[0]=np.Inf
+		self.ch[0]=np.inf
 	
 class DIFF2(MADSPROB):
 	"""
@@ -628,12 +628,12 @@ class UFO7_26(MADSPROB):
 		
 		self.xl=np.zeros(n)
 		self.xh=np.zeros(n)
-		self.xl.fill(-np.Inf)
-		self.xh.fill(np.Inf)
+		self.xl.fill(-np.inf)
+		self.xh.fill(np.inf)
 		
 		self.cl=np.zeros(nc)
 		self.ch=np.zeros(nc)
-		self.cl.fill(-np.Inf)
+		self.cl.fill(-np.inf)
 		
 	def __call__(self, x, gradient=False):
 		self.fi[0]=(
@@ -688,12 +688,12 @@ class UFO7_29(MADSPROB):
 		
 		self.xl=np.zeros(n)
 		self.xh=np.zeros(n)
-		self.xl.fill(-np.Inf)
-		self.xh.fill(np.Inf)
+		self.xl.fill(-np.inf)
+		self.xh.fill(np.inf)
 		
 		self.cl=np.zeros(nc)
 		self.ch=np.zeros(nc)
-		self.ch.fill(np.Inf)
+		self.ch.fill(np.inf)
 		
 	def __call__(self, x, gradient=False):
 		self.fi[0]=(
@@ -767,7 +767,7 @@ try:
 			
 			self.cl=np.zeros(10)
 			self.ch=np.zeros(10)
-			self.cl.fill(-np.Inf)
+			self.cl.fill(-np.inf)
 			self.ch.fill(1e-14)
 			
 			self.xl=np.array([0.10, 0.75, 0.75, 0.1, 0.01, 30000, 1.4, 2.5, 40, 500])
@@ -820,7 +820,7 @@ try:
 			
 			self.cl=np.zeros(11)
 			self.ch=np.zeros(11)
-			self.cl.fill(-np.Inf)
+			self.cl.fill(-np.inf)
 			self.ch.fill(1e-14)
 			
 			self.xl=np.zeros(8)
@@ -913,12 +913,12 @@ try:
 			#    -x6+x7>=0.4 ... -(1.0+x4)+3.5>=0.4 ... -x4>=-2.1 ... x4<=2.1
 			
 			# Bounds
-			self.xl=np.array([0.4,   -np.Inf, -np.Inf, -np.Inf, -np.Inf])
-			self.xh=np.array([np.Inf, np.Inf,  np.Inf,  2.1, np.Inf])
+			self.xl=np.array([0.4,   -np.inf, -np.inf, -np.inf, -np.inf])
+			self.xh=np.array([np.inf, np.inf,  np.inf,  2.1, np.inf])
 			
 			# Constraints
 			self.cl=np.array([0.4, 0.4, 0.4, 0.4, -0.6])
-			self.ch=np.array([np.Inf, np.Inf, np.Inf, np.Inf, np.Inf])
+			self.ch=np.array([np.inf, np.inf, np.inf, np.inf, np.inf])
 			
 			# Jacobian
 			self.Jc=np.array([
@@ -1003,19 +1003,19 @@ try:
 			if bt.shape[0]==0:
 				# No bounds vector given, infinite bounds
 				self.xl=np.zeros(self.n)
-				self.xl.fill(-np.Inf);
+				self.xl.fill(-np.inf);
 				self.xh=np.zeros(self.n)
-				self.xh.fill(np.Inf);
+				self.xh.fill(np.inf);
 			else:
 				self.xl=info['xl']
 				self.xh=info['xh']
 				# No bound
-				self.xl=np.where(bt==0, -np.Inf, self.xl)
-				self.xh=np.where(bt==0, np.Inf, self.xh)
+				self.xl=np.where(bt==0, -np.inf, self.xl)
+				self.xh=np.where(bt==0, np.inf, self.xh)
 				# Lower bound only
-				self.xh=np.where(bt==1, np.Inf, self.xh)
+				self.xh=np.where(bt==1, np.inf, self.xh)
 				# Upper bound only
-				self.xl=np.where(bt==2, -np.Inf, self.xl)
+				self.xl=np.where(bt==2, -np.inf, self.xl)
 			
 			self.xl=np.hstack((self.xl[:4], self.xl[5:]))
 			self.xh=np.hstack((self.xh[:4], self.xh[5:]))
@@ -1025,12 +1025,12 @@ try:
 			self.cl=info['cl']
 			self.ch=info['ch']
 			# No constraint
-			self.cl=np.where(ct==0, -np.Inf, self.cl)
-			self.ch=np.where(ct==0, np.Inf, self.ch)
+			self.cl=np.where(ct==0, -np.inf, self.cl)
+			self.ch=np.where(ct==0, np.inf, self.ch)
 			# Lower bound only
-			self.ch=np.where(ct==1, np.Inf, self.ch)
+			self.ch=np.where(ct==1, np.inf, self.ch)
 			# Upper bound only
-			self.cl=np.where(ct==2, -np.Inf, self.cl)
+			self.cl=np.where(ct==2, -np.inf, self.cl)
 			
 			self.cl=self.cl[:-1]
 			self.ch=self.ch[:-1]

@@ -12,6 +12,6 @@ if __name__=='__main__':
 		# Only one problem can be uset at a time. 
 		prob.setup()
 		
-		print("%2d: %40s: f0=%e" % (ii, prob.name, prob.f(prob.initial)))
+		print("%2d: %40s: f0=%e" % (ii, prob.name, prob.f(prob.initial)[0]))
 	print()
 

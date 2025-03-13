@@ -30,7 +30,7 @@ The dictionary contains the following members:
 	* ``info``  -- additional problem information dictionary (suite dependent)
 	
 Lower and upper bounds are always defined. If some bound is not defined, it is 
-set to ``+Inf`` or ``-Inf``. If some memeber is not available it is set to ``None``. 
+set to ``+inf`` or ``-inf``. If some memeber is not available it is set to ``None``. 
 
 If the ``setup`` member is not ``None`` the problem belongs to a suite where 
 multiple problems share internal variables. For such problems the setup 
@@ -103,31 +103,31 @@ class CPI(object):
 		
 	def fixBounds(self, itf):
 		"""
-		Set default bounds and change <-1e20 (>1e20) to -Inf(+Inf).
+		Set default bounds and change <-1e20 (>1e20) to -inf(+inf).
 		Assumes n and m are already set. 
 		"""
 		if itf['xlo'] is None:
 			itf['xlo']=np.zeros(itf['n'])
-			itf['xlo'].fill(-np.Inf)
+			itf['xlo'].fill(-np.inf)
 			
 		if itf['xhi'] is None:
 			itf['xhi']=np.zeros(itf['n'])
-			itf['xhi'].fill(np.Inf)
+			itf['xhi'].fill(np.inf)
 			
 		if itf['m']>0 and itf['clo'] is None:
 			itf['clo']=np.zeros(itf['m'])
-			itf['clo'].fill(-np.Inf)
+			itf['clo'].fill(-np.inf)
 			
 		if itf['m']>0 and itf['chi'] is None:
 			itf['chi']=np.zeros(itf['m'])
-			itf['chi'].fill(np.Inf)
+			itf['chi'].fill(np.inf)
 		
-		itf['xlo']=np.where(itf['xlo']<=-1e20, -np.Inf, itf['xlo'])
-		itf['xhi']=np.where(itf['xhi']>=1e20, np.Inf, itf['xhi'])
+		itf['xlo']=np.where(itf['xlo']<=-1e20, -np.inf, itf['xlo'])
+		itf['xhi']=np.where(itf['xhi']>=1e20, np.inf, itf['xhi'])
 		
 		if itf['m']>0:
-			itf['clo']=np.where(itf['clo']<=-1e20, -np.Inf, itf['clo'])
-			itf['chi']=np.where(itf['chi']>=1e20, np.Inf, itf['chi'])
+			itf['clo']=np.where(itf['clo']<=-1e20, -np.inf, itf['clo'])
+			itf['chi']=np.where(itf['chi']>=1e20, np.inf, itf['chi'])
 			
 		return itf
 		
@@ -184,7 +184,7 @@ class RotateF(object):
 			(self.xlo is not None and (xr<self.xlo).any()) or
 			(self.xhi is not None and (xr>self.xhi).any())
 		):
-			return np.Inf
+			return np.inf
 		
 		return self.f(xr)
 
@@ -227,7 +227,7 @@ class RotateFC(object):
 			(self.xlo is not None and (xr<self.xlo).any()) or
 			(self.xhi is not None and (xr>self.xhi).any())
 		):
-			return np.Inf, np.array([])
+			return np.inf, np.array([])
 		
 		f,c=self.fc(xr)
 		return f,np.concatenate((
@@ -262,7 +262,7 @@ def rotateProblem(itf, Q, extremeBarrierBounds=False):
 	
 	Treats rotated bounds with extreme barrier approach if
 	*extremeBarrierBounds* is ``True``. If a bound is violated 
-	the returned function value is +Inf and the constraint values 
+	the returned function value is +inf and the constraint values 
 	are an empty array ([]). 
 	
 	If *extremeBarrierBounds* is ``False`` the function and the 
@@ -283,8 +283,8 @@ def rotateProblem(itf, Q, extremeBarrierBounds=False):
 	# Convert bounds to constraints
 	m=itf["m"]
 	rotItf["m"]=m+cndx.size
-	rotItf["xlo"].fill(-np.Inf)
-	rotItf["xhi"].fill(np.Inf)
+	rotItf["xlo"].fill(-np.inf)
+	rotItf["xhi"].fill(np.inf)
 	
 	clo=np.zeros(rotItf["m"])
 	chi=np.zeros(rotItf["m"])

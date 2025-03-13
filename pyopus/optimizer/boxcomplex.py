@@ -20,7 +20,7 @@ A simplex in the Box's version of the algorithm is referred to as the
 from ..misc.debug import DbgMsgOut, DbgMsg
 from .base import BoxConstrainedOptimizer
 
-from numpy import sqrt, isinf, Inf, abs, floor, array, where, zeros, ones, argsort
+from numpy import sqrt, isinf, abs, floor, array, where, zeros, ones, argsort
 from numpy import random
 
 __all__ = [ 'BoxComplex' ]

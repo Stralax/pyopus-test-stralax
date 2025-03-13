@@ -28,6 +28,18 @@
 extern "C" {
 #endif
 
+int mdo_itf(
+	// Input
+	double eps, int max_it, 
+	double *x, // array of 10 doubles
+	// Output
+	double *f, // function value, one double
+	double *g, // constraints, array of 10 doubles, should be <=eps2 =1e-14
+	int *it    // one integer
+);
+
+int sty_itf(double *xin, double *fout, double *gout);
+
 /* Decrease reference count for newly created tuple members */
 PyObject *decRefTuple(PyObject *tuple) {
 	Py_ssize_t pos; 

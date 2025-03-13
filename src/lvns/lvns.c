@@ -12,7 +12,12 @@
 #include "numpy/arrayobject.h"
 #include <math.h>
 #include <stdio.h>
+#define old_complex complex
+#undef complex
+#define complex f2c_complex
 #include "f2c.h"
+#undef complex
+#define complex old_complex
 
 /* Debug switch - uncomment to enable debug messages */
 /* #undefine PYDEBUG */
@@ -34,6 +39,28 @@ extern "C" {
 int n_umm[]={2,2,2,3,4,4, 3, 3, 4, 4, 4, 4, 4, 5, 5, 6, 6, 9,7,10,20,10,11,20,11};
 int m_umm[]={3,3,2,6,4,4,21,15,11,20,21,21,61,21,30,51,11,41,5, 9,18, 2,10,31,65};
 
+int tiud06_(integer *n, integer *na, doublereal *x, 
+	doublereal *fmin, doublereal *xmax, integer *next, integer *iext, 
+	integer *ierr);
+
+int tiud19_(integer *n, doublereal *x, doublereal *fmin, 
+		doublereal *xmax, integer *next, integer *ierr);
+
+int tafu06_(integer *n, integer *ka, doublereal *x, 
+			doublereal *fa, integer *next);
+
+int tffu19_(integer *n, doublereal *x, doublereal *f, 
+				integer *next);
+
+int eild22_(integer *n, integer *na, integer *nb, integer *
+					nc, doublereal *x, integer *ix, doublereal *xl, doublereal *xu, 
+					integer *ic, doublereal *cl, doublereal *cu, doublereal *cg, 
+					doublereal *fmin, doublereal *xmax, integer *next, integer *iext, 
+					integer *ierr);
+
+int tafu22_(integer *n, integer *ka, doublereal *x, 
+						doublereal *fa, integer *next);
+						
 static char tiud06_doc[]=
 "Unconstrained nonlinear minimax problems - problem information.\n"
 "Wraps FORTRAN function tiud06.\n"

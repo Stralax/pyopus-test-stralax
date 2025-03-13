@@ -51,16 +51,16 @@ class LSNSU(CPI):
 	fminTab=[
 		0.0, 
 		0.0, 
-		np.NaN, 
-		np.NaN, 
-		np.NaN, 
+		np.nan, 
+		np.nan, 
+		np.nan, 
 		0.0, 
 		0.0, 
-		np.NaN, 
+		np.nan, 
 		0.0, 
 		0.0, 
 		0.0, 
-		np.NaN
+		np.nan
 	]
 	names=[
 		"GeneralizedMAXQ", 
@@ -187,12 +187,12 @@ class LSNSB(CPI):
 	fminTab=[
 		0.0, 
 		0.0, 
-		np.NaN, 
-		np.NaN, 
-		np.NaN, 
+		np.nan, 
+		np.nan, 
+		np.nan, 
 		0.0, 
 		0.0, 
-		np.NaN, 
+		np.nan, 
 		0.0, 
 		0.0
 	]
@@ -239,8 +239,8 @@ class LSNSB(CPI):
 			raise TestFunctionError(DbgMsg("KARMITSA", "Problem selection error."))
 		
 		(bt, xl, xh)=_karmitsa.bounds(self.number, self.n)
-		self.xl=np.where(bt==3, -np.Inf, xl)
-		self.xh=np.where(bt==1, np.Inf, xh)
+		self.xl=np.where(bt==3, -np.inf, xl)
+		self.xh=np.where(bt==1, np.inf, xh)
 		
 		# Project to feasible region
 		if feasible==1:
@@ -414,7 +414,7 @@ class LSNSI(CPI):
 		self.m=m
 		
 		self.cl=np.zeros(m)
-		self.cl.fill(-np.Inf)
+		self.cl.fill(-np.inf)
 		self.ch=np.zeros(m)
 		
 	def f(self, x):

@@ -195,7 +195,7 @@ int readBlockTrailer(FILE *f, const char *fileName, int debugMode, int swap,
 		return 1;	// Error.
 	}
 	if (debugMode>=2) {
-		fprintf(debugFile, "Got block trailer, itemsize=%d, count=%d, bytes=%d,\n", sizeof(int), 1, sizeof(int)*1);
+		fprintf(debugFile, "Got block trailer, itemsize=%ld, count=%d, bytes=%ld,\n", sizeof(int), 1, sizeof(int)*1);
 	}
 	
 	return 0;
@@ -235,7 +235,7 @@ int readHeaderBlock(FILE *f, int debugMode, const char *fileName, char **buf,
 	int error, blockHeader[blockHeaderSize], swap;
 
 	if (debugMode>=2) {
-		fprintf(debugFile, "Reading header block @0x%x\n", ftell(f));
+		fprintf(debugFile, "Reading header block @0x%lx\n", ftell(f));
 	}
 	
 	// Get size of file header block.
@@ -347,7 +347,7 @@ int readDataBlock(FILE *f, int debugMode, const char *fileName, float **rawData,
 	float *tmpRawData;
 	
 	if (debugMode>=2) {
-		fprintf(debugFile, "Reading data block @0x%x\n", ftell(f));
+		fprintf(debugFile, "Reading data block @0x%lx\n", ftell(f));
 	}
 	
 	// Get size of raw data block.
@@ -472,10 +472,9 @@ int readTable(FILE *f, int debugMode, const char *fileName, PyObject *sweep,
 		{
 			if(type == complex_var && j > 0 && j < numOfVariables)
 			{
-				((npy_cdouble *)(faPos->pos))->real = *rawDataPos;
+				*(double complex *)(npy_cdouble *)(faPos->pos) = (*rawDataPos) + I*(*(rawDataPos+1));
 				rawDataPos = rawDataPos + 1;
-				((npy_cdouble *)(faPos->pos))->imag = *rawDataPos;
-			} else *((npy_double *)(faPos->pos)) = *rawDataPos;
+			} else *((double *)(faPos->pos)) = *rawDataPos;
 			rawDataPos = rawDataPos + 1;
 			faPos->pos = faPos->pos + faPos->stride;
 			faPos = faPos + 1;

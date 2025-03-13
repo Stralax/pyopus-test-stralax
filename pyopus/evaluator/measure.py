@@ -22,7 +22,7 @@ to the scale points.
 
 from .. import PyOpusError
 from ..misc.debug import DbgMsgOut
-from numpy import array, floor, ceil, where, hstack, unique, abs, arctan, pi, NaN, log10
+from numpy import array, floor, ceil, where, hstack, unique, abs, arctan, pi, log10
 from numpy import angle, unwrap
 # import matplotlib.pyplot as plt
 

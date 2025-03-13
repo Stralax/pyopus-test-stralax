@@ -228,7 +228,7 @@ class MonteCarlo(object):
 						results[key]['evals'][index]=res['evals']
 						
 					# Get WC
-					results[key]['samples'][index]=res['wc'] if res['wc'] is not None else np.NaN
+					results[key]['samples'][index]=res['wc'] if res['wc'] is not None else np.nen
 		except GeneratorExit:
 			# Postprocessing
 			for key,resDict in results.items():
@@ -250,7 +250,7 @@ class MonteCarlo(object):
 						DbgMsgOut("MC", "Skipped postprocessing of %s" % str(key))
 					continue
 				
-				# Treat NaN as failed
+				# Treat nan as failed
 				nanCheck=np.isnan(check)
 				check=((~nanCheck) & check)
 				

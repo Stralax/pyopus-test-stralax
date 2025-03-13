@@ -694,7 +694,7 @@ class WorstCase(object):
 			# history[ii]=res[wcName]['default']
 			hval=next(iter(res[wcName].values()))
 			if hval is None:
-				history[ii]=np.NaN
+				history[ii]=np.nan
 			else:
 				if component is not None:
 					hval=hval[component]

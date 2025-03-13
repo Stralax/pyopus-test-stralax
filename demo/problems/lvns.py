@@ -23,7 +23,7 @@ if __name__=='__main__':
 		# Only one problem can be uset at a time. 
 		prob.setup()
 		
-		print("%2d: %20s n=%2d: f0=%e" % (ii, prob.name, prob.n, prob.f(prob.initial)))
+		print("%2d: %20s n=%2d: f0=%e" % (ii, prob.name, prob.n, prob.f(prob.initial)[0]))
 	print()
 	
 	print("Linearly constrained minimax problems")

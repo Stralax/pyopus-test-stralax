@@ -348,7 +348,7 @@ class QPFigureCanvas(FigureCanvas):
 		self.figureObject.canvas.mpl_connect('key_press_event', self.on_key_press_event)
 		
 	def sizeHint(self):
-		return QSize(self.userpxsize[0], self.userpxsize[1])
+		return QSize(round(self.userpxsize[0]), round(self.userpxsize[1]))
 			
 	# Override main event handler so that we can lock the gui before events are handled
 	def event(self, e):

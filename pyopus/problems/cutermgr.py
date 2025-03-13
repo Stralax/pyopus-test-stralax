@@ -522,8 +522,9 @@ setup(name='PyCuter_function',
 # Linux-specific part of setup.py
 #
 setupScriptLinux="""
+import numpy as np
 define_macros=[('LINUX', None)]
-include_dirs=[os.path.join(os.environ['CUTER'], 'common', 'include')]
+include_dirs=[os.path.join(os.environ['CUTER'], 'common', 'include'), np.get_include()]
 objFileList=glob('*.o')
 objFileList.append(os.path.join(os.environ['MYCUTER'], 'double', 'lib', 'libcuter.a'))
 libraries=['gfortran', 'lapack', 'blas']

@@ -287,12 +287,12 @@ static PyObject *raw_write(PyObject *self, PyObject *args) {
 		fprintf(f, "Date: %s\n", date);
 		fprintf(f, "Plotname: %s\n", plotName);
 		fprintf(f, "Flags: %s%s\n", isComplex ? "complex" : "real", padding ? "" : " unpadded");
-		fprintf(f, "No. Variables: %d\n", count);
-		fprintf(f, "No. Points: %d\n", longest);
+		fprintf(f, "No. Variables: %ld\n", count);
+		fprintf(f, "No. Points: %ld\n", longest);
 		if (longestNdims>1) {
 			fprintf(f, "Dimensions: ");
 			for(i=0;i<longestNdims;i++) {
-				fprintf(f, "%d%s", longestDims[i], (i < longestNdims - 1) ? "," : "");
+				fprintf(f, "%ld%s", longestDims[i], (i < longestNdims - 1) ? "," : "");
 			}
 		}
 	}
@@ -340,7 +340,7 @@ static PyObject *raw_write(PyObject *self, PyObject *args) {
 			}
 				
 			// Dump it
-			fprintf(f, "\t%d\t%s\t%s", i, PyUnicode_AsUTF8(key), "notype");
+			fprintf(f, "\t%ld\t%s\t%s", i, PyUnicode_AsUTF8(key), "notype");
 			
 			// Check if this vector has a scale vector (scales dictionary)
 			scaleObj=PyDict_GetItem(scales, key);
@@ -370,7 +370,7 @@ static PyObject *raw_write(PyObject *self, PyObject *args) {
 				// for(j=0;j<numarray->nd;j++) {
 				for(j=0;j<PyArray_NDIM(numarray);j++) {
 					// fprintf(f, "%d%s", numarray->dimensions[j], (j < numarray->nd - 1) ? "," : "");
-					fprintf(f, "%d%s", PyArray_DIMS(numarray)[j], (j < PyArray_NDIM(numarray) - 1) ? "," : "");
+					fprintf(f, "%ld%s", PyArray_DIMS(numarray)[j], (j < PyArray_NDIM(numarray) - 1) ? "," : "");
 				}
 			}
 
@@ -419,9 +419,9 @@ static PyObject *raw_write(PyObject *self, PyObject *args) {
 							fwrite((char *) &zero, sizeof(double), 1, f);
 						} else {
 							// Dump a complex vector in a complex .raw file
-							dd=(double)(((npy_cdouble *)(faPos->pos))->real);
+							dd=(double)creal(*((double complex *)(faPos->pos)));
 							fwrite((char *) &dd, sizeof(double), 1, f);
-							di=(double)(((npy_cdouble *)(faPos->pos))->imag);
+							di=(double)cimag(*((double complex *)(faPos->pos)));
 							fwrite((char *) &di, sizeof(double), 1, f);
 						}
 						faPos->pos+=faPos->stride;
@@ -440,7 +440,7 @@ static PyObject *raw_write(PyObject *self, PyObject *args) {
 			fprintf(f, "Values:\n");
 			for(i=0;i<longest;i++) {
 				// Print index
-				fprintf(f, " %d", i);
+				fprintf(f, " %ld", i);
 				for(faPos=faPtr, j=0; j<count; faPos++, j++) {
 					if (i<faPos->length) {
 						if (!isComplex) {
@@ -453,8 +453,8 @@ static PyObject *raw_write(PyObject *self, PyObject *args) {
 							fprintf(f, "\t%.*e,0.0\n", precision, dd); 
 						} else {
 							// Dump a complex vector in a complex .raw file
-							dd=(double)(((npy_cdouble *)(faPos->pos))->real);
-							di=(double)(((npy_cdouble *)(faPos->pos))->imag);
+							dd=(double)creal(*((npy_cdouble *)(faPos->pos)));
+							di=(double)cimag(*((npy_cdouble *)(faPos->pos)));
 							fprintf(f, "\t%.*e,%.*e\n", precision, dd, precision, di);
 						}
 						faPos->pos+=faPos->stride;
@@ -823,7 +823,7 @@ static PyObject *raw_read(PyObject *self, PyObject *args) {
 		if (!f) {
 			status=1;
 			if (debugMode) {
-				fprintf(df, "raw_read: can't open file.\n", fileName);
+				fprintf(df, "raw_read: can't open file '%s'.\n", fileName);
 			}
 		}
 	}
@@ -1328,7 +1328,7 @@ static PyObject *raw_read(PyObject *self, PyObject *args) {
 			for(i=0;i<longest && ok;i++) {
 				int dummyRetval;
 				// Read index
-				dummyRetval=fscanf(f, " %d", &ii);
+				dummyRetval=fscanf(f, " %ld", &ii);
 				for(faPos=faPtr, j=0; j<count; faPos++, j++) {
 					if (i<faPos->length) {
 						if (!isComplex) {
@@ -1342,8 +1342,7 @@ static PyObject *raw_read(PyObject *self, PyObject *args) {
 								ok=0;
 								break;
 							} 
-							((npy_cdouble *)(faPos->pos))->real=dd;
-							((npy_cdouble *)(faPos->pos))->imag=di;
+							*(double complex *)(faPos->pos) = dd + I*di;
 						}
 						faPos->pos+=faPos->stride;
 					} else if (padding) {
@@ -1409,8 +1408,7 @@ static PyObject *raw_read(PyObject *self, PyObject *args) {
 							} 
 							if (reverseBytes) 
 							  reverse(&cc, sizeof(double), 2);
-							((npy_cdouble *)(faPos->pos))->real=*cc;
-							((npy_cdouble *)(faPos->pos))->imag=*(cc+1);
+							*(double complex *)(faPos->pos) = (*cc) + I*(*(cc+1));
 						}
 						faPos->pos+=faPos->stride;
 					} else if (padding) {

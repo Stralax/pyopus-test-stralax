@@ -641,55 +641,55 @@ Not all member functions are documented because this module is under development
 # QRC        4  9  2 13    11 17 10 20
 # MADSMODEL 
 #
-# 8n+1 history, alpha bound 1e-2, rho=4, rhoneg=Inf, simplical basis rho limit 0..1, basis update at end of loop
+# 8n+1 history, alpha bound 1e-2, rho=4, rhoneg=inf, simplical basis rho limit 0..1, basis update at end of loop
 # QRS       21 32  5  4    56 53 49 48
 # QRNS      24 16 10 14    45 39 40 34
 # QRC       13  5  1  9    19 14 10 15 
 # MADSMODEL 13 27  7  9    30 33 29 31
 #
-# 8n+1 history, alpha bound 1e-2, rho=4, rhoneg=1, Inf for no nonlin. constraints, simplical basis rho limit 0..1, basis update at end of loop
+# 8n+1 history, alpha bound 1e-2, rho=4, rhoneg=1, inf for no nonlin. constraints, simplical basis rho limit 0..1, basis update at end of loop
 # QRS       27 25  6  4    58 52 48 48
 # QRNS      22 15 12 15    45 39 37 35
 # QRC       13  5  1  9    19 14 10 15 
 # MADSMODEL 21 21  6  9    30 33 28 31
 #
-# 8n+1 history, alpha bound 1e-2, rho=4, rhoneg=1, Inf for no nonlin. constraints and bounds, simplical basis rho limit 0..1, basis update at end of loop
+# 8n+1 history, alpha bound 1e-2, rho=4, rhoneg=1, inf for no nonlin. constraints and bounds, simplical basis rho limit 0..1, basis update at end of loop
 # QRS       27 25  6  4    58 52 48 48
 # QRNS      22 15 12 15    45 39 37 35
 # QRC       13  5  1  9    19 14 10 15
 # MADSMODEL 21 21  6  9    31 33 28 31
 #
-# 4n+1 history, alpha bound 1e-2, rho=4, rhoneg=1, Inf for no nonlin. constraints and bounds, simplical basis rho limit 0..1, basis update at end of loop
+# 4n+1 history, alpha bound 1e-2, rho=4, rhoneg=1, inf for no nonlin. constraints and bounds, simplical basis rho limit 0..1, basis update at end of loop
 # QRS       26 28  4  4    58 52 48 48 
 # QRNS      24 13 12 15    46 38 39 35
 # QRC       12  7  1  8    21 15  9 14
 # MADSMODEL 24 20  6  8    34 33 29 30
 #
-# 2n+1 history, alpha bound 1e-2, rho=4, rhoneg=1, Inf for no nonlin. constraints and bounds, simplical basis rho limit 0..1, basis update at end of loop
+# 2n+1 history, alpha bound 1e-2, rho=4, rhoneg=1, inf for no nonlin. constraints and bounds, simplical basis rho limit 0..1, basis update at end of loop
 # QRS       25 26  7  4    57 53 49 48
 # QRNS      21 15 12 16    42 38 39 35
 # QRC       12  5  3  8    20 14 11 15
 # MADSMODEL 17 22  9  9    28 33 31 31
 #
-# 4n+1 history, alpha bound 1e-2, rho=4, rhoneg=0.25 for unconstrained, Inf otherwise, simplical basis rho limit 0..1, basis update at end of loop
+# 4n+1 history, alpha bound 1e-2, rho=4, rhoneg=0.25 for unconstrained, inf otherwise, simplical basis rho limit 0..1, basis update at end of loop
 # QRS       26 28  4  4    58 52 48 48 
 # QRNS      24 13 12 15    46 38 39 35
 # QRC       12  7  1  8    21 15  9 14
 # MADSMODEL 24 20  6  8    34 33 29 30
 #
-# 4n+1 history, alpha bound 1e-2, rho=4, rhoneg=0.5 for unconstrained, Inf otherwise, simplical basis rho limit 0..1, basis update at end of loop
+# 4n+1 history, alpha bound 1e-2, rho=4, rhoneg=0.5 for unconstrained, inf otherwise, simplical basis rho limit 0..1, basis update at end of loop
 # QRS       26 27  5  4    58 52 48 48 
 # QRNS      27 14  8 15    47 37 37 34
 # QRC       12  7  1  8    21 15  9 14
 # MADSMODEL 23 20  7  8    33 33 29 30
 #
-# 4n+1 history, alpha bound 1e-2, rho=4, rhoneg=1.0 for unconstrained, Inf otherwise, simplical basis rho limit 0..1, basis update at end of loop
+# 4n+1 history, alpha bound 1e-2, rho=4, rhoneg=1.0 for unconstrained, inf otherwise, simplical basis rho limit 0..1, basis update at end of loop
 # QRS       26 27  5  4    60 52 48 48 
 # QRNS      24 16 10 14    44 38 39 34
 # QRC       12  7  1  8    21 15  9 14
 # MADSMODEL 18 23  9  8    31 33 31 30
 #
-# 4n+1 history, alpha bound 1e-2, rho=4, rhoneg=0.1 for unconstrained, Inf otherwise, simplical basis rho limit 0..1, basis update at end of loop
+# 4n+1 history, alpha bound 1e-2, rho=4, rhoneg=0.1 for unconstrained, inf otherwise, simplical basis rho limit 0..1, basis update at end of loop
 # QRS       23 29  6  4    56 52 48 48 
 # QRNS      19 15 15 15    41 39 39 35
 # QRC       12  7  1  8    21 15  9 14
@@ -1009,7 +1009,7 @@ def hessianModificationEigenvalues(H, modType='n', deltaRel=True, delta=np.spaci
 		
 	return Hmod, tau
 	
-def modelSearchCVXOPT(f, c, g, H, J, clo, chi, xlo, xhi, ndxge=None, ndxle=None, ndxeq=None, trr=np.Inf):
+def modelSearchCVXOPT(f, c, g, H, J, clo, chi, xlo, xhi, ndxge=None, ndxle=None, ndxeq=None, trr=np.inf):
 	ndim=H.shape[0]
 	nc=0 if J is None else J.shape[0]
 	
@@ -1382,7 +1382,7 @@ class QPMADS(ConstrainedOptimizer):
 			fgH=None, cJ=None, 
 			debug=0, fstop=None, maxiter=None, 
 			scaling=1.0, meshBase=4.0, initialMeshDensity=1.0, 
-			stepBase=2.0, startStep=1.0, maxStep=np.Inf, stopStep=1e-12, 
+			stepBase=2.0, startStep=1.0, maxStep=np.inf, stopStep=1e-12, 
 			irregularMesh=False, 
 			generator=2, qraugment=0, unifmat=0, protoset=1, 
 			rounding=1, sequenceReset=False, 
@@ -1403,8 +1403,8 @@ class QPMADS(ConstrainedOptimizer):
 			rho=4.0, lastDirectionOrdering=False, modelOrdering=True, normalizeCV=False, 
 			modelSearch=True, beta=0.001, hessianModification='eig', # cholesky, eig, eigfrobenius, eigeuclidean
 			hessianModificationEigRelDelta=True, hessianModificationEigDelta=np.spacing(1), 
-			rhoNeg=np.Inf, rhoNegConstr=np.Inf, 
-			rhoPos=np.Inf, trType="MADS", 
+			rhoNeg=np.inf, rhoNegConstr=np.inf, 
+			rhoPos=np.inf, trType="MADS", 
 			qpFeasibilityRestoration=False, 
 			speculativeModelSearch=False, 
 			stepCutAffectsUpdate=True, speculativeStepAffectsUpdate=False, 
@@ -3102,7 +3102,7 @@ class QPMADS(ConstrainedOptimizer):
 		# All model coordinates are unscaled and relative to best point
 		
 		# Assume infinite trust region around x0 for modelSearchCVXOPT()
-		trr=np.Inf
+		trr=np.inf
 		
 		# Lower and upper bounds unscaled
 		xlo=(self.xlo-x)/self.scaling
@@ -3290,7 +3290,7 @@ class QPMADS(ConstrainedOptimizer):
 		#   1 .. improving
 		#   0 .. rejected
 		
-		# With extreme barrier bounds the evaluator returns an empty vector for c and f=Inf
+		# With extreme barrier bounds the evaluator returns an empty vector for c and f=inf
 		# Reject all such points
 		if len(ct)<self.nc:
 			# No, reject

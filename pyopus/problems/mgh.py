@@ -56,7 +56,7 @@ and used as a module in some other package. It depends only on the cpi module.
 #       reduced gradient computation
 
 from numpy import array, dot, zeros, ones, arange, where, indices, exp, log, abs, sin, cos, arctan, pi, sqrt, sign, diagflat, triu
-from numpy.lib.polynomial import poly1d
+from numpy import poly1d
 from scipy.special import chebyt
 # from scipy.linalg import hilbert  # Not supported in Debian Squeeze
 import numpy as np

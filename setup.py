@@ -1,4 +1,4 @@
-#!/usr/bin/env python
+#---!/usr/bin/env python
 # -*- coding: UTF-8 -*-
 from setuptools import setup, Extension
 import platform
@@ -11,11 +11,14 @@ if platform.system()=='Windows':
 	include_dirs=[os.path.join(*(np.__path__+['core', 'include']))]
 	f2clib=["vcf2c"]
 	cxxlib=[]
+	extra_compile_args = []
 else:
+	import numpy as np
 	define_macros=[('LINUX', None)]
-	include_dirs=[]
+	include_dirs=[np.get_include()]
 	f2clib=["f2c"]
 	cxxlib=["stdc++"]
+	extra_compile_args = []
 	
 # 	# Get rid of warnings and other options
 # 	cfg_vars = distutils.sysconfig.get_config_vars()
@@ -77,19 +80,19 @@ ext_modules=[
 		'pyopus.simulator._rawfile', 
 		['src/rawfile/rawfile.c'], 
 		include_dirs=include_dirs, 
-		define_macros=define_macros
+		define_macros=define_macros, 
 	), 
 	Extension(
 		'pyopus.simulator._hspice_read', 
 		['src/hspicefile/hspice_read.c'], 
 		include_dirs=include_dirs, 
-		define_macros=define_macros
+		define_macros=define_macros, 
 	), 
 	Extension( 
 		'pyopus.misc._ghalton', 
 		["src/ghalton/Halton_wrap.cpp", "src/ghalton/Halton.cpp"], 
 		include_dirs=include_dirs, 
-		define_macros=define_macros
+		define_macros=define_macros, 
 	),
 	Extension( 
 		'pyopus.misc._sobol', 
@@ -149,7 +152,8 @@ if libf2cOK:
 			include_dirs=include_dirs, 
 			define_macros=define_macros, 
 			libraries = f2clib,
-			library_dirs = [libf2cpath],
+			library_dirs = [libf2cpath], 
+		extra_compile_args=extra_compile_args, 
 		), 
 		Extension( 
 			'pyopus.problems._lvu', 
@@ -157,7 +161,8 @@ if libf2cOK:
 			include_dirs=include_dirs, 
 			define_macros=define_macros, 
 			libraries = f2clib,
-			library_dirs = [libf2cpath],
+			library_dirs = [libf2cpath], 
+			extra_compile_args=extra_compile_args, 
 		), 
 		Extension( 
 			'pyopus.problems._lvns', 
@@ -165,7 +170,8 @@ if libf2cOK:
 			include_dirs=include_dirs, 
 			define_macros=define_macros, 
 			libraries = f2clib,
-			library_dirs = [libf2cpath],
+			library_dirs = [libf2cpath], 
+			extra_compile_args=extra_compile_args, 
 		),
 		Extension( 
 			'pyopus.problems._karmitsa', 
@@ -173,7 +179,8 @@ if libf2cOK:
 			include_dirs=include_dirs, 
 			define_macros=define_macros, 
 			libraries = f2clib,
-			library_dirs = [libf2cpath],
+			library_dirs = [libf2cpath], 
+			extra_compile_args=extra_compile_args, 
 		), 
 	])
 else:

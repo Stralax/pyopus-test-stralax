@@ -12,7 +12,12 @@
 #include "numpy/arrayobject.h"
 #include <math.h>
 #include <stdio.h>
+#define old_complex complex
+#undef complex
+#define complex f2c_complex
 #include "f2c.h"
+#undef complex
+#define complex old_complex
 
 /* Debug switch - uncomment to enable debug messages */
 /* #undefine PYDEBUG */
@@ -28,6 +33,28 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
+
+int startxu_(integer *n, doublereal *x, integer *next);
+
+int funcu_(integer *n, doublereal *x, doublereal *f, 
+	doublereal *g, integer *next);
+
+int startxb_(integer *n, doublereal *x, integer *next);
+
+int bounds_(integer *n, integer *ib, doublereal *xl, 
+	doublereal *xu, integer *next);
+
+int funcb_(integer *n, doublereal *x, doublereal *f, 
+	doublereal *g, integer *next);
+
+int funci_(integer *n, doublereal *x, doublereal *f, 
+	doublereal *g, integer *next);
+
+int xinit3_(integer *n, integer *mg, doublereal *x, integer *
+	next, integer *ncons);
+
+int cineq_(integer *n, integer *mg, doublereal *x, 
+	doublereal *g, doublereal *dg, integer *next, integer *ncons);
 
 /* L1HILB and WATSON */
 int extra_u_x0(double *x, int n, int num) {

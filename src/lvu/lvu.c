@@ -12,7 +12,12 @@
 #include "numpy/arrayobject.h"
 #include <math.h>
 #include <stdio.h>
+#define old_complex complex
+#undef complex
+#define complex f2c_complex
 #include "f2c.h"
+#undef complex
+#define complex old_complex
 
 /* Debug switch - uncomment to enable debug messages */
 /* #undefine PYDEBUG */
@@ -37,6 +42,9 @@ int uxvset_(integer *n, doublereal *val, doublereal *x) {
 	}
 	return 0;
 }
+
+int tiud28_(integer *n, doublereal *x, doublereal *fmin, doublereal *xmax, integer *next, integer *ierr);
+int tffu28_(integer *n, doublereal *x, doublereal *f, integer *next);
 
 /* test28.c */
 
