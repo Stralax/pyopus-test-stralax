@@ -281,7 +281,7 @@ def save_ns(devices, contributions=None):
 
 def an_op():
 	"""
-	Generates the Ngspice simulator command that invokes the operating 
+	Generates the Xyce simulator command that invokes the operating 
 	point analysis. 
 	
 	Performs a single point dc sweep of a voltage source named 
@@ -434,11 +434,11 @@ def an_noise(start, stop, sweep, points, input, outp=None, outn=None, outcur=Non
 	
 class Xyce(Simulator):
 	"""
-	A class for interfacing with the Ngspice simulator in batch mode. 
+	A class for interfacing with the Xyce simulator in batch mode. 
 	
 	*binary* is the path to the Xyce simulator binary. If it is not given 
 	the ``XYCEPATH`` environmental variable is used as the path to the 
-	Ngspice binary. If ``XYCEPATH`` is not defined the binary is assumed 
+	Xyce binary. If ``XYCEPATH`` is not defined the binary is assumed 
 	to be in the current working directory. 
 	
 	*args* apecifies a list of additional arguments passed to the simulator 
@@ -906,7 +906,7 @@ class Xyce(Simulator):
 		method which produced the results. If not specified the run status 
 		stored by the simulator is used. 
 		
-		Returns an object of the class :class:`NgspiceSimulationResults`. 
+		Returns an object of the class :class:`XyceSimulationResults`. 
 		If the run failed or the results file cannot be read the ``None``
 		is returned. 
 		"""
@@ -1150,7 +1150,7 @@ class XyceSimulationResults(SimulationResults):
 		*node1* and *node2* if *node2* is also given) from the *resIndex*-th 
 		plot. 
 		
-		Equivalent to Ngspice expression ``v(node1)`` 
+		Equivalent to Xyce expression ``v(node1)`` 
 		(or ``v(node1,node2)``). 
 		
 		Also used for retrieving results of tf analysis. Set *node1* to 
@@ -1193,7 +1193,7 @@ class XyceSimulationResults(SimulationResults):
 		(or ``n(device:param)``). 
 		"""
 		if index is not None:
-			raise PyOpusError("Vector properties are not supported by Ngspice.")
+			raise PyOpusError("Vector properties are not supported by Xyce.")
 		
 		name='N('+name.upper()+':'+parameter.upper()+')'
 		
@@ -1238,7 +1238,7 @@ class XyceSimulationResults(SimulationResults):
 			else:
 				raise PyOpusError("Bad noise reference.")
 			
-			# Try both _ and . as separator, Ngspice is inconsistent in vector naming. 
+			# Try both _ and . as separator, Xyce is inconsistent in vector naming. 
 			if contrib is None:
 				vec=self.vector_("DNO("+str(name).upper()+")", resIndex=resIndex)
 				if vec is None:

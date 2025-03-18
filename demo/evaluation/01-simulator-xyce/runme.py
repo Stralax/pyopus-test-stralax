@@ -155,7 +155,7 @@ if __name__=='__main__':
 			# Print results
 			if res is not None:
 				if i<5:
-					print("Job %d (%s): Vout=%e" % (j, jobName, res.v("out")))
+					print("Job %d (%s): Vout=%e" % (j, jobName, res.v("out").item()))
 				else:
 					print("Job %d (%s): Inoise=%s" % (j, jobName, str(res.ns("input"))))
 					print("Job %d (%s): Onoise_mn2_id=%s" % (j, jobName, str(res.ns("output", "x1:xmn2:m0", "id"))))

@@ -131,7 +131,7 @@ if __name__=='__main__':
 			res=sim.readResults(j, status)
 			# Print results
 			if res is not None:
-				print("Job %d (%s): Vout=%e" % (j, jobName, res.v("out")))
+				print("Job %d (%s): Vout=%e" % (j, jobName, res.v("out").item()))
 			else:
 				print("Job %d (%s): no results" % (j, jobName))
 		print("")
