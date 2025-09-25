@@ -488,7 +488,7 @@ from glob import glob
 # OS specific
 #
 
-%s
+{}
 
 #
 # End of OS specific
@@ -539,10 +539,10 @@ initScript="""# PyCUTEr problem interface module intialization file
 # (C)2011 Arpad Buermen
 # Licensed under LGPL V2.1
 
-\"\"\"Interface module for CUTEr problem %s with ordering 
-  efirst=%s, lfirst=%s, nvfirst=%s
-sifdecode parameters : %s
-sifdecode options    : %s
+\"\"\"Interface module for CUTEr problem {} with ordering 
+  efirst={}, lfirst={}, nvfirst={}
+sifdecode parameters : {}
+sifdecode options    : {}
 
 Available functions
 getinfo    -- get problem information
@@ -584,9 +584,9 @@ n=None
 m=None
 
 # Constraints and variable ordering
-efirst=%s
-lfirst=%s
-nvfirst=%s
+efirst={}
+lfirst={}
+nvfirst={}
 
 # Remember current directory and go to module directory where OUTSDIF.d is located
 fromDir=os.getcwd()
@@ -605,8 +605,8 @@ if m>0:
 info['nvfirst']=nvfirst 
 
 # Store sifdecode parameters and options
-info['sifparams']=%s
-info['sifoptions']=%s
+info['sifparams']={}
+info['sifoptions']={}
 
 # Go back to initial directory
 os.chdir(fromDir)
@@ -1051,13 +1051,13 @@ def compileAndInstallInterface(problemName, objFileList, destination=None, sifPa
 	
 	# Prepare a setup script file 
 	with open('setup.py', 'w+') as f:
-		f.write(setupScript % (setupScriptLinux))
+		f.write(setupScript.format(setupScriptLinux))
 	
 	# Convert sifParams to a string
 	sifParamsStr=""
 	if sifParams is not None:
 		for (key, value) in sifParams.items():
-			sifParamsStr+="%s=%s " % (str(key), str(value))
+			sifParamsStr += f"{str(key)}={str(value)} "
 	
 	# Convert sifOptions to a string
 	sifOptionsStr=""
@@ -1089,7 +1089,7 @@ def compileAndInstallInterface(problemName, objFileList, destination=None, sifPa
 	
 	# Create __init__.py
 	with open('__init__.py', 'w+') as f:
-		f.write(initScript % (
+		f.write(initScript.format(
 				problemName, 
 				str(bool(efirst)), str(bool(lfirst)), str(bool(nvfirst)), 
 				sifParamsStr, sifOptionsStr, 
@@ -1247,7 +1247,7 @@ def updateClassifications(verbose=False):
 					
 					# Report
 					if verbose:
-						print("%8s: %s" % (problemName, cf))
+						print(f"{problemName:8s}: {cf}")
 						
 					# Process
 					classification[problemName]=cf

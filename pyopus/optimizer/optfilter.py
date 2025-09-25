@@ -210,7 +210,7 @@ class Filter(object):
 		if len(dominated)>0:
 			self.points[float(h)]=(f,misc)
 			if self.debug>0:
-				DbgMsgOut("FILT", "dominates %d points, point accepted" % len(dominated))
+				DbgMsgOut("FILT", f"dominates {len(dominated)} points, point accepted")
 			# dominates, not dominated, accepted
 			return (True, False, True)
 		

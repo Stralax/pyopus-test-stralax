@@ -806,7 +806,7 @@ class Bohachevsky(GlobalProblem):
 			raise TestFunctionError(DbgMsg("GLBC", "Bad j."))
 		
 		self.j=j
-		self.name="Bohachevsky_%d" % (j)
+		self.name = f"Bohachevsky_{j}"
 		
 		self.xl=-ones(self.n)*100.0
 		self.xh=ones(self.n)*100.0

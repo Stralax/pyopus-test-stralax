@@ -578,7 +578,7 @@ class SANelderMead(NelderMead):
 							f=self.grfun(self.simplex[i,:])
 							self.simplexf[i]=f
 							if self.debug:
-								DbgMsgOut("SANMOPT", "Iteration i="+str(self.niter)+(": shrink %1d: f=" % (shrink_step % 2))+str(f))
+								DbgMsgOut("SANMOPT", f"Iteration i={self.niter}: shrink {(shrink_step % 2):1d}: f={f}")
 						
 						# self._checkSimplex()
 						# self._checkLogDet()
@@ -629,7 +629,7 @@ class SANelderMead(NelderMead):
 		vdet=abs(det(v))
 		DbgMsgOut("SANMOPT", " logDet="+str(exp(self.logDet))+"  vdet="+str(vdet))
 		if (1.0-exp(self.logDet)/vdet)>1e-3:
-			raise Exception(DbgMsG("SANMOPT", "Simplex determinat consistency broken. Relative error: %e" % (1.0-exp(self.logDet)/vdet)))
+			raise Exception(DbgMsG("SANMOPT", f"Simplex determinat consistency broken. Relative error: {(1.0 - exp(self.logDet) / vdet):e}"))
 			
 	def _plotSimplex(self):
 		"""

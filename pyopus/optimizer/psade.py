@@ -523,7 +523,7 @@ class ParallelSADE(BoxConstrainedOptimizer):
 	def initPopJobGen(self):
 		for ii in range(self.population.shape[0]):
 			if self.debug:
-				DbgMsgOut("PSADEOPT", "Inital point evaluation #%d" % ii)
+				DbgMsgOut("PSADEOPT", f"Inital point evaluation #{ii}")
 			x=self.denormalize(self.population[ii,:])
 			yield self.getEvaluator(x)
 	
@@ -534,7 +534,7 @@ class ParallelSADE(BoxConstrainedOptimizer):
 			evf, args = job
 			x=args[0]
 			if self.debug:
-				DbgMsgOut("PSADEOPT", "Inital point evaluation result received #%d" % index)
+				DbgMsgOut("PSADEOPT", f"Inital point evaluation result received #{index}")
 			f, annot = retval
 			self.newResult(x, f, annot)
 			self.fpopulation[index]=f
@@ -647,7 +647,7 @@ class ParallelSADE(BoxConstrainedOptimizer):
 				
 				# Debug message
 				if self.debug and accepted:
-					DbgMsgOut("PSADEOPT", "Global search point accepted, isBest=%d" % ipIsBest)
+					DbgMsgOut("PSADEOPT", f"Global search point accepted, isBest={ipIsBest}")
 					
 				# Do we want local search
 				# if accepted or ipIsBest or rand(1)[0]<self.pLocal:
@@ -779,8 +779,8 @@ class ParallelSADE(BoxConstrainedOptimizer):
 		if len(x0.shape)==2:
 			# Initial population
 			if x0.shape[0]!=self.Np:
-				raise Exception(DbgMsg("DEOPT", "Initial population has must have %d members." % self.Np))
-			
+				raise Exception(DbgMsg("DEOPT", f"Initial population has must have {self.Np} members."))
+				
 			# Take first point to get the dimension
 			BoxConstrainedOptimizer.reset(self, x0[0])
 			

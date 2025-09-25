@@ -421,7 +421,7 @@ class QPFigureCanvas(FigureCanvas):
 			# Get history
 			zoomHistory=self.limits._get_history(axes)
 			if len(zoomHistory)>0:
-				zoomStr=" zoom level %d" % len(zoomHistory)
+				zoomStr = f" zoom level {len(zoomHistory)}"
 			else:
 				zoomStr=""
 			
@@ -733,7 +733,7 @@ class QPPlotWindow(QMainWindow):
 		Updates the coordinates display in status bar. 
 		"""
 		axtxt, x, y, txt = data
-		self.statusBar().showMessage("%s: %s" % (axtxt, txt))
+		self.statusBar().showMessage(f"{axtxt}: {txt}")
 	
 	def createActions(self):
 		"""

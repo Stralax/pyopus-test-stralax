@@ -100,7 +100,7 @@ class QPControlWindow(QMainWindow):
 		Displays a message given by *msg* in the control window. 
 		The message colour is specified by *colour*. 
 		"""
-		prefix="<font color='#%02x%02x%02x'>" % (colour)
+		prefix = f"<font color='#{colour[0]:02x}{colour[1]:02x}{colour[2]:02x}'>"
 		suffix="</font>"
 		self.messages.appendHtml(prefix+msg.replace("\n","<br />")+suffix)
 		

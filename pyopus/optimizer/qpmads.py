@@ -955,7 +955,7 @@ def hessianModificationCholesky(H, beta=0.001, debug=0):
 			Hmod=H+tau*np.eye(ndim)
 			L=np.linalg.cholesky(Hmod)
 			if debug:
-				DbgMsgOut("MADSOPT", ("Cholesky OK, tau=%e.") % (tau))
+				DbgMsgOut("MADSOPT", f"Cholesky OK, tau={tau:e}.")
 			break
 		except:
 			if 2*tau<beta:
@@ -964,8 +964,8 @@ def hessianModificationCholesky(H, beta=0.001, debug=0):
 				tau=2*tau
 
 			if debug:
-				DbgMsgOut("MADSOPT", ("Trying Cholesky with tau=%e.") % (tau))
-			
+				DbgMsgOut("MADSOPT", f"Trying Cholesky with tau={tau:e}.")
+				
 	return L, Hmod, tau
 
 def hessianModificationEigenvalues(H, modType='n', deltaRel=True, delta=np.spacing(1), debug=0):
@@ -2983,7 +2983,7 @@ class QPMADS(ConstrainedOptimizer):
 		# Number of collected points + best point must be at least minPoints
 		if ii+1<self.minPoints:
 			if self.debug:
-				DbgMsgOut("MADSOPT", ("%d points insufficient for regression.") % (ii))
+				DbgMsgOut("MADSOPT", f"{ii} points insufficient for regression.")
 			return None, None, None, None
 		
 		# Truncate V and FC
@@ -2999,8 +2999,8 @@ class QPMADS(ConstrainedOptimizer):
 		#print()
 			
 		if self.debug:
-			DbgMsgOut("MADSOPT", ("Computing gradients with %d points, n=%d.") % (ii, self.ndim))
-		
+			DbgMsgOut("MADSOPT", f"Computing gradients with {ii} points, n={self.ndim}.")
+			
 		# Solve linear least squares
 		try:
 			# G1, residues, rank, s=np.linalg.lstsq(V,FC)
@@ -3422,8 +3422,8 @@ class QPMADS(ConstrainedOptimizer):
 				# len(self.pointSet)>=self.minPoints+1 # min regression points+origin
 			):
 				if self.debug:
-					DbgMsgOut("MADSOPT", "Trying QP step, point set size=%d" % (len(self.pointSet))) 
-				
+					DbgMsgOut("MADSOPT", f"Trying QP step, point set size={len(self.pointSet)}")
+					
 				# Evaluate explicit parts of the model
 				g, H, J = self.explicit_gHJ(x)
 				# Use explicit Hessian, if available
@@ -3469,8 +3469,8 @@ class QPMADS(ConstrainedOptimizer):
 								
 						while True:
 							if self.debug:
-								DbgMsgOut("MADSOPT", "Trying QP step length %.1e" % ((d**2).sum()**0.5))
-							
+								DbgMsgOut("MADSOPT", f"Trying QP step length {((d**2).sum()**0.5):.1e}")
+								
 							# Default is to use the QP direction
 							duse=d 
 							
@@ -3551,8 +3551,8 @@ class QPMADS(ConstrainedOptimizer):
 										trySpeculative=True
 									
 									if self.debug:
-										DbgMsgOut("MADSOPT", "QP accepted, mesh=%.1e step=%.1e ittype=%d" % (self.mesh, self.step, ittype))
-									
+										DbgMsgOut("MADSOPT", f"QP accepted, mesh={self.mesh:.1e} step={self.step:.1e} ittype={ittype}")
+										
 									break
 								else:
 									#rr=(xt-x)/self.scaling
@@ -3565,8 +3565,8 @@ class QPMADS(ConstrainedOptimizer):
 									#	print("FAIL", stepCount, ddd, self.step)
 									
 									if self.debug:
-										DbgMsgOut("MADSOPT", "QP rejected, mesh=%.1e step=%.1e ittype=%d" % (self.mesh, self.step, ittype))
-								
+										DbgMsgOut("MADSOPT", f"QP rejected, mesh={self.mesh:.1e} step={self.step:.1e} ittype={ittype}")
+										
 							d=d/self.modelSearchShrinkFactor
 							stepCount+=1
 							if stepCount>=self.modelSearchStepLimit:
@@ -3957,14 +3957,14 @@ class QPMADS(ConstrainedOptimizer):
 							trySpeculative=True
 						
 						if self.debug:
-							DbgMsgOut("MADSOPT", "Poll step accepted, i=%d mesh=%.1e step=%.1e ittype=%d" % (ii, self.mesh, self.step, ittype))
-						
+							DbgMsgOut("MADSOPT", f"Poll step accepted, i={ii} mesh={self.mesh:.1e} step={self.step:.1e} ittype={ittype}")
+							
 						if self.greedy: 
 							break
 					else:
 						if self.debug:
-							DbgMsgOut("MADSOPT", "Poll step rejected, i=%d mesh=%.1e step=%.1e ittype=%d" % (ii, self.mesh, self.step, ittype))
-			
+							DbgMsgOut("MADSOPT", f"Poll step rejected, i={ii} mesh={self.mesh:.1e} step={self.step:.1e} ittype={ittype}")
+							
 					# Exit if stopping condition satisfied
 					if self.stop:
 						break
@@ -4078,11 +4078,11 @@ class QPMADS(ConstrainedOptimizer):
 								trySpeculative=True
 							
 							if self.debug:
-								DbgMsgOut("MADSOPT", "Extended first poll step accepted, mesh=%.1e step=%.1e ittype=%d" % (self.mesh, self.step, ittype))
+								DbgMsgOut("MADSOPT", f"Extended first poll step accepted, mesh={self.mesh:.1e} step={self.step:.1e} ittype={ittype}")
 						else:
 							if self.debug:
-								DbgMsgOut("MADSOPT", "Extended first poll step rejected, mesh=%.1e step=%.1e ittype=%d" % (self.mesh, self.step, ittype))
-				
+								DbgMsgOut("MADSOPT", f"Extended first poll step rejected, mesh={self.mesh:.1e} step={self.step:.1e} ittype={ittype}")
+								
 			# Speculative search
 			if trySpeculative and not stepCut:
 				# Remember the best point at the beginning of speculative search
@@ -4210,7 +4210,7 @@ class QPMADS(ConstrainedOptimizer):
 			if ittypeCum==2:
 				if self.stepCutAffectsUpdate and stepCut:
 					if self.debug:
-						DbgMsgOut("MADSOPT", "Mesh unchanged (last step was cut), mesh=%.1e step=%.1e" % (self.mesh, self.step))
+						DbgMsgOut("MADSOPT", f"Mesh unchanged (last step was cut), mesh={self.mesh:.1e} step={self.step:.1e}")
 				else:
 					self.meshExp+=1
 					self.newMeshStep()
@@ -4220,11 +4220,11 @@ class QPMADS(ConstrainedOptimizer):
 						self.meshExp-=1
 						self.newMeshStep()
 						if self.debug:
-							DbgMsgOut("MADSOPT", "Mesh unchanged (maximal step reached), mesh=%.1e step=%.1e" % (self.mesh, self.step))
+							DbgMsgOut("MADSOPT", f"Mesh unchanged (maximal step reached), mesh={self.mesh:.1e} step={self.step:.1e}")
 					else:
 						if self.debug:
-							DbgMsgOut("MADSOPT", "Mesh coarsened, mesh=%.1e step=%.1e" % (self.mesh, self.step))
-					
+							DbgMsgOut("MADSOPT", f"Mesh coarsened, mesh={self.mesh:.1e} step={self.step:.1e}")
+							
 			elif ittypeCum==0:
 				# Adjust mesh and step size
 				self.meshExp-=1
@@ -4238,14 +4238,14 @@ class QPMADS(ConstrainedOptimizer):
 					mustRound=self.roundOnFinestMeshEntry
 					
 					if self.debug:
-						DbgMsgOut("MADSOPT", "Finest mesh yet, mesh=%.1e step=%.1e" % (self.mesh, self.step))
+						DbgMsgOut("MADSOPT", f"Finest mesh yet, mesh={self.mesh:.1e} step={self.step:.1e}")
 				else:
 					if self.debug:
-						DbgMsgOut("MADSOPT", "Mesh refined, mesh=%.1e step=%.1e" % (self.mesh, self.step))
+						DbgMsgOut("MADSOPT", f"Mesh refined, mesh={self.mesh:.1e} step={self.step:.1e}")
 			else:
 				if self.debug:
-					DbgMsgOut("MADSOPT", "Mesh unchanged, mesh=%.1e step=%.1e" % (self.mesh, self.step))
-			
+					DbgMsgOut("MADSOPT", f"Mesh unchanged, mesh={self.mesh:.1e} step={self.step:.1e}")
+					
 			# print self.niter-itx1, self.ndim
 			
 			# print "adjusted step"
@@ -4291,7 +4291,7 @@ class QPMADS(ConstrainedOptimizer):
 			
 			# Print progress of Hessian approximation
 			#try:
-				#print "%.1e" % ((self.hfunc(x)-self.H)**2/self.ndim**2).sum()**0.5, self.step, self.ndim, self.niter
+				#print(f"{(((self.hfunc(x) - self.H) ** 2 / self.ndim ** 2).sum() ** 0.5):.1e}", self.step, self.ndim, self.niter)
 				#e1=np.linalg.eig(self.H)[0]
 				#e2=np.linalg.eig(self.hfunc(x))[0]
 				#e1.sort()
@@ -4306,7 +4306,7 @@ class QPMADS(ConstrainedOptimizer):
 			#	pass
 			
 			# Print progress of Hilbert Hessian
-			# print "%d: Fdif=%.4e step=%.4e n=%d" % (self.niter, ((scipy.linalg.hilbert(self.ndim)-self.H)**2).sum()**0.5, self.step, self.ndim)
+			# print(f"{self.niter}: Fdif={(((scipy.linalg.hilbert(self.ndim) - self.H) ** 2).sum() ** 0.5):.4e} step={self.step:.4e} n={self.ndim}")
 			
 		if self.debug:
 			DbgMsgOut("MADSOPT", "Search finished.")

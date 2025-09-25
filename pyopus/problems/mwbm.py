@@ -227,7 +227,7 @@ class MWBM(CPI):
 		self.m=descriptor[2]
 		self.s=descriptor[3]
 		
-		self.name="%s_%d_%d" % (self.namelist[self.probNdx], self.m, self.s)
+		self.name = f"{self.namelist[self.probNdx]}_{self.m}_{self.s}"
 		
 		self.initial=_mwbm.dfoxs(self.probNdx, self.n, 10.0**self.s)
 		
@@ -353,8 +353,8 @@ def dataProfile(hist, evalNorm, tau=0.1, fmin=None, iProblem=None, iLimit=None, 
 					if flow is None or fmin1<flow:
 						flow=fmin1
 			if flow is None:
-				raise TestFunctionError(DbgMsg("MWBM", ("Cannot determine lowest function value for function %d." % ii)))
-			
+				raise TestFunctionError(DbgMsg("MWBM", f"Cannot determine lowest function value for function {ii}."))
+				
 			fmin[ii]=flow
 	
 	

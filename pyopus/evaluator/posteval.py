@@ -146,9 +146,9 @@ class PostEvaluator:
 			res=None
 		
 		if res is not None:
-			DbgMsgOut("POST", "Loaded (%s,%s) : %s" % (cornerName, analysis, fileName))
+			DbgMsgOut("POST", f"Loaded ({cornerName},{analysis}) : {fileName}")
 		else:
-			DbgMsgOut("POST", "Failed to load (%s,%s) : %s" % (cornerName, analysis, fileName))
+			DbgMsgOut("POST", f"Failed to load ({cornerName},{analysis}) : {fileName}")
 				
 		return res
 		
@@ -197,7 +197,7 @@ class PostEvaluator:
 					if res is None:
 						# Store None for result
 						val=None
-						DbgMsgOut("POST", "  %s skipped" % (measureName))
+						DbgMsgOut("POST", f"  {measureName} skipped")
 					else:
 						# Build component names 
 						if 'components' in measure and measure['vector'] and measureName not in self.componentNames:
@@ -268,7 +268,7 @@ class PostEvaluator:
 				if res is None:
 					# Store None for result
 					val=None
-					DbgMsgOut("POST", "  %s skipped" % (measureName))
+					DbgMsgOut("POST", f"  {measureName} skipped")
 				else:
 					# Build component names 
 					if 'components' in measure and measure['vector'] and measureName not in self.componentNames:
@@ -368,7 +368,7 @@ class PostEvaluator:
 		self.traceIsScript={}
 		self.scaleIsScript={}
 		for traceKey, desc in self.traces.items():
-			traceName="%s:%s:%s" % traceKey
+			traceName = f"{traceKey[0]}:{traceKey[1]}:{traceKey[2]}"
 			
 			c, isScript = self.compileTrace(
 				traceName, desc['expression'], self.debug
@@ -430,7 +430,7 @@ class PostEvaluator:
 				
 			if debug:
 				if val is not None:
-					DbgMsgOut("POST", "  %s evaluation OK" % traceName)
+					DbgMsgOut("POST", f"  {traceName} evaluation OK")
 				
 		except KeyboardInterrupt:
 			DbgMsgOut("POST", "Keyboard interrupt.")
@@ -438,7 +438,7 @@ class PostEvaluator:
 		except:
 			val=None
 			if debug:
-				DbgMsgOut("POST", "  %s FAILED" % traceName)
+				DbgMsgOut("POST", f"  {traceName} FAILED")
 				ei=exc_info()
 				if debug>1:
 					for line in format_exception(ei[0], ei[1], ei[2]):
@@ -514,7 +514,7 @@ class PostEvaluator:
 				# Go through all traces
 				for traceKey in self.key2trace[key] if key in self.key2trace else []:
 					desc=self.traces[traceKey]
-					traceName="%s:%s:%s" % traceKey
+					traceName = f"{traceKey[0]}:{traceKey[1]}:{traceKey[2]}"
 					
 					# Store default blank trace and scale
 					trcVec=None
@@ -562,7 +562,7 @@ class PostEvaluator:
 						sclVec=None
 					
 					if sclVec is None:
-						DbgMsgOut("POST", "  %s has no defined scale" % (traceName))
+						DbgMsgOut("POST", f"  {traceName} has no defined scale")
 					elif trcVec is None:
 						pass
 					else:
@@ -573,7 +573,7 @@ class PostEvaluator:
 						sht=trcVec.shape
 						shs=sclVec.shape
 						if sht!=shs:
-							DbgMsgOut("POST", "  %s trace vector does not match scale vector" % (traceName))
+							DbgMsgOut("POST", f"  {traceName} trace vector does not match scale vector")
 						else:
 							# Store
 							if traceKey not in trcVecs:
@@ -589,7 +589,7 @@ class PostEvaluator:
 			# Go through all traces that require two or more analyses to evaluate
 			for traceKey in self.corner2trace[cornerName]:
 				desc=self.traces[traceKey]
-				traceName="%s:%s:%s" % traceKey
+				traceName = f"{traceKey[0]}:{traceKey[1]}:{traceKey[2]}"
 				
 				# Store default blank trace and scale
 				trcVec=None
@@ -630,7 +630,7 @@ class PostEvaluator:
 					sclVec=None
 				
 				if sclVec is None:
-					DbgMsgOut("POST", "  %s has no defined scale" % (traceName))
+					DbgMsgOut("POST", f"  {traceName} has no defined scale")
 				elif trcVec is None:
 					pass
 				else:
@@ -641,7 +641,7 @@ class PostEvaluator:
 					sht=trcVec.shape
 					shs=sclVec.shape
 					if sht!=shs:
-						DbgMsgOut("POST", "  %s trace vector does not match scale vector" % (traceName))
+						DbgMsgOut("POST", f"  {traceName} trace vector does not match scale vector")
 					else:
 						# Store
 						if traceKey not in trcVecs:

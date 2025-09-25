@@ -75,7 +75,7 @@ def formatParameters(param, inputOrder=None, nParamName=15, nNumber=24, nSig=16)
 		#	output += "\n"
 		#else:
 		#	first=False
-		output += '%*s: %*.*e\n' % (nParamName, paramName, nNumber, nSig, param[paramName])
+		output += f"{paramName:>{nParamName}}: {param[paramName]:{nNumber}.{nSig}e}\n"
 	
 	return output
 
@@ -180,8 +180,8 @@ class Nabove(Nbase):
 		Nbase.__init__(self, goal, norm, failure)
 	
 	def __str__(self):
-		return "> %e" % (self.goal)
-	
+		return f"> {self.goal:e}"
+		
 	def worst(self, values, total=False):
 		"""
 		Find the worst *value*. See :meth:`Nbase.worst` method for more 
@@ -214,10 +214,10 @@ class Nabove(Nbase):
 		See :meth:`Nbase.report` method for more information. 
 		"""
 		if self.goal.size!=1:
-			return "%*s  >  %-*s" % (nName, name, nGoal, 'vector')
+			return f"{name:>{nName}}  >  {'vector':<{nGoal}}"
 		else:
-			return "%*s  >  %-*.*e" % (nName, name, nGoal, nSigGoal, self.goal)
-
+			return f"{name:>{nName}}  >  {self.goal:<{nGoal}.{nSigGoal}e}"
+			
 
 # Normalization for targets of the form value<goal. 
 class Nbelow(Nbase):
@@ -229,8 +229,8 @@ class Nbelow(Nbase):
 		Nbase.__init__(self, goal, norm, failure)
 	
 	def __str__(self):
-		return "< %e" % (self.goal)
-	
+		return f"< {self.goal:e}"
+		
 	def worst(self, values, total=False):
 		"""
 		Find the worst *value*. See :meth:`Nbase.worst` method for more 
@@ -263,10 +263,10 @@ class Nbelow(Nbase):
 		See :meth:`Nbase.report` method for more information. 
 		"""
 		if self.goal.size!=1:
-			return "%*s  <  %-*s" % (nName, name, nGoal, 'vector')
+			return f"{name:>{nName}}  <  {'vector':<{nGoal}}"
 		else:
-			return "%*s  <  %-*.*e" % (nName, name,nGoal, nSigGoal, self.goal)
-
+			return f"{name:>{nName}}  <  {self.goal:<{nGoal}.{nSigGoal}e}"
+			
 
 class NlogBelow(Nbelow):
 	"""
@@ -422,9 +422,9 @@ class Nbetween(Nbase):
 		See :meth:`Nbase.report` method for more information. 
 		"""
 		if self.goal.size!=1:
-			return "%*s < > %-*s" % (nName, name, nGoal, 'vector')
+			return f"{name:>{nName}} < > {'vector':<{nGoal}}"
 		else:
-			return "%*s < > %-*.*e" % (nName, name, nGoal, nSigGoal, (self.goal+self.goalHigh)/2)
+			return f"{name:>{nName}} < > {((self.goal + self.goalHigh) / 2):<{nGoal}.{nSigGoal}e}"
 
 
 class NlogBetween(Nbase):
@@ -499,10 +499,10 @@ class NlogBetween(Nbase):
 		See :meth:`Nbase.report` method for more information. 
 		"""
 		if self.goal.size!=1:
-			return "%*s < > %-*s" % (nName, name, nGoal, 'vector')
+			return f"{name:>{nName}} < > {'vector':<{nGoal}}"
 		else:
-			return "%*s < > %-*.*e" % (nName, name, nGoal, nSigGoal, (self.goal*self.goalHigh)**0.5)
-		
+			return f"{name:>{nName}} < > {((self.goal * self.goalHigh) ** 0.5):<{nGoal}.{nSigGoal}e}"
+			
 		
 # Linear two-segment shaping 
 class Slinear2(object):
@@ -521,8 +521,8 @@ class Slinear2(object):
 		self.tw=tw
 	
 	def __str__(self):
-		return "wbad=%e wgood=%e" % (self.w, self.tw)
-	
+		return f"wbad={self.w:e} wgood={self.tw:e}"
+		
 	def __call__(self, normMeasure):
 		goodI=where(normMeasure<=0)
 		badI=where(normMeasure>0)
@@ -835,15 +835,15 @@ class Aggregator:
 		for contribution in definition:
 			name=contribution['measure']
 			if 'norm' in contribution and type(contribution['norm']) not in normalizations:
-				raise PyOpusError(DbgMsg("AG", "Bad normalization for contribution %d (%s)" % (ii, name)))
+				raise PyOpusError(DbgMsg("AG", f"Bad normalization for contribution {ii} ({name})"))
 			if 'shape' in contribution:
 				if type(contribution['shape']) not in shapers:
-					raise PyOpusError(DbgMsg("AG", "Bad shaper for contribution %d (%s)" % (ii, name)))
+					raise PyOpusError(DbgMsg("AG", f"Bad shaper for contribution {ii} ({name})"))
 			else:
 				contribution['shape']=Slinear2(1.0, 0.0)
 			if 'reduce' in contribution:
 				if type(contribution['reduce']) not in reductions:
-					raise PyOpusError(DbgMsg("AG", "Bad reduction for contribution %d (%s)" % (ii, name)))
+					raise PyOpusError(DbgMsg("AG", f"Bad reduction for contribution {ii} ({name})"))
 			else:
 				contribution['reduce']=Rworst()
 			ii+=1
@@ -1121,19 +1121,20 @@ class Aggregator:
 			if result['worst'] is None:
 				failedCount=len(result['worst_corner_vector'])
 				statusText=component['reduce'].flagFailure()
-				worstText="%-*s" % (nNumber, ("%d/%d" % ((cornerCount-failedCount), cornerCount)))
-				cornerText="%*s" % (nCornerName, " ")
+				tmptxt = f"{cornerCount - failedCount}/{cornerCount}"
+				worstText = f"{tmptxt:<{nNumber}}"
+				cornerText = f"{' ':>{nCornerName}}"
 			else:
 				failedCount=0
 				statusText=component['reduce'].flagSuccess(result['fulfilled'])
-				worstText="%*.*e" % (nNumber, nSig, result['worst'])
-				cornerText="%*s" % (nCornerName, self.cornerOrder[result['worst_corner']])
+				worstText = f"{result['worst']:{nNumber}.{nSig}e}"
+				cornerText = f"{self.cornerOrder[result['worst_corner']]:>{nCornerName}}"
 				
 			# Format contribution text
-			contribText="%.*g" % (nSig, result['contribution'])
+			contribText = f"{result['contribution']:.{nSig}g}"
 			
 			if len(targetSpec)>nTargetSpec:
-				output+=targetSpec+"\n"+("%*s | " % (nTargetSpec, ""))+statusText+" "+worstText+" "+cornerText+" : "+contribText
+				output+=targetSpec+"\n"+(f"{'':>{nTargetSpec}} | ")+statusText+" "+worstText+" "+cornerText+" : "+contribText
 			else:
 				output+=targetSpec+" | "+statusText+" "+worstText+" "+cornerText+" : "+contribText
 		

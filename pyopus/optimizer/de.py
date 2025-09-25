@@ -157,7 +157,7 @@ class DifferentialEvolution(BoxConstrainedOptimizer):
 	def initPopJobGen(self):
 		for ii in range(self.population.shape[0]):
 			if self.debug:
-				DbgMsgOut("DEOPT", "Inital point evaluation #%d" % ii)
+				DbgMsgOut("DEOPT", f"Inital point evaluation #{ii}")
 			x=self.population[ii,:]
 			yield self.getEvaluator(x)
 	
@@ -168,7 +168,7 @@ class DifferentialEvolution(BoxConstrainedOptimizer):
 			evf, args = job
 			x=args[0]
 			if self.debug:
-				DbgMsgOut("DEOPT", "Inital point evaluation result received #%d" % index)
+				DbgMsgOut("DEOPT", f"Inital point evaluation result received #{index}")
 			f, annot = retval
 			self.newResult(x, f, annot)
 			self.fpopulation[index]=f
@@ -229,7 +229,7 @@ class DifferentialEvolution(BoxConstrainedOptimizer):
 		if len(x0.shape)==2:
 			# Initial population
 			if x0.shape[0]!=self.Np:
-				raise Exception(DbgMsg("DEOPT", "Initial population has must have %d members." % self.Np))
+				raise Exception(DbgMsg("DEOPT", f"Initial population has must have {self.Np} members."))
 			
 			# Take first point to get the dimension
 			BoxConstrainedOptimizer.reset(self, x0[0])

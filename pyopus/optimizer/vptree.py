@@ -540,7 +540,7 @@ if __name__=="__main__":
         t0=time.perf_counter()
         found=tree.findWithin(q, dist)
         dt=time.perf_counter()-t0
-        print("Found %d points within %f of origin" % (len(found), dist))
+        print(f"Found {len(found)} points within {dist:f} of origin")
         print("Search time:", dt, "\n")
         
         # Sort according to distance, vector componets (lexically)
@@ -556,7 +556,7 @@ if __name__=="__main__":
         t0=time.perf_counter()
         found=slow_get_all_in_range(points, q, dist, euclidean)
         dt=time.perf_counter()-t0
-        print("Found %d points within %f of origin" % (len(found), dist))
+        print(f"Found {len(found)} points within {dist:f} of origin")
         print("Search time:", dt)
         
         # Sort according to distance, vector componets (lexically)
@@ -578,7 +578,7 @@ if __name__=="__main__":
         # t0=time.perf_counter()
         # found=tree.get_n_nearest_neighbours(q, 10)
         # dt=time.perf_counter()-t0
-        # print("Found %d points closest to the origin" % (len(found)))
+        # print(f"Found {len(found)} points closest to the origin")
         # print("Search time:", dt, "\n")
         # pprint(found)
         
