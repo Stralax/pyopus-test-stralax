@@ -1293,7 +1293,7 @@ class HSpiceSimulationResults(SimulationResults):
 		if name in resGrp:
 			return resGrp[name]
 		else:
-			raise PyOpusError("Vector '%s' not found." % (name))
+			raise PyOpusError(f"Vector '{name}' not found.")
 		
 	def scaleName(self, vecName=None, resIndex=0):
 		"""

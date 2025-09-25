@@ -29,4 +29,4 @@ def locationID():
 	
 	The identifier has the form ``hostname_processID_microthreadID``. 
 	"""
-	return "%s_%x_%x" % (myName, pid, tid)
+	return f"{myName}_{pid:x}_{tid:x}"

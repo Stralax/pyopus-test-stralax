@@ -235,7 +235,7 @@ if __name__ == "__main__":
 		if args.dump_config:
 			# Dump merged config
 			if cfgread is not None:
-				print("Initial configuration: %s" % (cfgread))
+				print(f"Initial configuration: {cfgread}")
 			
 			txt=netlister.configToJSON()
 			
@@ -246,7 +246,7 @@ if __name__ == "__main__":
 				else:
 					print(txt)
 			else:
-				print("Dumping to file:       %s" %(outfile))
+				print(f"Dumping to file:       {outfile}")
 				with open(outfile, "w") as f:
 					f.write(txt)
 			

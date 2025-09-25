@@ -16,7 +16,8 @@ try:
 except:
 	__version__ = "unknown"
 
-# print("PyOPUS library, version %s @ %s, (c)2008-2024 Arpad Buermen" % (__version__, locationID()))
+# print(f"PyOPUS library, version {__version__} @ {locationID()}, (c)2008-2025 Arpad Buermen")
+
 
 class PyOpusError(Exception):
 	def __init__(self, message, *args):

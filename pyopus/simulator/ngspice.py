@@ -1111,7 +1111,7 @@ class NgspiceSimulationResults(SimulationResults):
 		if vec is not None:
 			return vec
 		else:
-			raise PyOpusError("Vector '%s' not found." % (name))
+			raise PyOpusError(f"Vector '{name}' not found.")
 		
 	def scaleName(self, vecName=None, resIndex=0):
 		"""
@@ -1200,7 +1200,7 @@ class NgspiceSimulationResults(SimulationResults):
 		if vec is not None:
 			return vec
 		else:
-			raise PyOpusError("Vector '%s' not found." % (name))
+			raise PyOpusError(f"Vector '{name}' not found.")
 		
 	def ns(self, reference, name=None, contrib=None, resIndex=0):
 		"""
@@ -1243,14 +1243,14 @@ class NgspiceSimulationResults(SimulationResults):
 				if vec is None:
 					vec=self.vector_("onoise."+str(name), resIndex=resIndex)
 					if vec is None:
-						raise PyOpusError("Output noise contribution from '%s' not found." % str(name))
+						raise PyOpusError(f"Output noise contribution from '{name!s}' not found.")
 				spec=vec/A
 			else:
 				vec=self.vector_("onoise_"+str(name)+"_"+str(contrib), resIndex=resIndex)
 				if vec is None:
 					vec=self.vector_("onoise."+str(name)+"."+str(contrib), resIndex=resIndex)
 					if vec is None:
-						raise PyOpusError("Output noise contribution from '%s', '%s' not found." % (str(name), str(contrib)))
+						raise PyOpusError(f"Output noise contribution from '{name!s}', '{contrib!s}' not found.")
 				spec=vec/A
 		
 		return spec

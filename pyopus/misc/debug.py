@@ -69,9 +69,9 @@ def DbgMsg(subsystem, text):
 	
 	if prependTime:
 		t=time.time()
-		prefix="%.*f %s %s: " % (timePrecision, t, locationID(), subsystem)
+		prefix = f"{t:.{timePrecision}f} {locationID()} {subsystem}: "
 	else:
-		prefix="%s %s: " % (locationID(), subsystem)
+		prefix=f"{locationID()} {subsystem}: "
 
 	out=[]
 	for row in rows:
@@ -98,9 +98,9 @@ def DbgMsgOut(subsystem, text, printer=None):
 	else:
 		if prependTime:
 			t=time.time()
-			prefix="%.*f %s %s: " % (timePrecision, t, locationID(), subsystem)
+			prefix = f"{t:.{timePrecision}f} {locationID()} {subsystem}: "
 		else:
-			prefix="%s %s: " % (locationID(), subsystem)
+			prefix=f"{locationID()} {subsystem}: "
 		for row in rows:
 			p.write(prefix+row+"\n")
 	

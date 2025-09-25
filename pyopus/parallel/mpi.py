@@ -73,7 +73,7 @@ class MPIHostID(HostID):
 		
 	def __str__(self):
 		if self.valid():
-			return "%s" % (self.name)
+			return f"{self.name}"
 		else: 
 			return "MPI_NOHOST"
 	
@@ -131,7 +131,7 @@ class MPITaskID(TaskID):
 		
 	def __str__(self):
 		if self.valid():
-			return "%d:%d" % (self.rank, self.number)
+			return f"{self.rank}:{self.number}"
 		else: 
 			return "MPI_NOTASK"
 	
@@ -207,7 +207,7 @@ class MPI(VirtualMachine):
 		self.setWorkerDebug(debug)
 		
 		if debug>0:
-			DbgMsgOut("MPI", "MPI object created, rank=%d on %s." % (MPI.rank, MPI.host))
+			DbgMsgOut("MPI", f"MPI object created, rank={MPI.rank} on {MPI.host}.")
 		
 	
 	@staticmethod
@@ -324,8 +324,9 @@ class MPI(VirtualMachine):
 					lfree.append(slot)
 					
 				else:
-					txt1+="\tslot=%4d task=%4d\n" % (slot, slots[slot]['taskNumber'])
-			txt+="%s ncpu=%d free slots: %s\n" % (host, hosts[host]['ncpu'], str(lfree))
+					txt1 += f"\tslot={slot:4d} task={slots[slot]['taskNumber']:4d}\n"
+
+			txt += f"{host} ncpu={hosts[host]['ncpu']} free slots: {str(lfree)}\n"
 			txt+=txt1
 		
 		return txt
@@ -645,7 +646,7 @@ class MPI(VirtualMachine):
 			
 		for r in range(1, self.slots()):
 			if self.debug:
-				DbgMsgOut("MPI", ("Broadcasting persistent object 0x%x to rank %d" % (oid, r)))
+				DbgMsgOut("MPI", f"Broadcasting persistent object 0x{oid:x} to rank {r}")
 			sendMPIMessage(
 				r, MPIMSGTAG_ADD_PERSISTENT_OBJECT, 
 				(obj, oid)
@@ -663,7 +664,7 @@ class MPI(VirtualMachine):
 			# raise PyOpusError(DbgMsg("VM", "Only master can broadcast persistent object management messages."))
 		
 		if self.debug:
-			DbgMsgOut("MPI", ("Broadcasting deletion of persistent object 0x%x to workers." % oid))
+			DbgMsgOut("MPI", (f"Broadcasting deletion of persistent object 0x{oid:x} to workers."))
 		
 		for r in range(1, self.slots()):
 			sendMPIMessage(
@@ -1058,7 +1059,7 @@ if myRank>0:
 	workerDebug=0
 	
 	if workerDebug:
-		DbgMsgOut("MPIWORKER", "Entering worker loop, rank=%d on %s" % (myRank, MPI.host))
+		DbgMsgOut("MPIWORKER", f"Entering worker loop, rank={myRank} on {MPI.host}")
 	
 	# Await spawn requests in a loop
 	exitCode=0
@@ -1081,7 +1082,7 @@ if myRank>0:
 					mpi_vm.cleanupEnvironment(mpi_vm.localStoragePath(), forceCleanup=True)
 				
 			if workerDebug:
-				DbgMsgOut("MPIWORKER", "Spawn request received, spawning MPI task id=%d:%d on %s." % (myRank, taskNumber, MPI.host))
+				DbgMsgOut("MPIWORKER", f"Spawn request received, spawning MPI task id={myRank}:{taskNumber} on {MPI.host}.")
 				# Flush stdout so parent will receive it. 
 				sys.stdout.flush()
 			
@@ -1108,7 +1109,7 @@ if myRank>0:
 				ei=exc_info()
 			except:
 				if workerDebug:
-					DbgMsgOut("MPIWORKER", "MPI task %d:%d on %s failed." % (myRank, taskNumber, MPI.host))
+					DbgMsgOut("MPIWORKER", f"MPI task {myRank}:{taskNumber} on {MPI.host} failed.")
 				ei=exc_info()
 				
 			if ei is not None:
@@ -1122,7 +1123,7 @@ if myRank>0:
 				response=None
 				
 			if workerDebug:
-				DbgMsgOut("MPIWORKER", "MPI task %d:%d on %s finished." % (myRank, taskNumber, MPI.host))
+				DbgMsgOut("MPIWORKER", f"MPI task {myRank}:{taskNumber} on {MPI.host} finished.")
 				# Flush stdout so parent will receive it. 
 				sys.stdout.flush()
 				
@@ -1145,7 +1146,7 @@ if myRank>0:
 				)
 			
 			if workerDebug:
-				DbgMsgOut("MPIWORKER", "MPI task %d:%d on %s results message sent." % (myRank, taskNumber, MPI.host))
+				DbgMsgOut("MPIWORKER", f"MPI task {myRank}:{taskNumber} on {MPI.host} results message sent.")
 				# Flush stdout so parent will receive it. 
 				sys.stdout.flush()
 			
@@ -1156,7 +1157,7 @@ if myRank>0:
 				tag=MPIMSGTAG_TASK_EXIT
 			)
 			if workerDebug:
-				DbgMsgOut("MPIWORKER", "MPI task %d:%d on %s exit message sent." % (myRank, taskNumber, MPI.host))
+				DbgMsgOut("MPIWORKER", f"MPI task {myRank}:{taskNumber} on {MPI.host} exit message sent.")
 				# Flush stdout so parent will receive it. 
 				sys.stdout.flush()
 		elif tag==MPIMSGTAG_REQUEST_NCPU:
@@ -1169,7 +1170,7 @@ if myRank>0:
 			
 		elif tag==MPIMSGTAG_EXIT:
 			if workerDebug:
-				DbgMsgOut("MPIWORKER", "Worker loop exit request received, rank=%d on %s." % (myRank, MPI.host))
+				DbgMsgOut("MPIWORKER", f"Worker loop exit request received, rank={myRank} on {MPI.host}.")
 				# Flush stdout so parent will receive it. 
 				sys.stdout.flush()
 				
@@ -1179,7 +1180,7 @@ if myRank>0:
 			debug=msg
 			workerDebug=debug
 			if workerDebug or debug:
-				DbgMsgOut("MPIWORKER", "Setting debug level to %d, rank=%d on %s" % (debug, myRank, MPI.host))
+				DbgMsgOut("MPIWORKER", f"Setting debug level to {debug}, rank={myRank} on {MPI.host}")
 				# Flush stdout so parent will receive it. 
 				sys.stdout.flush()
 			
@@ -1188,8 +1189,8 @@ if myRank>0:
 			
 			VirtualMachine._addPersistentObject(obj, oid)
 			if workerDebug:
-				DbgMsgOut("MPIWORKER", "Adding persistent object 0x%x, rank=%d on %s" % (oid, myRank, MPI.host))
-			
+				DbgMsgOut("MPIWORKER", f"Adding persistent object 0x{oid:x}, rank={myRank} on {MPI.host}")
+				
 			# Use our custom pickler for object persistence
 			# mpi.pickle.dumps=base._dumps # Does not work under Windows, Python 3.7.4
 			# mpi.pickle.loads=base._loads
@@ -1199,14 +1200,14 @@ if myRank>0:
 		elif tag==MPIMSGTAG_REMOVE_PERSISTENT_OBJECT:
 			oid=msg
 			if workerDebug:
-				DbgMsgOut("MPIWORKER", "Removing persistent object 0x%x, rank=%d on %s" % (oid, myRank, MPI.host))
+				DbgMsgOut("MPIWORKER", f"Removing persistent object 0x{oid:x}, rank={myRank} on {MPI.host}")
 			VirtualMachine._removePersistentObject(oid)
 			
 		# At this point all MPIMSGTAG_MESSAGE messages are dropped. 
 		# They are processed only in spawned functions. 
 	
 	if workerDebug:
-		DbgMsgOut("MPIWORKER", "Leaving worker loop, rank=%d on %s, exit code=%d." % (myRank, MPI.host, exitCode))
+		DbgMsgOut("MPIWORKER", f"Leaving worker loop, rank={myRank} on {MPI.host}, exit code={exitCode}.")
 		# Flush stdout so parent will receive it. 
 		sys.stdout.flush()
 	

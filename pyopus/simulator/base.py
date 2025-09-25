@@ -392,7 +392,7 @@ class SimulationResults(object):
 			return self.paramsDict
 		else:
 			if name not in self.paramsDict:
-				raise PyOpusError("Parameter '%s' not found." % (name))
+				raise PyOpusError(f"Parameter '{name}' not found.")
 			
 			return self.paramsDict[name]
 	
@@ -407,7 +407,7 @@ class SimulationResults(object):
 			return self.variablesDict
 		else:
 			if name not in self.variablesDict:
-				raise PyOpusError("Variable '%s' not found." % (name))
+				raise PyOpusError(f"Variable '{name}' not found.")
 			
 			return self.variablesDict[name]
 	
@@ -431,17 +431,17 @@ class SimulationResults(object):
 			return self.resultsDict
 		elif corner is None:
 			if measure not in self.resultsDict:
-				raise PyOpusError("Measure '%s' not found." % (measure))
+				raise PyOpusError(f"Measure '{measure}' not found.")
 			return self.resultsDict[measure]
 		elif measure is None:
 			if corner not in self.resultsDictRev:
-				raise PyOpusError("Corner '%s' not found." % (corner))
+				raise PyOpusError(f"Corner '{corner}' not found.")
 			return self.resultsDictRev[corner]
 		else:
 			if measure not in self.resultsDict:
-				raise PyOpusError("Measure '%s' not found." % (measure))
+				raise PyOpusError(f"Measure '{measure}' not found.")
 			if corner not in self.resultsDictRev:
-				raise PyOpusError("Corner '%s' not found." % (corner))
+				raise PyOpusError(f"Corner '{corner}' not found.")
 			return self.resultsDict[measure][corner]
 	
 	def vector(self, name):

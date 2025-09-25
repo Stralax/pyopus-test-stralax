@@ -1134,7 +1134,7 @@ class SpiceOpusSimulationResults(SimulationResults):
 		if name in resGrp[0]:
 			return resGrp[0][name]
 		else:
-			raise PyOpusError("Vector '%s' not found." % (name))
+			raise PyOpusError(f"Vector '{name}' not found.")
 		
 	def scaleName(self, vecName=None, resIndex=0):
 		"""

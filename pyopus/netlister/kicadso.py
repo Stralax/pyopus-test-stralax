@@ -349,9 +349,9 @@ class NetlisterKicadSpiceOpus(object):
 				# Generated net (matches RenamedNetPatter)
 				if self.config["EnumerateNets"]:
 					if self.config["NetNumbers"] is not None:
-						name2="%s%0*d" % (self.config["NetPrefix"], self.config["NetNumbers"], ndx)
+						name2 = f"{self.config['NetPrefix']}{ndx:0{self.config['NetNumbers']}d}"
 					else:
-						name2="%s%d" % (self.config["NetPrefix"], ndx)
+						name2 = f"{self.config['NetPrefix']}{ndx}"
 					ndx+=1
 				else:
 					# Translate +- to pn
@@ -646,7 +646,7 @@ class NetlisterKicadSpiceOpus(object):
 		# Dump top verbatim texts (ordered by number)
 		for num in specials["textTop"]:
 			textDesc=data["texts"][num]
-			txt+="* Verbatim block Text%d from sheet %s\n" % (num, textDesc["sheet"])
+			txt += f"* Verbatim block Text{num} from sheet {textDesc['sheet']}\n"
 			txt+=textDesc["text"]
 			txt+="\n"
 		if len(specials["textTop"])>0:
@@ -714,13 +714,13 @@ class NetlisterKicadSpiceOpus(object):
 				# Build error template
 				if libsource in self.config["Mapping"]:
 					# Exact match
-					errorTemplate="(%s,%s) %s, using exact mapping match" % (libsource[0], libsource[1], compName)
+					errorTemplate=f"({libsource[0]},{libsource[1]}) {compName}, using exact mapping match"
 				elif (None, libsource[1]) in self.config["Mapping"]:
 					# Match entry with None for library (any library)
-					errorTemplate="(%s,%s) %s, using any library mapping match" % (libsource[0], libsource[1], compName)
+					errorTemplate=f"({libsource[0]},{libsource[1]}) {compName}, using any library mapping match"
 				else:
 					# Default entry
-					errorTemplate="(%s,%s) %s, using default mapping" % (libsource[0], libsource[1], compName)
+					errorTemplate=f"({libsource[0]},{libsource[1]}) {compName}, using default mapping"
 					
 				if "OutPattern" in fields: 
 					pattern=fields["OutPattern"]
@@ -728,7 +728,7 @@ class NetlisterKicadSpiceOpus(object):
 					pattern=dm["OutPattern"]
 				else:
 					raise PyNetlisterError(
-						"%s: OutPattern is not defined." % (errorTemplate)
+						f"{errorTemplate}: OutPattern is not defined."
 					)
 				txt+=self.substituteMacros(pattern, errorTemplate, dm, desc, specials)+"\n"
 			txt+="\n"
@@ -740,7 +740,7 @@ class NetlisterKicadSpiceOpus(object):
 		# Dump bottom verbatim texts (ordered by number)
 		for num in specials["textBottom"]:
 			textDesc=data["texts"][num]
-			txt+="* Verbatim block Text%d from sheet %s\n" % (num, textDesc["sheet"])
+			txt += f"* Verbatim block Text{num} from sheet {textDesc['sheet']}\n"
 			txt+=textDesc["text"]
 			txt+="\n"
 		if len(specials["textBottom"])>0:
@@ -795,7 +795,7 @@ class NetlisterKicadSpiceOpus(object):
 		if configFile is None:
 			txt+="* Config    : default used\n"
 		else:
-			txt+="* Config    : %s\n" % (configFile)
+			txt+=f"* Config    : {configFile}\n"
 		
 		txt+="* Source    : "+data["design"]["source"]+"\n"
 		txt+="* XML input : "+inFile+"\n"
@@ -805,7 +805,8 @@ class NetlisterKicadSpiceOpus(object):
 		ii=1
 		for shname in data["design"]["sheetOrder"]:
 			shsrc=data["design"]["sheets"][shname]["source"]
-			txt+="* Sheet %-3d : %s -- %s\n" % (ii, shname, shsrc)
+			txt += f"* Sheet {ii:<3d} : {shname} -- {shsrc}\n"
+
 			ii+=1
 		txt+="*********\n\n"
 		

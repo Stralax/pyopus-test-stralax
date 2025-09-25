@@ -629,7 +629,7 @@ class VirtualMachine(object):
 			raise PyOpusError(DbgMsg("VM", "PARALLEL_LOCAL_STORAGE is not set."))
 		
 		# Construct subpath 
-		subpath="%x_vm%x" % (os.getpid(), self.vmIndex)
+		subpath=f"{os.getpid():x}_vm{self.vmIndex:x}"
 		
 		# Build storage directory name
 		taskStorage=os.path.join(ParallelLocalStorage, "pyopus-"+username, subpath)
@@ -644,12 +644,12 @@ class VirtualMachine(object):
 			while os.path.lexists(taskStorageRenamed): 
 				# Directory exists, try another one (add numeric suffix)
 				counter+=1
-				taskStorageRenamed=taskStorage+("_%x" % counter)
+				taskStorageRenamed=taskStorage+f"_{counter:x}"
 			
 			if counter>0:
 				taskStorage=taskStorageRenamed
 				if self.debug:
-					DbgMsgOut("VM", ("Local storage directory already exists, adding suffix _%x." % (counter)))
+					DbgMsgOut("VM", (f"Local storage directory already exists, adding suffix _{counter:x}."))
 		
 		return taskStorage
 	
@@ -860,10 +860,10 @@ class VirtualMachine(object):
 		object is not persistent. 
 		"""
 		localId=id(obj)
-		if localId not in persistentGlobalId:
-			raise PyOpusError(DbgMsg("VM", ("Object id=%d is not persistent." % (oid))))
-		
 		oid=persistentGlobalId[localId]
+		if localId not in persistentGlobalId:
+			raise PyOpusError(DbgMsg("VM", f"Object id={oid} is not persistent."))
+		
 		self._removePersistentObject(oid)
 		
 		# Broadcast
@@ -926,7 +926,7 @@ class _PersistenceUnpickler(pickle.Unpickler):
 			if oid in persistentObjects:
 				return persistentObjects[oid]
 			else:
-				raise pickle.UnpicklingError("Persistent id=%d object not found." % (oid))
+				raise pickle.UnpicklingError(f"Persistent id={oid} object not found.")
 		else:
 			raise pickle.UnpicklingError("Unsupported persistent object type.")	
 	
@@ -1081,7 +1081,7 @@ if 'PARALLEL_MIRRORED_STORAGE' in environ:
 			raise
 		
 		except:
-			DbgMsgOut("VM", "failed to process mirrored storage dir %d" % (mirrored))
+			DbgMsgOut("VM", f"failed to process mirrored storage dir {mirrored}")
 		
 		ParallelMirroredStorage[i]=mirrored
 	

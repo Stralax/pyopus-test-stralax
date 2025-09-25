@@ -177,14 +177,14 @@ def readNets(node):
 	return nets
 
 # start of string, "Text notes ", 0 or more any character except newline, before end of line or end of string
-textSchPat=re.compile("^Text Notes .*$", flags=re.MULTILINE)
+textSchPat=re.compile(r"^Text Notes .*$", flags=re.MULTILINE)
 
 # start of string, 0 or more whitespaces, "Text", integer, 1 or more space or tab, "position", 1 or more space or tab, "=", 1 or more space or tab
 # "top" or "bottom", 0 or more whitespaces, 0 or more any character except newline, before end of line or end of string
 verbatimTextPat=re.compile(r"^\s*Text([1-9][0-9]*)[ \t]+position[ \t]*=[ \t]*(top|bottom)\s*(.*)$", flags=re.MULTILINE)
 
 
-textSchPatV6=re.compile("^\s*\(text\s+\"", flags=re.MULTILINE)
+textSchPatV6=re.compile(r"^\s*\(text\s+\"", flags=re.MULTILINE)
 
 # start of string, 0 or more whitespaces, "Text", integer, 1 or more space or tab, "position", 1 or more space or tab, "=", 1 or more space or tab
 # "top" or "bottom", 0 or more whitespaces, 0 or more any character except newline, before end of line or end of string
@@ -242,9 +242,9 @@ def collectTexts(xmlFile, data):
 						# Get rid of escape sequences
 						text=match.group(3).encode("utf-8").decode("unicode_escape").strip()
 						
-					# print("Number:   %d" % num)
-					# print("Position: "+position)
-					# print("Text:     "+text)
+					# print(f"Number:   {num}")
+					# print(f"Position: {position}")
+					# print(f"Text:     {text}")
 					# print("")
 					textDesc={
 						"position": position, 
