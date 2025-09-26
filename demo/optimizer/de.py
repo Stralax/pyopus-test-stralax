@@ -44,8 +44,8 @@ if __name__=='__main__':
 		pyopl.draw(f1)
 	pyopl.lock(False)
 	
-	print("x=%s f=%e" % (str(opt.x), opt.f))
-	
+	print(f"x={str(opt.x)} f={opt.f:e}")
+
 	pyopl.join()
 	
 	cOS.finalize()

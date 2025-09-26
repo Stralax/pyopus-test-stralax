@@ -230,6 +230,6 @@ if __name__=='__main__':
 	# Note that you can also pick out the results manually from 
 	# the results structure. To get the isup value in the nominal
 	# corner, one would write
-	print("Isup in nominal corner: %e" % results['isup']['nominal'])
+	print(f"Isup in nominal corner: {results['isup']['nominal']:e}")
 
 	pe.finalize()

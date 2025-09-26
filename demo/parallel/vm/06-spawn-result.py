@@ -31,7 +31,7 @@ if __name__=='__main__':
 			running.extend(taskIDs)
 			expr2taskID[expr]=taskIDs[0]
 			taskCount+=1
-			print("  Task ID: %s" % str(taskIDs[0]))
+			print(f"  Task ID: {str(taskIDs[0])}")
 		else:
 			taskIDList.append(None)
 			print("  Not spawned")
@@ -63,11 +63,11 @@ if __name__=='__main__':
 		if taskID is not None:
 			result=results[taskID]
 			if result is None:
-				print("%s=[EVAL ERROR]" % expr)
+				print(f"{expr}=[EVAL ERROR]")
 			else:
-				print("%s=%s" % (expr, str(result)))
+				print(f"{expr}={str(result)}")
 		else:
-			print("%s=[NOT SPAWNED]" % expr)
+			print(f"{expr}=[NOT SPAWNED]")
 	
 	vm.finalize()
 	

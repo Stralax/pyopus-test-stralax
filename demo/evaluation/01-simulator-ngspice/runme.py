@@ -111,8 +111,8 @@ if __name__=='__main__':
 		group=sim.jobGroup(i)
 		gstr=''
 		for j in group:
-			gstr+=" %d (%s), " % (j, jobList[j]['name'])
-		print("  %d: %s" % (i, gstr))
+			gstr += f" {j} ({jobList[j]['name']}), "
+		print(f"  {i}: {gstr}")
 
 	print("")
 	# Set input parameters
@@ -131,9 +131,9 @@ if __name__=='__main__':
 			res=sim.readResults(j, status)
 			# Print results
 			if res is not None:
-				print("Job %d (%s): Vout=%e" % (j, jobName, res.v("out").item()))
+				print(f"Job {j} ({jobName}): Vout={res.v('out').item():e}")
 			else:
-				print("Job %d (%s): no results" % (j, jobName))
+				print(f"Job {j} ({jobName}): no results")
 		print("")
 
 	sim.cleanup()

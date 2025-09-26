@@ -9,7 +9,7 @@ from pyopus.parallel.mpi import MPI
 def deRun(prob, popSize, runIndex, maxiter=75000, maxGen=1500, w=0.5, pc=0.3, seed=None):
 	hostID=MPI.hostID()
 	taskID=MPI.taskID()
-	print(str(hostID)+" "+str(taskID)+(" evaluating %s, run=%2d, popsize=%3d" % (prob.name, runIndex+1, popSize)))
+	print(f"{hostID} {taskID} evaluating {prob.name}, run={(runIndex+1):2d}, popsize={popSize:3d}")
 	
 	# Value of seed must be None so that every run has a different random number sequence
 	opt=DifferentialEvolution(

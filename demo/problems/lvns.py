@@ -12,7 +12,7 @@ if __name__=='__main__':
 		# Only one problem can be uset at a time. 
 		prob.setup()
 		
-		print("%2d: %20s n=%2d: f0=%e" % (ii, prob.name, prob.n, prob.f(prob.initial)))
+		print(f"{ii:2d}: {prob.name:20s} n={prob.n:2d}: f0={prob.f(prob.initial):e}")
 	print()
 	
 	print("Unconstrained nonsmooth problems")
@@ -23,7 +23,7 @@ if __name__=='__main__':
 		# Only one problem can be uset at a time. 
 		prob.setup()
 		
-		print("%2d: %20s n=%2d: f0=%e" % (ii, prob.name, prob.n, prob.f(prob.initial)[0]))
+		print(f"{ii:2d}: {prob.name:20s} n={prob.n:2d}: f0={prob.f(prob.initial)[0]:e}")
 	print()
 	
 	print("Linearly constrained minimax problems")
@@ -34,7 +34,7 @@ if __name__=='__main__':
 		# Only one problem can be uset at a time. 
 		prob.setup()
 		
-		print("%2d: %20s n=%2d: f0=%e" % (ii, prob.name, prob.n, prob.f(prob.initial)))
+		print(f"{ii:2d}: {prob.name:20s} n={prob.n:2d}: f0={prob.f(prob.initial):e}")
 	print()
 
 

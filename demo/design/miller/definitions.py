@@ -215,7 +215,7 @@ for inst in mosList:
 	diff=float(vgs-vth)
 	res.append(diff)
 	# Uncomment to print a debug message during evaluation
-	# m.debug("%s: vgs=%f vth=%f" % (fullName, vgs, vth))
+	# m.debug(f"{fullName}: vgs={vgs:f} vth={vth:f}")
 # Return NumPy array
 __result=np.array(res)
 """, 

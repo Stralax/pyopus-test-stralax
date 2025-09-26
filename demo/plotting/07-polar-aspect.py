@@ -34,7 +34,7 @@ if __name__ == '__main__':
 		# Get r limits
 		r1=ax2.get_rmin()
 		r2=ax2.get_rmax()
-		print("R limits: %f..%f" % (r1, r2))
+		print(f"R limits: {r1:f}..{r2:f}")
 		# Reduce rmax by 20%, set rmin to 5.0. The latter means that only 
 		# points with r>=5 are plotted. Points with r=5 are at the origin. 
 		ax2.set_rmin(5.0)

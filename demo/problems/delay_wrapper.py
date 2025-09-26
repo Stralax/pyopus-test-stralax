@@ -24,13 +24,13 @@ if __name__=='__main__':
 	t1=timer()
 	f=callf(xini)
 	dt=timer()-t1
-	print("Evaluation took %.3fs, f=%e." % (dt, f))
+	print(f"Evaluation took {dt:.3f}s, f={f:e}")
 	
 	print("\nStarting evaluation of myfunc() with delay.")
 	t1=timer()
 	f=delayedCallable(xini)
 	dt=timer()-t1
-	print("Evaluation took %.3fs, f=%e." % (dt, f))
+	print(f"Evaluation took {dt:.3f}s, f={f:e}")
 	
 	# Calling a test suite function evaluates both f and g. To delay
 	# the call to f() or g() method, use wrapper objects. 
@@ -42,7 +42,7 @@ if __name__=='__main__':
 	t1=timer()
 	f=delayedF(xini)
 	dt=timer()-t1
-	print("Evaluation took %.3fs, f=%e" % (dt, f))
+	print(f"Evaluation took {dt:.3f}s, f={f:e}")
 	
 	# Delaying gradient evaluation
 	delayedG=RandomDelay(rosenbrockObject.cpi()['g'], [1.0, 2.0])
@@ -50,5 +50,5 @@ if __name__=='__main__':
 	t1=timer()
 	g=delayedG(xini)
 	dt=timer()-t1
-	print("Evaluation took %.3fs, g=%s" % (dt, str(g)))
+	print(f"Evaluation took {dt:.3f}s, g={str(g)}")
 	

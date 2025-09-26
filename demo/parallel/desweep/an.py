@@ -20,8 +20,8 @@ if __name__=='__main__':
 	pprint(summary)
 	
 	# Read the history from a file
-	with open("fhist_f%d_p%d_r%d.pck" % (findex, popsize, runindex), "rb") as f:
-		fhist=load(f)
+	with open(f"fhist_f{findex}_p{popsize}_r{runindex}.pck", "rb") as f:
+	    fhist = load(f)
 	
 	# Create a figure
 	f1=pyopl.figure()

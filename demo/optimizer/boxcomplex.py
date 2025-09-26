@@ -9,5 +9,5 @@ if __name__=='__main__':
 	opt.reset(prob.initial)
 	opt.run()
 
-	print("x=%s f=%e" % (opt.x, opt.f))
+	print(f"x={opt.x} f={opt.f:e}")
 	

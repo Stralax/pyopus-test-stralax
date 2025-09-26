@@ -61,4 +61,4 @@ if __name__=='__main__':
 		gapprox=numGradCentral(obj.f, xini, tol=1e-6, abstol=1e-6)
 		gerr=sqrt(((gini-gapprox)**2).sum())/sqrt((gini**2).sum())
 		
-		print("%45s (%02d): f=%16.8e  gerr=%11.3e " % (obj.name, obj.n, fini.item(), gerr))
+		print(f"{obj.name:45s} ({obj.n:02d}): f={fini.item():16.8e}  gerr={gerr:11.3e} ")

@@ -75,9 +75,9 @@ if __name__ == '__main__':
 			h0=(np.where(c0<cl, cl-c0, 0.0)+np.where(c0>ch, c0-ch, 0.0)).sum()
 		
 		# Print summary
-		print("%25s n=%2d: f0=%12.3e" % (cpi['name'], n, f0.item()), end='')
+		print(f"{cpi['name']:25s} n={n:2d}: f0={f0.item():12.3e}", end='')
 		if m>0:
-			print(" constrained, m=%2d, h0=%12.3e" % (m, h0))
+			print(f" constrained, m={m:2d}, h0={h0:12.3e}")
 		else:
 			print()
 		

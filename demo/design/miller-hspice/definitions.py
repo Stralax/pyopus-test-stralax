@@ -204,7 +204,7 @@ for inst in mosList:
 	vth=p(fullName, 'vth')
 	diff=float(vgs-vth)
 	res.append(diff)
-	# m.debug("%s: vgs=%f vth=%f" % (fullName, vgs, vth))
+	# m.debug(f"{fullName}: vgs={vgs:f} vth={vth:f}")
 __result=np.array(res)
 """, 
 		'vector': True, 
@@ -221,7 +221,7 @@ for inst in mosList:
 	vdsat=p(fullName, 'vdsat')
 	diff=float(vds-vdsat)
 	res.append(diff)
-	# m.debug("%s: vds=%f vdsat=%f" % (fullName, vds, vdsat))
+	# m.debug(f"{fullName}: vds={vds:f} vdsat={vdsat:f}")
 __result=np.array(res)
 """, 
 		'vector': True, 

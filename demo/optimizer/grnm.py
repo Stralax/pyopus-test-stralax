@@ -47,9 +47,8 @@ class MyReporter(Reporter):
 				stdout.write(".")
 				stdout.flush()
 			else:
-				print("%30s (%2d) iter=%-6d f=%12.4e fbest=%12.4e" % (
-					self.name[:30], x.size, opt.niter, f, self.fbest
-				))
+				print(f"{self.name[:30]:30s} ({x.size:2d}) iter={opt.niter:<6d} f={f:12.4e} fbest={self.fbest:12.4e}")
+
 			self.lastPrintout=opt.niter
 		
 
@@ -134,8 +133,8 @@ if __name__=='__main__':
 		dt=timer()-dt
 		
 		# Write number of function evaluations. 
-		print(" %d evaluations" % opt.niter)
-		
+		print(f" {opt.niter} evaluations")
+
 		# Calculate initial and final gradient
 		gini=prob.g(prob.initial)
 		gend=prob.g(opt.x)
@@ -156,16 +155,11 @@ if __name__=='__main__':
 	for i in range(0, len(mysuite)):
 		prob=mysuite[i][0]
 		print(
-			"%2d: %30s (%2d): ni=%6d f=%16.8e gradient: %9.1e -> %9.1e : r=%9.1e" % (
-				i, 
-				prob.name[:30], 
-				prob.initial.size, 
-				results[i]['i'], 
-				results[i]['f'], 
-				results[i]['gi'], 
-				results[i]['ge'], 
-				results[i]['gi']/results[i]['ge'], 
-			)
+			f"{i:2d}: {prob.name[:30]:30s} ({prob.initial.size:2d}): "
+			f"ni={results[i]['i']:6d} "
+			f"f={results[i]['f']:16.8e} "
+			f"gradient: {results[i]['gi']:9.1e} -> {results[i]['ge']:9.1e} : "
+			f"r={(results[i]['gi']/results[i]['ge']):9.1e}"
 		)
 
 		

@@ -14,13 +14,6 @@ if __name__ == '__main__':
 		#  3 for stochastically noisy problems
 		cpi=problem.cpi()
 		print(
-			"%2d: %25s n=%2d m=%2d s=%2d f0=%e" % 
-			(
-				ii, 
-				cpi['name'], 
-				cpi['n'], 
-				cpi['info']['m'], 
-				cpi['info']['s'], 
-				cpi['f'](cpi['x0'])
-			)
+			f"{ii:2d}: {cpi['name']:25s} n={cpi['n']:2d} m={cpi['info']['m']:2d} "
+			f"s={cpi['info']['s']:2d} f0={cpi['f'](cpi['x0']):e}"
 		)

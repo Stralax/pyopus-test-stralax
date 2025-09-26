@@ -88,16 +88,15 @@ def resultsCollector(finalF):
 			atFunc, atPopSize, atRun = job[3] # Get extra data
 			fBest, fHistory = result
 			
-			print("Received results for %s, run=%2d, popsize=%3d " % (
-				glbc.GlobalBCsuite[funcIndicesList[atFunc]].name, 
-				atRun+1, 
-				popSizeList[atPopSize]
-			))
+			print(
+				f"Received results for {glbc.GlobalBCsuite[funcIndicesList[atFunc]].name}, "
+				f"run={(atRun+1):2d}, popsize={popSizeList[atPopSize]:3d} "
+			)
+
 			
 			if writeFhist:
-				with open("fhist_f%d_p%d_r%d.pck" % (funcIndicesList[atFunc], popSizeList[atPopSize], atRun), "wb") as fp:
+				with open(f"fhist_f{funcIndicesList[atFunc]}_p{popSizeList[atPopSize]}_r{atRun}.pck", "wb") as fp:
 					dump(fHistory, fp, protocol=-1)
-				
 			
 			finalF[atFunc][atPopSize][atRun]=fBest
 	except GeneratorExit:

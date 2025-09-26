@@ -464,7 +464,7 @@ if __name__=='__main__':
 	
 	# Print the results
 	print("")
-	print("cost=%e" % cf)
+	print(f"cost={cf:e}")
 	print(ce.formatParameters())
 	print(ce.formatResults(nMeasureName=10, nCornerName=15))
 	print("")
