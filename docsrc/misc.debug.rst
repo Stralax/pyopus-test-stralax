@@ -1,11 +1,8 @@
-:mod:`pyopus.misc.debug` --- Debug message generation and output
+:mod:`pyopus.misc.format` --- Formattting with f-strings support
 ================================================================
 
-.. automodule:: pyopus.misc.debug
+.. automodule:: pyopus.misc.format
 	:members:
 	
 .. toctree::
    :maxdepth: 2
-   
-   
-   

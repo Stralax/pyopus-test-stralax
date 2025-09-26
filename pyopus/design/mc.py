@@ -188,7 +188,7 @@ class MonteCarlo(object):
 		gen=np.random.RandomState(0)
 		for ii in range(self.nSamples):
 			if self.debug:
-				DbgMsgOut("MC", "Generating sample #%d" % ii)
+				DbgMsgOut("MC", f"Generating sample #{ii}")
 			xs=gen.normal(size=self.nStat)
 			yield (self.jobProcessor, [xs])
 	

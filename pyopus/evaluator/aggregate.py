@@ -881,7 +881,7 @@ class Aggregator:
 		
 		# Evaluate aggregate function
 		results=[]
-		cf=0;
+		cf=0
 		
 		# Loop through all components of the aggregate function
 		for component in self.costDefinition: 

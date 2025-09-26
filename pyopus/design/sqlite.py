@@ -34,6 +34,7 @@ import time, uuid, pprint, datetime
 import numpy as np
 from ..evaluator.aggregate import *
 from .. import PyOpusError
+from ..misc.format import NA
 
 from ..misc.debug import DbgMsgOut
 
@@ -117,9 +118,9 @@ class SQLDataTaskCBD(SQLData):
 			
 			txt=""
 			for c in self.aggregatorSetup:
-				txt+="%*s %*s" % (nameW, c['measure'], goalW, str(c['norm']))
-				txt+=" norm=%e fp=%e" % (c['norm'].norm, c['norm'].failure)
-				txt+=" %*s" % (reduceW, str(c['reduce']))
+				txt += f"{c['measure']:{nameW}s} {str(c['norm']):{goalW}s}"
+				txt += f" norm={NA(c['norm'].norm):e} fp={NA(c['norm'].failure):e}"
+				txt += f" {str(c['reduce']):{reduceW}s}"
 				txt+=" "+str(c['shape'])
 				txt+="\n"
 			
@@ -161,13 +162,13 @@ class SQLDataCorners(SQLData):
 				
 			txt=""
 			for name in nameList:
-				txt1="%-*s : " % (reqLen, name)
+				txt1 = f"{name:<{reqLen}s} : "
 				if len(self.measureCorners[name])>0:
 					txt1+=" ".join([c for c in self.measureCorners[name]])
 				else:
 					txt1+="no corners"
 				if len(self.addedCorners[name]):
-					txt2="%-*s + " % (reqLen, "")
+					txt2 = f"{'':<{reqLen}s} + "
 					txt2+=" ".join([c for c in self.addedCorners[name]])+"\n"
 				else:
 					txt2=""
@@ -258,7 +259,7 @@ class SQLDataOptIter(SQLData):
 		if aspect=="parameters":
 			txt=""
 			for name in task['parameterNames']:
-				txt1="%-*s = %e\n" % (parLen, name, self.parameters[name])
+				txt1 = f"{name:<{parLen}s} = {NA(self.parameters[name]):e}\n"
 				txt+=txt1
 			
 			return txt
@@ -282,11 +283,8 @@ class SQLDataOptIter(SQLData):
 					ev=evMeas[cName]
 					
 					# Prefix with name and corner
-					txt1="%-*s: %-*s" % ( 
-						reqLen, name if firstName else "", 
-						cLen, cName if firstCorner else ""
-					)
-					
+					txt1 = f"{(name if firstName else ''):<{reqLen}s}: {(cName if firstCorner else ''):<{cLen}s}"
+
 					if ev is None:
 						# No result
 						bt=self.boundText(task, name, ev)
@@ -298,24 +296,21 @@ class SQLDataOptIter(SQLData):
 							txt1=""
 							for ii in range(ev.shape[0]):
 								# Prefix (again, skip name and corner when not needed)
-								txt1+="%-*s: %-*s" % ( 
-									reqLen, name if firstName else "", 
-									cLen, cName if firstCorner else ""
-								)
+								txt1 += f"{(name if firstName else ''):<{reqLen}s}: {(cName if firstCorner else ''):<{cLen}s}"
 								
 								# Component name
 								lst=self.componentNames[name] if name in self.componentNames else None
 								if lst is not None and len(lst)>ii:
-									compName="%-*s" % (cnLen, lst[ii])
+									compName = f"{lst[ii]:<{cnLen}s}"
 								else:
-									compName="%-*d" % (cnLen, ii)
-								
+									compName = f"{ii:<{cnLen}d}"
+									
 								# Value
-								valTxt="%14e" % ev[ii] if ev[ii] is not None else " "*14
+								valTxt = f"{ev[ii]:14e}" if ev[ii] is not None else " " * 14
 								
 								# Put together
 								bt=self.boundText(task, name, ev[ii])
-								txt1+=("[%s]" % compName)+" = "+valTxt+" "+bt+"\n"
+								txt1 += f"[{compName}] = {valTxt} {bt}\n"
 								
 								firstName=False
 								firstCorner=False
@@ -323,16 +318,16 @@ class SQLDataOptIter(SQLData):
 							# Vector is not ndarray (is scalar)
 							lst=self.componentNames[name] if name in self.componentNames else None
 							if lst is not None and len(lst)>0:
-								compName="%-*s" % (cnLen, lst[0])
+								compName = f"{lst[0]:<{cnLen}s}"
 							else:
-								compName="%-*d" % (cnLen, 0)
+								compName = f"{0:<{cnLen}d}"
 							
-							valTxt="%14e" % ev if ev is not None else " "*14
+							valTxt = f"{ev:14e}" if ev is not None else " " * 14
 							bt=self.boundText(task, name, ev)
-							txt1+=("[%s]" % compName)+" = "+valTxt+" "+bt+"\n"
+							txt1 += f"[{compName}] = {valTxt} {bt}\n"
 					else:
 						# Scalar by definition
-						valTxt="%14e" % ev
+						valTxt = f"{ev:14e}" if ev is not None else " " * 14
 						bt=self.boundText(task, name, ev)
 						txt1+=(" "*(cnLen+2))+" = "+valTxt+" "+bt+"\n"
 					
@@ -354,7 +349,7 @@ class SQLDataOptIter(SQLData):
 				goal=norm.goal
 				
 				typeChar=">" if type(norm)is Nabove else "<"
-				txt1="%*s %s %e" % (reqLen, name, typeChar, goal)
+				txt1 = f"{name:{reqLen}s} {typeChar} {NA(goal):e}"
 				
 				contrib=data['contribution']
 				cost+=contrib
@@ -362,7 +357,7 @@ class SQLDataOptIter(SQLData):
 				if data['worst'] is None:
 					statusText=reduction.flagFailure()
 					failedCount=len(data['worst_corner_vector'])
-					worst="in %d corner(s)" % (failedCount, )
+					worst = f"in {failedCount} corner(s)"
 					cornerList=[task['cornerNames'][ci] for ci in data['worst_corner_vector']]
 					if len(cornerList)>3:
 						cornerText=(" ".join(cornerList[:3]))+" ..."
@@ -370,13 +365,13 @@ class SQLDataOptIter(SQLData):
 						cornerText=(" ".join(cornerList))
 				else:
 					statusText=reduction.flagSuccess(data['fulfilled'])
-					worst="worst=%e" % data['worst']
+					worst = f"worst={NA(data['worst']):e}"
 					cornerText=task['cornerNames'][data['worst_corner']]
 				
-				txt1+=" %s %-20s cf=%-14e %s" % (statusText, worst, contrib, cornerText)
+				txt1 += f" {statusText} {worst:<20s} cf={NA(contrib):<14e} {cornerText}"
 				txt+=txt1+"\n"
 			
-			txt+="\n%s = %e\n" % ("cost function value", cost)
+			txt += f"\ncost function value = {cost:e}\n"
 			
 			return txt
 		
@@ -400,9 +395,9 @@ class SQLDataConclusion(SQLData):
 			txt="Analysis counts\n"
 			
 			for name in self.analysisCount.keys():
-				txt+="%-*s : %d\n" % (anLen, name, self.analysisCount[name])
+				txt += f"{name:<{anLen}s} : {self.analysisCount[name]}\n"
 				
-			txt+="\nTask took %d seconds\n" % (self.time)
+			txt += f"\nTask took {self.time} seconds\n"
 			
 			return txt
 		
@@ -444,11 +439,11 @@ class SQLiteRecord(object):
 		
 		tstr=self.payload.typeString() if self.payload is not None else self.typename
 		
-		txt ="Id      : %d\n" % self.recordId
-		txt+="Parent  : %d\n" % self.parent
-		txt+="Name    : %s\n" % self.name
-		txt+="Type    : %s\n" % tstr
-		txt+="Time    : %.2f (%s)\n" % (self.timestamp, dateStr)
+		txt  = f"Id      : {self.recordId}\n"
+		txt += f"Parent  : {self.parent}\n"
+		txt += f"Name    : {self.name}\n"
+		txt += f"Type    : {tstr}\n"
+		txt += f"Time    : {self.timestamp:.2f} ({dateStr})\n"
 		
 		return txt
 	
@@ -468,13 +463,13 @@ class SQLiteRecord(object):
 		
 		txt=""
 		if txtpl is not None:
-			# txt1="Content (%s)" % aspect
+			# txt1 = f"Content ({aspect})"
 			# txt+=txt1+"\n"
 			# txt+=("-"*len(txt1))+"\n"
 			txt+=txtpl
 		else:
 			if len(aspects)>0:
-				txt+="No text found for aspect '%s'." % (aspect)
+				txt += f"No text found for aspect '{aspect}'."
 			else:
 				txt+="No text aspects available."
 		
@@ -825,7 +820,7 @@ class SQLiteDatabase(object):
 			con.commit()
 			
 			record.recordId=cur.lastrowid
-			# DbgMsgOut("SQLITE", "Commit record, id=%d" % (record.recordId))
+			# DbgMsgOut("SQLITE", f"Commit record, id={record.recordId}")
 			
 		return record.recordId
 	
@@ -838,7 +833,7 @@ class SQLiteDatabase(object):
 			if analysis is None:
 				analysis=''
 			
-			# DbgMsgOut("SQLITE", "Commit waveform, id=%d co=%s an=%s file=%s" % (recordId, corner, analysis, fileName))
+			# DbgMsgOut("SQLITE", f"Commit waveform, id={recordId} co={corner} an={analysis} file={fileName}")
 			cur.execute(
 				"INSERT INTO waveforms (id, corner, analysis, filename) VALUES (?,?,?,?)", 
 				(recordId, corner, analysis, fileName)
@@ -857,7 +852,7 @@ class SQLiteDatabase(object):
 				if analysis is None:
 					analysis=''
 				
-				# DbgMsgOut("SQLITE", "Commit waveforms, mul id=%d co=%s an=%s file=%s" % (recordId, corner, analysis, fileName))
+				# DbgMsgOut("SQLITE", f"Commit waveforms, mul id={recordId} co={corner} an={analysis} file={fileName}")
 				cur.execute(
 					"INSERT INTO waveforms (id, corner, analysis, filename) VALUES (?,?,?,?)", 
 					(recordId, corner, analysis, fileName)
@@ -874,11 +869,11 @@ def dumpChildren(sqldb, recId, level=0, idLen=6):
 	
 	indent=" "*(level*2)
 	for ii in range(len(ids)):
-		txt="%-*d: %s%s" % (idLen, ids[ii], indent, names[ii])
+		txt = f"{ids[ii]:<{idLen}d}: {indent}{names[ii]}"
 		if childCounts[ii]>0:
-			txt+=" (%s, children=%d)" % (types[ii][7:], childCounts[ii])
+			txt += f" ({types[ii][7:]}, children={childCounts[ii]})"
 		else:
-			txt+=" (%s)" % (types[ii][7:])
+			txt += f" ({types[ii][7:]})"
 		print(txt)
 		if childCounts[ii]>0:
 			dumpChildren(sqldb, ids[ii], level+1, idLen)
@@ -954,10 +949,10 @@ def main():
 				_, recId = sqldb.root()
 				txt="Children of root record"
 			else:
-				txt="Children of record %d" % recId
+				txt = f"Children of record {recId}"
 			rec=sqldb.get(recId, getPayload=False)
 			if rec is None:
-				raise PyOpusSqliteError("Record %d not found." % (recId))
+				raise PyOpusSqliteError(f"Record {recId} not found.")
 			
 			lastId=sqldb.lastId()
 			idLen=int(math.ceil(math.log10(lastId+1)))+1
@@ -971,7 +966,7 @@ def main():
 		if action=="aspects":
 			rec=sqldb.get(recId)
 			if rec is None:
-				raise PyOpusSqliteError("Record %d not found." % (recId))
+				raise PyOpusSqliteError(f"Record {recId} not found.")
 			
 			aspects=rec.textAspects()
 			if len(aspects)>0:
@@ -983,13 +978,13 @@ def main():
 		if action=="print":
 			rec=sqldb.get(recId)
 			if rec is None:
-				raise PyOpusSqliteError("Record %d not found." % (recId))
+				raise PyOpusSqliteError(f"Record {recId} not found.")
 			
 			aspects=rec.textAspects()
 			if aspect is None:
 				aList=aspects
 			elif aspect not in aspects:
-				raise PyOpusSqliteError("Unknown aspect of record %d" % (recId))
+				raise PyOpusSqliteError(f"Unknown aspect of record {recId}")
 			else:
 				aList=[aspect]
 			

@@ -16,6 +16,7 @@ from ..evaluator.aggregate import *
 from ..evaluator.auxfunc import listParamDesc, paramDict, paramList, dictParamDesc
 from .sqlite import *
 from ..parallel.cooperative import cOS
+from ..misc.format import NA
 
 import sys
 import time
@@ -209,7 +210,7 @@ class OptReporter(Reporter):
 		if (self.saveAll or opt.niter==opt.bestIter) and not self.quiet:
 			if self.transform is not None:
 				x=self.transform.denormalize(x)
-			DbgMsgOut("CBD", "iter %d, f=%e" % (opt.niter, opt.f))
+			DbgMsgOut("CBD", f"iter {opt.niter}, f={NA(opt.f):e}")
 			DbgMsgOut("CBD", formatParameters(paramDict(x, self.aggregator.inputOrder), self.aggregator.inputOrder))
 			DbgMsgOut("CBD", self.aggregator.formatResults())
 
@@ -243,7 +244,7 @@ class SQLDumper(Reporter):
 				self.sqldb.commit, 
 				args=(
 					SQLiteRecord(
-						name="Iteration %d" % opt.niter, 
+						name = f"Iteration {opt.niter}", 
 						payload=SQLDataOptIter(
 							self.evaluator.inputParams, 
 							self.aggregator.results, 
@@ -636,7 +637,7 @@ class CornerBasedDesign(object):
 				# Evaluate all corners at current point
 				if self.debug:
 					if self.incrementalCorners:
-						DbgMsgOut("CBD", "Pass %d, full corner evaluation" % atPass)
+						DbgMsgOut("CBD", f"Pass {atPass}, full corner evaluation")
 					else:
 						DbgMsgOut("CBD", "Final result evaluation")
 				
@@ -649,7 +650,7 @@ class CornerBasedDesign(object):
 						self.sqldb.commit, 
 						args=(
 							SQLiteRecord(
-								name="Pass %d verification" % atPass, 
+								name = f"Pass {atPass} verification", 
 								payload=SQLDataOptIter(
 									fullPe.inputParams, 
 									fullAgg.results, 
@@ -679,7 +680,7 @@ class CornerBasedDesign(object):
 				
 				if self.debug:
 					if self.incrementalCorners:
-						DbgMsgOut("CBD", "Pass %d, evaluation summary" % atPass)
+						DbgMsgOut("CBD", f"Pass {atPass}, evaluation summary")
 					else:
 						DbgMsgOut("CBD", "Evaluation summary")
 					DbgMsgOut("CBD", fullPe.formatResults())
@@ -695,8 +696,8 @@ class CornerBasedDesign(object):
 				
 				# Get worst corners, update measures
 				if self.debug:
-					DbgMsgOut("CBD", "Pass %d, updating corner lists" % atPass)
-				
+					DbgMsgOut("CBD", f"Pass {atPass}, updating corner lists")
+					
 				cornerAdded=False
 				for ii in range(len(aggDef)):
 					component=aggDef[ii]
@@ -732,7 +733,7 @@ class CornerBasedDesign(object):
 						addedCornerList[measureName].append(worstCorner)
 						cornerAdded=True
 					if self.debug:
-						DbgMsgOut("CBD", "  %s: %s" % (measureName, str(measure['corners'])))
+						DbgMsgOut("CBD", f"  {measureName}: {str(measure['corners'])}")
 					# Add a corner to all dependencies
 					if 'depends' in measure and measure['analysis'] is None:
 						for depName in measure['depends']:
@@ -744,7 +745,7 @@ class CornerBasedDesign(object):
 								addedCornerList[depName].append(worstCorner)
 								cornerAdded=True
 							if self.debug:
-								DbgMsgOut("CBD", "  dep %s: %s" % (depName, str(dep['corners'])))
+								DbgMsgOut("CBD", f"  dep {depName}: {str(dep['corners'])}")
 				
 				# If no corner added, we are done
 				if not cornerAdded:
@@ -768,7 +769,7 @@ class CornerBasedDesign(object):
 					self.sqldb.commit, 
 					args=(
 						SQLiteRecord(
-							name="Pass %d optimization" % atPass, 
+							name = f"Pass {atPass} optimization", 
 							payload=SQLDataCorners(measureCorners, addedCornerList), 
 							parent=self.parentId
 						), 
@@ -778,7 +779,7 @@ class CornerBasedDesign(object):
 			
 			if self.incrementalCorners:
 				if self.debug:
-					DbgMsgOut("CBD", "Pass %d, optimization" % atPass)
+					DbgMsgOut("CBD", f"Pass {atPass}, optimization")
 			else:
 				if self.debug:
 					DbgMsgOut("CBD", "Designing with full set of corners in one pass.")
@@ -940,7 +941,7 @@ class CornerBasedDesign(object):
 		self.passes=atPass-1
 		
 		if self.debug:
-			DbgMsgOut("CBD", "Analysis count: %s" % str(self.analysisCount))
+			DbgMsgOut("CBD", f"Analysis count: {self.analysisCount}")
 			DbgMsgOut("CBD", "Result:")
 			DbgMsgOut("CBD", formatParameters(self.atParam, self.paramNames))
 			DbgMsgOut("CBD", fullPe.formatResults())

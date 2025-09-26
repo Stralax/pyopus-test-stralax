@@ -139,7 +139,7 @@ if __name__=='__main__':
 				except:
 					pass
 			else:
-				print(f"Job {j} ({name}): no results")
+				print(f"Job {j} ({jobName}): no results")
 		print("")
 
 	sim.cleanup()

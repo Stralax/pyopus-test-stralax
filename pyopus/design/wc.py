@@ -18,6 +18,7 @@ from ..evaluator.auxfunc import listParamDesc, paramDict, paramList
 from ..evaluator.transform import ParameterTransformation
 from ..parallel.cooperative import cOS
 from .. import PyOpusError
+from ..misc.format import NA
 import numpy as np
 from pprint import pprint
 
@@ -28,13 +29,13 @@ def dbgName(wcName, component):
 	"""
 	Constructs a display name for a component of a measure. 
 	"""
-	return wcName if component is None else ("%s[%d]" % (wcName, component))
+	return wcName if component is None else f"{wcName}[{component}]"
 	
 def fmtF(f, nResult=14, nPrec=5):
 	if f is None:
-		return "%*s" % (nResult, "-")
+		return f"{'-':>{nResult}s}"
 	else:
-		return "%*.*e" % (nResult, nPrec, f)
+		return f"{f:>{nResult}.{nPrec}e}"
 
 class StatConstr(object):
 	def __init__(self, n, beta, beta0=0.0):
@@ -103,14 +104,14 @@ class optReporter(Reporter):
 			self.worst=perf
 			if type(ft) is tuple:
 				self.hworst=opt.aggregateConstraintViolation(ft[1])
-		str="iter=%d perf=%s " % (opt.niter, fmtF(perf))
+		str = f"iter={opt.niter} perf={fmtF(perf)} "
 		if self.nsph>0:
-			str+="dist=%e " % (dist) 
+			str += f"dist={NA(dist):e} "
 		if self.hworst is not None:
-			str+="hworst=%e " % (self.hworst)
-		str+="worst=%s " % (fmtF(self.worst))
+			str += f"hworst={NA(self.hworst):e} "
+		str += f"worst={fmtF(self.worst)} "
 		if 'step' in opt.__dict__:
-			str+="%e " % (opt.step) 
+			str += f"{NA(opt.step):e} "
 		str+=dbgName(self.wcName, self.component)
 		DbgMsgOut("WC", str)
 		
@@ -171,7 +172,7 @@ class wcStopper(Plugin):
 			self.constrTol is not None and self.angleTol is not None and 
 			opt.xgo is not None and opt.modg is not None and opt.modH is not None and self.n>0
 		):
-			cdelta=np.abs(np.array([(x[:self.n]**2).sum()+self.beta0**2])**0.5-self.beta)
+			cdelta=(np.abs(np.array([(x[:self.n]**2).sum()+self.beta0**2])**0.5-self.beta)).item()
 			cabstol=self.beta*self.constrTol
 			g=(opt.modg.reshape(x.size)+np.dot(opt.modH, (x-opt.xgo).reshape((x.size,1))).reshape(x.size))[:self.n]
 			# Use best point
@@ -181,7 +182,7 @@ class wcStopper(Plugin):
 			if l1==0.0 or l2==0.0:
 				angle=0.0
 			else:
-				angle=np.arccos((g*xv).sum()/l1/l2)*180/np.pi
+				angle=(np.arccos((g*xv).sum()/l1/l2)*180/np.pi).item()
 			return cdelta, angle 
 		else:
 			return None, None
@@ -199,9 +200,9 @@ class wcStopper(Plugin):
 			#self.it=opt.bestIter
 			#self.x=opt.x
 		#if self.debug and cdelta is not None:
-			#DbgMsgOut("STOP best", "h=%.8e angle=%f %s" % (cdelta, angle, self.name))
+			#DbgMsgOut("STOP best", f"h={NA(cdelta):.8e} angle={NA(angle):f} {self.name}")
 			#if stop:
-				#DbgMsgOut("STOP", "Stopping %s at %d" % (self.name, opt.niter))
+				#DbgMsgOut("STOP", f"Stopping {self.name} at {opt.niter}")
 		#if stop:
 			#opt.stop=opt.stop or stop
 			#return None
@@ -213,9 +214,9 @@ class wcStopper(Plugin):
 			#self.it=opt.niter
 			#self.x=x
 		#if self.debug and cdelta is not None:
-			#DbgMsgOut("STOP current", "h=%.8e angle=%f %s" % (cdelta, angle, self.name))
+			#DbgMsgOut("STOP current", f"h={NA(cdelta):.8e} angle={NA(angle):f} {self.name}")
 			#if stop:
-				#DbgMsgOut("STOP", "Stopping %s at %d" % (self.name, opt.niter))
+				#DbgMsgOut("STOP", f"Stopping {self.name} at {opt.niter}")
 		
 		# Check origin
 		cdelta, angle = self.optimality(opt.xgo, opt.fo, opt)
@@ -224,9 +225,9 @@ class wcStopper(Plugin):
 			self.it=opt.ito
 			self.x=opt.xgo
 		if self.debug>1 and cdelta is not None:
-			DbgMsgOut("STOP origin", "h=%.8e angle=%f %s" % (cdelta, angle, dbgName(self.name,self.component)))
+			DbgMsgOut("STOP origin", f"h={NA(cdelta):.8e} angle={NA(angle):f} {dbgName(self.name, self.component)}")
 			if stop:
-				DbgMsgOut("STOP", "Stopping %s at %d" % (dbgName(self.name,self.component), opt.niter))
+				DbgMsgOut("STOP", f"Stopping {dbgName(self.name, self.component)} at {opt.niter}")
 				
 		opt.stop=opt.stop or stop
 		return None
@@ -519,7 +520,7 @@ class WorstCase(object):
 						wcName not in self.vectorLengths
 					):
 						# Error
-						raise PyOpusError(DbgMsg("WC", ("Number of components unknown for '%s'." % wcName)))  
+						raise PyOpusError(DbgMsg("WC", f"Number of components unknown for '{wcName}'."))
 					components=range(self.vectorLengths[wcName])
 				else:
 					components=[None]
@@ -578,7 +579,7 @@ class WorstCase(object):
 		self.analysisCount=analysisCount
 		
 		if self.debug>1:
-			DbgMsgOut("WC", "Analysis count: %s" % str(analysisCount))
+			DbgMsgOut("WC", f"Analysis count: {analysisCount}")
 			DbgMsgOut("WC", "Results:")
 			DbgMsgOut("WC", self.formatResults(details=True))
 		
@@ -620,7 +621,7 @@ class WorstCase(object):
 			cornerName=next(iter(res[name].keys()))
 			# Check value
 			if val is None:
-				raise PyOpusError(DbgMsg("WC", ("Evaluation of '%s' at initial point failed." % name)))  
+				raise PyOpusError(DbgMsg("WC", f"Evaluation of '{name}' at initial point failed."))
 			# Vector length
 			if 'vector' in self.measures[name] and self.measures[name]['vector']:
 				self.vectorLengths[name]=val.shape[0]
@@ -668,8 +669,8 @@ class WorstCase(object):
 		
 		# Evaluate extremes
 		if self.debug:
-			DbgMsgOut("WC", "  Evaluating extreme op variations and nominal point, %s, %s" % (dbgName(wcName, component), ('lower' if lower else 'upper')))
-		
+			DbgMsgOut("WC", f"  Evaluating extreme op variations and nominal point, {dbgName(wcName, component)}, {'lower' if lower else 'upper'}")
+			
 		pset=np.zeros((2*self.nOp+1,self.nOp))
 		nameset=["nominal"]
 		for ii in range(self.nOp):
@@ -701,7 +702,7 @@ class WorstCase(object):
 				history[ii]=hval
 			
 			if self.debug>1:
-				DbgMsgOut("WC", "%d %s: %s=%e" % (ii+1, nameset[ii], dbgName(wcName, component), history[ii]))
+				DbgMsgOut("WC", f"{ii+1} {nameset[ii]}: {dbgName(wcName, component)}={NA(history[ii]):e}")
 		
 		nevals=pset.shape[0]
 		
@@ -729,7 +730,7 @@ class WorstCase(object):
 		
 		# Construct worst corner (starting point for op param optimization)
 		if self.debug:
-			DbgMsgOut("WC", "  Constructing worst op parameters, %s" % dbgName(wcName, component))
+			DbgMsgOut("WC", f"  Constructing worst op parameters, {dbgName(wcName, component)}")
 			
 		worstOpx=self.opNom.copy()
 		for ii in range(self.nOp):
@@ -739,33 +740,34 @@ class WorstCase(object):
 				if pos<nomPerf and pos<neg:
 					worstOpx[ii]=self.opHi[ii]
 					if self.debug:
-						DbgMsgOut("WC", "    %s hi" % self.opNames[ii])
+						DbgMsgOut("WC", f"    {self.opNames[ii]} hi")
 				elif neg<nomPerf and neg<pos:
 					worstOpx[ii]=self.opLo[ii]
 					if self.debug:
-						DbgMsgOut("WC", "    %s lo" % self.opNames[ii])
+						DbgMsgOut("WC", f"    {self.opNames[ii]} lo")
 			else:
 				if pos>nomPerf and pos>neg:
 					worstOpx[ii]=self.opHi[ii]
 					if self.debug:
-						DbgMsgOut("WC", "    %s hi" % self.opNames[ii])
+						DbgMsgOut("WC", f"    {self.opNames[ii]} hi")
 				elif neg>nomPerf and neg>pos:
 					worstOpx[ii]=self.opLo[ii]
 					if self.debug:
-						DbgMsgOut("WC", "    %s lo" % self.opNames[ii])
+						DbgMsgOut("WC", f"    {self.opNames[ii]} lo")
 		
 		# print "initial", worstOpx
 		
 		# Confirm by optimization
 		if self.debug:
-			DbgMsgOut("WC", "  Confirming worst op parameters, %s" % dbgName(wcName, component))
+			DbgMsgOut("WC", f"  Confirming worst op parameters, {dbgName(wcName, component)}")
 			
 		# Prepare function
 		ev.setParameters(fixedParams)
 		fun=Aggregator(
 			ev, [{
 				'measure': wcName, 
-				'norm': Nabove(nomPerf, norm, 1e6) if lower else Nbelow(nomPerf, norm, 1e6), 
+				# Because we use Slinear2(-1,-1) we must penalize failures with -1e6
+				'norm': Nabove(nomPerf, norm, -1e6) if lower else Nbelow(nomPerf, norm, -1e6), 
 				'shape': Slinear2(-1.0,-1.0), 
 				'reduce': Rworst(component)
 			}], self.opNames
@@ -876,7 +878,7 @@ class WorstCase(object):
 			propDiff,delta,anCount=sens(params)
 			
 		if self.debug:
-			DbgMsgOut("WC", "  Screening, %s" % dbgName(wcName, component))
+			DbgMsgOut("WC", f"  Screening, {dbgName(wcName, component)}")
 		
 		screenDefaults={
 			'debug': self.debug, 
@@ -903,7 +905,7 @@ class WorstCase(object):
 		outNdxOp.sort()
 		
 		if self.debug>1:
-			DbgMsgOut("WC", "  Keeping %d parameters" % len(inNdx))
+			DbgMsgOut("WC", f"  Keeping {len(inNdx)} parameters")
 			for ii in inNdx:
 				DbgMsgOut("WC", "    "+sensNames[ii])
 		
@@ -1076,8 +1078,8 @@ class WorstCase(object):
 		}
 		
 		if self.debug:
-			DbgMsgOut("WC", "Running %s, %s at beta=%e" % (dbgName(wcName, component), result['type'], beta))
-		
+			DbgMsgOut("WC", f"Running {dbgName(wcName, component)}, {result['type']} at beta={NA(beta):e}")
+			
 		# Construct evaluator
 		ev=PerformanceEvaluator(
 			self.heads, self.analyses, self.measures, self.corners, variables=self.variables, 
@@ -1089,8 +1091,8 @@ class WorstCase(object):
 		# Check corner count
 		for headName, corners in ev.cornersHC.items():
 			if len(corners)>1:
-				raise PyOpusError(DbgMsg("WC", ("More than one corner specified for head '%s'." % headName)))  
-		
+				raise PyOpusError(DbgMsg("WC", f"More than one corner specified for head '{headName}'."))
+			
 		# Initial statistical parameters
 		atStatx=np.zeros(self.nStat)
 		
@@ -1166,8 +1168,8 @@ class WorstCase(object):
 				
 			# Sensitivity and screening
 			if self.debug:
-				DbgMsgOut("WC", "  Computing sensitivity, %s, pass %d" % (dbgName(wcName, component), atPass+1))
-			
+				DbgMsgOut("WC", f"  Computing sensitivity, {dbgName(wcName, component)}, pass {atPass+1}")
+				
 			# Skip op sensitivity when alternating
 			# No need to spawn this one, it spawns its own subtasks
 			propDiff, delta, anCount, nev, inStat, inOp = self.sensitivityAndScreening(ev, atStatx, atOpx, wcName, component, lower, skipOp=self.alternating)
@@ -1204,7 +1206,7 @@ class WorstCase(object):
 			
 			# Report
 			if self.debug>1:
-				DbgMsgOut("WC", "  Parameter set (%d)" % (len(newNdxStat)+len(newNdxOp)))
+				DbgMsgOut("WC", f"  Parameter set ({len(newNdxStat)+len(newNdxOp)})")
 				for ii in newNdxStat:
 					flag=" "
 					if ii in inStat and ii not in inNdxStat:
@@ -1265,7 +1267,7 @@ class WorstCase(object):
 			
 			# Main optimization
 			if self.debug:
-				DbgMsgOut("WC", "  Optimization, %s, pass %d" % (dbgName(wcName, component), atPass+1))
+				DbgMsgOut("WC", f"  Optimization, {dbgName(wcName, component)}, pass {atPass+1}")
 			
 			#result1, atStatx, atOpx, lastStep, anCount, nev = cOS.dispatchSingle(
 			#	self.wcOptimization, 
@@ -1291,7 +1293,7 @@ class WorstCase(object):
 			
 			if self.maxPass is not None and atPass>=self.maxPass:
 				if self.debug:
-					DbgMsgOut("WC", "  Maximum number of passes reached, stopping (%s)" % dbgName(wcName, component))
+					DbgMsgOut("WC", f"  Maximum number of passes reached, stopping ({dbgName(wcName, component)})")
 				result['status']="FAILED"
 				break
 			
@@ -1338,7 +1340,7 @@ class WorstCase(object):
 			else:
 				first=False
 			measure=self.measures[res['name']]
-			txt+="%*s" % (nMeasureName, dbgName(res['name'],res['component']))
+			txt += f"{dbgName(res['name'], res['component']):>{nMeasureName}s}"
 			txt+=" < " if res['type']=='upper' else " > "
 			txt+=fmtF(res["wc"], nResult, nPrec)
 			if res['type'] in measure:
@@ -1349,15 +1351,15 @@ class WorstCase(object):
 					txt+="   "
 				else:
 					txt+=" o "
-				txt+="goal=%s" % fmtF(measure[res['type']])
+				txt += f"goal={fmtF(measure[res['type']])}"
 			else:
-				txt+=" ? goal=%s"  % fmtF(None)
+				txt += f" ? goal={fmtF(None)}"
 			if details:
 				txt+=" nom="+fmtF(res["nominal"], nResult, nPrec)
 				txt+=" lin="+fmtF(res["linwc"], nResult, nPrec)
 			txt+=" d="+fmtF(res["dist"], nResult, nPrec)
-			txt+=" neval=%*d" % (nEvalPrec, res['evals'])
-			txt+=" %d" % res['passes']
+			txt += f" neval={res['evals']:>{nEvalPrec}d}"
+			txt += f" {res['passes']}"
 			txt+=" "+res['status']
 		
 		return txt

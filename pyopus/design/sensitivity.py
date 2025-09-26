@@ -15,6 +15,7 @@ from ..evaluator.performance import PerformanceEvaluator, updateAnalysisCount
 from ..evaluator.auxfunc import listParamDesc, paramDict
 from ..parallel.cooperative import cOS
 from .. import PyOpusError
+from ..misc.format import NA
 import numpy as np
 from pprint import pprint
 
@@ -121,8 +122,8 @@ class Sensitivity(object):
 		elif diffType=='backward':
 			self.diffType=2
 		else:
-			raise PyOpusError(DbgMsg("SENS", "Unknown finite differentiation type '%s'." % (diffType)))
-		
+			raise PyOpusError(DbgMsg("SENS", f"Unknown finite differentiation type '{diffType}'."))
+
 		self.absPerturb=absPerturb
 		self.relPerturbHiLo=relPerturbHiLo
 		self.relPerturbValue=relPerturbValue
@@ -160,8 +161,8 @@ class Sensitivity(object):
 			
 			# Check wrt range
 			if val<lo or val>hi:
-				raise PyOpusError(DbgMsg("SENS", "Parameter value '%s' outside bounds." % (name)))
-			
+				raise PyOpusError(DbgMsg("SENS", f"Parameter value '{name}' outside bounds."))
+				
 			# Compute perturbation
 			hlrange=hi-lo
 			if self.absPerturb is not None and type(self.absPerturb) is not dict:
@@ -191,7 +192,7 @@ class Sensitivity(object):
 			):
 				delta=val*self.relPerturbValue[name]
 			else:
-				raise PyOpusError(DbgMsg("SENS", "Cannot determine perturbation for parameter '%s'." % (name)))
+				raise PyOpusError(DbgMsg("SENS", f"Cannot determine perturbation for parameter '{name}'."))
 			
 			self.delta.append(delta)
 			
@@ -203,29 +204,29 @@ class Sensitivity(object):
 					# Switch to backward
 					ptype=2
 					if self.debug:
-						DbgMsgOut("SENS", "Switching from central to backward difference for parameter '%s'." % (name))
+						DbgMsgOut("SENS", f"Switching from central to backward difference for parameter '{name}'.")
 				if ptype==0 and val-delta/2<lo:
 					# Switch to forward
 					ptype=1
 					if self.debug:
-						DbgMsgOut("SENS", "Switching from central to forward difference for parameter '%s'." % (name))
+						DbgMsgOut("SENS", f"Switching from central to forward difference for parameter '{name}'.")
 				if ptype==1 and val+delta>hi:
 					# Switch to backward
 					ptype=2
 					if self.debug:
-						DbgMsgOut("SENS", "Switching from forward to backward difference for parameter '%s'." % (name))
+						DbgMsgOut("SENS", f"Switching from forward to backward difference for parameter '{name}'.")
 				if ptype==2 and val-delta<lo:
 					# Switch to forward
 					ptype=1
 					if self.debug:
-						DbgMsgOut("SENS", "Switching from backward to forward difference for parameter '%s'." % (name))
+						DbgMsgOut("SENS", f"Switching from backward to forward difference for parameter '{name}'.")
 				if ptype==1 and val+delta>hi:
 					# Give up
-					raise PyOpusError(DbgMsg("SENS", "All perturbations of parameter '%s' are outside bounds." % (name)))
+					raise PyOpusError(DbgMsg("SENS", f"All perturbations of parameter '{name}' are outside bounds."))
 				if ptype==2 and val-delta<lo:
 					# Give up
-					raise PyOpusError(DbgMsg("SENS", "All perturbations of parameter '%s' are outside bounds." % (name)))
-			
+					raise PyOpusError(DbgMsg("SENS", f"All perturbations of parameter '{name}' are outside bounds."))
+					
 			# All parameters central difference? 
 			if ptype!=0:
 				allCentral=False
@@ -297,10 +298,10 @@ class Sensitivity(object):
 				if self.psign[index]==0:
 					DbgMsgOut("SENS", "Computed performace at origin")
 				elif self.psign[index]>0:
-					DbgMsgOut("SENS", "Computed positive perturbation of parameter '%s'." % (self.paramNames[self.pndx[index]]))
+					DbgMsgOut("SENS", f"Computed positive perturbation of parameter '{self.paramNames[self.pndx[index]]}'.")
 				else:
-					DbgMsgOut("SENS", "Computed negative perturbation of parameter '%s'." % (self.paramNames[self.pndx[index]]))
-				
+					DbgMsgOut("SENS", f"Computed negative perturbation of parameter '{self.paramNames[self.pndx[index]]}'.")
+					
 			updateAnalysisCount(analysisCount, anCount)
 			results[index]=result
 			
@@ -432,7 +433,7 @@ def screen(diffVector, delta, paramNames=None, contribThreshold=0.01, cumulative
 	"""
 	# Default parameter names
 	if paramNames is None:
-		paramNames=[ ("%d" % ii) for ii in range(delta.size) ]
+		paramNames=[ f"{ii}" for ii in range(delta.size) ]
 	
 	if diffVector is None or diffVector.size==0 or diffVector.size!=delta.size:
 		inIndex=np.array(range(len(paramNames)))
@@ -494,15 +495,9 @@ def screen(diffVector, delta, paramNames=None, contribThreshold=0.01, cumulative
 	if debug:
 		DbgMsgOut("SENS", "Screening report")
 		DbgMsgOut("SENS", "Parameter with lowest influence above screening threshold: "+str(paramNames[ii[thri[0]]]))
-		DbgMsgOut("SENS", "%30s %12s %12s %12s" % ("name", "sens" if useSens else "diff", "rel", "cum"))
+		DbgMsgOut("SENS", f"{'name':30s} {('sens' if useSens else 'diff'):12s} {'rel':12s} {'cum':12s}")
 		for jj in range(len(paramNames)):
-			DbgMsgOut("SENS", "%30s %12.2e %12.2e %12.2e" % (
-					paramNames[ii[jj]],
-					evSens[ii[jj]],
-					pSensRel[jj],
-					pSensCS[jj]
-				)
-			)
-
+			DbgMsgOut("SENS", f"{paramNames[ii[jj]]:30s} {NA(evSens[ii[jj]]):12.2e} {NA(pSensRel[jj]):12.2e} {NA(pSensCS[jj]):12.2e}")
+		
 	return outIndex, inIndex
 	
