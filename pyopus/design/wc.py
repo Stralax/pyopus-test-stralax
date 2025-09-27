@@ -604,7 +604,7 @@ class WorstCase(object):
 			self.heads, self.analyses, self.measures, self.corners, variables=self.variables, 
 			activeMeasures=wcNames, 
 			paramTransform=self.transform, 
-			debug=0, spawnerLevel=self.spawnerLevel-1
+			spawnerLevel=self.spawnerLevel-1, **self.evaluatorOptions
 		)
 		
 		# Parameters
@@ -655,7 +655,7 @@ class WorstCase(object):
 		
 		# Prepare function
 		ev.setParameters(fixedParams)
-		
+
 		fun=Aggregator(
 			ev, [{
 				'measure': wcName, 
@@ -1085,7 +1085,7 @@ class WorstCase(object):
 			self.heads, self.analyses, self.measures, self.corners, variables=self.variables, 
 			activeMeasures=[wcName], 
 			paramTransform=self.transform, 
-			debug=0, spawnerLevel=self.spawnerLevel-1
+			spawnerLevel=self.spawnerLevel-1, **self.evaluatorOptions
 		)
 		
 		# Check corner count
@@ -1233,6 +1233,10 @@ class WorstCase(object):
 			inNdxOp.sort()
 			
 			# Compute the norm of the performance measure 
+			# If some finite difference computation failed in sensitivityAndScreening()
+			# the corresponding component of propDiff is nan. Replace all nans with 0, 
+			# i.e. assume 0 sensitivity. 
+			propDiff[np.isnan(propDiff)] = 0
 			norm=np.abs(beta*((propDiff/delta)[:self.nStat]**2).sum()**0.5)
 			if norm==0.0:
 				norm=1.0
