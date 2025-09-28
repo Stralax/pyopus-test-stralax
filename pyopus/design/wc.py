@@ -717,7 +717,8 @@ class WorstCase(object):
 				DbgMsgOut("WC", "  No op parameters.")
 			
 			result['nominal_wcop']=nomPerf
-			return result, np.array([]), nevals
+			# result, worst op param values, analyses count, number of evals
+			return result, np.array([]), analysisCount, nevals
 		
 		# Extract norm
 		nmax=np.array(history).max()
