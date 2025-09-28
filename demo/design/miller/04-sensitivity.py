@@ -16,7 +16,24 @@ if __name__=='__main__':
 	nominalOp={ name: desc['init'] for name, desc in opParams.items() }
 	
 	# Prepare initial design parameters dictionary
-	initialDesign={ name: desc['init'] for name, desc in designParams.items() }
+	# initialDesign={ name: desc['init'] for name, desc in designParams.items() }
+
+	# Result of design across corners
+	initialDesign = {
+		  'c_out':   3.4227551453164880e-13, 
+         'diff_l':   7.4308192182875534e-07, 
+         'diff_w':   1.2789110397149770e-06, 
+         'load_l':   2.1097689639936013e-06, 
+         'load_w':   2.3180449555941561e-06, 
+         'mirr_l':   4.0529113121872304e-07, 
+        'mirr_ld':   1.3311984218957902e-06, 
+         'mirr_w':   3.4036562767439648e-05, 
+        'mirr_wd':   2.3745920801687639e-06, 
+        'mirr_wo':   2.1285465666785311e-05, 
+          'out_l':   5.3631175887258056e-07, 
+          'out_w':   2.6406246699146450e-05, 
+          'r_out':   3.0372450962642072e+00, 
+	}
 	
 	designParamNames=sorted(list(initialDesign.keys()))
 	
