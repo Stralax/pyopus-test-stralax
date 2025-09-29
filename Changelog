@@ -1,5 +1,6 @@
 Changelog for PyOPUS 0.12 (with respect to PyOPUS 0.11.2)
 =========================================================
+- Switched to Numpy 2
 - Switched from % to f-strings. 
 - Bugfixes in evaluator and design module. 
 - Made demo/design/miller more consistent. 
