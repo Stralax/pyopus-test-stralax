@@ -15,7 +15,7 @@ build-backend = "setuptools.build_meta"
 name = "PyOPUS"
 description = "A simulation-based design optimization library"
 readme = "README.md"
-license = { file = "LICENSE" }
+license = "AGPL-3.0-or-later"
 authors = [
 	{ name = "Árpád Bűrmen", email = "arpad.buermen@fe.uni-lj.si" }, 
 ]

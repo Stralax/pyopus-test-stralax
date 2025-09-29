@@ -27,7 +27,7 @@ Installation from wheel files
 
 Installation for Linux
 ----------------------
-Tested under Debian 12 (Bookworm) amd64
+Tested under Debian 13 (Trixie) amd64
 
 1. Install Spice Opus (if you are not using some other supported simulator)
 	Download from http://www.spiceopus.si
@@ -120,15 +120,15 @@ Tested under Debian 12 (Bookworm) amd64
        
 6. Install PyOPUS
 	Get the PyOPUS .whl file for Linux from
-		http://fides.fe.uni-lj.si/pyopus/download/0.11.2/PyOPUS-0.11.2-cp311-cp311-linux_x86_64.whl
+		http://fides.fe.uni-lj.si/pyopus/download/0.12/PyOPUS-0.12-cp313-cp313-linux_x86_64.whl
 	
 	Now you can install PyOPUS. Become root and type 
-		pip3 install PyOPUS-0.11.2-cp311-cp311-linux_x86_64.whl
+		pip3 install PyOPUS-0.12-cp313-cp313-linux_x86_64.whl
 
 
 Installation for Windows (quickstart)
 -------------------------------------
-Tested under Windows 10
+Tested under Windows 11
 
 1. Install KiCad (for schematic entry), tested with 6.0.4 x86_64
 	Download from http://www.kicad.org/
@@ -177,7 +177,7 @@ Tested under Windows 10
 	
 Installation for Windows (from your own package sources)
 --------------------------------------------------------
-Tested under Windows 10
+Tested under Windows 11
 
 1. Go through steps 1-3 of Installation for Windows (quickstart)
 
@@ -204,11 +204,11 @@ Tested under Windows 10
 
 Configuring KiCad
 =================
-PyOPUS uses KiCad 5/6 as schematic editor. 
+PyOPUS uses KiCad 5+ as schematic editor. 
 Start the schematic editor (eeschema). If you have a Python virtual 
 environment, activate it first and then start eeschema. 
 In KiCad 5 select Tools/Generate Netlist File in the menu. 
-In KiCad 6 select File/Export/Netlist in the menu. 
+In KiCad 6+ select File/Export/Netlist in the menu. 
 Click "Add Plugin". Under "Name" enter::
 
   Spice Opus
@@ -239,7 +239,7 @@ Uncheck:
 The pyopus symbol library for KiCad 5 is distributed with PyOPUS demos in 
 demo/kicad/library as two files: pyopus.lib (symbol definitons) and 
 pyopus.dcm (auxiliary data). 
-For KiCad 6 there is only one file named pyopus.kicad_sym. 
+For KiCad 6+ there is only one file named pyopus.kicad_sym. 
 To specify the location of the pyopus symbol library, select 
 Preferences/Manage Symbol Libraries in the menu. In the Global Libraries 
 tab click on Append Library. Fill the created entry with the following values:
@@ -253,19 +253,19 @@ tab click on Append Library. Fill the created entry with the following values:
 Leave the Options field empty. This procedure also needs to be done only once. 
 
 To generate a Spice Opus netlist, select Tools/Generate Netlist File (KiCad 5)
-or File/Export/Netlist (KiCad 6) in the menu. Choose the "Spice Opus" tab, and 
+or File/Export/Netlist (KiCad 6+) in the menu. Choose the "Spice Opus" tab, and 
 click on "Generate". A window with the generated netlist will pop up. In case 
 of an error the window will show the error message. To disable the popup 
 window and show it only in case of an error add the ``-n`` option to the 
 Netlist command. 
 
-Generating the netlist via the File/Export/Netlist menu entry in KiCad 6 is a 
+Generating the netlist via the File/Export/Netlist menu entry in KiCad 6+ is a 
 bit awkward. An alternative approach is to set up the netlister as a bill of 
 materials (BOM) generator script. You can achieve this in the following 
-way. Click the BOM icon or select Tools/Generate BOM. Click the "+" icon to add 
-a new BOM script. Select any .py file on your computer and click Open. Give a 
-name to to the script (e.g. PyOPUS Netlister for KiCad). Change the command line 
-running the generator into: 
+way. Select Tools/Generate BOM (in KiCad 9 it is called Generate Legacy Bill 
+of Materials...). Click the "+" icon to add a new BOM script. Select any .py 
+file on your computer and click Open. Give a name to to the script (e.g. 
+PyOPUS Netlister for KiCad). Change the command line running the generator into: 
 
   "python3" -m pyopus.netlister.kicad -i "%I" -o "%O"
   
@@ -317,41 +317,41 @@ This is uncharted territory. Reports are welcome.
 Demos and documentation
 =======================
 Demos and documentation in html format are available as a .tar.gz archive at 
-	http://fides.fe.uni-lj.si/pyopus/download/0.11.2/PyOPUS-0.11.2-doc-demo.tar.gz
+	http://fides.fe.uni-lj.si/pyopus/download/0.12/PyOPUS-0.12-doc-demo.tar.gz
 
 Unpacked demos are available for browsing at
-	http://fides.fe.uni-lj.si/pyopus/download/0.11.2/demo
+	http://fides.fe.uni-lj.si/pyopus/download/0.12/demo
 
 Unpacked docs can be browsed at
-	http://fides.fe.uni-lj.si/pyopus/download/0.11.2/docsrc/_build/html
+	http://fides.fe.uni-lj.si/pyopus/download/0.12/docsrc/_build/html
 	
 	
 Building PyOPUS from sources
 ============================
 Download the source tarball from 
-	http://fides.fe.uni-lj.si/pyopus/download/0.11.2/PyOPUS-0.11.2.tar.gz
+	http://fides.fe.uni-lj.si/pyopus/download/0.12/PyOPUS-0.12.tar.gz
 
 and unpack it. Since 0.11.2 you can also clone the main branch from the 
 repository to get the latest merged bugfixes
     git clone https://codeberg.org/arpadbuermen/PyOPUS.git
 
 or clone a tagged version (0.11.2 or newer)
-    git clone --branch v0.11.2 https://codeberg.org/arpadbuermen/PyOPUS.git
+    git clone --branch v0.12 https://codeberg.org/arpadbuermen/PyOPUS.git
 
 
 Building for Linux (wheel, demos and documentation, and source)
 ---------------------------------------------------------------
-Tested under Debian 12 (Bookworm) amd64
+Tested under Debian 13 (Trixie) amd64
 
 1. Install prerequisites for Linux PyOPUS installation
 
 2. Install prerequisites for building. Type
-	apt-get install gcc g++ libstdc++-12-dev make texlive texlive-latex-extra dvipng graphviz python3-wheel python3-dev python3-sphinx python3-sphinx-rtd-theme python3-setuptools python3-setuptools-scm python3-setuptools-whl python3-build
+	apt-get install gcc g++ libstdc++-14-dev make texlive texlive-latex-extra dvipng graphviz python3-wheel python3-dev python3-sphinx python3-sphinx-rtd-theme python3-setuptools python3-setuptools-scm python3-setuptools-whl python3-build
 
    This installs packages
 	gcc
 	g++
-	libstdc++-12-dev
+	libstdc++-14-dev
 	make
 	texlive
 	texlive-latex-extra
@@ -378,7 +378,7 @@ Tested under Debian 12 (Bookworm) amd64
    
 Building for Windows (wheel only)
 ---------------------------------
-Tested under Windows 10
+Tested under Windows 11
 
 1. Install prerequisites for Windows PyOPUS installation
 
