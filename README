@@ -36,7 +36,7 @@ Tested under Debian 13 (Trixie) amd64
 2. Install prerequisites (Debian packages)
 	Become root
 	Type
-		apt-get install libstdc++6 libopenmpi-dev liblapack3 liblapack-dev libblas3 libblas-dev kicad python3 python3-venv python3-pip python3-wheel python3-setuptools python3-numpy python3-scipy python3-matplotlib python3-greenlet python3-mpi4py python3-pyqt5 python3-lxml python3-pyqtgraph python3-cvxopt gfortran
+		apt-get install libstdc++6 libopenmpi-dev liblapack3 liblapack-dev libblas3 libblas-dev kicad python3 python3-venv python3-pip python3-wheel python3-setuptools python3-setuptools_scm python3-numpy python3-scipy python3-matplotlib python3-greenlet python3-mpi4py python3-pyqt5 python3-lxml python3-pyqtgraph python3-cvxopt gfortran
 		
 	This installs packages
 		libstdc++6
@@ -51,6 +51,7 @@ Tested under Debian 13 (Trixie) amd64
 		python3-pip
 		python3-wheel
 		python3-setuptools
+		python3-setuptools_scm
 		python3-numpy
 		python3-scipy
 		python3-matplotlib
@@ -188,7 +189,7 @@ Tested under Windows 11
 3. Download Microsoft MPI and install it. 
 
 4. Install Python libraries
-   wheel setuptools numpy scipy cvxopt matplotlib greenlet mpi4py lxml pyqt5 pyqtgraph pandas
+   wheel setuptools setuptools_scm numpy scipy cvxopt matplotlib greenlet mpi4py lxml pyqt5 pyqtgraph pandas
 
    Optionally you can also install 
    python-datatable
@@ -386,6 +387,7 @@ Tested under Windows 11
 	Visual Studio 2019
 	Python libraries (in command prompt)
 		pip install setuptools
+		pip install setuptools_scm
 		pip install wheel
 		pip install build
 
