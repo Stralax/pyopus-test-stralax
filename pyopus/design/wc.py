@@ -376,6 +376,8 @@ class WorstCase(object):
 	* ``modules`` - input file modules from the corner where the measure 
 	  was evaluated
 	* ``head`` - name of the head used for evaluating this measure
+
+	For a failed measure the performance value is ``np.nan``. 
 	
 	Status FAILED means that the algorithm failed to converge in 
 	*maxPass* passes. 
@@ -566,17 +568,90 @@ class WorstCase(object):
 		
 		# Initialize
 		results=[]
-		analysisCount=self.initialEvaluation(wcSpecs)
+		initialRes, analysisCount = self.initialEvaluation(wcSpecs)
 		
+		# Store results
+		self.results=results
+		self.analysisCount=analysisCount
+		
+		# If no operating nor statistical parameters are given
+		# construct a result structure and return
+		if self.nOp==0 and self.nStat==0:
+			isList=False
+			try:
+				nbeta=len(self.beta)
+				isList=True
+			except:
+				nbeta=1
+			ii=0
+			for jj in range(nbeta):
+				if not isList:
+					jj=None
+				for wcSpec in wcSpecs:
+					# wcSpec is a tuple
+					if type(wcSpec) is tuple:
+						wcName, wcType = wcSpec
+						wcTypes=[wcType]
+					else:
+						wcName=wcSpec
+						wcTypes=[]
+						if 'lower' in self.measures[wcName]:
+							wcTypes+=['lower']
+						if 'upper' in self.measures[wcName]:
+							wcTypes+=['upper']
+					if (
+						"vector" in self.measures[wcName] and self.measures[wcName]["vector"]
+					):
+						if (
+							self.vectorLengths is None or 
+							wcName not in self.vectorLengths
+						):
+							# Error
+							raise PyOpusError(DbgMsg("WC", f"Number of components unknown for '{wcName}'."))
+						components=range(self.vectorLengths[wcName])
+					else:
+						components=[None]
+					
+					for wcType in wcTypes:
+						for component in components:
+							wcValue = next(iter(initialRes[wcName].values()))
+							if wcValue is None:
+								wcValue = np.nan
+							else:
+								if component is not None:
+									wcValue=wcValue[component]
+							cornerName, headName, cornerDef = self.measureCHD[wcName]
+							entry = {
+								"name": wcName, 
+								"component": component, 
+								"beta": self.beta if jj is None else self.beta[jj], 
+								"type": wcType, 
+								"passes": 0, 
+								"evals": 1, 
+								"status": "OK" if wcValue is not None else "FAILED", 
+								"nominal": wcValue, 
+								"nominal_wcop": wcValue, 
+								"wc": wcValue, 
+								"dist": 0, 
+								"op": {}, 
+								"stat": {}, 
+								"modules": cornerDef["modules"], 
+								"head": headName, 
+							}
+
+							if self.linearWc:
+								entry["linwc"] = wcValue
+							
+							results.append(entry)
+			
+			# Initial evaluation only, return constructed WC results
+			return results, analysisCount
+
 		cOS.dispatch(
 			jobList=self.jobGenerator(wcSpecs), 
 			collector=self.jobCollector(results, analysisCount), 
 			remote=self.spawnerLevel<=1
 		)
-		
-		# Store results
-		self.results=results
-		self.analysisCount=analysisCount
 		
 		if self.debug>1:
 			DbgMsgOut("WC", f"Analysis count: {analysisCount}")
@@ -629,7 +704,7 @@ class WorstCase(object):
 			headName, corner = next(iter(ev.cornersCH[cornerName].items()))
 			self.measureCHD[name]=cornerName, headName, corner
 		
-		return anCount
+		return res, anCount
 	
 	# Worst case across op parameters
 	def opWorstCase(self, ev, wcName, component, startStep=1.0, atStatx=None, lower=True):

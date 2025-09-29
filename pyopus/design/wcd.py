@@ -422,10 +422,13 @@ class WorstCaseDistance(WorstCase):
 		# Clean up results
 		self.results=[]
 		self.analysisCount={}
+
+		if self.nStat==0:
+			raise PyOpusError(DbgMsg("WCD", f"Need at least one statistical parameter."))
 		
 		# Initialize
 		results=[]
-		analysisCount=self.initialEvaluation(wcSpecs)
+		initialResults, analysisCount = self.initialEvaluation(wcSpecs)
 		
 		cOS.dispatch(
 			jobList=self.jobGenerator(wcSpecs), 
@@ -637,7 +640,7 @@ class WorstCaseDistance(WorstCase):
 		# Check corner count
 		for headName, corners in ev.cornersHC.items():
 			if len(corners)>1:
-				raise PyOpusError(DbgMsg("WC", f"More than one corner specified for head '{headName}'."))
+				raise PyOpusError(DbgMsg("WCD", f"More than one corner specified for head '{headName}'."))
 				
 		# Intial statistical parameters
 		atStatx=np.zeros(self.nStat)

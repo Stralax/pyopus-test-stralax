@@ -11,6 +11,7 @@ import sys
 # Script arguments 
 #   noop computes worst case without operating parameters (assumed initial)
 #   nostat computes worst case without statistical parameters (assumed 0)
+#   noopstat computes only the initial evaluation
 
 if __name__=='__main__':
 	atDesign={
@@ -47,6 +48,16 @@ if __name__=='__main__':
 		opParams = {}
 	elif len(sys.argv)>1 and sys.argv[1]=="nostat":
 		# No statistical parameters
+		corners['mc']['params'].update({
+			name: 0.0 for name in statParams.keys()
+		})
+		statParams = {}
+	elif len(sys.argv)>1 and sys.argv[1]=="noopstat":
+		# No operating nor statistical parameters
+		corners['mc']['params'].update({
+			name: v['init'] for name, v in opParams.items()
+		})
+		opParams = {}
 		corners['mc']['params'].update({
 			name: 0.0 for name in statParams.keys()
 		})
