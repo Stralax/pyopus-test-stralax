@@ -15,38 +15,40 @@ import sys
 #   noop computes worst case without operating parameters (assumed initial)
 
 
-# TODO: throw out ph slope from yt, wc, wcd; keep in cbd
+# TODO: throw out ph slope from yt, wc, wcd
 
 if __name__=='__main__':
 	# Result of yield targeting
 	atDesign={
-		#'c_out':    5.878921e-12,
-		#'diff_l':   3.303722e-06,
-		#'diff_w':   4.213081e-05,
-		#'load_l':   2.738099e-06,
-		#'load_w':   5.381707e-05,
-		#'mirr_l':   2.688886e-06,
-		#'mirr_ld':  3.504204e-06,
-		#'mirr_w':   6.747047e-05,
-		#'mirr_wd':  1.131046e-05,
-		#'mirr_wo':  8.230304e-05,
-		#'out_l':    2.409226e-07,
-		#'out_w':    6.642604e-05,
-		#'r_out':    2.663909e+04,
-		
-		'c_out':   6.400797e-12,
-		'diff_l':  2.221779e-06,
-		'diff_w':  3.537441e-05,
-		'load_l':  2.738756e-06,
-		'load_w':  8.889633e-05,
-		'mirr_l':  1.482006e-06,
-		'mirr_ld': 3.863808e-06,
-		'mirr_w':  8.247913e-05,
-		'mirr_wd': 2.789902e-05,
-		'mirr_wo': 3.615814e-05,
-		'out_l':   2.900445e-07,
-		'out_w':   6.243379e-05,
-		'r_out':   1.602595e+04,
+		# Before yield targetting
+		#   'c_out':   3.4227551453164880e-13, 
+		#  'diff_l':   7.4308192182875534e-07, 
+		#  'diff_w':   1.2789110397149770e-06, 
+		#  'load_l':   2.1097689639936013e-06, 
+		#  'load_w':   2.3180449555941561e-06, 
+		#  'mirr_l':   4.0529113121872304e-07, 
+		# 'mirr_ld':   1.3311984218957902e-06, 
+		#  'mirr_w':   3.4036562767439648e-05, 
+		# 'mirr_wd':   2.3745920801687639e-06, 
+		# 'mirr_wo':   2.1285465666785311e-05, 
+		#   'out_l':   5.3631175887258056e-07, 
+		#   'out_w':   2.6406246699146450e-05, 
+		#   'r_out':   3.0372450962642072e+00, 
+
+		# After yield targetting (beta=3)
+		   'c_out':   6.5735996965011167e-13, 
+		  'diff_l':   1.1277590722388212e-06, 
+		  'diff_w':   7.4072078256213562e-06, 
+		  'load_l':   3.0190507158551772e-06, 
+		  'load_w':   7.1447511221840934e-06, 
+		  'mirr_l':   3.0463894159204191e-07, 
+		 'mirr_ld':   2.6572354878028799e-06, 
+		  'mirr_w':   1.7060021214780366e-05, 
+		 'mirr_wd':   4.1333975797905747e-06, 
+		 'mirr_wo':   2.6823400824029106e-05, 
+		   'out_l':   3.2878440134599452e-07, 
+		   'out_w':   1.5489295777951712e-05, 
+		   'r_out':   3.5673408168082747e+03, 
 	}
 	
 	# Worst case performances (skip area, transistor op conditions, and auxiliary measures)
@@ -83,7 +85,7 @@ if __name__=='__main__':
 		heads, analyses, measures, corners, 
 		statParams, opParams, atDesign, 
 		variables=variables, debug=2, 
-		nSamples=1000, # 0, 
+		nSamples=10000, 
 		spawnerLevel=1, 
 		wcOptions={'evaluatorOptions': {'debug': 0}}
 	)
@@ -115,4 +117,63 @@ if __name__=='__main__':
 	
 	# Finalize cOS parallel environment
 	cOS.finalize()
-	
+
+	# Result, before yield targetting, nominal operating point parameters
+	#       cmrr >    6.00000e+01 yield=   1.00000e+00 = 1-   0.00000e+00 feasible=10000 failed=   0
+	#       gain >    6.00000e+01 yield=   1.00000e+00 = 1-   0.00000e+00 feasible=10000 failed=   0
+	#       isup <    1.00000e-03 yield=   1.00000e+00 = 1-   0.00000e+00 feasible=10000 failed=   0
+	#     out_op <    1.25000e-02 yield=   8.00900e-01 = 1-   1.99100e-01 feasible=8009 failed=   0
+	#     out_op >   -1.25000e-02 yield=   9.25500e-01 = 1-   7.45000e-02 feasible=9255 failed=   0
+	#   overshdn <    1.50000e-01 yield=   1.00000e+00 = 1-   0.00000e+00 feasible=10000 failed=   0
+	#   overshup <    1.50000e-01 yield=   1.00000e+00 = 1-   0.00000e+00 feasible=10000 failed=   0
+	#         pm >    5.00000e+01 yield=   1.00000e+00 = 1-   0.00000e+00 feasible=10000 failed=   0
+	#   psrr_vdd >    6.00000e+01 yield=   1.00000e+00 = 1-   0.00000e+00 feasible=10000 failed=   0
+	#   psrr_vss >    6.00000e+01 yield=   1.00000e+00 = 1-   0.00000e+00 feasible=10000 failed=   0
+	#     slewdn >    2.00000e+06 yield=   1.00000e+00 = 1-   0.00000e+00 feasible=10000 failed=   0
+	#     slewup >    2.00000e+06 yield=   1.00000e+00 = 1-   0.00000e+00 feasible=10000 failed=   0
+	#      swing >    1.00000e+00 yield=   1.00000e+00 = 1-   0.00000e+00 feasible=10000 failed=   0
+	#     tsetdn <    1.00000e-06 yield=   1.00000e+00 = 1-   0.00000e+00 feasible=10000 failed=   0
+	#     tsetup <    1.00000e-06 yield=   1.00000e+00 = 1-   0.00000e+00 feasible=10000 failed=   0
+	#       ugbw >    1.00000e+07 yield=   1.00000e+00 = 1-   0.00000e+00 feasible=10000 failed=   0
+	# 
+	# total yield=   7.26400e-01 = 1-   2.73600e-01
+	#
+	# Result, after yield targetting (beta=3), nominal operating point parameters
+	#       cmrr >    6.00000e+01 yield=   1.00000e+00 = 1-   0.00000e+00 feasible=10000 failed=   0
+	#       gain >    6.00000e+01 yield=   1.00000e+00 = 1-   0.00000e+00 feasible=10000 failed=   0
+	#       isup <    1.00000e-03 yield=   1.00000e+00 = 1-   0.00000e+00 feasible=10000 failed=   0
+	#     out_op <    1.25000e-02 yield=   9.99500e-01 = 1-   5.00000e-04 feasible=9995 failed=   0
+	#     out_op >   -1.25000e-02 yield=   9.99500e-01 = 1-   5.00000e-04 feasible=9995 failed=   0
+	#   overshdn <    1.50000e-01 yield=   1.00000e+00 = 1-   0.00000e+00 feasible=10000 failed=   0
+	#   overshup <    1.50000e-01 yield=   1.00000e+00 = 1-   0.00000e+00 feasible=10000 failed=   0
+	#         pm >    5.00000e+01 yield=   1.00000e+00 = 1-   0.00000e+00 feasible=10000 failed=   0
+	#   psrr_vdd >    6.00000e+01 yield=   1.00000e+00 = 1-   0.00000e+00 feasible=10000 failed=   0
+	#   psrr_vss >    6.00000e+01 yield=   1.00000e+00 = 1-   0.00000e+00 feasible=10000 failed=   0
+	#     slewdn >    2.00000e+06 yield=   1.00000e+00 = 1-   0.00000e+00 feasible=10000 failed=   0
+	#     slewup >    2.00000e+06 yield=   1.00000e+00 = 1-   0.00000e+00 feasible=10000 failed=   0
+	#      swing >    1.00000e+00 yield=   1.00000e+00 = 1-   0.00000e+00 feasible=10000 failed=   0
+	#     tsetdn <    1.00000e-06 yield=   1.00000e+00 = 1-   0.00000e+00 feasible=10000 failed=   0
+	#     tsetup <    1.00000e-06 yield=   1.00000e+00 = 1-   0.00000e+00 feasible=10000 failed=   0
+	#       ugbw >    1.00000e+07 yield=   1.00000e+00 = 1-   0.00000e+00 feasible=10000 failed=   0
+	# 
+	# total yield=   9.99000e-01 = 1-   1.00000e-03
+	#
+	# Result, after yield targetting (beta=3)
+	# 	    cmrr >    6.00000e+01 yield=   1.00000e+00 = 1-   0.00000e+00 feasible=10000 failed=   0
+	#       gain >    6.00000e+01 yield=   1.00000e+00 = 1-   0.00000e+00 feasible=10000 failed=   0
+	#       isup <    1.00000e-03 yield=   1.00000e+00 = 1-   0.00000e+00 feasible=10000 failed=   0
+	#     out_op <    1.25000e-02 yield=   9.99400e-01 = 1-   6.00000e-04 feasible=9994 failed=   0
+	#     out_op >   -1.25000e-02 yield=   9.99500e-01 = 1-   5.00000e-04 feasible=9995 failed=   0
+	#   overshdn <    1.50000e-01 yield=   1.00000e+00 = 1-   0.00000e+00 feasible=10000 failed=   0
+	#   overshup <    1.50000e-01 yield=   1.00000e+00 = 1-   0.00000e+00 feasible=10000 failed=   0
+	#         pm >    5.00000e+01 yield=   1.00000e+00 = 1-   0.00000e+00 feasible=10000 failed=   0
+	#   psrr_vdd >    6.00000e+01 yield=   1.00000e+00 = 1-   0.00000e+00 feasible=10000 failed=   0
+	#   psrr_vss >    6.00000e+01 yield=   1.00000e+00 = 1-   0.00000e+00 feasible=10000 failed=   0
+	#     slewdn >    2.00000e+06 yield=   1.00000e+00 = 1-   0.00000e+00 feasible=10000 failed=   0
+	#     slewup >    2.00000e+06 yield=   1.00000e+00 = 1-   0.00000e+00 feasible=10000 failed=   0
+	#      swing >    1.00000e+00 yield=   1.00000e+00 = 1-   0.00000e+00 feasible=10000 failed=   0
+	#     tsetdn <    1.00000e-06 yield=   1.00000e+00 = 1-   0.00000e+00 feasible=10000 failed=   0
+	#     tsetup <    1.00000e-06 yield=   1.00000e+00 = 1-   0.00000e+00 feasible=10000 failed=   0
+	#       ugbw >    1.00000e+07 yield=   1.00000e+00 = 1-   0.00000e+00 feasible=10000 failed=   0
+	# 
+	# total yield=   9.98900e-01 = 1-   1.10000e-03
