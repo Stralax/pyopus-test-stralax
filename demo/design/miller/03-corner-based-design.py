@@ -23,19 +23,20 @@ if __name__=='__main__':
 	# initialDesign={ name: desc['lo'] for name, desc in designParams.items() }
 	# Uncomment this if you want to use the result of nominal design as initial point
 	initialDesign={
-          'c_out':   2.7554246044009274e-13, 
-         'diff_l':   9.4332202623440736e-07, 
-         'diff_w':   2.3375795415811108e-06, 
-         'load_l':   2.3756623135591577e-07, 
-         'load_w':   1.6523320157643291e-06, 
-         'mirr_l':   5.0644534672805594e-07, 
-        'mirr_ld':   3.5547110328069054e-07, 
-         'mirr_w':   2.0838039604494952e-05, 
-        'mirr_wd':   1.1863736303639208e-06, 
-        'mirr_wo':   1.4370964243926263e-05, 
-          'out_l':   7.3090341922323614e-07, 
-          'out_w':   7.6420261841316943e-05, 
-          'r_out':   2.7964138841674735e+03, 
+		# Result of design across corners
+		  'c_out':   3.4227551453164880e-13, 
+         'diff_l':   7.4308192182875534e-07, 
+         'diff_w':   1.2789110397149770e-06, 
+         'load_l':   2.1097689639936013e-06, 
+         'load_w':   2.3180449555941561e-06, 
+         'mirr_l':   4.0529113121872304e-07, 
+        'mirr_ld':   1.3311984218957902e-06, 
+         'mirr_w':   3.4036562767439648e-05, 
+        'mirr_wd':   2.3745920801687639e-06, 
+        'mirr_wo':   2.1285465666785311e-05, 
+          'out_l':   5.3631175887258056e-07, 
+          'out_w':   2.6406246699146450e-05, 
+          'r_out':   3.0372450962642072e+00, 
 	}
 	
 	# Prepare corners, cartesian product of 
