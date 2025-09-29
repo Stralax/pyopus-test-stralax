@@ -448,19 +448,19 @@ class EvalPlotter(object):
 								
 								if 'linthresh' in xscale:
 									type='symlog'
-									kwargs['linthreshx']=xscale['linthresh']
+									kwargs['linthresh']=xscale['linthresh']
 								
 								if 'base' in xscale:
-									kwargs['basex']=xscale['base']
+									kwargs['base']=xscale['base']
 								else:
-									kwargs['basex']=10
+									kwargs['base']=10
 								
 								if 'subticks' in xscale:
-									kwargs['subsx']=xscale['subticks']
-								elif kwargs['basex']==10:
-									kwargs['subsx']=self.log10minors
-								elif kwargs['basex']==2:
-									kwargs['subsx']=self.log2minors
+									kwargs['subs']=xscale['subticks']
+								elif kwargs['base']==10:
+									kwargs['subs']=self.log10minors
+								elif kwargs['base']==2:
+									kwargs['subs']=self.log2minors
 							else:
 								type='linear'
 						axobj.set_xscale(type, **kwargs)
@@ -474,19 +474,19 @@ class EvalPlotter(object):
 							if yscale.get('type', None)=='log':
 								if 'linthresh' in yscale:
 									type='symlog'
-									kwargs['linthreshy']=yscale['linthresh']
+									kwargs['linthresh']=yscale['linthresh']
 								
 								if 'base' in yscale:
-									kwargs['basey']=yscale['base']
+									kwargs['base']=yscale['base']
 								else:
-									kwargs['basey']=10
+									kwargs['base']=10
 								
 								if 'subticks' in yscale:
-									kwargs['subsy']=yscale['subticks']
-								elif kwargs['basey']==10:
-									kwargs['subsy']=self.log10minors
-								elif kwargs['basey']==2:
-									kwargs['subsy']=self.log2minors
+									kwargs['subs']=yscale['subticks']
+								elif kwargs['base']==10:
+									kwargs['subs']=self.log10minors
+								elif kwargs['base']==2:
+									kwargs['subs']=self.log2minors
 							else:
 								type='linear'
 						axobj.set_yscale(type, **kwargs)
