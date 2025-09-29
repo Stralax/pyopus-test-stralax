@@ -9,14 +9,20 @@ from pyopus.evaluator.aggregate import formatParameters
 # (i.e. only slot 0 will run the program) even when started with mpirun/mpiexec
 from pyopus.parallel.mpi import MPI
 from pyopus.parallel.cooperative import cOS
+import sys
 
+# Script arguments 
+#   noop computes worst case without operating parameters (assumed initial)
+
+
+# TODO: throw out ph slope from yt, wc, wcd; keep in cbd
 
 if __name__=='__main__':
 	# Result of yield targeting
 	atDesign={
 		#'c_out':    5.878921e-12,
-		#'dif_l':    3.303722e-06,
-		#'dif_w':    4.213081e-05,
+		#'diff_l':   3.303722e-06,
+		#'diff_w':   4.213081e-05,
 		#'load_l':   2.738099e-06,
 		#'load_w':   5.381707e-05,
 		#'mirr_l':   2.688886e-06,
@@ -29,8 +35,8 @@ if __name__=='__main__':
 		#'r_out':    2.663909e+04,
 		
 		'c_out':   6.400797e-12,
-		'dif_l':   2.221779e-06,
-		'dif_w':   3.537441e-05,
+		'diff_l':  2.221779e-06,
+		'diff_w':  3.537441e-05,
 		'load_l':  2.738756e-06,
 		'load_w':  8.889633e-05,
 		'mirr_l':  1.482006e-06,
@@ -43,10 +49,6 @@ if __name__=='__main__':
 		'r_out':   1.602595e+04,
 	}
 	
-	# Add 'wcd' module to all analyses (we have no corners)
-	for name,an in analyses.items():
-		an['modules'].append('wcd')
-		
 	# Worst case performances (skip area, transistor op conditions, and auxiliary measures)
 	wcList=list(measures.keys())
 	wcList.sort()
@@ -56,18 +58,34 @@ if __name__=='__main__':
 	wcList.remove('gain_com')
 	wcList.remove('gain_vdd')
 	wcList.remove('gain_vss')
+	wcList.remove('ph_slope')
 	
 	# Prepare parallel environment
 	cOS.setVM(MPI(mirrorMap={'*':'.'}))
+
+	# Set up a corner
+	corners={
+		'mc': {
+			'params': {}, 
+			'modules': [ 'mc' ]
+		},
+	}
+
+	if len(sys.argv)>1 and sys.argv[1]=="noop":
+		# No operating parameters
+		corners['mc']['params'].update({
+			name: v['init'] for name, v in opParams.items()
+		})
+		opParams = {}
 	
 	# Verify yield with Monte-Carlo 
 	mc=MonteCarlo(
-		heads, analyses, measures, 
+		heads, analyses, measures, corners, 
 		statParams, opParams, atDesign, 
 		variables=variables, debug=2, 
-		wcOptions={ 'debug': 0 }, 
-		nSamples=10000, 
-		spawnerLevel=1
+		nSamples=1000, # 0, 
+		spawnerLevel=1, 
+		wcOptions={'evaluatorOptions': {'debug': 0}}
 	)
 	results, anCount = mc(wcList)
 	print(mc.formatResults())

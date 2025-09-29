@@ -19,9 +19,10 @@ Can also be used for estimating the worst case performance.
 
 from .wc import WorstCase
 from ..evaluator.performance import updateAnalysisCount
-from ..evaluator.auxfunc import paramDict, paramList
+from ..evaluator.auxfunc import paramDict, paramList, listParamDesc
 from ..misc.debug import DbgMsgOut, DbgMsg
 from ..parallel.cooperative import cOS
+from ..misc.format import NA
 import numpy as np
 
 __all__ = [ 'MonteCarlo' ] 
@@ -30,7 +31,8 @@ __all__ = [ 'MonteCarlo' ]
 class MonteCarlo(object):
 	"""
 	See :class:`~pyopus.evaluator.performance.PerformanceEvaluator` 
-	for details on *heads*, *analyses*, *measures*, and *variables*. 
+	for details on *heads*, *analyses*, *measures*, *coprners*, 
+	and *variables*. 
 	
 	Statistical parameters and operating parameters are given by 
 	dictionaries *statParamDesc* and *opParamDesc*. These 
@@ -132,7 +134,7 @@ class MonteCarlo(object):
 	the evaluations across available computing nodes. 
 	"""
 	def __init__(
-		self, heads, analyses, measures, 
+		self, heads, analyses, measures, corners, 
 		statParamDesc, opParamDesc, fixedParams={}, variables={}, debug=0, 
 		nSamples=1000, storeStatSamples=False, storeOpParams=False, 
 		storeWcEvals=False, wcOptions={}, 
@@ -141,6 +143,7 @@ class MonteCarlo(object):
 		self.heads=heads
 		self.analyses=analyses
 		self.measures=measures
+		self.corners=corners
 		self.variables=variables
 		self.statParamDesc=statParamDesc
 		self.opParamDesc=opParamDesc
@@ -190,10 +193,10 @@ class MonteCarlo(object):
 			if self.debug:
 				DbgMsgOut("MC", f"Generating sample #{ii}")
 			xs=gen.normal(size=self.nStat)
-			yield (self.jobProcessor, [xs])
+			yield (self.jobProcessor, [xs, ii])
 	
-	def jobProcessor(self, atStatx):
-		return self.compute(atStatx)
+	def jobProcessor(self, atStatx, ii):
+		return self.compute(atStatx, ii)
 		
 	def jobCollector(self, results, analysisCount, statSamples, cumulativeCheck):
 		try:
@@ -202,7 +205,7 @@ class MonteCarlo(object):
 				atStatx = job
 				wcResult, anCount = retval
 				if self.debug:
-					DbgMsgOut("MC", "Sample #%d evaluated" % index)
+					DbgMsgOut("MC", f"Sample #{index} evaluated")
 				if self.storeStatSamples:
 					statSamples[index,:]=atStatx[:]
 				updateAnalysisCount(analysisCount, anCount)
@@ -228,7 +231,7 @@ class MonteCarlo(object):
 						results[key]['evals'][index]=res['evals']
 						
 					# Get WC
-					results[key]['samples'][index]=res['wc'] if res['wc'] is not None else np.nen
+					results[key]['samples'][index]=res['wc'] if res['wc'] is not None else np.nan
 		except GeneratorExit:
 			# Postprocessing
 			for key,resDict in results.items():
@@ -238,7 +241,7 @@ class MonteCarlo(object):
 				# Test condition
 				if mcType in self.measures[mcName]:
 					if self.debug:
-						DbgMsgOut("MC", "Postprocessing %s" % str(key))
+						DbgMsgOut("MC", f"Postprocessing {key}")
 					
 					if mcType=="lower":
 						check=(vec>=self.measures[mcName][mcType])
@@ -247,7 +250,7 @@ class MonteCarlo(object):
 				else:
 					# No condition specified, skip
 					if self.debug:
-						DbgMsgOut("MC", "Skipped postprocessing of %s" % str(key))
+						DbgMsgOut("MC", f"Skipped postprocessing of {key}")
 					continue
 				
 				# Treat nan as failed
@@ -298,14 +301,14 @@ class MonteCarlo(object):
 		self.analysisCount=analysisCount
 		
 		if self.debug>1:
-			DbgMsgOut("MC", "Analysis count: %s" % str(self.analysisCount))
+			DbgMsgOut("MC", f"Analysis count: {self.analysisCount}")
 			DbgMsgOut("MC", "Results:")
 			DbgMsgOut("MC", self.formatResults())
 		
 		return self.results, self.analysisCount
 	
 	# Evaluate a single point
-	def compute(self, atStatx):
+	def compute(self, atStatx, ii):
 		# Construct a dictionary of statistical parameters
 		fixedParams=paramDict(atStatx, self.statNames)
 		
@@ -318,13 +321,17 @@ class MonteCarlo(object):
 		
 		# Worst case analysis across op parameters
 		wc=WorstCase(
-			self.heads, self.analyses, self.measures, 
+			self.heads, self.analyses, self.measures, self.corners, 
 			statParamDesc={}, opParamDesc=self.opParamDesc, 
 			fixedParams=fixedParams, variables=self.variables, 
 			**wcOptions
 		)
 		wc(self.mcSpecs)
-		
+
+		if self.debug>1:
+			DbgMsgOut("MC", f"Sample #{ii} results")
+			DbgMsgOut("MC", wc.formatResults())
+
 		return wc.results, wc.analysisCount
 	
 	def formatResults(self, nMeasureName=10, nResult=14, nPrec=5, nSamplePrec=4):
@@ -357,17 +364,17 @@ class MonteCarlo(object):
 					specs.append((spec,"lower"))
 		for spec in specs:
 			mcName, mcType = spec
-			txt+="%*s" % (nMeasureName, mcName)
+			txt += f"{mcName:>{nMeasureName}s}"
 			txt+=" < " if mcType=="upper" else " > "
-			txt+="%*.*e" % (nResult, nPrec, self.measures[mcName][mcType])
-			txt+=" yield=%*.*e" % (nResult, nPrec, self.results[spec]["yield"])
-			txt+=" = 1-%*.*e" % (nResult, nPrec, (1.0-self.results[spec]["yield"]))
-			txt+=" feasible=%*d" % (nSamplePrec, self.results[spec]["feasible"])
-			txt+=" failed=%*d" % (nSamplePrec, self.results[spec]["failed"])
+			txt += f"{NA(self.measures[mcName][mcType]):{nResult}.{nPrec}e}"
+			txt += f" yield={NA(self.results[spec]['yield']):{nResult}.{nPrec}e}"
+			txt += f" = 1-{NA(1.0 - self.results[spec]['yield']):{nResult}.{nPrec}e}"
+			txt += f" feasible={self.results[spec]['feasible']:>{nSamplePrec}d}"
+			txt += f" failed={self.results[spec]['failed']:>{nSamplePrec}d}"
 			txt+="\n"
 		
-		txt+="\ntotal yield=%*.*e" % (nResult, nPrec, self.totalYield)
-		txt+=" = 1-%*.*e" % (nResult, nPrec, (1.0-self.totalYield))
+		txt += f"\ntotal yield={NA(self.totalYield):{nResult}.{nPrec}e}"
+		txt += f" = 1-{NA(1.0 - self.totalYield):{nResult}.{nPrec}e}"
 		txt+="\n"
 		
 		return txt
