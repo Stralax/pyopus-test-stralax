@@ -8,7 +8,7 @@ import os, sys, shutil, glob
 if platform.system()=='Windows':
 	import numpy as np
 	define_macros=[('WINDOWS', None)]
-	include_dirs=[os.path.join(*(np.__path__+['core', 'include']))]
+	include_dirs=[np.get_include()]
 	f2clib=["vcf2c"]
 	cxxlib=[]
 	extra_compile_args = []
