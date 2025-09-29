@@ -41,7 +41,7 @@ master_doc = 'index'
 
 # General information about the project.
 project = u'Generalized Halton Module'
-copyright = u'2011-%d, Francois-Michel De Rainville' % datetime.date.today().year
+copyright = f"2011-{datetime.date.today().year}, Francois-Michel De Rainville"
 
 # The version info for the project you're documenting, acts as replacement for
 # |version| and |release|, also used in various other places throughout the

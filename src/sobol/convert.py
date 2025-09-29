@@ -52,7 +52,7 @@ fo.write("/* dimension */\n")
 fo.write("/* s - with dummy entry for dim=1 */\n")
 fo.write("unsigned int stab[] = { 0, \n")
 for ii in range(len(sl)):
-	fo.write("%d" % sl[ii])
+	fo.write(f"{sl[ii]}")
 	if ii<len(sl)-1:
 		fo.write(",")
 	fo.write(" ")
@@ -64,7 +64,7 @@ fo.write("};\n\n");
 fo.write("/* a - with dummy entry for dim=1 */\n")
 fo.write("unsigned int atab[] = { 0, \n")
 for ii in range(len(al)):
-	fo.write("%d" % al[ii])
+	fo.write(f"{al[ii]}")
 	if ii<len(al)-1:
 		fo.write(",")
 	fo.write(" ")
@@ -76,7 +76,7 @@ fo.write("};\n\n");
 fo.write("/* i0 - with dummy entry for dim=1 */\n")
 fo.write("unsigned int i0tab[] = { 0, \n")
 for ii in range(len(i0l)):
-	fo.write("%d" % i0l[ii])
+	fo.write(f"{i0l[ii]}")
 	if ii<len(i0l)-1:
 		fo.write(",")
 	fo.write(" ")
@@ -88,7 +88,7 @@ fo.write("};\n\n");
 fo.write("/* m */\n")
 fo.write("unsigned int mtab[] = { \n")
 for ii in range(len(ml)):
-	fo.write("%d" % ml[ii])
+	fo.write(f"{ml[ii]}")
 	if ii<len(ml)-1:
 		fo.write(",")
 	fo.write(" ")
