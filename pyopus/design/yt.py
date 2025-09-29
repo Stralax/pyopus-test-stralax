@@ -256,8 +256,8 @@ class YieldTargeting(object):
 		opdif=np.abs(c1o-c2o)/(self.opHi-self.opLo)
 		
 		if self.debug>1:
-			DbgMsgOut("YT", "  %sstatdif=%e angle=%e opdif_max=%e" % (dbgPfx, statdif, angle, opdif.max()))
-		
+			DbgMsgOut("YT", f"  {dbgPfx}statdif={statdif:e} angle={angle:e} opdif_max={opdif.max():e}")
+			
 		if statdif<=self.beta*self.cornerTol and angle<=self.angleTol and (opdif<=self.cornerTol).all():
 			return True
 		else:
@@ -298,7 +298,7 @@ class YieldTargeting(object):
 			if type(wcSpec) is tuple:
 				wcName, wcType = wcSpec
 				if wcType not in measures[wcName]:
-					raise PyOpusError(DbgMsg("YT", "Measure %s has no %s specification." % (wcName, wcSpec[1])))
+					raise PyOpusError(DbgMsg("YT", f"Measure {wcName} has no {wcSpec[1]} specification."))
 			else:
 				wcName=wcSpec
 			if (
@@ -374,7 +374,7 @@ class YieldTargeting(object):
 			updateAnalysisCount(analysisCount, anCount)
 			if self.debug:
 				DbgMsgOut("YT", aggregator.formatResults())
-				DbgMsgOut("YT", "Analysis count: %s" % str(anCount))
+				DbgMsgOut("YT", f"Analysis count: {anCount}")
 				DbgMsgOut("YT", "Result:")
 				DbgMsgOut("YT", formatParameters(initialDesignParams))
 		else:
@@ -394,8 +394,8 @@ class YieldTargeting(object):
 		while True:
 			# Compute worst case
 			if self.debug:
-				DbgMsgOut("YT", "Computing worst case, pass %d" % (atPass))
-			
+				DbgMsgOut("YT", f"Computing worst case, pass {atPass}")
+				
 			# DbgMsgOut("YT", formatParameters(designParams))
 			
 			wc=WorstCase(
@@ -410,8 +410,8 @@ class YieldTargeting(object):
 			updateAnalysisCount(analysisCount, anCount)
 			if self.debug:
 				DbgMsgOut("YT", wc.formatResults())
-				DbgMsgOut("YT", "Analysis count: %s" % str(anCount))
-			
+				DbgMsgOut("YT", f"Analysis count: {anCount}")
+				
 			# Collect new corners
 			# Find worst corner for every key (wcName, wcType)
 			# This finds the worst corner across all components of a vector measure
@@ -434,7 +434,7 @@ class YieldTargeting(object):
 					'params': params, 
 					'modules': res['modules'], 
 					'head': res['head'], 
-					'name': 'wc_%d_%s_%s' % (atPass, wcName, wcType)
+					'name': f'wc_{atPass}_{wcName}_{wcType}'
 				}
 				
 				# Add to list
@@ -467,8 +467,8 @@ class YieldTargeting(object):
 					keptWorstCorners[key]=corner
 					haveNew=True
 					if self.debug:
-						DbgMsgOut("YT", "  Adding new worst corner for (%s, %s)" % (wcName, wcType))
-			
+						DbgMsgOut("YT", f"  Adding new worst corner for ({wcName}, {wcType})")
+						
 			# Stop if no new corners found
 			if not haveNew:
 				if self.debug:
@@ -520,15 +520,15 @@ class YieldTargeting(object):
 							continue
 						
 						# If we have current corner, compare it to reference
-						dbgPfx="(%s, %s): comparing pass %d to pass %d " % (wcName, wcType, ii+1, refIndex+1)
+						dbgPfx = f"({wcName}, {wcType}): comparing pass {ii+1} to pass {refIndex+1} "
 						
 						if self.cornersClose(refCorner, atCorner, dbgPfx):
 							# Too similar, eliminate older corner
 							hist[ii]=None
 							eliminated+=1
 							if self.debug:
-								DbgMsgOut("YT", "  (%s, %s): eliminatig pass %d corner because it is close to pass %d corner" % (wcName, wcType, ii+1, refIndex+1))
-					
+								DbgMsgOut("YT", f"  ({wcName}, {wcType}): eliminatig pass {ii+1} corner because it is close to pass {refIndex+1} corner")
+								
 					if first and eliminated==0:
 						significantNewCornersFound=True
 						
@@ -581,7 +581,7 @@ class YieldTargeting(object):
 					corner=deepcopy(corner)
 					
 					# Build name
-					cName='wc_%d_%s_%s' % (ii+1, wcName, wcType)
+					cName = f'wc_{ii+1}_{wcName}_{wcType}'
 					cNameList.append(cName)
 					
 					# Extract head name, delete head entry
@@ -604,12 +604,12 @@ class YieldTargeting(object):
 				
 				if self.debug:
 					if len(cNameList)>0:
-						DbgMsgOut("YT", "(%s, %s) corners" % (wcName, wcType))
+						DbgMsgOut("YT", f"({wcName}, {wcType}) corners")
 						for cName in cNameList:
-							DbgMsgOut("YT", "  %s" % (cName))
+							DbgMsgOut("YT", f"  {cName}")
 					else:
-						DbgMsgOut("YT", "(%s, %s) is not evaluated in any corner" % (wcName, wcType))
-				
+						DbgMsgOut("YT", f"({wcName}, {wcType}) is not evaluated in any corner")
+						
 			# Remove duplicates
 			for name, mDef in measures.items():
 				if 'corners' not in mDef:
@@ -618,8 +618,8 @@ class YieldTargeting(object):
 				
 			# Corner-based design
 			if self.debug:
-				DbgMsgOut("YT", "Sizing across corners, pass %d" % (atPass))
-			
+				DbgMsgOut("YT", f"Sizing across corners, pass {atPass}")
+				
 			# CBD options
 			cbdOptions={}
 			if self.firstPassCbdOptions is not None and atPass==1:
@@ -642,7 +642,7 @@ class YieldTargeting(object):
 			updateAnalysisCount(analysisCount, anCount)
 			if self.debug:
 				DbgMsgOut("YT", aggregator.formatResults())
-				DbgMsgOut("YT", "Analysis count: %s" % str(anCount))
+				DbgMsgOut("YT", f"Analysis count: {anCount}")
 				DbgMsgOut("YT", "Result:")
 				DbgMsgOut("YT", formatParameters(designParams))
 			
@@ -656,8 +656,8 @@ class YieldTargeting(object):
 		self.passes=atPass-1
 		
 		if self.debug:
-			DbgMsgOut("YT", "Total analysis count: %s" % str(self.analysisCount))
-			DbgMsgOut("YT", "Passes: %d" % self.passes)
+			DbgMsgOut("YT", f"Total analysis count: {self.analysisCount}")
+			DbgMsgOut("YT", f"Passes: {self.passes}")
 		
 		return (self.atParam, self.aggregator, self.wc, self.analysisCount)
 
