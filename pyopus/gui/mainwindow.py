@@ -256,15 +256,15 @@ class QPMainWindow(QMainWindow):
 		self.newTaskAction.triggered.connect(self.createNewTask)
 		self.taskMenu.addAction(self.newTaskAction)
 		
-		self.startTaskAction=QAction("Start locally", self)
+		self.startTaskAction=QAction("Start", self)
 		self.startTaskAction.setShortcuts(QKeySequence("F5"))
-		self.startTaskAction.setStatusTip("Start task locally")
+		self.startTaskAction.setStatusTip("Start task with 1 CPU")
 		self.startTaskAction.triggered.connect(self.startActiveTask)
 		self.taskMenu.addAction(self.startTaskAction)
 		
-		self.startTaskMPIAction=QAction("Start on cluster", self)
+		self.startTaskMPIAction=QAction("Start (parallel)", self)
 		self.startTaskMPIAction.setShortcuts(QKeySequence("Shift+F5"))
-		self.startTaskMPIAction.setStatusTip("Start task on cluster")
+		self.startTaskMPIAction.setStatusTip("Start task on a cluster of CPUs")
 		self.startTaskMPIAction.triggered.connect(self.startActiveTaskMPI)
 		self.taskMenu.addAction(self.startTaskMPIAction)
 		
