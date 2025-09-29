@@ -54,8 +54,8 @@ def generateTable(constraints, ev, compNames, isVector, perfNameList, cornerName
 						if lst is not None and len(lst)>ii:
 							compName=lst[ii]
 						else:
-							compName="%d" % (ii)
-						
+							compName = f"{ii}"
+							
 						val=measVal[ii]
 						
 						w=createWidget(val, conLo, conHi, conNorm)
@@ -63,7 +63,7 @@ def generateTable(constraints, ev, compNames, isVector, perfNameList, cornerName
 							continue
 						widgets.append(w)
 						tab.append([
-							mName, cName, compName, ("%e" % (val)), ""
+							mName, cName, compName, f"{val:e}", ""
 						])
 				else:
 					# Scalar posing as a vector
@@ -72,14 +72,14 @@ def generateTable(constraints, ev, compNames, isVector, perfNameList, cornerName
 					if lst is not None and len(lst)>0:
 						compName=lst[0]
 					else:
-						compName="%d" % (0)
+						compName = f"{0}"
 						
 					val=measVal
 					if val is None:
 						valTxt="Failed"
 					else:
-						valTxt="%e" % (val)
-					
+						valTxt = f"{val:e}"
+						
 					w=createWidget(val, conLo, conHi, conNorm)
 					if reqFailed and (w is None or w.failed is False):
 						continue
@@ -93,8 +93,8 @@ def generateTable(constraints, ev, compNames, isVector, perfNameList, cornerName
 				if val is None:
 					valTxt="Failed"
 				else:
-					valTxt="%e" % (val)
-				
+					valTxt = f"{val:e}"
+					
 				w=createWidget(val, conLo, conHi, conNorm)
 				if reqFailed and (w is None or w.failed is False):
 					continue

@@ -331,15 +331,15 @@ class QPLogViewer(QPFileViewer):
 				
 				flds=[]
 				if showTime:
-					flds.append("%*.1f" % (w[0]+2, r[0]))
+					flds.append(f"{r[0]:{w[0]+2}.1f}")
 				if showHost:
-					flds.append("%-*s" % (w[1], r[1]))
+					flds.append(f"{r[1]:<{w[1]}}")
 				if showProcess:
-					flds.append("0x%-*s" % (w[2], r[2]))
+					flds.append(f"0x{r[2]:<{w[2]}}")
 				if showTask:
-					flds.append("0x%-*s" % (w[3], r[3]))
+					flds.append(f"0x{r[3]:<{w[3]}}")
 				if showSubsystem:
-					flds.append("%-*s" % (w[4], r[4]))
+					flds.append(f"{r[4]:<{w[4]}}")
 				
 				rt=" ".join(flds)
 				

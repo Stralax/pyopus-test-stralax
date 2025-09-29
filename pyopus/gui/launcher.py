@@ -23,7 +23,7 @@ if __name__=='__main__':
 		f.write(str(uuid.uuid4())+"\n")
 		lnchPid=os.getpid()
 		lnchHost=gethostname()
-		DbgMsgOut("LNCH", "Logging started by launcher process on host %s, pid=0x%x (%d)" % (lnchHost, lnchPid, lnchPid), fpr)
+		DbgMsgOut("LNCH", f"Logging started by launcher process on host {lnchHost}, pid=0x{lnchPid:x} ({lnchPid})", fpr)
 		DbgMsgOut("LNCH", "Folder "+cwd, fpr)
 		
 		# Do not remove path prefix because we might be using a virtual environment
@@ -45,11 +45,11 @@ if __name__=='__main__':
 				executable="mpirun "+executable+" runme.py"
 		
 		pid=p.pid
-		DbgMsgOut("LNCH", "Engine process (%s) started on host %s, pid=0x%x (%d)" % (executable, lnchHost, pid, pid), fpr)
+		DbgMsgOut("LNCH", f"Engine process ({executable}) started on host {lnchHost}, pid=0x{pid:x} ({pid})", fpr)
 		
 		# Write to lock.response
 		with open("lock.response", "w") as fl:
-			fl.write("%.1f started %d (0x%x)\n" % (time.time(), pid, pid))
+			fl.write(f"{time.time():.1f} started {pid} (0x{pid:x})\n")
 		DbgMsgOut("LNCH", "lock.response file created at task start.", fpr)
 		
 		# p.communicate()
@@ -65,11 +65,12 @@ if __name__=='__main__':
 			sttxt="FAILED"
 			
 		DbgMsgOut("LNCH", "", fpr)
-		DbgMsgOut("LNCH", "Task finished with exit status %d (%s)" % (st, sttxt), fpr)
+		DbgMsgOut("LNCH", f"Task finished with exit status {st} ({sttxt})", fpr)
+
 		
 		# Write to lock.response
 		with open("lock.response", "a") as fl:
-			fl.write("%.1f finished %d\n" % (time.time(), st))
+			fl.write(f"{time.time():.1f} finished {st}\n")
 		DbgMsgOut("LNCH", "lock.response file updated at task exit.", fpr)
 		
 	

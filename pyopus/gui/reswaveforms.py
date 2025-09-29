@@ -45,7 +45,7 @@ class QPResultsWaveforms(QPEditBase):
 						anList[an]=[]
 					anList[an].append(cor)
 				
-				txt="Number of available waveform files: %d\n" % (len(files))
+				txt = f"Number of available waveform files: {len(files)}\n"
 				for an in anList.keys():
 					corners=anList[an]
 					if an is None:

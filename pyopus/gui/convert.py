@@ -19,7 +19,7 @@ def convertProject(data):
 		else:
 			ii=0
 			while True:
-				blankName="blank%d" % ii
+				blankName = f"blank{ii}"
 				if blankName not in names:
 					break
 				ii+=1
@@ -56,7 +56,7 @@ def convertProject(data):
 	if data['info']['version']=="1.1":
 		return "OK", converted
 	
-	return ("Failed at format verion %s." % (data['info']['version'])), False
+	return (f"Failed at format verion {data['info']['version']}."), False
 	
 def convertConfig(cfg):
 	converted=False
@@ -69,8 +69,8 @@ def convertConfig(cfg):
 	if cfg["version"]=="1.1":
 		return "OK", converted
 	
-	return ("Failed at format version %s." % (cfg['version'])), False
-
+	return (f"Failed at format version {cfg['version']}."), False
+	
 def convertPostprocessing(pp):
 	converted=False
 	
@@ -89,5 +89,5 @@ def convertPostprocessing(pp):
 	if pp["version"]=="1.1":
 		return "OK", converted
 	
-	return ("Failed at format version %s." % (pp['version'])), False
+	return (f"Failed at format version {pp['version']}."), False
 	

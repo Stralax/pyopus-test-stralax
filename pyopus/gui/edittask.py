@@ -150,7 +150,7 @@ class QPEditTask(QPEditBase):
 			runningSince=guiglobals.tasksMonitor.runningSince(name)
 			ncpu=guiglobals.tasksMonitor.taskCPUCount(name)
 			if ncpu>1:
-				txt="Design task running with %d parallel processes\n" % ncpu
+				txt = f"Design task running with {ncpu} parallel processes\n"
 			else:
 				txt="Design task running with one process\n"
 			self.runStatus.setText(

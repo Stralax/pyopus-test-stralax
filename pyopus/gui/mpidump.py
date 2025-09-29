@@ -79,11 +79,11 @@ def generateVMLayout(task):
 		try:
 			cpua=int(h[1])
 		except:
-			raise QPDumpError("CPU count for host '%s' is not an integer." % name)
-		
+			raise QPDumpError(f"CPU count for host '{name}' is not an integer.")
+			
 		if cpua<1:
-			raise QPDumpError("CPU count for host '%s' must be greater than zero." % name)
-		
+			raise QPDumpError(f"CPU count for host '{name}' must be greater than zero.")
+			
 		if name in guiglobals.tasksMonitor.allocatedHostNames():
 			for taskName, tcpu in guiglobals.tasksMonitor.hostLayout(name).items():
 				cpua-=tcpu
@@ -115,13 +115,13 @@ def dumpHostsFile(vmLayout):
 		# Microsoft MPI hosts file
 		txt="# Generated Microsoft MPI hosts file\n"
 		for h, slots in vmLayout.items():
-			txt+="%s %d\n" % (h, slots)
+			txt += f"{h} {slots}\n"
 	else:
 		# OpenMPI hosts file
 		txt="# Generated OpenMPI hosts file\n"
 		for h, slots in vmLayout.items():
-			txt+="%s slots=%d\n" % (h, slots)
-	
+			txt += f"{h} slots={slots}\n"
+			
 	return txt
 
 	

@@ -188,7 +188,7 @@ class QPLogIndex(object):
 				t0=tx
 			dt=tx-t0
 			ti.append(dt)
-			nti=len("%.0f" % dt)
+			nti = len(f"{dt:.0f}")
 			self.index['timeWidth']=max(self.index['timeWidth'], nti)
 			
 			nr+=1
@@ -295,5 +295,5 @@ if __name__ == '__main__':
 	except QPLogIndexError as e:
 		print("Failed to load rows from log file. "+str(e))
 		
-	print("\n".join([("%*.1f: %s" % (w[0]+2, r[0], r[-1])) for r in rlist]))
+	print("\n".join([f"{r[0]:{w[0]+2}.1f}: {r[-1]}" for r in rlist]))
 	

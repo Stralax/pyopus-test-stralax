@@ -40,7 +40,7 @@ class QPHostsTableModel(QPTableModel):
 				txt=""
 				hl=guiglobals.tasksMonitor.hostLayout(self.mylist[row][0])
 				for taskName, ncpu in hl.items():
-					txt+="%s (%d) " % (taskName, ncpu)
+					txt += f"{taskName} ({ncpu}) "
 				return QVariant(txt)
 			else:
 				return None
@@ -134,11 +134,7 @@ class QPHostsEditor(QWidget):
 		usedSlots=guiglobals.tasksMonitor.usedCPUCount()
 		
 		self.sLabel.setText(
-			"%d process slot(s) available, %d used, %d free%s." % 
-			(
-				slots, usedSlots, slots-usedSlots, 
-				" (Possible error!)" if slots-usedSlots<0 else ""
-			)
+			f"{slots} process slot(s) available, {usedSlots} used, {slots-usedSlots} free{' (Possible error!)' if slots-usedSlots<0 else ''}."
 		)
 			
 		guiglobals.tasksMonitor.emitHostsListChanged()

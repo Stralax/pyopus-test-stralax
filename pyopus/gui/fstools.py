@@ -51,7 +51,7 @@ def formatPassedTime(t):
 	minutes=math.floor(dt/60)
 	seconds=dt-minutes*60
 	
-	return "%d day(s) %2d:%02d:%02d" % (days, hours, minutes, seconds)
+	return f"{days} day(s) {hours:2d}:{minutes:02d}:{seconds:02d}"
 
 # Stage 1 of launching. Spawn Python module pyopus.gui.daemonize with cmd line arguments
 def daemonLaunch(cmdLineList):

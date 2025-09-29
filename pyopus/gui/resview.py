@@ -93,19 +93,19 @@ class QPResultsViewer(QPFileViewer):
 				
 				# Conversion failed
 				if convMsg!="OK":
-					self.log("Failed to convert '%s': %s" % (postFileName, convMsg), isError=True)
+					self.log(f"Failed to convert '{postFileName}': {convMsg}", isError=True)
 					raise PyOpusError("Conversion failed.")
 				
 				# Add missing fields
 				postprocessingFixer(postprocessing)
 				
 				if convStatus:
-					self.log("Postprocessing setup '%s' was converted from an older format." % postFileName)
+					self.log(f"Postprocessing setup '{postFileName}' was converted from an older format.")
 					self.log("* After saving it will become incompatible with older versions of the GUI.")
 					
 				self.log("Loaded postprocessing file '"+self.postFileName+"' successfully.")
 		except:
-			self.log("Failed to load '%s'. Creating blank postprocessing setup." % self.postFileName)
+			self.log(f"Failed to load '{self.postFileName}'. Creating blank postprocessing setup.")
 			postprocessing=deepcopy(values.blankPostprocessing)
 		
 		# Add entries for record and aspects
@@ -273,7 +273,7 @@ class QPResultsViewer(QPFileViewer):
 			
 			return True
 		except:
-			self.log("Failed to save '%s'." % self.postFileName, isError=True)
+			self.log(f"Failed to save '{self.postFileName}'.", isError=True)
 			return False
 			
 	# Signal for reporting changes
@@ -604,14 +604,14 @@ class QPResultsViewer(QPFileViewer):
 		
 		# Display record ID, type, and time
 		if self.activeRec is not None:
-			self.idWidget.setText("%d" % self.activeRec.recordId)
+			self.idWidget.setText(f"{self.activeRec.recordId}")
 			self.typeWidget.setText(self.activeRec.typename[7:])
 			self.entryTimeWidget.setText(
 				#datetime.datetime.fromtimestamp(
 				#	self.activeRec.timestamp
 				#).strftime("%Y-%m-%d %H:%M:%S")
-				#+ ( " (T0+%.1f)" % (self.activeRec.timestamp-self.t0))
-				( "%.1f" % (self.activeRec.timestamp-self.t0))
+				#+ ( f" (T0+{(self.activeRec.timestamp - self.t0):.1f})")
+				( f"{(self.activeRec.timestamp - self.t0):.1f}")
 			)
 		
 		# Disconnect old editor/viewer

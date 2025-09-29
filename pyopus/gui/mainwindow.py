@@ -135,12 +135,12 @@ class QPMainWindow(QMainWindow):
 		self.createActions()
 		
 		# Print Python intepreter
-		self.log("Using Python interpreter version '%s' from '%s'." % (sys.version, sys.executable))
+		self.log(f"Using Python interpreter version '{sys.version}' from '{sys.executable}'.")
 		
 		# Print PyOPUS version and origin
 		import pyopus as _testimport
-		self.log("PyOPUS version %s from '%s'." % (libVersion, _testimport.__file__))
-
+		self.log(f"PyOPUS version {libVersion} from '{_testimport.__file__}'.")
+		
 		# Load GUI config
 		self.readGUIConfig()
 		
@@ -505,11 +505,11 @@ class QPMainWindow(QMainWindow):
 					f.write("\n")
 					f.write("    hosts=MPI.vmStatus['hosts']\n")
 					f.write("    slots=MPI.vmStatus['slots']\n")
-					f.write("    DbgMsgOut('VM', 'Process list (total %d):' % (len(slots)))\n")
+					f.write("    DbgMsgOut('VM', f'Process list (total {len(slots)}):')\n")
 					f.write("    for host in hosts.keys():\n")
-					f.write("      DbgMsgOut('VM', '  Host %s with %d process(es)' % (host, len(hosts[host]['slots'])))\n")
+					f.write("      DbgMsgOut('VM', f'  Host {host} with {len(hosts[host]['slots'])} process(es)')\n")
 					f.write("      for slot in hosts[host]['slots']:\n")
-					f.write("        DbgMsgOut('VM', '    slot %d: pid=0x%x (%d)' % (slot, slots[slot]['pid'], slots[slot]['pid']))\n")
+					f.write("        DbgMsgOut('VM', f'    slot {slot}: pid=0x{slots[slot]['pid']:x} ({slots[slot]['pid']})')\n")
 					f.write("\n")
 					
 					# SQLite database
@@ -552,8 +552,8 @@ class QPMainWindow(QMainWindow):
 		if dumpOK:
 			# Dump OK, write to lock.request to indicate start of launch process
 			with open(os.path.join(name, "lock.request"), "w") as fl:
-				fl.write("%.1f starting\n" % (time.time()))
-			
+				fl.write(f"{time.time():.1f} starting\n")
+				
 			guiglobals.tasksMonitor.poll([name])
 			
 			# Start pyopus.gui.launcher module with task name and optional "mpi"
@@ -576,8 +576,8 @@ class QPMainWindow(QMainWindow):
 		
 		# Write to lock.request to indicate that task is being stopped
 		with open(os.path.join(name, "lock.request"), "a") as fl:
-			fl.write("%.1f stopping\n" % (time.time()))
-		
+			fl.write(f"{time.time():.1f} stopping\n")
+			
 		self.log("Stopping task '"+name+"'.")
 		
 		guiglobals.tasksMonitor.poll([name])
@@ -694,17 +694,14 @@ class QPMainWindow(QMainWindow):
 			if status=="finished" and guiglobals.tasksMonitor.exitStatus(self.activeTaskName)!=0:
 				status="was interrupted"
 			if status is None:
-				statusTxt="Active task '%s'" % (self.activeTaskName)
+				statusTxt = f"Active task '{self.activeTaskName}'"
 					
 			elif status=="ready":
-				statusTxt="Active task '%s' ready to be started" % (self.activeTaskName)
+				statusTxt = f"Active task '{self.activeTaskName}' ready to be started"
 			else:
-				statusTxt="Active task '%s' %s" % (
-					self.activeTaskName, 
-					status, 
-				)
+				statusTxt = f"Active task '{self.activeTaskName}' {status}"
 			if ncpu>0:
-				statusTxt+=", using %d CPU(s)" % (ncpu)
+				statusTxt += f", using {ncpu} CPU(s)"
 			statusTxt+=""
 		else:
 			statusTxt="No active task"
@@ -716,9 +713,7 @@ class QPMainWindow(QMainWindow):
 		cpuFree=cpuAvail-guiglobals.tasksMonitor.usedCPUCount()
 		if cpuFree<0:
 			cpuFree=0
-		self.totalNcpuWidget.setText(
-			"%d/%d CPU(s) free" % (cpuFree, cpuAvail)
-		)
+		self.totalNcpuWidget.setText(f"{cpuFree}/{cpuAvail} CPU(s) free")
 		
 	@pyqtSlot(list)
 	def handleTaskSelectionChanged(self, items): 
@@ -747,18 +742,14 @@ class QPMainWindow(QMainWindow):
 		if l<0 or c<0:
 			self.cursorPositionWidget.setText("")
 		else:
-			self.cursorPositionWidget.setText(
-				"Row %d, Column %d" % (l+1, c+1)
-			)
+			self.cursorPositionWidget.setText(f"Row {l+1}, Column {c+1}")
 	@pyqtSlot(str, object, object)
 	def displayCrosshairPosition(self, name, x, y):
 		if x is None or y is None:
 			self.cursorPositionWidget.setText("")
 		else:
-			self.cursorPositionWidget.setText(
-				"%s @ x=%e y=%e" % (name, x, y)
-			)
-		
+			self.cursorPositionWidget.setText(f"{name} @ x={x:e} y={y:e}")
+			
 	@pyqtSlot(int)
 	def onTabBarClicked(self, ndx):
 		# Force commit of current tab before a tab is switched or closed
@@ -900,8 +891,8 @@ class QPMainWindow(QMainWindow):
 				}
 				f.write(dtxt)
 		except:
-			self.log("Failed to save GUI config to %s." % p, isError=True)
-	
+			self.log(f"Failed to save GUI config to {p}.", isError=True)
+			
 	def readGUIConfig(self):
 		try:
 			p=os.path.realpath("pyopusgui.config")
@@ -912,11 +903,11 @@ class QPMainWindow(QMainWindow):
 				convMsg, convStatus = convertConfig(guidata)
 				
 				if convMsg!="OK":
-					self.log("Failed to convert config file '%s'. Using defaults." % p, isError=True)
+					self.log(f"Failed to convert config file '{p}'. Using defaults.", isError=True)
 					raise PyOpusError("Conversion failed.")
 				
 				if convStatus:
-					self.log("GUI config '%s' was converted from an older format." % p)
+					self.log(f"GUI config '{p}' was converted from an older format.")
 					self.log("* After saving it will become incompatible with older versions of the GUI.")
 				
 				guiglobals.hosts=guidata['hosts']
@@ -925,10 +916,10 @@ class QPMainWindow(QMainWindow):
 				self.updateCPUstatus()
 				self.enableTaskActions()
 		
-				self.log("GUI configuration loaded from '%s'." % p)
+				self.log(f"GUI configuration loaded from '{p}'.")
 		except:
-			self.log("Failed to load config '%s'. Using defaults." % p)
-	
+			self.log(f"Failed to load config '{p}'. Using defaults.")
+			
 	def markWidgetModified(self, w):
 		self.changedWidgets.add(w)
 		
@@ -1301,7 +1292,7 @@ class QPMainWindow(QMainWindow):
 		
 		# Conversion failed
 		if convMsg!="OK":
-			self.log("Failed to convert '%s': %s" % (name, convMsg), isError=True)
+			self.log(f"Failed to convert '{name}': {convMsg}", isError=True)
 			return False
 		
 		# Add missing fields
@@ -1315,7 +1306,7 @@ class QPMainWindow(QMainWindow):
 		
 		# Conversion took place
 		if convStatus:
-			self.log("Project '%s' was converted from an older format." % name)
+			self.log(f"Project '{name}' was converted from an older format.")
 			self.log("* After saving it will become incompatible with older versions of the GUI.")
 			
 			# self.markProjectModified()
@@ -1383,7 +1374,7 @@ def diagnoseVM():
 		txt+="Machine's VM mirrored storage:\n"
 		ii=1
 		for name in base.ParallelMirroredStorage:
-			txt+="-- %d: %s\n" % (ii, name)
+			txt += f"-- {ii}: {name}\n"
 			ii+=1
 		txt+="Machine's VM local storage: "+base.ParallelLocalStorage+"\n"
 	
@@ -1420,11 +1411,11 @@ def main():
 	w.setWindowIcon(icon)
 	
 	w.log("Running diagnostic tests on local machine.")
-	w.log("Hostname '%s', %d CPU(s)." % (guiglobals.hostname, guiglobals.localCPUcount))
+	w.log(f"Hostname '{guiglobals.hostname}', {guiglobals.localCPUcount} CPU(s).")
 	w.log(diagnoseSimulators())
 	w.log(diagnoseVM())
 	w.log("Local machine diagnostic tests finished.")
-	w.log("Using PyOPUS GUI file format version %s." % version)
+	w.log(f"Using PyOPUS GUI file format version {version}.")
 	
 	if len(sys.argv)>1:
 		projectName=None

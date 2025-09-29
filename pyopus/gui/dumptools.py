@@ -949,7 +949,7 @@ def statMeanValues(projData):
 		try:
 			statMean[name]=statPar[name]["dist"].mean()
 		except:
-			raise QPDumpError("Failed to obtain mean value of '%s'." % (name))	
+			raise QPDumpError(f"Failed to obtain mean value of '{name}'.")
 	return statMean, statNames
 
 if __name__=='__main__':	

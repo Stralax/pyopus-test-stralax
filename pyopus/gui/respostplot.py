@@ -264,10 +264,10 @@ class QPPostPlots(QPPostBase):
 				x=10.0**xm if axesData['type'] in ['xlog', 'log'] else xm
 				y=10.0**ym if axesData['type'] in ['ylog', 'log'] else ym
 				
-				name="%s:%s" % (plotName, axesName)
+				name = f"{plotName}:{axesName}"
 				self.crosshairPosition.emit(name, x, y)
 				
-				self.positionLabel.setText("%s\nx=%e y=%e" % (name, x, y))
+				self.positionLabel.setText(f"{name}\nx={x:e} y={y:e}")
 				self.positionLabel.move(int(brect.topLeft().x()), int(brect.topLeft().y()))
 				self.positionLabel.adjustSize()
 				self.positionLabel.show()
@@ -374,7 +374,7 @@ class QPPostPlots(QPPostBase):
 						# print(vec)
 						trc=axw.plot(
 							scl, vec, 
-							name="%s:%s" % (traceName, cornerName), 
+							name = f"{traceName}:{cornerName}", 
 							pen=pen, 
 							symbol=symbol, 
 							symbolSize=size, 

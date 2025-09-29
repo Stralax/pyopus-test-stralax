@@ -45,19 +45,19 @@ class QPCBDResultsCost(QPResultsWidget):
 			goal=norm.goal
 			normValue=norm.norm
 			
-			reqStr="%s%e" % (typeChar, goal)
+			reqStr = f"{typeChar}{goal:e}"
 			
 			
 			data=aggregatorData[ii]
 			contrib=data['contribution']
 			cost+=contrib
-			strContrib="%e" % (contrib)
+			strContrib = f"{contrib:e}"
 			
 			failed=False
 			if data['worst'] is None:
 				failed=True
 				failedCount=len(data['worst_corner_vector'])
-				worstText="failed in %d corner(s)" % (failedCount, )
+				worstText = f"failed in {failedCount} corner(s)"
 				relval.append(None)
 				
 				cornerList=[cornerNames[ci] for ci in data['worst_corner_vector']]
@@ -67,7 +67,7 @@ class QPCBDResultsCost(QPResultsWidget):
 					cornerText=(" ".join(cornerList))
 			else:
 				worst=data['worst']
-				worstText="%e" % (worst)
+				worstText = f"{worst:e}"
 				relval.append((worst-goal)/normValue)
 				cornerText=cornerNames[data['worst_corner']]
 			
@@ -94,7 +94,7 @@ class QPCBDResultsCost(QPResultsWidget):
 		
 		label=QLabel("Cost function value", self)
 		costBox=QLineEdit(self)
-		costBox.setText("%e" % (cost))
+		costBox.setText(f"{cost:e}")
 		costBox.setReadOnly(True)
 		
 		l.addWidget(label)
