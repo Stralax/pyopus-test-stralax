@@ -44,12 +44,12 @@ def listDir(path):
 def formatPassedTime(t):
 	dt=time.time()-t
 	# Format in days, h, m, s
-	days=math.floor(dt/3600/24)
+	days=int(math.floor(dt/3600/24))
 	dt=dt-days*3600*24
-	hours=math.floor(dt/3600)
+	hours=int(math.floor(dt/3600))
 	dt=dt-hours*3600
-	minutes=math.floor(dt/60)
-	seconds=dt-minutes*60
+	minutes=int(math.floor(dt/60))
+	seconds=int(dt-minutes*60)
 	
 	return f"{days} day(s) {hours:2d}:{minutes:02d}:{seconds:02d}"
 
