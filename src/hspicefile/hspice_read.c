@@ -15,6 +15,7 @@
 
 #include "Python.h"
 #include "numpy/arrayobject.h"
+#include "numpy/npy_math.h"
 #include "hspice_read.h"
 
 // Methods table
@@ -472,7 +473,7 @@ int readTable(FILE *f, int debugMode, const char *fileName, PyObject *sweep,
 		{
 			if(type == complex_var && j > 0 && j < numOfVariables)
 			{
-				*(double complex *)(npy_cdouble *)(faPos->pos) = (*rawDataPos) + I*(*(rawDataPos+1));
+				*(npy_cdouble *)(faPos->pos) = npy_cpack(*rawDataPos, *(rawDataPos+1));
 				rawDataPos = rawDataPos + 1;
 			} else *((double *)(faPos->pos)) = *rawDataPos;
 			rawDataPos = rawDataPos + 1;

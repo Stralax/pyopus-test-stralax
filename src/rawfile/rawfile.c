@@ -10,6 +10,7 @@
 
 #include "Python.h"
 #include "numpy/arrayobject.h"
+#include "numpy/npy_math.h"
 #include "rawfile.h"
 #include <math.h> 
 #include <stdio.h>
@@ -148,7 +149,7 @@ static PyObject *raw_write(PyObject *self, PyObject *args) {
 	FILE *f=NULL;
 	struct FastArray *faPtr, *faPos;
 	double dd, di, zero=0.0;
-
+	
 	// Retrieve filename, vectors, default scale, scales, title, date, plotname, binary, append, padding, ascii precision
 	// Parsing with s specifier accepts a unicode string and returns char * which is UTF-8 encoded unicode
 	// Returned objects need not be freed
@@ -419,9 +420,9 @@ static PyObject *raw_write(PyObject *self, PyObject *args) {
 							fwrite((char *) &zero, sizeof(double), 1, f);
 						} else {
 							// Dump a complex vector in a complex .raw file
-							dd=(double)creal(*((double complex *)(faPos->pos)));
+							dd=(double)npy_creal(*((npy_cdouble *)(faPos->pos)));
 							fwrite((char *) &dd, sizeof(double), 1, f);
-							di=(double)cimag(*((double complex *)(faPos->pos)));
+							di=(double)npy_cimag(*((npy_cdouble *)(faPos->pos)));
 							fwrite((char *) &di, sizeof(double), 1, f);
 						}
 						faPos->pos+=faPos->stride;
@@ -1342,7 +1343,7 @@ static PyObject *raw_read(PyObject *self, PyObject *args) {
 								ok=0;
 								break;
 							} 
-							*(double complex *)(faPos->pos) = dd + I*di;
+							*(npy_cdouble *)(faPos->pos) = npy_cpack(dd, di);
 						}
 						faPos->pos+=faPos->stride;
 					} else if (padding) {
@@ -1408,7 +1409,7 @@ static PyObject *raw_read(PyObject *self, PyObject *args) {
 							} 
 							if (reverseBytes) 
 							  reverse(&cc, sizeof(double), 2);
-							*(double complex *)(faPos->pos) = (*cc) + I*(*(cc+1));
+							*(npy_cdouble *)(faPos->pos) = npy_cpack(*cc, *(cc+1));
 						}
 						faPos->pos+=faPos->stride;
 					} else if (padding) {
