@@ -40,7 +40,7 @@ if __name__=='__main__':
 				executable="mpiexec "+executable+" runme.py"
 			else:
 				p=subprocess.Popen([
-					'mpirun', '--hostfile', 'hosts', 
+					'mpirun', '--hostfile', 'hosts', '-oversubscribe', 
 					executable, 'runme.py'], stdout=f, bufsize=1)
 				executable="mpirun "+executable+" runme.py"
 		
