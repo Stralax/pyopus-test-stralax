@@ -1,3 +1,11 @@
+Changelog for PyOPUS 0.12 (with respect to PyOPUS 0.11.2)
+=========================================================
+- Switched from % to f-strings. 
+- Bugfixes in evaluator and design module. 
+- Made demo/design/miller more consistent. 
+- GUI now passes -oversubscribe to mpirun. 
+
+
 Changelog for PyOPUS 0.11.2 (with respect to PyOPUS 0.11)
 =========================================================
 - Switched from setuptools to pyproject.toml and build. 
