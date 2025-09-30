@@ -8,8 +8,9 @@
             "name": "Python Debugger: Current File",
             "type": "debugpy",
             "request": "launch",
-            "program": "09-mc-verification.py",
+            "program": "01-evaluator.py",
             // "program": "05-worst-case.py",
+            // "program": "09-mc-verification.py",
             "args": [ "noop" ], 
             "cwd": "${workspaceFolder}/demo/design/miller",
             "console": "integratedTerminal"

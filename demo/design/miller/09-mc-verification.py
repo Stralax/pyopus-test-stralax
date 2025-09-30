@@ -12,10 +12,7 @@ from pyopus.parallel.cooperative import cOS
 import sys
 
 # Script arguments 
-#   noop computes worst case without operating parameters (assumed initial)
-
-
-# TODO: throw out ph slope from yt, wc, wcd
+#   noop computes worst case without operating parameters (assumed initial values)
 
 if __name__=='__main__':
 	# Result of yield targeting

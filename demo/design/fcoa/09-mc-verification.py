@@ -9,28 +9,35 @@ from pyopus.evaluator.aggregate import formatParameters
 # (i.e. only slot 0 will run the program) even when started with mpirun/mpiexec
 from pyopus.parallel.mpi import MPI
 from pyopus.parallel.cooperative import cOS
+import sys
 
+# Script arguments 
+#   noop computes worst case without operating parameters (assumed initial values)
 
 if __name__=='__main__':
 	# Result of yield targeting
 	atDesign={
-		'dif_l':   1.212027e-06,
-		'dif_w':   1.000000e-06,
-		'nl_l':    2.779390e-06,
-		'nl_w':    7.947918e-05,
-		'nm_l':    3.884062e-06,
-		'nm_w':    2.249913e-05,
-		'pm_l':    1.522706e-06,
-		'pm_w0':   4.430858e-05,
-		'pm_w1':   2.973440e-05,
-		'pm_w2':   7.761160e-05,
-		'pm_w3':   2.786359e-05
+          'dif_l':   7.3260453848463576e-07, 
+          'dif_w':   1.3863821509845126e-06, 
+           'nl_l':   3.1386361319062818e-06, 
+           'nl_w':   2.0147251746630238e-05, 
+           'nm_l':   1.8646549831707370e-06, 
+           'nm_w':   5.5888605078242105e-06, 
+           'pm_l':   1.4522611304179238e-06, 
+          'pm_w0':   9.4099048410979254e-05, 
+          'pm_w1':   7.3694915424909627e-06, 
+          'pm_w2':   1.3390757744322914e-05, 
+          'pm_w3':   2.5584875980104416e-06, 
 	}
 	
-	# Add 'wcd' module to all analyses (we have no corners)
-	for name,an in analyses.items():
-		an['modules'].append('wcd')
-		
+	# Set up a corner
+	corners={
+		'mc': {
+			'params': {}, 
+			'modules': [ 'wcd' ]
+		},
+	}
+	
 	# Worst case performances (skip area, transistor op conditions, and auxiliary measures)
 	wcList=list(measures.keys())
 	wcList.sort()
@@ -44,9 +51,16 @@ if __name__=='__main__':
 	# Prepare parallel environment
 	cOS.setVM(MPI(mirrorMap={'*':'.'}))
 	
+	if len(sys.argv)>1 and sys.argv[1]=="noop":
+		# No operating parameters
+		corners['mc']['params'].update({
+			name: v['init'] for name, v in opParams.items()
+		})
+		opParams = {}
+	
 	# Verify yield with Monte-Carlo 
 	mc=MonteCarlo(
-		heads, analyses, measures, 
+		heads, analyses, measures, corners, 
 		statParams, opParams, atDesign, 
 		variables=variables, debug=2, 
 		wcOptions={ 'debug': 0 }, 
@@ -54,8 +68,8 @@ if __name__=='__main__':
 		spawnerLevel=2
 	)
 	results, anCount = mc(wcList)
-	print mc.formatResults() 
-	print anCount
+	print(mc.formatResults())
+	print(anCount)
 	
 	# Verify yield with worst case distances
 	# wcd=WorstCaseDistance(

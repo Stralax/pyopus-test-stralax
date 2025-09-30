@@ -1,3 +1,5 @@
+from pyopus.evaluator.distrib import *
+
 # Test performance evaluator
 
 __all__ = [ 'heads', 'analyses', 'measures', 'variables', 'statParams', 'opParams', 'designParams' ]
@@ -174,6 +176,14 @@ analyses = {
 		'saves': [ "all()" ], 
 		'command': "tran(param['tr']*1, param['tstart']+param['pw']*2)"
 	}, 
+	'blank': {
+		'head': 'opus', 
+		'params': {
+			'rin': 1e6,
+			'rfb': 1e6
+		},	
+		'command': None
+	}
 }
 
 # Define performance measures, dependencies, and design requirements (lower and upper bounds)
@@ -272,25 +282,25 @@ measures = {
 		'lower': 2e6,
 	}, 
 	'cmrr': {
-		'analysis': None, 
-		'expression': "result['gain'][cornerName]-result['gain_com']['cornerName]", 
+		'analysis': 'blank', 
+		'expression': "result['gain'][cornerName]-result['gain_com'][cornerName]", 
 		'lower': 100.0, # 90
 		'depends': [ 'gain', 'gain_com' ]
 	}, 
 	'psrr_vdd': {
-		'analysis': None, 
+		'analysis': 'blank', 
 		'expression': "result['gain'][cornerName]-result['gain_vdd'][cornerName]", 
 		'lower': 70.0, 
 		'depends': [ 'gain', 'gain_vdd' ]
 	}, 
 	'psrr_vss': {
-		'analysis': None, 
+		'analysis': 'blank', 
 		'expression': "result['gain'][cornerName]-result['gain_vss'][cornerName]", 
 		'lower': 70.0, 
 		'depends': [ 'gain', 'gain_vss' ]
 	},
 	'area': {
-		'analysis': None, 
+		'analysis': 'blank', 
 		'expression': (
 			"(param['pm_w0']+param['pm_w1']+2*param['pm_w2']+4*param['pm_w3']*4)*param['pm_l']"
 			"+param['nm_w']*param['nm_l']*2"
@@ -374,10 +384,7 @@ for name in [
 	'u0_p15', 'u0_p16', 'u0_p17',  'u0_p18', 
 	'u0_n10', 'u0_n11', 'u0_n14',  'u0_n8', 
 ]: 
-	statParams[name]={
-		'lo': -10.0, 
-		'hi': 10.0
-	}
+	statParams[name] = { 'dist': Normal(0,1) }
 
 # Operating parameters definitions, lower bounds, upper bounds, and nominal values
 opParams={

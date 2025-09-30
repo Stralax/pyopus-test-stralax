@@ -10,9 +10,13 @@ from pyopus.parallel.cooperative import cOS
 
 
 if __name__=='__main__':
-	# Add 'wcd' module to all analyses (we have no corners)
-	for name,an in analyses.items():
-		an['modules'].append('wcd')
+	# Create corner with the Monte Carlo model
+	corners={
+		'mc': {
+			'params': {}, 
+			'modules': [ 'wcd' ]
+		}
+	}
 		
 	# Worst case performances (skip area, transistor op conditions, and auxiliary measures)
 	wcList=list(measures.keys())
@@ -24,19 +28,19 @@ if __name__=='__main__':
 	wcList.remove('gain_vdd')
 	wcList.remove('gain_vss')
 	
-	# Initial point, ibias=5u
+	# Initial point
 	atDesign={
-		'dif_l':    6.816424e-07,
-		'dif_w':    3.332037e-06,
-		'nl_l':    2.655088e-06,
-		'nl_w':    4.977226e-05,
-		'nm_l':    3.665018e-06,
-		'nm_w':    7.507191e-05,
-		'pm_l':    1.487570e-06,
-		'pm_w0':    2.871096e-05,
-		'pm_w1':    2.871096e-05,
-		'pm_w2':    6.389441e-05,
-		'pm_w3':    8.310102e-05,
+		'dif_l':   6.9687740847716876e-07, 
+		'dif_w':   2.4793794967147379e-06, 
+		'nl_l':   3.9166691267853081e-06, 
+		'nl_w':   3.6590641890074195e-05, 
+		'nm_l':   1.2380795743402092e-06, 
+		'nm_w':   5.0733797700613833e-06, 
+		'pm_l':   1.1462495424616752e-06, 
+		'pm_w0':   6.2135241140503094e-06, 
+		'pm_w1':   1.1020143630163364e-05, 
+		'pm_w2':   3.6508696355310061e-05, 
+		'pm_w3':   8.2180366604504237e-06, 
 	}
 	
 	# Prepare parallel environment
@@ -45,22 +49,21 @@ if __name__=='__main__':
 	# 3-sigma target yield
 	yt=YieldTargeting(
 		designParams, statParams, opParams, 
-		heads, analyses, measures, variables=variables, 
+		heads, analyses, measures, corners, variables=variables, 
 		beta=3.0, wcSpecs=wcList, 
 		# Comment out to use default initial point (lo+hi)/2
-		# initial=atDesign, 
-		initialNominalDesign=True, 
+		initial=atDesign, 
+		initialNominalDesign=False, 
 		# Norms for measures with zero goal
-		norms={ 'area': 100e-12, 'vgs_drv': 1e-3, 'vds_drv':1e-3 }, 
-		tradeoffs=1e-6, # Tradeoff optimization weight, can be overridden in *CbdOptions
-		stopWhenAllSatisfied=True, 
+ 		#norms={ 'area': 100e-12, 'vgs_drv': 1e-3, 'vds_drv':1e-3 }, 
+		#tradeoffs=1e-6, # Tradeoff optimization weight, can be overridden in *CbdOptions
 		# Initial nominal optimization
 		initialCbdOptions={ 
-			'debug': 1, 'method': 'local', 'stepTol': 1e-5, 
+			'debug': 1, 'method': 'global', 'stepTol': 1e-5, 
 		}, 
 		# Main optimization
 		cbdOptions={ 
-			'debug': 1, 'method': 'local', 'stepTol': 1e-5, 
+			'debug': 1, 'method': 'global', 'stepTol': 1e-5, 
 		}, wcOptions={ 'debug': 0 }, 
 		debug=2, spawnerLevel=1
 	)
