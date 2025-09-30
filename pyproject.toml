@@ -7,7 +7,7 @@ requires = [
     "setuptools >= 65",
     "setuptools_scm >= 7",
     "wheel >= 0.38", 
-	"numpy",
+	"numpy >= 2",
 ]
 build-backend = "setuptools.build_meta"
 
@@ -21,7 +21,7 @@ authors = [
 ]
 urls = { homepage = "http://fides.fe.uni-lj.si/pyopus/", documentation = "http://fides.fe.uni-lj.si/pyopus/" }
 dependencies = [
-    "numpy<2",
+    "numpy",
     "scipy", 
 	"matplotlib", 
 	"greenlet", 
@@ -42,6 +42,8 @@ platforms = [ "Linux", "Windows" ]
 write_to = "pyopus/_version.py"
 version_scheme = "post-release"
 
-[project.scripts]
+[project.gui-scripts]
 pyog = "pyopus.gui.mainwindow:main"
+
+[project.scripts]
 pyori = "pyopus.design.sqlite:main"
