@@ -140,15 +140,15 @@ Tested under Windows 11
     	Install to c:\SpiceOpus
 	Reboot. 
 
-3. Download PyOPUS 0.11.2 Windows quickstart from 
-	http://fides.fe.uni-lj.si/pyopus/download/0.11.2/PyOPUS-0.11.2-quickstart-win_amd64.zip
+3. Download PyOPUS 0.12 Windows quickstart from 
+	http://fides.fe.uni-lj.si/pyopus/download/0.12/PyOPUS-0.12-quickstart-win_amd64.zip
 	
     Unpack the zip file to c:\. 
-    This will create folder c:\PyOPUS-0.11.2-quickstart-win_amd64
+    This will create folder c:\PyOPUS-0.12-quickstart-win_amd64
    
 4. Install Python3
-    In c:\PyOPUS-0.11.2-quickstart-win_amd64 run the Python3 installer
-	python-3.11.3-amd64.exe
+    In c:\PyOPUS-0.12-quickstart-win_amd64 run the Python3 installer
+	python-3.13.7-amd64.exe
 		Check "Add Python to path"
 		Click "Customize installation"
 		Check "PIP"
@@ -158,22 +158,22 @@ Tested under Windows 11
 		Check "Associate files with Python"
 		Check "Add Python to environment variables"
 		Check "Precompile standard library"
-		Install to c:\Python311
+		Install to c:\Python313
 
     If asked, allow the Python installer to remove the 260 character 
     path length limitation. 
 
 5. Install Microsoft MPI
-    In c:\PyOPUS-0.11.2-quickstart-win_amd64 run the MSMPI installer
+    In c:\PyOPUS-0.12-quickstart-win_amd64 run the MSMPI installer
     msmpisetup.exe
 
 6. Install prerequisite wheel files and PyOPUS
-    The required wheel files are in c:\PyOPUS-0.11.2-quickstart-win_amd64
+    The required wheel files are in c:\PyOPUS-0.12-quickstart-win_amd64
     along with the PyOPUS wheel file. Install them by running 
    	install.bat
 
 7. Now you can delete
-	c:\PyOPUS-0.11.2-quickstart-win_amd64
+	c:\PyOPUS-0.12-quickstart-win_amd64
 	
 	
 Installation for Windows (from your own package sources)
@@ -182,9 +182,9 @@ Tested under Windows 11
 
 1. Go through steps 1-3 of Installation for Windows (quickstart)
 
-2. Download Python 3.10.x and install it to c:\Python311. 
+2. Download Python 3.13.7 and install it to c:\Python313. 
    Make sure the Python interpreter is in the system path, i.e. add
-   c:\Python311 and c:\Python311\Scripts to the PATH environmental variable. 
+   c:\Python313 and c:\Python313\Scripts to the PATH environmental variable. 
 
 3. Download Microsoft MPI and install it. 
 
@@ -197,10 +197,10 @@ Tested under Windows 11
    Make sure mpi4py you are using is linked against the installed version of Microsoft MPI. 
    
 5. Download PyOPUS from 
-	http://fides.fe.uni-lj.si/pyopus/download/0.11.2/PyOPUS-0.11.2-cp311-cp311-win_amd64.whl
+	http://fides.fe.uni-lj.si/pyopus/download/0.12/PyOPUS-0.12-cp313-cp313-win_amd64.whl
    
    Install it by opening the command prompt and typing
-	pip install PyOPUS-0.11.2-cp311-cp311-win_amd64.whl
+	pip install PyOPUS-0.12-cp313-cp313-win_amd64.whl
 
 
 Configuring KiCad
@@ -277,6 +277,10 @@ For Windows change it to
 Now you can generate the netlist by clicking the BOM icon, choosing the 
 "PyOPUS Netlister for KiCad" BOM generator script and clicking Generate. 
 
+Note: netlisting in KiCad 9 under Windows works only if invoked from 
+Tools/Generate Legacy Bill of Materials... with "Show console window" 
+enabled. This seems to be a KiCad bug. 
+
 
 Preparing PyOPUS for parallel processing with MPI 
 =================================================
@@ -336,7 +340,7 @@ and unpack it. Since 0.11.2 you can also clone the main branch from the
 repository to get the latest merged bugfixes
     git clone https://codeberg.org/arpadbuermen/PyOPUS.git
 
-or clone a tagged version (0.11.2 or newer)
+or clone a tagged version (0.12 or newer)
     git clone --branch v0.12 https://codeberg.org/arpadbuermen/PyOPUS.git
 
 
@@ -384,7 +388,7 @@ Tested under Windows 11
 1. Install prerequisites for Windows PyOPUS installation
 
 2. Install prerequisites for building
-	Visual Studio 2019
+	Visual Studio 2022
 	Python libraries (in command prompt)
 		pip install setuptools
 		pip install setuptools_scm
@@ -397,7 +401,7 @@ Tested under Windows 11
 
    This command is commented out in the beginning of pack.bat. 
 
-4. Start VS 2019 x64 Native Tools Command Prompt, 
+4. Start VS 2022 x64 Native Tools Command Prompt, 
    go to the folder where PyOPUS sources are located, and type
 	pack.bat
    
