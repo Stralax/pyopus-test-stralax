@@ -20,13 +20,13 @@
 # -- Project information -----------------------------------------------------
 
 project = 'PyOPUS'
-copyright = '2019-2023, Arpad Buermen'
+copyright = '2019-2025, Arpad Buermen'
 author = 'Arpad Buermen'
 
 # The short X.Y version
-version = '0.11.2'
+version = '0.2'
 # The full version, including alpha/beta/rc tags
-release = '0.11.2'
+release = '0.2'
 
 
 # -- General configuration ---------------------------------------------------
