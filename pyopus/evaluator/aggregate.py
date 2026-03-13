@@ -47,6 +47,7 @@ from .auxfunc import paramList, paramDict
 from .. import PyOpusError
 from numpy import concatenate, array, ndarray, where, zeros, sum, abs, array, ndarray, iscomplex, log
 import sys
+import numpy as np
 
 normalizationNames = [ 'Nbase', 'Nabove', 'Nbelow', 'Nbetween', 'NlogAbove', 'NlogBelow', 'NlogBetween' ]
 shaperNames = [ 'Slinear2' ]
@@ -1127,7 +1128,7 @@ class Aggregator:
 			else:
 				failedCount=0
 				statusText=component['reduce'].flagSuccess(result['fulfilled'])
-				worstText = f"{result['worst']:{nNumber}.{nSig}e}"
+				worstText = f"{np.asarray(result['worst']).item():{nNumber}.{nSig}e}" #Updated to handle numpy scalar values in 3.6
 				cornerText = f"{self.cornerOrder[result['worst_corner']]:>{nCornerName}}"
 				
 			# Format contribution text
