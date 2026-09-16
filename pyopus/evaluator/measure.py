@@ -308,7 +308,7 @@ def XatIrange(x, i1=None, i2=None):
 		raise PyOpusError("Bad fractional index range.")
 	
 	if i1==i2:
-		return np.array([XatI(x, i1)])
+		return array([XatI(x, i1)])
 	
 	# Get integer subrange
 	ilo=ceil(i1).astype(int)
