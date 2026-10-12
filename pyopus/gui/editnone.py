@@ -1,6 +1,6 @@
-from PyQt5.QtWidgets import *
-from PyQt5.QtGui import *
-from PyQt5.QtCore import *
+from PySide6.QtWidgets import *
+from PySide6.QtGui import *
+from PySide6.QtCore import *
 
 from .editbase import *
 
@@ -13,11 +13,8 @@ class QPEditNone(QPEditBase):
 			
 if __name__=='__main__':
 	from pprint import pprint
-	import sip 
 	import sys
 	import sampledata
-	sip.setdestroyonexit(True)
-
 	app = QApplication(sys.argv)
 	
 	# Create scroll area
@@ -31,7 +28,7 @@ if __name__=='__main__':
 	
 	# Show and run
 	sa.show()
-	app.exec_()
+	app.exec()
 	
 	# Print data
 	pprint(sampledata.data)

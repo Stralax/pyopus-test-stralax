@@ -1,6 +1,6 @@
-from PyQt5.QtWidgets import *
-from PyQt5.QtGui import *
-from PyQt5.QtCore import *
+from PySide6.QtWidgets import *
+from PySide6.QtGui import *
+from PySide6.QtCore import *
 
 from .table import *
 from .widgets import *
@@ -21,12 +21,12 @@ class QPColoredTableModel(QPTableModel):
 		self.colorIndices=set(colorIndices)
 		
 	def data(self, index, role):
-		if role==Qt.BackgroundColorRole:
+		if role==Qt.ItemDataRole.BackgroundRole:
 			row=index.row()
 			col=index.column()
-			
+
 			if (row,col) in self.colorIndices:
-				return QColor(Qt.red).lighter(180)
+				return QColor(Qt.GlobalColor.red).lighter(180)
 			else:
 				return QPTableModel.data(self, index, role)
 		else:

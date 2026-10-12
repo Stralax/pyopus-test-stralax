@@ -1,9 +1,9 @@
-# Under windows 7, copy /Python27/Lib/site-packages/PyQt5/libEGL.dll to /Windows/System32
+# Under windows 7, copy /Python27/Lib/site-packages/PySide6/libEGL.dll to /Windows/System32
 # Without this the gui won't start
 
-from PyQt5.QtWidgets import *
-from PyQt5.QtGui import *
-from PyQt5.QtCore import *
+from PySide6.QtWidgets import *
+from PySide6.QtGui import *
+from PySide6.QtCore import *
 
 from .values import version
 from .logview import *
@@ -60,10 +60,11 @@ class QPMainWindow(QMainWindow):
 		guiglobals.tasksMonitor.setCheckPeriod(2000)
 		
 		# Create splitter 
-		self.splitter=QSplitter(Qt.Vertical, parent=self)
-		
+		self.splitter=QSplitter(Qt.Orientation.Vertical, parent=self)
+
 		# Splitter minimum size is 40% of screen size
-		ag=QDesktopWidget().availableGeometry()
+		# QDesktopWidget does not exist in Qt6
+		ag=QGuiApplication.primaryScreen().availableGeometry()
 		self.splitter.setMinimumSize(int(ag.width()*0.4), int(ag.height()*0.4))
 		
 		# Create logger 
@@ -99,8 +100,8 @@ class QPMainWindow(QMainWindow):
 		# TODO: load window layout from ini file
 		
 		#  No close button for project and tasks tabs
-		self.tabWidget.tabBar().setTabButton(projI, QTabBar.RightSide, None)
-		self.tabWidget.tabBar().setTabButton(taskI, QTabBar.RightSide, None)
+		self.tabWidget.tabBar().setTabButton(projI, QTabBar.ButtonPosition.RightSide, None)
+		self.tabWidget.tabBar().setTabButton(taskI, QTabBar.ButtonPosition.RightSide, None)
 							  
 		# Populate splitter
 		self.splitter.addWidget(self.tabWidget)
@@ -185,19 +186,19 @@ class QPMainWindow(QMainWindow):
 		self.fileMenu=self.menuBar().addMenu("&File")
 		
 		newAction=QAction("&New", self)
-		newAction.setShortcuts(QKeySequence.New)
+		newAction.setShortcuts(QKeySequence.StandardKey.New)
 		newAction.setStatusTip("Create a new project")
 		newAction.triggered.connect(self.newProject)
 		self.fileMenu.addAction(newAction)
 		
 		openAction=QAction("&Open", self)
-		openAction.setShortcuts(QKeySequence.Open)
+		openAction.setShortcuts(QKeySequence.StandardKey.Open)
 		openAction.setStatusTip("Open an existing project")
 		openAction.triggered.connect(self.openFile)
 		self.fileMenu.addAction(openAction)
 		
 		self.saveAction=QAction("&Save", self)
-		self.saveAction.setShortcuts(QKeySequence.Save)
+		self.saveAction.setShortcuts(QKeySequence.StandardKey.Save)
 		self.saveAction.setStatusTip("Save project/postprocessing")
 		self.saveAction.triggered.connect(self.save)
 		self.fileMenu.addAction(self.saveAction)
@@ -208,7 +209,7 @@ class QPMainWindow(QMainWindow):
 		self.fileMenu.addAction(saveasAction)
 		
 		self.saveAllAction=QAction("Save A&ll", self)
-		self.saveAllAction.setShortcuts(QKeySequence("CTRL+L"))
+		self.saveAllAction.setShortcut(QKeySequence("CTRL+L"))
 		self.saveAllAction.setStatusTip("Save all files")
 		self.saveAllAction.triggered.connect(self.saveAll)
 		self.fileMenu.addAction(self.saveAllAction)
@@ -223,19 +224,19 @@ class QPMainWindow(QMainWindow):
 		self.viewMenu=self.menuBar().addMenu("&View")
 		
 		viewProjectAction=QAction("Project", self)
-		viewProjectAction.setShortcuts(QKeySequence("F3"))
+		viewProjectAction.setShortcut(QKeySequence("F3"))
 		viewProjectAction.setStatusTip("View project")
 		viewProjectAction.triggered.connect(self.viewProject)
 		self.viewMenu.addAction(viewProjectAction)
 		
 		viewTasksAction=QAction("Design tasks", self)
-		viewTasksAction.setShortcuts(QKeySequence("F4"))
+		viewTasksAction.setShortcut(QKeySequence("F4"))
 		viewTasksAction.setStatusTip("View design tasks")
 		viewTasksAction.triggered.connect(self.viewTasks)
 		self.viewMenu.addAction(viewTasksAction)
 		
 		viewHostsAction=QAction("MPI hosts", self)
-		viewHostsAction.setShortcuts(QKeySequence("F8"))
+		viewHostsAction.setShortcut(QKeySequence("F8"))
 		viewHostsAction.setStatusTip("View MPI hosts")
 		viewHostsAction.triggered.connect(self.viewHosts)
 		self.viewMenu.addAction(viewHostsAction)
@@ -251,37 +252,37 @@ class QPMainWindow(QMainWindow):
 		self.taskMenu=self.menuBar().addMenu("&Task")
 		
 		self.newTaskAction=QAction("Create", self)
-		# self.newTaskAction.setShortcuts(QKeySequence("F5"))
+		# self.newTaskAction.setShortcut(QKeySequence("F5"))
 		self.newTaskAction.setStatusTip("Create new task at the end of task tree")
 		self.newTaskAction.triggered.connect(self.createNewTask)
 		self.taskMenu.addAction(self.newTaskAction)
 		
 		self.startTaskAction=QAction("Start", self)
-		self.startTaskAction.setShortcuts(QKeySequence("F5"))
+		self.startTaskAction.setShortcut(QKeySequence("F5"))
 		self.startTaskAction.setStatusTip("Start task with 1 CPU")
 		self.startTaskAction.triggered.connect(self.startActiveTask)
 		self.taskMenu.addAction(self.startTaskAction)
 		
 		self.startTaskMPIAction=QAction("Start (parallel)", self)
-		self.startTaskMPIAction.setShortcuts(QKeySequence("Shift+F5"))
+		self.startTaskMPIAction.setShortcut(QKeySequence("Shift+F5"))
 		self.startTaskMPIAction.setStatusTip("Start task on a cluster of CPUs")
 		self.startTaskMPIAction.triggered.connect(self.startActiveTaskMPI)
 		self.taskMenu.addAction(self.startTaskMPIAction)
 		
 		self.stopTaskAction=QAction("Stop", self)
-		self.stopTaskAction.setShortcuts(QKeySequence("Shift+F9"))
+		self.stopTaskAction.setShortcut(QKeySequence("Shift+F9"))
 		self.stopTaskAction.setStatusTip("Stop task")
 		self.stopTaskAction.triggered.connect(self.stopActiveTask)
 		self.taskMenu.addAction(self.stopTaskAction)
 		
 		self.taskLogAction=QAction("View log", self)
-		self.taskLogAction.setShortcuts(QKeySequence("F6"))
+		self.taskLogAction.setShortcut(QKeySequence("F6"))
 		self.taskLogAction.setStatusTip("View task log")
 		self.taskLogAction.triggered.connect(self.viewActiveTaskLog)
 		self.taskMenu.addAction(self.taskLogAction)
 		
 		self.taskResultsAction=QAction("View results", self)
-		self.taskResultsAction.setShortcuts(QKeySequence("F7"))
+		self.taskResultsAction.setShortcut(QKeySequence("F7"))
 		self.taskResultsAction.setStatusTip("View task results")
 		self.taskResultsAction.triggered.connect(self.viewActiveTaskResults)
 		self.taskMenu.addAction(self.taskResultsAction)
@@ -367,8 +368,8 @@ class QPMainWindow(QMainWindow):
 							None, 
 							"Folder exists, confirm delete", 
 							"Folder '"+name+"' exists. By proceeding you will delete it along with all the results it contains. \nAre you sure?", 
-							QMessageBox.Yes|QMessageBox.No
-						) == QMessageBox.Yes
+							QMessageBox.StandardButton.Yes|QMessageBox.StandardButton.No
+						) == QMessageBox.StandardButton.Yes
 					):
 						confirmed=True
 				else:
@@ -378,8 +379,8 @@ class QPMainWindow(QMainWindow):
 							None, 
 							"File exists, confirm delete", 
 							"File '"+name+"' exists. By proceeding you will delete it. \nAre you sure?", 
-							QMessageBox.Yes|QMessageBox.No
-						) == QMessageBox.Yes
+							QMessageBox.StandardButton.Yes|QMessageBox.StandardButton.No
+						) == QMessageBox.StandardButton.Yes
 					):
 						confirmed=True
 				
@@ -588,28 +589,28 @@ class QPMainWindow(QMainWindow):
 			self.stopTaskAction.setEnabled(True)
 			self.log("Failed to terminate task '"+name+"'. Terminate and delete lock.* files manually.", isError=True)
 	
-	@pyqtSlot()
+	@Slot()
 	def createNewTask(self):
 		if self.tasksWidget.createNewLastToplevelChild():
 			# Activate tasks tab if a new task was created
 			self.viewTasks()
 	
-	@pyqtSlot()
+	@Slot()
 	def startActiveTask(self):
 		if self.activeTaskName is not None:
 			self.startTask(mpi=False)
 	
-	@pyqtSlot()
+	@Slot()
 	def startActiveTaskMPI(self):
 		if self.activeTaskName is not None:
 			self.startTask(mpi=True)
 	
-	@pyqtSlot()
+	@Slot()
 	def stopActiveTask(self):
 		if self.activeTaskName is not None:
 			self.stopTask(self.activeTaskName)
 	
-	@pyqtSlot()
+	@Slot()
 	def unlockActiveTask(self):
 		if (
 			QMessageBox.warning(
@@ -619,8 +620,8 @@ class QPMainWindow(QMainWindow):
 				"Task results can become corrupted if you restart the task before \n"+
 				"all processes writing to its folder are finished. \n\n"+
 				"Do you want to unlock task '"+self.activeTaskName+"'?", 
-				QMessageBox.Yes|QMessageBox.No
-			) == QMessageBox.Yes
+				QMessageBox.StandardButton.Yes|QMessageBox.StandardButton.No
+			) == QMessageBox.StandardButton.Yes
 		):
 			name=self.activeTaskName
 			try:
@@ -630,14 +631,14 @@ class QPMainWindow(QMainWindow):
 				os.remove(os.path.join(name, "hosts"))
 			except:
 				pass
-	@pyqtSlot()
+	@Slot()
 	def viewActiveTaskLog(self):
 		if self.activeTaskName is not None:
 			self.logTab(
 				os.path.realpath(os.path.join(self.activeTaskName, self.activeTaskName+".log"))
 			)
 	
-	@pyqtSlot()
+	@Slot()
 	def viewActiveTaskResults(self):
 		if self.activeTaskName is not None:
 			self.resultsTab(
@@ -645,7 +646,7 @@ class QPMainWindow(QMainWindow):
 				self.activeTaskName+".sqlite"
 			)
 	
-	@pyqtSlot(str)
+	@Slot(str)
 	def handleTaskStatusChanged(self, name):
 		if name==self.activeTaskName:
 			self.updateTaskStatus()
@@ -664,7 +665,7 @@ class QPMainWindow(QMainWindow):
 				self.log("Task '"+name+"' was interrupted.")
 		
 		
-	@pyqtSlot()
+	@Slot()
 	def handleHostsListChanged(self):
 		self.updateCPUstatus()
 	
@@ -715,7 +716,7 @@ class QPMainWindow(QMainWindow):
 			cpuFree=0
 		self.totalNcpuWidget.setText(f"{cpuFree}/{cpuAvail} CPU(s) free")
 		
-	@pyqtSlot(list)
+	@Slot(list)
 	def handleTaskSelectionChanged(self, items): 
 		# One item which is a task
 		if len(items)==1:
@@ -737,20 +738,20 @@ class QPMainWindow(QMainWindow):
 		self.updateCPUstatus()
 		self.enableTaskActions()
 		
-	@pyqtSlot(int, int)
+	@Slot(int, int)
 	def displayCursorPosition(self, l, c):
 		if l<0 or c<0:
 			self.cursorPositionWidget.setText("")
 		else:
 			self.cursorPositionWidget.setText(f"Row {l+1}, Column {c+1}")
-	@pyqtSlot(str, object, object)
+	@Slot(str, object, object)
 	def displayCrosshairPosition(self, name, x, y):
 		if x is None or y is None:
 			self.cursorPositionWidget.setText("")
 		else:
 			self.cursorPositionWidget.setText(f"{name} @ x={x:e} y={y:e}")
 			
-	@pyqtSlot(int)
+	@Slot(int)
 	def onTabBarClicked(self, ndx):
 		# Force commit of current tab before a tab is switched or closed
 		atNdx=self.tabWidget.currentIndex()
@@ -767,7 +768,7 @@ class QPMainWindow(QMainWindow):
 		self.markWidgetModified(self.projectWidget)
 		self.markWidgetModified(self.tasksWidget)
 	
-	@pyqtSlot(str, object)
+	@Slot(str, object)
 	def handleRequestAction(self, action, args):
 		if action=="open log":
 			self.logTab(args[0])
@@ -859,7 +860,7 @@ class QPMainWindow(QMainWindow):
 		
 		self.tabWidget.setCurrentIndex(0)
 		
-	@pyqtSlot(int)
+	@Slot(int)
 	def handleTabCloseRequest(self, ndx):
 		w=self.tabWidget.widget(ndx)
 		if type(w) is QPResultsViewer:
@@ -952,7 +953,7 @@ class QPMainWindow(QMainWindow):
 		self.changedWidgets=set()
 		self.setWindowModified(False)
 		
-	@pyqtSlot()
+	@Slot()
 	def handleWidgetChanged(self):
 		# Mark widget modified
 		self.markWidgetModified(self.sender())
@@ -971,19 +972,19 @@ class QPMainWindow(QMainWindow):
 				return ii
 		return None
 	
-	@pyqtSlot()
+	@Slot()
 	def viewProject(self):
 		# This one cannot be closed
 		ii=self.findWidget(self.projectWidget)
 		self.tabWidget.setCurrentIndex(ii)
 				
-	@pyqtSlot()
+	@Slot()
 	def viewTasks(self):
 		# This one cannot be closed
 		ii=self.findWidget(self.tasksWidget)
 		self.tabWidget.setCurrentIndex(ii)
 		
-	@pyqtSlot()
+	@Slot()
 	def viewHosts(self):
 		ii=self.findWidgetByType(QPHostsEditor)
 		if ii is None:
@@ -1016,11 +1017,11 @@ class QPMainWindow(QMainWindow):
 		self.updateCPUstatus()
 		self.enableTaskActions()
 		
-	@pyqtSlot()
+	@Slot()
 	def clearLog(self):
 		self.loggerWidget.clear()
 	
-	@pyqtSlot()
+	@Slot()
 	def newProject(self):
 		if self.maybeSaveAll():
 			# Mark all widgets unmodified so we don't get another dialog
@@ -1066,7 +1067,7 @@ class QPMainWindow(QMainWindow):
 	def logCwd(self):
 		self.log("Current folder is '"+os.getcwd()+"'.")
 		
-	@pyqtSlot()
+	@Slot()
 	def save(self):
 		# If active tab is postprocessing
 		ndx=self.tabWidget.currentIndex()
@@ -1078,7 +1079,7 @@ class QPMainWindow(QMainWindow):
 			# Save project
 			self.saveProject()
 	
-	@pyqtSlot()
+	@Slot()
 	def saveAll(self):
 		# Go through all tabs, save project and postprocessing tabs
 		st=self.saveProject()
@@ -1091,7 +1092,7 @@ class QPMainWindow(QMainWindow):
 		
 		return st
 	
-	@pyqtSlot()
+	@Slot()
 	def saveAs(self):
 		# Save As always saves the project
 		return self.saveProjectAs()
@@ -1115,14 +1116,14 @@ class QPMainWindow(QMainWindow):
 	# Open a file name dialog, then save project
 	def saveProjectAs(self):
 		dialog=QFileDialog(self)
-		dialog.setWindowModality(Qt.WindowModal);
-		dialog.setAcceptMode(QFileDialog.AcceptSave);
+		dialog.setWindowModality(Qt.WindowModality.WindowModal)
+		dialog.setAcceptMode(QFileDialog.AcceptMode.AcceptSave)
 		dialog.setDirectory(os.getcwd())
 		dialog.setNameFilters([
 			"Project files (*.pog)", 
 			"All files (*)"
 		])
-		if (dialog.exec_() != QDialog.Accepted):
+		if (dialog.exec() != QDialog.DialogCode.Accepted.value):
 			return False
 		
 		txt=dialog.selectedFiles()[0]
@@ -1132,7 +1133,7 @@ class QPMainWindow(QMainWindow):
 		if len(l)<2 or l[-1]!="pog":
 			txt+=".pog"
 		
-		return self.saveProjectFile(txt);
+		return self.saveProjectFile(txt)
 		
 	# Save data in file 'name' regardless of the state of the project 
 	def saveProjectFile(self, name):
@@ -1195,11 +1196,11 @@ class QPMainWindow(QMainWindow):
 			self, "Save changes?", 
 			"The postprocessing settings have been modified.\n"+
 			"Do you want to save postprocessing settings for '"+title+"'?", 
-			QMessageBox.Save|QMessageBox.Discard|QMessageBox.Cancel
+			QMessageBox.StandardButton.Save|QMessageBox.StandardButton.Discard|QMessageBox.StandardButton.Cancel
 		)
-		if ret==QMessageBox.Save:
+		if ret==QMessageBox.StandardButton.Save:
 			return self.savePostprocessingFile(ppWidget)
-		elif ret==QMessageBox.Cancel:
+		elif ret==QMessageBox.StandardButton.Cancel:
 			return False
 		else:
 			return True
@@ -1220,11 +1221,11 @@ class QPMainWindow(QMainWindow):
 		msg+="Do you want to save them?"
 		ret=QMessageBox.warning(
 			self, "Save changes?", msg, 
-			QMessageBox.Save|QMessageBox.Discard|QMessageBox.Cancel
+			QMessageBox.StandardButton.Save|QMessageBox.StandardButton.Discard|QMessageBox.StandardButton.Cancel
 		)
-		if ret==QMessageBox.Save:
+		if ret==QMessageBox.StandardButton.Save:
 			return self.saveAll()
-		elif ret==QMessageBox.Cancel:
+		elif ret==QMessageBox.StandardButton.Cancel:
 			return False
 		else:
 			return True
@@ -1234,11 +1235,11 @@ class QPMainWindow(QMainWindow):
 		displayName="Untitled" if self.projectFileName is None else self.projectFileName
 		self.setWindowTitle(displayName+"[*] \u2014 PyOPUS GUI")
 	
-	@pyqtSlot()
+	@Slot()
 	def openFile(self):
 		dialog=QFileDialog(self)
-		dialog.setWindowModality(Qt.WindowModal);
-		dialog.setAcceptMode(QFileDialog.AcceptOpen);
+		dialog.setWindowModality(Qt.WindowModality.WindowModal)
+		dialog.setAcceptMode(QFileDialog.AcceptMode.AcceptOpen)
 		dialog.setDirectory(os.getcwd())
 		dialog.setNameFilters([
 			"All PyOPUS GUI files (*.pog *.log *.sqlite)", 
@@ -1247,7 +1248,7 @@ class QPMainWindow(QMainWindow):
 			"Result files (*.sqlite)", 
 			"All files (*)"
 		])
-		if (dialog.exec_() != QDialog.Accepted):
+		if (dialog.exec() != QDialog.DialogCode.Accepted.value):
 			return
 		
 		name=dialog.selectedFiles()[0]
@@ -1333,7 +1334,7 @@ class QPMainWindow(QMainWindow):
 		else:
 			e.ignore()
 		
-	@pyqtSlot()
+	@Slot()
 	def about(self):
 		QMessageBox.information(
 			self, "About PyOPUS GUI",
@@ -1383,14 +1384,11 @@ def diagnoseVM():
 mainWindow=None
 
 def main():
-	import sip 
 	import sys
 	import platform
 	from . import resources
 	global mainWindow
-	
-	sip.setdestroyonexit(False)
-	
+
 	appName="pyog"
 	
 	if platform.platform().startswith('Windows'):
@@ -1474,7 +1472,7 @@ def main():
 	w.log("Welcome to PyOPUS GUI.")
 	
 	w.show()
-	app.exec_()
+	app.exec()
 	
 	return 0
 

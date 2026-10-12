@@ -1,6 +1,6 @@
-from PyQt5.QtWidgets import *
-from PyQt5.QtGui import *
-from PyQt5.QtCore import *
+from PySide6.QtWidgets import *
+from PySide6.QtGui import *
+from PySide6.QtCore import *
 
 from .table import *
 from .widgets import *
@@ -203,9 +203,9 @@ class QPCBDResultsPerformance(QPResultsWidget):
 			self.cornerList.addItem(name, name)
 		
 		self.failedOnly=QCheckBox(self)
-		self.failedOnly.setCheckState(Qt.Unchecked)
+		self.failedOnly.setCheckState(Qt.CheckState.Unchecked)
 		self.failedOnly.setText("Failures only")
-		self.failedOnly.setLayoutDirection(Qt.RightToLeft)
+		self.failedOnly.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
 
 		h.addWidget(self.perfList)
 		h.addWidget(self.cornerList)
@@ -224,15 +224,15 @@ class QPCBDResultsPerformance(QPResultsWidget):
 		
 		self.setLayout(self.layout)
 		
-	@pyqtSlot(int)
+	@Slot(int)
 	def handlePerfChange(self, state):
 		self.createTable()
 	
-	@pyqtSlot(int)
+	@Slot(int)
 	def handleCornerChange(self, state):
 		self.createTable()
 	
-	@pyqtSlot(int)
+	@Slot(int)
 	def handleFailedOnlyChange(self, state):
 		self.createTable()
 	
@@ -250,7 +250,7 @@ class QPCBDResultsPerformance(QPResultsWidget):
 			corner=self.cornerNames[ndx-1]
 			
 		return {
-			'failedOnly': self.failedOnly.checkState()==Qt.Checked, 
+			'failedOnly': self.failedOnly.checkState()==Qt.CheckState.Checked,
 			'perf': perf, 
 			'corner': corner
 		}
@@ -258,9 +258,9 @@ class QPCBDResultsPerformance(QPResultsWidget):
 	def setViewerConfig(self, cfg):
 		if 'failedOnly' in cfg:
 			if cfg['failedOnly']:
-				self.failedOnly.setCheckState(Qt.Checked)
+				self.failedOnly.setCheckState(Qt.CheckState.Checked)
 			else:
-				self.failedOnly.setCheckState(Qt.Unchecked)
+				self.failedOnly.setCheckState(Qt.CheckState.Unchecked)
 		if 'perf' in cfg:
 			if cfg['perf'] is None:
 				self.perfList.setCurrentIndex(0)
@@ -296,7 +296,7 @@ class QPCBDResultsPerformance(QPResultsWidget):
 		else:
 			cornerNames=[self.cornerNames[ndx-1]]
 		
-		reqFailed=self.failedOnly.checkState()==Qt.Checked
+		reqFailed=self.failedOnly.checkState()==Qt.CheckState.Checked
 		
 		table=generateTable(
 			self.constraints, self.ev, self.componentNames, isVector, 

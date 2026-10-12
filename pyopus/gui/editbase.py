@@ -1,6 +1,6 @@
-from PyQt5.QtWidgets import *
-from PyQt5.QtGui import *
-from PyQt5.QtCore import *
+from PySide6.QtWidgets import *
+from PySide6.QtGui import *
+from PySide6.QtCore import *
 
 __all__ = [ 'QPEditBase' ]
 
@@ -54,19 +54,19 @@ class QPEditBase(QWidget):
 				
 	def eventFilter(self, source, event):
 		if (
-			event.type() is QEvent.FocusOut
+			event.type() == QEvent.Type.FocusOut
 			and type(source) is QPlainTextEdit
 		):
 			self.cursorPosition.emit(-1, -1)
 			
 		return super(QPEditBase, self).eventFilter(source, event)
 	
-	cursorPosition=pyqtSignal(int, int)
+	cursorPosition=Signal(int, int)
 	
-	@pyqtSlot()
+	@Slot()
 	def emitCursorPosition(self):
 		sender=self.sender()
-		if type(sender) is QPlainTextEdit and sender==qApp.focusWidget():
+		if type(sender) is QPlainTextEdit and sender==QApplication.focusWidget():
 			cur=sender.textCursor()
 			self.cursorPosition.emit(cur.blockNumber(), cur.positionInBlock())
 		else:
@@ -90,40 +90,40 @@ class QPEditBase(QWidget):
 	# Editor -> tree signals
 	
 	# Emit to request an action in main window (name, argument list)
-	requestAction=pyqtSignal(str, object)
+	requestAction=Signal(str, object)
 	
 	# Emit when data that affects the active tree item is changed (usually the label)
-	dataChanged=pyqtSignal()
+	dataChanged=Signal()
 	
 	# Emit when data that affects the active tree item's children is changed (usually the label)
-	childrenChanged=pyqtSignal(int, int)
+	childrenChanged=Signal(int, int)
 	
 	# Emit when data that affects the tree structure is about to be changed
-	structureAboutToBeChanged=pyqtSignal()
+	structureAboutToBeChanged=Signal()
 	
 	# Emit when data that affects the tree structure has been changed
-	structureChanged=pyqtSignal()
+	structureChanged=Signal()
 	
 	# Emit when the contents of the editor are changed
-	contentChanged=pyqtSignal()
+	contentChanged=Signal()
 	
 	# Slot receiving dataChanged signal from models and generating contentChanged signal
-	# @pyqtSlot(QModelIndex, QModelIndex, list) # Requires QVector instead of list. Just do not specify types. 
+	# @Slot(QModelIndex, QModelIndex, list) # Requires QVector instead of list. Just do not specify types. 
 	def generateContentChangedOnDataChanged(self, topLeft, bottomRight, roles=[]):
 		self.contentChanged.emit()
 	
 	# Slot receiving rowsInserted signal from models and generating contentChanged signal
-	@pyqtSlot(QModelIndex, int, int)
+	@Slot(QModelIndex, int, int)
 	def generateContentChangedOnRowsInserted(self, ndx, i1, i2):
 		self.contentChanged.emit()
 	
 	# Slot receiving rowsRemoved signal from models and generating contentChanged signal
-	@pyqtSlot(QModelIndex, int, int)
+	@Slot(QModelIndex, int, int)
 	def generateContentChangedOnRowsRemoved(self, ndx, i1, i2):
 		self.contentChanged.emit()
 	
 	# Slot receiving rowsInserted signal from models and generating contentChanged signal
-	@pyqtSlot(QModelIndex, int, int, QModelIndex, int)
+	@Slot(QModelIndex, int, int, QModelIndex, int)
 	def generateContentChangedOnRowsMoved(self, ndx1, s1, s2, ndx2, d):
 		self.contentChanged.emit()
 	

@@ -1,6 +1,6 @@
-from PyQt5.QtWidgets import *
-from PyQt5.QtGui import *
-from PyQt5.QtCore import *
+from PySide6.QtWidgets import *
+from PySide6.QtGui import *
+from PySide6.QtCore import *
 
 from .table import *
 from .editbase import *
@@ -20,7 +20,7 @@ class QPEditCBDDesignPar(QPEditBase):
 		layout = QVBoxLayout(self)
 		layout.setSpacing(4)
 		# Layout should set the minimum and maximum size of the widget
-		layout.setSizeConstraint(QLayout.SetMinAndMaxSize);
+		layout.setSizeConstraint(QLayout.SizeConstraint.SetMinAndMaxSize)
 		
 		layout.addWidget(QLabel("Design parameters", self))
 		layout.addWidget(QLabel("Parameters with specified Low and High are subject to optimization.", self))

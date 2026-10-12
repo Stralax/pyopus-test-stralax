@@ -1,6 +1,6 @@
-from PyQt5.QtWidgets import *
-from PyQt5.QtGui import *
-from PyQt5.QtCore import *
+from PySide6.QtWidgets import *
+from PySide6.QtGui import *
+from PySide6.QtCore import *
 
 from .delegates import QPComboBox
 from .table import *
@@ -19,8 +19,9 @@ modulesHeader = [ 'Label' ]
 class QPCBDSettingsModel(QAbstractTableModel):
 	def __init__(self, data, parent=None, *args):
 		QAbstractTableModel.__init__(self, parent, *args)
-		self.data=data
-	
+		# Must not be named "data" because that would shadow the data() method
+		self._data=data
+
 	def columnCount(self, parent):
 		return len(self.columnNames)
 	
@@ -33,25 +34,25 @@ class QPCBDSettingsModel(QAbstractTableModel):
 	]
 	
 	def headerData(self, ii, orientation, role):
-		if orientation == Qt.Horizontal and role == Qt.DisplayRole:
+		if orientation == Qt.Orientation.Horizontal and role == Qt.ItemDataRole.DisplayRole:
 			return self.columnNames[ii]
-		elif orientation == Qt.Vertical and role == Qt.DisplayRole:
+		elif orientation == Qt.Orientation.Vertical and role == Qt.ItemDataRole.DisplayRole:
 			return ii+1
 		return None
-	
+
 	def data(self, index, role):
 		if not index.isValid():
 			return None
-		elif role == Qt.DisplayRole or role == Qt.EditRole:
+		elif role == Qt.ItemDataRole.DisplayRole or role == Qt.ItemDataRole.EditRole:
 			col=index.column()
-			return self.data[self.columnNames[col]]
+			return self._data[self.columnNames[col]]
 		return None
-	
+
 	def setData(self, index, value, role):
 		col=index.column()
-		
-		if self.data[self.columnNames[col]]!=value: 
-			self.data[self.columnNames[col]]=value 
+
+		if self._data[self.columnNames[col]]!=value:
+			self._data[self.columnNames[col]]=value
 		else:
 			return False
 		
@@ -59,7 +60,7 @@ class QPCBDSettingsModel(QAbstractTableModel):
 		return True
 		
 	def flags(self, index):
-		return Qt.ItemIsEnabled | Qt.ItemIsSelectable | Qt.ItemIsEditable
+		return Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable | Qt.ItemFlag.ItemIsEditable
 
 
 class QPEditCBDSettings(QPEditBase):
@@ -84,10 +85,10 @@ class QPEditCBDSettings(QPEditBase):
 		
 		self.optBox=QPComboBox(self)
 		for s in optimizers:
-			self.optBox.addItem(s[0], QVariant(s[1]))
-			
+			self.optBox.addItem(s[0], s[1])
+
 		# self.simBox.setEditable(True)
-		self.optBox.setSizePolicy(QSizePolicy.Maximum, QSizePolicy.Maximum)
+		self.optBox.setSizePolicy(QSizePolicy.Policy.Maximum, QSizePolicy.Policy.Maximum)
 		
 		self.initialStepBox=QLineEdit(self)
 		self.maxiterBox=QLineEdit(self)
@@ -117,7 +118,7 @@ class QPEditCBDSettings(QPEditBase):
 		layout = QVBoxLayout(self)
 		layout.setSpacing(4)
 		# Layout should set the minimum and maximum size of the widget
-		layout.setSizeConstraint(QLayout.SetMinAndMaxSize);
+		layout.setSizeConstraint(QLayout.SizeConstraint.SetMinAndMaxSize)
 		
 		layout.addWidget(QLabel("Penalty for failed measure", self))
 		layout.addWidget(self.failPenaltyBox)
@@ -175,7 +176,7 @@ class QPEditCBDSettings(QPEditBase):
 		self.registerModelView(self.agSettingsModel, self.agSettingsWidget)
 		self.registerModelView(self.optSettingsModel, self.optSettingsWidget)
 	
-	@pyqtSlot(int)
+	@Slot(int)
 	def triggerSubmit(self, i):
 		self.dm.submit()
 	

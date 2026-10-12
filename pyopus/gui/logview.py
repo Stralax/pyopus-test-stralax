@@ -1,8 +1,8 @@
 # -*- coding: UTF-8 -*-
 
-from PyQt5.QtWidgets import *
-from PyQt5.QtGui import *
-from PyQt5.QtCore import *
+from PySide6.QtWidgets import *
+from PySide6.QtGui import *
+from PySide6.QtCore import *
 
 from .widgets import *
 from .style import styleWidget
@@ -17,7 +17,7 @@ __all__ = [ 'QPLogViewer' ]
 class QPPlainTextEdit(QPlainTextEdit):
 	def __init__(self, parent=None):
 		QPlainTextEdit.__init__(self, parent)
-		self.setFrameStyle(QFrame.NoFrame)
+		self.setFrameStyle(QFrame.Shape.NoFrame.value)
 		
 	def resizeEvent(self, e):
 		# Size is the new size of the text area excluding scrollbars
@@ -57,34 +57,36 @@ class QPPlainTextEdit(QPlainTextEdit):
 	def wheelEvent(self, we):
 		# 8 ticks / deg
 		# Speed = 1 row / 5 deg
-		chars=-we.angleDelta()/8/5
-		
+		# QPoint division is not reliably available in PySide6, compute explicitly
+		d=we.angleDelta()
+		chars=QPoint(-round(d.x()/8/5), -round(d.y()/8/5))
+
 		self.scrollRequest.emit(chars)
 	
 	def keyPressEvent(self, ke):
 		k=ke.key()
 		m=ke.modifiers()
 		
-		if k==Qt.Key_PageUp and m==Qt.NoModifier:
+		if k==Qt.Key.Key_PageUp and m==Qt.KeyboardModifier.NoModifier:
 			self.scrollRequest.emit(QPoint(0, -self.visibleRows()))
-		elif k==Qt.Key_PageDown and m==Qt.NoModifier:
+		elif k==Qt.Key.Key_PageDown and m==Qt.KeyboardModifier.NoModifier:
 			self.scrollRequest.emit(QPoint(0, self.visibleRows()))
-		elif k==Qt.Key_Home and (m&Qt.ControlModifier):
+		elif k==Qt.Key.Key_Home and (m&Qt.KeyboardModifier.ControlModifier):
 			self.topBottomRequest.emit(-1)
-		elif k==Qt.Key_End and (m&Qt.ControlModifier):
+		elif k==Qt.Key.Key_End and (m&Qt.KeyboardModifier.ControlModifier):
 			self.topBottomRequest.emit(1)
-		elif k==Qt.Key_Home and m==Qt.NoModifier:
+		elif k==Qt.Key.Key_Home and m==Qt.KeyboardModifier.NoModifier:
 			self.leftRightRequest.emit(-1)
-		elif k==Qt.Key_End and m==Qt.NoModifier:
+		elif k==Qt.Key.Key_End and m==Qt.KeyboardModifier.NoModifier:
 			self.leftRightRequest.emit(1)
 		else:
 			QPlainTextEdit.keyPressEvent(self, ke)
 		
-	resized=pyqtSignal(int, int)
+	resized=Signal(int, int)
 	
-	scrollRequest=pyqtSignal(QPoint)
-	topBottomRequest=pyqtSignal(int)
-	leftRightRequest=pyqtSignal(int)
+	scrollRequest=Signal(QPoint)
+	topBottomRequest=Signal(int)
+	leftRightRequest=Signal(int)
 
 
 class QPLogViewer(QPFileViewer):
@@ -115,10 +117,10 @@ class QPLogViewer(QPFileViewer):
 		self.vlayout.addLayout(hlvis)
 		
 		self.logText=QPPlainTextEdit(self)
-		self.logText.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOn)
-		self.logText.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
-		self.logText.setLineWrapMode(QPlainTextEdit.NoWrap)
-		self.logText.setReadOnly(1); 
+		self.logText.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOn)
+		self.logText.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+		self.logText.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
+		self.logText.setReadOnly(True)
 		self.topOffset=self.logText.contentOffset().y()
 		self.logText.resized.connect(self.handleResize)
 		self.logText.scrollRequest.connect(self.handleScrollRequest)
@@ -128,13 +130,13 @@ class QPLogViewer(QPFileViewer):
 		
 		self.pos=0
 		self.hpos=0
-		self.vScroll=QScrollBar(Qt.Vertical, self)
+		self.vScroll=QScrollBar(Qt.Orientation.Vertical, self)
 		self.vScroll.valueChanged.connect(self.handleScrollValueChanged)
 		self.vScroll.setSingleStep(1)
 		
 		self.frm=QFrame(self)
 		self.vlayout.addWidget(self.frm)
-		self.frm.setFrameStyle(QFrame.StyledPanel|QFrame.Sunken)
+		self.frm.setFrameStyle(QFrame.Shape.StyledPanel.value|QFrame.Shadow.Sunken.value)
 		
 		# Frame layout
 		hl = QHBoxLayout(self.frm)
@@ -150,8 +152,8 @@ class QPLogViewer(QPFileViewer):
 		# vls.addSpacing(self.logText.horizontalScrollBar().height())
 		hl.addLayout(vls)
 		
-		self.showTime.setCheckState(Qt.Checked)
-		self.showTail.setCheckState(Qt.Checked)
+		self.showTime.setCheckState(Qt.CheckState.Checked)
+		self.showTail.setCheckState(Qt.CheckState.Checked)
 		
 		self.showTime.stateChanged.connect(self.reloadText)
 		self.showHost.stateChanged.connect(self.reloadText)
@@ -214,19 +216,20 @@ class QPLogViewer(QPFileViewer):
 			styleWidget(self.logText, ["monospace"])
 	
 	# Called when show tail is checked
-	@pyqtSlot(int)
+	@Slot(int)
 	def tailClicked(self, state):
-		if state==Qt.Checked:
-			# Move to end 
+		# stateChanged delivers an int, accept both int and Qt.CheckState
+		if state==Qt.CheckState.Checked or state==Qt.CheckState.Checked.value:
+			# Move to end
 			self.vScroll.setValue(self.vScroll.maximum())
 	
 	# Called when horizontal slider is moved by the user
-	@pyqtSlot(int)
+	@Slot(int)
 	def memorizeHPos(self, pos):
 		self.hpos=pos
 	
 	# Handles scrollRequest signal emitted when the mouse whell is rotated
-	@pyqtSlot(QPoint)
+	@Slot(QPoint)
 	def handleScrollRequest(self, chars):
 		pos=self.pos+chars.y()
 		
@@ -239,7 +242,7 @@ class QPLogViewer(QPFileViewer):
 		# Text will be reloaded when the scrollbar emits the scrollValueChanged signal
 	
 	# Handles topBottomRequest signal emitted when CTRL+PAGEUP/PAGEDOWN is pressed
-	@pyqtSlot(int)
+	@Slot(int)
 	def handleTopBottomRequest(self, direction):
 		if direction==1:
 			self.vScroll.setValue(self.logIndex.nRows()-1)
@@ -247,7 +250,7 @@ class QPLogViewer(QPFileViewer):
 			self.vScroll.setValue(0)
 	
 	# Handles leftRightRequest signal emitted when home/end is pressed
-	@pyqtSlot(int)
+	@Slot(int)
 	def handleLeftRightRequest(self, direction):
 		hs=self.logText.horizontalScrollBar()
 		if direction==1:
@@ -274,7 +277,7 @@ class QPLogViewer(QPFileViewer):
 		self.vScroll.setMinimum(0)
 		self.vScroll.setMaximum(sMax)
 		
-		if handleTailing and self.showTail.checkState() == Qt.Checked:
+		if handleTailing and self.showTail.checkState() == Qt.CheckState.Checked:
 			# Move to tail
 			vr=self.logText.visibleRows()
 			moveTo=self.logIndex.nRows()-vr
@@ -288,20 +291,20 @@ class QPLogViewer(QPFileViewer):
 		self.vScroll.setMaximum(self.logText.verticalScrollBar().maximum())
 			
 	# This is invoked whenever the verticall scrollbar's position is changed
-	@pyqtSlot(int)
+	@Slot(int)
 	def handleScrollValueChanged(self, value):
 		self.pos=value
 		self.reloadText()
 	
 	# This is triggered when the text viewer is resized
-	@pyqtSlot(int, int)
+	@Slot(int, int)
 	def handleResize(self, w, h):
 		self.vScroll.setPageStep(self.logText.visibleRows())
 		self.reloadText()
 		self.scaleSlider()
 		
 	# Reload the visible part of text. Ignore exceptions. 
-	@pyqtSlot(int)
+	@Slot(int)
 	def reloadText(self, state=0):
 		try:
 			self.reloadTextEngine()
@@ -317,11 +320,11 @@ class QPLogViewer(QPFileViewer):
 			
 			w=self.logIndex.widths()
 		
-			showTime=self.showTime.checkState() == Qt.Checked
-			showHost=self.showHost.checkState() == Qt.Checked
-			showProcess=self.showProcess.checkState() == Qt.Checked
-			showTask=self.showTask.checkState() == Qt.Checked
-			showSubsystem=self.showSubsystem.checkState() == Qt.Checked
+			showTime=self.showTime.checkState() == Qt.CheckState.Checked
+			showHost=self.showHost.checkState() == Qt.CheckState.Checked
+			showProcess=self.showProcess.checkState() == Qt.CheckState.Checked
+			showTask=self.showTask.checkState() == Qt.CheckState.Checked
+			showSubsystem=self.showSubsystem.checkState() == Qt.CheckState.Checked
 			
 			flag=showTime or showHost or showProcess or showTask or showSubsystem
 			
@@ -364,11 +367,7 @@ class QPLogViewer(QPFileViewer):
 	
 if __name__ == "__main__":
 	from pprint import pprint
-	import sip 
 	import sys
-	import sys
-	
-	sip.setdestroyonexit(True)
 
 	app = QApplication(sys.argv)
 	
@@ -379,5 +378,5 @@ if __name__ == "__main__":
 	
 	# Show and run
 	lv.show()
-	app.exec_()
+	app.exec()
 	

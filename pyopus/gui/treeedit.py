@@ -1,6 +1,6 @@
-from PyQt5.QtWidgets import *
-from PyQt5.QtGui import *
-from PyQt5.QtCore import *
+from PySide6.QtWidgets import *
+from PySide6.QtGui import *
+from PySide6.QtCore import *
 
 from .logger import *
 from .tree import *
@@ -22,12 +22,12 @@ class QPTreeEdit(QWidget):
 		self.loggerWidget=loggerWidget if loggerWidget is not None else QPDummyLogger()
 		
 		self.tree=QPTreeView(loggerWidget, parent=self)
-		self.tree.setSelectionMode(QAbstractItemView.ExtendedSelection)
+		self.tree.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
 				
 		self.editorScroller=QScrollArea(parent=self)
 		self.editorScroller.setWidgetResizable(True)
 		
-		self.splitter=QSplitter(Qt.Horizontal, parent=self)
+		self.splitter=QSplitter(Qt.Orientation.Horizontal, parent=self)
 		self.splitter.addWidget(self.tree)
 		self.splitter.addWidget(self.editorScroller)
 		
@@ -47,16 +47,16 @@ class QPTreeEdit(QWidget):
 		self.tree.treeSelectionChanged.connect(self.onSelectionChanged)
 		
 	# Signal for reporting changes
-	projectChanged=pyqtSignal()
+	projectChanged=Signal()
 	
 	# Request an action from main window
-	requestAction=pyqtSignal(str, object)
+	requestAction=Signal(str, object)
 	
 	# Send cursor position
-	cursorPosition=pyqtSignal(int, int)
+	cursorPosition=Signal(int, int)
 	
 	# Handle cursor position change in editor widget
-	@pyqtSlot(int, int)
+	@Slot(int, int)
 	def cursorPositionChanged(self, l, c):
 		self.cursorPosition.emit(l, c)
 		
@@ -133,7 +133,7 @@ class QPTreeEdit(QWidget):
 		
 		self.tree.forceCommit()
 	
-	selectedItemsChanged=pyqtSignal(list)
+	selectedItemsChanged=Signal(list)
 	
 	def emitSelectedItems(self, selectedIndexes):
 		items=[]
@@ -149,7 +149,7 @@ class QPTreeEdit(QWidget):
 		self.selectedItemsChanged.emit(items)
 	
 	# Handle selection change signal from tree
-	@pyqtSlot(list)
+	@Slot(list)
 	def onSelectionChanged(self, selected):
 		if len(selected)>1:
 			# Multiple items selected, show selection editor
@@ -249,14 +249,14 @@ class QPTreeEdit(QWidget):
 			self.connectEditor()
 		
 	# On action request from editor
-	@pyqtSlot(str, object)
+	@Slot(str, object)
 	def onRequestAction(self, action, args):
 		self.requestAction.emit(action, args)
 		
 	# Notifications of changes in the editor that affect the tree
 	# Data edited by current editor has changed (usually the name of the item)
 	# No structural changes
-	@pyqtSlot()
+	@Slot()
 	def onDataChanged(self):
 		# Refresh tree view
 		if self.activeIndex is not None:
@@ -264,27 +264,27 @@ class QPTreeEdit(QWidget):
 	
 	# Children of the item edited by current editor have changed (usually the names of the items)
 	# No structural change
-	@pyqtSlot(int, int)
+	@Slot(int, int)
 	def onChildrenChanged(self, first, last):
 		if self.activeIndex is not None:
 			for ndx in range(first,last+1):
 				self.tree.update(self.treeModel.index(ndx, 0, self.activeIndex))
 	
 	# Notifications that changes in the editor are about to affect the tree structure
-	@pyqtSlot()
+	@Slot()
 	def onStructureAboutToBeChanged(self):
 		if self.activeIndex is not None:
 			self.treeModel.beginLayoutChange(self.activeIndex)
 		
 	# Notifications that changes in the editor took place affecting the tree structure
-	@pyqtSlot()
+	@Slot()
 	def onStructureChanged(self):
 		if self.activeIndex is not None:
 			self.treeModel.endLayoutChange(self.activeIndex)
 		
 	# Notifications of changes in the tree that affect the editor and data structure
 	# Usually this is due to renaming of a node in the tree that has to be reflected by the editor
-	# @pyqtSlot(QModelIndex, QModelIndex, list) # Requires QVector instead of list. Just do not specify types. 
+	# @Slot(QModelIndex, QModelIndex, list) # Requires QVector instead of list. Just do not specify types. 
 	def onTreeDataChanged(self, topLeftIndex, bottomRightIndex, roles=[]):
 		indexes=[]
 		for row in range(topLeftIndex.row(), bottomRightIndex.row()+1):
@@ -300,7 +300,7 @@ class QPTreeEdit(QWidget):
 		self.onContentChanged()
 	
 	# Notification that rows are about to be deleted from the tree
-	@pyqtSlot(QModelIndex, int, int)
+	@Slot(QModelIndex, int, int)
 	def onTreeRowsAboutToBeRemoved(self, ndx, i1, i2):
 		# Get active item's parent index
 		if self.activeIndex is not None:
@@ -308,10 +308,10 @@ class QPTreeEdit(QWidget):
 			row=ndx.row()
 			if ndx==parentIndex and row>=i2 and row<=i2:
 				# Deleting active item
-				self.tree.selectionModel().setCurrentIndex(QModelIndex(), QItemSelectionModel.NoUpdate)
+				self.tree.selectionModel().setCurrentIndex(QModelIndex(), QItemSelectionModel.SelectionFlag.NoUpdate)
 	
 	# Notification that rows were deleted from the tree
-	@pyqtSlot(QModelIndex, int, int)
+	@Slot(QModelIndex, int, int)
 	def onTreeRowsRemoved(self, ndx, i1, i2):
 		# Parent index is ndx
 		parentPath=self.treeModel.treePath(ndx)
@@ -323,12 +323,12 @@ class QPTreeEdit(QWidget):
 		self.onContentChanged()
 	
 	# Notification that rows are about to be moved in the tree
-	@pyqtSlot(QModelIndex, int, int, QModelIndex, int)
+	@Slot(QModelIndex, int, int, QModelIndex, int)
 	def onTreeRowsAboutToBeMoved(self, ndx, i1, i2, ndxDest, idest):
 		pass
 	
 	# Notification that rows were moved in the tree
-	@pyqtSlot(QModelIndex, int, int, QModelIndex, int)
+	@Slot(QModelIndex, int, int, QModelIndex, int)
 	def onTreeRowsMoved(self, ndx, i1, i2, ndxDest, idest):
 		# Parent index ndx or ndxDest
 		srcPath=self.treeModel.treePath(ndx)
@@ -344,12 +344,12 @@ class QPTreeEdit(QWidget):
 		self.onContentChanged()
 	
 	# Notification that rows are about to be inserted in the tree
-	@pyqtSlot(QModelIndex, int, int)
+	@Slot(QModelIndex, int, int)
 	def onTreeRowsAboutToBeInserted(self, ndx, i1, i2):
 		pass
 	
 	# Notification that rows were inbserted in the tree
-	@pyqtSlot(QModelIndex, int, int)
+	@Slot(QModelIndex, int, int)
 	def onTreeRowsInserted(self, ndx, i1, i2):
 		# Parent index is ndx
 		parentPath=self.treeModel.treePath(ndx)
@@ -361,17 +361,17 @@ class QPTreeEdit(QWidget):
 		self.onContentChanged()
 	
 	# Notification that layout is about to change
-	# @pyqtSlot(list, QAbstractItemModel.LayoutChangeHint) # Requires QList instead of list. Just do not specify types. 
-	def onLayoutAboutToBeChanged(self, parentList, hint):
+	# @Slot(list, QAbstractItemModel.LayoutChangeHint) # Requires QList instead of list. Just do not specify types. 
+	def onLayoutAboutToBeChanged(self, parentList=[], hint=None):
 		pass
 	
 	# Notification that layout changed
-	# @pyqtSlot(list, int) # Requires QList instead of list. Just do not specify types. 
-	def onLayoutChanged(self, parentList, hint):
+	# @Slot(list, int) # Requires QList instead of list. Just do not specify types. 
+	def onLayoutChanged(self, parentList=[], hint=None):
 		self.onContentChanged()
 	
 	# Handle content change in tree and editor
-	@pyqtSlot()
+	@Slot()
 	def onContentChanged(self):
 		self.projectChanged.emit()
 	
@@ -382,13 +382,10 @@ class QPTreeEdit(QWidget):
 	
 if __name__=='__main__':
 	from pprint import pprint
-	import sip 
 	import sys
 	import sampledata
 	import resources
-	
-	sip.setdestroyonexit(True)
-	
+
 	app = QApplication(sys.argv)
 	
 	p=QPTreeEdit()
@@ -396,7 +393,7 @@ if __name__=='__main__':
 	p.setWindowTitle("Project viewer demo")
 	p.show()
 	p.resize(QSize(800, 600))
-	app.exec_()
+	app.exec()
 	
 	pprint(sampledata.data)
 	

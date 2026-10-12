@@ -1,6 +1,6 @@
-from PyQt5.QtWidgets import *
-from PyQt5.QtGui import *
-from PyQt5.QtCore import *
+from PySide6.QtWidgets import *
+from PySide6.QtGui import *
+from PySide6.QtCore import *
 
 from .widgets import *
 from ..design.sqlite import *
@@ -45,7 +45,7 @@ class QPPostPlots(QPPostBase):
 		
 		# Scroller for results
 		self.resScroller=QScrollArea(self)
-		self.resScroller.setFrameStyle(QFrame.Plain | QFrame.Box)
+		self.resScroller.setFrameStyle(QFrame.Shadow.Plain.value | QFrame.Shape.Box.value)
 		# self.resFrame.setFrameStyle(QFrame.NoFrame)
 		self.resScroller.setWidgetResizable(True)
 		
@@ -235,11 +235,11 @@ class QPPostPlots(QPPostBase):
 		self.buildPlot()
 		#print("Plotting time", time.time()-t0)
 	
-	@pyqtSlot()
+	@Slot()
 	def traceClicked(self):
 		QToolTip.showText(QCursor.pos(), self.sender().name(), self)
 	
-	# Do not add pyqtSlot decorator because it causes a crash
+	# Do not add Slot decorator because it causes a crash
 	def mouseMoved(self, evt):
 		# pos=evt[0]
 		pos=evt
@@ -277,15 +277,15 @@ class QPPostPlots(QPPostBase):
 				return
 	
 	def eventFilter(self, obj, ev):
-		if ev.type()==QEvent.Leave:
+		if ev.type()==QEvent.Type.Leave:
 			self.crosshairPosition.emit("", None, None)
 			self.positionLabel.hide()
 			if self.crosshair is not None:
 				self.crosshair.setCrosshair(None)
-			self.setCursor(Qt.ArrowCursor)
-		if ev.type()==QEvent.Enter:
-			self.setCursor(Qt.BlankCursor)
-		elif ev.type()==QEvent.Resize:
+			self.setCursor(Qt.CursorShape.ArrowCursor)
+		if ev.type()==QEvent.Type.Enter:
+			self.setCursor(Qt.CursorShape.BlankCursor)
+		elif ev.type()==QEvent.Type.Resize:
 			if self.crosshair is not None:
 				self.crosshair.resize(ev.size())
 			
@@ -296,12 +296,12 @@ class QPPostPlots(QPPostBase):
 		self.axw2desc={}
 		
 		qtPenStyles={
-			'none': Qt.NoPen, 
-			'solid': Qt.SolidLine, 
-			'dashed': Qt.DashLine, 
-			'dotted': Qt.DotLine, 
-			'dashdot': Qt.DashDotLine,
-			'dashdotdot': Qt.DashDotDotLine, 
+			'none': Qt.PenStyle.NoPen,
+			'solid': Qt.PenStyle.SolidLine,
+			'dashed': Qt.PenStyle.DashLine,
+			'dotted': Qt.PenStyle.DotLine,
+			'dashdot': Qt.PenStyle.DashDotLine,
+			'dashdotdot': Qt.PenStyle.DashDotDotLine,
 		}
 		
 		if self.ppStruct is not None and self.trcVecs is not None:
@@ -438,7 +438,7 @@ class QPPostPlots(QPPostBase):
 			# Overlay cursor position widget
 			self.positionLabel=QLabel(plotw)
 			self.positionLabel.setAutoFillBackground(True)
-			self.positionLabel.setAttribute(Qt.WA_TransparentForMouseEvents, True)
+			self.positionLabel.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
 			pal=self.positionLabel.palette()
 			pal.setColor(self.plotw.backgroundRole(), QColor(240, 240, 255))
 			pal.setColor(self.plotw.foregroundRole(), QColor(0, 0, 0))

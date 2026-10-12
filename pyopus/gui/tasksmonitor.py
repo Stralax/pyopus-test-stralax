@@ -1,6 +1,6 @@
-from PyQt5.QtWidgets import *
-from PyQt5.QtGui import *
-from PyQt5.QtCore import *
+from PySide6.QtWidgets import *
+from PySide6.QtGui import *
+from PySide6.QtCore import *
 
 from .fstools import *
 from . import guiglobals
@@ -69,24 +69,24 @@ class QPTasksMonitor(QObject):
 		# which trigger messages in the log window
 		self.poll(sendStatusChanged=False)
 		
-	tasksOnHostChanged=pyqtSignal()
-	taskStatusChanged=pyqtSignal(str)
+	tasksOnHostChanged=Signal()
+	taskStatusChanged=Signal(str)
 	
-	hostsListChanged=pyqtSignal()
+	hostsListChanged=Signal()
 	
 	def emitHostsListChanged(self):
 		self.hostsListChanged.emit()
 		
 	# Cleanup
 	def destroy(self):
-		setCheckPeriod(-1)
+		self.setCheckPeriod(-1)
 		
 	def setProject(self, data):
 		self.data=data
 		self.status={}
 	
 	def setFullCheck(self, b):
-		self.fullCheck=fullCheck
+		self.fullCheck=b
 	
 	def removeFromTasksOnHost(self, taskName):
 		if taskName in self.status:
@@ -358,7 +358,7 @@ class QPTasksMonitor(QObject):
 		if ms<0 and self.timerId is not None:
 			self.killTimer(self.timerId)
 		elif ms>0:
-			self.timerId=self.startTimer(ms, Qt.VeryCoarseTimer)
+			self.timerId=self.startTimer(ms, Qt.TimerType.VeryCoarseTimer)
 	
 	def timerEvent(self, te):
 		self.poll()

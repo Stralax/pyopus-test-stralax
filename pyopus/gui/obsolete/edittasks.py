@@ -1,6 +1,6 @@
-from PyQt5.QtWidgets import *
-from PyQt5.QtGui import *
-from PyQt5.QtCore import *
+from PySide6.QtWidgets import *
+from PySide6.QtGui import *
+from PySide6.QtCore import *
 
 from editgroup import *
 from table import *
@@ -33,14 +33,14 @@ class QPTasksTableModel(QPTableModel):
 	def data(self, index, role):
 		if not index.isValid():
 			return None
-		elif role == Qt.DisplayRole or role == Qt.EditRole:
+		elif role == Qt.ItemDataRole.DisplayRole or role == Qt.ItemDataRole.EditRole:
 			row=index.row()
 			col=index.column()
 			if col==0:
-				return QVariant(self.mylist[row][0])
+				return self.mylist[row][0]
 			elif col==1:
-				if role == Qt.DisplayRole:
-					return QVariant(taskTranslator[self.mylist[row][1]["type"]])
+				if role == Qt.ItemDataRole.DisplayRole:
+					return taskTranslator[self.mylist[row][1]["type"]]
 				else:
 					return None
 			else:
@@ -73,7 +73,7 @@ class QPEditTasks(QPEditGroup):
 		
 		layout.setSpacing(4)
 		# Layout should set the minimum and maximum size of the widget
-		layout.setSizeConstraint(QLayout.SetMinAndMaxSize);
+		layout.setSizeConstraint(QLayout.SizeConstraint.SetMinAndMaxSize)
 		
 		self.tab=QPTable(
 			self.model, 
@@ -97,7 +97,7 @@ class QPEditTasks(QPEditGroup):
 		# Register model/view pairs
 		self.registerModelView(self.model, self.tab)
 		
-	@pyqtSlot(bool)
+	@Slot(bool)
 	def createTask(self, checked):
 		task=newTask(self.rootData)
 		

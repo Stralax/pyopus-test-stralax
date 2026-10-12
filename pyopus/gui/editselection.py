@@ -1,6 +1,6 @@
-from PyQt5.QtWidgets import *
-from PyQt5.QtGui import *
-from PyQt5.QtCore import *
+from PySide6.QtWidgets import *
+from PySide6.QtGui import *
+from PySide6.QtCore import *
 
 from .editbase import *
 
@@ -26,7 +26,7 @@ class QPEditSelection(QPEditBase):
 		layout = QVBoxLayout(self)
 		layout.setSpacing(4)
 		# Layout should set the minimum and maximum size of the widget
-		layout.setSizeConstraint(QLayout.SetMinAndMaxSize);
+		layout.setSizeConstraint(QLayout.SizeConstraint.SetMinAndMaxSize)
 		
 		self.listing=QTextEdit("", self)
 		self.listing.setReadOnly(True)

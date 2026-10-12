@@ -1,6 +1,6 @@
-from PyQt5.QtWidgets import *
-from PyQt5.QtGui import *
-from PyQt5.QtCore import *
+from PySide6.QtWidgets import *
+from PySide6.QtGui import *
+from PySide6.QtCore import *
 
 from .table import *
 from . import guiglobals
@@ -33,15 +33,15 @@ class QPHostsTableModel(QPTableModel):
 		row=index.row()
 		col=index.column()
 			
-		if role == Qt.DisplayRole or role == Qt.EditRole:
+		if role == Qt.ItemDataRole.DisplayRole or role == Qt.ItemDataRole.EditRole:
 			if col>=0 and col<=1:
-				return QVariant(self.mylist[row][col])
+				return self.mylist[row][col]
 			if col==2:
 				txt=""
 				hl=guiglobals.tasksMonitor.hostLayout(self.mylist[row][0])
 				for taskName, ncpu in hl.items():
 					txt += f"{taskName} ({ncpu}) "
-				return QVariant(txt)
+				return txt
 			else:
 				return None
 		else:
@@ -111,20 +111,20 @@ class QPHostsEditor(QWidget):
 	def forceCommit(self):
 		pass
 	
-	@pyqtSlot()
+	@Slot()
 	def handleTasksOnHostChanged(self):
 		self.hModel.refreshTasks()
 		self.refreshCPUs()
 		
-	@pyqtSlot(QModelIndex, QModelIndex)
+	@Slot(QModelIndex, QModelIndex)
 	def handleDataChanged(self, i1, i2):
 		self.refreshCPUs()
 	
-	@pyqtSlot(QModelIndex, int, int)
+	@Slot(QModelIndex, int, int)
 	def handleRowsInserted(self, index, r1, r2):
 		self.refreshCPUs()
 	
-	@pyqtSlot(QModelIndex, int, int)
+	@Slot(QModelIndex, int, int)
 	def handleRowsRemoved(self, index, r1, r2):
 		self.refreshCPUs()
 	
@@ -141,11 +141,8 @@ class QPHostsEditor(QWidget):
 	
 if __name__ == "__main__":
 	from pprint import pprint
-	import sip 
 	import sampledata
 	import sys
-	
-	sip.setdestroyonexit(True)
 
 	app = QApplication(sys.argv)
 	
@@ -156,6 +153,6 @@ if __name__ == "__main__":
 	
 	# Show and run
 	he.show()
-	app.exec_()
+	app.exec()
 	
 	print(guiglobals.hosts)

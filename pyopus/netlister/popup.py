@@ -7,9 +7,9 @@ The dialog also displays a button for launching a simulation.
 import sys, platform, subprocess, os
 
 try:
-	from PyQt5.QtWidgets import *
-	from PyQt5.QtGui import *
-	from PyQt5.QtCore import *
+	from PySide6.QtWidgets import *
+	from PySide6.QtGui import *
+	from PySide6.QtCore import *
 	toolkit="Qt"
 except:
 	try:
@@ -150,26 +150,26 @@ elif toolkit == "Qt":
 			
 			self.act=QAction("Close", self)
 			self.act.setShortcuts([
-				QKeySequence(Qt.Key_Escape), 
+				QKeySequence(Qt.Key.Key_Escape),
 			])
 			self.act.triggered.connect(self.close)
-			self.act.setShortcutContext(Qt.WidgetWithChildrenShortcut)
+			self.act.setShortcutContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
 			self.addAction(self.act)
 			self.btn.clicked.connect(self.close)
 			
 			if self.simulator is not None and self.simulatorFile is not None:
 				self.actLnch=QAction("Launch", self)
 				self.actLnch.setShortcuts([
-					QKeySequence(Qt.Key_S),
-					QKeySequence(Qt.Key_Enter), 
-					QKeySequence(Qt.Key_Return), 
+					QKeySequence(Qt.Key.Key_S),
+					QKeySequence(Qt.Key.Key_Enter),
+					QKeySequence(Qt.Key.Key_Return),
 				])
 				self.actLnch.triggered.connect(self.launch)
-				self.actLnch.setShortcutContext(Qt.WidgetWithChildrenShortcut)
+				self.actLnch.setShortcutContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
 				self.addAction(self.actLnch)
 				self.launchBtn.clicked.connect(self.launch)
 	
-		@pyqtSlot()
+		@Slot()
 		def launch(self):
 			if self.simulator is not None and self.simulatorFile is not None:
 				if self.simulator=="SpiceOpus":
@@ -188,7 +188,7 @@ elif toolkit == "Qt":
 		w=PopupWidget(title, text, simulator, simulatorFile)
 		w.resize(600, 400)
 		w.show()
-		app.exec_()
+		app.exec()
 		
 else:
 	def popup(title, text, error=False):

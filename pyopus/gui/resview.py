@@ -1,6 +1,6 @@
-from PyQt5.QtWidgets import *
-from PyQt5.QtGui import *
-from PyQt5.QtCore import *
+from PySide6.QtWidgets import *
+from PySide6.QtGui import *
+from PySide6.QtCore import *
 
 from .widgets import *
 from ..design.sqlite import *
@@ -118,7 +118,7 @@ class QPResultsViewer(QPFileViewer):
 		
 		# Create postprocessing tree
 		self.postprocTree=QPTreeView(loggerWidget, self)
-		self.postprocTree.setSelectionMode(QAbstractItemView.ExtendedSelection)
+		self.postprocTree.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
 		
 		# Create postprocessing model
 		self.postprocTreeModel=QPPostprocTreeModel(
@@ -145,7 +145,7 @@ class QPResultsViewer(QPFileViewer):
 		
 		# Results display frame
 		self.resFrame=QFrame(self)
-		self.resFrame.setFrameStyle(QFrame.Plain | QFrame.Box)
+		self.resFrame.setFrameStyle(QFrame.Shadow.Plain.value | QFrame.Shape.Box.value)
 		
 		self.fvlayout=QVBoxLayout(self.resFrame)
 		self.resFrame.setLayout(self.fvlayout)
@@ -162,9 +162,9 @@ class QPResultsViewer(QPFileViewer):
 		self.typeWidget.setReadOnly(True)
 		self.entryTimeWidget.setReadOnly(True)
 		
-		self.idWidget.setSizePolicy(QSizePolicy.Minimum, QSizePolicy.Preferred)
-		self.typeWidget.setSizePolicy(QSizePolicy.Minimum, QSizePolicy.Preferred)
-		self.entryTimeWidget.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
+		self.idWidget.setSizePolicy(QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Preferred)
+		self.typeWidget.setSizePolicy(QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Preferred)
+		self.entryTimeWidget.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
 		
 		fhlayout1.addWidget(QLabel("Id"))
 		fhlayout1.addWidget(self.idWidget)
@@ -174,9 +174,9 @@ class QPResultsViewer(QPFileViewer):
 		fhlayout1.addWidget(self.entryTimeWidget)
 		
 		self.textMode=QCheckBox(self)
-		self.textMode.setCheckState(Qt.Unchecked)
+		self.textMode.setCheckState(Qt.CheckState.Unchecked)
 		self.textMode.setText("Text mode")
-		self.textMode.setLayoutDirection(Qt.RightToLeft)
+		self.textMode.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
 		
 		fhlayout1.addWidget(self.textMode)
 		
@@ -186,7 +186,7 @@ class QPResultsViewer(QPFileViewer):
 		self.viewScroller.hide()
 		
 		# Splitter for split mode 
-		self.viewSplitter=QSplitter(Qt.Vertical, parent=self.resFrame)
+		self.viewSplitter=QSplitter(Qt.Orientation.Vertical, parent=self.resFrame)
 		self.postprocPlaceholder=QWidget(self.viewSplitter)
 		self.postprocPlaceholderLayout=QVBoxLayout(self.postprocPlaceholder)
 		self.postprocPlaceholderLayout.setContentsMargins(0, 0, 0, 0) # l t r b
@@ -200,7 +200,7 @@ class QPResultsViewer(QPFileViewer):
 		self.postprocWidget=None
 		
 		# Main splitter holding two trees and editor pane
-		self.splitter=QSplitter(Qt.Horizontal, parent=self)
+		self.splitter=QSplitter(Qt.Orientation.Horizontal, parent=self)
 		self.splitter.addWidget(self.tree)
 		self.splitter.addWidget(self.postprocTree)
 		self.splitter.addWidget(self.resFrame)
@@ -277,24 +277,24 @@ class QPResultsViewer(QPFileViewer):
 			return False
 			
 	# Signal for reporting changes
-	projectChanged=pyqtSignal()
+	projectChanged=Signal()
 	
 	# Request an action from main window
-	requestAction=pyqtSignal(str, object)
+	requestAction=Signal(str, object)
 	
 	# Send cursor position
-	cursorPosition=pyqtSignal(int, int)
+	cursorPosition=Signal(int, int)
 	
 	# Send crosshair position
-	crosshairPosition=pyqtSignal(str, object, object)
+	crosshairPosition=Signal(str, object, object)
 	
 	# Forward crosshair position signal
-	@pyqtSlot(str, object, object)
+	@Slot(str, object, object)
 	def forwardCrosshairPosition(self, name, x, y):
 		self.crosshairPosition.emit(name, x, y)
 	
 	# Handle cursor position change in editor widget
-	@pyqtSlot(int, int)
+	@Slot(int, int)
 	def cursorPositionChanged(self, l, c):
 		self.cursorPosition.emit(l, c)
 	
@@ -305,12 +305,12 @@ class QPResultsViewer(QPFileViewer):
 		
 		self.postprocTree.forceCommit()
 	
-	@pyqtSlot(int)
+	@Slot(int)
 	def handleTextModeChanged(self, state):
 		if self.activeRec is not None:
 			self.switchRecord(self.activeRec.recordId)
 		
-	@pyqtSlot(int)
+	@Slot(int)
 	def switchRecord(self, resId):
 		# print("Switch record", resId)
 		if resId>0:
@@ -386,7 +386,7 @@ class QPResultsViewer(QPFileViewer):
 		selectedIndexes=self.postprocTree.readSelectedIndexes()
 		self.switchEditor(selectedIndexes)
 	
-	@pyqtSlot(list)
+	@Slot(list)
 	def postprocSelectionChanged(self, selectedIndexes):
 		# Is one aspect item selected? 
 		if len(selectedIndexes)==1:
@@ -450,7 +450,7 @@ class QPResultsViewer(QPFileViewer):
 				# Result aspect
 				if (
 					type(item) not in itemEditorMap or
-					self.textMode.checkState()==Qt.Checked
+					self.textMode.checkState()==Qt.CheckState.Checked
 				):
 					# No viewer in itemEditorMap or forcing text mode
 					Cls=QPTextResults
@@ -674,14 +674,14 @@ class QPResultsViewer(QPFileViewer):
 			styleWidget(self.tree, [])
 	
 	# On action request from editor
-	@pyqtSlot(str, object)
+	@Slot(str, object)
 	def onRequestAction(self, action, args):
 		self.requestAction.emit(action, args)
 		
 	# Notifications of changes in the editor that affect the tree
 	# Data edited by current editor has changed (usually the name of the item)
 	# No structural changes
-	@pyqtSlot()
+	@Slot()
 	def onDataChanged(self):
 		# Refresh tree view
 		if self.activeIndex is not None:
@@ -689,27 +689,27 @@ class QPResultsViewer(QPFileViewer):
 	
 	# Children of the item edited by current editor have changed (usually the names of the items)
 	# No structural change
-	@pyqtSlot(int, int)
+	@Slot(int, int)
 	def onChildrenChanged(self, first, last):
 		if self.activeIndex is not None:
 			for ndx in range(first,last+1):
 				self.postprocTree.update(self.postprocTreeModel.index(ndx, 0, self.activeIndex))
 	
 	# Notifications that changes in the editor are about to affect the tree structure
-	@pyqtSlot()
+	@Slot()
 	def onStructureAboutToBeChanged(self):
 		if self.activeIndex is not None:
 			self.postprocTreeModel.beginLayoutChange(self.activeIndex)
 		
 	# Notifications that changes in the editor took place affecting the tree structure
-	@pyqtSlot()
+	@Slot()
 	def onStructureChanged(self):
 		if self.activeIndex is not None:
 			self.postprocTreeModel.endLayoutChange(self.activeIndex)
 		
 	# Notifications of changes in the tree that affect the editor and data structure
 	# Usually this is due to renaming of a node in the tree that has to be reflected by the editor
-	# @pyqtSlot(QModelIndex, QModelIndex, list) # Requires QVector instead of list. Just do not specify types. 
+	# @Slot(QModelIndex, QModelIndex, list) # Requires QVector instead of list. Just do not specify types. 
 	def onTreeDataChanged(self, topLeftIndex, bottomRightIndex, roles=[]):
 		indexes=[]
 		for row in range(topLeftIndex.row(), bottomRightIndex.row()+1):
@@ -722,7 +722,7 @@ class QPResultsViewer(QPFileViewer):
 		self.onContentChanged()
 	
 	# Notification that rows are about to be deleted from the tree
-	@pyqtSlot(QModelIndex, int, int)
+	@Slot(QModelIndex, int, int)
 	def onTreeRowsAboutToBeRemoved(self, ndx, i1, i2):
 		# Get active item's parent index
 		if self.activeIndex is not None:
@@ -730,10 +730,10 @@ class QPResultsViewer(QPFileViewer):
 			row=ndx.row()
 			if ndx==parentIndex and row>=i2 and row<=i2:
 				# Deleting active item
-				self.postprocTree.selectionModel().setCurrentIndex(QModelIndex(), QItemSelectionModel.NoUpdate)
+				self.postprocTree.selectionModel().setCurrentIndex(QModelIndex(), QItemSelectionModel.SelectionFlag.NoUpdate)
 	
 	# Notification that rows were deleted from the tree
-	@pyqtSlot(QModelIndex, int, int)
+	@Slot(QModelIndex, int, int)
 	def onTreeRowsRemoved(self, ndx, i1, i2):
 		# Parent index is ndx
 		parentPath=self.postprocTreeModel.treePath(ndx)
@@ -745,12 +745,12 @@ class QPResultsViewer(QPFileViewer):
 		self.onContentChanged()
 	
 	# Notification that rows are about to be moved in the tree
-	@pyqtSlot(QModelIndex, int, int, QModelIndex, int)
+	@Slot(QModelIndex, int, int, QModelIndex, int)
 	def onTreeRowsAboutToBeMoved(self, ndx, i1, i2, ndxDest, idest):
 		pass
 	
 	# Notification that rows were moved in the tree
-	@pyqtSlot(QModelIndex, int, int, QModelIndex, int)
+	@Slot(QModelIndex, int, int, QModelIndex, int)
 	def onTreeRowsMoved(self, ndx, i1, i2, ndxDest, idest):
 		# Parent index ndx or ndxDest
 		srcPath=self.postprocTreeModel.treePath(ndx)
@@ -767,12 +767,12 @@ class QPResultsViewer(QPFileViewer):
 	
 	
 	# Notification that rows are about to be inserted in the tree
-	@pyqtSlot(QModelIndex, int, int)
+	@Slot(QModelIndex, int, int)
 	def onTreeRowsAboutToBeInserted(self, ndx, i1, i2):
 		pass
 	
 	# Notification that rows were inbserted in the tree
-	@pyqtSlot(QModelIndex, int, int)
+	@Slot(QModelIndex, int, int)
 	def onTreeRowsInserted(self, ndx, i1, i2):
 		# Parent index is ndx
 		parentPath=self.postprocTreeModel.treePath(ndx)
@@ -784,17 +784,17 @@ class QPResultsViewer(QPFileViewer):
 		self.onContentChanged()
 	
 	# Notification that layout is about to change
-	# @pyqtSlot(list, QAbstractItemModel.LayoutChangeHint) # Requires QList instead of list. Just do not specify types. 
-	def onLayoutAboutToBeChanged(self, parentList, hint):
+	# @Slot(list, QAbstractItemModel.LayoutChangeHint) # Requires QList instead of list. Just do not specify types. 
+	def onLayoutAboutToBeChanged(self, parentList=[], hint=None):
 		pass
 	
 	# Notification that layout changed
-	# @pyqtSlot(list, int) # Requires QList instead of list. Just do not specify types. 
-	def onLayoutChanged(self, parentList, hint):
+	# @Slot(list, int) # Requires QList instead of list. Just do not specify types. 
+	def onLayoutChanged(self, parentList=[], hint=None):
 		self.onContentChanged()
 	
 	# Handle content change in tree and editor
-	@pyqtSlot()
+	@Slot()
 	def onContentChanged(self):
 		if not self.blockChangeNotification:
 			self.projectChanged.emit()
@@ -805,17 +805,14 @@ class QPResultsViewer(QPFileViewer):
 	
 if __name__=="__main__":
 	from pprint import pprint
-	import sip 
 	import sys
-	
-	sip.setdestroyonexit(True)
-	
+
 	app = QApplication(sys.argv)
 	
 	w=QPResultsViewer(sys.argv[1])
 	
 	w.resize(QSize(800, 600))
 	w.show()
-	app.exec_()
+	app.exec()
 	
 	

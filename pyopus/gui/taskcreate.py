@@ -1,6 +1,6 @@
-from PyQt5.QtWidgets import *
-from PyQt5.QtGui import *
-from PyQt5.QtCore import *
+from PySide6.QtWidgets import *
+from PySide6.QtGui import *
+from PySide6.QtCore import *
 
 from .tasks import taskTypeList, taskTitle
 
@@ -32,8 +32,8 @@ class QPCreateTaskDialog(QDialog):
 		vb.addStretch(1)
 		
 		buttonBox=QDialogButtonBox(
-			QDialogButtonBox.Ok |
-			QDialogButtonBox.Cancel
+			QDialogButtonBox.StandardButton.Ok |
+			QDialogButtonBox.StandardButton.Cancel
 		)
 		vb.addWidget(buttonBox)
 		
@@ -55,7 +55,7 @@ if __name__=='__main__':
 	
 	w.show()
 	
-	ret=w.exec()==QDialog.Accepted
+	ret=w.exec()==QDialog.DialogCode.Accepted.value
 	
 	print(ret)
 	print(w.getTaskType())

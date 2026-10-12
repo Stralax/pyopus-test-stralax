@@ -14,6 +14,7 @@ from ..misc.debug import DbgDefaultPrint, DbgSetDefaultPrinter, DbgMsgOut, DbgMs
 
 from . import base
 from .base import VirtualMachine, HostID, TaskID, MsgTaskExit, MsgTaskResult, getNumberOfCores
+from .. import PyOpusError
 
 # Try importing MPI support. If it fails, raise our own exception. 
 try:
@@ -30,7 +31,6 @@ from sys import exc_info
 from traceback import format_exception
 from ..misc.env import environ
 from ..misc import identify
-from .. import PyOpusError
 
 __all__ = [ 'MPIHostID', 'MPITaskID', 'MPI' ] 
 

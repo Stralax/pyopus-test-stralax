@@ -1,6 +1,6 @@
-from PyQt5.QtWidgets import *
-from PyQt5.QtGui import *
-from PyQt5.QtCore import *
+from PySide6.QtWidgets import *
+from PySide6.QtGui import *
+from PySide6.QtCore import *
 
 __all__ = [ "QPAdaptiveLineEdit" ]
 
@@ -10,7 +10,7 @@ class QPAdaptiveLineEdit(QLineEdit):
 		QLineEdit.__init__(self, parent)
 		self.textChanged.connect(self.onTextChanged)
 	
-	@pyqtSlot(str)
+	@Slot(str)
 	def onTextChanged(self, str): 
 		self.updateGeometry()
 		
@@ -33,6 +33,6 @@ class QPAdaptiveLineEdit(QLineEdit):
 		self.initStyleOption(sof)
 		
 		s1=QSize(w, h)
-		s2=st.sizeFromContents(QStyle.CT_LineEdit, sof, s1, self)
+		s2=st.sizeFromContents(QStyle.ContentsType.CT_LineEdit, sof, s1, self)
 		
 		return s2

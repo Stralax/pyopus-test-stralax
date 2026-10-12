@@ -1,6 +1,6 @@
-from PyQt5.QtWidgets import *
-from PyQt5.QtGui import *
-from PyQt5.QtCore import *
+from PySide6.QtWidgets import *
+from PySide6.QtGui import *
+from PySide6.QtCore import *
 
 from .delegates import QPComboBox
 from .table import *
@@ -14,8 +14,9 @@ __all__ = [ 'QPEditCBDOutput' ]
 class QPCBDOutputModel(QAbstractTableModel):
 	def __init__(self, data, parent=None, *args):
 		QAbstractTableModel.__init__(self, parent, *args)
-		self.data=data
-	
+		# Must not be named "data" because that would shadow the data() method
+		self._data=data
+
 	def columnCount(self, parent):
 		return 8
 	
@@ -28,25 +29,25 @@ class QPCBDOutputModel(QAbstractTableModel):
 	]
 	
 	def headerData(self, ii, orientation, role):
-		if orientation == Qt.Horizontal and role == Qt.DisplayRole:
+		if orientation == Qt.Orientation.Horizontal and role == Qt.ItemDataRole.DisplayRole:
 			return self.columnNames[ii]
-		elif orientation == Qt.Vertical and role == Qt.DisplayRole:
+		elif orientation == Qt.Orientation.Vertical and role == Qt.ItemDataRole.DisplayRole:
 			return ii+1
 		return None
-	
+
 	def data(self, index, role):
 		if not index.isValid():
 			return None
-		elif role == Qt.DisplayRole or role == Qt.EditRole:
+		elif role == Qt.ItemDataRole.DisplayRole or role == Qt.ItemDataRole.EditRole:
 			col=index.column()
 			if col>=0 and col<=7:
-				return self.data[self.columnNames[col]]
+				return self._data[self.columnNames[col]]
 		return None
-	
+
 	def setData(self, index, value, role):
 		col=index.column()
-		if col>=0 and col<=7 and self.data[self.columnNames[col]]!=value:
-			self.data[self.columnNames[col]]=value 
+		if col>=0 and col<=7 and self._data[self.columnNames[col]]!=value:
+			self._data[self.columnNames[col]]=value
 		else:
 			return False
 		
@@ -54,7 +55,7 @@ class QPCBDOutputModel(QAbstractTableModel):
 		return True
 		
 	def flags(self, index):
-		return Qt.ItemIsEnabled | Qt.ItemIsSelectable | Qt.ItemIsEditable
+		return Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable | Qt.ItemFlag.ItemIsEditable
 
 
 class QPEditCBDOutput(QPEditBase):
@@ -71,9 +72,9 @@ class QPEditCBDOutput(QPEditBase):
 		
 		self.saveWaveformsBox=QPComboBox(self)
 		for s in cbdSaveWaveforms:
-			self.saveWaveformsBox.addItem(s[0], QVariant(s[1]))
-			
-		self.saveWaveformsBox.setSizePolicy(QSizePolicy.Maximum, QSizePolicy.Maximum)
+			self.saveWaveformsBox.addItem(s[0], s[1])
+
+		self.saveWaveformsBox.setSizePolicy(QSizePolicy.Policy.Maximum, QSizePolicy.Policy.Maximum)
 		
 		# Map data to widgets
 		self.dm=QDataWidgetMapper(self)
@@ -97,7 +98,7 @@ class QPEditCBDOutput(QPEditBase):
 		layout = QVBoxLayout(self)
 		layout.setSpacing(4)
 		# Layout should set the minimum and maximum size of the widget
-		layout.setSizeConstraint(QLayout.SetMinAndMaxSize);
+		layout.setSizeConstraint(QLayout.SizeConstraint.SetMinAndMaxSize)
 		
 		layout.addWidget(QLabel("Simulator debug level (overrides setting in simulator setup)", self))
 		layout.addWidget(self.debugSimBox)
@@ -138,7 +139,7 @@ class QPEditCBDOutput(QPEditBase):
 		# Register model/view pairs
 		self.registerModelView(self.model, self.dm)
 	
-	@pyqtSlot(int)
+	@Slot(int)
 	def triggerSubmit(self, i):
 		self.dm.submit()
 	

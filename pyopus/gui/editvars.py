@@ -1,6 +1,6 @@
-from PyQt5.QtWidgets import *
-from PyQt5.QtGui import *
-from PyQt5.QtCore import *
+from PySide6.QtWidgets import *
+from PySide6.QtGui import *
+from PySide6.QtCore import *
 
 from .editgroup import *
 from .table import *
@@ -24,13 +24,13 @@ class QPVariablesTableModel(QPGroupTableModel):
 	def data(self, index, role):
 		if not index.isValid():
 			return None
-		elif role == Qt.DisplayRole or role == Qt.EditRole:
+		elif role == Qt.ItemDataRole.DisplayRole or role == Qt.ItemDataRole.EditRole:
 			row=index.row()
 			col=index.column()
 			if col==0:
-				return QVariant(self.mylist[row][0])
+				return self.mylist[row][0]
 			elif col==1:
-				return QVariant(self.mylist[row][col])
+				return self.mylist[row][col]
 			else:
 				return None
 		else:
@@ -56,7 +56,7 @@ class QPEditVariables(QPEditGroup):
 		
 		layout.setSpacing(4)
 		# Layout should set the minimum and maximum size of the widget
-		layout.setSizeConstraint(QLayout.SetMinAndMaxSize);
+		layout.setSizeConstraint(QLayout.SizeConstraint.SetMinAndMaxSize)
 		
 		self.tab=QPGroupTable(
 			self.model, 

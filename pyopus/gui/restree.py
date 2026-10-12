@@ -1,6 +1,6 @@
-from PyQt5.QtWidgets import *
-from PyQt5.QtGui import *
-from PyQt5.QtCore import *
+from PySide6.QtWidgets import *
+from PySide6.QtGui import *
+from PySide6.QtCore import *
 
 from ..design.sqlite import *
 from . import resources
@@ -29,7 +29,7 @@ class QPResultsTree(QWidget):
 		self.setLayout(layout)
 		
 		root=self.tree.invisibleRootItem()
-		root.setData(1, Qt.EditRole, QVariant(0))
+		root.setData(1, Qt.ItemDataRole.EditRole, 0)
 		
 		self.id2item={ 0: root }
 		
@@ -37,7 +37,7 @@ class QPResultsTree(QWidget):
 		
 		self.defaultAspect={}
 	
-	newDisplay=pyqtSignal(int)
+	newDisplay=Signal(int)
 	
 	def getTaskIcon(self, db, iid):
 		try:
@@ -104,8 +104,8 @@ class QPResultsTree(QWidget):
 				# Add to existing parent
 				parentItem=self.id2item[parentId]
 				item=QTreeWidgetItem(parentItem, [name])
-				item.setData(1, Qt.EditRole, QVariant(iid))
-				item.setData(2, Qt.EditRole, QVariant(typeName))
+				item.setData(1, Qt.ItemDataRole.EditRole, iid)
+				item.setData(2, Qt.ItemDataRole.EditRole, typeName)
 				icon=self.getIcon(db, iid, typeName)
 				item.setIcon(0, icon)
 				
@@ -120,25 +120,22 @@ class QPResultsTree(QWidget):
 	def expandToDepth(self, depth):
 		self.tree.expandToDepth(depth)
 	
-	@pyqtSlot(QTreeWidgetItem, QTreeWidgetItem)
+	@Slot(QTreeWidgetItem, QTreeWidgetItem)
 	def onTreeItemChanged(self, current, previous):
 		if current is not None:
-			recId=int(current.data(1, Qt.EditRole))
+			recId=int(current.data(1, Qt.ItemDataRole.EditRole))
 			db=SQLiteDatabase(self.fileName)
 			
 			self.newDisplay.emit(recId)
 			
 if __name__ == "__main__":
 	from pprint import pprint
-	import sip 
 	import sys
-	
-	@pyqtSlot(int, str)
+
+	@Slot(int, str)
 	def slot(i, n):
 		print(i, n)
-		
-	sip.setdestroyonexit(True)
-	
+
 	app = QApplication(sys.argv)
 	
 	w=QPResultsTree(fileName="corner.sqlite")
@@ -148,6 +145,6 @@ if __name__ == "__main__":
 	w.expandToDepth(1)
 	
 	w.show()
-	app.exec_()
+	app.exec()
 	
 	

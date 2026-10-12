@@ -1,6 +1,7 @@
 import threading
 import queue
 import os
+import traceback
 
 from matplotlib import rcParams
 from matplotlib.lines import Line2D
@@ -9,9 +10,9 @@ try:
 except:
 	print("Failed to import Axes3D. 3D plotting is not available.")
 
-from PyQt5.QtWidgets import *
-from PyQt5.QtGui import *
-from PyQt5.QtCore import *
+from PySide6.QtWidgets import *
+from PySide6.QtGui import *
+from PySide6.QtCore import *
 
 from ..gui.style import styleWidget
 
@@ -80,7 +81,7 @@ class QPControlWindow(QMainWindow):
 		self.fileMenu=self.menuBar().addMenu("&File")
 		
 		newAction=QAction("&New plot", self)
-		newAction.setShortcuts(QKeySequence("CTRL+N"))
+		newAction.setShortcut(QKeySequence("CTRL+N"))
 		newAction.setStatusTip("Open new plot window")
 		newAction.triggered.connect(self.onNewPlot)
 		self.fileMenu.addAction(newAction)
@@ -203,8 +204,8 @@ class QPControlWindow(QMainWindow):
 		# closing a window but the window is gone already which results in a crash. 
 		# This does not happen with a QueuedConnection because deletion is performed after 
 		# Qt does its window closing stuff. 
-		window.windowClosing.connect(self.onChildClosed, Qt.QueuedConnection)
-		window.closeAllRequest.connect(self.onCloseAll, Qt.QueuedConnection)
+		window.windowClosing.connect(self.onChildClosed, Qt.ConnectionType.QueuedConnection)
+		window.closeAllRequest.connect(self.onCloseAll, Qt.ConnectionType.QueuedConnection)
 		
 		if show:
 			window.show()
@@ -331,7 +332,7 @@ class QPControlWindow(QMainWindow):
 		else:
 			return False
 	
-	@pyqtSlot(object)
+	@Slot(object)
 	def figureDraw(self, tag):
 		"""
 		Redraws the figure *tag* immediately. 
@@ -411,21 +412,21 @@ class QPControlWindow(QMainWindow):
 		
 		return response
 	
-	@pyqtSlot()
+	@Slot()
 	def onNewPlot(self):
 		"""
 		Handles the File/New plot option. 
 		"""
 		self.newPlotWindow()
 	
-	@pyqtSlot()
+	@Slot()
 	def onCloseAll(self):
 		"""
 		Handles the File/Close all plots option. 
 		"""
 		keys=self.closeAllPlotWindows()
 	
-	@pyqtSlot(QWidget)
+	@Slot(QWidget)
 	def onChildClosed(self, w):
 		"""
 		Called when a child (plot window) is about to close. 
@@ -433,14 +434,14 @@ class QPControlWindow(QMainWindow):
 		# Remove it from the list
 		self._RemovePlotWindow(w)
 		
-	@pyqtSlot()
+	@Slot()
 	def onExit(self):
 		"""
 		Handles the File/Exit option. 
 		"""
 		self.close()
 	
-	@pyqtSlot(object)
+	@Slot(object)
 	def processMessage(self, message):
 		"""
 		Handles incoming messages (signals conencted to this slot). 

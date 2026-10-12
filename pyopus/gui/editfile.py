@@ -1,6 +1,6 @@
-from PyQt5.QtWidgets import *
-from PyQt5.QtGui import *
-from PyQt5.QtCore import *
+from PySide6.QtWidgets import *
+from PySide6.QtGui import *
+from PySide6.QtCore import *
 
 from .style import styleWidget
 from .fstools import fileInfo, listDir
@@ -12,53 +12,54 @@ __all__ = [ 'QPEditFile' ]
 class QPFileModel(QAbstractTableModel):
 	def __init__(self, data, parent=None, *args):
 		QAbstractTableModel.__init__(self, parent, *args)
-		self.data=data
-	
+		# Must not be named "data" because that would shadow the data() method
+		self._data=data
+
 	def columnCount(self, parent):
 		return 2
-	
+
 	def rowCount(self, parent):
 		return 1
-	
+
 	columnNames=['name']
-	
+
 	def headerData(self, ii, orientation, role):
-		if orientation == Qt.Horizontal and role == Qt.DisplayRole:
+		if orientation == Qt.Orientation.Horizontal and role == Qt.ItemDataRole.DisplayRole:
 			return self.columnNames[ii]
-		elif orientation == Qt.Vertical and role == Qt.DisplayRole:
+		elif orientation == Qt.Orientation.Vertical and role == Qt.ItemDataRole.DisplayRole:
 			return ii+1
 		return None
-	
+
 	def data(self, index, role):
 		if not index.isValid():
 			return None
-		elif role == Qt.DisplayRole or role == Qt.EditRole:
+		elif role == Qt.ItemDataRole.DisplayRole or role == Qt.ItemDataRole.EditRole:
 			col=index.column()
 			if col==0:
-				return self.data[0]
+				return self._data[0]
 			if col==1:
-				return self.data[1]['content']
+				return self._data[1]['content']
 		return None
-	
+
 	def setData(self, index, value, role):
 		col=index.column()
-		if col==0 and self.data[0]!=value:
-			self.data[0]=value
-		elif col==1 and self.data[1]['content']!=value:
-			self.data[1]['content']=value 
+		if col==0 and self._data[0]!=value:
+			self._data[0]=value
+		elif col==1 and self._data[1]['content']!=value:
+			self._data[1]['content']=value
 		else:
 			return False
-		
+
 		self.dataChanged.emit(index, index)
 		return True
-		
+
 	def flags(self, index):
-		f=Qt.ItemIsEnabled | Qt.ItemIsSelectable
-		
+		f=Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable
+
 		col=index.column()
-		
-		if col==1 and not self.data[1]["external"]:
-			f|=Qt.ItemIsEditable
+
+		if col==1 and not self._data[1]["external"]:
+			f|=Qt.ItemFlag.ItemIsEditable
 		
 		return f
 
@@ -69,11 +70,11 @@ class QPEditFile(QPEditBase):
 		layout = QVBoxLayout(self)
 		layout.setSpacing(4)
 		# Layout should set the minimum and maximum size of the widget
-		layout.setSizeConstraint(QLayout.SetMinAndMaxSize);
-		
+		layout.setSizeConstraint(QLayout.SizeConstraint.SetMinAndMaxSize)
+
 		self.nameBox=QLineEdit(self)
 		self.editBox=QPlainTextEdit(self)
-		styleWidget(self.editBox, ['monospace']);
+		styleWidget(self.editBox, ['monospace'])
 		
 		# Prevent editing of external files
 		# Model flags should take care of this but they don't
@@ -110,8 +111,8 @@ class QPEditFile(QPEditBase):
 		# and verify external file
 		self.model.dataChanged.connect(self.onDataChanged)
 	
-	# @pyqtSlot(QModelIndex, QModelIndex, list) # Requires QVector instead of list. Just do not specify types. 
-	def onDataChanged(self, topLeft, bottomRight, roles):
+	# @Slot(QModelIndex, QModelIndex, list) # Requires QVector instead of list. Just do not specify types. 
+	def onDataChanged(self, topLeft, bottomRight, roles=[]):
 		# Change in file name, notify parent (project window)
 		if topLeft.column()<=0 and bottomRight.column()>=0:
 			self.dataChanged.emit()
@@ -169,11 +170,8 @@ class QPEditFile(QPEditBase):
 			
 if __name__=='__main__':
 	from pprint import pprint
-	import sip 
 	import sys
 	import sampledata
-	sip.setdestroyonexit(True)
-
 	app = QApplication(sys.argv)
 	
 	# Create scroll area
@@ -187,7 +185,7 @@ if __name__=='__main__':
 	
 	# Show and run
 	sa.show()
-	app.exec_()
+	app.exec()
 	
 	# Print data
 	pprint(sampledata.data)

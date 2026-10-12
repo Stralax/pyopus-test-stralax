@@ -1,6 +1,6 @@
-from PyQt5.QtWidgets import *
-from PyQt5.QtGui import *
-from PyQt5.QtCore import *
+from PySide6.QtWidgets import *
+from PySide6.QtGui import *
+from PySide6.QtCore import *
 
 from .delegates import QPComboBox
 from .table import *
@@ -14,8 +14,9 @@ __all__ = [ 'QPEditPostAxes' ]
 class QPAxesModel(QAbstractTableModel):
 	def __init__(self, data, parent=None, *args):
 		QAbstractTableModel.__init__(self, parent, *args)
-		self.data=data
-	
+		# Must not be named "data" because that would shadow the data() method
+		self._data=data
+
 	def columnCount(self, parent):
 		return 16
 	
@@ -29,37 +30,37 @@ class QPAxesModel(QAbstractTableModel):
 	]
 	
 	def headerData(self, ii, orientation, role):
-		if orientation == Qt.Horizontal and role == Qt.DisplayRole:
+		if orientation == Qt.Orientation.Horizontal and role == Qt.ItemDataRole.DisplayRole:
 			return self.columnNames[ii]
-		elif orientation == Qt.Vertical and role == Qt.DisplayRole:
+		elif orientation == Qt.Orientation.Vertical and role == Qt.ItemDataRole.DisplayRole:
 			return ii+1
 		return None
-	
+
 	def data(self, index, role):
 		if not index.isValid():
 			return None
-		elif role == Qt.DisplayRole or role == Qt.EditRole:
+		elif role == Qt.ItemDataRole.DisplayRole or role == Qt.ItemDataRole.EditRole:
 			col=index.column()
 			if col==0:
-				return self.data[0]
+				return self._data[0]
 			elif col>=1 and col<=15:
-				return self.data[1][self.columnNames[col]]
+				return self._data[1][self.columnNames[col]]
 		return None
-	
+
 	def setData(self, index, value, role):
 		col=index.column()
-		if col==0 and self.data[0]!=value :
-			self.data[0]=value 
-		elif col>=1 and col<=15 and self.data[1][self.columnNames[col]]!=value:
-			self.data[1][self.columnNames[col]]=value
+		if col==0 and self._data[0]!=value :
+			self._data[0]=value
+		elif col>=1 and col<=15 and self._data[1][self.columnNames[col]]!=value:
+			self._data[1][self.columnNames[col]]=value
 		else:
 			return False
-		
+
 		self.dataChanged.emit(index, index)
 		return True
-		
+
 	def flags(self, index):
-		return Qt.ItemIsEnabled | Qt.ItemIsSelectable | Qt.ItemIsEditable
+		return Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable | Qt.ItemFlag.ItemIsEditable
 
 class QPEditPostAxes(QPEditBase):
 	def __init__(self, treePath=None, logger=None, parent=None, *args):
@@ -68,7 +69,7 @@ class QPEditPostAxes(QPEditBase):
 		layout = QVBoxLayout(self)
 		layout.setSpacing(4)
 		# Layout should set the minimum and maximum size of the widget
-		layout.setSizeConstraint(QLayout.SetMinAndMaxSize);
+		layout.setSizeConstraint(QLayout.SizeConstraint.SetMinAndMaxSize)
 		
 		self.nameBox=QLineEdit(self)
 		self.titleBox=QLineEdit(self)
@@ -85,10 +86,10 @@ class QPEditPostAxes(QPEditBase):
 		
 		self.typeBox=QPComboBox(self)
 		for s in values.axesTypes:
-			self.typeBox.addItem(s[0], QVariant(s[1]))
+			self.typeBox.addItem(s[0], s[1])
 		if self.typeBox.findData(self.data[1]['type'])<0:
-			self.typeBox.addItem(values.axesTypeTranslator.toText(self.data[1]['type']), QVariant(self.data[1]['type']))
-		self.typeBox.setSizePolicy(QSizePolicy.Maximum, QSizePolicy.Maximum)
+			self.typeBox.addItem(values.axesTypeTranslator.toText(self.data[1]['type']), self.data[1]['type'])
+		self.typeBox.setSizePolicy(QSizePolicy.Policy.Maximum, QSizePolicy.Policy.Maximum)
 		self.typeBox.currentIndexChanged.connect(self.triggerSubmit)
 		
 		self.aspectCheckbox=QCheckBox(self)
@@ -195,12 +196,12 @@ class QPEditPostAxes(QPEditBase):
 		self.model.dataChanged.connect(self.onDataChanged)
 	
 	# For combo boxes and checkboxes, should be triggered on change
-	@pyqtSlot(int)
+	@Slot(int)
 	def triggerSubmit(self, i):
 		self.dm.submit()
 	
-	# @pyqtSlot(QModelIndex, QModelIndex, list) # Requires QVector instead of list. Just do not specify types. 
-	def onDataChanged(self, topLeft, bottomRight, roles):
+	# @Slot(QModelIndex, QModelIndex, list) # Requires QVector instead of list. Just do not specify types. 
+	def onDataChanged(self, topLeft, bottomRight, roles=[]):
 		# Change in head name
 		if topLeft.column()<=0 and bottomRight.column()>=0:
 			self.dataChanged.emit()

@@ -2,13 +2,13 @@
 .. inheritance-diagram:: pyopus.plotter.evalplotter
     :parts: 1
 	
-**A PyQt and Matplotlib based simulation results plotter
+**A PySide6 and Matplotlib based simulation results plotter
 (PyOPUS subsystem name: EvalPl)**
 
 This plotter takes the simulation results from a 
 :class:`~pyopus.evaluator.performance.PerformanceEvaluator` object. 
 
-Because this plotter depends on PyQt5 and Matplotlib it is not imported 
+Because this plotter depends on PySide6 and Matplotlib it is not imported 
 into the main PyOPUS module. 
 
 The plot windows and their contents are described by a dictionary with the 

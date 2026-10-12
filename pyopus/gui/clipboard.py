@@ -1,6 +1,6 @@
-from PyQt5.QtWidgets import *
-from PyQt5.QtGui import *
-from PyQt5.QtCore import *
+from PySide6.QtWidgets import *
+from PySide6.QtGui import *
+from PySide6.QtCore import *
 
 from copy import deepcopy
 import json
@@ -40,7 +40,10 @@ __all__ = [
 # Returns None if clipboard does not contain a subtree
 def lcTreeItemClassNameOnClipboard():
 	cb=QGuiApplication.clipboard()
-	md=cb.mimeData(QClipboard.Clipboard)
+	md=cb.mimeData(QClipboard.Mode.Clipboard)
+	# PySide6 returns None when the clipboard is empty (PyQt5 returned an empty QMimeData)
+	if md is None:
+		return None
 	types=set(md.formats())
 	
 	prefix='x-pyopus-gui-subtree-'+version.lower()+'/'
@@ -59,12 +62,12 @@ def treeToClipboard(payload):
 	mimeData.setData(mimeType, QByteArray(json.dumps(payload).encode("utf-8")))
 	
 	cb=QGuiApplication.clipboard()
-	cb.setMimeData(mimeData, QClipboard.Clipboard)
+	cb.setMimeData(mimeData, QClipboard.Mode.Clipboard)
 
 # Assume data is of correct version and available on the clipboard
 def treeFromClipboard(lcItemClassName):
 	cb=QGuiApplication.clipboard()
-	md=cb.mimeData(QClipboard.Clipboard)
+	md=cb.mimeData(QClipboard.Mode.Clipboard)
 	byteArray=md.data('x-pyopus-gui-subtree-'+version.lower()+'/'+lcItemClassName)
 	jsonData=byteArray.data().decode("utf-8")
 	payload=json.loads(jsonData)

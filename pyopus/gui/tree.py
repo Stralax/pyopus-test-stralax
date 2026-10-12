@@ -1,6 +1,6 @@
-from PyQt5.QtWidgets import *
-from PyQt5.QtGui import *
-from PyQt5.QtCore import *
+from PySide6.QtWidgets import *
+from PySide6.QtGui import *
+from PySide6.QtCore import *
 
 from .clipboard import *
 from .. import PyOpusError
@@ -204,34 +204,34 @@ class QPTreeModel(QAbstractItemModel):
 	
 	def data(self, index, role):
 		if not index.isValid():
-			return QVariant()
+			return None
 		path = self.treePath(index)
-		if role == Qt.DisplayRole or role == Qt.UserRole or role == Qt.EditRole:
+		if role == Qt.ItemDataRole.DisplayRole or role == Qt.ItemDataRole.UserRole or role == Qt.ItemDataRole.EditRole:
 			return path.name()
-		elif role == Qt.DecorationRole:
-			return QVariant(path.icon())
+		elif role == Qt.ItemDataRole.DecorationRole:
+			return path.icon()
 		else:
-			return QVariant()
-	
+			return None
+
 	def headerData(self, column, orientation, role):
-		if (orientation == Qt.Horizontal and role == Qt.DisplayRole):
-			return QVariant(self.rootPath.name())
-	
-		return QVariant()
-	
+		if (orientation == Qt.Orientation.Horizontal and role == Qt.ItemDataRole.DisplayRole):
+			return self.rootPath.name()
+
+		return None
+
 	def flags(self, index):
-		f=Qt.ItemIsEnabled | Qt.ItemIsSelectable
-		
+		f=Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable
+
 		# Get QPTreePath of item
 		itemPath=self.treePath(index)
-		
+
 		# If item is root, stop here
 		if itemPath == self.rootPath:
 			return f
-		
+
 		# Get parent QPTreePath, check if we can rename its children
 		if itemPath.parent().canRenameChildren():
-			f |= Qt.ItemIsEditable
+			f |= Qt.ItemFlag.ItemIsEditable
 		return f
 	
 	def setData(self, index, value, role):
@@ -247,7 +247,7 @@ class QPTreeModel(QAbstractItemModel):
 	# Index is defined by row, column, and parentPath object of type QPTreePath
 	# which refers to the QPTreePath of the item
 	# Construct index of a child positioned in row, column under parent
-	def index(self, row, column, parent):
+	def index(self, row, column, parent=QModelIndex()):
 		# Check if an element with given row, column, and parent exists
 		if not self.hasIndex(row, column, parent):
 			return QModelIndex()
@@ -278,11 +278,15 @@ class QPTreeModel(QAbstractItemModel):
 		return QModelIndex()
 		
 	# Construct index of a parent
-	def parent(self, index):
+	def parent(self, index=None):
+		# QAbstractItemModel.parent() without argument is QObject.parent()
+		if index is None:
+			return QAbstractItemModel.parent(self)
+
 		# This function should never return in index corresponding to the root item
 		# i.e. internalPointer() with QPTreePath pointing to root item
 		# Invalid index should be returned insted
-		
+
 		# When invalid index is passed, return an invalid index
 		if not index.isValid():
 			return QModelIndex()
@@ -413,52 +417,52 @@ class QPTreeView(QTreeView):
 		
 		# Define actions
 		self.selectAllAction=QAction("Select all siblings", self)
-		self.selectAllAction.setShortcut(QKeySequence.SelectAll)
+		self.selectAllAction.setShortcut(QKeySequence(QKeySequence.StandardKey.SelectAll))
 		self.selectAllAction.setStatusTip("Select all siblings")
 		self.selectAllAction.triggered.connect(self.onSelectAll)
-		self.selectAllAction.setShortcutContext(Qt.WidgetWithChildrenShortcut)
+		self.selectAllAction.setShortcutContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
 		
 		self.invertSelectionAction=QAction("Invert selection", self)
 		self.invertSelectionAction.setShortcut(QKeySequence("Ctrl+I"))
 		self.invertSelectionAction.setStatusTip("Invert selection")
 		self.invertSelectionAction.triggered.connect(self.onInvertSelection)
-		self.invertSelectionAction.setShortcutContext(Qt.WidgetWithChildrenShortcut)
+		self.invertSelectionAction.setShortcutContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
 		
 		self.deleteAction=QAction("Delete", self)
 		self.deleteAction.setShortcut(QKeySequence("Ctrl+Delete"))
 		self.deleteAction.setStatusTip("Delete selected items")
 		self.deleteAction.triggered.connect(self.onDeleteNodes)
-		self.deleteAction.setShortcutContext(Qt.WidgetWithChildrenShortcut)
+		self.deleteAction.setShortcutContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
 		
 		self.expandAction=QAction("Expand", self)
 		self.expandAction.setShortcut(QKeySequence("Right"))
 		self.expandAction.setStatusTip("Expand selected items")
 		self.expandAction.triggered.connect(self.onExpandNodes)
-		self.expandAction.setShortcutContext(Qt.WidgetWithChildrenShortcut)
+		self.expandAction.setShortcutContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
 		
 		self.collapseAction=QAction("Collapse", self)
 		self.collapseAction.setShortcut(QKeySequence("Left"))
 		self.collapseAction.setStatusTip("Collapse selected items")
 		self.collapseAction.triggered.connect(self.onCollapseNodes)
-		self.collapseAction.setShortcutContext(Qt.WidgetWithChildrenShortcut)
+		self.collapseAction.setShortcutContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
 		
 		self.renameAction=QAction("Rename", self)
 		self.renameAction.setShortcut(QKeySequence("F2"))
 		self.renameAction.setStatusTip("Rename item")
 		self.renameAction.triggered.connect(self.onRenameNode)
-		self.renameAction.setShortcutContext(Qt.WidgetWithChildrenShortcut)
+		self.renameAction.setShortcutContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
 		
 		self.moveUpAction=QAction("Move up", self)
 		self.moveUpAction.setShortcut(QKeySequence("Ctrl+Shift+Up"))
 		self.moveUpAction.setStatusTip("Move selected items up")
 		self.moveUpAction.triggered.connect(self.onMoveUp)
-		self.moveUpAction.setShortcutContext(Qt.WidgetWithChildrenShortcut)
+		self.moveUpAction.setShortcutContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
 		
 		self.moveDownAction=QAction("Move down", self)
 		self.moveDownAction.setShortcut(QKeySequence("Ctrl+Shift+Down"))
 		self.moveDownAction.setStatusTip("Move selected items down")
 		self.moveDownAction.triggered.connect(self.onMoveDown)
-		self.moveDownAction.setShortcutContext(Qt.WidgetWithChildrenShortcut)
+		self.moveDownAction.setShortcutContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
 		
 		self.addBeforeAction=QAction("Add item before", self)
 		self.addBeforeAction.setShortcuts([
@@ -467,7 +471,7 @@ class QPTreeView(QTreeView):
 		])
 		self.addBeforeAction.setStatusTip("Add item before")
 		self.addBeforeAction.triggered.connect(self.onAddBefore)
-		self.addBeforeAction.setShortcutContext(Qt.WidgetWithChildrenShortcut)
+		self.addBeforeAction.setShortcutContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
 		
 		self.addAfterAction=QAction("Add item after", self)
 		self.addAfterAction.setShortcuts([
@@ -476,25 +480,25 @@ class QPTreeView(QTreeView):
 		])
 		self.addAfterAction.setStatusTip("Add item after")
 		self.addAfterAction.triggered.connect(self.onAddAfter)
-		self.addAfterAction.setShortcutContext(Qt.WidgetWithChildrenShortcut)
+		self.addAfterAction.setShortcutContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
 		
 		self.cutAction=QAction("Cut", self)
-		self.cutAction.setShortcut(QKeySequence.Cut)
+		self.cutAction.setShortcut(QKeySequence(QKeySequence.StandardKey.Cut))
 		self.cutAction.setStatusTip("Move items to clipboard")
 		self.cutAction.triggered.connect(self.onCut)
-		self.cutAction.setShortcutContext(Qt.WidgetWithChildrenShortcut)
+		self.cutAction.setShortcutContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
 		
 		self.copyAction=QAction("Copy", self)
-		self.copyAction.setShortcut(QKeySequence.Copy)
+		self.copyAction.setShortcut(QKeySequence(QKeySequence.StandardKey.Copy))
 		self.copyAction.setStatusTip("Copy items to clipboard")
 		self.copyAction.triggered.connect(self.onCopy)
-		self.copyAction.setShortcutContext(Qt.WidgetWithChildrenShortcut)
+		self.copyAction.setShortcutContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
 		
 		self.pasteAction=QAction("Paste", self)
-		self.pasteAction.setShortcut(QKeySequence.Paste)
+		self.pasteAction.setShortcut(QKeySequence(QKeySequence.StandardKey.Paste))
 		self.pasteAction.setStatusTip("Paste items from clipboard")
 		self.pasteAction.triggered.connect(self.onPaste)
-		self.pasteAction.setShortcutContext(Qt.WidgetWithChildrenShortcut)
+		self.pasteAction.setShortcutContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
 		
 		# Add actions to widget
 		self.addAction(self.cutAction)
@@ -527,7 +531,7 @@ class QPTreeView(QTreeView):
 	
 	# Force commit of uncommited changes
 	def forceCommit(self):
-		ndx=self.currentIndex();
+		ndx=self.currentIndex()
 		if ndx.isValid():
 			self.currentChanged(ndx, ndx)
 	
@@ -690,7 +694,7 @@ class QPTreeView(QTreeView):
 	def writeCurrentIndex(self, index):
 		self.selectionModel().setCurrentIndex(
 			self.model().index(index.row(), 0, index.parent()) if index is not None else QModelIndex(), 
-			QItemSelectionModel.NoUpdate
+			QItemSelectionModel.SelectionFlag.NoUpdate
 		)
 	
 	def writeSelection(self, indexes):
@@ -700,11 +704,11 @@ class QPTreeView(QTreeView):
 				sel.select(ndx, ndx)
 		self.selectionModel().select(
 			sel, 
-			QItemSelectionModel.ClearAndSelect
+			QItemSelectionModel.SelectionFlag.ClearAndSelect
 		)
 	
 	# Copy action handler
-	@pyqtSlot(bool)
+	@Slot(bool)
 	def onCopy(self, checked):
 		# Get selection
 		indexes=self.readSelectedIndexes()
@@ -716,7 +720,7 @@ class QPTreeView(QTreeView):
 			treeToClipboard(payload)
 	
 	# Cut action handler
-	@pyqtSlot(bool)
+	@Slot(bool)
 	def onCut(self, checked):
 		self.onCopy(checked)
 		self.onDeleteNodes(checked)
@@ -789,7 +793,7 @@ class QPTreeView(QTreeView):
 				return None, None
 			
 	# Paste action handler
-	@pyqtSlot(bool)
+	@Slot(bool)
 	def onPaste(self, checked):
 		lcItemClassName=lcTreeItemClassNameOnClipboard()
 		if lcItemClassName is None:
@@ -819,7 +823,7 @@ class QPTreeView(QTreeView):
 		self.writeSelection(sel)
 			
 	# Select all action handler
-	@pyqtSlot(bool)
+	@Slot(bool)
 	def onSelectAll(self, checked):
 		# Get selection
 		indexes=self.readSelectedIndexes()
@@ -833,7 +837,7 @@ class QPTreeView(QTreeView):
 			self.writeSelection(sel)
 	
 	# Invert selection action handler
-	@pyqtSlot(bool)
+	@Slot(bool)
 	def onInvertSelection(self, checked):
 		# Get selection
 		indexes=self.readSelectedIndexes()
@@ -850,7 +854,7 @@ class QPTreeView(QTreeView):
 			self.writeSelection(sel)
 	
 	# Delete nodes action handler
-	@pyqtSlot(bool)
+	@Slot(bool)
 	def onDeleteNodes(self, checked):
 		# Get selection
 		indexes=self.readSelectedIndexes()
@@ -880,7 +884,7 @@ class QPTreeView(QTreeView):
 		self.writeCurrentIndex(ndxlist[-1])
 	
 	# Expand nodes action handler
-	@pyqtSlot(bool)
+	@Slot(bool)
 	def onExpandNodes(self, checked):
 		# Get selection
 		indexes=self.readSelectedIndexes()
@@ -889,7 +893,7 @@ class QPTreeView(QTreeView):
 				self.setExpanded(index, True)
 	
 	# Collapse nodes action handler
-	@pyqtSlot(bool)
+	@Slot(bool)
 	def onCollapseNodes(self, checked):
 		# Get selection
 		indexes=self.readSelectedIndexes()
@@ -898,7 +902,7 @@ class QPTreeView(QTreeView):
 				self.setExpanded(index, False)
 		
 	# Rename node action handler
-	@pyqtSlot(bool)
+	@Slot(bool)
 	def onRenameNode(self, checked):
 		# Get selection
 		indexes=self.readSelectedIndexes()
@@ -908,7 +912,7 @@ class QPTreeView(QTreeView):
 				self.edit(indexes[0])
 				
 	# Move up action handler
-	@pyqtSlot(bool)
+	@Slot(bool)
 	def onMoveUp(self, checked):
 		indexes=self.readSelectedIndexes()
 		current=self.currentIndex()
@@ -940,7 +944,7 @@ class QPTreeView(QTreeView):
 		self.writeCurrentIndex(ndxlist[-1])
 	
 	# Move down action handler
-	@pyqtSlot(bool)
+	@Slot(bool)
 	def onMoveDown(self, checked):
 		indexes=self.readSelectedIndexes()
 		current=self.currentIndex()
@@ -1010,10 +1014,11 @@ class QPTreeView(QTreeView):
 			mb.setWindowTitle("Create child or sibling?")
 			mb.setText("Do you want to create a child or a sibling of the selected node?")
 			chb=QPushButton("Child", self)
-			mb.addButton(chb, QMessageBox.AcceptRole)
-			mb.addButton("Sibling", QMessageBox.RejectRole)
+			mb.addButton(chb, QMessageBox.ButtonRole.AcceptRole)
+			mb.addButton("Sibling", QMessageBox.ButtonRole.RejectRole)
 			mb.setDefaultButton(chb)
-			if mb.exec_()==QMessageBox.AcceptRole:
+			mb.exec()
+			if mb.clickedButton()==chb:
 				createSibling=False
 			else:
 				createChild=False
@@ -1024,7 +1029,7 @@ class QPTreeView(QTreeView):
 			return False, pIndex, pItemPath, index.row(), itemPath.countChildren()
 		
 	# Add node before action handler
-	@pyqtSlot(bool)
+	@Slot(bool)
 	def onAddBefore(self, checked):
 		createChild, parentIndex, parentItemPath, itemRow, nItems = self.siblingOrChild()
 		
@@ -1063,7 +1068,7 @@ class QPTreeView(QTreeView):
 			self.edit(newItemIndex)
 		
 	# Add node after action handler
-	@pyqtSlot(bool)
+	@Slot(bool)
 	def onAddAfter(self, checked):
 		createChild, parentIndex, parentItemPath, itemRow, nItems = self.siblingOrChild()
 		
@@ -1134,17 +1139,17 @@ class QPTreeView(QTreeView):
 	def activateItem(self, index=None):
 		if index is None:
 			index=self.model().index(0, 0, QModelIndex())
-		self.selectionModel().setCurrentIndex(index, QItemSelectionModel.Select)
+		self.selectionModel().setCurrentIndex(index, QItemSelectionModel.SelectionFlag.Select)
 		
 	# Emit when selection changes, list contains the indices of selected items
-	treeSelectionChanged=pyqtSignal(list)
+	treeSelectionChanged=Signal(list)
 	
 	# Emit when current item changes
-	treeCurrentItemChanged=pyqtSignal(QModelIndex, QModelIndex)
+	treeCurrentItemChanged=Signal(QModelIndex, QModelIndex)
 	
 	# Deselect previously selected children of different parent
 	# Emit selectionChanged signal
-	@pyqtSlot(QItemSelection, QItemSelection)
+	@Slot(QItemSelection, QItemSelection)
 	def handleSelectionChange(self, selected, deselected):
 		# Get selection
 		selectionModel=self.selectionModel()
@@ -1169,7 +1174,7 @@ class QPTreeView(QTreeView):
 					bad.select(index, index)
 		
 		# Deselect all items in bad selection
-		selectionModel.select(bad, QItemSelectionModel.Deselect)
+		selectionModel.select(bad, QItemSelectionModel.SelectionFlag.Deselect)
 		
 		# Get indexes of all selected items
 		indexes=selectionModel.selection().indexes()
@@ -1180,20 +1185,17 @@ class QPTreeView(QTreeView):
 		# Adjust availability of actions
 		self.contextMenuEnableActions()
 		
-	@pyqtSlot(QModelIndex, QModelIndex)
+	@Slot(QModelIndex, QModelIndex)
 	def handleCurrentChange(self, index, previousIndex):
 		self.treeCurrentItemChanged.emit(index, previousIndex)
 	
 	
 if __name__=='__main__':
 	from pprint import pprint
-	import sip 
 	import sys
 	import sampledata
 	from .treeitems import QPTreeItemProjectRoot
 
-	sip.setdestroyonexit(True)
-	
 	app = QApplication(sys.argv)
 	
 	w=QWidget()
@@ -1203,7 +1205,7 @@ if __name__=='__main__':
 	m=QPTreeModel(QPTreeItemProjectRoot("Project", sampledata.data, sampledata.data), parent=tv)
 	tv.setModel(m)
 	
-	@pyqtSlot(bool)
+	@Slot(bool)
 	def action(checked):
 		pprint(sampledata.data)
 		m.beginLayoutChange(QModelIndex())
@@ -1223,7 +1225,7 @@ if __name__=='__main__':
 	vl.addWidget(b)
 	
 	w.show()
-	app.exec_()
+	app.exec()
 	
 	pprint(sampledata.data)
 	

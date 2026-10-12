@@ -2,9 +2,9 @@
 .. inheritance-diagram:: pyopus.plotter.plotwidget
     :parts: 1
 	
-**PyQt canvas for displaying Matplotlib plots**
+**PySide6 canvas for displaying Matplotlib plots**
 
-This module provides a PyQt canvas for Matplotlib to render its plots on. 
+This module provides a PySide6 canvas for Matplotlib to render its plots on. 
 The canvas supports zooming and displays cursor position in axes coordinates 
 as the cursor moves across the canvas. 
 
@@ -15,19 +15,19 @@ The module also provides saving of the plots to raster (e.g. PNG) or vector
 files (e.g. Postscript). 
 """
 
-from PyQt5.QtWidgets import *
-from PyQt5.QtGui import *
-from PyQt5.QtCore import *
+from PySide6.QtWidgets import *
+from PySide6.QtGui import *
+from PySide6.QtCore import *
 
 import sys
 import os.path
 import weakref
 
 import matplotlib
-matplotlib.use('Qt5Agg')
+matplotlib.use('QtAgg')
 from matplotlib import rcParams
 from matplotlib.backends.backend_agg import RendererAgg
-from matplotlib.backends.backend_qt5agg import FigureCanvasQTAgg as FigureCanvas
+from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg as FigureCanvas
 from matplotlib.figure import Figure
 
 __version__ = '1.0'
@@ -140,8 +140,8 @@ class QPOverlay(QWidget):
 	def __init__(self, parent=None, enableCrosshair=True, enableRubberband=True):
 		QWidget.__init__(self, parent)
 		
-		self.setAttribute(Qt.WA_TransparentForMouseEvents, True)
-		self.setAttribute(Qt.WA_TranslucentBackground, True)
+		self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
+		self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
 		
 		# self.setFocusPolicy(Qt.NoFocus)
 		
@@ -198,7 +198,7 @@ class QPOverlay(QWidget):
 		"""
 		painter = QPainter()
 		painter.begin(self)
-		painter.setRenderHint(QPainter.Antialiasing, False)
+		painter.setRenderHint(QPainter.RenderHint.Antialiasing, False)
 		
 		if self.rubberbandEnabled and self.pos0 is not None and self.pos is not None:
 			p=painter.pen()
@@ -216,7 +216,7 @@ class QPOverlay(QWidget):
 			w=abs(x-x0)
 			h=abs(y-y0)
 			
-			painter.fillRect(xo, yo, w, h, QColor(0, 0, 128, 32))
+			painter.fillRect(int(xo), int(yo), int(w), int(h), QColor(0, 0, 128, 32))
 		
 		if self.crosshairEnabled and self.crosshair is not None:
 			p=painter.pen()
@@ -228,7 +228,8 @@ class QPOverlay(QWidget):
 			painter.drawLine(0, int(y), self.width(), int(y))
 			painter.drawLine(int(x), 0, int(x), self.height())
 		
-		painter.setPen(QPen(Qt.NoPen))   
+		painter.setPen(QPen(Qt.PenStyle.NoPen))
+		painter.end()   
 		
 	def keyPressEvent(self, event):
 		"""
@@ -244,7 +245,7 @@ class QPOverlay(QWidget):
 
 class QPFigureCanvas(FigureCanvas):
 	"""
-	A Matplotlib canvas suitable for embedding in PyQt5 applications. 
+	A Matplotlib canvas suitable for embedding in PySide6 applications. 
 	
 	For *parent* see PyQt documentation. 
 	
@@ -316,8 +317,8 @@ class QPFigureCanvas(FigureCanvas):
 		
 		FigureCanvas.setSizePolicy(
 			self,
-			QSizePolicy.Expanding,
-			QSizePolicy.Expanding
+			QSizePolicy.Policy.Expanding,
+			QSizePolicy.Policy.Expanding
 		)
 		
 		FigureCanvas.updateGeometry(self)
@@ -374,12 +375,12 @@ class QPFigureCanvas(FigureCanvas):
 	"""
 	Signal that gets emitted every time crosshair moves. 
 	"""
-	newCoordinates=pyqtSignal(list)
+	newCoordinates=Signal(list)
 	
 	"""
 	Signal that gets emitted every time rubberband is changed 
 	"""
-	newSelection=pyqtSignal(list)
+	newSelection=Signal(list)
 	
 	def _to_data_coords(self, axes, x, y):
 		"""
@@ -458,14 +459,14 @@ class QPFigureCanvas(FigureCanvas):
 		# If we are inside axes 
 		if axes is not None:
 			# Set a cross cursor and draw crosshairs
-			self.setCursor(Qt.BlankCursor)
+			self.setCursor(Qt.CursorShape.BlankCursor)
 			self.overlay.setCrosshair((x, y))
 		else:
 			# Outside axes
 			# If there is any rubberband, it remains where it was
 			
 			# Normal cursor, no crosshairs
-			self.setCursor(Qt.ArrowCursor)
+			self.setCursor(Qt.CursorShape.ArrowCursor)
 			self.overlay.setCrosshair(None)
 		
 		# Update coordinates display
@@ -573,10 +574,10 @@ class QPFigureCanvas(FigureCanvas):
 			
 		# Normal cursor if no axes
 		if axes is None:
-			self.setCursor(Qt.ArrowCursor)
+			self.setCursor(Qt.CursorShape.ArrowCursor)
 		else:
 			# No cursor if we have axes
-			self.setCursor(Qt.BlankCursor)
+			self.setCursor(Qt.CursorShape.BlankCursor)
 	
 	def enablePicking(self, axes, width=8):
 		"""
@@ -633,7 +634,7 @@ class QPFigureCanvas(FigureCanvas):
 		Enable or disable drawing crosshair when mouse cursor moves 
 		inside a matplotlib axes.
 		"""
-		self.crosshair=overlay.showCrosshair(state)
+		self.crosshair=self.overlay.showCrosshair(state)
 	
 	def showRubberband(self, state):
 		"""
@@ -713,13 +714,13 @@ class QPPlotWindow(QMainWindow):
 	"""
 	This signal is emitted whenever the window is about to close. 
 	"""
-	windowClosing=pyqtSignal(QWidget)
+	windowClosing=Signal(QWidget)
 	
 	"""
 	This signal is emitted when the user requests closing 
 	of all plot windows. 
 	"""
-	closeAllRequest=pyqtSignal()
+	closeAllRequest=Signal()
 	
 	def createStatusBar(self):
 		"""
@@ -727,7 +728,7 @@ class QPPlotWindow(QMainWindow):
 		"""
 		return self.statusBar()
 	
-	@pyqtSlot(list)
+	@Slot(list)
 	def updateCoordinates(self, data):
 		"""
 		Updates the coordinates display in status bar. 
@@ -742,7 +743,7 @@ class QPPlotWindow(QMainWindow):
 		self.fileMenu=self.menuBar().addMenu("&File")
 		
 		newAction=QAction("&Save as...", self)
-		newAction.setShortcuts(QKeySequence("CTRL+S"))
+		newAction.setShortcut(QKeySequence("CTRL+S"))
 		newAction.setStatusTip("Save plot to a file")
 		newAction.triggered.connect(self.onFileSave)
 		self.fileMenu.addAction(newAction)
@@ -750,7 +751,7 @@ class QPPlotWindow(QMainWindow):
 		self.fileMenu.addSeparator()
 		
 		closeAction=QAction("&Close window", self)
-		closeAction.setShortcuts(QKeySequence("CTRL+W"))
+		closeAction.setShortcut(QKeySequence("CTRL+W"))
 		closeAction.setStatusTip("Close window")
 		closeAction.triggered.connect(self.onClose)
 		self.fileMenu.addAction(closeAction)
@@ -768,7 +769,7 @@ class QPPlotWindow(QMainWindow):
 		aboutAction.triggered.connect(self.onAbout)
 		self.helpMenu.addAction(aboutAction)
 		
-	@pyqtSlot()
+	@Slot()
 	def onAbout(self):
 		"""
 		Handles the Help/About option. 
@@ -784,14 +785,14 @@ class QPPlotWindow(QMainWindow):
 			'</p>'
 		)
 	
-	@pyqtSlot()
+	@Slot()
 	def onClose(self):
 		"""
 		Handles the File/Close option. 
 		"""
 		self.close()
 	
-	@pyqtSlot()
+	@Slot()
 	def onCloseAll(self):
 		"""
 		Handles the File/Close all windows option. 
@@ -806,7 +807,7 @@ class QPPlotWindow(QMainWindow):
 		self.windowClosing.emit(self)
 		e.accept()
 		
-	@pyqtSlot()
+	@Slot()
 	def onFileSave(self):
 		"""
 		Handles File/Save option. 
@@ -818,12 +819,12 @@ class QPPlotWindow(QMainWindow):
 		]
 		
 		dialog=QFileDialog(self)
-		dialog.setWindowModality(Qt.WindowModal);
-		dialog.setAcceptMode(QFileDialog.AcceptSave);
+		dialog.setWindowModality(Qt.WindowModality.WindowModal)
+		dialog.setAcceptMode(QFileDialog.AcceptMode.AcceptSave)
 		dialog.setDirectory(os.getcwd())
 		dialog.setNameFilters(filters)
 		
-		if (dialog.exec_() != QDialog.Accepted):
+		if (dialog.exec() != QDialog.DialogCode.Accepted.value):
 			return
 		
 		fileName=dialog.selectedFiles()[0]
@@ -861,11 +862,8 @@ class QPPlotWindow(QMainWindow):
 
 
 if __name__ == '__main__':
-	import sip 
 	import sys
-	
-	sip.setdestroyonexit(False)
-	
+
 	app = QApplication(sys.argv)
 	
 	#w=QPPlotWindow(figsize=(6,4), dpi=72)
@@ -875,5 +873,5 @@ if __name__ == '__main__':
 	a.plot([0,1,2,3], [4,3,2,5], 'r')
 		
 	w.show()
-	app.exec_()
+	app.exec()
 	

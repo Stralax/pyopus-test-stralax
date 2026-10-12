@@ -1,13 +1,13 @@
 """
-**Threaded plotting support based on Matplotlib and PyQt5**
+**Threaded plotting support based on Matplotlib and PySide6**
 
-This module uses PyQt5. 
+This module uses PySide6. 
 
 It provides the basic plot window managemet that is performed in a separate 
 thread so that MATLAB style plotting is possible in Python. The rendering is 
-performed by Matplotlib on a PyQt canvas. 
+performed by Matplotlib on a PySide6 canvas.
 
-Because this module depends on Matplotlib and PyQt5 its members are not 
+Because this module depends on Matplotlib and PySide6 its members are not 
 imported into the main PyOPUS module. 
 
 You can import the plotting interface as::

@@ -1,6 +1,6 @@
-from PyQt5.QtWidgets import *
-from PyQt5.QtGui import *
-from PyQt5.QtCore import *
+from PySide6.QtWidgets import *
+from PySide6.QtGui import *
+from PySide6.QtCore import *
 
 from .style import enableWidget
 from .table import *
@@ -37,7 +37,7 @@ class QPWizardCorners(QWizard):
 	# No need to define accept, caller can check the ok member
 	
 	def output(self):
-		if self.result()==QDialog.Accepted:
+		if self.result()==QDialog.DialogCode.Accepted.value:
 			return self.pp.corners
 		else:
 			return None
@@ -112,7 +112,7 @@ class HeadsPage(QWizardPage):
 		return False
 	
 	# Trigger when something that affects the state of the Next button is changed
-	@pyqtSlot(int)
+	@Slot(int)
 	def pageChanged(self, flag):
 		self.completeChanged.emit()
 	
@@ -129,13 +129,13 @@ class QPModulesTableModel(QPTableModel):
 	def data(self, index, role):
 		if not index.isValid():
 			return None
-		elif role == Qt.DisplayRole or role == Qt.EditRole:
+		elif role == Qt.ItemDataRole.DisplayRole or role == Qt.ItemDataRole.EditRole:
 			row=index.row()
 			col=index.column()
-			return QVariant(self.mylist[row][col])
+			return self.mylist[row][col]
 		else:
 			return None
-	
+
 	def setData(self, index, value, role):
 		row=index.row()
 		col=index.column()
@@ -143,7 +143,7 @@ class QPModulesTableModel(QPTableModel):
 			self.mylist[row][col]=value
 			self.dataChanged.emit(index, index)
 			return True
-		
+
 		return False
 	
 class ModulesPage(QWizardPage):
@@ -158,7 +158,7 @@ class ModulesPage(QWizardPage):
 		self.setTitle("Module groups")
 		self.tableModel=QPModulesTableModel(self.table, parent=self)
 		self.tableWidget=QPTable(self.tableModel, canCreate=False, canDelete=False, parent=self)
-		self.tableWidget.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeToContents)
+		self.tableWidget.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
 		
 		self.registerField("modulemodel", self.tableWidget, "dataModel")
 		
@@ -228,13 +228,13 @@ class QPParamsTableModel(QPTableModel):
 	def data(self, index, role):
 		if not index.isValid():
 			return None
-		elif role == Qt.DisplayRole or role == Qt.EditRole:
+		elif role == Qt.ItemDataRole.DisplayRole or role == Qt.ItemDataRole.EditRole:
 			row=index.row()
 			col=index.column()
-			return QVariant(self.mylist[row][col])
+			return self.mylist[row][col]
 		else:
 			return None
-	
+
 	def setData(self, index, value, role):
 		row=index.row()
 		col=index.column()
@@ -258,7 +258,7 @@ class ParametersPage(QWizardPage):
 		self.setTitle("Parameter values")
 		self.tableModel=QPParamsTableModel(self.table, parent=self)
 		self.tableWidget=QPTable(self.tableModel, parent=self)
-		self.tableWidget.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeToContents)
+		self.tableWidget.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
 		
 		self.registerField("parammodel", self.tableWidget, "dataModel")
 		
@@ -348,7 +348,7 @@ class NamingPage(QWizardPage):
 		layout.addStretch(1)
 		self.setLayout(layout)
 	
-	@pyqtSlot(int)
+	@Slot(int)
 	def onEnumerateChanged(self, newVal):
 		enableWidget(self.startBox, newVal)
 	
@@ -360,7 +360,7 @@ class NamingPage(QWizardPage):
 		
 		self.setField("prefix", "c")
 		self.setField("enumerate", True)
-		self.setField("start", 1)
+		self.setField("start", "1")
 		
 	# Disable cleanup, keep last set values
 	def cleanupPage(self):
@@ -530,16 +530,13 @@ class PreviewPage(QWizardPage):
 	
 if __name__ == '__main__':
 	from pprint import pprint
-	import sip 
 	import sys
 	import sampledata
-	sip.setdestroyonexit(True)
-
 	app = QApplication(sys.argv)
 	
 	w=QPWizardCorners(sampledata.data)
 	w.setModal(True)
-	w.exec_()
+	w.exec()
 	
 	corners = w.output()
 	if corners is not None:

@@ -4,7 +4,7 @@
 	
 **Manager for Matplotlib plot windows**
 
-The graphical part (PyQt + MatPlotLib) is running in a thread and the 
+The graphical part (PySide6 + MatPlotLib) is running in a thread and the 
 part that issues the plotting commands (defined in the 
 :mod:`~pyopus.plotter.interface` module) runs in the main thread (or process). 
 
@@ -52,7 +52,7 @@ def GUIentry(args, queue, lock):
 	# Importing takes place in GUI thread
 	# messagePoster signal will be created in the GUI thread
 	# app.exec_ must be called in the thread where app was created. 
-	from PyQt5.QtWidgets import QApplication
+	from PySide6.QtWidgets import QApplication
 	from .controlw import QPControlWindow
 	
 	app=QApplication(args)
@@ -70,7 +70,7 @@ def GUIentry(args, queue, lock):
 	queue.put(app, True)
 	
 	# Enter GUI main loop. 
-	app.exec_()
+	app.exec()
 	
 	# At the end of tghe GUi main loop send True via response queue. 
 	# The join() method blocks until it receives this value. 
@@ -110,7 +110,7 @@ class QPController(object):
 			self.guiThread=threading.Thread(
 				target=GUIentry, args=[[fn], self.responseQueue, self.lock]
 			)
-			self.guiThread.setDaemon(True)
+			self.guiThread.daemon=True
 			self.guiThread.start()
 			# Get the control app from the GUI (wait for thread to start)
 			self.controlWindow=self.responseQueue.get(True)
@@ -120,18 +120,32 @@ class QPController(object):
 			# Get meta methods 
 			self.cwMetaProcessMessage=self.cwMetaObj.method(
 				self.cwMetaObj.indexOfMethod(
-					self.cwMetaObj.normalizedSignature("processMessage(PyQt_PyObject)")
+					# normalizedSignature() returns QByteArray, indexOfMethod() needs str in PySide6
+					self.cwMetaObj.normalizedSignature("processMessage(PyObject)").data().decode("utf-8")
 				)
 			)
 			
 			#print(self.cwMetaProcessMessage)
 			#print("gaga", self.cwMetaFigureDraw.typeName())
 			
-			# Import Qt stuff locally after the GUI is running and Qt was imported in the GUI thread. 
-			# This way the GUI thread will be the Qt main thread. 
-			from PyQt5 import QtCore #, PyQt_PyObject
-			self.QtCore=QtCore
-			# self.PyQt_PyObject=PyQt_PyObject
+		# Import Qt stuff locally after the GUI is running and Qt was imported in the GUI thread. 
+		# This way the GUI thread will be the Qt main thread. 
+		from PySide6 import QtCore #, PyObject
+		self.QtCore=QtCore
+		# Q_ARG(object, ...) with QMetaMethod.invoke() does not work in PySide6
+		# (no QMetaType for a Python object). Use a signal of a helper object
+		# connected to the control window's processMessage() slot with
+		# a queued connection instead.
+		# The response is picked up from the response queue in postMessage(),
+		# so there is no need for a blocking connection.
+		class MessagePoster(QtCore.QObject):
+			post=QtCore.Signal(object)
+
+		self.poster=MessagePoster()
+		self.poster.post.connect(
+			self.controlWindow.processMessage,
+			QtCore.Qt.ConnectionType.QueuedConnection
+		)
 			
 	def checkIfAlive(self):
 		"""
@@ -183,10 +197,8 @@ class QPController(object):
 		via a meta object and picks up the return value from the response queue. 
 		"""
 		if self.checkIfAlive():
-			self.cwMetaProcessMessage.invoke(
-				self.controlWindow, self.QtCore.Qt.BlockingQueuedConnection, 
-				self.QtCore.Q_ARG(object, message)
-			)
+			# Queued signal, processMessage() runs in the GUI thread
+			self.poster.post.emit(message)
 			response=self.responseQueue.get()
 			return response
 		else:
@@ -223,7 +235,7 @@ class QPController(object):
 	def lockGUI(self):
 		"""
 		Marks the beginning of a section of code where Matplotlib API calls are 
-		made. Locking prevents these calls from interfering with the PyQt
+		made. Locking prevents these calls from interfering with the PySide6
 		event loop and crashing the application. 
 		"""
 		# Lock if not already locked
@@ -235,7 +247,7 @@ class QPController(object):
 	def unlockGUI(self):
 		"""
 		Marks the end of a section of code where Matplotlib API calls are made. 
-		It reenables the PyQt event loop.  
+		It reenables the PySide6 event loop.
 		"""
 		if self.locked:
 			# print("Unlocking GUI")
@@ -244,11 +256,8 @@ class QPController(object):
 			
 
 if __name__=='__main__':
-	import sip 
 	import sys
-	
-	sip.setdestroyonexit(False)
-	
+
 	c=QPController()
 	c.startGUI()
 	

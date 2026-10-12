@@ -2,9 +2,9 @@
 Editable grid. 
 '''
 import operator
-from PyQt5.QtWidgets import *
-from PyQt5.QtGui import *
-from PyQt5.QtCore import *
+from PySide6.QtWidgets import *
+from PySide6.QtGui import *
+from PySide6.QtCore import *
 from copy import deepcopy
 from .. import PyOpusError
 from .style import showMenuShortcuts
@@ -26,8 +26,8 @@ class QSHTableView(QTableView):
 	
 	sh=None
 	
-	newTopRow=pyqtSignal(bool)
-	newBottomRow=pyqtSignal(bool)
+	newTopRow=Signal(bool)
+	newBottomRow=Signal(bool)
 	
 	def computeSizeHint(self):
 		w = self.verticalHeader().width() + self.frameWidth()*2
@@ -52,7 +52,7 @@ class QSHTableView(QTableView):
 	
 	# Override for Tab/Backtab row adding
 	def keyPressEvent(self, ke):
-		if ke.key()==Qt.Key_Tab:
+		if ke.key()==Qt.Key.Key_Tab:
 			ndx=self.currentIndex()
 			if (
 				ndx.row()==self.model().rowCount()-1 and 
@@ -60,7 +60,7 @@ class QSHTableView(QTableView):
 			):
 				self.newBottomRow.emit(True)
 				
-		if ke.key()==Qt.Key_Backtab:
+		if ke.key()==Qt.Key.Key_Backtab:
 			ndx=self.currentIndex()
 			if (ndx.row()==0 and ndx.column()==0):
 				self.newTopRow.emit(True)
@@ -76,7 +76,7 @@ class QPTable(QWidget):
 		self, model, stretch=None, buttons=False, 
 		 canDelete=True, canCreate=True, canMove=True, 
 		 canCopy=True, canPaste=True, extendOnPaste=True, 
-		 selectionBehavior=QAbstractItemView.SelectItems, 
+		 selectionBehavior=QAbstractItemView.SelectionBehavior.SelectItems,
 		 parent=None, *args
 	):
 		QWidget.__init__(self, parent=parent, *args)
@@ -107,7 +107,7 @@ class QPTable(QWidget):
 		if stretch is not None:
 			for ii in range(len(stretch)):
 				if stretch[ii]:
-					self.table_view.horizontalHeader().setSectionResizeMode(ii, QHeaderView.Stretch)
+					self.table_view.horizontalHeader().setSectionResizeMode(ii, QHeaderView.ResizeMode.Stretch)
 		
 		layout = QVBoxLayout(self)
 		layout.setContentsMargins(0, 0, 0, 0)
@@ -116,34 +116,34 @@ class QPTable(QWidget):
 		
 		# Prepare actions
 		self.cutAction=QAction("Cut", self)
-		self.cutAction.setShortcut(QKeySequence.Cut)
+		self.cutAction.setShortcut(QKeySequence(QKeySequence.StandardKey.Cut))
 		self.cutAction.setStatusTip("Move cells to clipboard")
 		self.cutAction.triggered.connect(self.onCut)
-		self.cutAction.setShortcutContext(Qt.WidgetWithChildrenShortcut)
+		self.cutAction.setShortcutContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
 		
 		self.copyAction=QAction("Copy", self)
-		self.copyAction.setShortcut(QKeySequence.Copy)
+		self.copyAction.setShortcut(QKeySequence(QKeySequence.StandardKey.Copy))
 		self.copyAction.setStatusTip("Copy cells to clipboard")
 		self.copyAction.triggered.connect(self.onCopy)
-		self.copyAction.setShortcutContext(Qt.WidgetWithChildrenShortcut)
+		self.copyAction.setShortcutContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
 		
 		self.pasteAction=QAction("Paste", self)
-		self.pasteAction.setShortcut(QKeySequence.Paste)
+		self.pasteAction.setShortcut(QKeySequence(QKeySequence.StandardKey.Paste))
 		self.pasteAction.setStatusTip("Paste cells from clipboard")
 		self.pasteAction.triggered.connect(self.onPaste)
-		self.pasteAction.setShortcutContext(Qt.WidgetWithChildrenShortcut)
+		self.pasteAction.setShortcutContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
 		
 		self.selectAllAction=QAction("Select all", self)
-		self.selectAllAction.setShortcut(QKeySequence.SelectAll)
+		self.selectAllAction.setShortcut(QKeySequence(QKeySequence.StandardKey.SelectAll))
 		self.selectAllAction.setStatusTip("Select all cells")
 		self.selectAllAction.triggered.connect(self.onSelectAll)
-		self.selectAllAction.setShortcutContext(Qt.WidgetWithChildrenShortcut)
+		self.selectAllAction.setShortcutContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
 		
 		self.invertSelectionAction=QAction("Invert selection", self)
 		self.invertSelectionAction.setShortcut(QKeySequence("Ctrl+I"))
 		self.invertSelectionAction.setStatusTip("Invert selection")
 		self.invertSelectionAction.triggered.connect(self.onInvertSelection)
-		self.invertSelectionAction.setShortcutContext(Qt.WidgetWithChildrenShortcut)
+		self.invertSelectionAction.setShortcutContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
 		
 		self.addBeforeAction=QAction("Add row before", self)
 		self.addBeforeAction.setShortcuts([
@@ -152,7 +152,7 @@ class QPTable(QWidget):
 		])
 		self.addBeforeAction.setStatusTip("Add row before")
 		self.addBeforeAction.triggered.connect(self.onAddBefore)
-		self.addBeforeAction.setShortcutContext(Qt.WidgetWithChildrenShortcut)
+		self.addBeforeAction.setShortcutContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
 		
 		self.addAfterAction=QAction("Add row after", self)
 		self.addAfterAction.setShortcuts([
@@ -161,31 +161,31 @@ class QPTable(QWidget):
 		])
 		self.addAfterAction.setStatusTip("Add row after")
 		self.addAfterAction.triggered.connect(self.onAddAfter)
-		self.addAfterAction.setShortcutContext(Qt.WidgetWithChildrenShortcut)
+		self.addAfterAction.setShortcutContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
 		
 		self.clearAction=QAction("Clear cells", self)
-		self.clearAction.setShortcut(QKeySequence.Delete)
+		self.clearAction.setShortcut(QKeySequence(QKeySequence.StandardKey.Delete))
 		self.clearAction.setStatusTip("Clear cell contents")
 		self.clearAction.triggered.connect(self.onClear)
-		self.clearAction.setShortcutContext(Qt.WidgetWithChildrenShortcut)
+		self.clearAction.setShortcutContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
 		
 		self.removeRowsAction=QAction("Remove rows", self)
 		self.removeRowsAction.setShortcut(QKeySequence("Ctrl+Delete"))
 		self.removeRowsAction.setStatusTip("Remove rows")
 		self.removeRowsAction.triggered.connect(self.onDeleteSelectedRows)
-		self.removeRowsAction.setShortcutContext(Qt.WidgetWithChildrenShortcut)
+		self.removeRowsAction.setShortcutContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
 		
 		self.moveUpAction=QAction("Move rows up", self)
 		self.moveUpAction.setShortcut(QKeySequence("Ctrl+Shift+Up"))
 		self.moveUpAction.setStatusTip("Move rows up")
 		self.moveUpAction.triggered.connect(self.onMoveSelectedRowsUp)
-		self.moveUpAction.setShortcutContext(Qt.WidgetWithChildrenShortcut)
+		self.moveUpAction.setShortcutContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
 		
 		self.moveDownAction=QAction("Move rows down", self)
 		self.moveDownAction.setShortcut(QKeySequence("Ctrl+Shift+Down"))
 		self.moveDownAction.setStatusTip("Move rows down")
 		self.moveDownAction.triggered.connect(self.onMoveSelectedRowsDown)
-		self.moveDownAction.setShortcutContext(Qt.WidgetWithChildrenShortcut)
+		self.moveDownAction.setShortcutContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
 		
 		self.addAction(self.cutAction)
 		self.addAction(self.copyAction)
@@ -205,39 +205,39 @@ class QPTable(QWidget):
 			self.buttonSelectAll=QPushButton("", self)
 			self.buttonSelectAll.setText(self.selectAllAction.text())
 			self.buttonSelectAll.clicked.connect(self.selectAllAction.trigger)
-			self.buttonSelectAll.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Fixed)
+			self.buttonSelectAll.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
 			hlayout.addWidget(self.buttonSelectAll)
 			
 			self.buttonInvertSelection=QPushButton("", self)
 			self.buttonInvertSelection.setText(self.invertSelectionAction.text())
 			self.buttonInvertSelection.clicked.connect(self.invertSelectionAction.trigger)
-			self.buttonInvertSelection.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Fixed)
+			self.buttonInvertSelection.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
 			hlayout.addWidget(self.buttonInvertSelection)
 			
 			if self.canCreate:
 				self.buttonAddBefore=QPushButton("", self)
 				self.buttonAddBefore.setText(self.addBeforeAction.text())
 				self.buttonAddBefore.clicked.connect(self.addBeforeAction.trigger)
-				self.buttonAddBefore.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Fixed)
+				self.buttonAddBefore.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
 				hlayout.addWidget(self.buttonAddBefore)
 				
 				self.buttonAddAfter=QPushButton("", self)
 				self.buttonAddAfter.setText(self.addAfterAction.text())
 				self.buttonAddAfter.clicked.connect(self.addAfterAction.trigger)
-				self.buttonAddAfter.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Fixed)
+				self.buttonAddAfter.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
 				hlayout.addWidget(self.buttonAddAfter)
 			
 			self.buttonClear=QPushButton("", self)
 			self.buttonClear.setText(self.clearAction.text())
 			self.buttonClear.clicked.connect(self.clearAction.trigger)
-			self.buttonClear.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Fixed)
+			self.buttonClear.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
 			hlayout.addWidget(self.buttonClear)
 			
 			if self.canDelete:
 				self.buttonRemoveRows=QPushButton("", self)
 				self.buttonRemoveRows.setText(self.removeRowsAction.text())
 				self.buttonRemoveRows.clicked.connect(self.removeRowsAction.trigger)
-				self.buttonRemoveRows.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Fixed)
+				self.buttonRemoveRows.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
 				hlayout.addWidget(self.buttonRemoveRows)
 			
 			hlayout.addStretch(1)
@@ -258,7 +258,7 @@ class QPTable(QWidget):
 		self.table_view.newBottomRow.connect(self.onAddAfter)
 		self.table_view.newTopRow.connect(self.onAddBefore)
 	
-	@pyqtSlot(QItemSelection, QItemSelection)
+	@Slot(QItemSelection, QItemSelection)
 	def handleSelectionChange(self, selected, deselected):
 		# selectionModel=self.selectionModel()
 		# selection=selectionModel.selection()
@@ -285,7 +285,7 @@ class QPTable(QWidget):
 		self.read_only=value
 		if value is True:
 			self.storedEditTriggers=self.table_view.editTriggers()
-			self.table_view.setEditTriggers(QAbstractItemView.NoEditTriggers)
+			self.table_view.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
 		else:
 			self.table_view.setEditTriggers(self.storedEditTriggers)
 		
@@ -300,14 +300,14 @@ class QPTable(QWidget):
 			if self.canDelete:
 				self.buttonRemoveRows.setEnabled(not self.read_only)
 			
-	readOnly=pyqtProperty(bool, getReadOnly, setReadOnly)
+	readOnly=Property(bool, getReadOnly, setReadOnly)
 	
 	
 	# dataModel property
 	def getDataModel(self):
 		return self.table_model
 	
-	dataModel=pyqtProperty(QVariant, getDataModel)
+	dataModel=Property(object, getDataModel)
 	
 	
 	def horizontalHeader(self):
@@ -334,9 +334,7 @@ class QPTable(QWidget):
 		data=[]
 		m=self.table_model
 		for row, col in ndxs:
-			val=m.data(self.table_model.index(row, col), Qt.EditRole)
-			if type(val)==QVariant:
-				val=val.value()
+			val=m.data(self.table_model.index(row, col), Qt.ItemDataRole.EditRole)
 			data.append(val)
 		
 		return data
@@ -398,7 +396,7 @@ class QPTable(QWidget):
 			row, col = index
 			self.table_view.selectionModel().setCurrentIndex(
 				self.table_model.index(row, col) if index is not None else QModelIndex(), 
-				QItemSelectionModel.NoUpdate
+				QItemSelectionModel.SelectionFlag.NoUpdate
 			)
 	
 	def writeSelection(self, indexes):
@@ -407,7 +405,7 @@ class QPTable(QWidget):
 		for index in indexes:
 			if index is not None:
 				row, col = index
-				sm.select(self.table_model.index(row, col), QItemSelectionModel.Select)
+				sm.select(self.table_model.index(row, col), QItemSelectionModel.SelectionFlag.Select)
 	
 	def contextMenuEnableActions(self):
 		selection=self.readSelectedIndexes()
@@ -463,7 +461,7 @@ class QPTable(QWidget):
 	def refreshView(self):
 		self.table_model.forceRefresh()
 		
-	@pyqtSlot(bool)
+	@Slot(bool)
 	def onAddBefore(self, checked):
 		if self.read_only:
 			return
@@ -488,7 +486,7 @@ class QPTable(QWidget):
 		self.table_view.computeSizeHint()
 		self.table_view.updateGeometry()
 		
-	@pyqtSlot(bool)
+	@Slot(bool)
 	def onAddAfter(self, checked):
 		if self.read_only:
 			return
@@ -516,7 +514,7 @@ class QPTable(QWidget):
 		self.table_view.computeSizeHint()
 		self.table_view.updateGeometry()
 		
-	@pyqtSlot(bool)
+	@Slot(bool)
 	def onClear(self, checked):
 		if self.read_only:
 			return
@@ -530,7 +528,7 @@ class QPTable(QWidget):
 		self.table_view.computeSizeHint()
 		self.table_view.updateGeometry()
 		
-	@pyqtSlot(bool)
+	@Slot(bool)
 	def onDeleteSelectedRows(self, checked):
 		if self.read_only:
 			return
@@ -565,7 +563,7 @@ class QPTable(QWidget):
 		self.table_view.computeSizeHint()
 		self.table_view.updateGeometry()
 	
-	@pyqtSlot(bool)
+	@Slot(bool)
 	def onMoveSelectedRowsUp(self, checked):
 		if self.read_only:
 			return
@@ -594,7 +592,7 @@ class QPTable(QWidget):
 		self.table_view.computeSizeHint()
 		self.table_view.updateGeometry()
 	
-	@pyqtSlot(bool)
+	@Slot(bool)
 	def onMoveSelectedRowsDown(self, checked):
 		if self.read_only:
 			return
@@ -637,13 +635,13 @@ class QPTable(QWidget):
 	
 		return None, None
 	
-	@pyqtSlot(bool)
+	@Slot(bool)
 	def onCut(self, checked):
 		ndxs, data = self.copyEngine()
 		if ndxs is not None and len(ndxs)>0:
 			self.table_model.clearCells(ndxs)
 		
-	@pyqtSlot(bool)
+	@Slot(bool)
 	def onCopy(self, checked):
 		ndxs, data = self.copyEngine()
 	
@@ -661,7 +659,7 @@ class QPTable(QWidget):
 		else:
 			return None
 	
-	@pyqtSlot(bool)
+	@Slot(bool)
 	def onPaste(self, checked):
 		if not isQPTableOnClipboard():
 			return
@@ -705,7 +703,7 @@ class QPTable(QWidget):
 				continue
 			self.table_model.setData(
 				self.table_model.index(rw, cw, QModelIndex()), 
-				d, Qt.DisplayRole
+				d, Qt.ItemDataRole.DisplayRole
 			)
 			endSel.append((rw,cw))
 			
@@ -715,23 +713,23 @@ class QPTable(QWidget):
 		# Set cursor position to paste position
 		self.table_view.setCurrentIndex(pos)
 	
-	@pyqtSlot(bool)
+	@Slot(bool)
 	def onSelectAll(self, checked):
 		sel=QItemSelection()
 		sel.select(
 			self.table_model.index(0,0), 
 			self.table_model.index(self.table_model.rowCount(QModelIndex())-1, self.table_model.columnCount(QModelIndex())-1)
 		)
-		self.table_view.selectionModel().select(sel, QItemSelectionModel.Select)
+		self.table_view.selectionModel().select(sel, QItemSelectionModel.SelectionFlag.Select)
 		
-	@pyqtSlot(bool)
+	@Slot(bool)
 	def onInvertSelection(self, checked):
 		sel=QItemSelection()
 		sel.select(
 			self.table_model.index(0,0), 
 			self.table_model.index(self.table_model.rowCount(QModelIndex())-1, self.table_model.columnCount(QModelIndex())-1)
 		)
-		self.table_view.selectionModel().select(sel, QItemSelectionModel.Toggle)
+		self.table_view.selectionModel().select(sel, QItemSelectionModel.SelectionFlag.Toggle)
 	
 	def extendData(self, data):
 		self.table_model.extendData(data)
@@ -770,12 +768,9 @@ class QPTableModel(QAbstractTableModel):
 	def setReadOnly(self, flag=True):
 		self.read_only=flag
 	
-	readOnly=pyqtProperty(bool, getReadOnly, setReadOnly)
+	readOnly=Property(bool, getReadOnly, setReadOnly)
 	
 	def formatForDisplay(self, data):
-		if type(data) is QVariant:
-			data=data.value()
-		
 		if type(data) is int:
 			return data
 		elif type(data) is float:
@@ -796,15 +791,15 @@ class QPTableModel(QAbstractTableModel):
 	def data(self, index, role):
 		if not index.isValid():
 			return None
-		elif role == Qt.DisplayRole or role == Qt.EditRole:
-			return QVariant(self.formatForDisplay(self.mylist[index.row()][index.column()]))
+		elif role == Qt.ItemDataRole.DisplayRole or role == Qt.ItemDataRole.EditRole:
+			return self.formatForDisplay(self.mylist[index.row()][index.column()])
 		else:
 			return None
-	
+
 	def headerData(self, ii, orientation, role):
-		if orientation == Qt.Horizontal and role == Qt.DisplayRole:
+		if orientation == Qt.Orientation.Horizontal and role == Qt.ItemDataRole.DisplayRole:
 			return self.header[ii]
-		elif orientation == Qt.Vertical and role == Qt.DisplayRole:
+		elif orientation == Qt.Orientation.Vertical and role == Qt.ItemDataRole.DisplayRole:
 			return ii+1
 		return None
 	
@@ -842,7 +837,7 @@ class QPTableModel(QAbstractTableModel):
 				col=len(self.header)+col
 			if col<0 or col>=len(self.header):
 				raise PyOpusError("Bad index in clearCells()")
-			self.setData(self.index(row, col), "", Qt.DisplayRole)
+			self.setData(self.index(row, col), "", Qt.ItemDataRole.DisplayRole)
 		
 	def deleteRow(self, position):
 		if self.read_only:
@@ -897,24 +892,21 @@ class QPTableModel(QAbstractTableModel):
 		return True
 		
 	def flags(self, index):
-		f = Qt.ItemIsEnabled | Qt.ItemIsSelectable 
+		f = Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable
 		if not self.read_only:
 			if self.editable is not None:
 				if type(self.editable) is list:
 					if self.editable[index.column()]:
-						f = f | Qt.ItemIsEditable
+						f = f | Qt.ItemFlag.ItemIsEditable
 				elif self.editable:
-					f = f | Qt.ItemIsEditable
+					f = f | Qt.ItemFlag.ItemIsEditable
 			else:
-				f = f | Qt.ItemIsEditable
+				f = f | Qt.ItemFlag.ItemIsEditable
 		return f
 
 if __name__=='__main__':
 	from pprint import pprint
-	import sip 
 	import sys
-	sip.setdestroyonexit(True)
-
 	# the solvent data ...
 	header = ['Solvent Name', ' BP (deg C)', ' MP (deg C)', ' Density (g/ml)']
 
@@ -949,7 +941,7 @@ if __name__=='__main__':
 			
 			layout = QVBoxLayout(self)
 			# Layout should set the minimum and maximum size of the widget
-			layout.setSizeConstraint(QLayout.SetMinAndMaxSize);
+			layout.setSizeConstraint(QLayout.SizeConstraint.SetMinAndMaxSize)
 			layout.addWidget(self.w1)
 			layout.addWidget(self.w2)
 			# Add a stretch at the bottom so that when member widgets shrink they are ordered at the top
@@ -971,7 +963,7 @@ if __name__=='__main__':
 	
 	# Show and run
 	sa.show()
-	app.exec_()
+	app.exec()
 	
 	# Print data
 	pprint(data_list1)

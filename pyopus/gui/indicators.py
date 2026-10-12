@@ -1,6 +1,6 @@
-from PyQt5.QtWidgets import *
-from PyQt5.QtGui import *
-from PyQt5.QtCore import *
+from PySide6.QtWidgets import *
+from PySide6.QtGui import *
+from PySide6.QtCore import *
 
 import math
 
@@ -23,7 +23,7 @@ class QPBarIndicator(QWidget):
 		self.setMaximumHeight(self.h+2*self.vborder)
 			
 	def minimumSizeHint(self):
-		return QSize(50+2*self.hborder, self.h+2*self.vborder);
+		return QSize(50+2*self.hborder, self.h+2*self.vborder)
 	
 	def paintBackground(self, color, painter):
 		w=self.width()
@@ -33,9 +33,9 @@ class QPBarIndicator(QWidget):
 		he=h-2*self.vborder
 		
 		painter.save()
-		painter.setRenderHint(QPainter.Antialiasing, False)
+		painter.setRenderHint(QPainter.RenderHint.Antialiasing, False)
 		painter.setBrush(QBrush(color))
-		pen=QPen(Qt.black)
+		pen=QPen(Qt.GlobalColor.black)
 		pen.setWidth(0)
 		painter.setPen(pen)
 		
@@ -63,7 +63,7 @@ class QPBarIndicator(QWidget):
 		
 		painter.save()
 		painter.setBrush(QBrush(color))
-		pen=QPen(Qt.black)
+		pen=QPen(Qt.GlobalColor.black)
 		pen.setWidth(0)
 		painter.setPen(pen)
 		
@@ -84,7 +84,7 @@ class QPBarIndicator(QWidget):
 		xpl=[ round(we/(self.x2-self.x1)*(self.bound(x)-self.x1)) for x in posList ]
 		
 		painter.save()
-		pen=QPen(Qt.black)
+		pen=QPen(Qt.GlobalColor.black)
 		pen.setWidth(0)
 		painter.setPen(pen)
 			
@@ -106,7 +106,7 @@ class QPBarIndicator(QWidget):
 		dyp=dyp if dyp>absExtend else absExtend
 		
 		painter.save()
-		pen=QPen(Qt.black)
+		pen=QPen(Qt.GlobalColor.black)
 		pen.setWidth(0)
 		painter.setPen(pen)
 		
@@ -128,8 +128,8 @@ class QPRelativePosition(QPBarIndicator):
 	def paintEvent(self, ev):
 		p=QPainter(self)
 		
-		self.paintBackground(QColor(Qt.lightGray), p)
-		self.paintBar(0.0, self.pos, QColor(Qt.green), p)
+		self.paintBackground(QColor(Qt.GlobalColor.lightGray), p)
+		self.paintBar(0.0, self.pos, QColor(Qt.GlobalColor.green), p)
 	
 
 class QPPerformanceConstraint(QPBarIndicator):
@@ -159,7 +159,7 @@ class QPPerformanceConstraint(QPBarIndicator):
 	def paintEvent(self, ev):
 		p=QPainter(self)
 		
-		baseColor=QColor(Qt.green) if not self.failed else QColor(Qt.red)
+		baseColor=QColor(Qt.GlobalColor.green) if not self.failed else QColor(Qt.GlobalColor.red)
 		
 		if self.pos is None:
 			self.paintBackground(baseColor, p)
@@ -210,7 +210,7 @@ class QPPerformanceRange(QPBarIndicator):
 	def paintEvent(self, ev):
 		p=QPainter(self)
 		
-		baseColor=QColor(Qt.green) if not self.failed else QColor(Qt.red)
+		baseColor=QColor(Qt.GlobalColor.green) if not self.failed else QColor(Qt.GlobalColor.red)
 		
 		if self.pos is None:
 			self.paintBackground(baseColor, p)
@@ -238,15 +238,12 @@ class QPPerformanceRange(QPBarIndicator):
 	
 		
 if __name__=='__main__':
-	import sip, sys
-	
-	sip.setdestroyonexit(True)
-	
+	import sys
 	app = QApplication(sys.argv)
 	
 	ind = QPRelativePosition(0.5)
 	ind.show()
 	
-	app.exec_()
+	app.exec()
 	
 	

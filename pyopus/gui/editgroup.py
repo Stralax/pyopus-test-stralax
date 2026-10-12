@@ -1,6 +1,6 @@
-from PyQt5.QtWidgets import *
-from PyQt5.QtGui import *
-from PyQt5.QtCore import *
+from PySide6.QtWidgets import *
+from PySide6.QtGui import *
+from PySide6.QtCore import *
 
 from .editbase import *
 from .table import *
@@ -16,7 +16,7 @@ class QPGroupTableModel(QPTableModel):
 	
 	def pasteChildren(self, payload, pos=-1):
 		if pos<0:
-			pos+=self.rowCount()+1
+			pos+=self.rowCount(QModelIndex())+1
 			
 		nItems=len(payload[1])
 		
@@ -29,7 +29,7 @@ class QPGroupTableModel(QPTableModel):
 	
 class QPGroupTable(QPTable):
 	def __init__(self, *args, **kwargs):
-		QPTable.__init__(self, selectionBehavior=QAbstractItemView.SelectRows, *args, **kwargs)
+		QPTable.__init__(self, selectionBehavior=QAbstractItemView.SelectionBehavior.SelectRows, *args, **kwargs)
 	
 	def writeRowSelection(self, rowIndexes):
 		sm=self.table_view.selectionModel()
@@ -37,7 +37,7 @@ class QPGroupTable(QPTable):
 		for rowIndex in rowIndexes:
 			sm.select(
 				self.table_model.index(rowIndex, 0), 
-				QItemSelectionModel.Select|QItemSelectionModel.Rows
+				QItemSelectionModel.SelectionFlag.Select|QItemSelectionModel.SelectionFlag.Rows
 			)
 	
 	def contextMenuEnableActions(self):
@@ -67,7 +67,7 @@ class QPGroupTable(QPTable):
 		self.addBeforeAction.setEnabled(canCreate)
 		self.addAfterAction.setEnabled(canCreate)
 		
-	@pyqtSlot(bool)
+	@Slot(bool)
 	def onCopy(self, checked):
 		parentPath=self.table_model.treePath
 		
@@ -84,7 +84,7 @@ class QPGroupTable(QPTable):
 		payload=parentPath.copyChildren(childNdxs)
 		treeToClipboard(payload)
 	
-	@pyqtSlot(bool)
+	@Slot(bool)
 	def onCut(self, checked):
 		self.onCopy(checked)
 		self.onDeleteSelectedRows(checked)
@@ -127,7 +127,7 @@ class QPGroupTable(QPTable):
 		
 		return pasteAt
 		
-	@pyqtSlot(bool)
+	@Slot(bool)
 	def onPaste(self, checked):
 		lcItemClassName=lcTreeItemClassNameOnClipboard()
 		if lcItemClassName is None:
@@ -186,33 +186,33 @@ class QPEditGroup(QPEditBase):
 	
 	# Notifications for outside world that we changed their data
 	
-	# @pyqtSlot(QModelIndex, QModelIndex, list) # Requires QVector instead of list. Just do not specify types. 
+	# @Slot(QModelIndex, QModelIndex, list) # Requires QVector instead of list. Just do not specify types. 
 	def handleDataChanged(self, topLeftIndex, bottomRightIndex, roles=[]):
 		self.childrenChanged.emit(topLeftIndex.row(), bottomRightIndex.row())
 	
 	
-	@pyqtSlot(QModelIndex, int, int)
+	@Slot(QModelIndex, int, int)
 	def handleRowsAboutToBeRemoved(self, parentIndex, first, last):
 		self.structureAboutToBeChanged.emit()
 	
-	@pyqtSlot(QModelIndex, int, int)
+	@Slot(QModelIndex, int, int)
 	def handleRowsAboutToBeInserted(self, parentIndex, first, last):
 		self.structureAboutToBeChanged.emit()
 	
-	@pyqtSlot(QModelIndex, int, int, QModelIndex, int)
+	@Slot(QModelIndex, int, int, QModelIndex, int)
 	def handleRowsAboutToBeMoved(self, sourceIndex, first, last, destinationIndex, position):
 		self.structureAboutToBeChanged.emit()
 	
 	
-	@pyqtSlot(QModelIndex, int, int)
+	@Slot(QModelIndex, int, int)
 	def handleRowsRemoved(self, parentIndex, first, last):
 		self.structureChanged.emit()
 	
-	@pyqtSlot(QModelIndex, int, int)
+	@Slot(QModelIndex, int, int)
 	def handleRowsInserted(self, parentIndex, first, last):
 		self.structureChanged.emit()
 	
-	@pyqtSlot(QModelIndex, int, int, QModelIndex, int)
+	@Slot(QModelIndex, int, int, QModelIndex, int)
 	def handleRowsMoved(self, sourceIndex, first, last, destinationIndex, position):
 		self.structureChanged.emit()
 	

@@ -1,6 +1,6 @@
-from PyQt5.QtWidgets import *
-from PyQt5.QtGui import *
-from PyQt5.QtCore import *
+from PySide6.QtWidgets import *
+from PySide6.QtGui import *
+from PySide6.QtCore import *
 
 from .table import *
 from .editbase import *
@@ -28,16 +28,16 @@ class QPCBDRequirementsModel(QPTableModel):
 		row=index.row()
 		col=index.column()
 			
-		if role == Qt.DisplayRole or role == Qt.EditRole:
-			if col==0 and role == Qt.EditRole:
-				return QVariant(self.mylist[row][col])
+		if role == Qt.ItemDataRole.DisplayRole or role == Qt.ItemDataRole.EditRole:
+			if col==0 and role == Qt.ItemDataRole.EditRole:
+				return self.mylist[row][col]
 			elif col>0 and col<len(header):
-				return QVariant(self.mylist[row][col])
+				return self.mylist[row][col]
 			else:
 				return None
-		elif role == Qt.CheckStateRole:
+		elif role == Qt.ItemDataRole.CheckStateRole:
 			if col==0:
-				return Qt.Checked if self.mylist[row][0] is True else Qt.Unchecked
+				return Qt.CheckState.Checked if self.mylist[row][0] is True else Qt.CheckState.Unchecked
 			else:
 				return None
 		else:
@@ -46,8 +46,9 @@ class QPCBDRequirementsModel(QPTableModel):
 	def setData(self, index, value, role):
 		row=index.row()
 		col=index.column()
-		if role==Qt.CheckStateRole:
-			storeval=True if value==Qt.Checked else False
+		if role==Qt.ItemDataRole.CheckStateRole:
+			# Value can arrive as Qt.CheckState or as a plain int depending on the Qt/PySide6 version
+			storeval=True if (value==Qt.CheckState.Checked or value==Qt.CheckState.Checked.value) else False
 			if col==0 and self.mylist[row][0]!=storeval:
 				self.mylist[row][0]=storeval
 				self.dataChanged.emit(index, index)
@@ -66,7 +67,7 @@ class QPCBDRequirementsModel(QPTableModel):
 		col=index.column()
 		f=QPTableModel.flags(self, index)
 		if col==0:
-			f|=Qt.ItemIsUserCheckable
+			f|=Qt.ItemFlag.ItemIsUserCheckable
 		return f
 	
 class QPEditCBDRequirements(QPEditBase):
@@ -79,7 +80,7 @@ class QPEditCBDRequirements(QPEditBase):
 		layout = QVBoxLayout(self)
 		layout.setSpacing(4)
 		# Layout should set the minimum and maximum size of the widget
-		layout.setSizeConstraint(QLayout.SetMinAndMaxSize);
+		layout.setSizeConstraint(QLayout.SizeConstraint.SetMinAndMaxSize)
 		
 		layout.addWidget(QLabel("Design requirements", self))
 		layout.addWidget(QLabel("Checked requirements are subject to optimization.", self))

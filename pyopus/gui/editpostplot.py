@@ -1,6 +1,6 @@
-from PyQt5.QtWidgets import *
-from PyQt5.QtGui import *
-from PyQt5.QtCore import *
+from PySide6.QtWidgets import *
+from PySide6.QtGui import *
+from PySide6.QtCore import *
 
 from .delegates import QPComboBox
 from .table import *
@@ -14,48 +14,49 @@ __all__ = [ 'QPEditPostPlot' ]
 class QPPlotModel(QAbstractTableModel):
 	def __init__(self, data, parent=None, *args):
 		QAbstractTableModel.__init__(self, parent, *args)
-		self.data=data
-	
+		# Must not be named "data" because that would shadow the data() method
+		self._data=data
+
 	def columnCount(self, parent):
 		return 2
-	
+
 	def rowCount(self, parent):
 		return 1
-	
+
 	columnNames=['name', 'title']
-	
+
 	def headerData(self, ii, orientation, role):
-		if orientation == Qt.Horizontal and role == Qt.DisplayRole:
+		if orientation == Qt.Orientation.Horizontal and role == Qt.ItemDataRole.DisplayRole:
 			return self.columnNames[ii]
-		elif orientation == Qt.Vertical and role == Qt.DisplayRole:
+		elif orientation == Qt.Orientation.Vertical and role == Qt.ItemDataRole.DisplayRole:
 			return ii+1
 		return None
-	
+
 	def data(self, index, role):
 		if not index.isValid():
 			return None
-		elif role == Qt.DisplayRole or role == Qt.EditRole:
+		elif role == Qt.ItemDataRole.DisplayRole or role == Qt.ItemDataRole.EditRole:
 			col=index.column()
 			if col==0:
-				return self.data[0]
+				return self._data[0]
 			elif col==1:
-				return self.data[1]['title']
+				return self._data[1]['title']
 		return None
-	
+
 	def setData(self, index, value, role):
 		col=index.column()
-		if col==0 and self.data[0]!=value :
-			self.data[0]=value 
-		elif col==1 and self.data[1]['title']!=value:
-			self.data[1]['title']=value
+		if col==0 and self._data[0]!=value :
+			self._data[0]=value
+		elif col==1 and self._data[1]['title']!=value:
+			self._data[1]['title']=value
 		else:
 			return False
-		
+
 		self.dataChanged.emit(index, index)
 		return True
-		
+
 	def flags(self, index):
-		return Qt.ItemIsEnabled | Qt.ItemIsSelectable | Qt.ItemIsEditable
+		return Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable | Qt.ItemFlag.ItemIsEditable
 
 class QPEditPostPlot(QPEditBase):
 	def __init__(self, treePath=None, logger=None, parent=None, *args):
@@ -64,7 +65,7 @@ class QPEditPostPlot(QPEditBase):
 		layout = QVBoxLayout(self)
 		layout.setSpacing(4)
 		# Layout should set the minimum and maximum size of the widget
-		layout.setSizeConstraint(QLayout.SetMinAndMaxSize);
+		layout.setSizeConstraint(QLayout.SizeConstraint.SetMinAndMaxSize)
 		
 		self.nameBox=QLineEdit(self)
 		self.titleBox=QLineEdit(self)
@@ -94,12 +95,12 @@ class QPEditPostPlot(QPEditBase):
 		self.model.dataChanged.connect(self.onDataChanged)
 	
 	# For combo boxes and checkboxes, should be triggered on change
-	@pyqtSlot(int)
+	@Slot(int)
 	def triggerSubmit(self, i):
 		self.dm.submit()
 	
-	# @pyqtSlot(QModelIndex, QModelIndex, list) # Requires QVector instead of list. Just do not specify types. 
-	def onDataChanged(self, topLeft, bottomRight, roles):
+	# @Slot(QModelIndex, QModelIndex, list) # Requires QVector instead of list. Just do not specify types. 
+	def onDataChanged(self, topLeft, bottomRight, roles=[]):
 		# Change in head name
 		if topLeft.column()<=0 and bottomRight.column()>=0:
 			self.dataChanged.emit()

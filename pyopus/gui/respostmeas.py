@@ -1,6 +1,6 @@
-from PyQt5.QtWidgets import *
-from PyQt5.QtGui import *
-from PyQt5.QtCore import *
+from PySide6.QtWidgets import *
+from PySide6.QtGui import *
+from PySide6.QtCore import *
 
 from .widgets import *
 from ..design.sqlite import *
@@ -43,7 +43,7 @@ class QPPostMeasures(QPPostBase):
 		
 		# Scroller for results
 		self.resScroller=QScrollArea(self)
-		self.resScroller.setFrameStyle(QFrame.Plain | QFrame.Box)
+		self.resScroller.setFrameStyle(QFrame.Shadow.Plain.value | QFrame.Shape.Box.value)
 		# self.resFrame.setFrameStyle(QFrame.NoFrame)
 		self.resScroller.setWidgetResizable(True)
 		
@@ -72,9 +72,9 @@ class QPPostMeasures(QPPostBase):
 		self.cornerList=QPComboBox(self.resWidget)
 		
 		self.failedOnly=QCheckBox(self.resWidget)
-		self.failedOnly.setCheckState(Qt.Unchecked)
+		self.failedOnly.setCheckState(Qt.CheckState.Unchecked)
 		self.failedOnly.setText("Failures only")
-		self.failedOnly.setLayoutDirection(Qt.RightToLeft)
+		self.failedOnly.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
 		
 		fhlayout.addWidget(self.perfList)
 		fhlayout.addWidget(self.cornerList)
@@ -101,7 +101,7 @@ class QPPostMeasures(QPPostBase):
 		cfg=QPPostBase.viewerConfig(self)
 		cfg['measure']=self.preferredMeasure
 		cfg['corner']=self.preferredCorner
-		cfg['failedOnly']=(self.failedOnly.checkState()==Qt.Checked)
+		cfg['failedOnly']=(self.failedOnly.checkState()==Qt.CheckState.Checked)
 		return cfg
 	
 	def setViewerConfig(self, cfg):
@@ -112,11 +112,11 @@ class QPPostMeasures(QPPostBase):
 			self.preferredCorner=cfg['corner']
 		if 'failedOnly' in cfg:
 			if cfg['failedOnly']:
-				self.failedOnly.setCheckState(Qt.Checked)
+				self.failedOnly.setCheckState(Qt.CheckState.Checked)
 			else:
-				self.failedOnly.setCheckState(Qt.Unchecked)
+				self.failedOnly.setCheckState(Qt.CheckState.Unchecked)
 	
-	@pyqtSlot(int)
+	@Slot(int)
 	def handlePerfChange(self, state):
 		ndxp=self.perfList.currentIndex()
 		self.preferredMeasure=self.perfList.itemText(ndxp) if ndxp>0 else None
@@ -124,7 +124,7 @@ class QPPostMeasures(QPPostBase):
 		self.table.hide()
 		self.buildTable()
 	
-	@pyqtSlot(int)
+	@Slot(int)
 	def handleCornerChange(self, state):
 		ndxc=self.cornerList.currentIndex()
 		self.preferredCorner=self.cornerList.itemText(ndxc) if ndxc>0 else None
@@ -132,7 +132,7 @@ class QPPostMeasures(QPPostBase):
 		self.table.hide()
 		self.buildTable()
 	
-	@pyqtSlot(int)
+	@Slot(int)
 	def handleFailedOnlyChange(self, state):
 		self.table.hide()
 		self.buildTable()
@@ -306,7 +306,7 @@ class QPPostMeasures(QPPostBase):
 			cornerNames=self.cornerNames if ndxc<=0 else [self.cornerNames[ndxc-1]]
 			
 			# Show only failed requirements
-			reqFailed=self.failedOnly.checkState()==Qt.Checked
+			reqFailed=self.failedOnly.checkState()==Qt.CheckState.Checked
 			
 			# Create table
 			table=generateTable(

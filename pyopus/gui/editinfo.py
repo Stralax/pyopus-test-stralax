@@ -1,6 +1,6 @@
-from PyQt5.QtWidgets import *
-from PyQt5.QtGui import *
-from PyQt5.QtCore import *
+from PySide6.QtWidgets import *
+from PySide6.QtGui import *
+from PySide6.QtCore import *
 
 from .editbase import *
 
@@ -10,44 +10,45 @@ __all__ = [ 'QPEditInfo' ]
 class QPInfoModel(QAbstractTableModel):
 	def __init__(self, data, parent=None, *args):
 		QAbstractTableModel.__init__(self, parent, *args)
-		self.data=data
-	
+		# Must not be named "data" because that would shadow the data() method
+		self._data=data
+
 	def columnCount(self, parent):
 		return 1
-	
+
 	def rowCount(self, parent):
 		return 1
-	
+
 	columnNames=['description']
-	
+
 	def headerData(self, ii, orientation, role):
-		if orientation == Qt.Horizontal and role == Qt.DisplayRole:
+		if orientation == Qt.Orientation.Horizontal and role == Qt.ItemDataRole.DisplayRole:
 			return self.columnNames[ii]
-		elif orientation == Qt.Vertical and role == Qt.DisplayRole:
+		elif orientation == Qt.Orientation.Vertical and role == Qt.ItemDataRole.DisplayRole:
 			return ii+1
 		return None
-	
+
 	def data(self, index, role):
 		if not index.isValid():
 			return None
-		elif role == Qt.DisplayRole or role == Qt.EditRole:
+		elif role == Qt.ItemDataRole.DisplayRole or role == Qt.ItemDataRole.EditRole:
 			col=index.column()
 			if col==0:
-				return self.data["description"]
+				return self._data["description"]
 		return None
-	
+
 	def setData(self, index, value, role):
 		col=index.column()
-		if col==0 and self.data["description"]!=value:
-			self.data["description"]=value
+		if col==0 and self._data["description"]!=value:
+			self._data["description"]=value
 		else:
 			return False
-		
+
 		self.dataChanged.emit(index, index)
 		return True
-		
+
 	def flags(self, index):
-		return Qt.ItemIsEnabled | Qt.ItemIsSelectable | Qt.ItemIsEditable
+		return Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable | Qt.ItemFlag.ItemIsEditable
 
 class QPEditInfo(QPEditBase):
 	def __init__(self, treePath=None, logger=None, parent=None, *args):
@@ -64,7 +65,7 @@ class QPEditInfo(QPEditBase):
 		layout = QVBoxLayout(self)
 		layout.setSpacing(4)
 		# Layout should set the minimum and maximum size of the widget
-		layout.setSizeConstraint(QLayout.SetMinAndMaxSize);
+		layout.setSizeConstraint(QLayout.SizeConstraint.SetMinAndMaxSize)
 		
 		layout.addWidget(QLabel("Project description", self))
 		layout.addWidget(self.editBox)
@@ -77,11 +78,8 @@ class QPEditInfo(QPEditBase):
 		
 if __name__=='__main__':
 	from pprint import pprint
-	import sip 
 	import sys
 	import sampledata
-	sip.setdestroyonexit(True)
-
 	app = QApplication(sys.argv)
 	
 	# Create scroll area
@@ -95,7 +93,7 @@ if __name__=='__main__':
 	
 	# Show and run
 	sa.show()
-	app.exec_()
+	app.exec()
 	
 	# Print data
 	pprint(sampledata.data)

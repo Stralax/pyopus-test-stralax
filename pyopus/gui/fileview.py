@@ -1,6 +1,6 @@
-from PyQt5.QtWidgets import *
-from PyQt5.QtGui import *
-from PyQt5.QtCore import *
+from PySide6.QtWidgets import *
+from PySide6.QtGui import *
+from PySide6.QtCore import *
 
 from .widgets import *
 from ..design.sqlite import *
@@ -12,7 +12,6 @@ from .logger import *
 from copy import deepcopy
 import os, platform, datetime
 #import pdb
-#from PyQt5.QtCore import pyqtRemoveInputHook
 
 
 class QPFileViewer(QWidget):
@@ -52,8 +51,8 @@ class QPFileViewer(QWidget):
 		self.timeWidget.setReadOnly(True)
 		self.timeWidget.setText("-")
 		
-		self.fileWidget.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
-		self.timeWidget.setSizePolicy(QSizePolicy.Minimum, QSizePolicy.Maximum)
+		self.fileWidget.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
+		self.timeWidget.setSizePolicy(QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Maximum)
 		
 		h=QHBoxLayout()
 		h.addWidget(QLabel("File", self))
@@ -125,11 +124,11 @@ class QPFileViewer(QWidget):
 				st=self.fw.addPath(self.realPath)
 			self.waitingMode=False
 			
-	@pyqtSlot()
+	@Slot()
 	def checkFileTimeout(self):
 		self.checkFile()
 	
-	@pyqtSlot(str)
+	@Slot(str)
 	def checkFile(self, dummyPath=None):
 		# Stat file
 		#print("chk")

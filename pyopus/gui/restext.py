@@ -1,6 +1,6 @@
-from PyQt5.QtWidgets import *
-from PyQt5.QtGui import *
-from PyQt5.QtCore import *
+from PySide6.QtWidgets import *
+from PySide6.QtGui import *
+from PySide6.QtCore import *
 
 from .widgets import *
 from ..design.sqlite import *
@@ -18,7 +18,7 @@ class QPTextResults(QPResultsWidget):
 		
 		self.contentWidget=QPlainTextEdit(self)
 		self.contentWidget.setReadOnly(True)
-		self.contentWidget.setLineWrapMode(QPlainTextEdit.NoWrap)
+		self.contentWidget.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
 		
 		styleWidget(self.contentWidget, ["monospace"])
 		
@@ -38,17 +38,14 @@ class QPTextResults(QPResultsWidget):
 		
 if __name__ == "__main__":
 	from pprint import pprint
-	import sip 
 	import sys
-	
-	sip.setdestroyonexit(True)
-	
+
 	app = QApplication(sys.argv)
 	
 	w=QPTextResults(sys.argv[1], recId=int(sys.argv[2]), aspect=sys.argv[3])
 	
 	w.show()
 	
-	app.exec_()
+	app.exec()
 	
 	

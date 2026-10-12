@@ -1,6 +1,6 @@
-from PyQt5.QtWidgets import *
-from PyQt5.QtGui import *
-from PyQt5.QtCore import *
+from PySide6.QtWidgets import *
+from PySide6.QtGui import *
+from PySide6.QtCore import *
 
 from .editgroup import *
 from .table import *
@@ -25,13 +25,13 @@ class QPPostPlotsTableModel(QPGroupTableModel):
 	def data(self, index, role):
 		if not index.isValid():
 			return None
-		elif role == Qt.DisplayRole or role == Qt.EditRole:
+		elif role == Qt.ItemDataRole.DisplayRole or role == Qt.ItemDataRole.EditRole:
 			row=index.row()
 			col=index.column()
 			if col==0:
-				return QVariant(self.mylist[row][0])
+				return self.mylist[row][0]
 			elif col==1:
-				return QVariant(self.mylist[row][1]["title"])
+				return self.mylist[row][1]["title"]
 			else:
 				return None
 		else:
@@ -64,21 +64,21 @@ class QPStylesTableModel(QPTableModel):
 	def data(self, index, role):
 		if not index.isValid():
 			return None
-		elif role == Qt.DisplayRole or role == Qt.EditRole:
+		elif role == Qt.ItemDataRole.DisplayRole or role == Qt.ItemDataRole.EditRole:
 			row=index.row()
 			col=index.column()
 			if col==5:
-				if role == Qt.DisplayRole:
-					return QVariant(values.lineStyleTranslator.toText(self.mylist[row][col]))
+				if role == Qt.ItemDataRole.DisplayRole:
+					return values.lineStyleTranslator.toText(self.mylist[row][col])
 				else:
-					return QVariant(self.mylist[row][col])
+					return self.mylist[row][col]
 			if col==7:
-				if role == Qt.DisplayRole:
-					return QVariant(values.symbolStyleTranslator.toText(self.mylist[row][col]))
+				if role == Qt.ItemDataRole.DisplayRole:
+					return values.symbolStyleTranslator.toText(self.mylist[row][col])
 				else:
-					return QVariant(self.mylist[row][col])
+					return self.mylist[row][col]
 			elif col<9:
-				return QVariant(self.mylist[row][col])
+				return self.mylist[row][col]
 			else:
 				return None
 		else:
@@ -113,7 +113,7 @@ class QPEditPostPlots(QPEditGroup):
 		
 		layout.setSpacing(4)
 		# Layout should set the minimum and maximum size of the widget
-		layout.setSizeConstraint(QLayout.SetMinAndMaxSize);
+		layout.setSizeConstraint(QLayout.SizeConstraint.SetMinAndMaxSize)
 		
 		self.tab=QPGroupTable(
 			self.model, 

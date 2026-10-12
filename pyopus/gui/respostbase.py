@@ -1,6 +1,6 @@
-from PyQt5.QtWidgets import *
-from PyQt5.QtGui import *
-from PyQt5.QtCore import *
+from PySide6.QtWidgets import *
+from PySide6.QtGui import *
+from PySide6.QtCore import *
 
 from .widgets import *
 from ..design.sqlite import *
@@ -25,7 +25,7 @@ class QPPostBase(QPResultsWidget):
 		
 		self.resultsFolder=resultsFolder
 		
-		self.splitter=QSplitter(Qt.Horizontal, parent=self)
+		self.splitter=QSplitter(Qt.Orientation.Horizontal, parent=self)
 		
 		vl=QVBoxLayout(self)
 		vl.setContentsMargins(0,0,0,0)
@@ -53,10 +53,10 @@ class QPPostBase(QPResultsWidget):
 		
 		self.statusText.setReadOnly(True)
 		self.text.setReadOnly(True)
-		self.text.setLineWrapMode(QPlainTextEdit.NoWrap)
+		self.text.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
 		
 		self.statusText.setText("Idle")
-		self.autorefresh.setCheckState(Qt.Checked)
+		self.autorefresh.setCheckState(Qt.CheckState.Checked)
 		self.stopButton.setEnabled(False)
 		
 		self.autorefresh.stateChanged.connect(self.handleAutorefreshChanged)
@@ -64,7 +64,7 @@ class QPPostBase(QPResultsWidget):
 		
 		self.errMsg=""
 	
-	crosshairPosition=pyqtSignal(str, object, object)
+	crosshairPosition=Signal(str, object, object)
 	
 	def closeEvent(self, e):
 		# This is weird. If I don't close the children here, they will linger on 
@@ -78,32 +78,32 @@ class QPPostBase(QPResultsWidget):
 		
 	def viewerConfig(self):
 		return {
-			'autorefresh': self.autorefresh.checkState()==Qt.Checked, 
+			'autorefresh': self.autorefresh.checkState()==Qt.CheckState.Checked,
 			'splitterPos': self.splitter.sizes(), 
 		}
 	
 	def setViewerConfig(self, cfg):
 		if 'autorefresh' in cfg:
 			if cfg['autorefresh']:
-				self.autorefresh.setCheckState(Qt.Checked)
+				self.autorefresh.setCheckState(Qt.CheckState.Checked)
 			else:
-				self.autorefresh.setCheckState(Qt.Unchecked)
+				self.autorefresh.setCheckState(Qt.CheckState.Unchecked)
 		if 'splitterPos' in cfg:
 			self.splitter.setSizes(cfg['splitterPos'])
 			
-	@pyqtSlot(int)
+	@Slot(int)
 	def handleAutorefreshChanged(self, state):
-		if self.autorefresh.checkState()==Qt.Checked:
+		if self.autorefresh.checkState()==Qt.CheckState.Checked:
 			# Autorefresh enabled, refresh now if needed
 			if self.refreshButton.isEnabled():
 				self.refresh()
 		
-	@pyqtSlot(bool)
+	@Slot(bool)
 	def handleRefresh(self, b):
 		self.refresh()
 		
 	def requestRefresh(self):
-		if self.autorefresh.checkState()==Qt.Checked:
+		if self.autorefresh.checkState()==Qt.CheckState.Checked:
 			self.refresh()
 		else:
 			self.refreshButton.setEnabled(True)
