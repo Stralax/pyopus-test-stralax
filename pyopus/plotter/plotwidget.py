@@ -23,6 +23,9 @@ import sys
 import os.path
 import weakref
 
+import os
+os.environ.setdefault("QT_API", "pyside6")
+
 import matplotlib
 matplotlib.use('QtAgg')
 from matplotlib import rcParams
