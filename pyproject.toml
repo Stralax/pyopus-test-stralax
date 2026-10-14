@@ -28,10 +28,9 @@ dependencies = [
 	"mpi4py", 
 	"cvxopt", 
 	"pyqtgraph", 
-	"lxml", 
-	"pyqt5", 
+	"lxml",  
 	"pandas", 
-	"pyqt5", 
+	"pyside6", 
 ]
 dynamic = [ "version" ]
 
