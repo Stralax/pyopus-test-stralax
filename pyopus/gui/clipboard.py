@@ -69,7 +69,8 @@ def treeFromClipboard(lcItemClassName):
 	cb=QGuiApplication.clipboard()
 	md=cb.mimeData(QClipboard.Mode.Clipboard)
 	byteArray=md.data('x-pyopus-gui-subtree-'+version.lower()+'/'+lcItemClassName)
-	jsonData=byteArray.data().decode("utf-8")
+	# data() may return bytes or memoryview depending on the PySide6 version
+	jsonData=bytes(byteArray.data()).decode("utf-8")
 	payload=json.loads(jsonData)
 	return payload
 	

@@ -12,7 +12,6 @@ __all__ = [ 'QPEditFile' ]
 class QPFileModel(QAbstractTableModel):
 	def __init__(self, data, parent=None, *args):
 		QAbstractTableModel.__init__(self, parent, *args)
-		# Must not be named "data" because that would shadow the data() method
 		self._data=data
 
 	def columnCount(self, parent):
