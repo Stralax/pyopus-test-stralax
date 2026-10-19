@@ -316,10 +316,10 @@ class QPTreeModel(QAbstractItemModel):
 		
 	# Layout change notification from outside, somebody else changed the layout of our data
 	def beginLayoutChange(self, parentIndex):
-		self.layoutAboutToBeChanged.emit([QPersistentModelIndex(parentIndex)])
+		self.layoutAboutToBeChanged.emit() # PySide6 accepts no arguments here
 		
 	def endLayoutChange(self, parentIndex):
-		self.layoutChanged.emit([QPersistentModelIndex(parentIndex)])
+		self.layoutChanged.emit() # PySide6 accepts no arguments here
 	
 	# Removing children from the tree
 	def removeChildren(self, parentIndex, first, last):

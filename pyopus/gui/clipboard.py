@@ -41,7 +41,6 @@ __all__ = [
 def lcTreeItemClassNameOnClipboard():
 	cb=QGuiApplication.clipboard()
 	md=cb.mimeData(QClipboard.Mode.Clipboard)
-	# PySide6 returns None when the clipboard is empty (PyQt5 returned an empty QMimeData)
 	if md is None:
 		return None
 	types=set(md.formats())

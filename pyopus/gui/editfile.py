@@ -20,7 +20,7 @@ class QPFileModel(QAbstractTableModel):
 	def rowCount(self, parent):
 		return 1
 
-	columnNames=['name']
+	columnNames=['name', 'content']
 
 	def headerData(self, ii, orientation, role):
 		if orientation == Qt.Orientation.Horizontal and role == Qt.ItemDataRole.DisplayRole:

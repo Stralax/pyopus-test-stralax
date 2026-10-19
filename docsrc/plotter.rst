@@ -1,5 +1,5 @@
-:mod:`pyopus.plotter` --- Threaded plotting support based on Matplotlib and PyQt5
-=================================================================================
+:mod:`pyopus.plotter` --- Threaded plotting support based on Matplotlib and PySide6
+=====================================================================================
 
 .. automodule:: pyopus.plotter
 

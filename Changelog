@@ -4,7 +4,8 @@ Changelog for PyOPUS 0.12 (with respect to PyOPUS 0.11.2)
 - Switched from % to f-strings. 
 - Bugfixes in evaluator and design module. 
 - Made demo/design/miller more consistent. 
-- GUI now passes -oversubscribe to mpirun. 
+- GUI now passes -oversubscribe to mpirun.
+---->>> Switched from PyQt5 to PySide6 (GUI and plotter). PySide6 6.8 or newer is required. 
 
 
 Changelog for PyOPUS 0.11.2 (with respect to PyOPUS 0.11)

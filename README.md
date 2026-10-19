@@ -57,7 +57,7 @@ introduced on multiple levels of the program (i.e. parallel performance
 evaluation across multiple corners, parallel optimization algorithms, solving 
 multiple worst case performance problems in parallel, ...). 
 
-PyOPUS provides a plotting mechanism based on MatPlotLib and PyQt5 with 
+PyOPUS provides a plotting mechanism based on MatPlotLib and PySide6 with 
 an interface and capabilities similar to those available in MATLAB.
 The plots are handled by a separate thread so you can write your programs
 just like in MATLAB. Professional quality plots can be 
