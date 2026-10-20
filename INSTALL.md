@@ -103,11 +103,11 @@ pip3 install datatable
 #### 7. Install PyOPUS
 
 Download the PyOPUS wheel for Linux from
-<http://fides.fe.uni-lj.si/pyopus/download/0.12/PyOPUS-0.12-cp313-cp313-linux_x86_64.whl>
+<http://fides.fe.uni-lj.si/pyopus/download/0.14/PyOPUS-0.14-cp313-cp313-linux_x86_64.whl>
 and install it (with the virtual environment active):
 
 ```bash
-pip3 install PyOPUS-0.12-cp313-cp313-linux_x86_64.whl
+pip3 install PyOPUS-0.14-cp313-cp313-linux_x86_64.whl
 ```
 
 ---
@@ -131,13 +131,13 @@ Reboot.
 #### 3. Download the PyOPUS quickstart
 
 Download
-<http://fides.fe.uni-lj.si/pyopus/download/0.12/PyOPUS-0.12-quickstart-win_amd64.zip>
+<http://fides.fe.uni-lj.si/pyopus/download/0.14/PyOPUS-0.14-quickstart-win_amd64.zip>
 and unpack it to `c:\`. This creates the folder
-`c:\PyOPUS-0.12-quickstart-win_amd64`.
+`c:\PyOPUS-0.14-quickstart-win_amd64`.
 
 #### 4. Install Python 3
 
-In `c:\PyOPUS-0.12-quickstart-win_amd64` run the installer
+In `c:\PyOPUS-0.14-quickstart-win_amd64` run the installer
 `python-3.13.11-amd64.exe` and choose:
 
 - Check **Add Python to path**
@@ -156,11 +156,11 @@ limitation.
 
 #### 5. Install Microsoft MPI
 
-In `c:\PyOPUS-0.12-quickstart-win_amd64` run `msmpisetup.exe`.
+In `c:\PyOPUS-0.14-quickstart-win_amd64` run `msmpisetup.exe`.
 
 #### 6. Install prerequisite wheels and PyOPUS
 
-The required wheel files are in `c:\PyOPUS-0.12-quickstart-win_amd64` along with
+The required wheel files are in `c:\PyOPUS-0.14-quickstart-win_amd64` along with
 the PyOPUS wheel. Install them all by running:
 
 ```bat
@@ -177,7 +177,7 @@ install.bat
 
 #### 7. Clean up
 
-You can now delete `c:\PyOPUS-0.12-quickstart-win_amd64`.
+You can now delete `c:\PyOPUS-0.14-quickstart-win_amd64`.
 
 ---
 
@@ -213,11 +213,11 @@ Optionally, you can also install `python-datatable`.
 #### 5. Install PyOPUS
 
 Download
-<http://fides.fe.uni-lj.si/pyopus/download/0.12/PyOPUS-0.12-cp313-cp313-win_amd64.whl>,
+<http://fides.fe.uni-lj.si/pyopus/download/0.14/PyOPUS-0.14-cp313-cp313-win_amd64.whl>,
 open the command prompt and type:
 
 ```bat
-pip install PyOPUS-0.12-cp313-cp313-win_amd64.whl
+pip install PyOPUS-0.14-cp313-cp313-win_amd64.whl
 ```
 
 ---
@@ -371,19 +371,19 @@ your MPI setup. The `smpd` executable is part of Microsoft MPI.
 ## Demos and documentation
 
 Demos and documentation in HTML format are available as a `.tar.gz` archive:
-<http://fides.fe.uni-lj.si/pyopus/download/0.12/PyOPUS-0.12-doc-demo.tar.gz>
+<http://fides.fe.uni-lj.si/pyopus/download/0.14/PyOPUS-0.14-doc-demo.tar.gz>
 
 Online:
 
-- Demos: <http://fides.fe.uni-lj.si/pyopus/download/0.12/demo>
-- Documentation: <http://fides.fe.uni-lj.si/pyopus/download/0.12/docsrc/_build/html>
+- Demos: <http://fides.fe.uni-lj.si/pyopus/download/0.14/demo>
+- Documentation: <http://fides.fe.uni-lj.si/pyopus/download/0.14/docsrc/_build/html>
 
 ---
 
 ## Building PyOPUS from sources
 
 Download the source tarball from
-<http://fides.fe.uni-lj.si/pyopus/download/0.12/PyOPUS-0.12.tar.gz>
+<http://fides.fe.uni-lj.si/pyopus/download/0.14/PyOPUS-0.14.tar.gz>
 and unpack it.
 
 Since 0.11.2 you can also clone the main branch to get the latest merged
@@ -393,10 +393,10 @@ bugfixes:
 git clone https://codeberg.org/arpadbuermen/PyOPUS.git
 ```
 
-or clone a tagged version (0.12 or newer):
+or clone a tagged version (0.14 or newer):
 
 ```bash
-git clone --branch v0.12 https://codeberg.org/arpadbuermen/PyOPUS.git
+git clone --branch v0.14 https://codeberg.org/arpadbuermen/PyOPUS.git
 ```
 
 ### Building for Linux (wheel, demos and documentation, and source)
