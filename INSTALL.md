@@ -42,7 +42,7 @@ apt-get install \
     python3-setuptools python3-setuptools-scm \
     python3-numpy python3-scipy python3-matplotlib python3-greenlet \
     python3-mpi4py python3-lxml python3-pyqtgraph python3-cvxopt \
-    python3-pandas
+    python3-pandas python3-pyside6.qtwidgets python3-pyside6.qtcore
 ```
 
 | Package | Purpose |
@@ -85,7 +85,8 @@ The prompt changes to reflect the active environment. To leave it, type
 #### 5. Install PySide6
 
 The PyOPUS GUI and the plotter use PySide6 (Qt for Python). PySide6 6.8 or
-newer is required.
+newer is required. If you installed it from .deb packages you are done.
+Otherwise do
 
 ```bash
 pip install pyside6
