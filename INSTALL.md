@@ -515,19 +515,7 @@ Enter the source folder (where the `pyopus/` subfolder is located).
 
 ---
 
-## Authors and credits
-
-### Authors
-
-Arpad Buermen
-
-Parts of the code contributed by:
-
-- Janez Puhan (HSPICE file interface)
-- Jernej Olensek (global optimization test problems)
-- Gregor Cijan (cost collector)
-
-### Credits
+## Credits
 
 PyOPUS uses code from the following packages:
 

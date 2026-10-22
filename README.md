@@ -68,8 +68,8 @@ optimization run or even during an optimization run. The GUI uses an embedded
 pyqtgraph widget for producing plots.  
 
 PyOPUS is being developed by Árpád Bűrmen at the EDA Laboratory, University of Ljubljana, 
-Slovenia with contributions from Janez Puhan, Jernej Olenšek, Gregor Cijan, and Iztok Fajfar. 
-It is free software released under the [GNU Affero General Public License 3.0](LICENSE), 
+Slovenia. Contributors are listed in file [contributors.md](contributors.md). 
+PyOpus is free software released under the [GNU Affero General Public License 3.0](LICENSE), 
 unless otherwise noted in individual files. 
 
 
@@ -88,7 +88,7 @@ If you want to contribute to PyOPUS or just fiddle with the source code look at
 
 # Building, installing, and setting it up
 
-Instructions can be found in the [README](README) file. Also read it if you want 
+Instructions can be found in the [INSTALL.md](INSTALL.md) file. Also read it if you want 
 to build a development version of PyOPUS from [the git repository](https://codeberg.org/arpadbuermen/PyOPUS). 
 
 A tarball of the source code is available for each PyOPUS release. More 
