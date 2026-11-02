@@ -1,3 +1,9 @@
+Changelog for PyOPUS 0.14
+- Switched from PyQt5 to PySide6 (GUI and plotter) 
+- Fixed PySide6 compatibility issues
+- Updated installation instructions and requirements.
+- Redesigned and restructured installation documentation (INSTALL.md)
+
 Changelog for PyOPUS 0.12 (with respect to PyOPUS 0.11.2)
 =========================================================
 - Switched to Numpy 2
@@ -5,7 +11,6 @@ Changelog for PyOPUS 0.12 (with respect to PyOPUS 0.11.2)
 - Bugfixes in evaluator and design module. 
 - Made demo/design/miller more consistent. 
 - GUI now passes -oversubscribe to mpirun.
----->>> Switched from PyQt5 to PySide6 (GUI and plotter). PySide6 6.8 or newer is required. 
 
 
 Changelog for PyOPUS 0.11.2 (with respect to PyOPUS 0.11)

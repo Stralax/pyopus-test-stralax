@@ -104,7 +104,7 @@ pip3 install datatable
 #### 7. Install PyOPUS
 
 Download the PyOPUS wheel for Linux from
-<http://fides.fe.uni-lj.si/pyopus/download/0.14/PyOPUS-0.14-cp313-cp313-linux_x86_64.whl>
+<http://fides.fe.uni-lj.si/pyopus/download/0.14/pyopus-0.14-cp313-cp313-linux_x86_64.whl>
 and install it (with the virtual environment active):
 
 ```bash
