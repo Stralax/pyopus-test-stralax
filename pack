@@ -2,7 +2,7 @@
 
 # basename="PyOPUS-0.11.2"
 tag=`git describe --tags --dirty --broken --match "v*"`
-basename="PyOPUS-${tag:1}"
+basename="pyopus-${tag:1}"
 echo "File base name: $basename"
 
 docdemofile=$basename-doc-demo.tar.gz
