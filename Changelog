@@ -1,4 +1,5 @@
-Changelog for PyOPUS 0.14
+Changelog for PyOPUS 0.14 (with respect to PyOPUS 0.12)
+=======================================================
 - Switched from PyQt5 to PySide6 (GUI and plotter) 
 - Fixed PySide6 compatibility issues
 - Updated installation instructions and requirements.
