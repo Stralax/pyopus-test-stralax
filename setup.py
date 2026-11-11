@@ -197,7 +197,8 @@ setup(
 		'pyopus.misc', 
 		'pyopus.optimizer',
 		'pyopus.parallel', 
-		'pyopus.problems', 
+		'pyopus.problems',
+		'pyopus.problems.cec13',
 		'pyopus.simulator',
 		'pyopus.netlister', 
 		'pyopus.plotter'
