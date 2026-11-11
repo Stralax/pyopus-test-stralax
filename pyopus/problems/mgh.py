@@ -1886,7 +1886,7 @@ class HilbertQuadratic(MGH):
 		raise TestFunctionError(DbgMsg("MGH", "This class is not callable."))
 		
 	def f(self, x):
-		return 0.5*float(dot(x.reshape(1,self.n), dot(self.D, x.reshape(self.n,1))))
+		return 0.5*dot(x.reshape(1,self.n), dot(self.D, x.reshape(self.n,1))).item()
 	
 	def g(self, x):
 		return dot(self.D, x.reshape(self.n,1)).reshape(self.n)

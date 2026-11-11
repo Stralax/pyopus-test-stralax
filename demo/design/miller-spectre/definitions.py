@@ -215,9 +215,9 @@ for inst, nmosFlag in zip(mosList, isNmos):
 	vgs=p(fullName, 'vgs')
 	vth=p(fullName, 'vth')
 	# vgs and vth are negative for pmos transistors
-	diff=float(vgs-vth if nmosFlag else -(vgs-vth))
+	diff=(vgs-vth if nmosFlag else -(vgs-vth)).item()
 	res.append(diff)
-	# m.debug(f"{fullName}: vgs={vgs:f} vth={vth:f}")
+	# m.debug(f"{fullName}: vgs={vgs.item():f} vth={vth.item():f}")
 __result=np.array(res)
 """, 
 		'vector': True, 
@@ -233,9 +233,9 @@ for inst, nmosFlag in zip(mosList, isNmos):
 	vds=p(fullName, 'vds')
 	vdsat=p(fullName, 'vdsat')
 	# vds and vdsat are negative for pmos transistor
-	diff=float(vds-vdsat if nmosFlag else -(vds-vdsat))
+	diff=(vds-vdsat if nmosFlag else -(vds-vdsat)).item()
 	res.append(diff)
-	# m.debug(f"{fullName}: vds={vds:f} vdsat={vdsat:f}")
+	# m.debug(f"{fullName}: vds={vds.item():f} vdsat={vdsat.item():f}")
 __result=np.array(res)
 """, 
 		'vector': True, 

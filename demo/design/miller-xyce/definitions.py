@@ -213,10 +213,10 @@ for inst in mosList:
 	vgs=p(fullName, 'vgs')
 	vth=p(fullName, 'vth')
 	# Compute difference and append to results list
-	diff=float(vgs-vth)
+	diff=(vgs-vth).item()
 	res.append(diff)
 	# Uncomment to print a debug message during evaluation
-	# m.debug(f"{fullName}: vgs={vgs:f} vth={vth:f}")
+	# m.debug(f"{fullName}: vgs={vgs.item():f} vth={vth.item():f}")
 # Return NumPy array
 __result=np.array(res)
 """, 
@@ -235,7 +235,7 @@ for inst in mosList:
 	vds=p(fullName, 'vds')
 	vdsat=p(fullName, 'vdsat')
 	# Compute difference and append to results list
-	diff=float(vds-vdsat)
+	diff=(vds-vdsat).item()
 	res.append(diff)
 # Return NumPy array
 __result=np.array(res)

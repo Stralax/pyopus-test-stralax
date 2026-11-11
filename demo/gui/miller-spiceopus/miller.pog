@@ -496,7 +496,7 @@
         "components": "#mosList",
         "vector": true,
         "lower": "0",
-        "expression": "res=[]\n# Loop over all MOS instances in mosList\nfor inst in mosList:\n\t# Generate full name for MOS instance\n\tfullName=ipath(inst, 'x1', 'm0')\n\t# Extract vgs and vth from results\n\tvgs=p(fullName, 'vgs')\n\tvth=p(fullName, 'vth')\n\t# Compute difference and append to results list\n\tdiff=float(vgs-vth)\n\tres.append(diff)\n\t# Uncomment to print a debug message during evaluation\n\t# m.debug(f\"{fullName}: vgs={vgs:f} vth={vth:f}\")\n# Return NumPy array\n__result=np.array(res)"
+        "expression": "res=[]\n# Loop over all MOS instances in mosList\nfor inst in mosList:\n\t# Generate full name for MOS instance\n\tfullName=ipath(inst, 'x1', 'm0')\n\t# Extract vgs and vth from results\n\tvgs=p(fullName, 'vgs')\n\tvth=p(fullName, 'vth')\n\t# Compute difference and append to results list\n\tdiff=(vgs-vth).item()\n\tres.append(diff)\n\t# Uncomment to print a debug message during evaluation\n\t# m.debug(f\"{fullName}: vgs={vgs.item():f} vth={vth.item():f}\")\n# Return NumPy array\n__result=np.array(res)"
       }
     ],
     [
@@ -509,7 +509,7 @@
         "components": "#mosList",
         "vector": true,
         "lower": "0",
-        "expression": "res=[]\n# Loop over all MOS instances in mosList\nfor inst in mosList:\n\t# Generate full name for MOS instance\n\tfullName=ipath(inst, 'x1', 'm0')\n\t# Extract vds and vdsat from results\n\tvds=p(fullName, 'vds')\n\tvdsat=p(fullName, 'vdsat')\n\t# Compute difference and append to results list\n\tdiff=float(vds-vdsat)\n\tres.append(diff)\n# Return NumPy array\n__result=np.array(res)"
+        "expression": "res=[]\n# Loop over all MOS instances in mosList\nfor inst in mosList:\n\t# Generate full name for MOS instance\n\tfullName=ipath(inst, 'x1', 'm0')\n\t# Extract vds and vdsat from results\n\tvds=p(fullName, 'vds')\n\tvdsat=p(fullName, 'vdsat')\n\t# Compute difference and append to results list\n\tdiff=(vds-vdsat).item()\n\tres.append(diff)\n# Return NumPy array\n__result=np.array(res)"
       }
     ],
     [

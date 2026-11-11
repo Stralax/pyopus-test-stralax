@@ -210,9 +210,9 @@ for inst in mosList:
 	fullName=ipath(inst, 'x1', 'm0')
 	vgs=p(fullName, 'vgs')
 	vth=p(fullName, 'vth')
-	diff=float(vgs-vth)
+	diff=(vgs-vth).item()
 	res.append(diff)
-	# m.debug(f"{fullName}: vgs={vgs:f} vth={vth:f}")
+	# m.debug(f"{fullName}: vgs={vgs.item():f} vth={vth.item():f}")
 __result=np.array(res)
 """, 
 		'vector': True, 
@@ -227,9 +227,9 @@ for inst in mosList:
 	fullName=ipath(inst, 'x1', 'm0')
 	vds=p(fullName, 'vds')
 	vdsat=p(fullName, 'vdsat')
-	diff=float(vds-vdsat)
+	diff=(vds-vdsat).item()
 	res.append(diff)
-	# m.debug(f"{fullName}: vds={vds:f} vdsat={vdsat:f}")
+	# m.debug(f"{fullName}: vds={vds.item():f} vdsat={vdsat.item():f}")
 __result=np.array(res)
 """, 
 		'vector': True, 
