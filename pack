@@ -47,6 +47,8 @@ echo
 echo Building documentation
 cd docsrc
 export LC_ALL=C
+# Prevent the plotter Control Window from opening when autodoc imports pyopus.plotter.interface
+export PYOPUS_NOGUI=1
 make clean
 make html SPHINXBUILD='python3 -m sphinx'
 cd ..

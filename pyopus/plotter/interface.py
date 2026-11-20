@@ -63,7 +63,7 @@ An example will explain more than ten paragraphs of text::
 """
 
 from .manager import QPController
-import os
+import os, sys
 
 __all__ = [ 'init', 'shutdown', 
 			'lock', 'join', 
@@ -288,18 +288,26 @@ def saveFigure(fig, fileName):
 		}
 	)
 
+def _guiDisabled():
+	# Do not start the GUI when the module is imported by Sphinx (autodoc)
+	# or when PYOPUS_NOGUI environment variable is set to a nonempty value.
+	if os.environ.get('PYOPUS_NOGUI', ''):
+		return True
+	return 'sphinx' in sys.modules
+
 # At import execute the code that initializes the GUI thread
-GUIctl=QPController()
-		
-GUIctl.startGUI()
-updateRCParams({
-	'font.size': 10,
-	'axes.titlesize': 10,
-	'axes.labelsize': 9,
-	'xtick.labelsize': 9,
-	'ytick.labelsize': 9,
-	'legend.fontsize': 9
-})
+if not _guiDisabled():
+	GUIctl=QPController()
+
+	GUIctl.startGUI()
+	updateRCParams({
+		'font.size': 10,
+		'axes.titlesize': 10,
+		'axes.labelsize': 9,
+		'xtick.labelsize': 9,
+		'ytick.labelsize': 9,
+		'legend.fontsize': 9
+	})
 
 # When join is invoked, show the control window and wait until all plots are closed
 
