@@ -136,7 +136,8 @@ ext_modules=[
 		 "src/cec13/cec13.cpp",
 		], 
 		include_dirs=include_dirs, 
-		define_macros=define_macros, 
+		define_macros=define_macros+[('Py_LIMITED_API', '0x030A0000')], 
+		py_limited_api=True, 
 		libraries = cxxlib, 
 	), 
 ]

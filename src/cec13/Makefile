@@ -1,6 +1,6 @@
 CC=gcc
 INCLUDES=-I/usr/include/python3.4 -I../libf2c
-CCOPTS=-fPIC -DLINUX -g
+CCOPTS=-fPIC -DLINUX -DPy_LIMITED_API=0x030A0000 -g
 LINKER=gcc
 LINKOPTS=-shared
 LINKLIBS=-lm
