@@ -209,20 +209,20 @@ static PyObject *tafu06_wrap(PyObject *self, PyObject *args) {
 		}
 		function=i_function+1;
 		i_function_given=1;
-		
-		if (function<1 || function>m) {
-			PyErr_SetString(PyExc_Exception, "Bad partial function number.");
-			return NULL; 
-		}
 	}
 	problem=i_problem+1;
-	
-	n=n_umm[i_problem]; 
-	m=m_umm[i_problem]; 
-	
+
 	if (problem<1 || problem>25) {
 		PyErr_SetString(PyExc_Exception, "Bad problem number.");
-		return NULL; 
+		return NULL;
+	}
+
+	n=n_umm[i_problem];
+	m=m_umm[i_problem];
+
+	if (i_function_given && (function<1 || function>m)) {
+		PyErr_SetString(PyExc_Exception, "Bad partial function number.");
+		return NULL;
 	}
 	
 	if (!(PyArray_Check(Mx) && PyArray_ISFLOAT(Mx)&& PyArray_TYPE(Mx)==NPY_DOUBLE && PyArray_NDIM(Mx)==1 && PyArray_DIM(Mx, 0)==n)) {
@@ -384,14 +384,14 @@ static PyObject *tffu19_wrap(PyObject *self, PyObject *args) {
 	} 
 	
 	problem=i_problem+1;
-	
-	n=n_uns[i_problem]; 
 
 	if (problem<1 || problem>25) {
 		PyErr_SetString(PyExc_Exception, "Bad problem number.");
-		return NULL; 
+		return NULL;
 	}
-	
+
+	n=n_uns[i_problem];
+
 	if (!(PyArray_Check(Mx) && PyArray_ISFLOAT(Mx)&& PyArray_TYPE(Mx)==NPY_DOUBLE && PyArray_NDIM(Mx)==1 && PyArray_DIM(Mx, 0)==n)) {
 		PyErr_SetString(PyExc_Exception, "Argument 2 must be a 1D double array of length n");
 		return NULL; 
@@ -629,20 +629,20 @@ static PyObject *tafu22_wrap(PyObject *self, PyObject *args) {
 		}
 		function=i_function+1;
 		i_function_given=1;
-		
-		if (function<1 || function>m) {
-			PyErr_SetString(PyExc_Exception, "Bad partial function number.");
-			return NULL; 
-		}
 	}
 	problem=i_problem+1;
-	
-	n=n_lcmm[i_problem]; 
-	m=m_lcmm[i_problem]; 
-	
-	if (problem<1 || problem>25) {
+
+	if (problem<1 || problem>15) {
 		PyErr_SetString(PyExc_Exception, "Bad problem number.");
-		return NULL; 
+		return NULL;
+	}
+
+	n=n_lcmm[i_problem];
+	m=m_lcmm[i_problem];
+
+	if (i_function_given && (function<1 || function>m)) {
+		PyErr_SetString(PyExc_Exception, "Bad partial function number.");
+		return NULL;
 	}
 	
 	if (!(PyArray_Check(Mx) && PyArray_ISFLOAT(Mx)&& PyArray_TYPE(Mx)==NPY_DOUBLE && PyArray_NDIM(Mx)==1 && PyArray_DIM(Mx, 0)==n)) {
