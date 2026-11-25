@@ -23,7 +23,7 @@ class QPComboBox(QComboBox):
 	def setCustomData(self, userData):
 		QPComboBox.setCurrentIndex(self, QPComboBox.findData(self, userData))
 	
-	customData=Property(object, getCustomData, setCustomData)
+	customData=Property("QVariant", getCustomData, setCustomData)
 	
 
 class QPComboBoxDelegate(QStyledItemDelegate):
