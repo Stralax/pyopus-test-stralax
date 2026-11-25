@@ -40,8 +40,9 @@ except:
 __all__ = [ 'CEC13' ]
 
 		
-# Set path to data files folder
-_cec13.initmod(os.path.dirname(_cec13.__file__))
+# Set path to data files folder (the folder of this module; in an editable
+# install the _cec13 binary module is in the build folder)
+_cec13.initmod(os.path.dirname(os.path.abspath(__file__)))
 		
 class CEC13(CPI):
 	"""

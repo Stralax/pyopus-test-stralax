@@ -299,8 +299,10 @@ class UNS(CPI):
 		if self.number==20:
 			# Store working directory
 			wd=os.getcwd()
-			# Set the working directory to the path of the _lvns binary module
-			os.chdir(os.path.dirname(_lvns.__file__))
+			# Set the working directory to the folder holding TEST19.DAT (the
+			# folder of this module; in an editable install the _lvns binary
+			# module is in the build folder)
+			os.chdir(os.path.dirname(os.path.abspath(__file__)))
 			
 		retval=_lvns.tiud19(self.number)
 		
