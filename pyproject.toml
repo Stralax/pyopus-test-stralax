@@ -1,15 +1,14 @@
 # Packaging setup
 
-# To autodetect version from GIT tags install python3-setuptools-scm
-# Test with: python -m setuptools_scm
+# Built with meson (see meson.build). The version is taken from git tags
+# (buildtools/version.py), test with: python3 buildtools/version.py
 [build-system]
 requires = [
-    "setuptools >= 65",
-    "setuptools_scm >= 7",
-    "wheel >= 0.38", 
+	"meson-python >= 0.18",
+	"meson >= 1.5",
 	"numpy >= 2",
 ]
-build-backend = "setuptools.build_meta"
+build-backend = "mesonpy"
 
 [project]
 name = "PyOPUS"
@@ -17,6 +16,7 @@ description = "A simulation-based design optimization library"
 readme = "README.md"
 requires-python = ">=3.10"
 license = "AGPL-3.0-or-later"
+license-files = [ "LICENSE" ]
 authors = [
 	{ name = "Árpád Bűrmen", email = "arpad.buermen@fe.uni-lj.si" }, 
 ]
@@ -35,12 +35,10 @@ dependencies = [
 ]
 dynamic = [ "version" ]
 
-[tool.setuptools]
-platforms = [ "Linux", "Windows" ]
-
-[tool.setuptools_scm]
-write_to = "pyopus/_version.py"
-version_scheme = "post-release"
+[tool.meson-python]
+# abi3 wheels (cp310-abi3). On free-threaded Python build with
+#   -Csetup-args=-Dpython.allow_limited_api=false
+limited-api = true
 
 [project.gui-scripts]
 pyog = "pyopus.gui.mainwindow:main"

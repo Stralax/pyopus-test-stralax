@@ -31,12 +31,18 @@ interface (the *Stable ABI*, also called *abi3*).
 > **Note:** The wheel does **not** work with free-threaded Python builds
 > (`python3.13t`, `python3.14t`, ..., where the GIL is disabled), nor with
 > PyPy. On a free-threaded build PyOPUS must be built from source, which
-> requires a C/C++ compiler (pip does this automatically when no suitable
-> wheel is available, or run `pip install .` in the PyOPUS source
-> directory). The build detects the free-threaded interpreter and produces a
-> wheel for that particular Python version. Importing the binary modules
-> re-enables the GIL (Python prints a warning). To check which build you
-> have, run
+> requires a C/C++ compiler. The limited API must be disabled when building,
+> e.g. by running
+>
+> ```bash
+> pip install . -Csetup-args=-Dpython.allow_limited_api=false
+> ```
+>
+> in the PyOPUS source directory (see
+> [Building PyOPUS from sources](#building-pyopus-from-sources)). The build
+> produces a wheel for that particular Python version. Importing the binary
+> modules re-enables the GIL (Python prints a warning). To check which build
+> you have, run
 >
 > ```bash
 > python3 -c "import sysconfig; print('free-threaded' if sysconfig.get_config_var('Py_GIL_DISABLED') else 'regular')"
@@ -61,8 +67,7 @@ apt-get install \
     libstdc++6 libopenmpi-dev \
     liblapack3 liblapack-dev libblas3 libblas-dev \
     kicad gfortran \
-    python3 python3-venv python3-pip python3-wheel \
-    python3-setuptools python3-setuptools-scm \
+    python3 python3-venv python3-pip \
     python3-numpy python3-scipy python3-matplotlib python3-greenlet \
     python3-mpi4py python3-lxml python3-pyqtgraph python3-cvxopt \
     python3-pandas python3-pyside6.qtwidgets python3-pyside6.qtcore
@@ -121,7 +126,7 @@ Datatable is faster than Pandas. It is not a replacement for Pandas, but PyOPUS
 uses it if it is available. There is no Debian package, so install it from PyPI:
 
 ```bash
-pip3 install datatable
+pip install datatable
 ```
 
 #### 7. Install PyOPUS
@@ -131,7 +136,7 @@ Download the PyOPUS wheel for Linux from
 and install it (with the virtual environment active):
 
 ```bash
-pip3 install PyOPUS-0.14-cp313-cp313-linux_x86_64.whl
+pip install PyOPUS-0.14-cp313-cp313-linux_x86_64.whl
 ```
 
 ---
@@ -226,7 +231,7 @@ Download Microsoft MPI and install it.
 #### 4. Install Python libraries
 
 ```bat
-pip install wheel setuptools setuptools-scm numpy scipy cvxopt matplotlib greenlet mpi4py lxml pyside6 pyqtgraph pandas
+pip install numpy scipy cvxopt matplotlib greenlet mpi4py lxml pyside6 pyqtgraph pandas
 ```
 
 Optionally, you can also install `python-datatable`.
@@ -435,15 +440,29 @@ See [Linux](#linux) above.
 
 ```bash
 apt-get install \
-    gcc g++ libstdc++-14-dev make \
+    build-essential git \
     texlive texlive-latex-extra dvipng graphviz \
-    python3-dev python3-sphinx python3-sphinx-rtd-theme \
-    python3-wheel python3-setuptools python3-setuptools-scm \
-    python3-setuptools-whl python3-build
+    python3-dev python3-numpy python3-sphinx python3-sphinx-rtd-theme \
+    python3-wheel python3-build python3-pytest patchelf
 ```
 
-> **Note:** Install `libstdc++xx-dev` where `xx` matches the version of the
-> g++ compiler.
+PyOPUS is built with [Meson](https://mesonbuild.com) via
+[meson-python](https://meson-python.readthedocs.io) (Meson 1.5 and
+meson-python 0.18 or newer). The meson-python package in Debian 13 (0.17) is
+too old: it does not put the license file into the wheel. Therefore install
+meson-python, Meson, and Ninja with pip in the virtual environment (with the
+virtual environment active), together with `auditwheel` which gives the
+Linux wheel a `manylinux` platform tag (required for uploading to PyPI):
+
+```bash
+pip install "meson-python>=0.18" "meson>=1.5" ninja auditwheel
+```
+
+> **Note:** The Debian packages `python3-mesonpy`, `meson`, and
+> `ninja-build` are not needed. If they are installed, the versions in the
+> virtual environment take precedence while the environment is active.
+> Meson and Ninja must stay installed in the virtual environment if you use
+> an editable install (the binary modules are rebuilt on import).
 
 #### 3. Build
 
@@ -454,8 +473,114 @@ the PyOPUS sources are located run:
 ./pack
 ```
 
-The wheel file, demos and documentation, and the source package are placed
-under `dist/`.
+`pack` builds the source package, builds the wheel from the source package,
+performs an editable install (see
+[Install PyOPUS for development](#install-pyopus-for-development-in-source-folders)),
+and builds the documentation. The wheel file, demos and documentation, and the
+source package are placed under `dist/`. Documentation and demo files are
+collected in `staging/` which is removed at the end.
+
+> **Note:** The source package is created from the last git commit
+> (`meson dist`). Uncommitted changes are not included in the source package
+> and in the wheel. `pack` prints a warning if there are uncommitted changes.
+
+> **Note:** meson-python tags abi3 wheels with the version of the Python
+> that builds them (e.g. `cp313-abi3`). Because the binary modules use the
+> Python 3.10 limited API, `pack` retags the wheel as `cp310-abi3`. If
+> `auditwheel` is available, `pack` then replaces the `linux_x86_64` platform
+> tag with a `manylinux` tag. The `manylinux` tag reflects the glibc version
+> of the build system (e.g. `manylinux_2_39` on Debian 13), so the wheel
+> installs only on Linux distributions with the same or newer glibc.
+
+#### Version
+
+The version is determined by `buildtools/version.py` from the git tags
+(`vX.Y` or `vX.Y.Z`):
+
+| State of the source tree | Version |
+|---|---|
+| on tag `v0.14`, no uncommitted changes | `0.14` |
+| 20 commits after tag `v0.14` | `0.14.post20+g75e27a7` |
+| uncommitted changes | `0.14.post20+g75e27a7.dirty` |
+
+Source packages contain a `VERSION` file with the version, since they are
+built without git. Only wheels with versions without a `+` part (i.e. built
+on a tag from a clean source tree) can be uploaded to PyPI. To print the
+version run
+
+```bash
+python3 buildtools/version.py
+```
+
+#### Building for free-threaded Python
+
+Free-threaded Python (e.g. `python3.14t`) does not support the limited API
+before Python 3.15. Disable it when building:
+
+```bash
+python3 -m build --no-isolation -Csetup-args=-Dpython.allow_limited_api=false
+```
+
+or, for installing directly from the source folder,
+
+```bash
+pip install --no-build-isolation -Csetup-args=-Dpython.allow_limited_api=false .
+```
+
+`pack` does this automatically when run with a free-threaded Python. Debian
+does not package free-threaded Python. You can get it, e.g., with
+[uv](https://docs.astral.sh/uv/) (`pipx install uv`):
+
+```bash
+uv python install 3.14t
+uv venv --python 3.14t <path to virtual environment>
+uv pip install --python <path to virtual environment> numpy meson-python meson ninja build wheel
+```
+
+#### Building for macOS
+
+Install the Xcode command line tools (`xcode-select --install`), then
+install `meson-python`, `meson`, `ninja`, `numpy`, `build`, and `wheel` with
+pip in a virtual environment and run `python3 -m build --no-isolation` in the
+source folder. The macOS build has not been tested yet.
+
+The FORTRAN test problems need `arith.h` which describes the floating point
+arithmetic of the machine. It is generated during the build by compiling and
+running `src/libf2c/arithchk.c`. When cross-compiling (e.g. building an
+`arm64` wheel on an Intel Mac) this is not possible and the pregenerated
+`src/libf2c/arith-le64.h0` (64-bit little endian) is used instead.
+
+#### Files included in the wheel
+
+All files in the `pyopus/` folder are installed except those matching the
+exclude patterns in `meson.build` (`exclude_file_patterns`,
+`exclude_dir_patterns`). The folders `pyopus/gui/resources/` (icon sources)
+and `pyopus/gui/obsolete/` are not installed.
+
+The list of excluded files is computed when Meson configures the build. If
+you add a file that matches an exclude pattern (e.g. a backup file `foo.py~`)
+to an existing build folder (e.g. the editable install's `build/cp313`),
+reconfigure the build so that the file is excluded:
+
+```bash
+meson setup --reconfigure build/cp313
+```
+
+Builds made with `pack` and `python3 -m build` use a fresh build folder and
+need no reconfiguration. Meson also reconfigures automatically after every
+git commit or checkout.
+
+#### Regenerating the GUI icons
+
+The GUI loads its icons from `pyopus/gui/resources.py` which is generated
+from `pyopus/gui/resources/resources.qrc` and the PNG files in
+`pyopus/gui/resources/`. It is committed to git and shipped with the
+sources. After changing the icons regenerate it with (requires
+`pyside6-rcc` which comes with PySide6)
+
+```bash
+make -C pyopus/gui/resources
+```
 
 ### Building for Windows (wheel only)
 
@@ -467,34 +592,28 @@ See [Windows (quickstart)](#windows-quickstart) above.
 
 #### 2. Install the prerequisites for building
 
-- Visual Studio 2022
+- Visual Studio 2022 (C/C++ compiler)
 - Python libraries (in a command prompt):
 
   ```bat
-  pip install setuptools setuptools-scm wheel build
+  pip install meson-python meson ninja numpy wheel build
   ```
 
-#### 3. Uninstall a development install (if present)
+#### 3. Build
 
-If PyOPUS was installed in development mode (editable install), uninstall it
-before building:
-
-```bat
-pip uninstall pyopus
-```
-
-This command is commented out at the beginning of `pack.bat`.
-
-#### 4. Build
-
-Start the *VS 2022 x64 Native Tools Command Prompt*, go to the folder where the
-PyOPUS sources are located and run:
+Open a command prompt, go to the folder where the PyOPUS sources are located
+and run:
 
 ```bat
 pack.bat
 ```
 
-The wheel file is placed under `dist/`.
+meson-python finds and activates the Visual Studio compiler automatically,
+so a *Native Tools Command Prompt* is not needed. The wheel file is placed
+under `dist/` and retagged as `cp310-abi3` (see the notes in
+[Building for Linux](#building-for-linux-wheel-demos-and-documentation-and-source)).
+Unlike under Linux the wheel is built directly from the source tree, so
+uncommitted changes are included.
 
 ### Install PyOPUS for development (in source folders)
 
@@ -502,38 +621,49 @@ PyOPUS is installed in the folder where the sources used for building it are
 located (an *editable install*), so all changes to `.py` files affect the
 behavior of the library immediately.
 
-Enter the source folder (where the `pyopus/` subfolder is located).
+Changes to C/C++ sources are also picked up: the binary modules are
+rebuilt automatically when PyOPUS is imported. Therefore Meson and Ninja must
+remain installed in the environment. The binary modules are built in
+`build/cp<python version>` (e.g. `build/cp313`), not in the `pyopus/`
+folder.
 
-1. Build PyOPUS:
+1. Install the build prerequisites (see the build sections above).
+
+2. Enter the source folder (where the `pyopus/` subfolder is located) and run
 
    ```bash
-   python3 -m build --no-isolation --wheel
+   pip install --no-build-isolation --no-deps -e .
    ```
 
-2. Install it:
+   With free-threaded Python add
+   `-Csetup-args=-Dpython.allow_limited_api=false`.
 
-   | Platform | Command |
-   |---|---|
-   | Linux | `pip3 install -e . --no-deps` |
-   | Windows | `python setup.py develop` |
+   > **Note:** `--no-build-isolation` is required: the automatic rebuild
+   > uses the Meson, Ninja, and numpy installed in the environment.
+   > `--no-deps` skips dependencies, so PySide6 (6.8 or newer) must already
+   > be installed (`pip install pyside6`), otherwise the GUI will not start.
 
-   > Due to a quirk in pip that prevents editable installation of PyOPUS, the
-   > Windows command differs from the Linux one.
+   To see the output of the automatic rebuild set the environment variable
+   `MESONPY_EDITABLE_VERBOSE=1`.
 
-   > **Note:** `--no-deps` skips dependencies, so PySide6 (6.8 or newer) must
-   > already be installed (`pip install pyside6`), otherwise the GUI will not
-   > start.
+3. Run the tests (from the source folder):
 
-3. To remove the editable installation:
+   ```bash
+   for t in tests/test_*.py; do python3 $t; done
+   ```
 
-   | Platform | Command |
-   |---|---|
-   | Linux | `pip3 uninstall pyopus` |
-   | Windows | `pip uninstall pyopus` |
+4. To remove the editable installation:
 
-   On Windows this command is commented out at the end of `pack.bat`.
+   ```bash
+   pip uninstall pyopus
+   ```
 
-> **Note:** Under Linux the `pack` script performs a development install before
+   Then delete the `build/` folder.
+
+> **Note:** Do not delete the `build/` folder while the editable install is
+> present, the binary modules are loaded from there. If you did, reinstall.
+
+> **Note:** Under Linux the `pack` script performs an editable install before
 > building the documentation, so that Sphinx can import the PyOPUS modules.
 
 ---

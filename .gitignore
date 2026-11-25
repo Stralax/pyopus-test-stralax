@@ -1,6 +1,10 @@
 *~
 build
 dist
+staging
+.mesonpy-*
+# Written into source distributions by buildtools/version.py
+/VERSION
 *.so
 *.o
 *.a

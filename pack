@@ -1,47 +1,76 @@
 #!/bin/bash
+#
+# Builds the source distribution, the wheel (built from the source
+# distribution), the documentation, and the doc+demo archive into dist/.
+# Finally performs an editable (developer) install of PyOPUS.
+#
+# Run in the Python (virtual) environment PyOPUS is built for. Requires
+# meson, meson-python, ninja, numpy, build, wheel, and sphinx.
+# auditwheel (and patchelf) are used if available to give the Linux wheel
+# a manylinux platform tag (required for uploading to PyPI).
+#
+# The source distribution is created from the last git commit. Uncommitted
+# changes are not included.
+#
+# The build/ folder holds the build of the editable install and is not
+# touched. Doc and demo files are collected in staging/.
 
-# basename="PyOPUS-0.11.2"
-tag=`git describe --tags --dirty --broken --match "v*"`
-basename="pyopus-${tag:1}"
-echo "File base name: $basename"
+set -e
 
+version=`python3 buildtools/version.py`
+basename="pyopus-$version"
+echo "Version: $version"
 docdemofile=$basename-doc-demo.tar.gz
 
-# Remove generated version file
-rm -f pyopus/_version.py
+if [ -n "`git status --porcelain --untracked-files=no`" ]; then
+	echo
+	echo "WARNING: uncommitted changes are not included in the source distribution and the wheel."
+fi
 
-# Uninstall before building
-# At this time (Debian 12, 2023-08-22) this does not work in a virtual environment
-# echo Uninstalling PyOPUS. 
-# pip3 uninstall -y pyopus
+freethreaded=`python3 -c "import sysconfig; print(1 if sysconfig.get_config_var('Py_GIL_DISABLED') else 0)"`
+if [ "$freethreaded" = "1" ]; then
+	# No limited API (abi3) on free-threaded Python
+	buildargs="-Csetup-args=-Dpython.allow_limited_api=false"
+else
+	buildargs=""
+fi
 
 #######
 
+echo
 echo Cleaning up
-rm -rf build
 rm -rf dist
+rm -rf staging
+rm -rf .mesonpy-*
 
 echo
-echo Building wheel
-python3 -m build --no-isolation --wheel
+echo Building source distribution and wheel
+python3 -m build --no-isolation $buildargs
 
-# Remove past developer install
-echo 
-echo Removing developer install
-rm -f easy-install.pth
-rm -rf PyOPUS.egg-info
-rm -f PyOPUS.egg-link 
-rm -f site.py*
+if [ "$freethreaded" = "0" ]; then
+	# meson-python tags abi3 wheels with the building interpreter's version
+	# (e.g. cp313-abi3). The extensions use the Python 3.10 limited API.
+	echo
+	echo Setting wheel Python tag to cp310
+	python3 -m wheel tags --remove --python-tag cp310 dist/*-abi3-*.whl
+fi
+
+if [ "`uname -s`" = "Linux" ]; then
+	echo
+	if python3 -c "import auditwheel" 2>/dev/null; then
+		echo Repairing wheel with auditwheel \(manylinux platform tag\)
+		for w in dist/*-linux_*.whl; do
+			python3 -m auditwheel repair -w dist "$w"
+			rm -f "$w"
+		done
+	else
+		echo "WARNING: auditwheel not available, the wheel has a linux_* platform tag (not accepted by PyPI)."
+	fi
+fi
 
 echo
-echo Building source distribution
-rm MANIFEST
-python3 -m build --no-isolation --sdist
-
-# Developer install via pip3
-echo
-echo Performing developer install in current folder. 
-pip3 install -e . --no-deps
+echo Performing editable install in current folder
+python3 -m pip install --no-build-isolation --no-deps $buildargs -e .
 
 echo
 echo Building documentation
@@ -55,27 +84,22 @@ cd ..
 
 echo
 echo Collecting files for docs and demos
-mkdir -p build/$basename/docsrc/_build/html
-cp -R docsrc/_build/html/* build/$basename/docsrc/_build/html
+mkdir -p staging/$basename/docsrc/_build/html
+cp -R docsrc/_build/html/* staging/$basename/docsrc/_build/html
 
-mkdir -p build/$basename/demo
-cp -R demo/* build/$basename/demo
-find build/$basename/demo/gui -name pyopusgui.config -exec rm \{\} \;
-find build/$basename/demo/gui -type f -name "*.pck" -exec rm \{\} \;
+mkdir -p staging/$basename/demo
+cp -R demo/* staging/$basename/demo
+find staging/$basename/demo/gui -name pyopusgui.config -exec rm \{\} \;
+find staging/$basename/demo/gui -type f -name "*.pck" -exec rm \{\} \;
 
 echo
 echo Packing
-cd build
-tar cfz ../dist/$docdemofile $basename
+tar cfz dist/$docdemofile -C staging $basename
 
 echo
 echo Final cleanup
-cd ..
-rm -rf build/$basename
+rm -rf staging
 
-# Uninstall PyOPUS
-# At this time (Debian 12, 2023-08-22) this does not work in a virtual environment
-# pip3 uninstall -y pyopus
-
+echo
+ls -l dist
 echo Done.
-
