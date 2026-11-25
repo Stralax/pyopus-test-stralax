@@ -3,6 +3,7 @@
 ## Contents
 
 - [Installation from wheel files](#installation-from-wheel-files)
+  - [Supported Python versions](#supported-python-versions)
   - [Linux](#linux)
   - [Windows (quickstart)](#windows-quickstart)
   - [Windows (from your own package sources)](#windows-from-your-own-package-sources)
@@ -18,6 +19,23 @@
 ---
 
 ## Installation from wheel files
+
+### Supported Python versions
+
+The PyOPUS wheel works with Python 3.10 or newer. A single wheel file
+(tagged `cp310-abi3`) can be installed on any of these versions, e.g. on
+Python 3.10, 3.12 or 3.14, without rebuilding. This is possible because
+the PyOPUS binary modules use only the stable part of the Python C
+interface (the *Stable ABI*, also called *abi3*).
+
+> **Note:** The wheel does **not** work with free-threaded Python builds
+> (`python3.13t`, `python3.14t`, ..., where the GIL is disabled), nor with
+> PyPy. Use the regular CPython interpreter. To check which build you have,
+> run
+>
+> ```bash
+> python3 -c "import sysconfig; print('free-threaded' if sysconfig.get_config_var('Py_GIL_DISABLED') else 'regular')"
+> ```
 
 ### Linux
 
