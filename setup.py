@@ -85,10 +85,11 @@ ext_modules=[
 	),
 	Extension(
 		'pyopus.simulator._hspice_read', 
-		['src/hspicefile/hspice_read.c'], 
-		include_dirs=include_dirs, 
-		define_macros=define_macros, 
-	), 
+		['src/hspicefile/hspice_read.c'],
+		include_dirs=include_dirs,
+		define_macros=define_macros+[('Py_LIMITED_API', '0x030A0000')],
+		py_limited_api=True,
+	),
 	Extension( 
 		'pyopus.misc._ghalton', 
 		["src/ghalton/Halton_wrap.cpp", "src/ghalton/Halton.cpp"], 
