@@ -1,11 +1,11 @@
 CC=gcc
 INCLUDES=-I/usr/include/python3.4
-CCOPTS=-fPIC -DLINUX 
+CCOPTS=-fPIC -DLINUX -DPy_LIMITED_API=0x030A0000
 LINKER=gcc
 LINKOPTS=-shared
 LINKLIBS=-lm -lstdc++
 LIBNAME=_ghalton
-OBJECTS=Halton.o Halton_wrap.o
+OBJECTS=Halton.o ghaltonmodule.o
 INSTALLDIR=../../pyopus/misc
 
 all: library 
