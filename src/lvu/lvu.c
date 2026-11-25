@@ -99,9 +99,13 @@ static PyObject *tiud28_wrap(PyObject *self, PyObject *args) {
 	/* Set n */
 	n=i_n;
 	
-	/* Allocate vector for x0 */
+	/* Allocate vector for x0, zeroed because tiud28 may reduce n (e.g. to
+	   a square number for grid problems) and initialize only the first n
+	   components */
 	dims[0]=n;
-	Mx0=(PyArrayObject *)PyArray_SimpleNew(1, dims, NPY_DOUBLE);
+	Mx0=(PyArrayObject *)PyArray_ZEROS(1, dims, NPY_DOUBLE, 0);
+	if (Mx0==NULL)
+		return NULL;
 	xini=(npy_double *)PyArray_DATA(Mx0);
 	
 	/* Call */
