@@ -239,8 +239,8 @@ class LSNSB(CPI):
 			raise TestFunctionError(DbgMsg("KARMITSA", "Problem selection error."))
 		
 		(bt, xl, xh)=_karmitsa.bounds(self.number, self.n)
-		self.xl=np.where(bt==3, -np.inf, xl)
-		self.xh=np.where(bt==1, np.inf, xh)
+		self.xl=np.where((bt==0) | (bt==3), -np.inf, xl)
+		self.xh=np.where((bt==0) | (bt==1), np.inf, xh)
 		
 		# Project to feasible region
 		if feasible==1:
