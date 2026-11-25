@@ -6,6 +6,12 @@ Run from the repository root:
 
     python3 tests/test_gui_smoke.py
 
+or together with the other tests:
+
+    python3 -m unittest discover tests
+
+The test is skipped if PySide6 is not installed.
+
 The test
   - builds a project with some content,
   - opens it in the real QPTreeEdit widget,
@@ -20,12 +26,20 @@ Every exception is reported, including exceptions raised inside Qt callbacks
 (slots, virtual method overrides), because everything that is written to
 stderr is watched for tracebacks.
 
-The offscreen Qt platform is selected for this process only.
+The offscreen Qt platform is selected for this process only (set
+SHOW_GUI=True below to show the GUI on screen while testing).
 """
-import os, sys, traceback, tempfile
+import os, sys, traceback, tempfile, unittest
+from copy import deepcopy
 
-os.environ["QT_QPA_PLATFORM"]="offscreen" # Comment out this line to show the GUI on screen while testing
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+
+try:
+	import PySide6
+except ImportError:
+	PySide6=None
+
+SHOW_GUI=False
 
 TB="Traceback (most recent call last)"
 
@@ -48,32 +62,35 @@ class Tee(object):
 	def since(self, pos):
 		return "".join(self.parts[pos:])
 
-TEE=Tee(sys.stderr)
-sys.stderr=TEE
-
-from copy import deepcopy
-
-from PySide6.QtWidgets import QApplication
-from PySide6.QtCore import QModelIndex, Qt
-
-app=QApplication(sys.argv)
-
-import pyopus.gui.values as V
-from pyopus.gui import guiglobals
-from pyopus.gui.tasksmonitor import QPTasksMonitor
-from pyopus.gui.tasks import createTask, taskTypeList
-from pyopus.gui.table import QPTable
-from pyopus.gui.treeedit import QPTreeEdit
-from pyopus.gui.treeitems import QPTreeItemProjectRoot, QPTreeItemTasksRoot, QPTreeItemPostprocRoot
-
+TEE=None
+app=None
 RESULTS=[]
 PROBLEMS={}
 
-ROLES=(
-	Qt.ItemDataRole.DisplayRole, Qt.ItemDataRole.EditRole,
-	Qt.ItemDataRole.CheckStateRole, Qt.ItemDataRole.DecorationRole,
-	Qt.ItemDataRole.BackgroundRole, Qt.ItemDataRole.UserRole,
-)
+def setUpGui():
+	"""Creates the application and imports the GUI. Must run before any other function here."""
+	global app, V, guiglobals, QPTasksMonitor, createTask, taskTypeList, QPTable, QPTreeEdit
+	global QPTreeItemProjectRoot, QPTreeItemTasksRoot, QPTreeItemPostprocRoot
+	global QModelIndex, Qt, ROLES
+
+	from PySide6.QtWidgets import QApplication
+	from PySide6.QtCore import QModelIndex, Qt
+
+	app=QApplication.instance() or QApplication([sys.argv[0]])
+
+	import pyopus.gui.values as V
+	from pyopus.gui import guiglobals
+	from pyopus.gui.tasksmonitor import QPTasksMonitor
+	from pyopus.gui.tasks import createTask, taskTypeList
+	from pyopus.gui.table import QPTable
+	from pyopus.gui.treeedit import QPTreeEdit
+	from pyopus.gui.treeitems import QPTreeItemProjectRoot, QPTreeItemTasksRoot, QPTreeItemPostprocRoot
+
+	ROLES=(
+		Qt.ItemDataRole.DisplayRole, Qt.ItemDataRole.EditRole,
+		Qt.ItemDataRole.CheckStateRole, Qt.ItemDataRole.DecorationRole,
+		Qt.ItemDataRole.BackgroundRole, Qt.ItemDataRole.UserRole,
+	)
 
 
 def check(label, fn):
@@ -92,7 +109,6 @@ def check(label, fn):
 	RESULTS.append((label, ok))
 	if not ok:
 		PROBLEMS[label]=problem
-		print("FAIL", label, file=sys.__stdout__)
 	return ok
 
 
@@ -244,7 +260,7 @@ def exerciseTree(label, makeRoot):
 	model=te.treeModel
 
 	nodes=list(walk(model, QModelIndex()))
-	print("%s: %d tree nodes" % (label, len(nodes)), file=sys.__stdout__)
+	nNodes=len(nodes)
 
 	# Reverse order: rows deleted from a node's table never invalidate nodes visited later
 	for ix in reversed(nodes):
@@ -310,6 +326,8 @@ def exerciseTree(label, makeRoot):
 
 	check(label+": destroy", te.destroy)
 	te.close()
+
+	return nNodes
 
 
 def exerciseMisc(data):
@@ -377,47 +395,92 @@ def exerciseMisc(data):
 	check("misc: plot window", plotWindow)
 
 
-def main():
-	tmp=tempfile.TemporaryDirectory()
-	os.chdir(tmp.name)
-
-	holder={}
-
-	def build():
-		holder['data']=buildProject()
-		holder['pp']=buildPostprocessing()
-	if not check("build test data", build):
-		report()
-		return
-	data=holder['data']
-	pp=holder['pp']
-
-	def monitor():
-		guiglobals.tasksMonitor=QPTasksMonitor()
-		guiglobals.tasksMonitor.setProject(data)
-		guiglobals.tasksMonitor.poll(sendStatusChanged=False)
-	check("tasks monitor", monitor)
-
-	exerciseTree("project", lambda: QPTreeItemProjectRoot("Project", data, data))
-	exerciseTree("tasks", lambda: QPTreeItemTasksRoot(data['tasks'], data))
-	exerciseTree("postprocessing", lambda: QPTreeItemPostprocRoot(pp))
-	exerciseMisc(data)
-
-	report()
-
 def report():
 	failed=[l for l, ok in RESULTS if not ok]
-	out=sys.__stdout__
-	print("="*70, file=out)
-	print("checks: %d, failed: %d" % (len(RESULTS), len(failed)), file=out)
+	lines=["checks: %d, failed: %d" % (len(RESULTS), len(failed))]
 	for label in failed[:25]:
-		print("-"*70, file=out)
-		print("FAILED:", label, file=out)
-		print(PROBLEMS[label][-1800:], file=out)
+		lines.append("-"*70)
+		lines.append("FAILED: "+label)
+		lines.append(PROBLEMS[label][-1800:])
 	if len(failed)>25:
-		print("... and %d more failures" % (len(failed)-25), file=out)
-	out.flush()
-	os._exit(1 if failed else 0)
+		lines.append("... and %d more failures" % (len(failed)-25))
+	return failed, "\n".join(lines)
+
+
+@unittest.skipIf(PySide6 is None, "PySide6 not available")
+class TestGuiSmoke(unittest.TestCase):
+	@classmethod
+	def setUpClass(cls):
+		global TEE
+		cls.oldPlatform=os.environ.get("QT_QPA_PLATFORM")
+		if not SHOW_GUI:
+			os.environ["QT_QPA_PLATFORM"]="offscreen"
+		cls.oldStderr=sys.stderr
+		TEE=Tee(sys.stderr)
+		sys.stderr=TEE
+		cls.oldCwd=os.getcwd()
+		cls.tmp=tempfile.TemporaryDirectory()
+		os.chdir(cls.tmp.name)
+		setUpGui()
+
+	@classmethod
+	def tearDownClass(cls):
+		from PySide6.QtGui import QGuiApplication
+		guiglobals.tasksMonitor=None
+		QGuiApplication.clipboard().clear()
+		app.processEvents()
+		os.chdir(cls.oldCwd)
+		cls.tmp.cleanup()
+		sys.stderr=cls.oldStderr
+		if cls.oldPlatform is None:
+			os.environ.pop("QT_QPA_PLATFORM", None)
+		else:
+			os.environ["QT_QPA_PLATFORM"]=cls.oldPlatform
+
+	def setUp(self):
+		RESULTS.clear()
+		PROBLEMS.clear()
+		holder={}
+
+		def build():
+			holder['data']=buildProject()
+			holder['pp']=buildPostprocessing()
+
+		def monitor():
+			guiglobals.tasksMonitor=QPTasksMonitor()
+			guiglobals.tasksMonitor.setProject(holder['data'])
+			guiglobals.tasksMonitor.poll(sendStatusChanged=False)
+
+		if check("build test data", build):
+			check("tasks monitor", monitor)
+		self.assertNoFailures()
+		self.data=holder['data']
+		self.pp=holder['pp']
+
+	def assertNoFailures(self):
+		failed, text=report()
+		if failed:
+			self.fail(text)
+
+	def assertTreeOK(self, nNodes):
+		self.assertNoFailures()
+		self.assertTrue(nNodes, "tree editor has no nodes")
+
+	def test_project_tree(self):
+		data=self.data
+		self.assertTreeOK(exerciseTree("project", lambda: QPTreeItemProjectRoot("Project", data, data)))
+
+	def test_tasks_tree(self):
+		data=self.data
+		self.assertTreeOK(exerciseTree("tasks", lambda: QPTreeItemTasksRoot(data['tasks'], data)))
+
+	def test_postprocessing_tree(self):
+		pp=self.pp
+		self.assertTreeOK(exerciseTree("postprocessing", lambda: QPTreeItemPostprocRoot(pp)))
+
+	def test_misc_widgets(self):
+		exerciseMisc(self.data)
+		self.assertNoFailures()
 
 if __name__=='__main__':
-	main()
+	unittest.main()
