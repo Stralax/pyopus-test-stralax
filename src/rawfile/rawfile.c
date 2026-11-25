@@ -71,15 +71,20 @@ struct FastArray {
 /* Check if key-value pair is valid, return keyString by reference, return 1 for valid, 0 otherwise */
 __inline npy_intp validateKeyData(PyObject *key, PyObject *value, const char **keyString) {
 	PyArrayObject *numarray;
+	Py_ssize_t keyLen;
 
-	// Check if key is a string 
-	if (!PyUnicode_Check(key)) 
+	// Check if key is a string
+	if (!PyUnicode_Check(key))
 		// Skip it if key is not a string
 		return 0;
-	
+
 	// Check if key has zero length
-	*keyString=PyUnicode_AsUTF8(key); 
-	if (strlen(*keyString)<=0) 
+	*keyString=PyUnicode_AsUTF8AndSize(key, &keyLen);
+	if (!*keyString) {
+		PyErr_Clear();
+		return 0;
+	}
+	if (keyLen<=0)
 		// Skip it if key has zero length
 		return 0;
 	
@@ -143,7 +148,7 @@ static PyObject *raw_write(PyObject *self, PyObject *args) {
 	int precision, debugMode;
 	PyObject *key, *value, *dflVecKey, *dflVecValue, *longestKey, *scaleObj;
 	PyArrayObject *numarray;
-	Py_ssize_t pos, longest, len, i, j;
+	Py_ssize_t pos, longest, len, i, j, scaleLen;
 	npy_intp count, *longestDims, longestNdims;
 	npy_intp isComplex; 
 	FILE *f=NULL;
@@ -287,7 +292,7 @@ static PyObject *raw_write(PyObject *self, PyObject *args) {
 		fprintf(f, "Title: %s\n", title);
 		fprintf(f, "Date: %s\n", date);
 		fprintf(f, "Plotname: %s\n", plotName);
-		fprintf(f, "Flags: %s%s\n", isComplex ? "complex" : "real", padding ? "" : " unpadded");
+		fprintf(f, "Flags: %s%s\n", isComplex ? "complex" : "real", padding==Py_True ? "" : " unpadded");
 		fprintf(f, "No. Variables: %ld\n", count);
 		fprintf(f, "No. Points: %ld\n", longest);
 		if (longestNdims>1) {
@@ -336,18 +341,20 @@ static PyObject *raw_write(PyObject *self, PyObject *args) {
 			}
 			
 			// Vector is valid, check if we already dumped it (default vector)
-			if (didDflVec && !strcmp(PyUnicode_AsUTF8(key), PyUnicode_AsUTF8(dflVecKey))) {
+			if (didDflVec && !strcmp(PyUnicode_AsUTF8AndSize(key, NULL), PyUnicode_AsUTF8AndSize(dflVecKey, NULL))) {
 				continue;
 			}
 				
 			// Dump it
-			fprintf(f, "\t%ld\t%s\t%s", i, PyUnicode_AsUTF8(key), "notype");
+			fprintf(f, "\t%ld\t%s\t%s", i, PyUnicode_AsUTF8AndSize(key, NULL), "notype");
 			
 			// Check if this vector has a scale vector (scales dictionary)
 			scaleObj=PyDict_GetItem(scales, key);
 			if (scaleObj && PyUnicode_Check(scaleObj)) {
-				scaleName=PyUnicode_AsUTF8(scaleObj);
-				if (strlen(scaleName)>0) {
+				scaleName=PyUnicode_AsUTF8AndSize(scaleObj, &scaleLen);
+				if (!scaleName) {
+					PyErr_Clear();
+				} else if (scaleLen>0) {
 					// Dump scale vector name
 					fprintf(f, " scale=%s", scaleName);
 				}
@@ -1259,8 +1266,8 @@ static PyObject *raw_read(PyObject *self, PyObject *args) {
 				// Put it in data dictionary
 				if (PyDict_SetItemString(data, p1, tmpArray)!=0) {
 					// Failed to insert
-					Py_DECREF(numarray);
-					numarray=NULL;
+					Py_DECREF(tmpArray);
+					tmpArray=NULL;
 					status=1;
 					if (debugMode) {
 						fprintf(df, "raw_read: failed to insert array in dictionary.\n");

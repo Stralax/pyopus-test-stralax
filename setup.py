@@ -78,10 +78,11 @@ else:
 ext_modules=[
 	Extension(
 		'pyopus.simulator._rawfile', 
-		['src/rawfile/rawfile.c'], 
-		include_dirs=include_dirs, 
-		define_macros=define_macros, 
-	), 
+		['src/rawfile/rawfile.c'],
+		include_dirs=include_dirs,
+		define_macros=define_macros+[('Py_LIMITED_API', '0x030A0000')],
+		py_limited_api=True,
+	),
 	Extension(
 		'pyopus.simulator._hspice_read', 
 		['src/hspicefile/hspice_read.c'], 
