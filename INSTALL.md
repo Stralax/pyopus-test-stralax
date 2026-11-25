@@ -669,6 +669,24 @@ folder.
    To see the output of the automatic rebuild set the environment variable
    `MESONPY_EDITABLE_VERBOSE=1`.
 
+   > **Note:** Meson reconfigures the build folder automatically when
+   > `meson.build` changes and after every git commit or checkout. Reconfigure
+   > it manually after changes Meson does not detect, e.g. new files matching
+   > the exclude patterns (see [Files included in the wheel](#files-included-in-the-wheel)),
+   > a different compiler, or an upgrade of Meson:
+   >
+   > ```bash
+   > meson setup --reconfigure build/cp313
+   > ```
+   >
+   > Activate the virtual environment first so that its Meson is used. The
+   > automatic rebuild uses the Meson recorded in the build folder, so do not
+   > reconfigure with a different Meson (e.g. Debian's `/usr/bin/meson` when
+   > a newer one is installed in the virtual environment). Otherwise
+   > `meson install` and the automatic rebuild may fail with *Build data file
+   > ... references functions or classes that don't exist*. If this happens,
+   > delete the `build/` folder and repeat the editable install.
+
 3. Run the tests (from the source folder):
 
    ```bash
