@@ -127,7 +127,8 @@ ext_modules=[
 		 "src/mads/styrene/thermolib.cpp"
 		], 
 		include_dirs=include_dirs, 
-		define_macros=define_macros, 
+		define_macros=define_macros+[('Py_LIMITED_API', '0x030A0000')], 
+		py_limited_api=True, 
 		libraries = cxxlib, 
 	),
 	Extension( 

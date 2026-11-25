@@ -1,7 +1,7 @@
 CC=gcc
 CPP=g++
 INCLUDES=-I/usr/include/python3.4 
-CCOPTS=-fPIC -DLINUX -O3 
+CCOPTS=-fPIC -DLINUX -DPy_LIMITED_API=0x030A0000 -O3 
 LINKER=g++
 LINKOPTS=-shared
 LINKLIBS=styrene/sty.a -lc -lm 
