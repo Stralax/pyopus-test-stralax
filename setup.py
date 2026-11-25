@@ -3,6 +3,10 @@
 from setuptools import setup, Extension
 import platform
 import os, sys, shutil, glob
+import sysconfig
+
+freethreaded=bool(sysconfig.get_config_var("Py_GIL_DISABLED"))
+limited_api_macros=[] if freethreaded else [('Py_LIMITED_API', '0x030A0000')]
 
 # Detect platform, set up include directories and preprocessor macros, modify options (disable warnings)
 if platform.system()=='Windows':
@@ -80,29 +84,29 @@ ext_modules=[
 		'pyopus.simulator._rawfile', 
 		['src/rawfile/rawfile.c'],
 		include_dirs=include_dirs,
-		define_macros=define_macros+[('Py_LIMITED_API', '0x030A0000')],
-		py_limited_api=True,
+		define_macros=define_macros+limited_api_macros,
+		py_limited_api=not freethreaded,
 	),
 	Extension(
 		'pyopus.simulator._hspice_read', 
 		['src/hspicefile/hspice_read.c'],
 		include_dirs=include_dirs,
-		define_macros=define_macros+[('Py_LIMITED_API', '0x030A0000')],
-		py_limited_api=True,
+		define_macros=define_macros+limited_api_macros,
+		py_limited_api=not freethreaded,
 	),
 	Extension( 
 		'pyopus.misc._ghalton', 
 		["src/ghalton/ghaltonmodule.cpp", "src/ghalton/Halton.cpp"],
 		include_dirs=include_dirs,
-		define_macros=define_macros+[('Py_LIMITED_API', '0x030A0000')],
-		py_limited_api=True,
+		define_macros=define_macros+limited_api_macros,
+		py_limited_api=not freethreaded,
 	),
 	Extension( 
 		'pyopus.misc._sobol', 
 		["src/sobol/sobol.c"],
 		include_dirs=include_dirs,
-		define_macros=define_macros+[('Py_LIMITED_API', '0x030A0000')],
-		py_limited_api=True,
+		define_macros=define_macros+limited_api_macros,
+		py_limited_api=not freethreaded,
 		libraries = cxxlib,
 	),
 	Extension( 
@@ -127,8 +131,8 @@ ext_modules=[
 		 "src/mads/styrene/thermolib.cpp"
 		], 
 		include_dirs=include_dirs, 
-		define_macros=define_macros+[('Py_LIMITED_API', '0x030A0000')], 
-		py_limited_api=True, 
+		define_macros=define_macros+limited_api_macros, 
+		py_limited_api=not freethreaded, 
 		libraries = cxxlib, 
 	),
 	Extension( 
@@ -137,8 +141,8 @@ ext_modules=[
 		 "src/cec13/cec13.cpp",
 		], 
 		include_dirs=include_dirs, 
-		define_macros=define_macros+[('Py_LIMITED_API', '0x030A0000')], 
-		py_limited_api=True, 
+		define_macros=define_macros+limited_api_macros, 
+		py_limited_api=not freethreaded, 
 		libraries = cxxlib, 
 	), 
 ]
@@ -156,8 +160,8 @@ if libf2cOK:
 			'pyopus.problems._mwbm', 
 			["src/mwbm/mwbm.c", "src/mwbm/dfovec.c", "src/mwbm/dfoxs.c"], 
 			include_dirs=include_dirs, 
-			define_macros=define_macros+[('Py_LIMITED_API', '0x030A0000')], 
-			py_limited_api=True, 
+			define_macros=define_macros+limited_api_macros, 
+			py_limited_api=not freethreaded, 
 			libraries = f2clib,
 			library_dirs = [libf2cpath], 
 		extra_compile_args=extra_compile_args, 
@@ -166,8 +170,8 @@ if libf2cOK:
 			'pyopus.problems._lvu', 
 			["src/lvu/lvu.c", "src/lvu/test28.c"], 
 			include_dirs=include_dirs, 
-			define_macros=define_macros+[('Py_LIMITED_API', '0x030A0000')], 
-			py_limited_api=True, 
+			define_macros=define_macros+limited_api_macros, 
+			py_limited_api=not freethreaded, 
 			libraries = f2clib,
 			library_dirs = [libf2cpath], 
 			extra_compile_args=extra_compile_args, 
@@ -176,8 +180,8 @@ if libf2cOK:
 			'pyopus.problems._lvns', 
 			["src/lvns/lvns.c", "src/lvns/lvlcmm.c", "src/lvns/lvumm.c", "src/lvns/lvuns.c"], 
 			include_dirs=include_dirs, 
-			define_macros=define_macros+[('Py_LIMITED_API', '0x030A0000')], 
-			py_limited_api=True, 
+			define_macros=define_macros+limited_api_macros, 
+			py_limited_api=not freethreaded, 
 			libraries = f2clib,
 			library_dirs = [libf2cpath], 
 			extra_compile_args=extra_compile_args, 
@@ -186,8 +190,8 @@ if libf2cOK:
 			'pyopus.problems._karmitsa', 
 			["src/karmitsa/karmitsa.c", "src/karmitsa/tnsboc.c", "src/karmitsa/tnsiec.c", "src/karmitsa/tnsunc.c"], 
 			include_dirs=include_dirs, 
-			define_macros=define_macros+[('Py_LIMITED_API', '0x030A0000')], 
-			py_limited_api=True, 
+			define_macros=define_macros+limited_api_macros, 
+			py_limited_api=not freethreaded, 
 			libraries = f2clib,
 			library_dirs = [libf2cpath], 
 			extra_compile_args=extra_compile_args, 
@@ -213,5 +217,6 @@ setup(
 		'pyopus.netlister', 
 		'pyopus.plotter'
 	],
-	ext_modules=ext_modules
+	ext_modules=ext_modules, 
+	options={} if freethreaded else {'bdist_wheel': {'py_limited_api': 'cp310'}}
 )

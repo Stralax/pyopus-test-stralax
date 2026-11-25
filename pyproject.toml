@@ -38,11 +38,6 @@ dynamic = [ "version" ]
 [tool.setuptools]
 platforms = [ "Linux", "Windows" ]
 
-# All extension modules use the Python Limited API (Py_LIMITED_API=0x030A0000),
-# so a single wheel works with CPython 3.10 and newer.
-[tool.distutils.bdist_wheel]
-py_limited_api = "cp310"
-
 [tool.setuptools_scm]
 write_to = "pyopus/_version.py"
 version_scheme = "post-release"

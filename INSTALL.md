@@ -30,8 +30,13 @@ interface (the *Stable ABI*, also called *abi3*).
 
 > **Note:** The wheel does **not** work with free-threaded Python builds
 > (`python3.13t`, `python3.14t`, ..., where the GIL is disabled), nor with
-> PyPy. Use the regular CPython interpreter. To check which build you have,
-> run
+> PyPy. On a free-threaded build PyOPUS must be built from source, which
+> requires a C/C++ compiler (pip does this automatically when no suitable
+> wheel is available, or run `pip install .` in the PyOPUS source
+> directory). The build detects the free-threaded interpreter and produces a
+> wheel for that particular Python version. Importing the binary modules
+> re-enables the GIL (Python prints a warning). To check which build you
+> have, run
 >
 > ```bash
 > python3 -c "import sysconfig; print('free-threaded' if sysconfig.get_config_var('Py_GIL_DISABLED') else 'regular')"
