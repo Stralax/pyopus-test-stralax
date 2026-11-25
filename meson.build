@@ -1,4 +1,4 @@
-project('pyopus', 'c', 'cpp',
+project('pyopus', 'c', 'cpp', 'fortran',
   version: run_command('buildtools/version.py', check: true).stdout().strip(),
   license: 'AGPL-3.0-or-later',
   meson_version: '>= 1.5.0',
@@ -21,7 +21,13 @@ np_dep = declare_dependency(include_directories: include_directories(incdir_nump
 message('numpy include directory: ' + incdir_numpy)
 
 cc = meson.get_compiler('c')
-m_dep = cc.find_library('m', required: false)
+fc = meson.get_compiler('fortran')
+
+# The FORTRAN test problems require gfortran (Linux, macOS, and MinGW under
+# Windows). The C wrappers assume its default 4-byte INTEGER (src/fortran_types.h).
+if fc.get_id() != 'gcc'
+  error('gfortran is required for building the FORTRAN test problems, found ' + fc.get_id())
+endif
 
 # Reconfigure (and thus recompute the version) after every commit/checkout.
 # meson tracks files read with fs.read() as configuration dependencies.
@@ -62,25 +68,46 @@ endif
 
 
 #
-# FORTRAN code translated by f2c and libf2c
+# Static linking of compiler runtime libraries
 #
 
-# Old C code: keep pre-C23 semantics (unprototyped declarations) and do not
-# let newer compilers (clang >= 16, gcc >= 14) turn legacy constructs into errors.
-f2c_c_args = cc.get_supported_arguments(
-  '-Wno-error=implicit-function-declaration',
-  '-Wno-error=implicit-int',
-  '-Wno-error=int-conversion',
-  '-Wno-error=incompatible-pointer-types',
-  '-Wno-error=incompatible-function-pointer-types',
-  '-Wno-error=return-mismatch',
-)
-f2c_override_options = ['warning_level=0']
-if cc.get_argument_syntax() != 'msvc'
-  f2c_override_options += ['c_std=gnu17']
+# Under Windows (MinGW) the binary modules may depend only on DLLs that come
+# with Windows (KERNEL32, UCRT) and python3.dll. The runtime libraries of
+# gcc, g++ (libstdc++) and the winpthread library are linked statically.
+# --whole-archive is needed because libstdc++ and libgfortran reference
+# winpthread after it appears on the command line. Not using -static because
+# it makes the linker ignore import libraries (e.g. the one for python3.dll).
+if host_machine.system() == 'windows' and cc.get_id() == 'gcc'
+  ext_kwargs += {'link_args': [
+    '-static-libgcc', '-static-libstdc++',
+    '-Wl,-Bstatic,--whole-archive', '-lwinpthread', '-Wl,--no-whole-archive,-Bdynamic',
+  ]}
+elif host_machine.system() == 'windows'
+  error('Under Windows PyOPUS must be built with MinGW-w64 gcc (see INSTALL.md)')
 endif
 
-subdir('src/libf2c')
+
+#
+# FORTRAN code (test problems)
+#
+
+# Legacy FORTRAN 77 code: local variables are static (SAVE) as they were
+# in the f2c translation. Warnings are suppressed (third party code).
+fortran_args = fc.get_supported_arguments('-fno-automatic', '-std=legacy', '-w')
+
+# The FORTRAN runtime (libgfortran, libquadmath where it exists) is linked
+# statically into the binary modules under Windows and macOS. Under Linux
+# libgfortran.a of the distributions is not usable in shared objects
+# (relocations against thread local storage) so it is linked dynamically.
+# auditwheel copies the shared FORTRAN runtime into the wheel.
+if host_machine.system() == 'linux'
+  fortran_link_args = []
+else
+  fortran_link_args = fc.get_supported_link_arguments(
+    '-static-libgfortran',
+    '-static-libquadmath',
+  )
+endif
 
 
 #
@@ -147,39 +174,43 @@ py.extension_module('_cec13',
   kwargs: ext_kwargs,
 )
 
-# Modules built from f2c output (the .c files are pregenerated from the .f
-# files with the f2c version matching the included libf2c)
-f2c_ext_kwargs = ext_kwargs + {
-  'dependencies': [np_dep, f2c_dep],
-  'override_options': f2c_override_options,
+# Modules with FORTRAN code (C wrapper + FORTRAN sources). They must be linked
+# by gfortran because gcc (meson's default choice) ignores -static-libgfortran.
+fortran_ext_kwargs = ext_kwargs + {
+  'link_language': 'fortran',
+  'link_args': ext_kwargs.get('link_args', []) + fortran_link_args,
 }
 
 py.extension_module('_mwbm',
-  'src/mwbm/mwbm.c', 'src/mwbm/dfovec.c', 'src/mwbm/dfoxs.c',
-  c_args: platform_args + f2c_c_args,
+  'src/mwbm/mwbm.c', 'src/mwbm/dfovec.f', 'src/mwbm/dfoxs.f',
+  c_args: platform_args,
+  fortran_args: fortran_args,
   subdir: 'pyopus/problems',
-  kwargs: f2c_ext_kwargs,
+  kwargs: fortran_ext_kwargs,
 )
 
 py.extension_module('_lvu',
-  'src/lvu/lvu.c', 'src/lvu/test28.c',
-  c_args: platform_args + f2c_c_args,
+  'src/lvu/lvu.c', 'src/lvu/test28.f',
+  c_args: platform_args,
+  fortran_args: fortran_args,
   subdir: 'pyopus/problems',
-  kwargs: f2c_ext_kwargs,
+  kwargs: fortran_ext_kwargs,
 )
 
 py.extension_module('_lvns',
-  'src/lvns/lvns.c', 'src/lvns/lvlcmm.c', 'src/lvns/lvumm.c', 'src/lvns/lvuns.c',
-  c_args: platform_args + f2c_c_args,
+  'src/lvns/lvns.c', 'src/lvns/lvlcmm.f', 'src/lvns/lvumm.f', 'src/lvns/lvuns.f',
+  c_args: platform_args,
+  fortran_args: fortran_args,
   subdir: 'pyopus/problems',
-  kwargs: f2c_ext_kwargs,
+  kwargs: fortran_ext_kwargs,
 )
 
 py.extension_module('_karmitsa',
-  'src/karmitsa/karmitsa.c', 'src/karmitsa/tnsboc.c', 'src/karmitsa/tnsiec.c', 'src/karmitsa/tnsunc.c',
-  c_args: platform_args + f2c_c_args,
+  'src/karmitsa/karmitsa.c', 'src/karmitsa/tnsboc.f', 'src/karmitsa/tnsiec.f', 'src/karmitsa/tnsunc.f',
+  c_args: platform_args,
+  fortran_args: fortran_args,
   subdir: 'pyopus/problems',
-  kwargs: f2c_ext_kwargs,
+  kwargs: fortran_ext_kwargs,
 )
 
 

@@ -12,12 +12,7 @@
 #include "numpy/arrayobject.h"
 #include <math.h>
 #include <stdio.h>
-#define old_complex complex
-#undef complex
-#define complex f2c_complex
-#include "f2c.h"
-#undef complex
-#define complex old_complex
+#include "../fortran_types.h"
 
 /* Debug switch - uncomment to enable debug messages */
 /* #undefine PYDEBUG */
@@ -34,27 +29,27 @@
 extern "C" {
 #endif
 
-int startxu_(integer *n, doublereal *x, integer *next);
+void startxu_(fint *n, freal *x, fint *next);
 
-int funcu_(integer *n, doublereal *x, doublereal *f, 
-	doublereal *g, integer *next);
+void funcu_(fint *n, freal *x, freal *f,
+	freal *g, fint *next);
 
-int startxb_(integer *n, doublereal *x, integer *next);
+void startxb_(fint *n, freal *x, fint *next);
 
-int bounds_(integer *n, integer *ib, doublereal *xl, 
-	doublereal *xu, integer *next);
+void bounds_(fint *n, fint *ib, freal *xl,
+	freal *xu, fint *next);
 
-int funcb_(integer *n, doublereal *x, doublereal *f, 
-	doublereal *g, integer *next);
+void funcb_(fint *n, freal *x, freal *f,
+	freal *g, fint *next);
 
-int funci_(integer *n, doublereal *x, doublereal *f, 
-	doublereal *g, integer *next);
+void funci_(fint *n, freal *x, freal *f,
+	freal *g, fint *next);
 
-int xinit3_(integer *n, integer *mg, doublereal *x, integer *
-	next, integer *ncons);
+void xinit3_(fint *n, fint *mg, freal *x, fint *
+	next, fint *ncons);
 
-int cineq_(integer *n, integer *mg, doublereal *x, 
-	doublereal *g, doublereal *dg, integer *next, integer *ncons);
+void cineq_(fint *n, fint *mg, freal *x,
+	freal *g, freal *dg, fint *next, fint *ncons);
 
 /* L1HILB and WATSON */
 int extra_u_x0(double *x, int n, int num) {
@@ -180,8 +175,8 @@ static char startxu_doc[]=
 
 static PyObject *startxu_wrap(PyObject *self, PyObject *args) {
 	int i_problem, i_n; 
-	integer n, problem;
-	doublereal *xini;
+	fint n, problem;
+	freal *xini;
 	PyArrayObject *Mx0; 
 	npy_intp dims[1];
 	
@@ -259,8 +254,8 @@ static char funcu_doc[]=
 
 static PyObject *funcu_wrap(PyObject *self, PyObject *args) {
 	int i_problem, i_function, i_function_given=0, i; 
-	integer n, m, problem, function;
-	doublereal *f, *g, *x; 
+	fint n, m, problem, function;
+	freal *f, *g, *x; 
 	PyArrayObject *Mx, *Mf, *Mg; 
 	npy_intp dims[1];
 	
@@ -346,8 +341,8 @@ static char startxb_doc[]=
 
 static PyObject *startxb_wrap(PyObject *self, PyObject *args) {
 	int i_problem, i_n; 
-	integer n, problem;
-	doublereal *xini;
+	fint n, problem;
+	freal *xini;
 	PyArrayObject *Mx0; 
 	npy_intp dims[1];
 	
@@ -418,9 +413,9 @@ static char bounds_doc[]=
 
 static PyObject *bounds_wrap(PyObject *self, PyObject *args) {
 	int i_problem, i_n, i; 
-	integer n, problem;
-	doublereal *xl, *xh;
-	integer *xini, *type; 
+	fint n, problem;
+	freal *xl, *xh;
+	fint *xini, *type;
 	PyArrayObject *Mxl, *Mxh, *Mtype; 
 	npy_intp dims[1];
 	
@@ -465,7 +460,7 @@ static PyObject *bounds_wrap(PyObject *self, PyObject *args) {
 	xh=(npy_double *)PyArray_DATA(Mxh);
 	
 	/* Allocate dummy integer array */
-	type=(integer*)malloc(n*sizeof(integer)); 
+	type=(fint*)malloc(n*sizeof(fint));
 	
 	/* Call */
 	bounds_(&n, type, xl, xh, &problem);
@@ -508,8 +503,8 @@ static char funcb_doc[]=
 
 static PyObject *funcb_wrap(PyObject *self, PyObject *args) {
 	int i_problem, i_function, i_function_given=0, i; 
-	integer n, m, problem, function;
-	doublereal *f, *g, *x; 
+	fint n, m, problem, function;
+	freal *f, *g, *x; 
 	PyArrayObject *Mx, *Mf, *Mg; 
 	npy_intp dims[1];
 	
@@ -605,8 +600,8 @@ static char xinit3_doc[]=
 
 static PyObject *xinit3_wrap(PyObject *self, PyObject *args) {
 	int i_problem, i_cons, i_n, i_m; 
-	integer n, m, problem, cons;
-	doublereal *xini;
+	fint n, m, problem, cons;
+	freal *xini;
 	PyArrayObject *Mx0, *Mm; 
 	npy_intp dims[1];
 	
@@ -683,8 +678,8 @@ static char funci_doc[]=
 
 static PyObject *funci_wrap(PyObject *self, PyObject *args) {
 	int i_problem, i_function, i_function_given=0, i; 
-	integer n, m, problem, function;
-	doublereal *f, *g, *x; 
+	fint n, m, problem, function;
+	freal *f, *g, *x; 
 	PyArrayObject *Mx, *Mf, *Mg; 
 	npy_intp dims[1];
 	
@@ -760,8 +755,8 @@ static char cineq_doc[]=
 
 static PyObject *cineq_wrap(PyObject *self, PyObject *args) {
 	int i_problem, i_cons, i_m, i; 
-	integer n, m, problem, cons;
-	doublereal *c, *J, *x; 
+	fint n, m, problem, cons;
+	freal *c, *J, *x; 
 	PyArrayObject *Mc, *MJ, *Mx; 
 	npy_intp dims[2];
 	

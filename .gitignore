@@ -12,11 +12,6 @@ staging
 *.lib
 *.pyd
 *egg-info
-src/libf2c/arith.h
-src/libf2c/f2c.h
-src/libf2c/signal1.h
-src/libf2c/sysdep1.h
-src/libf2c/math.h
 __pycache__
 pyopus/_version.py
 docsrc/_build

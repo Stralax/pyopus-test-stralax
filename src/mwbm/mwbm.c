@@ -11,17 +11,7 @@
 #include "Python.h"
 #include "numpy/arrayobject.h"
 #include <stdio.h>
-
-// We are not using f2c complex, but we must somehow avoid colision with C99 complex
-#define old_complex complex
-#undef complex
-#define complex f2c_complex
-#include "f2c.h"
-#undef complex
-#define complex old_complex
-
-// Included by f2c.h AB
-// #include <math.h> 
+#include "../fortran_types.h"
 
 /* Debug switch - uncomment to enable debug messages */
 /* #undefine PYDEBUG */
@@ -57,14 +47,14 @@ static char dfoxs_doc[]=
 "Output\n"
 "x0 -- initial point (array)\n"; 
 
-int dfoxs_(integer *n, double *x, integer *nprob, doublereal *factor);
-int dfovec_(integer *m, integer *n, doublereal *x, doublereal *fvec, integer *nprob);
+void dfoxs_(fint *n, freal *x, fint *nprob, freal *factor);
+void dfovec_(fint *m, fint *n, freal *x, freal *fvec, fint *nprob);
 
 static PyObject *dfoxs_wrap(PyObject *self, PyObject *args) {
 	int i_problem, i_n; 
 	double i_scale;
-	integer n, problem;
-	doublereal scale, *xini;
+	fint n, problem;
+	freal scale, *xini;
 	PyArrayObject *Mx0; 
 	npy_intp dims[1];
 	
@@ -127,8 +117,8 @@ static char dfovec_doc[]=
 
 static PyObject *dfovec_wrap(PyObject *self, PyObject *args) {
 	int i_problem, i_n, i_m; 
-	integer n, m, problem;
-	doublereal *f, *x; 
+	fint n, m, problem;
+	freal *f, *x;
 	PyArrayObject *Mx, *Mf; 
 	npy_intp dims[1];
 	

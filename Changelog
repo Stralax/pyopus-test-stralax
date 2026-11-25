@@ -1,3 +1,21 @@
+Changelog for PyOPUS 0.15 (with respect to PyOPUS 0.14)
+=======================================================
+- Switched the build system from setuptools to Meson (meson-python backend).
+  The version is taken from git tags.
+- Binary modules use the Python limited API (abi3). One wheel per platform
+  works with all Python versions >= 3.10. Free-threaded Python builds
+  without the limited API.
+- FORTRAN test problems (More-Wild, Luksan-Vlcek, Karmitsa) are compiled
+  with gfortran instead of being translated with f2c. libf2c was removed.
+  gfortran is required for building.
+- Windows builds use MinGW-w64 (WinLibs, UCRT) instead of Visual Studio.
+- The FORTRAN runtime library is linked statically into the binary modules
+  under Windows and macOS (under Windows also the MinGW runtime). Under
+  Linux it is linked dynamically and bundled into the wheel by auditwheel.
+- Fixed uninitialized array in Luksan-Vlcek unconstrained problems (lvu).
+- Data files of test problems (TEST19.DAT, CEC2013) are looked up relative
+  to the Python module.
+
 Changelog for PyOPUS 0.14 (with respect to PyOPUS 0.12)
 =======================================================
 - Switched from PyQt5 to PySide6 (GUI and plotter) 

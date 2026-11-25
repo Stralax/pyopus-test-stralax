@@ -294,8 +294,8 @@ class UNS(CPI):
 		# Problem #20 requires an external file named TEST19.DAT. 
 		# We must temporarily change the working directory so that the file is  
 		# found by the underlying FORTRAN code. 
-		# Note that the file was changed. The f2c compiled code does not handle 
-		# input separated by newlines. Therefore we removed them. 
+		# Note that the file was changed. The newlines were removed because the
+		# f2c translation used in the past did not handle them.
 		if self.number==20:
 			# Store working directory
 			wd=os.getcwd()

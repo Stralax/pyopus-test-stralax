@@ -761,7 +761,7 @@ C 91/12/01 LU : ORIGINAL VERSION
       XA(I)=X(J-1)
       XB(I)=X(J)
    41 CONTINUE
-      CA(4)=CMPLX(1.0D 0,0.0D 0)
+      CA(4)=DCMPLX(1.0D 0,0.0D 0)
       CB(4)=1.0D 1*CA(4)
       DO 42 J=1,3
       I=4-J
@@ -769,9 +769,9 @@ C 91/12/01 LU : ORIGINAL VERSION
       T=XC(I)
       X1=COS(T)
       X2=SIN(T)
-      C1=CMPLX(X1,0.0D 0)
-      C2=CMPLX(0.0D 0,(X2*XB(I)))
-      C3=CMPLX(0.0D 0,(X2/XB(I)))
+      C1=DCMPLX(X1,0.0D 0)
+      C2=DCMPLX(0.0D 0,(X2*XB(I)))
+      C3=DCMPLX(0.0D 0,(X2/XB(I)))
       CB(I)=C1*CB(I+1)+C2*CA(I+1)
       CA(I)=C3*CB(I+1)+C1*CA(I+1)
    42 CONTINUE
@@ -1150,7 +1150,7 @@ C 90/12/01 LU : ORIGINAL VERSION
       XA(I)=X(J-1)
       XB(I)=X(J)
    41 CONTINUE
-      CA(4)=CMPLX(1.0D 0,0.0D 0)
+      CA(4)=DCMPLX(1.0D 0,0.0D 0)
       CB(4)=1.0D 1*CA(4)
       DO 42 J=1,3
       I=4-J
@@ -1158,9 +1158,9 @@ C 90/12/01 LU : ORIGINAL VERSION
       T=XC(I)
       X1=COS(T)
       X2=SIN(T)
-      C1=CMPLX(X1,0.0D 0)
-      C2=CMPLX(0.0D 0,(X2*XB(I)))
-      C3=CMPLX(0.0D 0,(X2/XB(I)))
+      C1=DCMPLX(X1,0.0D 0)
+      C2=DCMPLX(0.0D 0,(X2*XB(I)))
+      C3=DCMPLX(0.0D 0,(X2/XB(I)))
       CB(I)=C1*CB(I+1)+C2*CA(I+1)
       CA(I)=C3*CB(I+1)+C1*CA(I+1)
    42 CONTINUE
@@ -1732,7 +1732,7 @@ C 95/12/01 LU : ORIGINAL VERSION
       XA(I)=X(J-1)
       XB(I)=X(J)
    41 CONTINUE
-      CA(4)=CMPLX(1.0D 0,0.0D 0)
+      CA(4)=DCMPLX(1.0D 0,0.0D 0)
       CB(4)=1.0D 1*CA(4)
       DO 42 J=1,3
       I=4-J
@@ -1740,9 +1740,9 @@ C 95/12/01 LU : ORIGINAL VERSION
       T=XC(I)
       X1=COS(T)
       X2=SIN(T)
-      C1=CMPLX(X1,0.0D 0)
-      C2=CMPLX(0.0D 0,(X2*XB(I)))
-      C3=CMPLX(0.0D 0,(X2/XB(I)))
+      C1=DCMPLX(X1,0.0D 0)
+      C2=DCMPLX(0.0D 0,(X2*XB(I)))
+      C3=DCMPLX(0.0D 0,(X2/XB(I)))
       CB(I)=C1*CB(I+1)+C2*CA(I+1)
       CA(I)=C3*CB(I+1)+C1*CA(I+1)
    42 CONTINUE
@@ -1762,13 +1762,13 @@ C 95/12/01 LU : ORIGINAL VERSION
       DO 44 I=1,6
       GA(I)=DBLE(C3*C1*CC(I))/FA
    44 CONTINUE
-      CI=CMPLX(0D 0,1D 0)
+      CI=DCMPLX(0D 0,1D 0)
       X2=X(2)
       X4=X(4)
       X3=X(6)
       C2=-(C1+C1)/C2
-      S1=CMPLX(-ST(1)*X2,CT(1))
-      S2=CMPLX(ST(1)/X2,-CT(1))
+      S1=DCMPLX(-ST(1)*X2,CT(1))
+      S2=DCMPLX(ST(1)/X2,-CT(1))
       S3=S1*CT(2)-CI*S2*ST(2)*X4
       S4=S2*CT(2)-CI*S1*ST(2)/X4
       DD(1)=C2*( T*CI*(CB(1)/X2+CA(1)*X2))

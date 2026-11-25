@@ -12,12 +12,7 @@
 #include "numpy/arrayobject.h"
 #include <math.h>
 #include <stdio.h>
-#define old_complex complex
-#undef complex
-#define complex f2c_complex
-#include "f2c.h"
-#undef complex
-#define complex old_complex
+#include "../fortran_types.h"
 
 /* Debug switch - uncomment to enable debug messages */
 /* #undefine PYDEBUG */
@@ -35,16 +30,15 @@ extern "C" {
 #endif
 
 /* This zeros a vector - it is an external dependency of test28.f */
-int uxvset_(integer *n, doublereal *val, doublereal *x) {
-	integer i;
+void uxvset_(fint *n, freal *val, freal *x) {
+	fint i;
 	for(i=0;i<*n;i++) {
 		x[i]=*val;
 	}
-	return 0;
 }
 
-int tiud28_(integer *n, doublereal *x, doublereal *fmin, doublereal *xmax, integer *next, integer *ierr);
-int tffu28_(integer *n, doublereal *x, doublereal *f, integer *next);
+void tiud28_(fint *n, freal *x, freal *fmin, freal *xmax, fint *next, fint *ierr);
+void tffu28_(fint *n, freal *x, freal *f, fint *next);
 
 /* test28.c */
 
@@ -70,8 +64,8 @@ static char tiud28_doc[]=
 
 static PyObject *tiud28_wrap(PyObject *self, PyObject *args) {
 	int i_problem, i_n; 
-	integer n, problem, err;
-	doublereal fmin=0., *xini, xmax;
+	fint n, problem, err;
+	freal fmin=0., *xini, xmax;
 	PyObject *dict, *tmpo; 
 	PyArrayObject *Mx0;
 	npy_intp dims[1];
@@ -156,8 +150,8 @@ static char tffu28_doc[]=
 
 static PyObject *tffu28_wrap(PyObject *self, PyObject *args) {
 	int i_problem, i_function, i_function_given=0, i; 
-	integer n, m, problem, function;
-	doublereal *f, *x; 
+	fint n, m, problem, function;
+	freal *f, *x;
 	PyArrayObject *Mx, *Mf; 
 	npy_intp dims[1];
 	

@@ -31,7 +31,7 @@ interface (the *Stable ABI*, also called *abi3*).
 > **Note:** The wheel does **not** work with free-threaded Python builds
 > (`python3.13t`, `python3.14t`, ..., where the GIL is disabled), nor with
 > PyPy. On a free-threaded build PyOPUS must be built from source, which
-> requires a C/C++ compiler. The limited API must be disabled when building,
+> requires a C/C++ compiler and gfortran. The limited API must be disabled when building,
 > e.g. by running
 >
 > ```bash
@@ -440,11 +440,18 @@ See [Linux](#linux) above.
 
 ```bash
 apt-get install \
-    build-essential git \
+    build-essential gfortran git \
     texlive texlive-latex-extra dvipng graphviz \
     python3-dev python3-numpy python3-sphinx python3-sphinx-rtd-theme \
     python3-wheel python3-build python3-pytest patchelf
 ```
+
+`gfortran` is required for building the FORTRAN test problems (More-Wild,
+Luksan-Vlcek, Karmitsa). Under Linux the binary modules link the FORTRAN
+runtime library (`libgfortran`) dynamically because the static version
+supplied with the distributions cannot be linked into shared libraries.
+`auditwheel` (see below) copies it into the wheel so that the wheel works
+on systems without gfortran.
 
 PyOPUS is built with [Meson](https://mesonbuild.com) via
 [meson-python](https://meson-python.readthedocs.io) (Meson 1.5 and
@@ -539,16 +546,12 @@ uv pip install --python <path to virtual environment> numpy meson-python meson n
 
 #### Building for macOS
 
-Install the Xcode command line tools (`xcode-select --install`), then
+Install the Xcode command line tools (`xcode-select --install`) and
+gfortran (e.g. with [Homebrew](https://brew.sh): `brew install gcc`), then
 install `meson-python`, `meson`, `ninja`, `numpy`, `build`, and `wheel` with
 pip in a virtual environment and run `python3 -m build --no-isolation` in the
-source folder. The macOS build has not been tested yet.
-
-The FORTRAN test problems need `arith.h` which describes the floating point
-arithmetic of the machine. It is generated during the build by compiling and
-running `src/libf2c/arithchk.c`. When cross-compiling (e.g. building an
-`arm64` wheel on an Intel Mac) this is not possible and the pregenerated
-`src/libf2c/arith-le64.h0` (64-bit little endian) is used instead.
+source folder. The FORTRAN runtime library is linked statically into the
+binary modules. The macOS build has not been tested yet.
 
 #### Files included in the wheel
 
@@ -592,12 +595,19 @@ See [Windows (quickstart)](#windows-quickstart) above.
 
 #### 2. Install the prerequisites for building
 
-- Visual Studio 2022 (C/C++ compiler)
+- MinGW-w64 with gcc, g++, and gfortran. Download the x86_64 **UCRT**
+  runtime release (not MSVCRT) from <https://winlibs.com>, unpack it (e.g.
+  to `C:\mingw64`), and add its `bin` folder (e.g. `C:\mingw64\bin`) to the
+  `PATH`. Check that `gfortran --version` works in a new command prompt.
 - Python libraries (in a command prompt):
 
   ```bat
   pip install meson-python meson ninja numpy wheel build
   ```
+
+Visual Studio is not used. PyOPUS uses gfortran for the FORTRAN test
+problems, and C/C++ objects built with Visual Studio cannot be easily
+combined with gfortran objects.
 
 #### 3. Build
 
@@ -608,9 +618,20 @@ and run:
 pack.bat
 ```
 
-meson-python finds and activates the Visual Studio compiler automatically,
-so a *Native Tools Command Prompt* is not needed. The wheel file is placed
-under `dist/` and retagged as `cp310-abi3` (see the notes in
+`pack.bat` passes the Meson native file `buildtools\mingw.ini` to the build
+so that MinGW is used even if Visual Studio is installed. The runtime
+libraries of MinGW (libgcc, libstdc++, libgfortran, libquadmath,
+winpthread) are linked statically, so the binary modules depend only on
+DLLs that come with Windows and on `python3.dll`. To check this run (MinGW's
+`objdump`)
+
+```bat
+objdump -p pyopus\problems\_lvns.cp310-win_amd64.pyd | findstr "DLL Name"
+```
+
+on a binary module extracted from the wheel (the exact file name may differ).
+
+The wheel file is placed under `dist/` and retagged as `cp310-abi3` (see the notes in
 [Building for Linux](#building-for-linux-wheel-demos-and-documentation-and-source)).
 Unlike under Linux the wheel is built directly from the source tree, so
 uncommitted changes are included.
@@ -636,7 +657,9 @@ folder.
    ```
 
    With free-threaded Python add
-   `-Csetup-args=-Dpython.allow_limited_api=false`.
+   `-Csetup-args=-Dpython.allow_limited_api=false`. Under Windows add
+   `-Csetup-args=--native-file=buildtools\mingw.ini` (MinGW, see
+   [Building for Windows](#building-for-windows-wheel-only)).
 
    > **Note:** `--no-build-isolation` is required: the automatic rebuild
    > uses the Meson, Ninja, and numpy installed in the environment.

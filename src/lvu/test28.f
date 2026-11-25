@@ -8104,4 +8104,3 @@ C 92/12/01 LU : ORIGINAL VERSION
       F=0.5D 0*F
       RETURN
       END
-

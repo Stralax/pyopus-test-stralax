@@ -12,12 +12,7 @@
 #include "numpy/arrayobject.h"
 #include <math.h>
 #include <stdio.h>
-#define old_complex complex
-#undef complex
-#define complex f2c_complex
-#include "f2c.h"
-#undef complex
-#define complex old_complex
+#include "../fortran_types.h"
 
 /* Debug switch - uncomment to enable debug messages */
 /* #undefine PYDEBUG */
@@ -39,27 +34,27 @@ extern "C" {
 int n_umm[]={2,2,2,3,4,4, 3, 3, 4, 4, 4, 4, 4, 5, 5, 6, 6, 9,7,10,20,10,11,20,11};
 int m_umm[]={3,3,2,6,4,4,21,15,11,20,21,21,61,21,30,51,11,41,5, 9,18, 2,10,31,65};
 
-int tiud06_(integer *n, integer *na, doublereal *x, 
-	doublereal *fmin, doublereal *xmax, integer *next, integer *iext, 
-	integer *ierr);
+void tiud06_(fint *n, fint *na, freal *x,
+	freal *fmin, freal *xmax, fint *next, fint *iext,
+	fint *ierr);
 
-int tiud19_(integer *n, doublereal *x, doublereal *fmin, 
-		doublereal *xmax, integer *next, integer *ierr);
+void tiud19_(fint *n, freal *x, freal *fmin,
+		freal *xmax, fint *next, fint *ierr);
 
-int tafu06_(integer *n, integer *ka, doublereal *x, 
-			doublereal *fa, integer *next);
+void tafu06_(fint *n, fint *ka, freal *x,
+			freal *fa, fint *next);
 
-int tffu19_(integer *n, doublereal *x, doublereal *f, 
-				integer *next);
+void tffu19_(fint *n, freal *x, freal *f,
+				fint *next);
 
-int eild22_(integer *n, integer *na, integer *nb, integer *
-					nc, doublereal *x, integer *ix, doublereal *xl, doublereal *xu, 
-					integer *ic, doublereal *cl, doublereal *cu, doublereal *cg, 
-					doublereal *fmin, doublereal *xmax, integer *next, integer *iext, 
-					integer *ierr);
+void eild22_(fint *n, fint *na, fint *nb, fint *
+					nc, freal *x, fint *ix, freal *xl, freal *xu,
+					fint *ic, freal *cl, freal *cu, freal *cg,
+					freal *fmin, freal *xmax, fint *next, fint *iext,
+					fint *ierr);
 
-int tafu22_(integer *n, integer *ka, doublereal *x, 
-						doublereal *fa, integer *next);
+void tafu22_(fint *n, fint *ka, freal *x,
+						freal *fa, fint *next);
 						
 static char tiud06_doc[]=
 "Unconstrained nonlinear minimax problems - problem information.\n"
@@ -87,8 +82,8 @@ static char tiud06_doc[]=
 
 static PyObject *tiud06_wrap(PyObject *self, PyObject *args) {
 	int i_problem; 
-	integer n, m, problem, objtype, err;
-	doublereal fmin=0., *xini, xmax;
+	fint n, m, problem, objtype, err;
+	freal fmin=0., *xini, xmax;
 	PyObject *dict, *tmpo; 
 	PyArrayObject *Mx0; 
 	npy_intp dims[1];
@@ -184,8 +179,8 @@ static char tafu06_doc[]=
 
 static PyObject *tafu06_wrap(PyObject *self, PyObject *args) {
 	int i_problem, i_function, i_function_given=0, i; 
-	integer n, m, problem, function;
-	doublereal *f, *x; 
+	fint n, m, problem, function;
+	freal *f, *x; 
 	PyArrayObject *Mx, *Mf; 
 	npy_intp dims[1];
 	
@@ -281,8 +276,8 @@ static char tiud19_doc[]=
 
 static PyObject *tiud19_wrap(PyObject *self, PyObject *args) {
 	int i_problem; 
-	integer n, problem, err;
-	doublereal fmin=0., *xini, xmax;
+	fint n, problem, err;
+	freal fmin=0., *xini, xmax;
 	PyObject *dict, *tmpo; 
 	PyArrayObject *Mx0; 
 	npy_intp dims[1];
@@ -363,8 +358,8 @@ static char tffu19_doc[]=
 
 static PyObject *tffu19_wrap(PyObject *self, PyObject *args) {
 	int i_problem; 
-	integer n, problem;
-	doublereal *f, *x; 
+	fint n, problem;
+	freal *f, *x; 
 	PyArrayObject *Mx, *Mf; 
 	npy_intp dims[1];
 	
@@ -457,8 +452,8 @@ static char eild22_doc[]=
 
 static PyObject *eild22_wrap(PyObject *self, PyObject *args) {
 	int i_problem, i; 
-	integer n, m, m1, nc, nb, problem, objtype, err, *i_bt, *i_ct;
-	doublereal fmin=0., *xini, xmax, *xl, *xh, *cl, *ch, *J;
+	fint n, m, m1, nc, nb, problem, objtype, err, *i_bt, *i_ct;
+	freal fmin=0., *xini, xmax, *xl, *xh, *cl, *ch, *J;
 	PyObject *dict, *value; 
 	PyArrayObject *Mx0, *Mxl, *Mxh, *Mcl, *Mch, *MJ, *Mbt, *Mct, *key; 
 	Py_ssize_t pos;
@@ -499,7 +494,7 @@ static PyObject *eild22_wrap(PyObject *self, PyObject *args) {
 	xl=(npy_double *)PyArray_DATA(Mxl);
 	Mxh=(PyArrayObject *)PyArray_SimpleNew(1, dims, NPY_DOUBLE);
 	xh=(npy_double *)PyArray_DATA(Mxh);
-	i_bt=(integer *)malloc(n*sizeof(integer));
+	i_bt=(fint *)malloc(n*sizeof(fint));
 	
 	/* Allocate vector for cl, ch, ct */
 	dims[0]=nc;
@@ -507,7 +502,7 @@ static PyObject *eild22_wrap(PyObject *self, PyObject *args) {
 	cl=(npy_double *)PyArray_DATA(Mcl);
 	Mch=(PyArrayObject *)PyArray_SimpleNew(1, dims, NPY_DOUBLE);
 	ch=(npy_double *)PyArray_DATA(Mch);
-	i_ct=(integer *)malloc(nc*sizeof(integer));
+	i_ct=(fint *)malloc(nc*sizeof(fint));
 	
 	/* Allocate vector for Jc */
 	dims[0]=nc;
@@ -604,8 +599,8 @@ static char tafu22_doc[]=
 
 static PyObject *tafu22_wrap(PyObject *self, PyObject *args) {
 	int i_problem, i_function, i_function_given=0, i; 
-	integer n, m, problem, function;
-	doublereal *f, *x; 
+	fint n, m, problem, function;
+	freal *f, *x; 
 	PyArrayObject *Mx, *Mf; 
 	npy_intp dims[1];
 	

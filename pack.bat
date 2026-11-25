@@ -1,9 +1,18 @@
 @echo off
 rem Builds the PyOPUS wheel into dist\ .
 rem Run in the Python (virtual) environment PyOPUS is built for. Requires
-rem meson, meson-python, ninja, numpy, build, and wheel, and Microsoft
-rem Visual C++ (meson finds it automatically).
+rem meson, meson-python, ninja, numpy, build, and wheel, and MinGW-w64
+rem (WinLibs, UCRT runtime) with gcc, g++, and gfortran on the PATH.
+rem buildtools\mingw.ini makes Meson use MinGW instead of Microsoft Visual C++.
 rem The wheel is built from the source tree including uncommitted changes.
+
+where gfortran >nul 2>nul
+if errorlevel 1 (
+	echo gfortran not found. Add the bin folder of MinGW-w64 ^(WinLibs^) to PATH.
+	exit /b 1
+)
+
+set NATIVEARGS=-Csetup-args=--native-file=%~dp0buildtools\mingw.ini
 
 echo Cleaning up
 if exist dist rmdir /s /q dist
@@ -20,7 +29,7 @@ if errorlevel 1 (
 )
 
 echo Building wheel
-python -m build --no-isolation --wheel %BUILDARGS%
+python -m build --no-isolation --wheel %NATIVEARGS% %BUILDARGS%
 if errorlevel 1 exit /b 1
 
 if "%FREETHREADED%"=="0" (
@@ -31,4 +40,4 @@ if "%FREETHREADED%"=="0" (
 )
 
 rem Editable ^(developer^) install
-rem python -m pip install --no-build-isolation --no-deps %BUILDARGS% -e .
+rem python -m pip install --no-build-isolation --no-deps %NATIVEARGS% %BUILDARGS% -e .
