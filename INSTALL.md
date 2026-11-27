@@ -595,8 +595,10 @@ See [Windows (quickstart)](#windows-quickstart) above.
 
 #### 2. Install the prerequisites for building
 
-- MinGW-w64 with gcc, g++, and gfortran. Download the x86_64 **UCRT**
-  runtime release (not MSVCRT) from <https://winlibs.com>, unpack it (e.g.
+- MinGW-w64 with gcc, g++, and gfortran. From <https://winlibs.com> download
+  the Win64 release with the **UCRT** runtime (not MSVCRT), **POSIX** threads,
+  and without LLVM/Clang/LLD/LLDB (.zip). Tested with GCC 16.1.0 (with POSIX
+  threads) + MinGW-w64 14.0.0 (UCRT) - release 4. Unpack it (e.g.
   to `C:\mingw64`), and add its `bin` folder (e.g. `C:\mingw64\bin`) to the
   `PATH`. Check that `gfortran --version` works in a new command prompt.
 - Python libraries (in a command prompt):
