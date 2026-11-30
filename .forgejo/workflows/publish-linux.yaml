@@ -2,11 +2,11 @@
 #
 #   Tag            Example      Publishes to   Tag must be on branch
 #   vX.Y[.Z]...    v0.16        PyPI           PYPI_BRANCH
-#   vtX.Y[.Z]...   vt0.16rc1    TestPyPI       TESTPYPI_BRANCH
+#   tX.Y[.Z]...    t0.16rc1    TestPyPI       TESTPYPI_BRANCH
 #
-# The version is the tag without "v"/"vt" and must be a valid PEP 440 version
+# The version is the tag without "v"/"t" and must be a valid PEP 440 version
 # without a local part (e.g. 0.16, 0.16.1, 0.16rc1, 0.16.dev2). A version can
-# be uploaded only once, so for repeated tests use vt0.16rc1, vt0.16rc2, ...
+# be uploaded only once, so for repeated tests use t0.16rc1, t0.16rc2, ...
 #
 # Secrets (Settings -> Actions -> Secrets): PYPI_TOKEN, TEST_PYPI_TOKEN
 #
@@ -16,7 +16,7 @@
 name: Publish Linux
 on:
   push:
-    tags: ["v[0-9]*", "vt[0-9]*"]
+    tags: ["v[0-9]*", "t[0-9]*"]
 
 env:
   # ---- Settings ----
@@ -37,7 +37,7 @@ jobs:
         run: |
           TAG="${{ github.ref_name }}"
           case "$TAG" in
-            vt*) TARGET=TestPyPI; BRANCH="$TESTPYPI_BRANCH"; VERSION="${TAG#vt}"
+            t*)  TARGET=TestPyPI; BRANCH="$TESTPYPI_BRANCH"; VERSION="${TAG#t}"
                  URL=https://test.pypi.org/legacy/ ;;
             v*)  TARGET=PyPI;     BRANCH="$PYPI_BRANCH";     VERSION="${TAG#v}"
                  URL=https://upload.pypi.org/legacy/ ;;
