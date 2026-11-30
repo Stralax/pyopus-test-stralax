@@ -1,0 +1,189 @@
+name: Publish Windows (TestPyPI)
+on:
+  push:
+    tags: ["t[0-9]*"]
+
+env:
+  # ---- Settings ----
+  TARGET: TestPyPI
+  BRANCH: test-pypi
+  TWINE_REPOSITORY_URL: https://test.pypi.org/legacy/
+  PYTHON_EXE: C:\Python313\python.exe     # builds the wheel, also used for testing
+  PYTHON310_EXE: C:\Python310\python.exe  # tests the abi3 wheel on the oldest supported Python
+  MINGW_BIN: C:\mingw64\bin
+  # ------------------
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+
+jobs:
+  publish:
+    runs-on: windows
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - name: Release settings
+        # VERSION is the tag without its one-letter prefix
+        run: |
+          $tag = "${{ github.ref_name }}"
+          $version = $tag.Substring(1)
+          Write-Host "Tag $tag -> $env:TARGET, version $version, branch $env:BRANCH"
+          Add-Content -Encoding ascii -Path $env:GITHUB_ENV -Value "VERSION=$version"
+
+      - name: Clean workspace
+        # In host mode the workspace may be reused between runs
+        run: |
+          foreach ($d in "src", "venv-build", "venv-test-0", "venv-test-1", "wheeltest") {
+            if (Test-Path $d) { Remove-Item -Recurse -Force $d }
+          }
+
+      - name: Toolchain
+        run: |
+          if (-not (Test-Path $env:PYTHON_EXE)) { throw "Python not found: $env:PYTHON_EXE" }
+          if (-not (Test-Path $env:PYTHON310_EXE)) { throw "Python not found: $env:PYTHON310_EXE" }
+          if (-not (Test-Path "$env:MINGW_BIN\gfortran.exe")) { throw "gfortran not found in $env:MINGW_BIN" }
+          & $env:PYTHON_EXE -m venv venv-build
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          # venv and MinGW first in PATH for the following steps
+          Add-Content -Encoding ascii -Path $env:GITHUB_PATH -Value "$env:MINGW_BIN"
+          Add-Content -Encoding ascii -Path $env:GITHUB_PATH -Value "$PWD\venv-build\Scripts"
+
+      - name: Check toolchain
+        run: |
+          Get-Command python, gcc, g++, gfortran, git | Format-Table Name, Source
+          python --version
+          gcc --version | Select-Object -First 1
+          gfortran --version | Select-Object -First 1
+
+      - name: Checkout
+        # Codeberg sometimes answers with 502/503/504 for a while. Retry with
+        # increasing waits (30 s, 1, 2, 4, 8 min) before giving up.
+        run: |
+          $waits = @(30, 60, 120, 240, 480)
+          for ($i = 0; ; $i++) {
+            if (Test-Path src) { Remove-Item -Recurse -Force src }
+            git clone "${{ github.server_url }}/${{ github.repository }}.git" src
+            if ($LASTEXITCODE -eq 0) { break }
+            if ($i -ge $waits.Count) { throw "git clone failed after $($i + 1) attempts" }
+            Write-Host "git clone failed (attempt $($i + 1)), retrying in $($waits[$i]) s"
+            Start-Sleep -Seconds $waits[$i]
+          }
+          cd src
+          git checkout --detach "${{ github.sha }}"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
+      - name: Check branch
+        # The tagged commit must be contained in origin/$BRANCH
+        working-directory: src
+        run: |
+          git rev-parse --verify --quiet "origin/$env:BRANCH" | Out-Null
+          if ($LASTEXITCODE) {
+            Write-Host "ERROR: branch $env:BRANCH does not exist in the repository."
+            exit 1
+          }
+          git merge-base --is-ancestor "${{ github.sha }}" "origin/$env:BRANCH"
+          if ($LASTEXITCODE -eq 0) {
+            Write-Host "Tag ${{ github.ref_name }} is on $env:BRANCH"
+          } else {
+            Write-Host "ERROR: tag ${{ github.ref_name }} is not on branch $env:BRANCH ($env:TARGET)."
+            Write-Host "Branches containing it:"
+            git branch -r --contains "${{ github.sha }}"
+            exit 1
+          }
+
+      - name: Python build tools
+        # INSTALL.md
+        run: |
+          python -m pip install "meson-python>=0.18" "meson>=1.5" ninja "numpy>=2" build wheel twine packaging
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
+      - name: Set version
+        # The VERSION file in the source root takes precedence over git tags
+        # in buildtools/version.py.
+        working-directory: src
+        run: |
+          python -c "import sys; from packaging.version import Version as V; v = sys.argv[1]; sys.exit(0 if str(V(v)) == v and not V(v).local else 'ERROR: ' + v + ' is not a valid PEP 440 version without local part')" $env:VERSION
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Set-Content -Encoding ascii -Path VERSION -Value $env:VERSION
+          Write-Host "Version: $(python buildtools\version.py)"
+
+      - name: Build (pack.bat)
+        working-directory: src
+        run: |
+          cmd /c pack.bat
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
+      - name: Check dist
+        working-directory: src
+        run: |
+          Get-ChildItem dist
+          $whl = @(Get-ChildItem "dist\*-$env:VERSION-cp310-abi3-win_amd64.whl")
+          if ($whl.Count -ne 1) { throw "Expected exactly one *-$env:VERSION-cp310-abi3-win_amd64.whl in dist" }
+          twine check --strict $whl[0].FullName
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
+          # The binary modules may depend only on Windows DLLs and python3.dll,
+          # the MinGW runtime must be linked statically (see INSTALL.md).
+          python -c "import zipfile, sys; zipfile.ZipFile(sys.argv[1]).extractall('whlcheck')" $whl[0].FullName
+          $bad = $false
+          foreach ($pyd in Get-ChildItem -Recurse whlcheck -Filter *.pyd) {
+            $dlls = objdump -p $pyd.FullName | Select-String "DLL Name" | ForEach-Object { ($_ -split ":")[1].Trim() }
+            Write-Host "$($pyd.Name): $($dlls -join ', ')"
+            foreach ($dll in $dlls) {
+              if ($dll -match '^(libgcc|libstdc\+\+|libgfortran|libquadmath|libwinpthread)') {
+                Write-Host "ERROR: $($pyd.Name) depends on MinGW runtime $dll"
+                $bad = $true
+              }
+            }
+          }
+          Remove-Item -Recurse -Force whlcheck
+          if ($bad) { exit 1 }
+
+      - name: Test wheel (Python 3.10 and build Python)
+        # The tests insert their parent folder into sys.path. Copy them out of
+        # the source tree so that the installed wheel is tested, not the sources.
+        # MinGW is removed from PATH so that a missing static runtime is noticed.
+        run: |
+          $whl = (Get-ChildItem src\dist\*.whl)[0].FullName
+          New-Item -ItemType Directory wheeltest | Out-Null
+          Copy-Item -Recurse src\tests wheeltest\tests
+          Remove-Item wheeltest\tests\test_gui_smoke.py
+
+          $env:PATH = ($env:PATH -split ';' | Where-Object { $_ -and ($_ -ne $env:MINGW_BIN) }) -join ';'
+          $pythons = @($env:PYTHON310_EXE, $env:PYTHON_EXE)
+          for ($i = 0; $i -lt $pythons.Count; $i++) {
+            $venv = "$PWD\venv-test-$i"
+            & $pythons[$i] -m venv $venv
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            $py = "$venv\Scripts\python.exe"
+            Write-Host "=== $(& $py --version) ==="
+            & $py -m pip install numpy scipy
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            & $py -m pip install --no-deps $whl
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
+            Push-Location wheeltest
+            foreach ($t in Get-ChildItem tests\test_*.py) {
+              Write-Host "--- $($t.Name)"
+              & $py $t.FullName
+              if ($LASTEXITCODE) { Pop-Location; exit $LASTEXITCODE }
+            }
+            Pop-Location
+          }
+
+      - name: Upload
+        working-directory: src
+        env:
+          TWINE_USERNAME: __token__
+          TWINE_PASSWORD: ${{ secrets.TEST_PYPI_TOKEN }}
+        # --skip-existing makes a retry safe if a previous attempt got through
+        run: |
+          if (-not $env:TWINE_PASSWORD) { throw "Token secret for $env:TARGET is not set" }
+          Write-Host "Uploading to $env:TARGET ($env:TWINE_REPOSITORY_URL)"
+          $waits = @(30, 60, 120, 240)
+          for ($i = 0; ; $i++) {
+            twine upload --skip-existing (Get-ChildItem dist\*.whl).FullName
+            if ($LASTEXITCODE -eq 0) { break }
+            if ($i -ge $waits.Count) { throw "twine upload failed after $($i + 1) attempts" }
+            Write-Host "twine upload failed (attempt $($i + 1)), retrying in $($waits[$i]) s"
+            Start-Sleep -Seconds $waits[$i]
+          }

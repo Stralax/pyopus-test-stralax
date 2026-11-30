@@ -1,27 +1,13 @@
-# Build the PyOPUS sdist and Linux wheel (cp310-abi3-manylinux) and publish them.
-#
-#   Tag            Example      Publishes to   Tag must be on branch
-#   vX.Y[.Z]...    v0.16        PyPI           PYPI_BRANCH
-#   tX.Y[.Z]...    t0.16rc1    TestPyPI       TESTPYPI_BRANCH
-#
-# The version is the tag without "v"/"t" and must be a valid PEP 440 version
-# without a local part (e.g. 0.16, 0.16.1, 0.16rc1, 0.16.dev2). A version can
-# be uploaded only once, so for repeated tests use t0.16rc1, t0.16rc2, ...
-#
-# Secrets (Settings -> Actions -> Secrets): PYPI_TOKEN, TEST_PYPI_TOKEN
-#
-# The build follows INSTALL.md ("Building for Linux") and uses ./pack in the
-# manylinux_2_28 container (wheel installs on Linux with glibc >= 2.28).
-
-name: Publish Linux
+name: Publish Linux (PyPI)
 on:
   push:
-    tags: ["v[0-9]*", "t[0-9]*"]
+    tags: ["v[0-9]*"]
 
 env:
   # ---- Settings ----
-  PYPI_BRANCH: main
-  TESTPYPI_BRANCH: test-pypi
+  TARGET: PyPI
+  BRANCH: main
+  TWINE_REPOSITORY_URL: https://upload.pypi.org/legacy/
   # ------------------
   PIP_ROOT_USER_ACTION: ignore
   PIP_DISABLE_PIP_VERSION_CHECK: "1"
@@ -33,22 +19,12 @@ jobs:
       image: quay.io/pypa/manylinux_2_28_x86_64
     steps:
       - name: Release settings
-        # Sets TARGET, BRANCH, VERSION and TWINE_REPOSITORY_URL from the tag
+        # VERSION is the tag without its one-letter prefix
         run: |
           TAG="${{ github.ref_name }}"
-          case "$TAG" in
-            t*)  TARGET=TestPyPI; BRANCH="$TESTPYPI_BRANCH"; VERSION="${TAG#t}"
-                 URL=https://test.pypi.org/legacy/ ;;
-            v*)  TARGET=PyPI;     BRANCH="$PYPI_BRANCH";     VERSION="${TAG#v}"
-                 URL=https://upload.pypi.org/legacy/ ;;
-          esac
+          VERSION="${TAG#?}"
           echo "Tag $TAG -> $TARGET, version $VERSION, branch $BRANCH"
-          {
-            echo "TARGET=$TARGET"
-            echo "BRANCH=$BRANCH"
-            echo "VERSION=$VERSION"
-            echo "TWINE_REPOSITORY_URL=$URL"
-          } >> "$GITHUB_ENV"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
 
       - name: Toolchain
         run: |
@@ -102,7 +78,7 @@ jobs:
           fi
 
       - name: Python build tools
-        # See INSTALL.md: meson-python >= 0.18, meson >= 1.5, numpy >= 2
+        # INSTALL.md
         run: |
           python3 -m pip install \
             "meson-python>=0.18" "meson>=1.5" ninja "numpy>=2" \
@@ -161,13 +137,11 @@ jobs:
       - name: Upload
         working-directory: src
         env:
-          PYPI_TOKEN: ${{ secrets.PYPI_TOKEN }}
-          TEST_PYPI_TOKEN: ${{ secrets.TEST_PYPI_TOKEN }}
+          TWINE_USERNAME: __token__
+          TWINE_PASSWORD: ${{ secrets.PYPI_TOKEN }}
         # --skip-existing makes a retry safe if a previous attempt got through
         run: |
-          if [ "$TARGET" = TestPyPI ]; then TOKEN="$TEST_PYPI_TOKEN"; else TOKEN="$PYPI_TOKEN"; fi
-          if [ -z "$TOKEN" ]; then echo "ERROR: token secret for $TARGET is not set"; exit 1; fi
-          export TWINE_USERNAME=__token__ TWINE_PASSWORD="$TOKEN"
+          if [ -z "$TWINE_PASSWORD" ]; then echo "ERROR: token secret for $TARGET is not set"; exit 1; fi
           echo "Uploading to $TARGET ($TWINE_REPOSITORY_URL)"
           n=0
           for wait in 30 60 120 240 end; do

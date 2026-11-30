@@ -1,0 +1,155 @@
+name: Publish Linux (TestPyPI)
+on:
+  push:
+    tags: ["t[0-9]*"]
+
+env:
+  # ---- Settings ----
+  TARGET: TestPyPI
+  BRANCH: test-pypi
+  TWINE_REPOSITORY_URL: https://test.pypi.org/legacy/
+  # ------------------
+  PIP_ROOT_USER_ACTION: ignore
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+
+jobs:
+  publish:
+    runs-on: codeberg-medium
+    container:
+      image: quay.io/pypa/manylinux_2_28_x86_64
+    steps:
+      - name: Release settings
+        # VERSION is the tag without its one-letter prefix
+        run: |
+          TAG="${{ github.ref_name }}"
+          VERSION="${TAG#?}"
+          echo "Tag $TAG -> $TARGET, version $VERSION, branch $BRANCH"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+
+      - name: Toolchain
+        run: |
+          # Python 3.12 of the image first in PATH (applies to the following steps)
+          echo "/opt/python/cp312-cp312/bin" >> "$GITHUB_PATH"
+          # gfortran from the same gcc-toolset as the image's gcc (e.g. gcc-toolset-14)
+          TS=$(basename "$(ls -d /opt/rh/gcc-toolset-* | sort -V | tail -n1)")
+          dnf install -y "${TS}-gcc-gfortran"
+          dnf clean all
+
+      - name: Check toolchain
+        run: |
+          which python3 gcc g++ gfortran git
+          python3 --version
+          gcc --version | head -n1
+          gfortran --version | head -n1
+
+      - name: Checkout
+        # Codeberg sometimes answers with 502/503/504 for a while. Retry with
+        # increasing waits (30 s, 1, 2, 4, 8 min) before giving up.
+        run: |
+          n=0
+          for wait in 30 60 120 240 480 end; do
+            n=$((n + 1))
+            rm -rf src
+            git clone "${{ github.server_url }}/${{ github.repository }}.git" src && break
+            if [ "$wait" = end ]; then
+              echo "git clone failed after $n attempts"; exit 1
+            fi
+            echo "git clone failed (attempt $n), retrying in $wait s"
+            sleep "$wait"
+          done
+          cd src
+          git checkout --detach "${{ github.sha }}"
+
+      - name: Check branch
+        # The tagged commit must be contained in origin/$BRANCH
+        working-directory: src
+        run: |
+          if ! git rev-parse --verify --quiet "origin/$BRANCH" >/dev/null; then
+            echo "ERROR: branch $BRANCH does not exist in the repository."
+            exit 1
+          fi
+          if git merge-base --is-ancestor "${{ github.sha }}" "origin/$BRANCH"; then
+            echo "Tag ${{ github.ref_name }} is on $BRANCH"
+          else
+            echo "ERROR: tag ${{ github.ref_name }} is not on branch $BRANCH ($TARGET)."
+            echo "Branches containing it:"
+            git branch -r --contains "${{ github.sha }}"
+            exit 1
+          fi
+
+      - name: Python build tools
+        # INSTALL.md
+        run: |
+          python3 -m pip install \
+            "meson-python>=0.18" "meson>=1.5" ninja "numpy>=2" \
+            build wheel auditwheel patchelf twine packaging
+
+      - name: Set version
+        # The VERSION file in the source root takes precedence over git tags
+        # in buildtools/version.py, it is also put into the sdist.
+        working-directory: src
+        run: |
+          python3 -c "
+          import sys
+          from packaging.version import Version
+          v = sys.argv[1]
+          if str(Version(v)) != v or Version(v).local:
+              sys.exit(f'ERROR: {v} is not a valid PEP 440 version without local part')
+          " "$VERSION"
+          echo "$VERSION" > VERSION
+          echo "Version: $(python3 buildtools/version.py)"
+
+      - name: Build (pack)
+        working-directory: src
+        run: SKIP_DOCS=1 bash ./pack
+
+      - name: Check dist
+        working-directory: src
+        run: |
+          ls -l dist/
+          # exactly one sdist and one manylinux abi3 wheel with the right version
+          test $(ls dist/*-"$VERSION".tar.gz | wc -l) -eq 1
+          test $(ls dist/*-"$VERSION"-cp310-abi3-manylinux*.whl | wc -l) -eq 1
+          auditwheel show dist/*.whl
+          twine check --strict dist/*
+
+      - name: Test wheel (Python 3.10 and 3.14)
+        # The tests insert their parent folder into sys.path. Copy them out of
+        # the source tree so that the installed wheel is tested, not the sources.
+        working-directory: src
+        run: |
+          WHL=$(ls dist/*.whl)
+          mkdir -p /tmp/wheeltest
+          cp -r tests /tmp/wheeltest/
+          rm -f /tmp/wheeltest/tests/test_gui_smoke.py
+          for PY in cp310-cp310 cp314-cp314; do
+            echo "=== $PY ==="
+            /opt/python/$PY/bin/python -m venv /tmp/venv-$PY
+            /tmp/venv-$PY/bin/pip install numpy scipy
+            /tmp/venv-$PY/bin/pip install --no-deps "$WHL"
+            ( cd /tmp/wheeltest && \
+              for t in tests/test_*.py; do
+                echo "--- $t"
+                /tmp/venv-$PY/bin/python "$t" || exit 1
+              done )
+          done
+
+      - name: Upload
+        working-directory: src
+        env:
+          TWINE_USERNAME: __token__
+          TWINE_PASSWORD: ${{ secrets.TEST_PYPI_TOKEN }}
+        # --skip-existing makes a retry safe if a previous attempt got through
+        run: |
+          if [ -z "$TWINE_PASSWORD" ]; then echo "ERROR: token secret for $TARGET is not set"; exit 1; fi
+          echo "Uploading to $TARGET ($TWINE_REPOSITORY_URL)"
+          n=0
+          for wait in 30 60 120 240 end; do
+            n=$((n + 1))
+            twine upload --skip-existing dist/*.tar.gz dist/*.whl && break
+            if [ "$wait" = end ]; then
+              echo "twine upload failed after $n attempts"; exit 1
+            fi
+            echo "twine upload failed (attempt $n), retrying in $wait s"
+            sleep "$wait"
+          done
