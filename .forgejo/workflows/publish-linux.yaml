@@ -3,6 +3,10 @@ on:
   push:
     tags: ["v*"]
 
+env:
+  # Only tags on this branch are built and published (see "Check branch")
+  RELEASE_BRANCH: test-pypi
+
 jobs:
   publish:
     runs-on: codeberg-medium
@@ -46,6 +50,24 @@ jobs:
           cd src
           git checkout --detach "${{ github.sha }}"
           git describe --tags
+
+      - name: Check branch
+        # Publish only versions tagged on RELEASE_BRANCH: the tagged commit
+        # must be contained in origin/$RELEASE_BRANCH.
+        working-directory: src
+        run: |
+          if ! git rev-parse --verify --quiet "origin/$RELEASE_BRANCH" >/dev/null; then
+            echo "ERROR: branch $RELEASE_BRANCH does not exist in the repository."
+            exit 1
+          fi
+          if git merge-base --is-ancestor "${{ github.sha }}" "origin/$RELEASE_BRANCH"; then
+            echo "Tag ${{ github.ref_name }} is on $RELEASE_BRANCH"
+          else
+            echo "ERROR: tag ${{ github.ref_name }} (${{ github.sha }}) is not on the $RELEASE_BRANCH branch."
+            echo "Branches containing it:"
+            git branch -r --contains "${{ github.sha }}"
+            exit 1
+          fi
 
       - name: Python build tools
         # See INSTALL.md: meson-python >= 0.18, meson >= 1.5, numpy >= 2
