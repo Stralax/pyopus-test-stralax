@@ -1,0 +1,32 @@
+name: Build and publish to TestPyPI
+on:
+  push:
+    tags: ["v*"]
+
+jobs:
+  publish:
+    runs-on: docker
+    container:
+      image: python:3.12
+    steps:
+      - name: Install system packages
+        run: |
+          apt-get update
+          apt-get install -y nodejs git gfortran g++ gcc patchelf
+      - uses: https://code.forgejo.org/actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Git settings
+        run: git config --global --add safe.directory "$PWD"
+      - name: Python tools
+        run: pip install "meson>=1.5.0" meson-python ninja numpy build wheel auditwheel twine
+      - name: Build
+        run: SKIP_DOCS=1 bash ./pack.sh
+      - name: Check
+        run: twine check dist/*
+      - name: Upload
+        env:
+          TWINE_USERNAME: __token__
+          TWINE_PASSWORD: ${{ secrets.TEST_PYPI_TOKEN }}
+          TWINE_REPOSITORY_URL: https://test.pypi.org/legacy/
+        run: twine upload --skip-existing dist/*

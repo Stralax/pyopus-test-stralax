@@ -16,6 +16,7 @@
 # touched. Doc and demo files are collected in staging/.
 
 set -e
+SKIP_DOCS=${SKIP_DOCS:-0}
 
 version=`python3 buildtools/version.py`
 basename="pyopus-$version"
@@ -68,33 +69,35 @@ if [ "`uname -s`" = "Linux" ]; then
 	fi
 fi
 
-echo
-echo Performing editable install in current folder
-python3 -m pip install --no-build-isolation --no-deps $buildargs -e .
+if [ "$SKIP_DOCS" != "1" ]; then
+	echo
+	echo Performing editable install in current folder
+	python3 -m pip install --no-build-isolation --no-deps $buildargs -e .
 
-echo
-echo Building documentation
-cd docsrc
-export LC_ALL=C
-# Prevent the plotter Control Window from opening when autodoc imports pyopus.plotter.interface
-export PYOPUS_NOGUI=1
-make clean
-make html SPHINXBUILD='python3 -m sphinx'
-cd ..
+	echo
+	echo Building documentation
+	cd docsrc
+	export LC_ALL=C
+	# Prevent the plotter Control Window from opening when autodoc imports pyopus.plotter.interface
+	export PYOPUS_NOGUI=1
+	make clean
+	make html SPHINXBUILD='python3 -m sphinx'
+	cd ..
 
-echo
-echo Collecting files for docs and demos
-mkdir -p staging/$basename/docsrc/_build/html
-cp -R docsrc/_build/html/* staging/$basename/docsrc/_build/html
+	echo
+	echo Collecting files for docs and demos
+	mkdir -p staging/$basename/docsrc/_build/html
+	cp -R docsrc/_build/html/* staging/$basename/docsrc/_build/html
 
-mkdir -p staging/$basename/demo
-cp -R demo/* staging/$basename/demo
-find staging/$basename/demo/gui -name pyopusgui.config -exec rm \{\} \;
-find staging/$basename/demo/gui -type f -name "*.pck" -exec rm \{\} \;
+	mkdir -p staging/$basename/demo
+	cp -R demo/* staging/$basename/demo
+	find staging/$basename/demo/gui -name pyopusgui.config -exec rm \{\} \;
+	find staging/$basename/demo/gui -type f -name "*.pck" -exec rm \{\} \;
 
-echo
-echo Packing
-tar cfz dist/$docdemofile -C staging $basename
+	echo
+	echo Packing
+	tar cfz dist/$docdemofile -C staging $basename
+fi
 
 echo
 echo Final cleanup
