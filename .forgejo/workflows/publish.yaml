@@ -8,9 +8,19 @@ jobs:
     runs-on: codeberg-medium
     container:
       image: quay.io/pypa/manylinux_2_28_x86_64
-    env:
-      PATH: /opt/python/cp312-cp312/bin:/usr/local/bin:/usr/bin:/bin
     steps:
+      - name: Toolchain
+        run: |
+          # Python 3.12 na začetek PATH (velja za naslednje korake)
+          echo "/opt/python/cp312-cp312/bin" >> "$GITHUB_PATH"
+          # gfortran iz istega gcc-toolseta kot gcc v imageu (npr. gcc-toolset-14)
+          TS=$(basename "$(ls -d /opt/rh/gcc-toolset-* | sort -V | tail -n1)")
+          dnf install -y "${TS}-gcc-gfortran"
+      - name: Check compilers
+        run: |
+          which python gcc gfortran
+          gcc --version | head -n1
+          gfortran --version | head -n1
       - name: Checkout
         run: |
           git clone https://codeberg.org/strahinja_djordjevic/PyOPUS.git src
