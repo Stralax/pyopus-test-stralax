@@ -1,21 +1,55 @@
-name: Build and publish to TestPyPI Linux
+# Build the PyOPUS sdist and Linux wheel (cp310-abi3-manylinux) and publish them.
+#
+#   Tag            Example      Publishes to   Tag must be on branch
+#   vX.Y[.Z]...    v0.16        PyPI           PYPI_BRANCH
+#   vtX.Y[.Z]...   vt0.16rc1    TestPyPI       TESTPYPI_BRANCH
+#
+# The version is the tag without "v"/"vt" and must be a valid PEP 440 version
+# without a local part (e.g. 0.16, 0.16.1, 0.16rc1, 0.16.dev2). A version can
+# be uploaded only once, so for repeated tests use vt0.16rc1, vt0.16rc2, ...
+#
+# Secrets (Settings -> Actions -> Secrets): PYPI_TOKEN, TEST_PYPI_TOKEN
+#
+# The build follows INSTALL.md ("Building for Linux") and uses ./pack in the
+# manylinux_2_28 container (wheel installs on Linux with glibc >= 2.28).
+
+name: Publish Linux
 on:
   push:
-    tags: ["v*"]
+    tags: ["v[0-9]*", "vt[0-9]*"]
 
 env:
-  # Only tags on this branch are built and published (see "Check branch")
-  RELEASE_BRANCH: test-pypi
+  # ---- Settings ----
+  PYPI_BRANCH: main
+  TESTPYPI_BRANCH: test-pypi
+  # ------------------
+  PIP_ROOT_USER_ACTION: ignore
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
 
 jobs:
   publish:
     runs-on: codeberg-medium
     container:
       image: quay.io/pypa/manylinux_2_28_x86_64
-    env:
-      PIP_ROOT_USER_ACTION: ignore
-      PIP_DISABLE_PIP_VERSION_CHECK: "1"
     steps:
+      - name: Release settings
+        # Sets TARGET, BRANCH, VERSION and TWINE_REPOSITORY_URL from the tag
+        run: |
+          TAG="${{ github.ref_name }}"
+          case "$TAG" in
+            vt*) TARGET=TestPyPI; BRANCH="$TESTPYPI_BRANCH"; VERSION="${TAG#vt}"
+                 URL=https://test.pypi.org/legacy/ ;;
+            v*)  TARGET=PyPI;     BRANCH="$PYPI_BRANCH";     VERSION="${TAG#v}"
+                 URL=https://upload.pypi.org/legacy/ ;;
+          esac
+          echo "Tag $TAG -> $TARGET, version $VERSION, branch $BRANCH"
+          {
+            echo "TARGET=$TARGET"
+            echo "BRANCH=$BRANCH"
+            echo "VERSION=$VERSION"
+            echo "TWINE_REPOSITORY_URL=$URL"
+          } >> "$GITHUB_ENV"
+
       - name: Toolchain
         run: |
           # Python 3.12 of the image first in PATH (applies to the following steps)
@@ -49,21 +83,19 @@ jobs:
           done
           cd src
           git checkout --detach "${{ github.sha }}"
-          git describe --tags
 
       - name: Check branch
-        # Publish only versions tagged on RELEASE_BRANCH: the tagged commit
-        # must be contained in origin/$RELEASE_BRANCH.
+        # The tagged commit must be contained in origin/$BRANCH
         working-directory: src
         run: |
-          if ! git rev-parse --verify --quiet "origin/$RELEASE_BRANCH" >/dev/null; then
-            echo "ERROR: branch $RELEASE_BRANCH does not exist in the repository."
+          if ! git rev-parse --verify --quiet "origin/$BRANCH" >/dev/null; then
+            echo "ERROR: branch $BRANCH does not exist in the repository."
             exit 1
           fi
-          if git merge-base --is-ancestor "${{ github.sha }}" "origin/$RELEASE_BRANCH"; then
-            echo "Tag ${{ github.ref_name }} is on $RELEASE_BRANCH"
+          if git merge-base --is-ancestor "${{ github.sha }}" "origin/$BRANCH"; then
+            echo "Tag ${{ github.ref_name }} is on $BRANCH"
           else
-            echo "ERROR: tag ${{ github.ref_name }} (${{ github.sha }}) is not on the $RELEASE_BRANCH branch."
+            echo "ERROR: tag ${{ github.ref_name }} is not on branch $BRANCH ($TARGET)."
             echo "Branches containing it:"
             git branch -r --contains "${{ github.sha }}"
             exit 1
@@ -74,19 +106,22 @@ jobs:
         run: |
           python3 -m pip install \
             "meson-python>=0.18" "meson>=1.5" ninja "numpy>=2" \
-            build wheel auditwheel patchelf twine
+            build wheel auditwheel patchelf twine packaging
 
-      - name: Check version
-        # Only a version built exactly on a tag from a clean tree can be
-        # uploaded to PyPI (no local "+..." part), see buildtools/version.py.
+      - name: Set version
+        # The VERSION file in the source root takes precedence over git tags
+        # in buildtools/version.py, it is also put into the sdist.
         working-directory: src
         run: |
-          VERSION=$(python3 buildtools/version.py)
-          echo "Version: $VERSION"
-          if [ "v$VERSION" != "${{ github.ref_name }}" ]; then
-            echo "ERROR: version $VERSION does not match tag ${{ github.ref_name }}"
-            exit 1
-          fi
+          python3 -c "
+          import sys
+          from packaging.version import Version
+          v = sys.argv[1]
+          if str(Version(v)) != v or Version(v).local:
+              sys.exit(f'ERROR: {v} is not a valid PEP 440 version without local part')
+          " "$VERSION"
+          echo "$VERSION" > VERSION
+          echo "Version: $(python3 buildtools/version.py)"
 
       - name: Build (pack)
         working-directory: src
@@ -96,9 +131,9 @@ jobs:
         working-directory: src
         run: |
           ls -l dist/
-          # exactly one sdist and one manylinux abi3 wheel
-          test $(ls dist/*.tar.gz | wc -l) -eq 1
-          test $(ls dist/*-cp310-abi3-manylinux*.whl | wc -l) -eq 1
+          # exactly one sdist and one manylinux abi3 wheel with the right version
+          test $(ls dist/*-"$VERSION".tar.gz | wc -l) -eq 1
+          test $(ls dist/*-"$VERSION"-cp310-abi3-manylinux*.whl | wc -l) -eq 1
           auditwheel show dist/*.whl
           twine check --strict dist/*
 
@@ -123,14 +158,17 @@ jobs:
               done )
           done
 
-      - name: Upload to TestPyPI
+      - name: Upload
         working-directory: src
         env:
-          TWINE_USERNAME: __token__
-          TWINE_PASSWORD: ${{ secrets.TEST_PYPI_TOKEN }}
-          TWINE_REPOSITORY_URL: https://test.pypi.org/legacy/
+          PYPI_TOKEN: ${{ secrets.PYPI_TOKEN }}
+          TEST_PYPI_TOKEN: ${{ secrets.TEST_PYPI_TOKEN }}
         # --skip-existing makes a retry safe if a previous attempt got through
         run: |
+          if [ "$TARGET" = TestPyPI ]; then TOKEN="$TEST_PYPI_TOKEN"; else TOKEN="$PYPI_TOKEN"; fi
+          if [ -z "$TOKEN" ]; then echo "ERROR: token secret for $TARGET is not set"; exit 1; fi
+          export TWINE_USERNAME=__token__ TWINE_PASSWORD="$TOKEN"
+          echo "Uploading to $TARGET ($TWINE_REPOSITORY_URL)"
           n=0
           for wait in 30 60 120 240 end; do
             n=$((n + 1))

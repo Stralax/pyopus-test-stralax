@@ -1,25 +1,60 @@
-name: Build and publish to TestPyPI Windows
+# Build the PyOPUS Windows wheel (cp310-abi3-win_amd64) and publish it.
+# The sdist is published by publish-linux.yaml, this workflow uploads only the wheel.
+#
+#   Tag            Example      Publishes to   Tag must be on branch
+#   vX.Y[.Z]...    v0.16        PyPI           PYPI_BRANCH
+#   vtX.Y[.Z]...   vt0.16rc1    TestPyPI       TESTPYPI_BRANCH
+#
+# The version is the tag without "v"/"vt" and must be a valid PEP 440 version
+# without a local part (e.g. 0.16, 0.16.1, 0.16rc1, 0.16.dev2). A version can
+# be uploaded only once, so for repeated tests use vt0.16rc1, vt0.16rc2, ...
+#
+# Secrets (Settings -> Actions -> Secrets): PYPI_TOKEN, TEST_PYPI_TOKEN
+#
+# The build follows INSTALL.md ("Building for Windows") and uses pack.bat.
+# Codeberg has no Windows runners. This job needs a self-hosted forgejo-runner
+# on Windows in host mode with the label "windows" (config.yml:
+# runner: labels: ["windows:host"]). The runner machine needs git, the Pythons
+# and MinGW-w64 (WinLibs, UCRT) at the paths in the settings below.
+
+name: Publish Windows
 on:
   push:
-    tags: ["v*"]
+    tags: ["v[0-9]*", "vt[0-9]*"]
 
 env:
-  # Only tags on this branch are built and published (see "Check branch")
-  RELEASE_BRANCH: test-pypi
+  # ---- Settings ----
+  PYPI_BRANCH: main
+  TESTPYPI_BRANCH: test-pypi
+  PYTHON_EXE: C:\Python313\python.exe     # builds the wheel, also used for testing
+  PYTHON310_EXE: C:\Python310\python.exe  # tests the abi3 wheel on the oldest supported Python
+  MINGW_BIN: C:\mingw64\bin
+  # ------------------
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
 
 jobs:
-  publish-windows:
+  publish:
     runs-on: windows
-    env:
-      PYTHON_EXE: C:\Python313\python.exe
-      # Additional Python for testing the abi3 wheel on the oldest supported version
-      PYTHON310_EXE: C:\Python310\python.exe
-      MINGW_BIN: C:\mingw64\bin
-      PIP_DISABLE_PIP_VERSION_CHECK: "1"
     defaults:
       run:
         shell: powershell
     steps:
+      - name: Release settings
+        # Sets TARGET, BRANCH, VERSION and TWINE_REPOSITORY_URL from the tag
+        run: |
+          $tag = "${{ github.ref_name }}"
+          if ($tag.StartsWith("vt")) {
+            $target = "TestPyPI"; $branch = $env:TESTPYPI_BRANCH; $version = $tag.Substring(2)
+            $url = "https://test.pypi.org/legacy/"
+          } else {
+            $target = "PyPI"; $branch = $env:PYPI_BRANCH; $version = $tag.Substring(1)
+            $url = "https://upload.pypi.org/legacy/"
+          }
+          Write-Host "Tag $tag -> $target, version $version, branch $branch"
+          Add-Content -Encoding ascii -Path $env:GITHUB_ENV -Value @(
+            "TARGET=$target", "BRANCH=$branch", "VERSION=$version", "TWINE_REPOSITORY_URL=$url"
+          )
+
       - name: Clean workspace
         # In host mode the workspace may be reused between runs
         run: |
@@ -30,6 +65,7 @@ jobs:
       - name: Toolchain
         run: |
           if (-not (Test-Path $env:PYTHON_EXE)) { throw "Python not found: $env:PYTHON_EXE" }
+          if (-not (Test-Path $env:PYTHON310_EXE)) { throw "Python not found: $env:PYTHON310_EXE" }
           if (-not (Test-Path "$env:MINGW_BIN\gfortran.exe")) { throw "gfortran not found in $env:MINGW_BIN" }
           & $env:PYTHON_EXE -m venv venv-build
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
@@ -60,23 +96,21 @@ jobs:
           cd src
           git checkout --detach "${{ github.sha }}"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          git describe --tags
 
       - name: Check branch
-        # Publish only versions tagged on RELEASE_BRANCH: the tagged commit
-        # must be contained in origin/$RELEASE_BRANCH.
+        # The tagged commit must be contained in origin/$BRANCH
         working-directory: src
         run: |
-          git rev-parse --verify --quiet "origin/$env:RELEASE_BRANCH" | Out-Null
+          git rev-parse --verify --quiet "origin/$env:BRANCH" | Out-Null
           if ($LASTEXITCODE) {
-            Write-Host "ERROR: branch $env:RELEASE_BRANCH does not exist in the repository."
+            Write-Host "ERROR: branch $env:BRANCH does not exist in the repository."
             exit 1
           }
-          git merge-base --is-ancestor "${{ github.sha }}" "origin/$env:RELEASE_BRANCH"
+          git merge-base --is-ancestor "${{ github.sha }}" "origin/$env:BRANCH"
           if ($LASTEXITCODE -eq 0) {
-            Write-Host "Tag ${{ github.ref_name }} is on $env:RELEASE_BRANCH"
+            Write-Host "Tag ${{ github.ref_name }} is on $env:BRANCH"
           } else {
-            Write-Host "ERROR: tag ${{ github.ref_name }} (${{ github.sha }}) is not on the $env:RELEASE_BRANCH branch."
+            Write-Host "ERROR: tag ${{ github.ref_name }} is not on branch $env:BRANCH ($env:TARGET)."
             Write-Host "Branches containing it:"
             git branch -r --contains "${{ github.sha }}"
             exit 1
@@ -85,20 +119,18 @@ jobs:
       - name: Python build tools
         # See INSTALL.md: meson-python >= 0.18, meson >= 1.5, numpy >= 2
         run: |
-          python -m pip install "meson-python>=0.18" "meson>=1.5" ninja "numpy>=2" build wheel twine
+          python -m pip install "meson-python>=0.18" "meson>=1.5" ninja "numpy>=2" build wheel twine packaging
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
 
-      - name: Check version
-        # Only a version built exactly on a tag from a clean tree can be
-        # uploaded to PyPI (no local "+..." part), see buildtools/version.py.
+      - name: Set version
+        # The VERSION file in the source root takes precedence over git tags
+        # in buildtools/version.py.
         working-directory: src
         run: |
-          $version = (python buildtools\version.py).Trim()
+          python -c "import sys; from packaging.version import Version as V; v = sys.argv[1]; sys.exit(0 if str(V(v)) == v and not V(v).local else 'ERROR: ' + v + ' is not a valid PEP 440 version without local part')" $env:VERSION
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          Write-Host "Version: $version"
-          if ("v$version" -ne "${{ github.ref_name }}") {
-            throw "Version $version does not match tag ${{ github.ref_name }}"
-          }
+          Set-Content -Encoding ascii -Path VERSION -Value $env:VERSION
+          Write-Host "Version: $(python buildtools\version.py)"
 
       - name: Build (pack.bat)
         working-directory: src
@@ -110,8 +142,8 @@ jobs:
         working-directory: src
         run: |
           Get-ChildItem dist
-          $whl = @(Get-ChildItem dist\*-cp310-abi3-win_amd64.whl)
-          if ($whl.Count -ne 1) { throw "Expected exactly one cp310-abi3-win_amd64 wheel in dist" }
+          $whl = @(Get-ChildItem "dist\*-$env:VERSION-cp310-abi3-win_amd64.whl")
+          if ($whl.Count -ne 1) { throw "Expected exactly one *-$env:VERSION-cp310-abi3-win_amd64.whl in dist" }
           twine check --strict $whl[0].FullName
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
 
@@ -133,8 +165,6 @@ jobs:
           if ($bad) { exit 1 }
 
       - name: Test wheel (Python 3.10 and build Python)
-        # The abi3 wheel is tested with Python 3.10 (oldest supported, the
-        # wheel's cp310 tag) and with the Python it was built with.
         # The tests insert their parent folder into sys.path. Copy them out of
         # the source tree so that the installed wheel is tested, not the sources.
         # MinGW is removed from PATH so that a missing static runtime is noticed.
@@ -147,10 +177,8 @@ jobs:
           $env:PATH = ($env:PATH -split ';' | Where-Object { $_ -and ($_ -ne $env:MINGW_BIN) }) -join ';'
           $pythons = @($env:PYTHON310_EXE, $env:PYTHON_EXE)
           for ($i = 0; $i -lt $pythons.Count; $i++) {
-            $base = $pythons[$i]
-            if (-not (Test-Path $base)) { throw "Python not found: $base" }
             $venv = "$PWD\venv-test-$i"
-            & $base -m venv $venv
+            & $pythons[$i] -m venv $venv
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
             $py = "$venv\Scripts\python.exe"
             Write-Host "=== $(& $py --version) ==="
@@ -168,14 +196,18 @@ jobs:
             Pop-Location
           }
 
-      - name: Upload to TestPyPI
+      - name: Upload
         working-directory: src
         env:
-          TWINE_USERNAME: __token__
-          TWINE_PASSWORD: ${{ secrets.TEST_PYPI_TOKEN }}
-          TWINE_REPOSITORY_URL: https://test.pypi.org/legacy/
+          PYPI_TOKEN: ${{ secrets.PYPI_TOKEN }}
+          TEST_PYPI_TOKEN: ${{ secrets.TEST_PYPI_TOKEN }}
+        # --skip-existing makes a retry safe if a previous attempt got through
         run: |
-          # --skip-existing makes a retry safe if a previous attempt got through
+          $token = if ($env:TARGET -eq "TestPyPI") { $env:TEST_PYPI_TOKEN } else { $env:PYPI_TOKEN }
+          if (-not $token) { throw "Token secret for $env:TARGET is not set" }
+          $env:TWINE_USERNAME = "__token__"
+          $env:TWINE_PASSWORD = $token
+          Write-Host "Uploading to $env:TARGET ($env:TWINE_REPOSITORY_URL)"
           $waits = @(30, 60, 120, 240)
           for ($i = 0; ; $i++) {
             twine upload --skip-existing (Get-ChildItem dist\*.whl).FullName
