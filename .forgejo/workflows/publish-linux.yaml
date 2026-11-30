@@ -1,17 +1,4 @@
-# Build the PyOPUS sdist and the manylinux abi3 wheel (cp310-abi3) and
-# publish them to TestPyPI. Runs when a version tag (vX.Y or vX.Y.Z) is pushed.
-#
-# The build follows INSTALL.md ("Building for Linux") and uses ./pack:
-#   python -m build --no-isolation  -> sdist + wheel (wheel built from the sdist)
-#   wheel tags --python-tag cp310   -> cp310-abi3
-#   auditwheel repair               -> manylinux_2_28 tag, libgfortran bundled
-# Docs and the doc+demo archive are skipped (SKIP_DOCS=1), they are not uploaded
-# to PyPI.
-#
-# The wheel is built in the manylinux_2_28 container so that it installs on
-# any Linux with glibc >= 2.28.
-
-name: Build and publish to TestPyPI
+name: Build and publish to TestPyPI Linux
 on:
   push:
     tags: ["v*"]

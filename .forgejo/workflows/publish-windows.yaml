@@ -1,0 +1,146 @@
+name: Build and publish to TestPyPI Windows
+on:
+  push:
+    tags: ["v*"]
+
+jobs:
+  publish-windows:
+    runs-on: windows
+    env:
+      PYTHON_EXE: C:\Python313\python.exe
+      # Additional Python for testing the abi3 wheel on the oldest supported version
+      PYTHON310_EXE: C:\Python310\python.exe
+      MINGW_BIN: C:\mingw64\bin
+      PIP_DISABLE_PIP_VERSION_CHECK: "1"
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - name: Clean workspace
+        # In host mode the workspace may be reused between runs
+        run: |
+          foreach ($d in "src", "venv-build", "venv-test-0", "venv-test-1", "wheeltest") {
+            if (Test-Path $d) { Remove-Item -Recurse -Force $d }
+          }
+
+      - name: Toolchain
+        run: |
+          if (-not (Test-Path $env:PYTHON_EXE)) { throw "Python not found: $env:PYTHON_EXE" }
+          if (-not (Test-Path "$env:MINGW_BIN\gfortran.exe")) { throw "gfortran not found in $env:MINGW_BIN" }
+          & $env:PYTHON_EXE -m venv venv-build
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          # venv and MinGW first in PATH for the following steps
+          Add-Content -Encoding ascii -Path $env:GITHUB_PATH -Value "$env:MINGW_BIN"
+          Add-Content -Encoding ascii -Path $env:GITHUB_PATH -Value "$PWD\venv-build\Scripts"
+
+      - name: Check toolchain
+        run: |
+          Get-Command python, gcc, g++, gfortran, git | Format-Table Name, Source
+          python --version
+          gcc --version | Select-Object -First 1
+          gfortran --version | Select-Object -First 1
+
+      - name: Checkout
+        run: |
+          git clone "${{ github.server_url }}/${{ github.repository }}.git" src
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cd src
+          git checkout --detach "${{ github.sha }}"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          git describe --tags
+
+      - name: Python build tools
+        # See INSTALL.md: meson-python >= 0.18, meson >= 1.5, numpy >= 2
+        run: |
+          python -m pip install "meson-python>=0.18" "meson>=1.5" ninja "numpy>=2" build wheel twine
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
+      - name: Check version
+        # Only a version built exactly on a tag from a clean tree can be
+        # uploaded to PyPI (no local "+..." part), see buildtools/version.py.
+        working-directory: src
+        run: |
+          $version = (python buildtools\version.py).Trim()
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Write-Host "Version: $version"
+          if ("v$version" -ne "${{ github.ref_name }}") {
+            throw "Version $version does not match tag ${{ github.ref_name }}"
+          }
+
+      - name: Build (pack.bat)
+        working-directory: src
+        run: |
+          cmd /c pack.bat
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
+      - name: Check dist
+        working-directory: src
+        run: |
+          Get-ChildItem dist
+          $whl = @(Get-ChildItem dist\*-cp310-abi3-win_amd64.whl)
+          if ($whl.Count -ne 1) { throw "Expected exactly one cp310-abi3-win_amd64 wheel in dist" }
+          twine check --strict $whl[0].FullName
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
+          # The binary modules may depend only on Windows DLLs and python3.dll,
+          # the MinGW runtime must be linked statically (see INSTALL.md).
+          python -c "import zipfile, sys; zipfile.ZipFile(sys.argv[1]).extractall('whlcheck')" $whl[0].FullName
+          $bad = $false
+          foreach ($pyd in Get-ChildItem -Recurse whlcheck -Filter *.pyd) {
+            $dlls = objdump -p $pyd.FullName | Select-String "DLL Name" | ForEach-Object { ($_ -split ":")[1].Trim() }
+            Write-Host "$($pyd.Name): $($dlls -join ', ')"
+            foreach ($dll in $dlls) {
+              if ($dll -match '^(libgcc|libstdc\+\+|libgfortran|libquadmath|libwinpthread)') {
+                Write-Host "ERROR: $($pyd.Name) depends on MinGW runtime $dll"
+                $bad = $true
+              }
+            }
+          }
+          Remove-Item -Recurse -Force whlcheck
+          if ($bad) { exit 1 }
+
+      - name: Test wheel (Python 3.10 and build Python)
+        # The abi3 wheel is tested with Python 3.10 (oldest supported, the
+        # wheel's cp310 tag) and with the Python it was built with.
+        # The tests insert their parent folder into sys.path. Copy them out of
+        # the source tree so that the installed wheel is tested, not the sources.
+        # MinGW is removed from PATH so that a missing static runtime is noticed.
+        run: |
+          $whl = (Get-ChildItem src\dist\*.whl)[0].FullName
+          New-Item -ItemType Directory wheeltest | Out-Null
+          Copy-Item -Recurse src\tests wheeltest\tests
+          Remove-Item wheeltest\tests\test_gui_smoke.py
+
+          $env:PATH = ($env:PATH -split ';' | Where-Object { $_ -and ($_ -ne $env:MINGW_BIN) }) -join ';'
+          $pythons = @($env:PYTHON310_EXE, $env:PYTHON_EXE)
+          for ($i = 0; $i -lt $pythons.Count; $i++) {
+            $base = $pythons[$i]
+            if (-not (Test-Path $base)) { throw "Python not found: $base" }
+            $venv = "$PWD\venv-test-$i"
+            & $base -m venv $venv
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            $py = "$venv\Scripts\python.exe"
+            Write-Host "=== $(& $py --version) ==="
+            & $py -m pip install numpy scipy
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            & $py -m pip install --no-deps $whl
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
+            Push-Location wheeltest
+            foreach ($t in Get-ChildItem tests\test_*.py) {
+              Write-Host "--- $($t.Name)"
+              & $py $t.FullName
+              if ($LASTEXITCODE) { Pop-Location; exit $LASTEXITCODE }
+            }
+            Pop-Location
+          }
+
+      - name: Upload to TestPyPI
+        working-directory: src
+        env:
+          TWINE_USERNAME: __token__
+          TWINE_PASSWORD: ${{ secrets.TEST_PYPI_TOKEN }}
+          TWINE_REPOSITORY_URL: https://test.pypi.org/legacy/
+        run: |
+          twine upload --skip-existing (Get-ChildItem dist\*.whl).FullName
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
