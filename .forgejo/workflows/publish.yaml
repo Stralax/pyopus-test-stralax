@@ -7,24 +7,28 @@ jobs:
   publish:
     runs-on: docker
     container:
-      image: python:3.12
+      image: quay.io/pypa/manylinux_2_28_x86_64
+    env:
+      PATH: /opt/python/cp312-cp312/bin:/usr/local/bin:/usr/bin:/bin
     steps:
-      - name: Install system packages
+      - name: Checkout
         run: |
-          apt-get update
-          apt-get install -y nodejs git gfortran g++ gcc patchelf
-      - uses: https://code.forgejo.org/actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - name: Git settings
-        run: git config --global --add safe.directory "$PWD"
+          git clone https://codeberg.org/strahinja_djordjevic/PyOPUS.git src
+          cd src
+          git checkout "${{ github.ref_name }}"
+          git describe --tags
       - name: Python tools
-        run: pip install "meson>=1.5.0" meson-python ninja numpy build wheel auditwheel twine
+        run: pip install "meson>=1.5.0" meson-python ninja numpy build wheel auditwheel patchelf twine
       - name: Build
-        run: SKIP_DOCS=1 bash ./pack.sh
+        working-directory: src
+        run: SKIP_DOCS=1 bash ./pack
       - name: Check
-        run: twine check dist/*
+        working-directory: src
+        run: |
+          ls dist/
+          twine check dist/*
       - name: Upload
+        working-directory: src
         env:
           TWINE_USERNAME: __token__
           TWINE_PASSWORD: ${{ secrets.TEST_PYPI_TOKEN }}
