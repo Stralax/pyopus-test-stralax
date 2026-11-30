@@ -29,8 +29,20 @@ jobs:
           gfortran --version | head -n1
 
       - name: Checkout
+        # Codeberg sometimes answers with 502/503/504 for a while. Retry with
+        # increasing waits (30 s, 1, 2, 4, 8 min) before giving up.
         run: |
-          git clone "${{ github.server_url }}/${{ github.repository }}.git" src
+          n=0
+          for wait in 30 60 120 240 480 end; do
+            n=$((n + 1))
+            rm -rf src
+            git clone "${{ github.server_url }}/${{ github.repository }}.git" src && break
+            if [ "$wait" = end ]; then
+              echo "git clone failed after $n attempts"; exit 1
+            fi
+            echo "git clone failed (attempt $n), retrying in $wait s"
+            sleep "$wait"
+          done
           cd src
           git checkout --detach "${{ github.sha }}"
           git describe --tags
@@ -95,4 +107,15 @@ jobs:
           TWINE_USERNAME: __token__
           TWINE_PASSWORD: ${{ secrets.TEST_PYPI_TOKEN }}
           TWINE_REPOSITORY_URL: https://test.pypi.org/legacy/
-        run: twine upload --skip-existing dist/*.tar.gz dist/*.whl
+        # --skip-existing makes a retry safe if a previous attempt got through
+        run: |
+          n=0
+          for wait in 30 60 120 240 end; do
+            n=$((n + 1))
+            twine upload --skip-existing dist/*.tar.gz dist/*.whl && break
+            if [ "$wait" = end ]; then
+              echo "twine upload failed after $n attempts"; exit 1
+            fi
+            echo "twine upload failed (attempt $n), retrying in $wait s"
+            sleep "$wait"
+          done

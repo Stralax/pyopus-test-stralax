@@ -41,9 +41,18 @@ jobs:
           gfortran --version | Select-Object -First 1
 
       - name: Checkout
+        # Codeberg sometimes answers with 502/503/504 for a while. Retry with
+        # increasing waits (30 s, 1, 2, 4, 8 min) before giving up.
         run: |
-          git clone "${{ github.server_url }}/${{ github.repository }}.git" src
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $waits = @(30, 60, 120, 240, 480)
+          for ($i = 0; ; $i++) {
+            if (Test-Path src) { Remove-Item -Recurse -Force src }
+            git clone "${{ github.server_url }}/${{ github.repository }}.git" src
+            if ($LASTEXITCODE -eq 0) { break }
+            if ($i -ge $waits.Count) { throw "git clone failed after $($i + 1) attempts" }
+            Write-Host "git clone failed (attempt $($i + 1)), retrying in $($waits[$i]) s"
+            Start-Sleep -Seconds $waits[$i]
+          }
           cd src
           git checkout --detach "${{ github.sha }}"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
@@ -142,5 +151,12 @@ jobs:
           TWINE_PASSWORD: ${{ secrets.TEST_PYPI_TOKEN }}
           TWINE_REPOSITORY_URL: https://test.pypi.org/legacy/
         run: |
-          twine upload --skip-existing (Get-ChildItem dist\*.whl).FullName
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          # --skip-existing makes a retry safe if a previous attempt got through
+          $waits = @(30, 60, 120, 240)
+          for ($i = 0; ; $i++) {
+            twine upload --skip-existing (Get-ChildItem dist\*.whl).FullName
+            if ($LASTEXITCODE -eq 0) { break }
+            if ($i -ge $waits.Count) { throw "twine upload failed after $($i + 1) attempts" }
+            Write-Host "twine upload failed (attempt $($i + 1)), retrying in $($waits[$i]) s"
+            Start-Sleep -Seconds $waits[$i]
+          }
