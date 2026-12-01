@@ -3,20 +3,24 @@ on:
   push:
     tags: ["t[0-9]*"]
 
+permissions:
+  contents: read
+
 env:
   # ---- Settings ----
   TARGET: TestPyPI
-  BRANCH: test-pypi
   TWINE_REPOSITORY_URL: https://test.pypi.org/legacy/
-  PYTHON_EXE: C:\Python313\python.exe     # builds the wheel, also used for testing
-  PYTHON310_EXE: C:\Python310\python.exe  # tests the abi3 wheel on the oldest supported Python
-  MINGW_BIN: C:\mingw64\bin
+  PYTHON_VERSION: "3.13"        # builds the wheel, also used for testing
+  TEST_PYTHON_VERSION: "3.10"   # tests the abi3 wheel on the oldest supported Python
+  # MinGW-w64 from WinLibs, UCRT runtime, POSIX threads (INSTALL.md)
+  MINGW_URL: https://github.com/brechtsanders/winlibs_mingw/releases/download/16.1.0posix-14.0.0-ucrt-r4/winlibs-x86_64-posix-seh-gcc-16.1.0-mingw-w64ucrt-14.0.0-r4.zip
   # ------------------
+  MINGW_DIR: C:\winlibs
   PIP_DISABLE_PIP_VERSION_CHECK: "1"
 
 jobs:
   publish:
-    runs-on: windows
+    runs-on: windows-latest
     defaults:
       run:
         shell: powershell
@@ -26,26 +30,42 @@ jobs:
         run: |
           $tag = "${{ github.ref_name }}"
           $version = $tag.Substring(1)
-          Write-Host "Tag $tag -> $env:TARGET, version $version, branch $env:BRANCH"
+          Write-Host "Tag $tag -> $env:TARGET, version $version"
           Add-Content -Encoding ascii -Path $env:GITHUB_ENV -Value "VERSION=$version"
 
-      - name: Clean workspace
-        # In host mode the workspace may be reused between runs
+      - name: Python ${{ env.TEST_PYTHON_VERSION }} (tests)
+        id: testpython
+        uses: actions/setup-python@v6
+        with:
+          python-version: ${{ env.TEST_PYTHON_VERSION }}
+
+      - name: Python ${{ env.PYTHON_VERSION }} (build)
+        # Set up last, so it is the "python" on PATH
+        id: python
+        uses: actions/setup-python@v6
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Cache MinGW
+        id: cache-mingw
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.MINGW_DIR }}
+          key: mingw-${{ env.MINGW_URL }}
+
+      - name: Download MinGW
+        if: steps.cache-mingw.outputs.cache-hit != 'true'
         run: |
-          foreach ($d in "src", "venv-build", "venv-test-0", "venv-test-1", "wheeltest") {
-            if (Test-Path $d) { Remove-Item -Recurse -Force $d }
-          }
+          Invoke-WebRequest -Uri $env:MINGW_URL -OutFile "$env:RUNNER_TEMP\mingw.zip"
+          7z x "$env:RUNNER_TEMP\mingw.zip" "-o$env:MINGW_DIR" -y | Out-Null
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
 
       - name: Toolchain
         run: |
-          if (-not (Test-Path $env:PYTHON_EXE)) { throw "Python not found: $env:PYTHON_EXE" }
-          if (-not (Test-Path $env:PYTHON310_EXE)) { throw "Python not found: $env:PYTHON310_EXE" }
-          if (-not (Test-Path "$env:MINGW_BIN\gfortran.exe")) { throw "gfortran not found in $env:MINGW_BIN" }
-          & $env:PYTHON_EXE -m venv venv-build
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          # venv and MinGW first in PATH for the following steps
-          Add-Content -Encoding ascii -Path $env:GITHUB_PATH -Value "$env:MINGW_BIN"
-          Add-Content -Encoding ascii -Path $env:GITHUB_PATH -Value "$PWD\venv-build\Scripts"
+          $bin = "$env:MINGW_DIR\mingw64\bin"
+          if (-not (Test-Path "$bin\gfortran.exe")) { throw "gfortran not found in $bin" }
+          # WinLibs MinGW first in PATH (the runner image has other gcc versions)
+          Add-Content -Encoding ascii -Path $env:GITHUB_PATH -Value $bin
 
       - name: Check toolchain
         run: |
@@ -55,40 +75,10 @@ jobs:
           gfortran --version | Select-Object -First 1
 
       - name: Checkout
-        # Codeberg sometimes answers with 502/503/504 for a while. Retry with
-        # increasing waits (30 s, 1, 2, 4, 8 min) before giving up.
-        run: |
-          $waits = @(30, 60, 120, 240, 480)
-          for ($i = 0; ; $i++) {
-            if (Test-Path src) { Remove-Item -Recurse -Force src }
-            git clone "${{ github.server_url }}/${{ github.repository }}.git" src
-            if ($LASTEXITCODE -eq 0) { break }
-            if ($i -ge $waits.Count) { throw "git clone failed after $($i + 1) attempts" }
-            Write-Host "git clone failed (attempt $($i + 1)), retrying in $($waits[$i]) s"
-            Start-Sleep -Seconds $waits[$i]
-          }
-          cd src
-          git checkout --detach "${{ github.sha }}"
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-
-      - name: Check branch
-        # The tagged commit must be contained in origin/$BRANCH
-        working-directory: src
-        run: |
-          git rev-parse --verify --quiet "origin/$env:BRANCH" | Out-Null
-          if ($LASTEXITCODE) {
-            Write-Host "ERROR: branch $env:BRANCH does not exist in the repository."
-            exit 1
-          }
-          git merge-base --is-ancestor "${{ github.sha }}" "origin/$env:BRANCH"
-          if ($LASTEXITCODE -eq 0) {
-            Write-Host "Tag ${{ github.ref_name }} is on $env:BRANCH"
-          } else {
-            Write-Host "ERROR: tag ${{ github.ref_name }} is not on branch $env:BRANCH ($env:TARGET)."
-            Write-Host "Branches containing it:"
-            git branch -r --contains "${{ github.sha }}"
-            exit 1
-          }
+        uses: actions/checkout@v5
+        with:
+          path: src
+          fetch-depth: 0
 
       - name: Python build tools
         # INSTALL.md
@@ -138,18 +128,19 @@ jobs:
           Remove-Item -Recurse -Force whlcheck
           if ($bad) { exit 1 }
 
-      - name: Test wheel (Python 3.10 and build Python)
+      - name: Test wheel (Python ${{ env.TEST_PYTHON_VERSION }} and ${{ env.PYTHON_VERSION }})
         # The tests insert their parent folder into sys.path. Copy them out of
         # the source tree so that the installed wheel is tested, not the sources.
-        # MinGW is removed from PATH so that a missing static runtime is noticed.
+        # All folders with gcc are removed from PATH so that a missing static
+        # runtime is noticed.
         run: |
           $whl = (Get-ChildItem src\dist\*.whl)[0].FullName
           New-Item -ItemType Directory wheeltest | Out-Null
           Copy-Item -Recurse src\tests wheeltest\tests
           Remove-Item wheeltest\tests\test_gui_smoke.py
 
-          $env:PATH = ($env:PATH -split ';' | Where-Object { $_ -and ($_ -ne $env:MINGW_BIN) }) -join ';'
-          $pythons = @($env:PYTHON310_EXE, $env:PYTHON_EXE)
+          $env:PATH = ($env:PATH -split ';' | Where-Object { $_ -and -not (Test-Path (Join-Path $_ "gcc.exe")) }) -join ';'
+          $pythons = @("${{ steps.testpython.outputs.python-path }}", "${{ steps.python.outputs.python-path }}")
           for ($i = 0; $i -lt $pythons.Count; $i++) {
             $venv = "$PWD\venv-test-$i"
             & $pythons[$i] -m venv $venv
@@ -175,15 +166,8 @@ jobs:
         env:
           TWINE_USERNAME: __token__
           TWINE_PASSWORD: ${{ secrets.TEST_PYPI_TOKEN }}
-        # --skip-existing makes a retry safe if a previous attempt got through
         run: |
           if (-not $env:TWINE_PASSWORD) { throw "Token secret for $env:TARGET is not set" }
           Write-Host "Uploading to $env:TARGET ($env:TWINE_REPOSITORY_URL)"
-          $waits = @(30, 60, 120, 240)
-          for ($i = 0; ; $i++) {
-            twine upload --skip-existing (Get-ChildItem dist\*.whl).FullName
-            if ($LASTEXITCODE -eq 0) { break }
-            if ($i -ge $waits.Count) { throw "twine upload failed after $($i + 1) attempts" }
-            Write-Host "twine upload failed (attempt $($i + 1)), retrying in $($waits[$i]) s"
-            Start-Sleep -Seconds $waits[$i]
-          }
+          twine upload --skip-existing (Get-ChildItem dist\*.whl).FullName
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }

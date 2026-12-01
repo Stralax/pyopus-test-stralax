@@ -1,20 +1,24 @@
-name: Publish Linux (TestPyPI)
+name: Publish Linux (PyPI)
 on:
   push:
-    tags: ["t[0-9]*"]
+    tags: ["v[0-9]*"]
+
+permissions:
+  contents: read
 
 env:
   # ---- Settings ----
-  TARGET: TestPyPI
-  BRANCH: test-pypi
-  TWINE_REPOSITORY_URL: https://test.pypi.org/legacy/
+  TARGET: PyPI
+  BRANCH: main
+  TWINE_REPOSITORY_URL: https://upload.pypi.org/legacy/
   # ------------------
   PIP_ROOT_USER_ACTION: ignore
   PIP_DISABLE_PIP_VERSION_CHECK: "1"
 
 jobs:
   publish:
-    runs-on: codeberg-medium
+    runs-on: ubuntu-latest
+    # manylinux_2_28: the wheel installs on Linux with glibc >= 2.28
     container:
       image: quay.io/pypa/manylinux_2_28_x86_64
     steps:
@@ -43,27 +47,16 @@ jobs:
           gfortran --version | head -n1
 
       - name: Checkout
-        # Codeberg sometimes answers with 502/503/504 for a while. Retry with
-        # increasing waits (30 s, 1, 2, 4, 8 min) before giving up.
-        run: |
-          n=0
-          for wait in 30 60 120 240 480 end; do
-            n=$((n + 1))
-            rm -rf src
-            git clone "${{ github.server_url }}/${{ github.repository }}.git" src && break
-            if [ "$wait" = end ]; then
-              echo "git clone failed after $n attempts"; exit 1
-            fi
-            echo "git clone failed (attempt $n), retrying in $wait s"
-            sleep "$wait"
-          done
-          cd src
-          git checkout --detach "${{ github.sha }}"
+        uses: actions/checkout@v5
+        with:
+          path: src
+          fetch-depth: 0   # all branches and tags (needed by "Check branch")
 
       - name: Check branch
-        # The tagged commit must be contained in origin/$BRANCH
+        # The tagged commit must be contained in origin/$BRANCH (empty BRANCH: no check)
         working-directory: src
         run: |
+          if [ -z "$BRANCH" ]; then echo "BRANCH is empty, any branch is accepted"; exit 0; fi
           if ! git rev-parse --verify --quiet "origin/$BRANCH" >/dev/null; then
             echo "ERROR: branch $BRANCH does not exist in the repository."
             exit 1
@@ -138,18 +131,8 @@ jobs:
         working-directory: src
         env:
           TWINE_USERNAME: __token__
-          TWINE_PASSWORD: ${{ secrets.TEST_PYPI_TOKEN }}
-        # --skip-existing makes a retry safe if a previous attempt got through
+          TWINE_PASSWORD: ${{ secrets.PYPI_TOKEN }}
         run: |
           if [ -z "$TWINE_PASSWORD" ]; then echo "ERROR: token secret for $TARGET is not set"; exit 1; fi
           echo "Uploading to $TARGET ($TWINE_REPOSITORY_URL)"
-          n=0
-          for wait in 30 60 120 240 end; do
-            n=$((n + 1))
-            twine upload --skip-existing dist/*.tar.gz dist/*.whl && break
-            if [ "$wait" = end ]; then
-              echo "twine upload failed after $n attempts"; exit 1
-            fi
-            echo "twine upload failed (attempt $n), retrying in $wait s"
-            sleep "$wait"
-          done
+          twine upload --skip-existing dist/*.tar.gz dist/*.whl
