@@ -72,8 +72,8 @@ jobs:
         run: |
           Get-Command python, gcc, g++, gfortran, git | Format-Table Name, Source
           python --version
-          gcc --version | Select-Object -First 1
-          gfortran --version | Select-Object -First 1
+          (gcc --version)[0]        # whole output first; Select-Object -First would kill gcc (exit code != 0)
+          (gfortran --version)[0]
 
       - name: Checkout
         uses: actions/checkout@v5
