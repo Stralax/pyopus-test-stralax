@@ -9,7 +9,7 @@ permissions:
 env:
   # ---- Settings ----
   TARGET: TestPyPI
-  TWINE_REPOSITORY_URL: https://test.pypi.org/legacy/
+  REPOSITORY_URL: https://test.pypi.org/legacy/
   PYTHON_VERSION: "3.13"        # builds the wheel, also used for testing
   TEST_PYTHON_VERSION: "3.10"   # tests the abi3 wheel on the oldest supported Python
   # MinGW-w64 from WinLibs, UCRT runtime, POSIX threads (INSTALL.md)
@@ -19,7 +19,7 @@ env:
   PIP_DISABLE_PIP_VERSION_CHECK: "1"
 
 jobs:
-  publish:
+  build:
     runs-on: windows-latest
     defaults:
       run:
@@ -161,13 +161,30 @@ jobs:
             Pop-Location
           }
 
-      - name: Upload
-        working-directory: src
-        env:
-          TWINE_USERNAME: __token__
-          TWINE_PASSWORD: ${{ secrets.TEST_PYPI_TOKEN }}
-        run: |
-          if (-not $env:TWINE_PASSWORD) { throw "Token secret for $env:TARGET is not set" }
-          Write-Host "Uploading to $env:TARGET ($env:TWINE_REPOSITORY_URL)"
-          twine upload --skip-existing (Get-ChildItem dist\*.whl).FullName
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Store dist
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: src/dist/*.whl
+          if-no-files-found: error
+
+  publish:
+    # Trusted publishing: no API token, PyPI trusts the OIDC token of this job.
+    # Separate job, so the build steps never get the token.
+    needs: build
+    runs-on: ubuntu-latest
+    environment: testpypi
+    permissions:
+      id-token: write
+    steps:
+      - name: Get dist
+        uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+      - name: Upload to ${{ env.TARGET }}
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          repository-url: ${{ env.REPOSITORY_URL }}
+          skip-existing: true

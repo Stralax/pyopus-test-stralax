@@ -10,13 +10,13 @@ env:
   # ---- Settings ----
   TARGET: PyPI
   BRANCH: main
-  TWINE_REPOSITORY_URL: https://upload.pypi.org/legacy/
+  REPOSITORY_URL: https://upload.pypi.org/legacy/
   # ------------------
   PIP_ROOT_USER_ACTION: ignore
   PIP_DISABLE_PIP_VERSION_CHECK: "1"
 
 jobs:
-  publish:
+  build:
     runs-on: ubuntu-latest
     # manylinux_2_28: the wheel installs on Linux with glibc >= 2.28
     container:
@@ -127,12 +127,30 @@ jobs:
               done )
           done
 
-      - name: Upload
-        working-directory: src
-        env:
-          TWINE_USERNAME: __token__
-          TWINE_PASSWORD: ${{ secrets.PYPI_TOKEN }}
-        run: |
-          if [ -z "$TWINE_PASSWORD" ]; then echo "ERROR: token secret for $TARGET is not set"; exit 1; fi
-          echo "Uploading to $TARGET ($TWINE_REPOSITORY_URL)"
-          twine upload --skip-existing dist/*.tar.gz dist/*.whl
+      - name: Store dist
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: src/dist/
+          if-no-files-found: error
+
+  publish:
+    # Trusted publishing: no API token, PyPI trusts the OIDC token of this job.
+    # Separate job, so the build steps never get the token.
+    needs: build
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - name: Get dist
+        uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+      - name: Upload to ${{ env.TARGET }}
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          repository-url: ${{ env.REPOSITORY_URL }}
+          skip-existing: true
