@@ -7,11 +7,9 @@ permissions:
   contents: read
 
 env:
-  # ---- Settings ----
   TARGET: PyPI
   BRANCH: main
   REPOSITORY_URL: https://upload.pypi.org/legacy/
-  # ------------------
   PIP_ROOT_USER_ACTION: ignore
   PIP_DISABLE_PIP_VERSION_CHECK: "1"
 
@@ -23,7 +21,6 @@ jobs:
       image: quay.io/pypa/manylinux_2_28_x86_64
     steps:
       - name: Release settings
-        # VERSION is the tag without its one-letter prefix
         run: |
           TAG="${{ github.ref_name }}"
           VERSION="${TAG#?}"
@@ -50,7 +47,7 @@ jobs:
         uses: actions/checkout@v5
         with:
           path: src
-          fetch-depth: 0   # all branches and tags (needed by "Check branch")
+          fetch-depth: 0
 
       - name: Check branch
         # The tagged commit must be contained in origin/$BRANCH (empty BRANCH: no check)
@@ -78,8 +75,6 @@ jobs:
             build wheel auditwheel patchelf twine packaging
 
       - name: Set version
-        # The VERSION file in the source root takes precedence over git tags
-        # in buildtools/version.py, it is also put into the sdist.
         working-directory: src
         run: |
           python3 -c "
@@ -107,8 +102,6 @@ jobs:
           twine check --strict dist/*
 
       - name: Test wheel (Python 3.10 and 3.14)
-        # The tests insert their parent folder into sys.path. Copy them out of
-        # the source tree so that the installed wheel is tested, not the sources.
         working-directory: src
         run: |
           WHL=$(ls dist/*.whl)
@@ -135,8 +128,6 @@ jobs:
           if-no-files-found: error
 
   publish:
-    # Trusted publishing: no API token, PyPI trusts the OIDC token of this job.
-    # Separate job, so the build steps never get the token.
     needs: build
     runs-on: ubuntu-latest
     environment: pypi
