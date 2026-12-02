@@ -11,7 +11,7 @@ requires = [
 build-backend = "mesonpy"
 
 [project]
-name = "PyOPUS"
+name = "pyopus-test-stralax"
 description = "A simulation-based design optimization library"
 readme = "README.md"
 requires-python = ">=3.10"
