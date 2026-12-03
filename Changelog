@@ -1,3 +1,9 @@
+Changelog for PyOPUS 0.16 (with respect to PyOPUS 0.15)
+=======================================================
+- Updated docs, installation from PyPI.
+- VACASK simulator reference page in the documentation.
+- Documentation version is taken from git tags (same as package version).
+
 Changelog for PyOPUS 0.15 (with respect to PyOPUS 0.14)
 =======================================================
 - Switched the build system from setuptools to Meson (meson-python backend).
