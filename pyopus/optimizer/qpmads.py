@@ -925,7 +925,7 @@ class IPOPTproblemWrapper(object):
 	def objective(self, x):
 		return (
 			(self.g.reshape(self.g.size)*x.reshape(self.g.size)).sum()+
-			0.5*np.dot(x.reshape((1,self.g.size)), np.dot(self.H, x.reshape((self.g.size,1))))
+			0.5*np.dot(x.reshape(self.g.size), np.dot(self.H, x.reshape(self.g.size)))
 		)
 
 	def gradient(self, x):
@@ -1844,7 +1844,7 @@ class QPMADS(ConstrainedOptimizer):
 			
 			# Verify model reduction
 			if H is not None:
-				m=0.5*np.dot(dr.reshape((1,self.ndim)), np.dot(H, dr.reshape((self.ndim,1))))+(g*dr).sum()
+				m=0.5*np.dot(dr.reshape(self.ndim), np.dot(H, dr.reshape(self.ndim)))+(g*dr).sum()
 				if m>=0:
 					OK=False
 					#print "Model not reduced"
@@ -2414,10 +2414,10 @@ class QPMADS(ConstrainedOptimizer):
 		dnorm2_error=2*(np.abs(d)*d_error).sum()
 		
 		n=self.ndim
-		a=np.abs(d2-np.dot(d.reshape((1,n)), np.dot(H, d.reshape((n,1)))))/dnorm2**2
+		a=np.abs(d2-np.dot(d.reshape(n), np.dot(H, d.reshape(n))))/dnorm2**2
 		b=(
 			d2_error
-			+2*np.dot(d_error.reshape((1,n)), np.abs(np.dot(H, d.reshape((n,1)))))
+			+2*np.dot(d_error.reshape(n), np.abs(np.dot(H, d.reshape(n))))
 		)/dnorm2**2 + 2*a*dnorm2_error/dnorm2
 		
 		# F norm upper bound
@@ -2456,7 +2456,7 @@ class QPMADS(ConstrainedOptimizer):
 		if not np.isfinite(d2):
 			return False
 		
-		dTHd=np.dot(d.reshape((1,d.size)), np.dot(self.H, d.reshape((d.size,1))))
+		dTHd=np.dot(d.reshape(d.size), np.dot(self.H, d.reshape(d.size)))
 		#print d2, dTHd
 		dn2=(d**2).sum()
 		alpha=(d2-dTHd)/dn2**2
@@ -2957,7 +2957,7 @@ class QPMADS(ConstrainedOptimizer):
 				# WARNING - a really nasty bug removed
 				# this is wrong: (d*np.dot(self.H, d.reshape((self.ndim,1)))).sum()
 				FC[ii,0]=f-fb-(
-					0.5*np.dot(d.reshape((1,self.ndim)), np.dot(H, d.reshape((self.ndim,1))))
+					0.5*np.dot(d.reshape(self.ndim), np.dot(H, d.reshape(self.ndim)))
 				)
 				#FC[ii,0]=f-fb-(
 				#	0.5*(d*np.dot(self.H, d.reshape((self.ndim,1)))).sum()
@@ -3206,7 +3206,7 @@ class QPMADS(ConstrainedOptimizer):
 		
 		# Prepare function
 		function=lambda xv: 0.5*np.dot(
-			xv.reshape((1, self.ndim)), np.dot(H, xv.reshape((self.ndim, 1)))
+			xv.reshape(self.ndim), np.dot(H, xv.reshape(self.ndim))
 		)+(g.reshape(self.ndim)*xv.reshape(self.ndim)).sum()+f
 		
 		# Prepare gradient
