@@ -1,0 +1,314 @@
+name: Publish (PyPI)
+on:
+  push:
+    tags: ["v[0-9]*"]
+
+permissions:
+  contents: read
+
+env:
+  TARGET: PyPI
+  BRANCH: main
+  REPOSITORY_URL: https://upload.pypi.org/legacy/
+  PIP_ROOT_USER_ACTION: ignore
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+  PYTHON_VERSION: "3.13"        # builds the wheel, also used for testing
+  TEST_PYTHON_VERSION: "3.10"   # tests the abi3 wheel on the oldest supported Python
+  # MinGW-w64 from WinLibs, UCRT runtime, POSIX threads (INSTALL.md)
+  MINGW_URL: https://github.com/brechtsanders/winlibs_mingw/releases/download/16.1.0posix-14.0.0-ucrt-r4/winlibs-x86_64-posix-seh-gcc-16.1.0-mingw-w64ucrt-14.0.0-r4.zip
+  MINGW_DIR: C:\winlibs
+
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    # manylinux_2_28: the wheel installs on Linux with glibc >= 2.28
+    container:
+      image: quay.io/pypa/manylinux_2_28_x86_64
+    steps:
+      - name: Release settings
+        run: |
+          TAG="${{ github.ref_name }}"
+          VERSION="${TAG#?}"
+          echo "Tag $TAG -> $TARGET, version $VERSION, branch $BRANCH"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+
+      - name: Toolchain
+        run: |
+          # Python 3.12 of the image first in PATH (applies to the following steps)
+          echo "/opt/python/cp312-cp312/bin" >> "$GITHUB_PATH"
+          # gfortran from the same gcc-toolset as the image's gcc (e.g. gcc-toolset-14)
+          TS=$(basename "$(ls -d /opt/rh/gcc-toolset-* | sort -V | tail -n1)")
+          dnf install -y "${TS}-gcc-gfortran"
+          dnf clean all
+
+      - name: Check toolchain
+        run: |
+          which python3 gcc g++ gfortran git
+          python3 --version
+          gcc --version | head -n1
+          gfortran --version | head -n1
+
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          path: src
+          fetch-depth: 0
+
+      - name: Check branch
+        # The tagged commit must be contained in origin/$BRANCH (empty BRANCH: no check)
+        working-directory: src
+        run: |
+          if [ -z "$BRANCH" ]; then echo "BRANCH is empty, any branch is accepted"; exit 0; fi
+          if ! git rev-parse --verify --quiet "origin/$BRANCH" >/dev/null; then
+            echo "ERROR: branch $BRANCH does not exist in the repository."
+            exit 1
+          fi
+          if git merge-base --is-ancestor "${{ github.sha }}" "origin/$BRANCH"; then
+            echo "Tag ${{ github.ref_name }} is on $BRANCH"
+          else
+            echo "ERROR: tag ${{ github.ref_name }} is not on branch $BRANCH ($TARGET)."
+            echo "Branches containing it:"
+            git branch -r --contains "${{ github.sha }}"
+            exit 1
+          fi
+
+      - name: Python build tools
+        # INSTALL.md
+        run: |
+          python3 -m pip install \
+            "meson-python>=0.18" "meson>=1.5" ninja "numpy>=2" \
+            build wheel auditwheel patchelf twine packaging
+
+      - name: Set version
+        working-directory: src
+        run: |
+          python3 -c "
+          import sys
+          from packaging.version import Version
+          v = sys.argv[1]
+          if str(Version(v)) != v or Version(v).local:
+              sys.exit(f'ERROR: {v} is not a valid PEP 440 version without local part')
+          " "$VERSION"
+          echo "$VERSION" > VERSION
+          echo "Version: $(python3 buildtools/version.py)"
+
+      - name: Build (pack)
+        working-directory: src
+        run: SKIP_DOCS=1 bash ./pack
+
+      - name: Check dist
+        working-directory: src
+        run: |
+          ls -l dist/
+          # exactly one sdist and one manylinux abi3 wheel with the right version
+          test $(ls dist/*-"$VERSION".tar.gz | wc -l) -eq 1
+          test $(ls dist/*-"$VERSION"-cp310-abi3-manylinux*.whl | wc -l) -eq 1
+          auditwheel show dist/*.whl
+          twine check --strict dist/*
+
+      - name: Test wheel (Python 3.10 and 3.14)
+        working-directory: src
+        run: |
+          WHL=$(ls dist/*.whl)
+          mkdir -p /tmp/wheeltest
+          cp -r tests /tmp/wheeltest/
+          rm -f /tmp/wheeltest/tests/test_gui_smoke.py
+          for PY in cp310-cp310 cp314-cp314; do
+            echo "=== $PY ==="
+            /opt/python/$PY/bin/python -m venv /tmp/venv-$PY
+            /tmp/venv-$PY/bin/pip install numpy scipy
+            /tmp/venv-$PY/bin/pip install --no-deps "$WHL"
+            ( cd /tmp/wheeltest && \
+              for t in tests/test_*.py; do
+                echo "--- $t"
+                /tmp/venv-$PY/bin/python "$t" || exit 1
+              done )
+          done
+
+      - name: Store dist
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist-linux
+          path: src/dist/
+          if-no-files-found: error
+
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - name: Release settings
+        run: |
+          $tag = "${{ github.ref_name }}"
+          $version = $tag.Substring(1)
+          Write-Host "Tag $tag -> $env:TARGET, version $version, branch $env:BRANCH"
+          Add-Content -Encoding ascii -Path $env:GITHUB_ENV -Value "VERSION=$version"
+
+      - name: Python ${{ env.TEST_PYTHON_VERSION }} (tests)
+        id: testpython
+        uses: actions/setup-python@v6
+        with:
+          python-version: ${{ env.TEST_PYTHON_VERSION }}
+
+      - name: Python ${{ env.PYTHON_VERSION }} (build)
+        id: python
+        uses: actions/setup-python@v6
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Cache MinGW
+        id: cache-mingw
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.MINGW_DIR }}
+          key: mingw-${{ env.MINGW_URL }}
+
+      - name: Download MinGW
+        if: steps.cache-mingw.outputs.cache-hit != 'true'
+        run: |
+          Invoke-WebRequest -Uri $env:MINGW_URL -OutFile "$env:RUNNER_TEMP\mingw.zip"
+          7z x "$env:RUNNER_TEMP\mingw.zip" "-o$env:MINGW_DIR" -y | Out-Null
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
+      - name: Toolchain
+        run: |
+          $bin = "$env:MINGW_DIR\mingw64\bin"
+          if (-not (Test-Path "$bin\gfortran.exe")) { throw "gfortran not found in $bin" }
+          # WinLibs MinGW first in PATH (the runner image has other gcc versions)
+          Add-Content -Encoding ascii -Path $env:GITHUB_PATH -Value $bin
+
+      - name: Check toolchain
+        run: |
+          Get-Command python, gcc, g++, gfortran, git | Format-Table Name, Source
+          python --version
+          (gcc --version)[0]        # whole output first; Select-Object -First would kill gcc (exit code != 0)
+          (gfortran --version)[0]
+
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          path: src
+          fetch-depth: 0
+
+      - name: Check branch
+        # The tagged commit must be contained in origin/$BRANCH (empty BRANCH: no check)
+        working-directory: src
+        run: |
+          if (-not $env:BRANCH) { Write-Host "BRANCH is empty, any branch is accepted"; exit 0 }
+          git rev-parse --verify --quiet "origin/$env:BRANCH" | Out-Null
+          if ($LASTEXITCODE) {
+            Write-Host "ERROR: branch $env:BRANCH does not exist in the repository."
+            exit 1
+          }
+          git merge-base --is-ancestor "${{ github.sha }}" "origin/$env:BRANCH"
+          if ($LASTEXITCODE -eq 0) {
+            Write-Host "Tag ${{ github.ref_name }} is on $env:BRANCH"
+          } else {
+            Write-Host "ERROR: tag ${{ github.ref_name }} is not on branch $env:BRANCH ($env:TARGET)."
+            Write-Host "Branches containing it:"
+            git branch -r --contains "${{ github.sha }}"
+            exit 1
+          }
+
+      - name: Python build tools
+        # INSTALL.md
+        run: |
+          python -m pip install "meson-python>=0.18" "meson>=1.5" ninja "numpy>=2" build wheel twine packaging
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
+      - name: Set version
+        working-directory: src
+        run: |
+          python -c "import sys; from packaging.version import Version as V; v = sys.argv[1]; sys.exit(0 if str(V(v)) == v and not V(v).local else 'ERROR: ' + v + ' is not a valid PEP 440 version without local part')" $env:VERSION
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Set-Content -Encoding ascii -Path VERSION -Value $env:VERSION
+          Write-Host "Version: $(python buildtools\version.py)"
+
+      - name: Build (pack.bat)
+        working-directory: src
+        run: |
+          cmd /c pack.bat
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
+      - name: Check dist
+        working-directory: src
+        run: |
+          Get-ChildItem dist
+          $whl = @(Get-ChildItem "dist\*-$env:VERSION-cp310-abi3-win_amd64.whl")
+          if ($whl.Count -ne 1) { throw "Expected exactly one *-$env:VERSION-cp310-abi3-win_amd64.whl in dist" }
+          twine check --strict $whl[0].FullName
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
+          # The binary modules may depend only on Windows DLLs and python3.dll,
+          # the MinGW runtime must be linked statically (see INSTALL.md).
+          python -c "import zipfile, sys; zipfile.ZipFile(sys.argv[1]).extractall('whlcheck')" $whl[0].FullName
+          $bad = $false
+          foreach ($pyd in Get-ChildItem -Recurse whlcheck -Filter *.pyd) {
+            $dlls = objdump -p $pyd.FullName | Select-String "DLL Name" | ForEach-Object { ($_ -split ":")[1].Trim() }
+            Write-Host "$($pyd.Name): $($dlls -join ', ')"
+            foreach ($dll in $dlls) {
+              if ($dll -match '^(libgcc|libstdc\+\+|libgfortran|libquadmath|libwinpthread)') {
+                Write-Host "ERROR: $($pyd.Name) depends on MinGW runtime $dll"
+                $bad = $true
+              }
+            }
+          }
+          Remove-Item -Recurse -Force whlcheck
+          if ($bad) { exit 1 }
+
+      - name: Test wheel (Python ${{ env.TEST_PYTHON_VERSION }} and ${{ env.PYTHON_VERSION }})
+        run: |
+          $whl = (Get-ChildItem src\dist\*.whl)[0].FullName
+          New-Item -ItemType Directory wheeltest | Out-Null
+          Copy-Item -Recurse src\tests wheeltest\tests
+          Remove-Item wheeltest\tests\test_gui_smoke.py
+
+          $env:PATH = ($env:PATH -split ';' | Where-Object { $_ -and -not (Test-Path (Join-Path $_ "gcc.exe")) }) -join ';'
+          $pythons = @("${{ steps.testpython.outputs.python-path }}", "${{ steps.python.outputs.python-path }}")
+          for ($i = 0; $i -lt $pythons.Count; $i++) {
+            $venv = "$PWD\venv-test-$i"
+            & $pythons[$i] -m venv $venv
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            $py = "$venv\Scripts\python.exe"
+            Write-Host "=== $(& $py --version) ==="
+            & $py -m pip install numpy scipy
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            & $py -m pip install --no-deps $whl
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
+            Push-Location wheeltest
+            foreach ($t in Get-ChildItem tests\test_*.py) {
+              Write-Host "--- $($t.Name)"
+              & $py $t.FullName
+              if ($LASTEXITCODE) { Pop-Location; exit $LASTEXITCODE }
+            }
+            Pop-Location
+          }
+
+      - name: Store dist
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist-windows
+          path: src/dist/*.whl
+          if-no-files-found: error
+
+  publish:
+    needs: [linux, windows]
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - name: Get dist
+        uses: actions/download-artifact@v4
+        with:
+          pattern: dist-*
+          path: dist/
+          merge-multiple: true
+
+      - name: Upload to ${{ env.TARGET }}
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          repository-url: ${{ env.REPOSITORY_URL }}
+          skip-existing: true
