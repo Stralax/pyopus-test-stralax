@@ -105,7 +105,8 @@ class QPEditHead(QPEditBase):
 		self.dm.addMapping(self.nameBox, 0, b"text")
 		self.dm.addMapping(self.simBox, 1, b"customData")
 		self.dm.toFirst()
-		
+		self.simBox.setCurrentIndex(self.simBox.findData(self.data[1]['simulator']))
+
 		# QCheckBox and QPComboBox change trigger QDataWidgetMapper submit() immediately
 		self.simBox.currentIndexChanged.connect(self.triggerSubmit)
 		

@@ -1,4 +1,4 @@
-import ast, string, re, traceback, sys, shutil, os.path
+import ast, string, re, traceback, sys, shutil, os.path, warnings
 
 from .fstools import fileInfo
 from .. import PyOpusError
@@ -113,7 +113,11 @@ def compileCode(txt, name, isEval=True):
 		return compile(txt, name, "eval" if isEval else "exec")
 	except Exception as e:
 		exc_type, exc_value, exc_traceback = sys.exc_info()
-		tback="".join(traceback.format_exception(exc_type, exc_value, exc_traceback, 0))
+		# Python 3.14 formats SyntaxError by recompiling modified copies of the source 
+		# (keyword typo suggestions). This can emit spurious SyntaxWarnings (<input>:N), 
+		with warnings.catch_warnings():
+			warnings.simplefilter("ignore")
+			tback="".join(traceback.format_exception(exc_type, exc_value, exc_traceback, 0))
 		raise QPDumpError(str(e)+"\n"+tback)
 
 # Run expression/script
