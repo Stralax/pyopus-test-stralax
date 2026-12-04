@@ -268,6 +268,17 @@ class AnnotatorGroup(object):
 		for ii in range(len(self.annotators)):
 			self.annotators[ii].consume(annotations[ii])
 
+def scalarCost(fval):
+	"""
+	Converts the cost function value *fval* to a scalar (``numpy.float64``).
+	*fval* can be a scalar or an array with a single element. Raises an
+	exception if *fval* has more than one element.
+	"""
+	fval=np.asarray(fval, dtype=float)
+	if fval.size!=1:
+		raise Exception(DbgMsg("OPT", "Cost function must return a single value."))
+	return fval.reshape(())[()]
+
 def UCEvaluator(x, f, annGrp, nanBarrier):
 	"""
 	Evaluator for unconstrained optimization. 
@@ -293,7 +304,7 @@ def UCEvaluator(x, f, annGrp, nanBarrier):
 	if nanBarrier and np.isnan(fval):
 		fval=np.inf
 	
-	return np.array(fval), annGrp.produce()
+	return scalarCost(fval), annGrp.produce()
 
 def BCEvaluator(x, xlo, xhi, f, annGrp, extremeBarrierBox, nanBarrier):
 	"""
@@ -316,7 +327,7 @@ def BCEvaluator(x, xlo, xhi, f, annGrp, extremeBarrierBox, nanBarrier):
 	# Enforce box constraints if extreme barrier approach is used
 	if extremeBarrierBox:
 		if violatedLo or violatedHi:
-			return np.inf
+			return np.float64(np.inf), None
 	else:
 		if violatedLo:
 			raise Exception(DbgMsg("BCOPT", "Point violates lower bound."))
@@ -329,7 +340,7 @@ def BCEvaluator(x, xlo, xhi, f, annGrp, extremeBarrierBox, nanBarrier):
 	if nanBarrier and np.isnan(fval):
 		fval=np.inf
 	
-	return np.array(fval), annGrp.produce()
+	return scalarCost(fval), annGrp.produce()
 
 def CEvaluator(x, xlo, xhi, f, fc, c, annGrp, extremeBarrierBox, nanBarrier):
 	"""
@@ -353,7 +364,7 @@ def CEvaluator(x, xlo, xhi, f, fc, c, annGrp, extremeBarrierBox, nanBarrier):
 	# Enforce box constraints with extreme barrier approach 
 	if extremeBarrierBox:
 		if violatedLo or violatedHi:
-			fval=np.inf
+			fval=np.float64(np.inf)
 			cval=np.array([])
 			return fval, cval, None
 	else:
@@ -384,7 +395,7 @@ def CEvaluator(x, xlo, xhi, f, fc, c, annGrp, extremeBarrierBox, nanBarrier):
 		if nanBarrier and np.isnan(fval):
 			fval=np.inf
 	
-	return np.array(fval), np.array(cval), annGrp.produce()
+	return scalarCost(fval), np.array(cval), annGrp.produce()
 	
 class Optimizer(object):
 	"""
