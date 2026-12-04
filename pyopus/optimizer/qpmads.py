@@ -2673,7 +2673,10 @@ class QPMADS(ConstrainedOptimizer):
 			# Apply update
 			num=(a-(A*self.H).sum())
 			den=(A**2).sum()
-			beta=num/den
+			# den is 0 when A is 0 (new step coincides with a basis vector),
+			# resulting nan/inf beta is rejected below
+			with np.errstate(divide='ignore', invalid='ignore'):
+				beta=num/den
 			if not np.isfinite(beta):
 				success=False
 				#print("Simplical update failed, infinite beta")
