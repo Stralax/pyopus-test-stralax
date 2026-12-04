@@ -1,3 +1,8 @@
+Changelog for PyOPUS 0.16.1 (with respect to PyOPUS 0.16)
+=========================================================
+- Added tests for remaining test problem suites and fixed bugs. 
+- Added tests for optimizers, fixed bugs. 
+
 Changelog for PyOPUS 0.16 (with respect to PyOPUS 0.15)
 =======================================================
 - Updated docs, installation from PyPI.

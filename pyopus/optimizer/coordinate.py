@@ -54,14 +54,17 @@ class CoordinateSearch(BoxConstrainedOptimizer):
 	
 	Infinite bounds are allowed. This means that the algorithm behaves as 
 	an unconstrained algorithm if lower bounds are :math:`-\\infty` and 
-	upper bounds are :math:`+\\infty`. 
-	
-	See the :class:`~pyopus.optimizer.base.BoxConstrainedOptimizer` class for 
+	upper bounds are :math:`+\\infty`.
+
+	If *nanBarrier* is ``True`` (default is ``False``) nan cost function values (e.g.
+	failed evaluations) are treated as infinite.
+
+	See the :class:`~pyopus.optimizer.base.BoxConstrainedOptimizer` class for
 	more information. 
 	"""
 	def __init__(self, function, xlo=None, xhi=None, debug=0, fstop=None, maxiter=None, 
-					stepup=1.0, stepdn=0.5, step0=None, minstep=None):
-		BoxConstrainedOptimizer.__init__(self, function, xlo, xhi, debug, fstop, maxiter)
+					stepup=1.0, stepdn=0.5, step0=None, minstep=None, nanBarrier=False):
+		BoxConstrainedOptimizer.__init__(self, function, xlo, xhi, debug, fstop, maxiter, nanBarrier=nanBarrier)
 		
 		# Initial step
 		self.step0=step0
@@ -113,8 +116,9 @@ class CoordinateSearch(BoxConstrainedOptimizer):
 		if self.minstep is None:
 			self.minstep=self.normScale/1000.0
 			
-		self.step=self.step0
-	
+		# Copy, run() modifies step in place
+		self.step=self.step0.copy()
+
 	def run(self):
 		"""
 		Runs the optimization algorithm. 

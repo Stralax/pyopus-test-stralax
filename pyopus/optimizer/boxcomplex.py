@@ -47,15 +47,18 @@ class BoxComplex(BoxConstrainedOptimizer):
 	towards the best point in the simplex. 
 	
 	*gamma_stop* is the relative simplex size at which the algorithm stops. 
-	If it is not given the value provided as *gamma* is used. 
-	
-	See the :class:`~pyopus.optimizer.base.coordinate.BoxConstrainedOptimizer` 
+	If it is not given the value provided as *gamma* is used.
+
+	If *nanBarrier* is ``True`` (default is ``False``) nan cost function values (e.g.
+	failed evaluations) are treated as infinite.
+
+	See the :class:`~pyopus.optimizer.base.coordinate.BoxConstrainedOptimizer`
 	class for more information. 
 	"""
 	def __init__(self, function, xlo, xhi, debug=0, fstop=None, maxiter=None, 
 					population_factor=2.0, initial_box=1.0, reflection=1.3, contraction=0.5, 
-					gamma=1e-5, gamma_stop=None):
-		BoxConstrainedOptimizer.__init__(self, function, xlo, xhi, debug, fstop, maxiter)
+					gamma=1e-5, gamma_stop=None, nanBarrier=False):
+		BoxConstrainedOptimizer.__init__(self, function, xlo, xhi, debug, fstop, maxiter, nanBarrier=nanBarrier)
 		
 		# The size of the population relative to the dimension of the problem
 		self.population_factor=population_factor

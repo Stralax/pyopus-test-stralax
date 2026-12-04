@@ -575,11 +575,27 @@ class Optimizer(object):
 			
 		return np.array(f)
 	
+	def checkFirstValue(self, f):
+		"""
+		Raises an exception if *f* is the cost function value of the first
+		evaluated point and it is nan. Without the nan barrier (see the
+		*nanBarrier* argument) nan can never be replaced as the best-yet
+		value because comparisons with nan are always ``False``. With the
+		barrier nan values are converted to infinity before they get here.
+		"""
+		if self.f is None and not self.nanBarrier and np.isnan(f):
+			raise Exception(DbgMsg("OPT", "Cost function value at the first evaluated point is nan. Use nanBarrier=True to treat nan as infinity."))
+
 	def updateBest(self, x, f):
 		"""
-		Updates best yet function value. 
-		Returns ``True`` if an update takes place. 
+		Updates best yet function value.
+		Returns ``True`` if an update takes place.
+
+		Raises an exception if the first evaluated point has a nan cost
+		function value (see :meth:`checkFirstValue`).
 		"""
+		self.checkFirstValue(f)
+
 		if (self.f is None) or (self.f>f):
 			self.f=f
 			self.x=x
@@ -725,7 +741,7 @@ class BoxConstrainedOptimizer(Optimizer):
 		self.xlo=xlo
 		self.xhi=xhi
 		
-		self.extremeBarrierBox=False
+		self.extremeBarrierBox=extremeBarrierBox
 	
 	def check(self):
 		"""
@@ -1133,8 +1149,13 @@ class ConstrainedOptimizer(BoxConstrainedOptimizer):
 		If h<hbest, replace best point.
 		If h==hbest and f<fbest, replace best point.
 		
-		Returns ``True`` if an update takes place. 
+		Returns ``True`` if an update takes place.
+
+		Raises an exception if the first evaluated point has a nan cost
+		function value (see :meth:`checkFirstValue`).
 		"""
+		self.checkFirstValue(f)
+
 		if self.f is None:
 			self.f=f
 			self.x=x

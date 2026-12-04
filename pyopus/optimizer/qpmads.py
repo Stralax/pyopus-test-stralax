@@ -1367,10 +1367,13 @@ class QPMADS(ConstrainedOptimizer):
 	
 	If *speculativeStepAffectsUpdate* is enabled a rejected 
 	speculative step prevents the mesh and the step size from 
-	increasing. 
-	
-	See the :class:`~pyopus.optimizer.base.Optimizer` class for 
-	more information. 
+	increasing.
+
+	If *nanBarrier* is ``True`` (default) nan cost function values (e.g.
+	failed evaluations) are treated as infinite.
+
+	See the :class:`~pyopus.optimizer.base.Optimizer` class for
+	more information.
 	"""
 	# TODO: handle hmax = None, strict filter position
 	# 0 = filter accepts only feasible points (extreme barrier)
@@ -1408,11 +1411,12 @@ class QPMADS(ConstrainedOptimizer):
 			qpFeasibilityRestoration=False, 
 			speculativeModelSearch=False, 
 			stepCutAffectsUpdate=True, speculativeStepAffectsUpdate=False, 
-			hmax=0.0, stretchHmax=True, qpAcceptAnyPosition=True
+			hmax=0.0, stretchHmax=True, qpAcceptAnyPosition=True,
+			nanBarrier=True
 		):
 		ConstrainedOptimizer.__init__(
-			self, function, xlo, xhi, constraints, clo, chi, fc=fc, 
-			debug=debug, fstop=fstop, maxiter=maxiter, nanBarrier=True, cache=cache
+			self, function, xlo, xhi, constraints, clo, chi, fc=fc,
+			debug=debug, fstop=fstop, maxiter=maxiter, nanBarrier=nanBarrier, cache=cache
 		)
 		
 		# Function gradient and Hessian, constraint Jacobian

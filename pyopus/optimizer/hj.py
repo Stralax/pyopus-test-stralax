@@ -29,16 +29,21 @@ class HookeJeeves(CoordinateSearch):
 	"""
 	Hooke-Jeeves optimizer class
 	
-	*speculative* is the step length factor for the speculative step. 
-	
+	*speculative* is the step length factor for the speculative step.
+
+	If *nanBarrier* is ``True`` (default is ``False``) nan cost function values (e.g.
+	failed evaluations) are treated as infinite.
+
 	See the :class:`~pyopus.optimizer.base.coordinate.CoordinateSearch` 
 	class for more information. 
 	"""
 	def __init__(self, function, xlo=None, xhi=None, debug=0, fstop=None, maxiter=None, 
-					stepup=1.0, stepdn=0.5, step0=None, minstep=None, speculative=2.0):
+					stepup=1.0, stepdn=0.5, step0=None, minstep=None, speculative=2.0,
+					nanBarrier=False):
 		# It has all members of a coordinate search
-		CoordinateSearch.__init__(self, function, xlo, xhi, debug, fstop, maxiter, 
-				stepup=stepup, stepdn=stepdn, step0=step0, minstep=minstep)
+		CoordinateSearch.__init__(self, function, xlo, xhi, debug, fstop, maxiter,
+				stepup=stepup, stepdn=stepdn, step0=step0, minstep=minstep,
+				nanBarrier=nanBarrier)
 		
 		# Speculative step length (factor)
 		self.speculative=speculative
@@ -131,7 +136,7 @@ class HookeJeeves(CoordinateSearch):
 		while not self.stop:
 			# Speculative step
 			if isSpeculative:
-				xspec=(xt-xo)*self.speculative
+				xspec=xo+(xt-xo)*self.speculative
 				self.bound(xspec)
 				xo=xt
 				fo=ft
