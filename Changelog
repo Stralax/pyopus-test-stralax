@@ -1,3 +1,7 @@
+Changelog for PyOPUS 0.18 (with respect to PyOPUS 0.17)
+=======================================================
+- Added tests for measure.py, fixed bugs. 
+
 Changelog for PyOPUS 0.17 (with respect to PyOPUS 0.16)
 =======================================================
 - Added tests for remaining test problem suites and fixed bugs. 
