@@ -88,10 +88,7 @@ def init():
 		# Run login shell
 		p=Popen([shell, '-l'], bufsize=-1, stdin=PIPE, stdout=PIPE, universal_newlines=True)
 		# Run this module as a script, use sys.executable because the run happens on the same machine. 
-		p.stdin.write(sys.executable+' '+__file__)
-		p.stdin.close()
-		out=p.stdout.read()
-		p.wait()
+		out, _=p.communicate(sys.executable+' '+__file__)
 		
 		# Extract hex dump and update environment
 		environ.update(extractEnv(out))
