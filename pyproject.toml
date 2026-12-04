@@ -63,6 +63,13 @@ changelog = "https://codeberg.org/arpadbuermen/PyOPUS/src/branch/main/Changelog"
 #   -Csetup-args=-Dpython.allow_limited_api=false
 limited-api = true
 
+[tool.pytest.ini_options]
+# Tests are unittest.TestCase classes (collected regardless of their name).
+# Do not collect helper functions like testPoints() and classes like
+# TestFunctionError.
+python_functions = [ "test_*" ]
+python_classes = [ ]
+
 [project.gui-scripts]
 pyog = "pyopus.gui.mainwindow:main"
 
