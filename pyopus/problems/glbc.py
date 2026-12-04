@@ -536,8 +536,8 @@ class ShekelFoxholes(GlobalProblem):
 		self.xl=-ones(self.n)*65.536
 		self.xh=ones(self.n)*65.536
 		
-		self.xmin=array([-32.0, -32.0])
-		self.fmin=1.0
+		self.xmin=array([-31.97833, -31.97833])
+		self.fmin=0.998003837794449
 
 	def __call__(self, x):
 		fi=1.0/500
@@ -598,8 +598,8 @@ class SixHump(GlobalProblem):
 			self.xl=-ones(self.n)*5.0
 			self.xh=ones(self.n)*5.0
 		
-		# Also (-0.08983, 0.7126)
-		self.xmin=array([0.09883, -0.7126])
+		# Also (-0.08984201, 0.71265641)
+		self.xmin=array([0.08984201, -0.71265641])
 		self.fmin=-1.0316285
 
 	def __call__(self, x):
@@ -691,8 +691,8 @@ class Hartman(GlobalProblem):
 					[0.038150,0.5743,0.8828]
 				])
 			
-			self.xmin=array([0.114614, 0.555649, 0.852547])
-			self.fmin=-3.86278
+			self.xmin=array([0.11461402, 0.55564884, 0.85254695])
+			self.fmin=-3.86278214782076
 		else:
 			self.c=array([1,1.2,3,3.2])
 			self.a = array([
@@ -704,12 +704,12 @@ class Hartman(GlobalProblem):
 			self.p=array([
 					[0.1312, 0.1696, 0.5569, 0.0124, 0.8283, 0.5886], 
 					[0.2329, 0.4135, 0.8307, 0.3736, 0.1004, 0.9991], 
-					[0.2348, 0.1415, 0.3522, 0.2883, 0.3047, 0.6650], 
+					[0.2348, 0.1451, 0.3522, 0.2883, 0.3047, 0.6650],
 					[0.4047, 0.8828, 0.8732, 0.5743, 0.1091, 0.0381]
 				])
 		
-			self.xmin=array([0.20169,0.150011, 0.476874,0.275332,0.311652,0.6573])
-			self.fmin=-3.32237
+			self.xmin=array([0.20168952, 0.15001069, 0.47687398, 0.27533243, 0.31165162, 0.65730054])
+			self.fmin=-3.32236801141551
 
 	def __call__(self, x):
 		fi=0.0
@@ -864,7 +864,7 @@ class Colville(GlobalProblem):
 	def __call__(self, x):
 		return (
 			100*(x[0]**2-x[1])**2+(x[0]-1.0)**2+(x[2]-1.0)**2+90*(x[2]**2-x[3])**2
-			+10.1*((x[1]-1.0)**2+(x[3]-1.0)**2)+19.8*(x[1]**-1)*(x[3]-1.0)
+			+10.1*((x[1]-1.0)**2+(x[3]-1.0)**2)+19.8*(x[1]-1.0)*(x[3]-1.0)
 		)
 		
 class DixonPrice(GlobalProblem):
@@ -1033,13 +1033,14 @@ class Perm(GlobalProblem):
 		
 		self.beta=beta
 		
-		self.xmin=np.arange(1,self.n+1)
+		self.xmin=np.arange(1.0,self.n+1)
 		self.fmin=0.0
-		
+
 	def __call__(self, x):
+		i=np.arange(1.0,self.n+1)
 		sum=0.0
 		for k in range(1,self.n+1):
-			sum+=(((1.0*np.arange(1,self.n+1))**k+self.beta)*(x/np.arange(1,self.n+1))**k-1).sum()
+			sum+=((i**k+self.beta)*((x/i)**k-1.0)).sum()**2
 		return sum
 
 class Perm0(GlobalProblem):
@@ -1071,39 +1072,39 @@ class Perm0(GlobalProblem):
 		
 	def __call__(self, x):
 		sum=0.0
+		i=np.arange(1.0,self.n+1)
 		for k in range(1,self.n+1):
-			sum+=(((np.arange(1,self.n+1)+self.beta)*(x**k-1.0/(1.0*np.arange(1,self.n+1))**k))**2).sum()
+			sum+=((i+self.beta)*(x**k-1.0/i**k)).sum()**2
 		return sum
 		
 class Powell(GlobalProblem):
 	"""
-	Powell function (n=4k, k>0). 
-	
-	See the :class:`GlobalProblem` class for more information. 
+	Powell function (n=4k, k>0).
+
+	The *beta* argument is not used (kept for backward compatibility).
+
+	See the :class:`GlobalProblem` class for more information.
 	"""
-	
+
 	name="Powell"
-	
+
 	def __init__(self, n=32, beta=0.5):
 		GlobalProblem.__init__(self, n)
-		
+
 		if self.n<4 or self.n%4!=0:
 			raise TestFunctionError(DbgMsg("GLBC", "Bad n."))
-		
+
 		self.xl=-np.ones(self.n)*4
 		self.xh=np.ones(self.n)*5
-		
+
 		self.xmin=np.zeros(self.n)
-		self.xmin[::4]=3.0
-		self.xmin[1::4]=-1.0
-		self.xmin[3::4]=1.0
 		self.fmin=0.0
-		
+
 	def __call__(self, x):
 		return (
-			(( x[::4]+10*(x[1::4]-2.0) )**2).sum()
+			(( x[::4]+10*x[1::4] )**2).sum()
 			+(( 5.0**0.5*(x[2::4]-x[3::4]) )**2).sum()
-			+(( (x[1::4]-2*x[3::4])**2 )**2).sum()
+			+(( (x[1::4]-2*x[2::4])**2 )**2).sum()
 			+(( 10.0**0.5*(x[::4]-x[3::4])**2 )**2).sum()
 		)
 		
@@ -1136,7 +1137,8 @@ class PowerSum(GlobalProblem):
 		self.xh=np.ones(self.n)*self.n
 		
 		if self.n==4:
-			self.xmin=np.array([1.0,2,3,4])
+			# Permutations of xmin are also global minima
+			self.xmin=np.array([1.0,2,2,3])
 			self.fmin=0.0
 		else:
 			self.xmin=None
@@ -1169,7 +1171,7 @@ class Schwefel(GlobalProblem):
 		self.xl=-ones(self.n)*500.0
 		self.xh=ones(self.n)*500.0
 		
-		self.xmin=np.ones(self.n)
+		self.xmin=420.9687*np.ones(self.n)
 		if yang:
 			self.fmin=-self.n*418.9829
 		else:
@@ -1356,29 +1358,7 @@ class Yang1(GlobalProblem):
 		
 	def __call__(self, x):
 		return np.abs(x).sum()*np.exp(-np.sin(x**2).sum())
-		
-class Yang1(GlobalProblem):
-	"""
-	Yang2 function (n>=1). See (21) in the corresponding paper. 
-	
-	See the :class:`GlobalProblem` class for more information. 
-	"""
-	name="Yang1"
 
-	def __init__(self, n=10):
-		GlobalProblem.__init__(self, n)
-		if self.n<1:
-			raise TestFunctionError(DbgMsg("GLBC", "Bad n."))
-		
-		self.xl=-ones(self.n)*2*np.pi
-		self.xh=ones(self.n)*2*np.pi
-		
-		self.xmin=None
-		self.fmin=-1.0/np.e**0.5
-		
-	def __call__(self, x):
-		return -np.abs(x).sum()*np.exp(-(x**2).sum())
-		
 class Yang2(GlobalProblem):
 	"""
 	Yang2 function (n>=1). See (21) in the corresponding paper. 

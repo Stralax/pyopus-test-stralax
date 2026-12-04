@@ -332,7 +332,7 @@ class CRESCENT(MADSPROB):
 
 class G2(MADSPROB):
 	"""
-	G2 test function (n=arbitrary, nc=1). 
+	G2 test function (n=arbitrary, nc=2).
 	
 	Published as problem A in section 5.2 of [madspsd]_.
 	
@@ -373,7 +373,7 @@ class G2(MADSPROB):
 				self.J[0,i]=(
 					(
 						4*np.cos(x[i])**3*(-np.sin(x[i]))
-						-2*cv.prod()*cv[:i].prod()*cv[i+1:].prod()*(-np.sin(x[i]))
+						-4*cv.prod()*cv[:i].prod()*cv[i+1:].prod()*(-np.sin(x[i]))
 					)/den2**0.5
 					-(
 						((cv**4).sum()-2*(cv**2).prod())/den2*
@@ -795,6 +795,7 @@ try:
 			itf=self.prepareCPI(self.n, m=self.nc)
 			itf['name']=self.name
 			itf['x0']=self.initial
+			itf['fmin']=self.fmin
 			itf['fc']=MemberWrapper(self, 'fc')
 			
 			itf['xlo']=self.xl
@@ -848,6 +849,7 @@ try:
 			itf=self.prepareCPI(self.n, m=self.nc)
 			itf['name']=self.name
 			itf['x0']=self.initial
+			itf['fmin']=self.fmin
 			itf['fc']=MemberWrapper(self, 'fc')
 			
 			itf['xlo']=self.xl
@@ -949,6 +951,7 @@ try:
 			itf=self.prepareCPI(self.n, m=self.nc)
 			itf['name']=self.name
 			itf['x0']=self.initial
+			itf['fmin']=self.fmin
 			itf['fc']=MemberWrapper(self, 'fc')
 			itf['setup']=MemberWrapper(self, 'setup')
 			
@@ -1058,6 +1061,7 @@ try:
 			itf=self.prepareCPI(self.n, m=self.nc)
 			itf['name']=self.name
 			itf['x0']=self.initial
+			itf['fmin']=self.fmin
 			itf['fc']=MemberWrapper(self, 'fc')
 			itf['setup']=MemberWrapper(self, 'setup')
 			
