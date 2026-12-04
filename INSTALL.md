@@ -302,12 +302,12 @@ your MPI setup. The `smpd` executable is part of Microsoft MPI.
 ## Demos and documentation
 
 Demos and documentation in HTML format are available as a `.tar.gz` archive:
-<http://fides.fe.uni-lj.si/pyopus/download/0.16/pyopus-0.16-doc-demo.tar.gz>
+<http://fides.fe.uni-lj.si/pyopus/download/0.17/pyopus-0.17-doc-demo.tar.gz>
 
 Online:
 
-- Demos: <http://fides.fe.uni-lj.si/pyopus/download/0.16/demo>
-- Documentation: <http://fides.fe.uni-lj.si/pyopus/download/0.16/docsrc/_build/html>
+- Demos: <http://fides.fe.uni-lj.si/pyopus/download/0.17/demo>
+- Documentation: <http://fides.fe.uni-lj.si/pyopus/download/0.17/docsrc/_build/html>
 
 ---
 
@@ -322,7 +322,7 @@ git clone https://codeberg.org/arpadbuermen/PyOPUS.git
 or clone a tagged version (0.15 or newer):
 
 ```bash
-git clone --branch v0.16 https://codeberg.org/arpadbuermen/PyOPUS.git
+git clone --branch v0.17 https://codeberg.org/arpadbuermen/PyOPUS.git
 ```
 
 ### Building for Linux (wheel, demos and documentation, and source)
