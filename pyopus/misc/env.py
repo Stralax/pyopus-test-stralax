@@ -77,11 +77,13 @@ def init():
 		environ.update(os.environ)
 	else:
 		# Unix
-		# Get user's login shell. Default to /bin/sh. 
-		from pwd import getpwuid
-		pwent=getpwuid(os.getuid())
-		home=pwent[5]
-		shell=pwent[6]
+		# Get user's login shell. Fall back to $SHELL, then /bin/sh
+		# (e.g. uid without a passwd entry under docker exec).
+		try:
+			from pwd import getpwuid
+			shell=getpwuid(os.getuid()).pw_shell
+		except (ImportError, KeyError):
+			shell=os.environ.get('SHELL', '')
 		if len(shell)==0:
 			shell='/bin/sh'
 		
