@@ -59,11 +59,18 @@ An example will explain more than ten paragraphs of text::
    passing it the :class:`Figure` object. 
 6. Unlock the GUI event loop by calling :func:`lock` with ``False``.
 7. At the end of your program call :func:`join`. The program exits
-   when you close the Control Window. 
+   when you close the Control Window.
+
+Plotting is disabled (and Qt is not imported) if the ``PYOPUS_NOGUI``
+environmental variable is set to a nonempty value (on all platforms) or if
+there is no window system (under Linux/Unix neither ``DISPLAY`` nor
+``WAYLAND_DISPLAY`` is set). Setting ``QT_QPA_PLATFORM`` forces the GUI
+to start (unless ``PYOPUS_NOGUI`` is set). When plotting is disabled
+:func:`figure` returns ``None``, :func:`alive` returns ``False``, and all
+other functions do nothing.
 """
 
-from .manager import QPController
-import os, sys
+import os, sys, platform
 
 __all__ = [ 'init', 'shutdown', 
 			'lock', 'join', 
@@ -74,7 +81,15 @@ __all__ = [ 'init', 'shutdown',
 		]
 
 GUIctl=None
-"The :class:`GUIControl` object for communicationg with the graphical thread."	
+"""
+The :class:`~pyopus.plotter.manager.QPController` object for communicating
+with the graphical thread. ``None`` if plotting is disabled.
+"""
+
+GUIdisabledReason=None
+"""
+Reason why plotting is disabled (string) or ``None`` if plotting is enabled.
+"""
 
 def init():
 	"""
@@ -107,6 +122,9 @@ def lock(state=True):
 	Multiple calls with *state* set to ``True`` (or ``False``) are equivalent 
 	to a single call. 
 	"""
+	if GUIctl is None:
+		return
+
 	if state is True:
 		GUIctl.lockGUI()
 	else:
@@ -120,8 +138,11 @@ def join():
 	windows don't close immediately after the main thread is finished. 
 	The waiting can be interrupted by a keyboard interrupt. 
 	
-	The GUI must not be locked when this function is called. See :func:`lock`. 
+	The GUI must not be locked when this function is called. See :func:`lock`.
 	"""
+	if GUIctl is None:
+		return
+
 	GUIctl.join()
 	
 def updateRCParams(*args, **kwargs): 
@@ -129,10 +150,13 @@ def updateRCParams(*args, **kwargs):
 	Calling convention: updateRCParams(*dict*)
 	
 	Updates the rcParams structure of Matplotlib with the dictionary given by 
-	*dict*. Returns ``True`` on success. 
-	
-	The GUI must not be locked when this function is called. See :func:`lock`. 
+	*dict*. Returns ``True`` on success.
+
+	The GUI must not be locked when this function is called. See :func:`lock`.
 	"""
+	if GUIctl is None:
+		return None
+
 	return GUIctl.postMessage({
 			'cmd':['plot', 'updatercparams'], 
 			'args': args, 
@@ -169,10 +193,14 @@ def figure(*args, **kwargs):
 	object. 
 	
 	Returns the tag of the newly created plot window which is actually the 
-	Matplotlib :class:`Figure` object corresponding to the plot window. 
-	
-	The GUI must not be locked when this function is called. See :func:`lock`. 
+	Matplotlib :class:`Figure` object corresponding to the plot window.
+	Returns ``None`` if plotting is disabled.
+
+	The GUI must not be locked when this function is called. See :func:`lock`.
 	"""
+	if GUIctl is None:
+		return None
+
 	return GUIctl.postMessage({
 			'cmd':['plot', 'new'], 
 			'args': args, 
@@ -182,18 +210,25 @@ def figure(*args, **kwargs):
 
 def alive(fig):
 	"""
-	Returns ``True`` if the figure *fig* is alive (window is not closed). 
-	
-	The GUI must be locked when this function is called. See :func:`lock`. 
+	Returns ``True`` if the figure *fig* is alive (window is not closed).
+	Always returns ``False`` if plotting is disabled.
+
+	The GUI must be locked when this function is called. See :func:`lock`.
 	"""
+	if GUIctl is None:
+		return False
+
 	return GUIctl.figureAlive(fig)
 
 def draw(fig):
 	"""
 	Redraws figure *fig*. Does nothing if figure is not alive. 
 	
-	The GUI must be locked when this function is called. See :func:`lock`. 
+	The GUI must be locked when this function is called. See :func:`lock`.
 	"""
+	if GUIctl is None:
+		return None
+
 	return GUIctl.figureDraw(fig)
 
 def close(fig=None):
@@ -204,8 +239,11 @@ def close(fig=None):
 	
 	Returns ``True`` on success. 
 	
-	The GUI must not be locked when this function is called. See :func:`lock`. 
+	The GUI must not be locked when this function is called. See :func:`lock`.
 	"""
+	if GUIctl is None:
+		return None
+
 	if fig is None:
 		return GUIctl.postMessage({
 				'cmd':['plot', 'closeall'], 
@@ -227,10 +265,13 @@ def title(fig, title):
 	
 	This title appears in the title bar of the plot window. 
 	
-	The GUI must not be locked when this function is called. See :func:`lock`. 
+	The GUI must not be locked when this function is called. See :func:`lock`.
 	"""
+	if GUIctl is None:
+		return None
+
 	return GUIctl.postMessage({
-			'cmd':['plot', 'setwindowtitle'], 
+			'cmd':['plot', 'setwindowtitle'],
 			'args': (fig, title), 
 			'kwargs': {}
 		}
@@ -243,10 +284,13 @@ def showFigure(fig, on=True):
 	
 	Returns ``True`` on success. 
 	
-	The GUI must not be locked when this function is called. See :func:`lock`. 
+	The GUI must not be locked when this function is called. See :func:`lock`.
 	"""
+	if GUIctl is None:
+		return None
+
 	return GUIctl.postMessage({
-			'cmd':['plot', 'show'], 
+			'cmd':['plot', 'show'],
 			'args': ( fig, on ), 
 			'kwargs': {}
 		}
@@ -258,10 +302,13 @@ def raiseFigure(fig):
 	
 	Returns ``True`` on success. 
 	
-	The GUI must not be locked when this function is called. See :func:`lock`. 
+	The GUI must not be locked when this function is called. See :func:`lock`.
 	"""
+	if GUIctl is None:
+		return None
+
 	return GUIctl.postMessage({
-			'cmd':['plot', 'raise'], 
+			'cmd':['plot', 'raise'],
 			'args': ( fig, ), 
 			'kwargs': {}
 		}
@@ -276,11 +323,19 @@ def saveFigure(fig, fileName):
 	file types are listed in the :attr:`FigureCanvas.filetypes` 
 	dictionary. 
 		
-	Returns ``True`` on success. 
-	
-	The GUI must not be locked when this function is called. See :func:`lock`. 
+	Returns ``True`` on success. If plotting is disabled prints a warning
+	and returns ``None``.
+
+	The GUI must not be locked when this function is called. See :func:`lock`.
 	"""
-	# Send full path (gui process may not have the same working directory). 
+	if GUIctl is None:
+		print(
+			"PyOPUS plotter: plotting disabled, figure not saved to '"+fileName+"'.",
+			file=sys.stderr
+		)
+		return None
+
+	# Send full path (gui process may not have the same working directory).
 	return GUIctl.postMessage({
 			'cmd':['plot', 'savefigure'], 
 			'args': ( fig, os.path.realpath(fileName) ), 
@@ -288,15 +343,44 @@ def saveFigure(fig, fileName):
 		}
 	)
 
-def _guiDisabled():
-	# Do not start the GUI when the module is imported by Sphinx (autodoc)
-	# or when PYOPUS_NOGUI environment variable is set to a nonempty value.
+def _guiDisabledReason():
+	"""
+	Returns the reason why the GUI must not be started (string), an empty
+	string if the GUI is silently disabled (Sphinx), or ``None`` if the GUI
+	can be started.
+	"""
+	# PYOPUS_NOGUI set to a nonempty value disables the GUI on all platforms.
 	if os.environ.get('PYOPUS_NOGUI', ''):
-		return True
-	return 'sphinx' in sys.modules
+		return "plotting disabled by PYOPUS_NOGUI"
+
+	# Do not start the GUI when the module is imported by Sphinx (autodoc).
+	if 'sphinx' in sys.modules:
+		return ""
+
+	# User explicitly selected a Qt platform plugin (e.g. offscreen).
+	if os.environ.get('QT_QPA_PLATFORM', ''):
+		return None
+
+	# Windows and macOS always have a window system.
+	if platform.system() in ('Windows', 'Darwin'):
+		return None
+
+	# Linux/Unix: need an X11 or Wayland display. Without it Qt aborts
+	# the process when QApplication is created.
+	if os.environ.get('DISPLAY', '') or os.environ.get('WAYLAND_DISPLAY', ''):
+		return None
+
+	return "plotting disabled, no window system (DISPLAY not set)"
 
 # At import execute the code that initializes the GUI thread
-if not _guiDisabled():
+GUIdisabledReason=_guiDisabledReason()
+if GUIdisabledReason is not None:
+	if GUIdisabledReason:
+		print("PyOPUS plotter: "+GUIdisabledReason+".", file=sys.stderr)
+else:
+	# Import Qt-related code only when the GUI is started.
+	from .manager import QPController
+
 	GUIctl=QPController()
 
 	GUIctl.startGUI()
