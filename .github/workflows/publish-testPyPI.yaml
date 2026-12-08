@@ -97,7 +97,7 @@ jobs:
           for PY in cp310-cp310 cp314-cp314; do
             echo "=== $PY ==="
             /opt/python/$PY/bin/python -m venv /tmp/venv-$PY
-            /tmp/venv-$PY/bin/pip install numpy scipy
+            /tmp/venv-$PY/bin/pip install numpy scipy greenlet cvxopt
             /tmp/venv-$PY/bin/pip install --no-deps "$WHL"
             ( cd /tmp/wheeltest && \
               for t in tests/test_*.py; do
@@ -233,7 +233,7 @@ jobs:
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
             $py = "$venv\Scripts\python.exe"
             Write-Host "=== $(& $py --version) ==="
-            & $py -m pip install numpy scipy
+            & $py -m pip install numpy scipy greenlet cvxopt
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
             & $py -m pip install --no-deps $whl
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
