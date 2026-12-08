@@ -16,6 +16,8 @@ env:
   # MinGW-w64 from WinLibs, UCRT runtime, POSIX threads (INSTALL.md)
   MINGW_URL: https://github.com/brechtsanders/winlibs_mingw/releases/download/16.1.0posix-14.0.0-ucrt-r4/winlibs-x86_64-posix-seh-gcc-16.1.0-mingw-w64ucrt-14.0.0-r4.zip
   MINGW_DIR: C:\winlibs
+  # Tests run on the built wheel: tests/test_<name>.py
+  BUILD_TESTS: cec13 ghalton karmitsa lvns lvu mads mwbm sobol measure cpi mgh glbc madsprob
 
 jobs:
   linux:
@@ -93,14 +95,14 @@ jobs:
           WHL=$(ls dist/*.whl)
           mkdir -p /tmp/wheeltest
           cp -r tests /tmp/wheeltest/
-          rm -f /tmp/wheeltest/tests/test_gui_smoke.py
           for PY in cp310-cp310 cp313-cp313; do
             echo "=== $PY ==="
             /opt/python/$PY/bin/python -m venv /tmp/venv-$PY
             /tmp/venv-$PY/bin/pip install numpy==2.2.4 scipy==1.15.3 greenlet==3.1.0 cvxopt==1.3.2
             /tmp/venv-$PY/bin/pip install --no-deps "$WHL"
             ( cd /tmp/wheeltest && \
-              for t in tests/test_*.py; do
+              for name in $BUILD_TESTS; do
+                t="tests/test_$name.py"
                 echo "--- $t"
                 /tmp/venv-$PY/bin/python "$t" || exit 1
               done )
@@ -223,7 +225,6 @@ jobs:
           $whl = (Get-ChildItem src\dist\*.whl)[0].FullName
           New-Item -ItemType Directory wheeltest | Out-Null
           Copy-Item -Recurse src\tests wheeltest\tests
-          Remove-Item wheeltest\tests\test_gui_smoke.py
 
           $env:PATH = ($env:PATH -split ';' | Where-Object { $_ -and -not (Test-Path (Join-Path $_ "gcc.exe")) }) -join ';'
           $pythons = @("${{ steps.testpython.outputs.python-path }}", "${{ steps.python.outputs.python-path }}")
@@ -239,9 +240,9 @@ jobs:
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
 
             Push-Location wheeltest
-            foreach ($t in Get-ChildItem tests\test_*.py) {
-              Write-Host "--- $($t.Name)"
-              & $py $t.FullName
+            foreach ($name in -split $env:BUILD_TESTS) {
+              Write-Host "--- test_$name.py"
+              & $py "tests\test_$name.py"
               if ($LASTEXITCODE) { Pop-Location; exit $LASTEXITCODE }
             }
             Pop-Location
