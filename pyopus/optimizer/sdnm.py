@@ -50,23 +50,26 @@ class SDNelderMead(NelderMead):
 	*tau* is the bound on basis determinant. 
 	
 	Initial value of h is not given in the paper. The MSc thesis, however, 
-	specifies that it is 1. 
-	
-	See the :class:`~pyopus.optimizer.nm.NelderMead` class for more 
+	specifies that it is 1.
+
+	If *nanBarrier* is ``True`` (default is ``False``) nan cost function values (e.g.
+	failed evaluations) are treated as infinite.
+
+	See the :class:`~pyopus.optimizer.nm.NelderMead` class for more
 	information. 
 	"""
 	def __init__(self, function, debug=0, fstop=None, maxiter=None, 
 					reflect=1.0, expand=2.0, outerContract=0.5, innerContract=-0.5, shrink=0.5, 
 					reltol=1e-15, ftol=1e-15, xtol=1e-9, simplex=None, 
-					kappa=4.0, K0=1e3, N0=100.0, nu=4.5, tau=1e-18):
-		NelderMead.__init__(self, function, debug, fstop, maxiter, 
-										reflect, expand, outerContract, innerContract, shrink, 
-										reltol, ftol, xtol, simplex)
+					kappa=4.0, K0=1e3, N0=100.0, nu=4.5, tau=1e-18, nanBarrier=False):
+		NelderMead.__init__(self, function, debug, fstop, maxiter,
+										reflect, expand, outerContract, innerContract, shrink,
+										reltol, ftol, xtol, simplex, nanBarrier=nanBarrier)
 		
 		# Simplex
 		self.simplex=None
 		self.simplexf=None
-		self.simpelxmoves=None
+		self.simplexmoves=None
 		
 		# log(n! det([v])) where [v] are the n side vectors
 		# arranged as columns of a matrix
@@ -90,7 +93,10 @@ class SDNelderMead(NelderMead):
 		something is wrong. 
 		"""
 		NelderMead.check(self)
-		
+
+		if self.kappa<=1:
+			raise Exception(DbgMsg("SDNMOPT", "kappa should be greater than 1."))
+
 		if self.K0<=0:
 			raise Exception(DbgMsg("SDNMOPT", "K0 should be positive."))
 			
@@ -219,6 +225,10 @@ class SDNelderMead(NelderMead):
 		
 		# Make it an array
 		x0=array(x0)
+
+		# Use the initial simplex given to the constructor
+		if x0.ndim==1 and self.initialSimplex is not None:
+			x0=self.initialSimplex.copy()
 		
 		# Is x0 a point or a simplex?
 		if x0.ndim==1:

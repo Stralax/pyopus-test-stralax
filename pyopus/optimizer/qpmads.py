@@ -925,7 +925,7 @@ class IPOPTproblemWrapper(object):
 	def objective(self, x):
 		return (
 			(self.g.reshape(self.g.size)*x.reshape(self.g.size)).sum()+
-			0.5*np.dot(x.reshape((1,self.g.size)), np.dot(self.H, x.reshape((self.g.size,1))))
+			0.5*np.dot(x.reshape(self.g.size), np.dot(self.H, x.reshape(self.g.size)))
 		)
 
 	def gradient(self, x):
@@ -1367,10 +1367,13 @@ class QPMADS(ConstrainedOptimizer):
 	
 	If *speculativeStepAffectsUpdate* is enabled a rejected 
 	speculative step prevents the mesh and the step size from 
-	increasing. 
-	
-	See the :class:`~pyopus.optimizer.base.Optimizer` class for 
-	more information. 
+	increasing.
+
+	If *nanBarrier* is ``True`` (default) nan cost function values (e.g.
+	failed evaluations) are treated as infinite.
+
+	See the :class:`~pyopus.optimizer.base.Optimizer` class for
+	more information.
 	"""
 	# TODO: handle hmax = None, strict filter position
 	# 0 = filter accepts only feasible points (extreme barrier)
@@ -1408,11 +1411,12 @@ class QPMADS(ConstrainedOptimizer):
 			qpFeasibilityRestoration=False, 
 			speculativeModelSearch=False, 
 			stepCutAffectsUpdate=True, speculativeStepAffectsUpdate=False, 
-			hmax=0.0, stretchHmax=True, qpAcceptAnyPosition=True
+			hmax=0.0, stretchHmax=True, qpAcceptAnyPosition=True,
+			nanBarrier=True
 		):
 		ConstrainedOptimizer.__init__(
-			self, function, xlo, xhi, constraints, clo, chi, fc=fc, 
-			debug=debug, fstop=fstop, maxiter=maxiter, nanBarrier=True, cache=cache
+			self, function, xlo, xhi, constraints, clo, chi, fc=fc,
+			debug=debug, fstop=fstop, maxiter=maxiter, nanBarrier=nanBarrier, cache=cache
 		)
 		
 		# Function gradient and Hessian, constraint Jacobian
@@ -1844,7 +1848,7 @@ class QPMADS(ConstrainedOptimizer):
 			
 			# Verify model reduction
 			if H is not None:
-				m=0.5*np.dot(dr.reshape((1,self.ndim)), np.dot(H, dr.reshape((self.ndim,1))))+(g*dr).sum()
+				m=0.5*np.dot(dr.reshape(self.ndim), np.dot(H, dr.reshape(self.ndim)))+(g*dr).sum()
 				if m>=0:
 					OK=False
 					#print "Model not reduced"
@@ -2414,10 +2418,10 @@ class QPMADS(ConstrainedOptimizer):
 		dnorm2_error=2*(np.abs(d)*d_error).sum()
 		
 		n=self.ndim
-		a=np.abs(d2-np.dot(d.reshape((1,n)), np.dot(H, d.reshape((n,1)))))/dnorm2**2
+		a=np.abs(d2-np.dot(d.reshape(n), np.dot(H, d.reshape(n))))/dnorm2**2
 		b=(
 			d2_error
-			+2*np.dot(d_error.reshape((1,n)), np.abs(np.dot(H, d.reshape((n,1)))))
+			+2*np.dot(d_error.reshape(n), np.abs(np.dot(H, d.reshape(n))))
 		)/dnorm2**2 + 2*a*dnorm2_error/dnorm2
 		
 		# F norm upper bound
@@ -2456,7 +2460,7 @@ class QPMADS(ConstrainedOptimizer):
 		if not np.isfinite(d2):
 			return False
 		
-		dTHd=np.dot(d.reshape((1,d.size)), np.dot(self.H, d.reshape((d.size,1))))
+		dTHd=np.dot(d.reshape(d.size), np.dot(self.H, d.reshape(d.size)))
 		#print d2, dTHd
 		dn2=(d**2).sum()
 		alpha=(d2-dTHd)/dn2**2
@@ -2669,7 +2673,10 @@ class QPMADS(ConstrainedOptimizer):
 			# Apply update
 			num=(a-(A*self.H).sum())
 			den=(A**2).sum()
-			beta=num/den
+			# den is 0 when A is 0 (new step coincides with a basis vector),
+			# resulting nan/inf beta is rejected below
+			with np.errstate(divide='ignore', invalid='ignore'):
+				beta=num/den
 			if not np.isfinite(beta):
 				success=False
 				#print("Simplical update failed, infinite beta")
@@ -2957,7 +2964,7 @@ class QPMADS(ConstrainedOptimizer):
 				# WARNING - a really nasty bug removed
 				# this is wrong: (d*np.dot(self.H, d.reshape((self.ndim,1)))).sum()
 				FC[ii,0]=f-fb-(
-					0.5*np.dot(d.reshape((1,self.ndim)), np.dot(H, d.reshape((self.ndim,1))))
+					0.5*np.dot(d.reshape(self.ndim), np.dot(H, d.reshape(self.ndim)))
 				)
 				#FC[ii,0]=f-fb-(
 				#	0.5*(d*np.dot(self.H, d.reshape((self.ndim,1)))).sum()
@@ -3206,7 +3213,7 @@ class QPMADS(ConstrainedOptimizer):
 		
 		# Prepare function
 		function=lambda xv: 0.5*np.dot(
-			xv.reshape((1, self.ndim)), np.dot(H, xv.reshape((self.ndim, 1)))
+			xv.reshape(self.ndim), np.dot(H, xv.reshape(self.ndim))
 		)+(g.reshape(self.ndim)*xv.reshape(self.ndim)).sum()+f
 		
 		# Prepare gradient

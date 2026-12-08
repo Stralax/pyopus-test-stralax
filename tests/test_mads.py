@@ -157,6 +157,7 @@ class TestMADS(unittest.TestCase):
 				self.assertEqual(itf["name"], p.name)
 				self.assertEqual(itf["n"], p.n)
 				self.assertEqual(itf["m"], p.nc)
+				self.assertEqual(itf["fmin"], p.fmin)
 				f, c=itf["fc"](itf["x0"])
 				f0, c0=p.fc(p.initial)
 				np.testing.assert_array_equal(f, f0)

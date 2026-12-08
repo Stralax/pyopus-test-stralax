@@ -52,9 +52,12 @@ class NelderMead(Optimizer):
 	steps requres that the new point is not worse than the worst point. This is 
 	the behavior of the original algorithm. If this parameter is ``False`` 
 	(which is also the default) the new point is accepted if it is better than 
-	the worst point. 
-	
-	See the :class:`~pyopus.optimizer.base.Optimizer` class for more 
+	the worst point.
+
+	If *nanBarrier* is ``True`` (default is ``False``) nan cost function values (e.g.
+	failed evaluations) are treated as infinite.
+
+	See the :class:`~pyopus.optimizer.base.Optimizer` class for more
 	information. 
 	"""
 	# Note: shrink coefficient should be <0.5, because larger values may cause stagnation
@@ -64,8 +67,9 @@ class NelderMead(Optimizer):
 	#       limit (relative tolerance 2**-52 = 2.22e-16) and it never reaches 0. 
 	def __init__(self, function, debug=0, fstop=None, maxiter=None, 
 					reflect=1.0, expand=2.0, outerContract=0.5, innerContract=-0.5, shrink=0.5, 
-					reltol=1e-15, ftol=1e-15, xtol=1e-9, simplex=None, looseContraction=False):
-		Optimizer.__init__(self, function, debug, fstop, maxiter)
+					reltol=1e-15, ftol=1e-15, xtol=1e-9, simplex=None, looseContraction=False,
+					nanBarrier=False):
+		Optimizer.__init__(self, function, debug, fstop, maxiter, nanBarrier=nanBarrier)
 		
 		# Coefficients
 		self.reflect=reflect
@@ -81,6 +85,10 @@ class NelderMead(Optimizer):
 		
 		# Simplex
 		self.simplex=simplex
+
+		# Initial simplex given by the user (used by reset() instead of
+		# building one around x0)
+		self.initialSimplex=None if simplex is None else array(simplex)
 		
 		# Modifications
 		self.looseContraction=looseContraction
@@ -216,6 +224,10 @@ class NelderMead(Optimizer):
 			
 		# Make it an array
 		x0=array(x0)
+
+		# Use the initial simplex given to the constructor
+		if x0.ndim==1 and self.initialSimplex is not None:
+			x0=self.initialSimplex.copy()
 
 		# Is x0 a point or a simplex?
 		if x0.ndim==1:

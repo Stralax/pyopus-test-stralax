@@ -77,21 +77,20 @@ def init():
 		environ.update(os.environ)
 	else:
 		# Unix
-		# Get user's login shell. Default to /bin/sh. 
-		from pwd import getpwuid
-		pwent=getpwuid(os.getuid())
-		home=pwent[5]
-		shell=pwent[6]
+		# Get user's login shell. Fall back to $SHELL, then /bin/sh
+		# (e.g. uid without a passwd entry under docker exec).
+		try:
+			from pwd import getpwuid
+			shell=getpwuid(os.getuid()).pw_shell
+		except (ImportError, KeyError):
+			shell=os.environ.get('SHELL', '')
 		if len(shell)==0:
 			shell='/bin/sh'
 		
 		# Run login shell
 		p=Popen([shell, '-l'], bufsize=-1, stdin=PIPE, stdout=PIPE, universal_newlines=True)
 		# Run this module as a script, use sys.executable because the run happens on the same machine. 
-		p.stdin.write(sys.executable+' '+__file__)
-		p.stdin.close()
-		out=p.stdout.read()
-		p.wait()
+		out, _=p.communicate(sys.executable+' '+__file__)
 		
 		# Extract hex dump and update environment
 		environ.update(extractEnv(out))

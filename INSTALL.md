@@ -5,8 +5,7 @@
 - [Installation from wheel files](#installation-from-wheel-files)
   - [Supported Python versions](#supported-python-versions)
   - [Linux](#linux)
-  - [Windows (quickstart)](#windows-quickstart)
-  - [Windows (from your own package sources)](#windows-from-your-own-package-sources)
+  - [Windows](#windows)
 - [Configuring KiCad](#configuring-kicad)
 - [Preparing PyOPUS for parallel processing with MPI](#preparing-pyopus-for-parallel-processing-with-mpi)
 - [Demos and documentation](#demos-and-documentation)
@@ -14,7 +13,7 @@
   - [Building for Linux](#building-for-linux-wheel-demos-and-documentation-and-source)
   - [Building for Windows](#building-for-windows-wheel-only)
   - [Development install (editable)](#install-pyopus-for-development-in-source-folders)
-- [Authors and credits](#authors-and-credits)
+- [Credits](#credits)
 
 ---
 
@@ -52,96 +51,70 @@ interface (the *Stable ABI*, also called *abi3*).
 
 Tested under Debian 13 (Trixie) amd64.
 
-#### 1. Install Spice Opus
-
-Skip this step if you are using some other supported simulator.
-
-Download it from <http://www.spiceopus.si> and install it to `/usr/local`.
-
-#### 2. Install prerequisites (Debian packages)
+#### 1. Install prerequisites (Debian packages)
 
 Become root and run:
 
 ```bash
-apt-get install \
-    libstdc++6 libopenmpi-dev \
-    liblapack3 liblapack-dev libblas3 libblas-dev \
-    kicad gfortran \
-    python3 python3-venv python3-pip \
-    python3-numpy python3-scipy python3-matplotlib python3-greenlet \
-    python3-mpi4py python3-lxml python3-pyqtgraph python3-cvxopt \
-    python3-pandas python3-pyside6.qtwidgets python3-pyside6.qtcore
+apt-get install kicad libopenmpi-dev python3 python3-venv python3-pip
 ```
 
 | Package | Purpose |
 |---|---|
 | `kicad` | schematic entry |
-| `gfortran` | CUTEr support |
-| `libopenmpi-dev`, `python3-mpi4py` | parallel processing (MPI) |
-| `liblapack*`, `libblas*` | linear algebra libraries |
-| `python3-*` | Python and the libraries PyOPUS depends on |
+| `libopenmpi-dev` | parallel processing (MPI) |
+| `python3*` | Python, virtual environments, and pip |
 
-#### 3. Create a Python virtual environment
+#### 2. Create and activate a Python virtual environment
 
-Starting with Debian 12, `.whl` files cannot be installed into the system-wide
-Python environment, because they could change the behavior of the interpreter
-and affect system packages that depend on Python. A virtual environment is
-isolated from the system-wide installation.
-
-Next, create a virtual environment. Give virtual environment access to system `site-packages` directory (i.e. the virtual environment will include all python modules that were installed with `apt`). 
+Starting with Debian 12, packages cannot be installed with pip into the
+system-wide Python environment. Create a virtual environment and activate it:
 
 ```bash
-python3 -m venv --system-site-packages <path to virtual environment>
-```
-
-#### 4. Activate the virtual environment
-
-```bash
+python3 -m venv <path to virtual environment>
 source <path to virtual environment>/bin/activate
 ```
 
 The prompt changes to reflect the active environment. To leave it, type
 `deactivate`.
 
-> **Note:** Activate the environment before you install any `.whl` file and
+> **Note:** Activate the environment before you install PyOPUS and
 > before you run the PyOPUS GUI (the `pyog` command).
 >
 > Without activating it, you can still call the environment's tools directly:
 > `<path to virtual environment>/bin/python3` and
 > `<path to virtual environment>/bin/pip`.
 
-#### 5. Install PySide6
+#### 3. Install PyOPUS
 
-The PyOPUS GUI and the plotter use PySide6 (Qt for Python). PySide6 6.8 or
-newer is required. If you installed it from .deb packages you are done.
-Otherwise do
+With the virtual environment active, type:
 
 ```bash
-pip install pyside6
+pip install pyopus
 ```
 
-#### 6. Install datatable (optional)
+This also installs all Python libraries PyOPUS depends on (NumPy, SciPy,
+PySide6, mpi4py, ...). Optionally, you can also install `datatable`.
 
-Datatable is faster than Pandas. It is not a replacement for Pandas, but PyOPUS
-uses it if it is available. There is no Debian package, so install it from PyPI:
+> **Note:** The Linux wheel requires glibc 2.39 or newer (e.g. Debian 13,
+> Ubuntu 24.04 or newer). To check the glibc version run `ldd --version`. On
+> older distributions pip cannot use the wheel and tries to build PyOPUS from
+> the source package, which fails unless the build prerequisites are
+> installed. In that case see
+> [Building PyOPUS from sources](#building-pyopus-from-sources).
 
-```bash
-pip install datatable
-```
-
-#### 7. Install PyOPUS
-
-Download the PyOPUS wheel for Linux from
-<http://fides.fe.uni-lj.si/pyopus/download/0.14/pyopus-0.14-cp313-cp313-linux_x86_64.whl>
-and install it (with the virtual environment active):
-
-```bash
-pip install PyOPUS-0.14-cp313-cp313-linux_x86_64.whl
-```
+> **Note:** CUTEr test problems are compiled when they are first used. This
+> requires additional packages:
+>
+> ```bash
+> apt-get install gcc gfortran python3-dev liblapack-dev libblas-dev
+> ```
+>
+> and setuptools in the virtual environment (`pip install setuptools`).
 
 ---
 
-### Windows (quickstart)
+### Windows
 
 Tested under Windows 11.
 
@@ -150,104 +123,29 @@ Tested under Windows 11.
 KiCad is used for schematic entry. Tested with 6.0.4 x86_64.
 Download it from <http://www.kicad.org/> and install it.
 
-#### 2. Install Spice Opus
-
-Skip this step if you are using some other supported simulator.
-
-Download it from <http://www.spiceopus.si> and install it to `c:\SpiceOpus`.
-Reboot.
-
-#### 3. Download the PyOPUS quickstart
-
-Download
-<http://fides.fe.uni-lj.si/pyopus/download/0.14/PyOPUS-0.14-quickstart-win_amd64.zip>
-and unpack it to `c:\`. This creates the folder
-`c:\PyOPUS-0.14-quickstart-win_amd64`.
-
-#### 4. Install Python 3
-
-In `c:\PyOPUS-0.14-quickstart-win_amd64` run the installer
-`python-3.13.11-amd64.exe` and choose:
-
-- Check **Add Python to path**
-- Click **Customize installation**
-- Check **PIP**
-- Check **TCL/TK and Idle**
-- Click **Next**
-- Check **Install for all users**
-- Check **Associate files with Python**
-- Check **Add Python to environment variables**
-- Check **Precompile standard library**
-- Install to `c:\Python313`
-
-If asked, allow the installer to remove the 260 character path length
-limitation.
-
-#### 5. Install Microsoft MPI
-
-In `c:\PyOPUS-0.14-quickstart-win_amd64` run `msmpisetup.exe`.
-
-#### 6. Install prerequisite wheels and PyOPUS
-
-The required wheel files are in `c:\PyOPUS-0.14-quickstart-win_amd64` along with
-the PyOPUS wheel. Install them all by running:
-
-```bat
-install.bat
-```
-
-> **Note:** The GUI and the plotter need PySide6 (6.8 or newer). It is a
-> dependency of the PyOPUS wheel, but if the quickstart folder does not contain
-> a PySide6 wheel and `install.bat` cannot download it, install it manually:
->
-> ```bat
-> pip install pyside6
-> ```
-
-#### 7. Clean up
-
-You can now delete `c:\PyOPUS-0.14-quickstart-win_amd64`.
-
----
-
-### Windows (from your own package sources)
-
-Tested under Windows 11.
-
-#### 1. Prepare KiCad, Spice Opus and the download
-
-Go through steps 1-3 of [Windows (quickstart)](#windows-quickstart).
-
 #### 2. Install Python
 
-Download Python 3.13.11 and install it to `c:\Python313`. Make sure the
-interpreter is in the system path, i.e. add `c:\Python313` and
-`c:\Python313\Scripts` to the `PATH` environment variable.
+Download Python 3.10 or newer from <https://www.python.org/downloads/windows/>
+and install it. Check **Add Python to PATH** (or **Add Python to environment
+variables**). If asked, allow the installer to remove the 260 character path
+length limitation.
 
 #### 3. Install Microsoft MPI
 
-Download Microsoft MPI and install it.
+Download Microsoft MPI from
+<https://learn.microsoft.com/en-us/message-passing-interface/microsoft-mpi>
+and install it (`msmpisetup.exe`).
 
-#### 4. Install Python libraries
+#### 4. Install PyOPUS
 
-```bat
-pip install numpy scipy cvxopt matplotlib greenlet mpi4py lxml pyside6 pyqtgraph pandas
-```
-
-Optionally, you can also install `python-datatable`.
-
-> **Note:** Make sure the `mpi4py` you use is linked against the installed
-> version of Microsoft MPI.
-
-#### 5. Install PyOPUS
-
-Download
-<http://fides.fe.uni-lj.si/pyopus/download/0.14/PyOPUS-0.14-cp313-cp313-win_amd64.whl>,
-open the command prompt and type:
+Open the command prompt and type:
 
 ```bat
-pip install PyOPUS-0.14-cp313-cp313-win_amd64.whl
+pip install pyopus
 ```
+
+This also installs all Python libraries PyOPUS depends on (NumPy, SciPy,
+PySide6, mpi4py, ...). Optionally, you can also install `datatable`.
 
 ---
 
@@ -286,9 +184,13 @@ only once; KiCad stores the settings in its configuration.
 
 6. Click **OK**. A tab for generating Spice Opus netlists appears.
 
-> **Note (Linux):** Make sure `python3` is in your path. If PyOPUS is not
-> installed in the Python libraries folder, also make sure its installation
-> folder is listed in the `PYTHONPATH` environment variable.
+> **Note (Linux):** If PyOPUS is installed in a virtual environment and you
+> do not want to activate it before starting `eeschema`, use the
+> environment's Python in the netlist command:
+>
+> ```
+> <path to virtual environment>/bin/python3 -m pyopus.netlister.kicad -i "%I" -o "%O"
+> ```
 
 ### 2. KiCad 5: symbol placement (optional)
 
@@ -400,51 +302,64 @@ your MPI setup. The `smpd` executable is part of Microsoft MPI.
 ## Demos and documentation
 
 Demos and documentation in HTML format are available as a `.tar.gz` archive:
-<http://fides.fe.uni-lj.si/pyopus/download/0.14/PyOPUS-0.14-doc-demo.tar.gz>
+<http://fides.fe.uni-lj.si/pyopus/download/0.17/pyopus-0.17-doc-demo.tar.gz>
 
 Online:
 
-- Demos: <http://fides.fe.uni-lj.si/pyopus/download/0.14/demo>
-- Documentation: <http://fides.fe.uni-lj.si/pyopus/download/0.14/docsrc/_build/html>
+- Demos: <http://fides.fe.uni-lj.si/pyopus/download/0.17/demo>
+- Documentation: <http://fides.fe.uni-lj.si/pyopus/download/0.17/docsrc/_build/html>
 
 ---
 
 ## Building PyOPUS from sources
 
-Download the source tarball from
-<http://fides.fe.uni-lj.si/pyopus/download/0.14/PyOPUS-0.14.tar.gz>
-and unpack it.
-
-Since 0.11.2 you can also clone the main branch to get the latest merged
-bugfixes:
+Clone the main branch to get the latest merged bugfixes:
 
 ```bash
 git clone https://codeberg.org/arpadbuermen/PyOPUS.git
 ```
 
-or clone a tagged version (0.14 or newer):
+or clone a tagged version (0.15 or newer):
 
 ```bash
-git clone --branch v0.14 https://codeberg.org/arpadbuermen/PyOPUS.git
+git clone --branch v0.17 https://codeberg.org/arpadbuermen/PyOPUS.git
 ```
 
 ### Building for Linux (wheel, demos and documentation, and source)
 
 Tested under Debian 13 (Trixie) amd64.
 
-#### 1. Install the prerequisites for the Linux PyOPUS installation
+#### 1. Install the prerequisites for building
 
-See [Linux](#linux) above.
-
-#### 2. Install the prerequisites for building
+`pack` builds without build isolation (`--no-isolation`) and the
+documentation build imports all PyOPUS modules. Therefore the build
+environment must contain the build tools, the numpy headers, Sphinx, and all
+the libraries PyOPUS depends on. Become root and run:
 
 ```bash
 apt-get install \
-    build-essential gfortran git \
-    texlive texlive-latex-extra dvipng graphviz \
-    python3-dev python3-numpy python3-sphinx python3-sphinx-rtd-theme \
-    python3-wheel python3-build python3-pytest patchelf
+    build-essential gfortran git patchelf libopenmpi-dev \
+    python3 python3-venv python3-pip python3-dev \
+    python3-numpy python3-numpy-dev python3-scipy python3-matplotlib \
+    python3-greenlet python3-mpi4py python3-cvxopt python3-pyqtgraph \
+    python3-lxml python3-pandas \
+    python3-pyside6.qtcore python3-pyside6.qtgui python3-pyside6.qtwidgets \
+    python3-build python3-wheel \
+    python3-sphinx python3-sphinx-rtd-theme graphviz
 ```
+
+| Package | Purpose |
+|---|---|
+| `build-essential`, `gfortran` | C/C++ and FORTRAN compilers |
+| `git` | version from git tags, source package (`meson dist`) |
+| `patchelf` | used by `auditwheel` |
+| `libopenmpi-dev` | MPI library for `mpi4py` |
+| `python3`, `python3-venv`, `python3-pip`, `python3-dev` | Python, virtual environments, pip, and Python headers |
+| `python3-numpy`, `python3-numpy-dev` | numpy and its C headers |
+| `python3-scipy` ... `python3-pyside6.*` | libraries PyOPUS depends on (imported by the documentation build) |
+| `python3-build`, `python3-wheel` | building the source package and the wheel, retagging the wheel |
+| `python3-sphinx`, `python3-sphinx-rtd-theme` | documentation |
+| `graphviz` | inheritance diagrams in the documentation |
 
 `gfortran` is required for building the FORTRAN test problems (More-Wild,
 Luksan-Vlcek, Karmitsa). Under Linux the binary modules link the FORTRAN
@@ -452,6 +367,18 @@ runtime library (`libgfortran`) dynamically because the static version
 supplied with the distributions cannot be linked into shared libraries.
 `auditwheel` (see below) copies it into the wheel so that the wheel works
 on systems without gfortran.
+
+#### 2. Create and activate a Python virtual environment
+
+The build environment uses the Python libraries installed with `apt-get`, so
+create the virtual environment with access to the system-wide packages:
+
+```bash
+python3 -m venv --system-site-packages <path to virtual environment>
+source <path to virtual environment>/bin/activate
+```
+
+#### 3. Install Meson, meson-python, Ninja, and auditwheel
 
 PyOPUS is built with [Meson](https://mesonbuild.com) via
 [meson-python](https://meson-python.readthedocs.io) (Meson 1.5 and
@@ -471,9 +398,9 @@ pip install "meson-python>=0.18" "meson>=1.5" ninja auditwheel
 > Meson and Ninja must stay installed in the virtual environment if you use
 > an editable install (the binary modules are rebuilt on import).
 
-#### 3. Build
+#### 4. Build
 
-Activate the Python virtual environment (if you have one). In the folder where
+Activate the Python virtual environment. In the folder where
 the PyOPUS sources are located run:
 
 ```bash
@@ -541,15 +468,28 @@ does not package free-threaded Python. You can get it, e.g., with
 ```bash
 uv python install 3.14t
 uv venv --python 3.14t <path to virtual environment>
-uv pip install --python <path to virtual environment> numpy meson-python meson ninja build wheel
+uv pip install --python <path to virtual environment> "meson-python>=0.18" "meson>=1.5" ninja "numpy>=2" build wheel auditwheel
 ```
+
+This virtual environment does not see the Python libraries installed with
+`apt-get`. `pack` also builds the documentation which imports all PyOPUS
+modules, so install Sphinx and the libraries PyOPUS depends on as well:
+
+```bash
+uv pip install --python <path to virtual environment> sphinx sphinx-rtd-theme \
+    scipy matplotlib greenlet mpi4py cvxopt pyqtgraph lxml pandas pyside6
+```
+
+If some of them are not available for free-threaded Python, build only the
+wheel with `python3 -m build --no-isolation` (see above) instead of running
+`pack`.
 
 #### Building for macOS
 
 Install the Xcode command line tools (`xcode-select --install`) and
 gfortran (e.g. with [Homebrew](https://brew.sh): `brew install gcc`), then
-install `meson-python`, `meson`, `ninja`, `numpy`, `build`, and `wheel` with
-pip in a virtual environment and run `python3 -m build --no-isolation` in the
+install `"meson-python>=0.18"`, `"meson>=1.5"`, `ninja`, `"numpy>=2"`,
+`build`, and `wheel` with pip in a virtual environment and run `python3 -m build --no-isolation` in the
 source folder. The FORTRAN runtime library is linked statically into the
 binary modules. The macOS build has not been tested yet.
 
@@ -589,27 +529,41 @@ make -C pyopus/gui/resources
 
 Tested under Windows 11.
 
-#### 1. Install the prerequisites for the Windows PyOPUS installation
+#### 1. Install the prerequisites for building
 
-See [Windows (quickstart)](#windows-quickstart) above.
-
-#### 2. Install the prerequisites for building
-
-- MinGW-w64 with gcc, g++, and gfortran. From <https://winlibs.com> download
-  the Win64 release with the **UCRT** runtime (not MSVCRT), **POSIX** threads,
-  and without LLVM/Clang/LLD/LLDB (.zip). Tested with GCC 16.1.0 (with POSIX
-  threads) + MinGW-w64 14.0.0 (UCRT) - release 4. Unpack it (e.g.
-  to `C:\mingw64`), and add its `bin` folder (e.g. `C:\mingw64\bin`) to the
-  `PATH`. Check that `gfortran --version` works in a new command prompt.
-- Python libraries (in a command prompt):
-
-  ```bat
-  pip install meson-python meson ninja numpy wheel build
-  ```
+MinGW-w64 with gcc, g++, and gfortran. From <https://winlibs.com> download
+the Win64 release with the **UCRT** runtime (not MSVCRT), **POSIX** threads,
+and without LLVM/Clang/LLD/LLDB (.zip). Tested with GCC 16.1.0 (with POSIX
+threads) + MinGW-w64 14.0.0 (UCRT) - release 4. Unpack it (e.g.
+to `C:\mingw64`), and add its `bin` folder (e.g. `C:\mingw64\bin`) to the
+`PATH`. Check that `gfortran --version` works in a new command prompt.
 
 Visual Studio is not used. PyOPUS uses gfortran for the FORTRAN test
 problems, and C/C++ objects built with Visual Studio cannot be easily
 combined with gfortran objects.
+
+#### 2. Install Python, Git, and the Python libraries needed for building
+
+- Python 3.10 or newer, see step 2 under [Windows](#windows) above.
+- [Git for Windows](https://git-scm.com/download/win). Needed when building
+  from a git clone (the version is obtained from the git tags). Make sure
+  `git` is in the `PATH`. Not needed when building from an unpacked source
+  package (it contains a `VERSION` file).
+- Python libraries (in a command prompt):
+
+  ```bat
+  pip install "meson-python>=0.18" "meson>=1.5" ninja "numpy>=2" wheel build
+  ```
+
+KiCad, Microsoft MPI, and the libraries PyOPUS depends on are not needed for
+building the wheel. For a
+[development install](#install-pyopus-for-development-in-source-folders)
+also install Microsoft MPI (see [Windows](#windows)) and the libraries
+PyOPUS depends on:
+
+```bat
+pip install numpy scipy matplotlib greenlet mpi4py cvxopt pyqtgraph lxml pandas pyside6
+```
 
 #### 3. Build
 
@@ -665,8 +619,12 @@ folder.
 
    > **Note:** `--no-build-isolation` is required: the automatic rebuild
    > uses the Meson, Ninja, and numpy installed in the environment.
-   > `--no-deps` skips dependencies, so PySide6 (6.8 or newer) must already
-   > be installed (`pip install pyside6`), otherwise the GUI will not start.
+   > `--no-deps` skips dependencies, so all libraries PyOPUS depends on must
+   > already be installed. Under Linux they are installed with `apt-get` in
+   > step 1 of [Building for Linux](#building-for-linux-wheel-demos-and-documentation-and-source).
+   > Under Windows see step 2 of
+   > [Building for Windows](#building-for-windows-wheel-only).
+   > PySide6 must be 6.8 or newer, otherwise the GUI will not start.
 
    To see the output of the automatic rebuild set the environment variable
    `MESONPY_EDITABLE_VERBOSE=1`.
@@ -693,6 +651,12 @@ folder.
 
    ```bash
    for t in tests/test_*.py; do python3 $t; done
+   ```
+
+   Under Windows (in a command prompt):
+
+   ```bat
+   for %t in (tests\test_*.py) do python %t
    ```
 
 4. To remove the editable installation:

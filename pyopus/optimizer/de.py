@@ -16,7 +16,7 @@ from ..misc.debug import DbgMsgOut, DbgMsg
 from .base import BoxConstrainedOptimizer
 from ..parallel.cooperative import cOS
 
-from numpy import array, concatenate, arange, zeros, where, isinf
+from numpy import array, concatenate, arange, zeros, where, isinf, isfinite
 from numpy.random import RandomState
 from time import sleep, time
 
@@ -41,8 +41,12 @@ class DifferentialEvolution(BoxConstrainedOptimizer):
 	
 	*pc* is the crossover probability between 0 and 1. 
 	
-	*seed* is the random number generator seed. Setting it to ``None`` uses 
-	the builtin default seed. 
+	*seed* is the random number generator seed. Setting it to ``None`` uses
+	the builtin default seed.
+
+	If *nanBarrier* is ``True`` (default is ``False``) nan cost function values (e.g.
+	failed evaluations) are treated as infinite. Otherwise a nan value
+	obtained in the first evaluation remains the best-yet value.
 	
 	If *spawnerLevel* is not greater than 1, evaluations are distributed across 
 	available computing nodes (that is unless task distribution takes place at 
@@ -58,7 +62,8 @@ class DifferentialEvolution(BoxConstrainedOptimizer):
 	"""
 	def __init__(self, function, xlo, xhi, debug=0, fstop=None, maxiter=None,
 			maxSlaves=None, minSlaves=0, 
-			maxGen=None, spawnerLevel=1, populationSize=100, w=0.5, pc=0.3, seed=0):
+			maxGen=None, spawnerLevel=1, populationSize=100, w=0.5, pc=0.3, seed=0,
+			nanBarrier=False):
 		
 		if maxGen is not None:
 			# maxGen puts a limit on maxiter
@@ -67,7 +72,7 @@ class DifferentialEvolution(BoxConstrainedOptimizer):
 			else:
 				maxiter=max(maxiter, (maxGen+1)*populationSize)
 			
-		BoxConstrainedOptimizer.__init__(self, function, xlo, xhi, debug, fstop, maxiter)
+		BoxConstrainedOptimizer.__init__(self, function, xlo, xhi, debug, fstop, maxiter, nanBarrier=nanBarrier)
 		
 		# Local random generator with fixed seed
 		self.randGen=RandomState(seed)
@@ -128,7 +133,7 @@ class DifferentialEvolution(BoxConstrainedOptimizer):
 		"""
 		# Select 3 distinct indices different from i between 0 and np-1
 		indices=arange(self.Np)
-		indices=concatenate((indices[:i], indices[i:]), axis=0)
+		indices=concatenate((indices[:i], indices[i+1:]), axis=0)
 		# indices=permutation(indices)
 		indices=self.randGen.permutation(indices)
 		a, b, c = indices[0], indices[1], indices[2]
@@ -219,9 +224,14 @@ class DifferentialEvolution(BoxConstrainedOptimizer):
 		See the :meth:`initialPopulation` method. 
 		"""
 		if x0 is None:
-			# Generate a point within bounds, use xlo and xhi for dimension
-			x0=zeros(len(self.xlo))
-			self.bound(x0)
+			# Generate a point within bounds, use xlo and xhi for dimension.
+			# Bounds are not converted to arrays yet (can be lists), so
+			# bound() cannot be used.
+			xlo=array(self.xlo, dtype=float)
+			xhi=array(self.xhi, dtype=float)
+			x0=zeros(len(xlo))
+			x0=where(x0<xlo, xlo, x0)
+			x0=where(x0>xhi, xhi, x0)
 		else:
 			# Make it an array
 			x0=array(x0)
@@ -258,7 +268,10 @@ class DifferentialEvolution(BoxConstrainedOptimizer):
 		"""
 		# Reset stop flag of the Optimizer class
 		self.stop=False
-				
+
+		# Check settings
+		self.check()
+
 		# Evaluate initial population in parallel
 		if self.debug:
 			DbgMsgOut("DEOPT", "Evaluating initial population")

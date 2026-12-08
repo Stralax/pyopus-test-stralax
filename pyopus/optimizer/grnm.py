@@ -1,5 +1,5 @@
 # -*- coding: UTF-8 -*-
-"""
+r"""
 .. inheritance-diagram:: pyopus.optimizer.grnm
     :parts: 1
 
@@ -55,19 +55,22 @@ class GRNelderMead(NelderMead):
 	to the bounding box shape. 
 	
 	If *gridRestrainInitial* is ``True`` the points of the initial simplex are 
-	restrained to the grid. 
-	
-	See the :class:`~pyopus.optimizer.nm.NelderMead` class for more 
+	restrained to the grid.
+
+	If *nanBarrier* is ``True`` (default is ``False``) nan cost function values (e.g.
+	failed evaluations) are treated as infinite.
+
+	See the :class:`~pyopus.optimizer.nm.NelderMead` class for more
 	information. 
 	"""
 	def __init__(self, function, debug=0, fstop=None, maxiter=None, 
 					reflect=1.0, expand=1.2, outerContract=0.5, innerContract=-0.5, shrink=0.25, 
 					reltol=1e-15, ftol=1e-15, xtol=1e-9, simplex=None, 
 					lam=2.0, Lam=2.0**52, psi=1e-6, tau_r=2.0**(-52), tau_a=1e-100, 
-					originalGrid=False, gridRestrainInitial=False):
-		NelderMead.__init__(self, function, debug, fstop, maxiter, 
-										reflect, expand, outerContract, innerContract, shrink, 
-										reltol, ftol, xtol, simplex)
+					originalGrid=False, gridRestrainInitial=False, nanBarrier=False):
+		NelderMead.__init__(self, function, debug, fstop, maxiter,
+										reflect, expand, outerContract, innerContract, shrink,
+										reltol, ftol, xtol, simplex, nanBarrier=nanBarrier)
 		
 		# Simplex
 		self.simplex=None
@@ -81,7 +84,7 @@ class GRNelderMead(NelderMead):
 		self.Lam=Lam
 		
 		# Simplex shape lower bound
-		self.psi=1e-6
+		self.psi=psi
 		
 		# Grid continuity bound (relative and absolute)
 		self.tau_r=tau_r
@@ -151,7 +154,9 @@ class GRNelderMead(NelderMead):
 			lmin=sqrt((v*v).sum(1).min())
 			
 			# Shortest side length divided by density, uniform across all dimensions
-			return ones(self.ndim)*lmin/density
+			# Dimension is taken from the simplex (ndim is not set yet when
+			# reset() is called with a simplex)
+			return ones(v.shape[1])*lmin/density
 	
 	def gridRestrain(self, x):
 		"""
@@ -248,6 +253,10 @@ class GRNelderMead(NelderMead):
 		
 		# Make it an array
 		x0=array(x0)
+
+		# Use the initial simplex given to the constructor
+		if x0.ndim==1 and self.initialSimplex is not None:
+			x0=self.initialSimplex.copy()
 		
 		# Is x0 a point or a simplex?
 		if x0.ndim==1:

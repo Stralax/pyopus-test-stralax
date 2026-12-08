@@ -46,18 +46,22 @@ class SANelderMead(NelderMead):
 	The grid density has a continuity bound due to the finite precision of 
 	floating point numbers. Therefore the grid begins to behave as continuous 
 	when its density falls below the relative(*tau_r*) and absolute (*tau_a*) 
-	bound with respect to the grid origin. 
-	
-	See the :class:`~pyopus.optimizer.nm.NelderMead` class for more 
+	bound with respect to the grid origin.
+
+	If *nanBarrier* is ``True`` (default is ``False``) nan cost function values (e.g.
+	failed evaluations) are treated as infinite.
+
+	See the :class:`~pyopus.optimizer.nm.NelderMead` class for more
 	information. 
 	"""
 	def __init__(self, function, debug=0, fstop=None, maxiter=None, 
 					reflect=1.0, expand=1.2, outerContract=0.5, innerContract=-0.5, shrink=0.25, 
 					reltol=1e-15, ftol=1e-15, xtol=1e-9, simplex=None, 
-					lam=2.0, Lam=2.0**52, c=1e-6, tau_r=2.0**(-52), tau_a=1e-100):
-		NelderMead.__init__(self, function, debug, fstop, maxiter, 
-										reflect, expand, outerContract, innerContract, shrink, 
-										reltol, ftol, xtol, simplex)
+					lam=2.0, Lam=2.0**52, c=1e-6, tau_r=2.0**(-52), tau_a=1e-100,
+					nanBarrier=False):
+		NelderMead.__init__(self, function, debug, fstop, maxiter,
+										reflect, expand, outerContract, innerContract, shrink,
+										reltol, ftol, xtol, simplex, nanBarrier=nanBarrier)
 		
 		# Simplex
 		self.simplex=None
@@ -278,6 +282,10 @@ class SANelderMead(NelderMead):
 		
 		# Make it an array
 		x0=array(x0)
+
+		# Use the initial simplex given to the constructor
+		if x0.ndim==1 and self.initialSimplex is not None:
+			x0=self.initialSimplex.copy()
 		
 		# Is x0 a point or a simplex?
 		if x0.ndim==1:
@@ -454,7 +462,8 @@ class SANelderMead(NelderMead):
 				# Check simplex shape
 				# Simplex is already sorted
 				(v, l)=self.sortedSideVectors()
-				if self.logDet-log(l).sum()<log(self.c)*self.ndim:
+				# c=0 disables the shape bound (avoid log(0))
+				if self.c>0 and self.logDet-log(l).sum()<log(self.c)*self.ndim:
 					# Shape not good, reshape
 					(v, self.logDet, l)=self.reshape(v)
 					reshaped=True

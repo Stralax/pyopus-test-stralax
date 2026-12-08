@@ -1,3 +1,18 @@
+Changelog for PyOPUS 0.18 (with respect to PyOPUS 0.17)
+=======================================================
+- Added tests for measure.py, fixed bugs. 
+
+Changelog for PyOPUS 0.17 (with respect to PyOPUS 0.16)
+=======================================================
+- Added tests for remaining test problem suites and fixed bugs. 
+- Added tests for optimizers, fixed bugs. 
+
+Changelog for PyOPUS 0.16 (with respect to PyOPUS 0.15)
+=======================================================
+- Updated docs, installation from PyPI.
+- VACASK simulator reference page in the documentation.
+- Documentation version is taken from git tags (same as package version).
+
 Changelog for PyOPUS 0.15 (with respect to PyOPUS 0.14)
 =======================================================
 - Switched the build system from setuptools to Meson (meson-python backend).
@@ -15,6 +30,7 @@ Changelog for PyOPUS 0.15 (with respect to PyOPUS 0.14)
 - Fixed uninitialized array in Luksan-Vlcek unconstrained problems (lvu).
 - Data files of test problems (TEST19.DAT, CEC2013) are looked up relative
   to the Python module.
+- VACASK support with demos. 
 
 Changelog for PyOPUS 0.14 (with respect to PyOPUS 0.12)
 =======================================================
