@@ -87,17 +87,17 @@ jobs:
           auditwheel show dist/*.whl
           twine check --strict dist/*
 
-      - name: Test wheel (Python 3.10 and 3.14)
+      - name: Test wheel (Python 3.10 and 3.13)
         working-directory: src
         run: |
           WHL=$(ls dist/*.whl)
           mkdir -p /tmp/wheeltest
           cp -r tests /tmp/wheeltest/
           rm -f /tmp/wheeltest/tests/test_gui_smoke.py
-          for PY in cp310-cp310 cp314-cp314; do
+          for PY in cp310-cp310 cp313-cp313; do
             echo "=== $PY ==="
             /opt/python/$PY/bin/python -m venv /tmp/venv-$PY
-            /tmp/venv-$PY/bin/pip install numpy scipy greenlet cvxopt
+            /tmp/venv-$PY/bin/pip install numpy==2.2.4 scipy==1.15.3 greenlet==3.1.0 cvxopt==1.3.2
             /tmp/venv-$PY/bin/pip install --no-deps "$WHL"
             ( cd /tmp/wheeltest && \
               for t in tests/test_*.py; do
@@ -233,7 +233,7 @@ jobs:
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
             $py = "$venv\Scripts\python.exe"
             Write-Host "=== $(& $py --version) ==="
-            & $py -m pip install numpy scipy greenlet cvxopt
+            & $py -m pip install numpy==2.2.4 scipy==1.15.3 greenlet==3.1.0 cvxopt==1.3.2
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
             & $py -m pip install --no-deps $whl
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
