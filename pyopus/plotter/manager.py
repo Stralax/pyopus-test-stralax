@@ -31,6 +31,55 @@ __all__ = [ 'QPController' ]
 
 
 #
+# Exit handling.
+#
+# QApplication lives in the GUI thread. At interpreter exit PySide destroys
+# it from the main thread which crashes Qt (segfault). Therefore once the GUI
+# is started we exit with os._exit() before PySide's cleanup runs.
+# os._exit() skips Python's final cleanup so we flush stdout/stderr first.
+# Uncaught exceptions are recorded by a chained sys.excepthook so that the
+# process exits with status 1 in that case (traceback is printed by the
+# previous hook as usual). The status passed to sys.exit() is not visible
+# in an atexit handler, so in that case the exit status is 0.
+#
+
+_exitHandlerInstalled=False
+_uncaughtException=False
+
+def _recordingExcepthook(prevHook):
+	def hook(etype, value, tb):
+		global _uncaughtException
+		_uncaughtException=True
+		prevHook(etype, value, tb)
+	return hook
+
+def _exitWithoutQtCleanup():
+	for stream in (sys.stdout, sys.stderr):
+		try:
+			if stream is not None:
+				stream.flush()
+		except Exception:
+			pass
+	os._exit(1 if _uncaughtException else 0)
+
+def _installExitHandler():
+	"""
+	Installs the exit handler. Must be called after PySide was imported so
+	that the handler runs before PySide's own atexit cleanup (atexit
+	handlers run in reverse order of registration).
+	"""
+	global _exitHandlerInstalled
+
+	if _exitHandlerInstalled:
+		return
+
+	import atexit
+	sys.excepthook=_recordingExcepthook(sys.excepthook)
+	atexit.register(_exitWithoutQtCleanup)
+	_exitHandlerInstalled=True
+
+
+#
 # Entry point of the GUI thread. Creates QApplication and QPControlWindow. 
 #
 
@@ -146,7 +195,10 @@ class QPController(object):
 			self.controlWindow.processMessage,
 			QtCore.Qt.ConnectionType.QueuedConnection
 		)
-			
+
+		# Avoid the crash in PySide's cleanup at interpreter exit.
+		_installExitHandler()
+
 	def checkIfAlive(self):
 		"""
 		Returns ``True`` if the GUI thread is running. 
@@ -180,16 +232,10 @@ class QPController(object):
 		"""
 		# Wait for and object to be received via response queue indicating that the control window was closed
 		self.responseQueue.get(True)
-		
-		# Register an ugly exit function because a freeze happens at c++ exit cleanup
-		# Somebody screwed up something in Qt - previously GUI in a non-main program thread worked fine. 
-		def uglyExit():
-			import os
-			os._exit(0)
-		
-		import atexit
-		atexit.register(uglyExit)
-		
+
+		# Exit at interpreter shutdown is handled by the handler installed
+		# in startGUI() (see _exitWithoutQtCleanup()).
+
 	def postMessage(self, message): 
 		"""
 		This is the function that is invoked for every command that is sent 
