@@ -8,8 +8,8 @@ from .. import PyOpusError
 
 import os, os.path, time, math, json, signal
 
-__all__ = [ 
-	'QPTasksMonitorError', 'QPTasksMonitor' 
+__all__ = [
+	'QPTasksMonitorError', 'QPTasksMonitor', 'readTaskStatus'
 ]
 
 # lock.request
@@ -25,7 +25,7 @@ __all__ = [
 #   timestamp finished status
 
 # States:
-#  None      = no tags / can start
+#  ready     = no tags / can start
 #  starting  = starting !started !finished 
 #  running   = starting started  !stopping !finished / can stop
 #  stopping  = starting started stopping !finished 
@@ -48,7 +48,7 @@ class QPTasksMonitor(QObject):
 		self.status={}
 		
 		# Available task status aspects
-		#   state (None starting started stopping finished)
+		#   state (None=not polled yet, ready starting running stopping finished error)
 		#   startTime (timestamp)
 		#   pid (int)
 		#   vmLayout (dictionary, host name for key, CPU count for value)
@@ -143,14 +143,20 @@ class QPTasksMonitor(QObject):
 		if changedVm:
 			self.tasksOnHostChanged.emit()
 	
-	def removeTask(self, taskName):
+	def removeTask(self, taskName, sendStatusChanged=True):
+		# Signal only if the task was known (its folder disappeared).
+		# Tasks whose folder never existed do not change their status.
 		if taskName in self.status:
 			self.removeFromTasksOnHost(taskName)
 			del self.status[taskName]
-		
-		self.taskStatusChanged.emit(taskName)
+
+			# Signal we can start it
+			if sendStatusChanged:
+				self.taskStatusChanged.emit(taskName)
 			
-	def readTaskStatus(self, taskName):
+	# Reads only the lock files, does not need a QPTasksMonitor object
+	@staticmethod
+	def readTaskStatus(taskName):
 		# Defaults
 		state=None
 		startTime=None
@@ -260,7 +266,8 @@ class QPTasksMonitor(QObject):
 	
 	def blankTask(self):
 		return {
-			'state': "inital", 
+			# Not polled yet, differs from all states returned by readTaskStatus()
+			'state': None,
 			'startTime': None, 
 			'pid': None, 
 			'vmLayout': None, 
@@ -285,11 +292,8 @@ class QPTasksMonitor(QObject):
 			info=fileInfo(taskName)
 			if info['type'] is None:
 				# Does not exist, remove
-				self.removeTask(taskName)
-				
-				# Signal we can start it
-				self.taskStatusChanged.emit(taskName)
-				
+				self.removeTask(taskName, sendStatusChanged)
+
 				continue
 			
 			# New task folder detected
@@ -417,4 +421,11 @@ class QPTasksMonitor(QObject):
 			return self.tasksOnHost[hostName]
 		else:
 			return {}
+
+def readTaskStatus(taskName):
+	"""
+	Returns (state, startTime, pid, exitStatus) of task *taskName*
+	from the lock files in the task's folder.
+	"""
+	return QPTasksMonitor.readTaskStatus(taskName)
 	
