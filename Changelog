@@ -8,6 +8,7 @@ Changelog for PyOPUS 0.18 (with respect to PyOPUS 0.17)
 - Plotting can be disabled by setting PYOPUS_NOGUI. 
 - Cleaner plotting exit. 
 - MPI worker lockup fixed. 
+- GUI command line control over tabs and tasks. 
 
 Changelog for PyOPUS 0.17 (with respect to PyOPUS 0.16)
 =======================================================
