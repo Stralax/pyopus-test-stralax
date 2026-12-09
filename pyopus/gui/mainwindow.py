@@ -1477,5 +1477,10 @@ def main():
 	return 0
 
 if __name__=='__main__':
-	main()
+	# Run main() from the imported module, not from __main__, so that
+	# other modules importing mainwindow see the same mainWindow.
+	# Prefer python3 -m pyopus.gui
+	import sys
+	from pyopus.gui.mainwindow import main as _main
+	sys.exit(_main())
 	

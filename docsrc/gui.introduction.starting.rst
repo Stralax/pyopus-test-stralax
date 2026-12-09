@@ -11,7 +11,7 @@ Alternatively you can also type
 
 .. code-block:: none
   
-   python3 -m pyopus.gui.mainwindow
+   python3 -m pyopus.gui
    
 The ``pyog`` command has some command line arguments
 
