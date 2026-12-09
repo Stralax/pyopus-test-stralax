@@ -670,6 +670,13 @@ folder.
 > **Note:** Do not delete the `build/` folder while the editable install is
 > present, the binary modules are loaded from there. If you did, reinstall.
 
+> **Note:** Under `mpirun` every MPI process imports PyOPUS and triggers the
+> automatic rebuild at the same time. If there is something to rebuild, the
+> processes collide in the `build/` folder and the import fails with
+> *rebuilding the "PyOPUS" editable package failed*. Import PyOPUS once
+> before starting MPI, e.g.
+> `python3 -c "import pyopus" && mpirun -n 4 python3 script.py`.
+
 > **Note:** Under Linux the `pack` script performs an editable install before
 > building the documentation, so that Sphinx can import the PyOPUS modules.
 

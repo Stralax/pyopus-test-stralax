@@ -1063,7 +1063,11 @@ if myRank>0:
 	
 	# Await spawn requests in a loop
 	exitCode=0
-	while True:
+
+	# Handles one message from the spawner. Returns False when the loop should exit.
+	def _workerStep():
+		global workerDebug
+
 		st=mpi.Status()
 		msg=comm.recv(source=0, tag=mpi.ANY_TAG, status=st) # mpi.ANY_SOURCE
 		src=st.Get_source()
@@ -1171,10 +1175,10 @@ if myRank>0:
 		elif tag==MPIMSGTAG_EXIT:
 			if workerDebug:
 				DbgMsgOut("MPIWORKER", f"Worker loop exit request received, rank={myRank} on {MPI.host}.")
-				# Flush stdout so parent will receive it. 
+				# Flush stdout so parent will receive it.
 				sys.stdout.flush()
-				
-			break
+
+			return False
 		
 		elif tag==MPIMSGTAG_SET_DEBUG:
 			debug=msg
@@ -1203,9 +1207,29 @@ if myRank>0:
 				DbgMsgOut("MPIWORKER", f"Removing persistent object 0x{oid:x}, rank={myRank} on {MPI.host}")
 			VirtualMachine._removePersistentObject(oid)
 			
-		# At this point all MPIMSGTAG_MESSAGE messages are dropped. 
-		# They are processed only in spawned functions. 
-	
+		# At this point all MPIMSGTAG_MESSAGE messages are dropped.
+		# They are processed only in spawned functions.
+
+		return True
+
+	# Any error outside the task function (e.g. unpickling the spawn request,
+	# preparing the environment, pickling the response) is reported to the
+	# spawner as a task exception. Otherwise the spawner would wait forever.
+	while True:
+		try:
+			if not _workerStep():
+				break
+		except Exception:
+			ex=format_exception(*exc_info())
+			sys.stdout.flush()
+			try:
+				comm.send((ex,), dest=0, tag=MPIMSGTAG_TASK_EXCEPTION)
+			except Exception:
+				# Cannot even report it, print it and take the job down
+				sys.stderr.write("".join(ex))
+				sys.stderr.flush()
+				mpi.COMM_WORLD.Abort(1)
+
 	if workerDebug:
 		DbgMsgOut("MPIWORKER", f"Leaving worker loop, rank={myRank} on {MPI.host}, exit code={exitCode}.")
 		# Flush stdout so parent will receive it. 
