@@ -1217,3 +1217,24 @@ if myRank>0:
 else:
 	# Spawner
 	updateSpawnerInfo()
+
+	# An unhandled exception on rank 0 leaves the workers blocked in their
+	# loop and mpirun never returns. Print the traceback, then abort the job.
+	# If finalize() was already called (e.g. on a remote task exception)
+	# the workers are gone and a normal exit is safe.
+	def _abortingExcepthook(excType, excValue, excTb, _prevHook=sys.excepthook):
+		_prevHook(excType, excValue, excTb)
+		if not mpi.Is_finalized() and mpi.COMM_WORLD.Get_size()>1:
+			sys.stdout.flush()
+			sys.stderr.flush()
+			mpi.COMM_WORLD.Abort(1)
+	sys.excepthook=_abortingExcepthook
+
+	# A normal exit or sys.exit() on rank 0 without finalize() would also
+	# leave the workers waiting. Ask them to exit politely. Registered after
+	# mpi4py's own atexit handler so it runs before MPI_Finalize().
+	def _finalizeAtExit():
+		if not mpi.Is_finalized() and mpi.COMM_WORLD.Get_size()>1:
+			MPI.finalize()
+	import atexit
+	atexit.register(_finalizeAtExit)
