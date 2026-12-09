@@ -1,6 +1,13 @@
 Changelog for PyOPUS 0.18 (with respect to PyOPUS 0.17)
 =======================================================
 - Added tests for measure.py, fixed bugs. 
+- GUI bugs fixed. 
+- CI/CD pipeline for building and publishing via github. 
+- Better mirroring error reporting. 
+- Improved username and environment retrieval. 
+- Plotting can be disabled by setting PYOPUS_NOGUI. 
+- Cleaner plotting exit. 
+- MPI worker lockup fixed. 
 
 Changelog for PyOPUS 0.17 (with respect to PyOPUS 0.16)
 =======================================================
