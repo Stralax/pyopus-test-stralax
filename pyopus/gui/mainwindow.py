@@ -631,20 +631,26 @@ class QPMainWindow(QMainWindow):
 				os.remove(os.path.join(name, "hosts"))
 			except:
 				pass
+	def viewTaskLog(self, name):
+		self.logTab(
+			os.path.realpath(os.path.join(name, name+".log"))
+		)
+
+	def viewTaskResults(self, name):
+		self.resultsTab(
+			# os.path.realpath(os.path.join(name, name+".sqlite"))
+			name+".sqlite"
+		)
+
 	@Slot()
 	def viewActiveTaskLog(self):
 		if self.activeTaskName is not None:
-			self.logTab(
-				os.path.realpath(os.path.join(self.activeTaskName, self.activeTaskName+".log"))
-			)
-	
+			self.viewTaskLog(self.activeTaskName)
+
 	@Slot()
 	def viewActiveTaskResults(self):
 		if self.activeTaskName is not None:
-			self.resultsTab(
-				# os.path.realpath(os.path.join(self.activeTaskName, self.activeTaskName+".sqlite"))
-				self.activeTaskName+".sqlite"
-			)
+			self.viewTaskResults(self.activeTaskName)
 	
 	@Slot(str)
 	def handleTaskStatusChanged(self, name):
@@ -1395,7 +1401,73 @@ def main():
 		import ctypes
 		myappid = 'feunilj.pyopus.gui.1' # arbitrary string
 		ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(myappid)
-	
+
+	def argError(msg):
+		sys.stderr.write(msg+"\n")
+		sys.stderr.flush()
+		sys.exit(1)
+
+	# Parse command line before the GUI is created so that help and
+	# errors do not need a display. Tabs are opened in the order given
+	# by the command line, the last one is active.
+	projectName=None
+	actions=[]
+	needProject=False
+	ndx=1
+	while ndx<len(sys.argv):
+		arg=sys.argv[ndx]
+		if arg=="-h" or arg=="--help":
+			print("PyOPUS GUI usage:")
+			print("  "+appName+" [options] [project_file.pog] [log_file.log] [results_file.sqlite] ...")
+			print("")
+			print("  Open files")
+			print("    project_file.pog      open project (at most one)")
+			print("    log_file.log          open log file in a tab")
+			print("    results_file.sqlite   open results database in a tab")
+			print("")
+			print("  Options (require a project file)")
+			print("    --log TASK       open the log of design task TASK in a tab")
+			print("    --results TASK   open the results of design task TASK in a tab")
+			print("    --tasks          activate the design tasks tab")
+			print("")
+			print("  Other options")
+			print("    --hosts          open the MPI hosts tab")
+			print("")
+			print("  Tabs are opened in the order given, the last one is active.")
+			print("")
+			print("  Help")
+			print("    "+appName+" [-h|--help]")
+			print("")
+			sys.exit(1)
+		elif arg=="--log" or arg=="--results":
+			if ndx+1>=len(sys.argv):
+				argError(f"Option {arg} needs a task name.")
+			actions.append([ "tasklog" if arg=="--log" else "taskresults", sys.argv[ndx+1] ])
+			needProject=True
+			ndx+=1
+		elif arg=="--tasks":
+			actions.append([ "taskstab", None ])
+			needProject=True
+		elif arg=="--hosts":
+			# Hosts list is not a part of the project
+			actions.append([ "hoststab", None ])
+		elif arg.startswith("-"):
+			argError(f"Unknown option '{arg}'. Use -h for help.")
+		elif arg.rfind(".pog")>=0:
+			if projectName is not None:
+				argError("Multiple project (.pog) files specified.")
+			projectName=os.path.realpath(arg)
+		elif arg.rfind(".log")>=0:
+			actions.append([ "log", os.path.realpath(arg) ])
+		elif arg.rfind(".sqlite")>=0:
+			actions.append([ "results", os.path.realpath(arg) ])
+		else:
+			argError("Unknown file type, file '"+arg+"'.")
+		ndx+=1
+
+	if needProject and projectName is None:
+		argError("Options --log, --results, and --tasks require a project (.pog) file.")
+
 	app = QApplication(sys.argv)
 	
 	w=QPMainWindow()
@@ -1415,60 +1487,35 @@ def main():
 	w.log("Local machine diagnostic tests finished.")
 	w.log(f"Using PyOPUS GUI file format version {version}.")
 	
-	if len(sys.argv)>1:
-		projectName=None
-		windows=[]
-		ndx=1
-		while ndx<len(sys.argv):
-			arg=sys.argv[ndx]
-			if arg=="-h" or arg=="--help":
-				print("PyOPUS GUI usage:")
-				print("")
-				print("  Open files")
-				print("    "+appName+" [project_file.pog|log_file.log|results_file.sqlite]")
-				print("")
-				print("  Help")
-				print("    "+appName+" [-h|--help]")
-				print("")
-				sys.exit(1)
-			else:
-				# Determine file type
-				if arg.rfind(".pog")>=0:
-					if projectName is not None:
-						sys.stderr.write("Multiple project (.pog) files specified.\n")
-						sys.stderr.flush()
-						sys.exit(1)
-					projectName=os.path.realpath(arg)
-				elif arg.rfind(".log")>=0:
-					windows.append(
-						[ "log", os.path.realpath(arg) ]
-					)
-				elif arg.rfind(".sqlite")>=0:
-					windows.append(
-						[ "results", os.path.realpath(arg) ]
-					)
-				else:
-					sys.stderr.write("Unknown file type, file '"+arg+"'.\n")
-					sys.stderr.flush()
-					sys.exit(1)
-			ndx+=1
-			
-		# Try to load project
-		if projectName is not None:
-			if not w.loadFile(sys.argv[1], True):
-				# On failure try to start a new blank project with given name
-				w.newNamedProject(sys.argv[1])
-		
-		# Load log and results files
-		for ft, fn in windows:
-			if ft=="log":
-				w.logTab(fn)
-			elif ft=="results":
-				w.resultsTab(fn)
+	# Load project
+	if projectName is not None:
+		if not w.loadFile(projectName, True):
+			# On failure try to start a new blank project with given name
+			w.newNamedProject(projectName)
 	else:
 		# Start unnamed blank project in current folder
 		w.newProject()
-	
+
+	# Open tabs in the order given on the command line
+	for action, arg in actions:
+		if action=="log":
+			w.logTab(arg)
+		elif action=="results":
+			w.resultsTab(arg)
+		elif action=="taskstab":
+			w.viewTasks()
+		elif action=="hoststab":
+			w.viewHosts()
+		elif w.findTaskByName(arg) is None:
+			msg=f"Design task '{arg}' not found in project."
+			w.log(msg, isError=True)
+			sys.stderr.write(msg+"\n")
+			sys.stderr.flush()
+		elif action=="tasklog":
+			w.viewTaskLog(arg)
+		elif action=="taskresults":
+			w.viewTaskResults(arg)
+
 	w.log("Welcome to PyOPUS GUI.")
 	
 	w.show()
