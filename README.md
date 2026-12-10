@@ -81,6 +81,56 @@ pyog miller.pog --start-parallel corners --wait corners
 ```
 The exit code is 0 if the task finished successfully. `pyog -h` lists all task actions (start, stop, wait, status, clear, unlock).
 
+
+# Publication mentioning PyOPUS
+
+- Constructing cost functions (pyopus.evaluator.aggregate)\
+  BŰRMEN, Árpád, STRLE, Drago, BRATKOVIČ, Franc, PUHAN, Janez, FAJFAR, Iztok, TUMA, Tadej. Automated robust design and optimization of integrated circuits by means of penalty functions. AEÜ, 2003, vol. 57, no. 1, pp. 47-56.
+
+- Grid Restrained Nelder-Mead algorithm (pyopus.optimizer.grnm)\
+  BŰRMEN, Árpád, PUHAN, Janez, TUMA, Tadej. Grid restrained Nelder-Mead algorithm. Computational optimization and applications, 2006, vol. 34, no. 3, pp. 359-375.
+
+- Successive approximation Nelder-Mead algorithm (pyopus.optimizer.sanm)\
+  BŰRMEN, Árpád, TUMA, Tadej. Unconstrained derivative-free optimization by successive approximation. Journal of Computational and Applied Mathematics, 2009, vol. 223, no. 1, pp. 62-74
+
+- Parallel simulated annealing and differential evolution (pyopus.optimizer.psade)\
+  OLENŠEK, Jernej, BŰRMEN, Árpád, PUHAN, Janez, TUMA, Tadej. DESA : a new hybrid global optimization method and its application to analog integrated circuit sizing. Journal of global optimization, 2009, vol. 44, no. 1, pp. 53-77.
+
+  OLENŠEK, Jernej, TUMA, Tadej, PUHAN, Janez, BŰRMEN, Árpád. A new asynchronous paralell global optimization method based on simulated annealing and differential evolution. Applied soft computing, 2011, vol. 11, no. 1, pp. 1481-1489.
+
+- MADS with quadratic programming (pyopus.optimizer.qpmads)\
+  BŰRMEN, Árpád, OLENŠEK, Jernej, TUMA, Tadej. Mesh Adaptive Direct Search with Second Directional Derivative-Based Hessian Update. Computational Optimization and Applications, 2015, vol. 62, pp. 693-715.
+  
+  BŰRMEN, Árpád, FAJFAR, Iztok. Mesh adaptive direct search with simplicial Hessian update. Computational Optimization and Applications, 2019, vol. 74, pp. 645-667.
+  
+  BŰRMEN, Árpád, TUMA, Tadej, OLENŠEK, Jernej. Randomized Simplicial Hessian Update. Mathematics, 2021, vol. 9.
+
+- Evaluation of worst case performance and distance (pyopus.design.wc, pyopus.design.wcd)\
+  BŰRMEN, Árpád, HABAL, Husni. Computing worst-case performance and yield of analog integrated circuits by means of mesh adaptive direct search, Informacije MIDEM, 2015, vol. 45, no. 2, pp. 160-170.
+
+- Yield targeting (pyopus.design.yt)\
+  CIJAN, Gregor, TUMA, Tadej, BŰRMEN, Árpád. Direct search approach to integrated circuit sizing for high parametric yield. IET circuits, devices & systems, 2011, vol. 5, no. 1, pp. 37-45.
+
+- Meta optimization of the Nelder-Mead optimization algorithm\
+  BŰRMEN, Árpád, TUMA, Tadej, FAJFAR, Iztok. Meta-optimisation on a high-performance computing system. Electrotechnical Review, 2012, vol. 79, no. 5, pp. 231-236.
+
+- Differential evolution with smaller populations\
+  FAJFAR, Iztok, TUMA, Tadej, PUHAN, Janez, OLENŠEK, Jernej, BŰRMEN, Árpád. Towards smaller populations in differential evolution. Informacije MIDEM, 2012, vol. 42, no. 3, pp. 152-163.
+
+- Efficient digital delay with break before make CMOS inverters\
+  PUHAN, Janez, RAIČ, Dušan, TUMA, Tadej, BŰRMEN, Árpád. Break-before-make CMOS inverter for power-efficient delay implementation. The scientific world journal, 2014, vol. 2014, pp. 1-11.
+
+- New method for generating search directions in MADS\
+  BÜRMEN, Arpad, TUMA, Tadej. Generating poll directions for mesh adaptive direct search with realizations of a uniformly distributed random orthogonal matrix. Pacific journal of optimization, 2016, vol. 12, pp. 813-832.
+
+- Evolutionary synthesis of circuit topology\
+  ROJEC, Žiga, BÜRMEN, Arpad, FAJFAR, Iztok. Analog circuit topology synthesis by means of evolutionary computation. Engineering applications of artificial intelligence. 2019, vol. 80, pp. 48-65. 
+  
+  KUNAVER, Matevž. Grammatical evolution-based analog circuit synthesis. Inf. MIDEM, 2019, vol. 49. 
+
+- Á. Bűrmen, "PyOPUS - a Python library for design automation," presented at the Free Silicon Conference 2024 (FSiC 2024), Paris, France, Jun. 19–21, 2024. Available: https://wiki.f-si.org/index.php?title=PyOpus_-_a_Python_library_for_design_automation
+
+
 # How to cite PyOPUS
 
 Á. Bűrmen, "PyOPUS - a Python library for design automation," presented at the Free Silicon Conference 2024 (FSiC 2024), Paris, France, Jun. 19–21, 2024. Available: [https://wiki.f-si.org/index.php?title=PyOpus_-_a_Python_library_for_design_automation](https://wiki.f-si.org/index.php?title=PyOpus_-_a_Python_library_for_design_automation)
