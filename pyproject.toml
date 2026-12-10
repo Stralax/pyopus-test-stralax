@@ -48,7 +48,8 @@ dependencies = [
 	"pyqtgraph", 
 	"lxml",  
 	"pandas", 
-	"pyside6", 
+	"pyside6",
+	"psutil",
 ]
 dynamic = [ "version" ]
 

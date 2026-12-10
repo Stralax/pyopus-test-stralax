@@ -8,7 +8,8 @@ from .tasks import taskDumper
 from .mpidump import dumpMPI, generateVMLayout, dumpHostsFile
 from .convert import convertProject, convertConfig
 from .fixproject import projectFixer
-from .tasksmonitor import readTaskStatus, QPTasksMonitor
+from .tasksmonitor import readTaskStatus, readTaskInfo, QPTasksMonitor
+from .liveness import heartbeatFile
 from . import guiglobals
 from .. import PyOpusError
 
@@ -16,16 +17,19 @@ import os, sys, json, shutil, time, signal
 from pprint import pprint
 
 __all__ = [
-	'TaskCtlError', 'activeStates', 'findTask', 'resultsExist',
+	'TaskCtlError', 'activeStates', 'unlockStates', 'findTask', 'resultsExist',
 	'removeTaskFolder', 'dumpTask', 'launchTask', 'requestStop', 'unlockTask',
-	'runActions',
+	'lostMessage', 'runActions',
 ]
 
 # States in which a task must not be started or cleared
 activeStates=[ "starting", "running", "stopping" ]
 
+# States in which a task can be unlocked without --force
+unlockStates=[ "lost", "error" ]
+
 # Lock files and other files removed by unlock
-unlockFiles=[ "lock.request", "lock.response", "vmlayout", "hosts" ]
+unlockFiles=[ "lock.request", "lock.response", "vmlayout", "hosts", heartbeatFile ]
 
 class TaskCtlError(PyOpusError):
 	def __init__(self, message, *args):
@@ -275,6 +279,22 @@ def unlockTask(name):
 		except Exception:
 			raise TaskCtlError("Failed to remove '"+p+"'.")
 
+def lostMessage(name, pid, engineAlive, refusal=None):
+	"""
+	Returns the text describing lost task *name* whose engine process
+	*pid* is alive (*engineAlive* is ``True``), gone, or unknown.
+	*refusal* (e.g. ``"cannot start it"``) is inserted before the hint.
+	"""
+	if engineAlive:
+		txt=f"Task '{name}' is lost, engine still running (pid {pid})"
+		hint="Terminate it, then use --unlock."
+	else:
+		txt=f"Task '{name}' is lost (stale lock files)"
+		hint="Use --unlock."
+	if refusal is not None:
+		txt+=", "+refusal
+	return txt+". "+hint
+
 #
 # Command line actions
 #
@@ -328,14 +348,15 @@ def _waitState(name, doneStates, timeout, period=0.1):
 			return state
 		time.sleep(period)
 
-def runActions(projectPath, actions, overwrite=False, log=_defaultLog):
+def runActions(projectPath, actions, overwrite=False, force=False, log=_defaultLog):
 	"""
 	Performs command line *actions* on tasks of project *projectPath*.
 	*actions* is a list of (action, taskName, timeout, waitTimeout)
 	tuples. *timeout* (in ms) applies to start, start-parallel, stop,
 	and unlock. *waitTimeout* (in s, ``None`` for infinity) applies to
 	wait. Actions are performed in the order given. The first error
-	aborts the sequence.
+	aborts the sequence. Unlock is allowed only for lost tasks and tasks
+	with inconsistent lock files unless *force* is ``True``.
 
 	Returns the exit code: 0 on success, 1 on error. Actions
 	``status`` and ``finished`` end the sequence with their own
@@ -360,7 +381,9 @@ def runActions(projectPath, actions, overwrite=False, log=_defaultLog):
 		if taskData is None:
 			return fail(f"Design task '{name}' not found in project.")
 
-		state, startTime, pid, exitStatus = readTaskStatus(name)
+		info=readTaskInfo(name)
+		state, pid, exitStatus = info['state'], info['pid'], info['exitStatus']
+		lostTxt=lostMessage(name, pid, info['engineAlive'])
 
 		if action=="status":
 			if state in [ "starting", "running" ] or (state=="finished" and exitStatus==0):
@@ -371,6 +394,9 @@ def runActions(projectPath, actions, overwrite=False, log=_defaultLog):
 			elif state=="stopping":
 				log(f"Task '{name}' is stopping.", isError=True)
 				return 3
+			elif state=="lost":
+				log(lostTxt, isError=True)
+				return 4
 			else:
 				log(f"Task '{name}' state is '{state}'.", isError=True)
 				return 1
@@ -382,6 +408,8 @@ def runActions(projectPath, actions, overwrite=False, log=_defaultLog):
 			return 1
 
 		elif action=="clear":
+			if state=="lost":
+				return fail(lostMessage(name, pid, info['engineAlive'], "cannot clear results"))
 			if state in activeStates:
 				return fail(f"Task '{name}' is {state}, cannot clear results.")
 			try:
@@ -396,6 +424,8 @@ def runActions(projectPath, actions, overwrite=False, log=_defaultLog):
 
 		elif action=="start" or action=="start-parallel":
 			mpi=action=="start-parallel"
+			if state=="lost":
+				return fail(lostMessage(name, pid, info['engineAlive'], "cannot start it"))
 			if state in activeStates:
 				return fail(f"Task '{name}' is {state}, cannot start it.")
 			if mpi and not guiglobals.mpiSupported:
@@ -414,11 +444,13 @@ def runActions(projectPath, actions, overwrite=False, log=_defaultLog):
 			except (QPDumpError, OSError) as e:
 				return fail(str(e))
 
-			state=_waitState(name, [ "running", "finished", "error" ], timeout/1000.0)
+			state=_waitState(name, [ "running", "finished", "error", "lost" ], timeout/1000.0)
 			if state=="running" or state=="finished":
 				log(f"Task '{name}' started.")
 			elif state=="starting":
 				return fail(f"Task '{name}' did not start in {timeout} ms.")
+			elif state=="lost":
+				return fail(lostMessage(name, None, None))
 			else:
 				return fail(f"Task '{name}' failed to start, state is '{state}'.")
 
@@ -426,6 +458,8 @@ def runActions(projectPath, actions, overwrite=False, log=_defaultLog):
 			if state=="finished":
 				log(f"Task '{name}' is not running.")
 				continue
+			if state=="lost":
+				return fail(lostMessage(name, pid, info['engineAlive'], "cannot stop it"))
 			if state not in [ "running", "stopping" ]:
 				return fail(f"Task '{name}' is {state}, cannot stop it.")
 			if state=="running":
@@ -434,15 +468,25 @@ def runActions(projectPath, actions, overwrite=False, log=_defaultLog):
 				except (TaskCtlError, OSError) as e:
 					return fail(str(e)+" Terminate it manually and use --unlock.")
 
-			state=_waitState(name, [ "finished", "error" ], timeout/1000.0)
+			state=_waitState(name, [ "finished", "error", "lost" ], timeout/1000.0)
 			if state=="finished":
 				log(f"Task '{name}' stopped.")
 			elif state=="stopping":
 				return fail(f"Task '{name}' did not stop in {timeout} ms.")
+			elif state=="lost":
+				info=readTaskInfo(name)
+				return fail(lostMessage(name, info['pid'], info['engineAlive']))
 			else:
 				return fail(f"Task '{name}' failed to stop, state is '{state}'.")
 
 		elif action=="unlock":
+			if state not in unlockStates and not force:
+				return fail(
+					f"Task '{name}' is {state}. Only lost tasks and tasks with inconsistent "
+					"lock files can be unlocked. Use --force to unlock it anyway."
+				)
+			if state=="lost" and info['engineAlive']:
+				log(f"Warning: engine of task '{name}' is still running (pid {pid}).", isError=True)
 			try:
 				unlockTask(name)
 			except TaskCtlError as e:
@@ -454,10 +498,12 @@ def runActions(projectPath, actions, overwrite=False, log=_defaultLog):
 			log(f"Task '{name}' unlocked.")
 
 		elif action=="wait":
+			if state=="lost":
+				return fail(lostTxt)
 			if state not in activeStates+[ "finished" ]:
 				return fail(f"Task '{name}' is {state}, cannot wait for it.")
 
-			state=_waitState(name, [ "finished", "error", "ready" ], waitTimeout, period=0.5)
+			state=_waitState(name, [ "finished", "error", "ready", "lost" ], waitTimeout, period=0.5)
 
 			if state=="finished":
 				exitStatus=readTaskStatus(name)[3]
@@ -467,6 +513,9 @@ def runActions(projectPath, actions, overwrite=False, log=_defaultLog):
 					return fail(f"Task '{name}' finished with exit status {exitStatus}.")
 			elif state in activeStates:
 				return fail(f"Task '{name}' is still {state} after {waitTimeout:g} s.")
+			elif state=="lost":
+				info=readTaskInfo(name)
+				return fail(lostMessage(name, info['pid'], info['engineAlive']))
 			else:
 				return fail(f"Task '{name}' is {state}, waiting aborted.")
 

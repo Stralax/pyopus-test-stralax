@@ -3,13 +3,14 @@ from PySide6.QtGui import *
 from PySide6.QtCore import *
 
 from .fstools import *
+from .liveness import processAlive, heartbeatAge, lostThreshold
 from . import guiglobals
 from .. import PyOpusError
 
 import os, os.path, time, math, json, signal
 
 __all__ = [
-	'QPTasksMonitorError', 'QPTasksMonitor', 'readTaskStatus'
+	'QPTasksMonitorError', 'QPTasksMonitor', 'readTaskStatus', 'readTaskInfo'
 ]
 
 # lock.request
@@ -17,22 +18,37 @@ __all__ = [
 #   timestamp starting
 # at stop request
 #   timestamp stopping
-#   
+#
 # lock.response
-# at start
-#   timestamp started pid
+# at launcher start
+#   timestamp launcher pid createtime host namespace
+# at engine start
+#   timestamp started pid (0xpid) createtime
 # at end
 #   timestamp finished status
+#
+# heartbeat file in the task folder, touched by the launcher every 10 s
 
 # States:
 #  ready     = no tags / can start
-#  starting  = starting !started !finished 
+#  starting  = starting !started !finished
 #  running   = starting started  !stopping !finished / can stop
-#  stopping  = starting started stopping !finished 
+#  stopping  = starting started stopping !finished
 #  finished  = starting started ?stopping finished / can start
+#  lost      = starting, running, or stopping, but the launcher is gone
+#              (dead process on this host, heartbeat older than 60 s, or
+#              no heartbeat 60 s after starting) / can unlock
 #  error     = undefined (error reading state)
 # message: started @ transition starting -> running or initial -> running
 #          stopped @ transition running -> finished or stopping -> finished
+
+def _parseFloat(s):
+	# None if s is not a float (e.g. "None" written when the create time
+	# could not be obtained)
+	try:
+		return float(s.strip())
+	except Exception:
+		return None
 
 class QPTasksMonitorError(PyOpusError):
 	def __init__(self, message, *args):
@@ -157,14 +173,22 @@ class QPTasksMonitor(QObject):
 	# Reads only the lock files, does not need a QPTasksMonitor object
 	@staticmethod
 	def readTaskStatus(taskName):
+		info=QPTasksMonitor.readTaskInfo(taskName)
+		return info['state'], info['startTime'], info['pid'], info['exitStatus']
+
+	@staticmethod
+	def readTaskInfo(taskName):
 		# Defaults
 		state=None
 		startTime=None
 		pid=None
 		vmLayout=None
 		exitStatus=None
-		
-		# Tag set 
+		startingTime=None
+		launcher=None
+		engineCtime=None
+
+		# Tag set
 		tags=set([])
 		
 		# Open lock.request
@@ -188,7 +212,10 @@ class QPTasksMonitor(QObject):
 					
 					# Extract
 					timestamp=float(parts[0])
-					tags.add(parts[1].strip())
+					tag=parts[1].strip()
+					tags.add(tag)
+					if tag=="starting":
+						startingTime=timestamp
 		except Exception:
 			pass
 		
@@ -218,6 +245,14 @@ class QPTasksMonitor(QObject):
 						pid=int(parts[2].strip())
 						tags.add(tag)
 						startTime=timestamp
+						if len(parts)>=5:
+							engineCtime=_parseFloat(parts[4])
+					elif tag=="launcher" and len(parts)>=6:
+						# pid, create time, host, namespace
+						launcher=(
+							parts[4].strip(), parts[5].strip(),
+							int(parts[2].strip()), _parseFloat(parts[3])
+						)
 					elif tag=="finished" and len(parts)>=3:
 						exitStatus=int(parts[2].strip())
 						tags.add(tag)
@@ -261,17 +296,45 @@ class QPTasksMonitor(QObject):
 			state="ready"
 		else:
 			state="error"
-		
-		return state, startTime, pid, exitStatus
-	
+
+		# Lost task detection
+		engineAlive=None
+		if state in [ "starting", "running", "stopping" ]:
+			lost=False
+			alive=None if launcher is None else processAlive(*launcher)
+			if alive is False:
+				lost=True
+			elif alive is None:
+				age=heartbeatAge(taskName)
+				if age is not None:
+					lost=age>lostThreshold
+				elif state=="starting" and startingTime is not None:
+					# Launcher never started (it writes the first heartbeat at once)
+					lost=time.time()-startingTime>lostThreshold
+				# Otherwise lock files from an older version, behave as before
+
+			if lost:
+				state="lost"
+				if launcher is not None and pid is not None:
+					engineAlive=processAlive(launcher[0], launcher[1], pid, engineCtime)
+
+		return {
+			'state': state,
+			'startTime': startTime,
+			'pid': pid,
+			'exitStatus': exitStatus,
+			'engineAlive': engineAlive,
+		}
+
 	def blankTask(self):
 		return {
 			# Not polled yet, differs from all states returned by readTaskStatus()
 			'state': None,
 			'startTime': None, 
 			'pid': None, 
-			'vmLayout': None, 
-			'exitStatus': None
+			'vmLayout': None,
+			'exitStatus': None,
+			'engineAlive': None
 		}
 		
 	def poll(self, taskNames=None, sendStatusChanged=True):
@@ -301,15 +364,33 @@ class QPTasksMonitor(QObject):
 				self.status[taskName]=self.blankTask()
 			
 			# Read status
-			state, startTime, pid, exitStatus = self.readTaskStatus(taskName)
-			
+			info=self.readTaskInfo(taskName)
+			state=info['state']
+			startTime=info['startTime']
+			pid=info['pid']
+			exitStatus=info['exitStatus']
+			engineAlive=info['engineAlive']
+
 			# Detect status change
 			oldStatus=self.status[taskName]
-			if oldStatus['state']!=state:
+			if oldStatus['state']!=state or oldStatus['engineAlive']!=engineAlive:
 				st=self.status[taskName]
-				
+				st['engineAlive']=engineAlive
+
 				# Write status information
-				if state=="error":
+				if state=="lost":
+					# Launcher is gone, CPUs are in use only if the engine still runs
+					if engineAlive:
+						vmLayout=self.readVmLayout(taskName)
+						st['vmLayout']=vmLayout
+						self.mergeWithTasksOnHost(taskName, vmLayout)
+					else:
+						self.removeFromTasksOnHost(taskName)
+						st['vmLayout']=None
+					st['startTime']=startTime
+					st['pid']=pid
+					st['exitStatus']=None
+				elif state=="error":
 					st['startTime']=None
 					st['pid']=None
 					st['vmLayout']=None
@@ -385,6 +466,13 @@ class QPTasksMonitor(QObject):
 	def exitStatus(self, taskName):
 		# Assumes task is in finished state
 		return self.status[taskName]['exitStatus']
+
+	def engineAlive(self, taskName):
+		# For lost tasks, True/False/None (unknown)
+		return self.status[taskName]['engineAlive'] if taskName in self.status else None
+
+	def pid(self, taskName):
+		return self.status[taskName]['pid'] if taskName in self.status else None
 	
 	def isRunning(self, taskName):
 		return True if taskName in self.status and self.status[taskName]['state']=="running" else False
@@ -428,4 +516,12 @@ def readTaskStatus(taskName):
 	from the lock files in the task's folder.
 	"""
 	return QPTasksMonitor.readTaskStatus(taskName)
+
+def readTaskInfo(taskName):
+	"""
+	Returns a dictionary with members state, startTime, pid, exitStatus,
+	and engineAlive of task *taskName*. *engineAlive* is set for lost
+	tasks only (``True``, ``False``, or ``None`` if unknown).
+	"""
+	return QPTasksMonitor.readTaskInfo(taskName)
 	

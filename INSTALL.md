@@ -342,7 +342,7 @@ apt-get install \
     python3 python3-venv python3-pip python3-dev \
     python3-numpy python3-numpy-dev python3-scipy python3-matplotlib \
     python3-greenlet python3-mpi4py python3-cvxopt python3-pyqtgraph \
-    python3-lxml python3-pandas \
+    python3-lxml python3-pandas python3-psutil \
     python3-pyside6.qtcore python3-pyside6.qtgui python3-pyside6.qtwidgets \
     python3-build python3-wheel \
     python3-sphinx python3-sphinx-rtd-theme graphviz
@@ -477,7 +477,7 @@ modules, so install Sphinx and the libraries PyOPUS depends on as well:
 
 ```bash
 uv pip install --python <path to virtual environment> sphinx sphinx-rtd-theme \
-    scipy matplotlib greenlet mpi4py cvxopt pyqtgraph lxml pandas pyside6
+    scipy matplotlib greenlet mpi4py cvxopt pyqtgraph lxml pandas pyside6 psutil
 ```
 
 If some of them are not available for free-threaded Python, build only the
@@ -562,7 +562,7 @@ also install Microsoft MPI (see [Windows](#windows)) and the libraries
 PyOPUS depends on:
 
 ```bat
-pip install numpy scipy matplotlib greenlet mpi4py cvxopt pyqtgraph lxml pandas pyside6
+pip install numpy scipy matplotlib greenlet mpi4py cvxopt pyqtgraph lxml pandas pyside6 psutil
 ```
 
 #### 3. Build

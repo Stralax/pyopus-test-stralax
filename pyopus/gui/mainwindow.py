@@ -22,7 +22,7 @@ from .convert import *
 from .dumptools import dumpProject, getVariables, writeFiles, QPDumpError
 from .tasks import taskTitle, taskDumper
 from .mpidump import *
-from .taskctl import dumpTask, launchTask, requestStop, unlockTask, TaskCtlError, runActions
+from .taskctl import dumpTask, launchTask, requestStop, unlockTask, TaskCtlError, runActions, unlockStates
 
 from .treeitems import QPTreeItemProjectRoot, QPTreeItemTasksRoot, taskItemTypes
 
@@ -307,7 +307,7 @@ class QPMainWindow(QMainWindow):
 			status=None
 		else:
 			status=guiglobals.tasksMonitor.state(self.activeTaskName)
-		if status in ["error", "starting", "stopping"]:
+		if status in ["error", "starting", "stopping", "lost"]:
 			self.startTaskAction.setEnabled(False)
 			self.startTaskMPIAction.setEnabled(False)
 			self.stopTaskAction.setEnabled(False)
@@ -331,10 +331,8 @@ class QPMainWindow(QMainWindow):
 			self.taskLogAction.setEnabled(False)
 			self.taskResultsAction.setEnabled(False)
 			
-		if self.activeTaskName is not None:
-			self.unlockTaskAction.setEnabled(True)
-		else:
-			self.unlockTaskAction.setEnabled(False)
+		# Same rule as pyog --unlock without --force
+		self.unlockTaskAction.setEnabled(status in unlockStates)
 	
 	def findTaskByName(self, name):
 		
@@ -445,6 +443,9 @@ class QPMainWindow(QMainWindow):
 	
 	@Slot()
 	def unlockActiveTask(self):
+		if guiglobals.tasksMonitor.state(self.activeTaskName) not in unlockStates:
+			self.log("Only lost tasks and tasks with inconsistent lock files can be unlocked.", isError=True)
+			return
 		if (
 			QMessageBox.warning(
 				None, 
@@ -500,7 +501,9 @@ class QPMainWindow(QMainWindow):
 				self.log("Task '"+name+"' finished.")
 			else:
 				self.log("Task '"+name+"' was interrupted.")
-		
+		elif status=="lost":
+			self.log("Task '"+name+"' is lost (its launcher is gone).", isError=True)
+
 		
 	@Slot()
 	def handleHostsListChanged(self):
@@ -536,6 +539,12 @@ class QPMainWindow(QMainWindow):
 					
 			elif status=="ready":
 				statusTxt = f"Active task '{self.activeTaskName}' ready to be started"
+			elif status=="lost":
+				if guiglobals.tasksMonitor.engineAlive(self.activeTaskName):
+					pid=guiglobals.tasksMonitor.pid(self.activeTaskName)
+					statusTxt = f"Active task '{self.activeTaskName}' is lost, engine still running (pid {pid})"
+				else:
+					statusTxt = f"Active task '{self.activeTaskName}' is lost (stale lock files), use Unlock"
 			else:
 				statusTxt = f"Active task '{self.activeTaskName}' {status}"
 			if ncpu>0:
@@ -1257,6 +1266,7 @@ def main():
 	needProject=False
 	taskActions=[]
 	overwrite=False
+	force=False
 	timeout=10000
 	waitTimeout=None
 	# Task of the last --start, --start-parallel, --log, or --results
@@ -1289,16 +1299,19 @@ def main():
 			print("    --start TASK            start TASK, wait until it is running")
 			print("    --start-parallel TASK   start TASK in MPI mode, wait until it is running")
 			print("    --stop TASK             stop TASK, wait until it is stopped")
-			print("    --unlock TASK           delete the lock files of a dead TASK")
+			print("    --unlock TASK           delete the lock files of a lost TASK or a TASK")
+			print("                            with inconsistent lock files")
 			print("    --wait TASK             wait until TASK is finished, error if it")
-			print("                            finished with exit status other than 0")
+			print("                            finished with exit status other than 0 or")
+			print("                            is lost")
 			print("    --finished TASK         exit code 0 if TASK is finished, 1 if not")
 			print("    --status TASK           exit code 0 if TASK is starting, running, or")
 			print("                            finished with exit status 0, 2 if it finished")
 			print("                            with exit status other than 0, 3 if it is")
-			print("                            stopping, 1 otherwise")
+			print("                            stopping, 4 if it is lost, 1 otherwise")
 			print("    --overwrite             allow --start/--start-parallel to delete")
 			print("                            existing results (any position)")
+			print("    --force                 allow --unlock in any state (any position)")
 			print("    --timeout MS            how long --start, --start-parallel, --stop, and")
 			print("                            --unlock wait (default 10000), applies to the")
 			print("                            actions that follow it")
@@ -1313,10 +1326,14 @@ def main():
 			print("  files are given. The task of the last --start, --start-parallel, --log, or")
 			print("  --results becomes the active task in the GUI. ")
 			print("")
+			print("  A task is lost if its launcher process is gone while the task is")
+			print("  starting, running, or stopping (detected at once on the same host,")
+			print("  otherwise when its heartbeat file is older than 60 s).")
+			print("")
 			print("  Help")
 			print("    "+appName+" [-h|--help]")
 			print("")
-			sys.exit(1)
+			sys.exit(0)
 		elif arg=="--log" or arg=="--results":
 			if ndx+1>=len(sys.argv):
 				argError(f"Option {arg} needs a task name.")
@@ -1342,6 +1359,8 @@ def main():
 			ndx+=1
 		elif arg=="--overwrite":
 			overwrite=True
+		elif arg=="--force":
+			force=True
 		elif arg=="--timeout":
 			try:
 				timeout=int(sys.argv[ndx+1])
@@ -1383,7 +1402,7 @@ def main():
 		if projectName is None:
 			argError("Task actions require a project (.pog) file.")
 		try:
-			code=runActions(projectName, taskActions, overwrite)
+			code=runActions(projectName, taskActions, overwrite, force)
 		except KeyboardInterrupt:
 			# Started tasks are detached and keep running
 			sys.stderr.write("Interrupted.\n")

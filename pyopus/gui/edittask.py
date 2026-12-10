@@ -168,6 +168,15 @@ class QPEditTask(QPEditBase):
 				self.runStatus.setText("Design task was interrupted.\n")
 		elif state=='ready':
 			self.runStatus.setText("Task ready for startup.\n")
+		elif state=='lost':
+			if guiglobals.tasksMonitor.engineAlive(name):
+				self.runStatus.setText(
+					"Design task is lost, its launcher is gone.\n"+
+					f"Engine still running (pid {guiglobals.tasksMonitor.pid(name)}), terminate it and unlock the task.")
+			else:
+				self.runStatus.setText(
+					"Design task is lost, its launcher is gone.\n"+
+					"Unlock the task to start it again.")
 		else:
 			self.runStatus.setText(
 				"Error reading task status.\n"+
