@@ -80,3 +80,7 @@ Tasks can also be run from the command line without opening a GUI window (e.g. i
 pyog miller.pog --start-parallel corners --wait corners
 ```
 The exit code is 0 if the task finished successfully. `pyog -h` lists all task actions (start, stop, wait, status, clear, unlock).
+
+# How to cite PyOPUS
+
+Á. Bűrmen, "PyOPUS - a Python library for design automation," presented at the Free Silicon Conference 2024 (FSiC 2024), Paris, France, Jun. 19–21, 2024. Available: [https://wiki.f-si.org/index.php?title=PyOpus_-_a_Python_library_for_design_automation](https://wiki.f-si.org/index.php?title=PyOpus_-_a_Python_library_for_design_automation)
