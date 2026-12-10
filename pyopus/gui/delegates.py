@@ -21,9 +21,16 @@ class QPComboBox(QComboBox):
 		return QPComboBox.currentData(self)
 	
 	def setCustomData(self, userData):
-		QPComboBox.setCurrentIndex(self, QPComboBox.findData(self, userData))
-	
-	customData=Property("QVariant", getCustomData, setCustomData)
+		# Block signals so that programmatic changes (e.g. QDataWidgetMapper
+		# populating widgets) do not emit currentIndexChanged and trigger
+		# a submit() while the mapper is still loading other widgets.
+		blocked=self.blockSignals(True)
+		try:
+			QPComboBox.setCurrentIndex(self, QPComboBox.findData(self, userData))
+		finally:
+			self.blockSignals(blocked)
+
+	customData=Property("QVariant", getCustomData, setCustomData, user=True)
 	
 
 class QPComboBoxDelegate(QStyledItemDelegate):
@@ -33,8 +40,14 @@ class QPComboBoxDelegate(QStyledItemDelegate):
 	
 	def createEditor(self, parent, option, index):
 		editor=QPComboBox(parent)
+		# Paint an opaque background so the cell's own text does not show
+		# through the editor (the windows11 style draws translucent combos).
+		editor.setAutoFillBackground(True)
 		for item in self.options:
 			editor.addItem(item[0], item[1])
+		# Commit as soon as the user picks an item instead of relying on
+		# focus-out timing (which differs across platforms, e.g. Windows).
+		editor.activated.connect(lambda i, e=editor: self.commitData.emit(e))
 		return editor
 	
 	def setEditorData(self, editor, index):
