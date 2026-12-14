@@ -109,10 +109,10 @@ class QPEditCBDSettings(QPEditBase):
 		self.dm.toFirst()
 		
 		# QCheckBox and QPComboBox change trigger QDataWidgetMapper submit() immediately
-		self.optBox.currentIndexChanged.connect(self.triggerSubmit)
-		self.stopSatisfiedCheckbox.stateChanged.connect(self.triggerSubmit)
-		self.forwardSolutionCheckbox.stateChanged.connect(self.triggerSubmit)
-		self.relevantCornersCheckbox.stateChanged.connect(self.triggerSubmit)
+		self.optBox.activated.connect(self.triggerSubmit)
+		self.stopSatisfiedCheckbox.clicked.connect(self.triggerSubmit)
+		self.forwardSolutionCheckbox.clicked.connect(self.triggerSubmit)
+		self.relevantCornersCheckbox.clicked.connect(self.triggerSubmit)
 		
 		layout = QVBoxLayout(self)
 		layout.setSpacing(4)
@@ -175,7 +175,6 @@ class QPEditCBDSettings(QPEditBase):
 		self.registerModelView(self.agSettingsModel, self.agSettingsWidget)
 		self.registerModelView(self.optSettingsModel, self.optSettingsWidget)
 	
-	@Slot(int)
-	def triggerSubmit(self, i):
+	def triggerSubmit(self, *args):
 		self.dm.submit()
 	

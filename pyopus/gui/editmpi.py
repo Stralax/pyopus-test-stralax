@@ -81,8 +81,8 @@ class QPEditMPI(QPEditBase):
 		self.dm.toFirst()
 		
 		# QCheckBox and QPComboBox change trigger QDataWidgetMapper submit() immediately
-		self.mirrorCheckbox.stateChanged.connect(self.triggerSubmit)
-		self.persistentCheckbox.stateChanged.connect(self.triggerSubmit)
+		self.mirrorCheckbox.clicked.connect(self.triggerSubmit)
+		self.persistentCheckbox.clicked.connect(self.triggerSubmit)
 		
 		layout = QVBoxLayout(self)
 		layout.setSpacing(4)
@@ -123,7 +123,6 @@ class QPEditMPI(QPEditBase):
 	def onMirrorChanged(self, newVal):
 		enableWidget(self.persistentCheckbox, newVal)
 	
-	@Slot(int)
-	def triggerSubmit(self, i):
+	def triggerSubmit(self, *args):
 		self.dm.submit()
 	

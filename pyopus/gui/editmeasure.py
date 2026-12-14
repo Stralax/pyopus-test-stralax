@@ -136,7 +136,7 @@ class QPEditMeasure(QPEditBase):
 		self.dm.toFirst()
 		
 		# QCheckBox and QPComboBox change trigger QDataWidgetMapper submit() immediately
-		self.vectorCheckbox.stateChanged.connect(self.triggerSubmit)
+		self.vectorCheckbox.clicked.connect(self.triggerSubmit)
 		
 		layout.addWidget(QLabel("Measure name", self))
 		layout.addWidget(self.nameBox)
@@ -182,8 +182,7 @@ class QPEditMeasure(QPEditBase):
 		# Handle dataChanged() signal from the model to notify parent about name change 
 		self.model.dataChanged.connect(self.onDataChanged)
 	
-	@Slot(int)
-	def triggerSubmit(self, i):
+	def triggerSubmit(self, *args):
 		self.dm.submit()
 	
 	# @Slot(QModelIndex, QModelIndex, list) # Requires QVector instead of list. Just do not specify types. 

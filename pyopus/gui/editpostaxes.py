@@ -89,16 +89,16 @@ class QPEditPostAxes(QPEditBase):
 		if self.typeBox.findData(self.data[1]['type'])<0:
 			self.typeBox.addItem(values.axesTypeTranslator.toText(self.data[1]['type']), self.data[1]['type'])
 		self.typeBox.setSizePolicy(QSizePolicy.Policy.Maximum, QSizePolicy.Policy.Maximum)
-		self.typeBox.currentIndexChanged.connect(self.triggerSubmit)
+		self.typeBox.activated.connect(self.triggerSubmit)
 		
 		self.aspectCheckbox=QCheckBox(self)
-		self.aspectCheckbox.stateChanged.connect(self.triggerSubmit)
+		self.aspectCheckbox.clicked.connect(self.triggerSubmit)
 		
 		self.xgridCheckbox=QCheckBox(self)
-		self.xgridCheckbox.stateChanged.connect(self.triggerSubmit)
+		self.xgridCheckbox.clicked.connect(self.triggerSubmit)
 		
 		self.ygridCheckbox=QCheckBox(self)
-		self.ygridCheckbox.stateChanged.connect(self.triggerSubmit)
+		self.ygridCheckbox.clicked.connect(self.triggerSubmit)
 		
 		# Map data to widgets
 		self.dm=QDataWidgetMapper(self)
@@ -195,8 +195,7 @@ class QPEditPostAxes(QPEditBase):
 		self.model.dataChanged.connect(self.onDataChanged)
 	
 	# For combo boxes and checkboxes, should be triggered on change
-	@Slot(int)
-	def triggerSubmit(self, i):
+	def triggerSubmit(self, *args):
 		self.dm.submit()
 	
 	# @Slot(QModelIndex, QModelIndex, list) # Requires QVector instead of list. Just do not specify types. 

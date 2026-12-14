@@ -108,7 +108,7 @@ class QPEditHead(QPEditBase):
 		self.simBox.setCurrentIndex(self.simBox.findData(self.data[1]['simulator']))
 
 		# QCheckBox and QPComboBox change trigger QDataWidgetMapper submit() immediately
-		self.simBox.currentIndexChanged.connect(self.triggerSubmit)
+		self.simBox.activated.connect(self.triggerSubmit)
 		
 		layout.addWidget(QLabel("Simulator setup name", self))
 		layout.addWidget(self.nameBox)
@@ -142,8 +142,7 @@ class QPEditHead(QPEditBase):
 		# Handle dataChanged() signal from the model to notify parent about name change 
 		self.model.dataChanged.connect(self.onDataChanged)
 	
-	@Slot(int)
-	def triggerSubmit(self, i):
+	def triggerSubmit(self, *args):
 		self.dm.submit()
 	
 	# @Slot(QModelIndex, QModelIndex, list) # Requires QVector instead of list. Just do not specify types. 

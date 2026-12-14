@@ -90,9 +90,9 @@ class QPEditCBDOutput(QPEditBase):
 		self.dm.toFirst()
 		
 		# QCheckBox and QPComboBox change trigger QDataWidgetMapper submit() immediately
-		self.saveWaveformsBox.currentIndexChanged.connect(self.triggerSubmit)
-		self.keepFilesCheckbox.stateChanged.connect(self.triggerSubmit)
-		self.saveAllCheckbox.stateChanged.connect(self.triggerSubmit)
+		self.saveWaveformsBox.activated.connect(self.triggerSubmit)
+		self.keepFilesCheckbox.clicked.connect(self.triggerSubmit)
+		self.saveAllCheckbox.clicked.connect(self.triggerSubmit)
 		
 		layout = QVBoxLayout(self)
 		layout.setSpacing(4)
@@ -138,7 +138,6 @@ class QPEditCBDOutput(QPEditBase):
 		# Register model/view pairs
 		self.registerModelView(self.model, self.dm)
 	
-	@Slot(int)
-	def triggerSubmit(self, i):
+	def triggerSubmit(self, *args):
 		self.dm.submit()
 	
