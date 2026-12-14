@@ -1,4 +1,4 @@
-"""
+r"""
 **CUTEr problem manager**
 
 Currently works only under Linux.

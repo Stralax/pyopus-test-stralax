@@ -129,7 +129,7 @@ def XatI(x, i):
 	if ia.size==0:
 		return array([])
 	
-	if array(i<0).any() or array(i>xLen-1).any():
+	if (ia<0).any() or (ia>xLen-1).any():
 		raise PyOpusError("Index out of range.")
 	
 	# Interpolate
@@ -346,9 +346,16 @@ def dYdI(y):
 	Returns the derivative of 1-dimensional vector *y* with respect to its 
 	index. 
 
-	Uses 2nd order polynomial interpolation before the actual derivative is 
-	calculated. 
+	Uses 2nd order polynomial interpolation before the actual derivative is
+	calculated. For 2 points linear interpolation is used.
 	"""
+	n=array(y).shape[0]
+	if n==2:
+		dy=y[1]-y[0]
+		return hstack((dy, dy))
+	elif n<2:
+		raise PyOpusError("Vector too short for computing the derivative.")
+
 	# Interpolating polynomial of 2nd order
 	#   indices used	for
 	#   0, 1, 2 		0 and 1
@@ -458,8 +465,16 @@ def integYdX(y, x):
 	
 	The lower limit for integration is ``x[0]`` while the pints in *x* define 
 	the upper limits. This means that the first point of the result (the one 
-	corresponding to ``x[0]``) is 0. 
+	corresponding to ``x[0]``) is 0.
+
+	For 2 points the trapezoidal rule is used.
 	"""
+	n=array(y).shape[0]
+	if n==2:
+		return hstack((0.0, (y[0]+y[1])/2.0*(x[1]-x[0])))
+	elif n<2:
+		raise PyOpusError("Vector too short for computing the integral.")
+
 	# Interpolating polynomial of 2nd order
 	#   indices used	for
 	#   0, 1, 2 		0 and 1
@@ -536,14 +551,14 @@ def DCswingAtGain(output, input, relLevel, type='out'):
 	"""
 	Returns the *input* or *output* interval corresponding to the range where 
 	the gain (slope) of *output(input)* is above *relLevel* times maximal 
-	slope. Only *rellevel* < 1 makes sense in this measurement. 
-	
+	slope.
+
 	*type* specifies what to return
-	
-	* ``out`` - return the *output* values interval 
+
+	* ``out`` - return the *output* values interval
 	* ``in`` - return the *input* values interval
-	
-	*relLevel* must satisfy 0 <= *relLevel* <= 1. 
+
+	*relLevel* must satisfy 0 < *relLevel* < 1.
 	"""
 	# Check
 	if (relLevel<=0) or (relLevel>=1):
@@ -646,9 +661,16 @@ def ACphase(tf, unit='deg', unwrapTol=0.5):
 	* ``deg`` stands for degrees
 	* ``rad`` stands for radians
 	
-	The phase is unwrapped (discontinuities are stiched together to make it 
-	continuous). The tolerance of the unwrapping (in radians) is 
-	*unwrapTol* times ``pi``. 
+	If 0 < *unwrapTol* < 1 the phase is unwrapped (discontinuities are
+	stitched together to make it continuous). A multiple of 2 ``pi`` is added
+	to every jump between consecutive points that is larger than ``pi`` in
+	magnitude so that the jump falls between -``pi`` and ``pi``. Any other
+	value of *unwrapTol* disables unwrapping.
+
+	*unwrapTol* only switches unwrapping on or off. Its value within the
+	(0, 1) interval has no other effect. A wrongly unwrapped phase is
+	caused by a frequency grid that is too coarse and can only be fixed by
+	using more points.
 	"""
 	# Get argument
 	ph=angle(tf)
@@ -734,7 +756,6 @@ def ACbandwidth(tf, scl, filter='lp', levelType='db', level=-3.0):
 	# Handle filter type
 	if filter=='lp':
 		# Get first crossing to the right of the reference position
-		# min() will raise an exception if no crossing is found
 		bwI=filterI(crossI, 'right', crossMaxI)
 		
 		if bwI.size<=0:
@@ -745,9 +766,8 @@ def ACbandwidth(tf, scl, filter='lp', levelType='db', level=-3.0):
 		bw=XatI(scl, bwI)
 	elif filter=='hp':
 		# Get first crossing to the left of the reference position
-		# max() will raise an exception if no crossing is found
-		bwI=filterI(crossI, 'left', crossMaxI).max()
-		
+		bwI=filterI(crossI, 'left', crossMaxI)
+
 		if bwI.size<=0:
 			raise PyOpusError("No crossing to the left from the maximum found.")
 		
@@ -756,9 +776,8 @@ def ACbandwidth(tf, scl, filter='lp', levelType='db', level=-3.0):
 		bw=XatI(scl, bwI)
 	elif filter=='bp':
 		# Get first crossing to the left and the right of the reference position
-		# max(), min() will raise an exception if no crossing is found
-		bwI1=filterI(crossI, 'left', crossMaxI).max()
-		bwI2=filterI(crossI, 'right', crossMaxI).min()
+		bwI1=filterI(crossI, 'left', crossMaxI)
+		bwI2=filterI(crossI, 'right', crossMaxI)
 		
 		if bwI1.size<=0:
 			raise PyOpusError("No crossing to the left from the maximum found.")
@@ -766,8 +785,8 @@ def ACbandwidth(tf, scl, filter='lp', levelType='db', level=-3.0):
 		if bwI2.size<=0:
 			raise PyOpusError("No crossing to the right from the maximum found.")
 		
-		bwI1=bwI1
-		bwI2=bwI2
+		bwI1=bwI1.max()
+		bwI2=bwI2.min()
 		bw=XatI(scl, bwI2)-XatI(scl, bwI1)
 	else:
 		raise PyOpusError("Bad filter type.")
@@ -932,9 +951,10 @@ def Tdelay(sig1, sig2, scl,
 			t1=None, t2=None):
 	"""
 	Calculates the delay of signal *sig2* with respect to signal *sig1*. Both 
-	signals share a common scale *scl*. The delay is the difference in scale 
-	between the point where *sig2* reaches level *lev2*. *edge2* defines the 
-	type of crossing between *sig2* and *lev2* 
+	signals share a common scale *scl*. The delay is the difference in scale
+	between the point where *sig2* reaches level *lev2* and the point where
+	*sig1* reaches level *lev1*. *edge2* defines the type of crossing between
+	*sig2* and *lev2*
 	
 	* ``rising`` - the slope of *sig2* is positive or zero at the crossing
 	* ``falling`` - the slope of *sig2* is negative or zero at the crossing
@@ -957,8 +977,8 @@ def Tdelay(sig1, sig2, scl,
 	the signal (between 0.0 and 1.0) where the 0.0 level is defined as the 
 	*sig1* level at point *t1* on the scale while the 1.0 level is defined as 
 	the *sig1* level at point *t2* on the scale. If *t1* and *t2* are not given 
-	the 0.0 and 1.0 relative levels are taken at the beginning and the end of 
-	*sig2*. 
+	the 0.0 and 1.0 relative levels are taken at the beginning and the end of
+	*sig1*.
 	
 	Similarly *lev2type* defines the meaning of *lev2* with respect to *sig2*, 
 	*t1*, and *t2*. 
@@ -992,7 +1012,7 @@ def Tdelay(sig1, sig2, scl,
 	elif lev2type=='rel':
 		crossI2=IatXval(partsig2, s21+(s22-s21)*lev2, edge2)
 	else:
-		raise PyOpusError("Bad level type for first signal.")
+		raise PyOpusError("Bad level type for second signal.")
 	
 	if skip2>=crossI2.size:
 		raise PyOpusError("No such crossing for second signal.")
@@ -1010,7 +1030,7 @@ def Tshoot(measureType, sig, scl,
 	"""
 	Gets the overshoot or the undershoot of signal *sig* with scale *scl*. The 
 	over/undershoot is measured on the scale interval between *t1* and *t2*. If 
-	*t1* and *t2* are not given the whole signal *sig1* is used in the 
+	*t1* and *t2* are not given the whole signal *sig* is used in the
 	measurement. 
 	
 	The 0.0 and 1.0 relative levels in the signal are defined as the values of 
@@ -1027,7 +1047,7 @@ def Tshoot(measureType, sig, scl,
 	If *measureType* is ``under`` the opposite must hold. 
 	
 	Over/undershoot can be measured as relative (when *outputType* is ``rel``) 
-	or absolute (when *outputType* is ``abs``). Abolute values reflect actual 
+	or absolute (when *outputType* is ``abs``). Absolute values reflect actual 
 	signal values while relative values are measured with respect to the 0.0 
 	and 1.0 relative signal level. 
 	"""
@@ -1125,7 +1145,7 @@ def TedgeTime(edgeType, sig, scl,
 	
 	if lev2type=='abs':
 		sc2=lev2
-	elif lev1type=='rel':
+	elif lev2type=='rel':
 		sc2=s1+(s2-s1)*lev2
 	else:
 		raise PyOpusError("Bad level type for second point.")
@@ -1191,12 +1211,16 @@ def TslewRate(edgeType, sig, scl,
 	(i1, s1, i2, s2)=_refLevel(sig, scl, t1, t2)
 	if lev1type=='abs':
 		sl1=lev1
-	else:
+	elif lev1type=='rel':
 		sl1=s1+(s2-s1)*lev1
+	else:
+		raise PyOpusError("Bad level type for first point.")
 	if lev2type=='abs':
 		sl2=lev2
-	else:
+	elif lev2type=='rel':
 		sl2=s1+(s2-s1)*lev2
+	else:
+		raise PyOpusError("Bad level type for second point.")
 	sigDelta=sl2-sl1
 	
 	# Get edge time
@@ -1250,15 +1274,21 @@ def TsettlingTime(sig, scl,
 	# Get absolute deviation from settled value
 	sigdev=abs(partsig-s2)
 	
-	# Find crossing of absolute deviation with tolerance level
-	crossI=IatXval(sigdev, tolInt, 'any')
-	
-	if crossI.size<=0:
-		raise PyOpusError("No crossing with tolerance level found.")
-	
-	# Take last crossing
-	cross=crossI[-1]
-	
+	# Find last point outside tolerance (deviation equal to tolerance is settled)
+	outside=where(sigdev>tolInt)[0]
+
+	if outside.size<=0:
+		# Signal within tolerance on the whole interval, already settled
+		return 0.0
+
+	k=outside[-1]
+
+	if k>=sigdev.size-1:
+		raise PyOpusError("Signal does not settle within tolerance.")
+
+	# Interpolate crossing with tolerance level between points k and k+1
+	cross=k+(sigdev[k]-tolInt)/(sigdev[k]-sigdev[k+1])
+
 	# Get settling time
 	delta=XatI(partscl, cross)-partscl[0]
 	
@@ -1344,7 +1374,7 @@ class Poverdrive:
 		
 		# Scalarize if diff is 1 long
 		if diff.size==1:
-			diff=diff[0]
+			diff=diff.reshape(-1)[0]
 		
 		return diff
 

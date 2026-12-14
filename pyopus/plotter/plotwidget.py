@@ -27,7 +27,10 @@ import os
 os.environ.setdefault("QT_API", "pyside6")
 
 import matplotlib
-matplotlib.use('QtAgg')
+# Skip backend selection under Sphinx (autodoc). In a headless doc build
+# matplotlib refuses to switch to QtAgg if pyplot was already imported.
+if 'sphinx' not in sys.modules:
+	matplotlib.use('QtAgg')
 from matplotlib import rcParams
 from matplotlib.backends.backend_agg import RendererAgg
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg as FigureCanvas

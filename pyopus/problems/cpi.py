@@ -188,6 +188,18 @@ class RotateF(object):
 		
 		return self.f(xr)
 
+class RotateG(object):
+	"""
+	Rotated gradient evaluator. The gradient of f(Qx) is Q^T g(Qx).
+	"""
+	def __init__(self, g, Q):
+		self.g=g
+		self.Q=Q
+
+	def __call__(self, x):
+		xr=np.dot(self.Q, x.reshape((self.Q.shape[1],1))).reshape(self.Q.shape[1])
+		return np.dot(self.Q.T, np.asarray(self.g(xr)).reshape(self.Q.shape[0]))
+
 class RotateC(object):
 	"""
 	Rotated constraints evaluator. 
@@ -237,19 +249,21 @@ class RotateFC(object):
 
 class RotateCG(object):
 	"""
-	Rotated constraints Jacobian evaluator. 
+	Rotated constraints Jacobian evaluator. The Jacobian of c(Qx) is J(Qx) Q.
+	The Jacobian of the constraints obtained from bounds (Qx)[cndx] is
+	Q[cndx,:].
 	"""
 	def __init__(self, cg, Q, cndx):
 		self.cg=cg
 		self.Q=Q
 		self.cndx=cndx
-	
+
 	def __call__(self, x):
 		xr=np.dot(self.Q, x.reshape((self.Q.shape[1],1))).reshape(self.Q.shape[1])
-		J=self.cg(xr)
+		J=np.asarray(self.cg(xr)).reshape((-1, self.Q.shape[0]))
 		return np.concatenate((
-			J, 
-			Q[self.cndx,:]
+			np.dot(J, self.Q),
+			self.Q[self.cndx,:]
 		), axis=0)
 
 def rotateProblem(itf, Q, extremeBarrierBounds=False):
@@ -314,7 +328,7 @@ def rotateProblem(itf, Q, extremeBarrierBounds=False):
 		else:
 			rotItf["f"]=RotateF(itf["f"], Q)
 	if itf["g"] is not None:
-		rotItf["g"]=RotateF(itf["g"], Q)
+		rotItf["g"]=RotateG(itf["g"], Q)
 	if itf["c"] is not None:
 		rotItf["c"]=RotateC(itf["c"], Q, cndx)
 	if itf["fc"] is not None:

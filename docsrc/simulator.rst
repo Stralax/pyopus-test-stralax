@@ -9,6 +9,7 @@
    
    simulator.base.rst
    simulator.spiceopus.rst
+   simulator.vacask.rst
    simulator.ngspice.rst
    simulator.xyce.rst
    simulator.spectre.rst

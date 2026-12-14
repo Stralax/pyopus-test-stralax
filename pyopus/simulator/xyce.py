@@ -8,7 +8,7 @@ Xyce is a free simulator written from scratch at Sandia National Laboratories.
 
 Xyce can run only one analysis per simulator invocation. The save directive 
 philosopy is radically different from that of the other simulators supported 
-by PyOpus. We try hard to make this interface similar to thos of other
+by PyOPUS. We try hard to make this interface similar to thos of other
 simulators, but one can only do so much. 
 
 As with other simulators the ``temperature`` parameter which represents the 
@@ -285,7 +285,7 @@ def an_op():
 	point analysis. 
 	
 	Performs a single point dc sweep of a voltage source named 
-	``dummy___`` added by PyOpus. 
+	``dummy___`` added by PyOPUS.
 	"""
 	return ('dc', '.dc dummy___ list 1')
 

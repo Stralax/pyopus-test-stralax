@@ -873,9 +873,13 @@ class QPTableModel(QAbstractTableModel):
 		self.endMoveRows()
 		
 	def forceRefresh(self):
+		rows=self.rowCount(QModelIndex())
+		cols=self.columnCount(QModelIndex())
+		if rows<=0 or cols<=0:
+			return
 		self.dataChanged.emit(
-			self.index(0, 0, QModelIndex()), 
-			self.index(self.rowCount(QModelIndex())-1,self.columnCount(QModelIndex())-1, QModelIndex())
+			self.index(0, 0, QModelIndex()),
+			self.index(rows-1, cols-1, QModelIndex())
 		)
 		
 	def setData(self, index, value, role):

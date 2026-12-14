@@ -47,7 +47,7 @@ The solution to these problems in PyOPUS is to use mirroring. Mirroring is
 configured through two environmental variables. ``PARALLEL_LOCAL_STORAGE`` 
 specifies the path to the folder where the folders for the local storage of 
 input and intermediate files will be created. If this environmental variable is 
-not specified a reasonable default is used (spedified by the :mod:`tempfile` 
+not specified a reasonable default is used (specified by the :mod:`tempfile` 
 module). 
 
 The ``PARALLEL_MIRRORED_STORAGE`` environmental variable specifies a 
@@ -58,14 +58,9 @@ for the second, the third, etc. paths listed in ``PARALLEL_MIRRORED_STORAGE``.
 Under Windows the list separator is semicolon (``;``). 
 
 The ``PARALLEL_MIRRORED_STORAGE`` environmental variable must be set on all 
-hosts in a virtual machine, if mirroring is used. It is usually set to 
-``/localhome/USERNAME`` which must physically reside on the local machine. 
-``PARALLEL_MIRRORED_STORAGE`` should be writeable by the user that is running 
-the spawned processes. 
-
-If ``PARALLEL_MIRRORED_STORAGE`` is not set the default under Linux is to 
-use the user's home folder. Under Windows the current folder is used by 
-default. 
+hosts in a virtual machine, if mirroring is used. If it is not set the default
+under Linux is to use the user's home folder. Under Windows the current folder 
+is used by default. 
 
 Both ``PARALLEL_LOCAL_STORAGE`` and ``PARALLEL_MIRRORED_STORAGE`` can use UNIX 
 style user home directory expansion (e.g. ``~user`` expands to ``/home/user``). 
@@ -289,7 +284,19 @@ def translateToAbstractPath(path):
 			return (index, suffix)
 	
 	# Failed to translate
-	raise PyOpusError(DbgMsg("VM", "'"+path+"' not in PARALLEL_MIRRORED_STORAGE."))
+	if ParallelMirroredStorageIsDefault:
+		origin="PARALLEL_MIRRORED_STORAGE is not set, using the default"
+	else:
+		origin="PARALLEL_MIRRORED_STORAGE is set"
+	checked="\n".join("  "+d for d in ParallelMirroredStorage)
+	raise PyOpusError(DbgMsg("VM",
+		f"'{path}' (resolved to '{canonical}')\n"
+		f"is not under any mirrored storage directory.\n"
+		f"{origin};\n"
+		f"checked:\n{checked}\n"
+		f"Set PARALLEL_MIRRORED_STORAGE to include a directory containing "
+		f"'{canonical}' on all hosts and make sure it is mounted."
+	))
 	
 def translateToActualPath(index, relPath):
 	"""
@@ -1056,6 +1063,7 @@ else:
 # colon separated list, all must specify a list of same length with
 # directories in the same order as they appear across hosts. 
 if 'PARALLEL_MIRRORED_STORAGE' in environ:
+	ParallelMirroredStorageIsDefault=False
 	ParallelMirroredStorage=environ['PARALLEL_MIRRORED_STORAGE']
 	
 	if platform.platform().startswith('Windows'):
@@ -1087,6 +1095,7 @@ if 'PARALLEL_MIRRORED_STORAGE' in environ:
 	
 	del mirrored
 else:
+	ParallelMirroredStorageIsDefault=True
 	if platform.platform().startswith('Windows'):
 		# Reasonable default for Windows is the current working directory
 		ParallelMirroredStorage=[os.path.realpath(os.getcwd())]

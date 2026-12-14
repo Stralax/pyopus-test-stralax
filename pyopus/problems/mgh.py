@@ -1833,7 +1833,7 @@ class GaoHanAlmostQuadratic(MGH):
 		return (
 			dot(dot(x.reshape(1,self.n), self.D), x.reshape(self.n,1))
 			+ self.sigma*(dot(dot(x.reshape(1,self.n), self.B), x.reshape(self.n,1)))**2
-		)
+		).item()
 	
 	def g(self, x):
 		return (

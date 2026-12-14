@@ -20,13 +20,19 @@
 # -- Project information -----------------------------------------------------
 
 project = 'PyOPUS'
-copyright = '2019-2025, Arpad Buermen'
+copyright = '2019-2026, Arpad Buermen'
 author = 'Arpad Buermen'
 
+# Version from VERSION file or git tags (same as the package version)
+import os, sys, re
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'buildtools'))
+from version import fileVersion, gitVersion, root as _srcRoot
+sys.path.pop(0)
+
+# The full version, including post release and local version label
+release = fileVersion(_srcRoot) or gitVersion(_srcRoot) or 'unknown'
 # The short X.Y version
-version = '0.2'
-# The full version, including alpha/beta/rc tags
-release = '0.2'
+version = re.match(r'[0-9]+(\.[0-9]+)?', release).group(0) if release[0].isdigit() else release
 
 
 # -- General configuration ---------------------------------------------------

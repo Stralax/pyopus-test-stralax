@@ -63,6 +63,15 @@ def daemonLaunch(cmdLineList):
 		info.wShowWindow = subprocess.SW_HIDE
 		p=subprocess.Popen(cmdLineList, startupinfo=info)
 	else:
-		# Under Linux daemonize it with double fork, wait for stage 1 to return
-		p=subprocess.Popen([sys.executable, '-m', 'pyopus.gui.daemonize']+cmdLineList)
+		# Under Linux daemonize it with double fork, wait for stage 1 to return.
+		# Detach it from our stdin/stdout/stderr, otherwise a pipe reading our
+		# output stays open until the task finishes. Start it in a new session
+		# so that Ctrl-C (SIGINT) and SIGHUP sent to our process group do not
+		# kill the launcher and the task. Stage 2 inherits both.
+		# The launcher writes everything to the task log.
+		p=subprocess.Popen(
+			[sys.executable, '-m', 'pyopus.gui.daemonize']+cmdLineList,
+			stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+			start_new_session=True
+		)
 		p.wait()

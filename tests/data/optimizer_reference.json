@@ -1,0 +1,670 @@
+{
+ "boxcomplex": {
+  "Rosenbrock_2": {
+   "f": 2.2307198399371432e-07,
+   "niter": 328
+  }
+ },
+ "coordinate": {
+  "Rosenbrock_2": {
+   "f": 1.0662825851251133e-07,
+   "niter": 17293
+  }
+ },
+ "de": {
+  "SchwefelA_10": {
+   "f": 0.011710698553071424,
+   "niter": 7550
+  }
+ },
+ "grnm": {
+  "Bard_3": {
+   "f": 0.008214877306578971,
+   "niter": 454
+  },
+  "Beale_2": {
+   "f": 1.9129876951609536e-29,
+   "niter": 143
+  },
+  "Biggs EXP6_6": {
+   "f": 1.422083511676025e-20,
+   "niter": 4711
+  },
+  "Box 3D_3": {
+   "f": 3.86735874942912e-20,
+   "niter": 9136
+  },
+  "Brown almost-linear_5": {
+   "f": 4.8021133235995917e-20,
+   "niter": 850
+  },
+  "Brown almost-linear_7": {
+   "f": 2.5414481618140415e-19,
+   "niter": 1964
+  },
+  "Brown and Dennis_4": {
+   "f": 85822.20162635628,
+   "niter": 522
+  },
+  "Brown badly scaled_2": {
+   "f": 7.014145979045665e-13,
+   "niter": 575
+  },
+  "Extended Powell Singular_12": {
+   "f": 6.652198001162729e-26,
+   "niter": 16468
+  },
+  "Extended Powell Singular_8": {
+   "f": 1.7403743320661761e-31,
+   "niter": 5292
+  },
+  "Extended Rosenbrock_10": {
+   "f": 4.0267073592421936e-17,
+   "niter": 12555
+  },
+  "Extended Rosenbrock_6": {
+   "f": 3.4124026313393025e-19,
+   "niter": 2429
+  },
+  "Extended Rosenbrock_8": {
+   "f": 1.2763937449098112e-17,
+   "niter": 4358
+  },
+  "Freudenstein and Roth_2": {
+   "f": 48.98425367924003,
+   "niter": 329
+  },
+  "Gaussian_3": {
+   "f": 1.1279327696248769e-08,
+   "niter": 235
+  },
+  "Gulf research and developement_3": {
+   "f": 8.143714615044554e-27,
+   "niter": 7998
+  },
+  "Helical valley_3": {
+   "f": 8.50684409784031e-20,
+   "niter": 500
+  },
+  "Jennrich and Sampson_2": {
+   "f": 124.36218235561485,
+   "niter": 161
+  },
+  "Kowalik and Osborne_4": {
+   "f": 0.0003075056038492374,
+   "niter": 1013
+  },
+  "McKinnon_2": {
+   "f": -0.25,
+   "niter": 224
+  },
+  "McKinnon_2_simplex": {
+   "f": -0.25,
+   "niter": 227
+  },
+  "Meyer_3": {
+   "f": 87.94585516974867,
+   "niter": 5018
+  },
+  "Osborne 1_5": {
+   "f": 5.4648946974854356e-05,
+   "niter": 1880
+  },
+  "Osborne 2_11": {
+   "f": 0.04013773629354778,
+   "niter": 3787
+  },
+  "Penalty II_10": {
+   "f": 0.00029366053745674616,
+   "niter": 35159
+  },
+  "Penalty II_4": {
+   "f": 9.376293007355442e-06,
+   "niter": 3728
+  },
+  "Penalty I_10": {
+   "f": 7.087651467090383e-05,
+   "niter": 14174
+  },
+  "Penalty I_4": {
+   "f": 2.249977500899942e-05,
+   "niter": 2027
+  },
+  "Powell badly scaled_2": {
+   "f": 2.812561407384725e-25,
+   "niter": 1447
+  },
+  "Powell singular_4": {
+   "f": 4.2573905056338324e-29,
+   "niter": 1564
+  },
+  "Quadratic_16": {
+   "f": 1.2724247521131726e-18,
+   "niter": 3507
+  },
+  "Quadratic_24": {
+   "f": 3.508585904841431e-18,
+   "niter": 6615
+  },
+  "Quadratic_4": {
+   "f": 5.5220263365470826e-30,
+   "niter": 311
+  },
+  "Quadratic_8": {
+   "f": 5.997699818801373e-19,
+   "niter": 1470
+  },
+  "Rosenbrock function_2": {
+   "f": 8.433200121223749e-20,
+   "niter": 1307
+  },
+  "Trigonometric_10": {
+   "f": 7.317712526546789e-19,
+   "niter": 1648
+  },
+  "Variably dimensioned_8": {
+   "f": 1.070791543656673e-17,
+   "niter": 3143
+  },
+  "Watson_6": {
+   "f": 0.002287670053552838,
+   "niter": 2690
+  },
+  "Wood_4": {
+   "f": 5.715618371095966e-19,
+   "niter": 1120
+  }
+ },
+ "hj": {
+  "Rosenbrock_2": {
+   "f": 1.0662825851066347e-07,
+   "niter": 27937
+  }
+ },
+ "nm": {
+  "Bard_3": {
+   "f": 0.008214877306578968,
+   "niter": 333
+  },
+  "Beale_2": {
+   "f": 2.4557665716203833e-19,
+   "niter": 170
+  },
+  "Biggs EXP6_6": {
+   "f": 0.005655649925499788,
+   "niter": 1379
+  },
+  "Box 3D_3": {
+   "f": 0.07558874075499743,
+   "niter": 514
+  },
+  "Brown almost-linear_5": {
+   "f": 1.0320980387818969e-20,
+   "niter": 820
+  },
+  "Brown almost-linear_7": {
+   "f": 6.667078135641193e-20,
+   "niter": 1872
+  },
+  "Brown and Dennis_4": {
+   "f": 85822.20162635628,
+   "niter": 659
+  },
+  "Brown badly scaled_2": {
+   "f": 2.3305461738629237e-17,
+   "niter": 332
+  },
+  "Extended Powell Singular_12": {
+   "f": 5.525885991166536e-06,
+   "niter": 7300
+  },
+  "Extended Powell Singular_8": {
+   "f": 5.131643499495452e-07,
+   "niter": 2579
+  },
+  "Extended Rosenbrock_10": {
+   "f": 9.723378323123459,
+   "niter": 100002
+  },
+  "Extended Rosenbrock_6": {
+   "f": 5.22475293185189e-20,
+   "niter": 4321
+  },
+  "Extended Rosenbrock_8": {
+   "f": 2.7928636139427873e-19,
+   "niter": 15462
+  },
+  "Freudenstein and Roth_2": {
+   "f": 48.984253679239984,
+   "niter": 100002
+  },
+  "Gaussian_3": {
+   "f": 1.1279327696202199e-08,
+   "niter": 245
+  },
+  "Gulf research and developement_3": {
+   "f": 6.970636812782924e-28,
+   "niter": 3759
+  },
+  "Helical valley_3": {
+   "f": 1.8365125952546574e-19,
+   "niter": 369
+  },
+  "Jennrich and Sampson_2": {
+   "f": 124.36218235561478,
+   "niter": 259
+  },
+  "Kowalik and Osborne_4": {
+   "f": 0.00030750560384923767,
+   "niter": 431
+  },
+  "McKinnon_2": {
+   "f": -0.25,
+   "niter": 195
+  },
+  "McKinnon_2_simplex": {
+   "f": 0.0,
+   "niter": 247
+  },
+  "Meyer_3": {
+   "f": 87.94585516997645,
+   "niter": 100000
+  },
+  "Osborne 1_5": {
+   "f": 5.464894697482561e-05,
+   "niter": 1135
+  },
+  "Osborne 2_11": {
+   "f": 0.04013773629354783,
+   "niter": 4912
+  },
+  "Penalty II_10": {
+   "f": 0.0002977888896884816,
+   "niter": 6467
+  },
+  "Penalty II_4": {
+   "f": 9.37629300735544e-06,
+   "niter": 3751
+  },
+  "Penalty I_10": {
+   "f": 7.567536341424791e-05,
+   "niter": 5534
+  },
+  "Penalty I_4": {
+   "f": 2.249977500899937e-05,
+   "niter": 1404
+  },
+  "Powell badly scaled_2": {
+   "f": 2.402934412251751e-25,
+   "niter": 752
+  },
+  "Powell singular_4": {
+   "f": 3.566442076381889e-33,
+   "niter": 1070
+  },
+  "Quadratic_16": {
+   "f": 1.4060695938985652e-17,
+   "niter": 9243
+  },
+  "Quadratic_24": {
+   "f": 0.5146760585855615,
+   "niter": 100000
+  },
+  "Quadratic_4": {
+   "f": 6.328571494566696e-20,
+   "niter": 359
+  },
+  "Quadratic_8": {
+   "f": 8.39984022055159e-19,
+   "niter": 1783
+  },
+  "Rosenbrock function_2": {
+   "f": 8.858256793595055e-20,
+   "niter": 231
+  },
+  "Trigonometric_10": {
+   "f": 2.7950561218792994e-05,
+   "niter": 3203
+  },
+  "Variably dimensioned_8": {
+   "f": 4.667437999590717e-19,
+   "niter": 4044
+  },
+  "Watson_6": {
+   "f": 0.002287670053552413,
+   "niter": 2936
+  },
+  "Wood_4": {
+   "f": 1.6626341581049847e-18,
+   "niter": 683
+  }
+ },
+ "psade": {
+  "SchwefelA_10": {
+   "f": 0.0026399214230927726,
+   "niter": 10000
+  }
+ },
+ "qpmads": {
+  "STYRENE_8": {
+   "f": -28899768.0,
+   "niter": 1000
+  }
+ },
+ "sanm": {
+  "Bard_3": {
+   "f": 0.008214877306578964,
+   "niter": 410
+  },
+  "Beale_2": {
+   "f": 1.9129876951609536e-29,
+   "niter": 147
+  },
+  "Biggs EXP6_6": {
+   "f": 1.5535182705782681e-22,
+   "niter": 3314
+  },
+  "Box 3D_3": {
+   "f": 4.7428380592963776e-21,
+   "niter": 495
+  },
+  "Brown almost-linear_5": {
+   "f": 3.9012577843686725e-20,
+   "niter": 961
+  },
+  "Brown almost-linear_7": {
+   "f": 1.8896530278688687e-18,
+   "niter": 1410
+  },
+  "Brown and Dennis_4": {
+   "f": 85822.20162635628,
+   "niter": 610
+  },
+  "Brown badly scaled_2": {
+   "f": 1.853495174393186e-15,
+   "niter": 580
+  },
+  "Extended Powell Singular_12": {
+   "f": 7.191412616437366e-32,
+   "niter": 16844
+  },
+  "Extended Powell Singular_8": {
+   "f": 6.631211851886294e-30,
+   "niter": 5915
+  },
+  "Extended Rosenbrock_10": {
+   "f": 1.360229505810315e-19,
+   "niter": 8657
+  },
+  "Extended Rosenbrock_6": {
+   "f": 1.6359057945451763e-19,
+   "niter": 2530
+  },
+  "Extended Rosenbrock_8": {
+   "f": 7.849671836448396e-19,
+   "niter": 4601
+  },
+  "Freudenstein and Roth_2": {
+   "f": 48.98425367924001,
+   "niter": 258
+  },
+  "Gaussian_3": {
+   "f": 1.1279327702828585e-08,
+   "niter": 243
+  },
+  "Gulf research and developement_3": {
+   "f": 1.2957705897421526e-27,
+   "niter": 5546
+  },
+  "Helical valley_3": {
+   "f": 1.0880801720186572e-16,
+   "niter": 467
+  },
+  "Jennrich and Sampson_2": {
+   "f": 124.36218235561483,
+   "niter": 161
+  },
+  "Kowalik and Osborne_4": {
+   "f": 0.0003075056038492376,
+   "niter": 603
+  },
+  "McKinnon_2": {
+   "f": -0.25,
+   "niter": 291
+  },
+  "McKinnon_2_simplex": {
+   "f": -0.25,
+   "niter": 218
+  },
+  "Meyer_3": {
+   "f": 87.94585517158552,
+   "niter": 3993
+  },
+  "Osborne 1_5": {
+   "f": 5.4648946974826255e-05,
+   "niter": 1460
+  },
+  "Osborne 2_11": {
+   "f": 0.04013773629354838,
+   "niter": 3775
+  },
+  "Penalty II_10": {
+   "f": 0.000293660537456748,
+   "niter": 33782
+  },
+  "Penalty II_4": {
+   "f": 9.376293007355442e-06,
+   "niter": 3052
+  },
+  "Penalty I_10": {
+   "f": 7.087651467090442e-05,
+   "niter": 9509
+  },
+  "Penalty I_4": {
+   "f": 2.249977500899937e-05,
+   "niter": 2837
+  },
+  "Powell badly scaled_2": {
+   "f": 2.124298386728309e-25,
+   "niter": 1643
+  },
+  "Powell singular_4": {
+   "f": 7.89537326191283e-34,
+   "niter": 1495
+  },
+  "Quadratic_16": {
+   "f": 1.004772097873516e-18,
+   "niter": 3562
+  },
+  "Quadratic_24": {
+   "f": 1.8505484363708265e-18,
+   "niter": 6729
+  },
+  "Quadratic_4": {
+   "f": 5.5220263365470826e-30,
+   "niter": 304
+  },
+  "Quadratic_8": {
+   "f": 3.5829453260485736e-19,
+   "niter": 1171
+  },
+  "Rosenbrock function_2": {
+   "f": 5.4068168607913375e-20,
+   "niter": 425
+  },
+  "Trigonometric_10": {
+   "f": 2.7950561218825124e-05,
+   "niter": 1907
+  },
+  "Variably dimensioned_8": {
+   "f": 5.29380558923232e-18,
+   "niter": 2986
+  },
+  "Watson_6": {
+   "f": 0.002287670053552374,
+   "niter": 2582
+  },
+  "Wood_4": {
+   "f": 1.4751744832496382e-18,
+   "niter": 1192
+  }
+ },
+ "sdnm": {
+  "Bard_3": {
+   "f": 0.008214877306578966,
+   "niter": 387
+  },
+  "Beale_2": {
+   "f": 2.326881442705555e-19,
+   "niter": 202
+  },
+  "Biggs EXP6_6": {
+   "f": 3.274041763210017e-20,
+   "niter": 3900
+  },
+  "Box 3D_3": {
+   "f": 1.940974335322858e-20,
+   "niter": 436
+  },
+  "Brown almost-linear_5": {
+   "f": 4.533298469519415e-20,
+   "niter": 1015
+  },
+  "Brown almost-linear_7": {
+   "f": 1.161676248406646e-18,
+   "niter": 1987
+  },
+  "Brown and Dennis_4": {
+   "f": 85822.20162635631,
+   "niter": 570
+  },
+  "Brown badly scaled_2": {
+   "f": 2.005786078059504e-16,
+   "niter": 515
+  },
+  "Extended Powell Singular_12": {
+   "f": 2.068591274799301e-20,
+   "niter": 31721
+  },
+  "Extended Powell Singular_8": {
+   "f": 3.486041445794105e-23,
+   "niter": 6127
+  },
+  "Extended Rosenbrock_10": {
+   "f": 3.2270965964931976e-18,
+   "niter": 9237
+  },
+  "Extended Rosenbrock_6": {
+   "f": 1.3780797931636144e-19,
+   "niter": 2477
+  },
+  "Extended Rosenbrock_8": {
+   "f": 1.3593134589755665e-18,
+   "niter": 7288
+  },
+  "Freudenstein and Roth_2": {
+   "f": 48.98425367924,
+   "niter": 232
+  },
+  "Gaussian_3": {
+   "f": 1.1279327696260396e-08,
+   "niter": 229
+  },
+  "Gulf research and developement_3": {
+   "f": 5.067799009170134e-28,
+   "niter": 2479
+  },
+  "Helical valley_3": {
+   "f": 6.026661550085566e-19,
+   "niter": 404
+  },
+  "Jennrich and Sampson_2": {
+   "f": 124.36218235561482,
+   "niter": 162
+  },
+  "Kowalik and Osborne_4": {
+   "f": 0.0003075056038492426,
+   "niter": 575
+  },
+  "McKinnon_2": {
+   "f": -0.25,
+   "niter": 199
+  },
+  "McKinnon_2_simplex": {
+   "f": -0.24999999999999983,
+   "niter": 230
+  },
+  "Meyer_3": {
+   "f": 87.94585516993926,
+   "niter": 3194
+  },
+  "Osborne 1_5": {
+   "f": 5.464894697494698e-05,
+   "niter": 1484
+  },
+  "Osborne 2_11": {
+   "f": 0.04013773629357847,
+   "niter": 7320
+  },
+  "Penalty II_10": {
+   "f": 0.00029366053745756495,
+   "niter": 32896
+  },
+  "Penalty II_4": {
+   "f": 9.376293007355446e-06,
+   "niter": 3731
+  },
+  "Penalty I_10": {
+   "f": 7.087651467090826e-05,
+   "niter": 15588
+  },
+  "Penalty I_4": {
+   "f": 2.2499775008999372e-05,
+   "niter": 1809
+  },
+  "Powell badly scaled_2": {
+   "f": 8.755031008151493e-26,
+   "niter": 992
+  },
+  "Powell singular_4": {
+   "f": 2.110556427154865e-27,
+   "niter": 1431
+  },
+  "Quadratic_16": {
+   "f": 2.5099743744587013e-18,
+   "niter": 2939
+  },
+  "Quadratic_24": {
+   "f": 3.950458297068215e-18,
+   "niter": 5857
+  },
+  "Quadratic_4": {
+   "f": 2.7249979145440534e-19,
+   "niter": 522
+  },
+  "Quadratic_8": {
+   "f": 2.3010461990216702e-18,
+   "niter": 1321
+  },
+  "Rosenbrock function_2": {
+   "f": 2.2276221720416522e-20,
+   "niter": 319
+  },
+  "Trigonometric_10": {
+   "f": 2.7950561218829227e-05,
+   "niter": 2155
+  },
+  "Variably dimensioned_8": {
+   "f": 2.7789024494809958e-18,
+   "niter": 3005
+  },
+  "Watson_6": {
+   "f": 0.002287670053552375,
+   "niter": 1817
+  },
+  "Wood_4": {
+   "f": 1.8862877644168717e-18,
+   "niter": 681
+  }
+ }
+}

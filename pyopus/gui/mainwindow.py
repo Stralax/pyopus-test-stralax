@@ -22,6 +22,7 @@ from .convert import *
 from .dumptools import dumpProject, getVariables, writeFiles, QPDumpError
 from .tasks import taskTitle, taskDumper
 from .mpidump import *
+from .taskctl import dumpTask, launchTask, requestStop, unlockTask, TaskCtlError, runActions, unlockStates
 
 from .treeitems import QPTreeItemProjectRoot, QPTreeItemTasksRoot, taskItemTypes
 
@@ -306,7 +307,7 @@ class QPMainWindow(QMainWindow):
 			status=None
 		else:
 			status=guiglobals.tasksMonitor.state(self.activeTaskName)
-		if status in ["error", "starting", "stopping"]:
+		if status in ["error", "starting", "stopping", "lost"]:
 			self.startTaskAction.setEnabled(False)
 			self.startTaskMPIAction.setEnabled(False)
 			self.stopTaskAction.setEnabled(False)
@@ -314,7 +315,7 @@ class QPMainWindow(QMainWindow):
 			self.startTaskAction.setEnabled(False)
 			self.startTaskMPIAction.setEnabled(False)
 			self.stopTaskAction.setEnabled(True)
-		elif status in ["finished", "initial"]:
+		elif status in ["finished", "ready"]:
 			self.startTaskAction.setEnabled(True)
 			self.startTaskMPIAction.setEnabled(True)
 			self.stopTaskAction.setEnabled(False)
@@ -322,7 +323,7 @@ class QPMainWindow(QMainWindow):
 			self.startTaskAction.setEnabled(True)
 			self.startTaskMPIAction.setEnabled(True)
 			self.stopTaskAction.setEnabled(False)
-			
+
 		if self.activeTaskName is not None:
 			self.taskLogAction.setEnabled(True)
 			self.taskResultsAction.setEnabled(True)
@@ -330,10 +331,8 @@ class QPMainWindow(QMainWindow):
 			self.taskLogAction.setEnabled(False)
 			self.taskResultsAction.setEnabled(False)
 			
-		if self.activeTaskName is not None:
-			self.unlockTaskAction.setEnabled(True)
-		else:
-			self.unlockTaskAction.setEnabled(False)
+		# Same rule as pyog --unlock without --force
+		self.unlockTaskAction.setEnabled(status in unlockStates)
 	
 	def findTaskByName(self, name):
 		
@@ -352,242 +351,74 @@ class QPMainWindow(QMainWindow):
 			return
 		taskData=self.data['tasks'][ndx]
 		
-		dumpOK=False
-		
+		# Check if subfolder exists
+		info=fileInfo(name)
+
+		if info['type'] is not None:
+			# Exists
+			confirmed=False
+			if info['type']=='dir':
+				# Folder
+				if (
+					QMessageBox.question(
+						None,
+						"Folder exists, confirm delete",
+						"Folder '"+name+"' exists. By proceeding you will delete it along with all the results it contains. \nAre you sure?",
+						QMessageBox.StandardButton.Yes|QMessageBox.StandardButton.No
+					) == QMessageBox.StandardButton.Yes
+				):
+					confirmed=True
+			else:
+				# File
+				if (
+					QMessageBox.question(
+						None,
+						"File exists, confirm delete",
+						"File '"+name+"' exists. By proceeding you will delete it. \nAre you sure?",
+						QMessageBox.StandardButton.Yes|QMessageBox.StandardButton.No
+					) == QMessageBox.StandardButton.Yes
+				):
+					confirmed=True
+
+			if not confirmed:
+				self.startTaskAction.setEnabled(True)
+				self.startTaskMPIAction.setEnabled(guiglobals.mpiSupported)
+				return
+
+			self.log("\nPreparing folder and files for running task '"+name+"'.")
+
+		# Remove old folder/file, dump the task
 		try:
-			# Check if subfolder exists
-			info=fileInfo(name)
-			
-			if info['type'] is not None:
-				# Exists
-				confirmed=False
-				if info['type']=='dir':
-					# Folder
-					if (
-						QMessageBox.question(
-							None, 
-							"Folder exists, confirm delete", 
-							"Folder '"+name+"' exists. By proceeding you will delete it along with all the results it contains. \nAre you sure?", 
-							QMessageBox.StandardButton.Yes|QMessageBox.StandardButton.No
-						) == QMessageBox.StandardButton.Yes
-					):
-						confirmed=True
-				else:
-					# File
-					if (
-						QMessageBox.question(
-							None, 
-							"File exists, confirm delete", 
-							"File '"+name+"' exists. By proceeding you will delete it. \nAre you sure?", 
-							QMessageBox.StandardButton.Yes|QMessageBox.StandardButton.No
-						) == QMessageBox.StandardButton.Yes
-					):
-						confirmed=True
-				
-				if not confirmed:
-					self.startTaskAction.setEnabled(True)
-					self.startTaskMPIAction.setEnabled(guiglobals.mpiSupported)
-					return
-				
-				self.log("\nPreparing folder and files for running task '"+name+"'.")
-				
-				# Remove it
-				try:
-					self.log("Removing folder/file '"+name+"'.")
-			
-					if info['type']=='dir':
-						shutil.rmtree(name)
-					else:
-						os.remove(name)
-				except Exception:
-					raise QPDumpError("Failed to remove file/folder '"+name+"'.")
-			
-			self.log("Dumping data.")
-			
-			# Create folder 
-			try:
-				os.makedirs(name)
-			except Exception:
-				raise QPDumpError("Failed to create folder '"+name+"'.")
-				
-			# Copy files
-			try:
-				writeFiles(self.data, name)
-			except QPDumpError as e:
-				raise QPDumpError("Error copying files/folders.\n"+str(e))
-			
-			# Dump common part
-			try:
-				dictCommon, varDict = dumpProject(self.data)
-			except QPDumpError as e:
-				raise QPDumpError("Error dumping problem description (common part).\n"+str(e))
-				
-			# Dump task part
-			try:
-				dumper=taskDumper[taskData[1]['type']]
-				dictTask = dumper(self.data, taskData, varDict)
-			except QPDumpError as e:
-				raise QPDumpError("Error dumping problem description (task part).\n"+str(e))
-			
-			# Prepare MPI part
-			if mpi:
-				# MPI settings from task
-				try:
-					dictMPI = dumpMPI(self.data, taskData, varDict)
-				except QPDumpError as e:
-					raise QPDumpError("Error dumping MPI setup (task part).\n"+str(e))
-			
-				# Prepare VM layout
-				try:
-					vmLayout=generateVMLayout(taskData)
-				except QPDumpError as e:
-					raise QPDumpError("Error generating tasks layout.\n"+str(e))
-				
-				# Prepare hosts file
-				try:
-					hostsFileTxt=dumpHostsFile(vmLayout)
-				except QPDumpError as e:
-					raise QPDumpError("Failed to generate hosts file.\n"+str(e))
-				
-			# Write to files
-			if mpi:
-				try:
-					with open(os.path.join(name, "vmlayout"), "w") as f:
-						f.write(json.dumps(vmLayout))
-				except Exception:
-					raise QPDumpError("Failed to write vmlayout file for task '"+name+"'.")
-				
-				try:
-					with open(os.path.join(name, "hosts"), "w") as f:
-						f.write(hostsFileTxt)
-				except Exception:
-					raise QPDumpError("Failed to write hosts file for task '"+name+"'.")
-			
-			try:
-				with open(os.path.join(name, "runme.py"), "w") as f:
-					# Encoding
-					f.write("# -*- coding: UTF-8 -*-\n")
-					f.write("import os, sys, traceback, json\n")
-					f.write("from pyopus.misc.debug import DbgSetup, DbgMsgOut\n")
-					f.write("DbgSetup(True, 1)\n")
-					f.write("\n")
-					
-					# MPI disabled for now
-					if not mpi:
-						f.write("useMPI=False\n")
-					else:
-						f.write("useMPI=True\n")
-						f.write("mpiData="); pprint(dictMPI, stream=f)
-						f.write("\n")
-						
-					f.write("\n")
-					f.write("projData="); pprint(dictCommon, stream=f)
-					f.write("\n")
-					f.write("taskData="); pprint(dictTask, stream=f)
-					f.write("\n")
-					f.write("if __name__=='__main__':\n")
-					
-					# Random seed 0 for default random generator
-					f.write("  import numpy as np\n")
-					f.write("  np.random.seed(0)\n")
-					f.write("\n")
-					
-					# MPI preamble
-					f.write("  if useMPI:\n")
-					f.write("    from pyopus.parallel.mpi import MPI\n")
-					f.write("    from pyopus.parallel.cooperative import cOS\n")
-					f.write("\n")
-					f.write("    cOS.setDebug(mpiData['cosdebug'])\n")
-					f.write("    if mpiData['mirror']:\n")
-					f.write("      vm=MPI(mirrorMap=projData['mirrormap'], persistentStorage=mpiData['persistent'], debug=mpiData['vmdebug'])\n")
-					f.write("    else:\n")
-					f.write("      vm=MPI(debug=mpiData['vmdebug'])\n")
-					f.write("    cOS.setVM(vm)\n")
-					f.write("\n")
-					f.write("    hosts=MPI.vmStatus['hosts']\n")
-					f.write("    slots=MPI.vmStatus['slots']\n")
-					f.write("    DbgMsgOut('VM', f'Process list (total {len(slots)}):')\n")
-					f.write("    for host in hosts.keys():\n")
-					f.write("      DbgMsgOut('VM', f'  Host {host} with {len(hosts[host]['slots'])} process(es)')\n")
-					f.write("      for slot in hosts[host]['slots']:\n")
-					f.write("        DbgMsgOut('VM', f'    slot {slot}: pid=0x{slots[slot]['pid']:x} ({slots[slot]['pid']})')\n")
-					f.write("\n")
-					
-					# SQLite database
-					f.write("  from pyopus.design.sqlite import SQLiteDatabase\n")
-					# f.write("  sqld=SQLiteDatabase(taskData['name']+'.sqlite')\n")
-					f.write("  sqld=SQLiteDatabase(os.path.join('..', taskData['name']+'.sqlite'))\n")
-					f.write("\n")
-					
-					# Start task
-					f.write("  from pyopus.gui.tasks import taskRunner\n\n")
-					f.write("  try:\n")
-					f.write("    runner=taskRunner[taskData['type']]\n")
-					f.write("    runner(projData, taskData, sqld)\n")
-					f.write("  except Exception as e:\n")
-					f.write("    DbgMsgOut('TASK', 'Task terminated due to exception.')\n")
-					f.write("    DbgMsgOut('TASK', traceback.format_exc())\n")
-					f.write("    sys.exit(1)\n")
-					f.write("\n")
-					
-					# MPI finalize
-					f.write("  if useMPI:\n")
-					f.write("    cOS.finalize()\n")
-					
-					f.close()
-				
-				dumpOK=True
-				
-			except Exception:
-				raise QPDumpError("Failed to write startup script for task '"+name+"'.")
-			
+			dumpTask(self.data, taskData, mpi, self.log)
 		except QPDumpError as e:
 			# Enable start button again (we failed)
 			self.startTaskAction.setEnabled(True)
 			self.startTaskMPIAction.setEnabled(guiglobals.mpiSupported)
 			self.log(str(e), isError=True)
-			shutil.rmtree(name)
-			self.log("Removing folder '"+name+"'.")
-		
-		# Spawn, wait for process or failure to start
-		if dumpOK:
-			# Dump OK, write to lock.request to indicate start of launch process
-			with open(os.path.join(name, "lock.request"), "w") as fl:
-				fl.write(f"{time.time():.1f} starting\n")
-				
-			guiglobals.tasksMonitor.poll([name])
-			
-			# Start pyopus.gui.launcher module with task name and optional "mpi"
-			argList=[sys.executable, '-m', 'pyopus.gui.launcher', name]
-			if mpi:
-				nprocStr=str(taskData[1]['mpi']['processors']).strip()
-				argList+=["mpi"]
-				self.log("Task '"+name+"' starting in MPI mode.")
-			else:
-				self.log("Task '"+name+"' starting in single process mode.")
-		
-			daemonLaunch(argList)
-		
+			return
+
+		# Spawn, do not wait for the process
+		launchTask(name, mpi, self.log)
+		guiglobals.tasksMonitor.poll([name])
+
 		# Stop button will be enabled automatically when the run starts
-	
+
 	def stopTask(self, name):
 		# Disable stop action
 		if name==self.activeTaskName:
 			self.stopTaskAction.setEnabled(False)
 		
-		# Write to lock.request to indicate that task is being stopped
-		with open(os.path.join(name, "lock.request"), "a") as fl:
-			fl.write(f"{time.time():.1f} stopping\n")
-			
-		self.log("Stopping task '"+name+"'.")
-		
-		guiglobals.tasksMonitor.poll([name])
-		
+		# Engine pid recorded by the tasks monitor
+		pid=guiglobals.tasksMonitor.status.get(name, {}).get('pid')
+
+		# Mark task as stopping, send SIGTERM
 		try:
-			guiglobals.tasksMonitor.killTask(name)
-		except QPTasksMonitorError as e:
+			requestStop(name, pid, self.log)
+		except TaskCtlError as e:
 			self.stopTaskAction.setEnabled(True)
 			self.log("Failed to terminate task '"+name+"'. Terminate and delete lock.* files manually.", isError=True)
+
+		guiglobals.tasksMonitor.poll([name])
 	
 	@Slot()
 	def createNewTask(self):
@@ -612,6 +443,9 @@ class QPMainWindow(QMainWindow):
 	
 	@Slot()
 	def unlockActiveTask(self):
+		if guiglobals.tasksMonitor.state(self.activeTaskName) not in unlockStates:
+			self.log("Only lost tasks and tasks with inconsistent lock files can be unlocked.", isError=True)
+			return
 		if (
 			QMessageBox.warning(
 				None, 
@@ -625,26 +459,30 @@ class QPMainWindow(QMainWindow):
 		):
 			name=self.activeTaskName
 			try:
-				os.remove(os.path.join(name, "lock.request"))
-				os.remove(os.path.join(name, "lock.response"))
-				os.remove(os.path.join(name, "vmlayout"))
-				os.remove(os.path.join(name, "hosts"))
-			except:
-				pass
+				unlockTask(name)
+			except TaskCtlError as e:
+				self.log(str(e), isError=True)
+
+	def viewTaskLog(self, name):
+		self.logTab(
+			os.path.realpath(os.path.join(name, name+".log"))
+		)
+
+	def viewTaskResults(self, name):
+		self.resultsTab(
+			# os.path.realpath(os.path.join(name, name+".sqlite"))
+			name+".sqlite"
+		)
+
 	@Slot()
 	def viewActiveTaskLog(self):
 		if self.activeTaskName is not None:
-			self.logTab(
-				os.path.realpath(os.path.join(self.activeTaskName, self.activeTaskName+".log"))
-			)
-	
+			self.viewTaskLog(self.activeTaskName)
+
 	@Slot()
 	def viewActiveTaskResults(self):
 		if self.activeTaskName is not None:
-			self.resultsTab(
-				# os.path.realpath(os.path.join(self.activeTaskName, self.activeTaskName+".sqlite"))
-				self.activeTaskName+".sqlite"
-			)
+			self.viewTaskResults(self.activeTaskName)
 	
 	@Slot(str)
 	def handleTaskStatusChanged(self, name):
@@ -663,7 +501,9 @@ class QPMainWindow(QMainWindow):
 				self.log("Task '"+name+"' finished.")
 			else:
 				self.log("Task '"+name+"' was interrupted.")
-		
+		elif status=="lost":
+			self.log("Task '"+name+"' is lost (its launcher is gone).", isError=True)
+
 		
 	@Slot()
 	def handleHostsListChanged(self):
@@ -699,6 +539,12 @@ class QPMainWindow(QMainWindow):
 					
 			elif status=="ready":
 				statusTxt = f"Active task '{self.activeTaskName}' ready to be started"
+			elif status=="lost":
+				if guiglobals.tasksMonitor.engineAlive(self.activeTaskName):
+					pid=guiglobals.tasksMonitor.pid(self.activeTaskName)
+					statusTxt = f"Active task '{self.activeTaskName}' is lost, engine still running (pid {pid})"
+				else:
+					statusTxt = f"Active task '{self.activeTaskName}' is lost (stale lock files), use Unlock"
 			else:
 				statusTxt = f"Active task '{self.activeTaskName}' {status}"
 			if ncpu>0:
@@ -733,7 +579,7 @@ class QPMainWindow(QMainWindow):
 		
 		# Task name
 		self.activeTaskName=taskItem.name().strip() if taskItem is not None else None
-		
+
 		self.updateTaskStatus()
 		self.updateCPUstatus()
 		self.enableTaskActions()
@@ -983,7 +829,18 @@ class QPMainWindow(QMainWindow):
 		# This one cannot be closed
 		ii=self.findWidget(self.tasksWidget)
 		self.tabWidget.setCurrentIndex(ii)
-		
+
+	def selectTask(self, name):
+		# Select task in the design tasks tree, making it the active task.
+		# Does nothing if there is no such task. Does not change the active tab.
+		ndx=self.findTaskByName(name)
+		if ndx is None:
+			return
+		tree=self.tasksWidget.tree
+		index=tree.model().index(ndx, 0, QModelIndex())
+		if index.isValid():
+			tree.selectionModel().setCurrentIndex(index, QItemSelectionModel.SelectionFlag.ClearAndSelect)
+
 	@Slot()
 	def viewHosts(self):
 		ii=self.findWidgetByType(QPHostsEditor)
@@ -1395,7 +1252,169 @@ def main():
 		import ctypes
 		myappid = 'feunilj.pyopus.gui.1' # arbitrary string
 		ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(myappid)
-	
+
+	def argError(msg):
+		sys.stderr.write(msg+"\n")
+		sys.stderr.flush()
+		sys.exit(1)
+
+	# Parse command line before the GUI is created so that help and
+	# errors do not need a display. Tabs are opened in the order given
+	# by the command line, the last one is active.
+	projectName=None
+	actions=[]
+	needProject=False
+	taskActions=[]
+	overwrite=False
+	force=False
+	timeout=10000
+	waitTimeout=None
+	# Task of the last --start, --start-parallel, --log, or --results
+	activeTask=None
+	ndx=1
+	while ndx<len(sys.argv):
+		arg=sys.argv[ndx]
+		if arg=="-h" or arg=="--help":
+			print("PyOPUS GUI usage:")
+			print("  "+appName+" [options] [project_file.pog] [log_file.log] [results_file.sqlite] ...")
+			print("")
+			print("  Open files")
+			print("    project_file.pog      open project (at most one)")
+			print("    log_file.log          open log file in a tab")
+			print("    results_file.sqlite   open results database in a tab")
+			print("")
+			print("  Options (require a project file)")
+			print("    --log TASK       open the log of design task TASK in a tab")
+			print("    --results TASK   open the results of design task TASK in a tab")
+			print("    --tasks          activate the design tasks tab")
+			print("")
+			print("  Other options")
+			print("    --hosts          open the MPI hosts tab")
+			print("    --project        activate the project tab")
+			print("")
+			print("  Tabs are opened in the order given, the last one is active.")
+			print("")
+			print("  Task actions (require a project file, performed without the GUI)")
+			print("    --clear TASK            delete results of TASK (folder TASK and TASK.sqlite)")
+			print("    --start TASK            start TASK, wait until it is running")
+			print("    --start-parallel TASK   start TASK in MPI mode, wait until it is running")
+			print("    --stop TASK             stop TASK, wait until it is stopped")
+			print("    --unlock TASK           delete the lock files of a lost TASK or a TASK")
+			print("                            with inconsistent lock files")
+			print("    --wait TASK             wait until TASK is finished, error if it")
+			print("                            finished with exit status other than 0 or")
+			print("                            is lost")
+			print("    --finished TASK         exit code 0 if TASK is finished, 1 if not")
+			print("    --status TASK           exit code 0 if TASK is starting, running, or")
+			print("                            finished with exit status 0, 2 if it finished")
+			print("                            with exit status other than 0, 3 if it is")
+			print("                            stopping, 4 if it is lost, 1 otherwise")
+			print("    --overwrite             allow --start/--start-parallel to delete")
+			print("                            existing results (any position)")
+			print("    --force                 allow --unlock in any state (any position)")
+			print("    --timeout MS            how long --start, --start-parallel, --stop, and")
+			print("                            --unlock wait (default 10000), applies to the")
+			print("                            actions that follow it")
+			print("    --wait-timeout S        how long --wait waits in seconds (default and")
+			print("                            'forever' mean no limit), applies to the")
+			print("                            actions that follow it")
+			print("")
+			print("  Actions are performed in the order given. The first error aborts the")
+			print("  sequence with exit code 1. --finished and --status end the sequence")
+			print("  with their own exit code. After the actions the GUI is opened only if")
+			print("  tab options (--log, --results, --hosts, --tasks, --project) or .log/.sqlite")
+			print("  files are given. The task of the last --start, --start-parallel, --log, or")
+			print("  --results becomes the active task in the GUI. ")
+			print("")
+			print("  A task is lost if its launcher process is gone while the task is")
+			print("  starting, running, or stopping (detected at once on the same host,")
+			print("  otherwise when its heartbeat file is older than 60 s).")
+			print("")
+			print("  Help")
+			print("    "+appName+" [-h|--help]")
+			print("")
+			sys.exit(0)
+		elif arg=="--log" or arg=="--results":
+			if ndx+1>=len(sys.argv):
+				argError(f"Option {arg} needs a task name.")
+			actions.append([ "tasklog" if arg=="--log" else "taskresults", sys.argv[ndx+1] ])
+			activeTask=sys.argv[ndx+1]
+			needProject=True
+			ndx+=1
+		elif arg=="--tasks":
+			actions.append([ "taskstab", None ])
+			needProject=True
+		elif arg=="--hosts":
+			# Hosts list is not a part of the project
+			actions.append([ "hoststab", None ])
+		elif arg=="--project":
+			actions.append([ "projecttab", None ])
+		elif arg in [ "--clear", "--start", "--start-parallel", "--stop", "--unlock", "--wait", "--finished", "--status" ]:
+			if ndx+1>=len(sys.argv):
+				argError(f"Option {arg} needs a task name.")
+			# Timeouts given so far apply to this action
+			taskActions.append([ arg[2:], sys.argv[ndx+1], timeout, waitTimeout ])
+			if arg in [ "--start", "--start-parallel" ]:
+				activeTask=sys.argv[ndx+1]
+			ndx+=1
+		elif arg=="--overwrite":
+			overwrite=True
+		elif arg=="--force":
+			force=True
+		elif arg=="--timeout":
+			try:
+				timeout=int(sys.argv[ndx+1])
+				if timeout<=0:
+					raise ValueError()
+			except (IndexError, ValueError):
+				argError("Option --timeout needs a positive integer (milliseconds).")
+			ndx+=1
+		elif arg=="--wait-timeout":
+			try:
+				if sys.argv[ndx+1]=="forever":
+					waitTimeout=None
+				else:
+					waitTimeout=float(sys.argv[ndx+1])
+					if not waitTimeout>0:
+						raise ValueError()
+			except (IndexError, ValueError):
+				argError("Option --wait-timeout needs a positive number (seconds) or 'forever'.")
+			ndx+=1
+		elif arg.startswith("-"):
+			argError(f"Unknown option '{arg}'. Use -h for help.")
+		elif arg.rfind(".pog")>=0:
+			if projectName is not None:
+				argError("Multiple project (.pog) files specified.")
+			projectName=os.path.realpath(arg)
+		elif arg.rfind(".log")>=0:
+			actions.append([ "log", os.path.realpath(arg) ])
+		elif arg.rfind(".sqlite")>=0:
+			actions.append([ "results", os.path.realpath(arg) ])
+		else:
+			argError("Unknown file type, file '"+arg+"'.")
+		ndx+=1
+
+	if needProject and projectName is None:
+		argError("Options --log, --results, and --tasks require a project (.pog) file.")
+
+	# Task actions are performed without the GUI
+	if len(taskActions)>0:
+		if projectName is None:
+			argError("Task actions require a project (.pog) file.")
+		try:
+			code=runActions(projectName, taskActions, overwrite, force)
+		except KeyboardInterrupt:
+			# Started tasks are detached and keep running
+			sys.stderr.write("Interrupted.\n")
+			sys.stderr.flush()
+			sys.exit(1)
+
+		# Status queries and errors end the sequence,
+		# without tab options there is nothing more to do
+		queried=any(a[0] in [ "finished", "status" ] for a in taskActions)
+		if code!=0 or queried or len(actions)==0:
+			sys.exit(code)
+
 	app = QApplication(sys.argv)
 	
 	w=QPMainWindow()
@@ -1415,60 +1434,41 @@ def main():
 	w.log("Local machine diagnostic tests finished.")
 	w.log(f"Using PyOPUS GUI file format version {version}.")
 	
-	if len(sys.argv)>1:
-		projectName=None
-		windows=[]
-		ndx=1
-		while ndx<len(sys.argv):
-			arg=sys.argv[ndx]
-			if arg=="-h" or arg=="--help":
-				print("PyOPUS GUI usage:")
-				print("")
-				print("  Open files")
-				print("    "+appName+" [project_file.pog|log_file.log|results_file.sqlite]")
-				print("")
-				print("  Help")
-				print("    "+appName+" [-h|--help]")
-				print("")
-				sys.exit(1)
-			else:
-				# Determine file type
-				if arg.rfind(".pog")>=0:
-					if projectName is not None:
-						sys.stderr.write("Multiple project (.pog) files specified.\n")
-						sys.stderr.flush()
-						sys.exit(1)
-					projectName=os.path.realpath(arg)
-				elif arg.rfind(".log")>=0:
-					windows.append(
-						[ "log", os.path.realpath(arg) ]
-					)
-				elif arg.rfind(".sqlite")>=0:
-					windows.append(
-						[ "results", os.path.realpath(arg) ]
-					)
-				else:
-					sys.stderr.write("Unknown file type, file '"+arg+"'.\n")
-					sys.stderr.flush()
-					sys.exit(1)
-			ndx+=1
-			
-		# Try to load project
-		if projectName is not None:
-			if not w.loadFile(sys.argv[1], True):
-				# On failure try to start a new blank project with given name
-				w.newNamedProject(sys.argv[1])
-		
-		# Load log and results files
-		for ft, fn in windows:
-			if ft=="log":
-				w.logTab(fn)
-			elif ft=="results":
-				w.resultsTab(fn)
+	# Load project
+	if projectName is not None:
+		if not w.loadFile(projectName, True):
+			# On failure try to start a new blank project with given name
+			w.newNamedProject(projectName)
 	else:
 		# Start unnamed blank project in current folder
 		w.newProject()
-	
+
+	# Open tabs in the order given on the command line
+	for action, arg in actions:
+		if action=="log":
+			w.logTab(arg)
+		elif action=="results":
+			w.resultsTab(arg)
+		elif action=="taskstab":
+			w.viewTasks()
+		elif action=="hoststab":
+			w.viewHosts()
+		elif action=="projecttab":
+			w.viewProject()
+		elif w.findTaskByName(arg) is None:
+			msg=f"Design task '{arg}' not found in project."
+			w.log(msg, isError=True)
+			sys.stderr.write(msg+"\n")
+			sys.stderr.flush()
+		elif action=="tasklog":
+			w.viewTaskLog(arg)
+		elif action=="taskresults":
+			w.viewTaskResults(arg)
+
+	# Task of the last --start, --start-parallel, --log, or --results becomes the active task
+	if activeTask is not None:
+		w.selectTask(activeTask)
+
 	w.log("Welcome to PyOPUS GUI.")
 	
 	w.show()
@@ -1477,5 +1477,10 @@ def main():
 	return 0
 
 if __name__=='__main__':
-	main()
+	# Run main() from the imported module, not from __main__, so that
+	# other modules importing mainwindow see the same mainWindow.
+	# Prefer python3 -m pyopus.gui
+	import sys
+	from pyopus.gui.mainwindow import main as _main
+	sys.exit(_main())
 	

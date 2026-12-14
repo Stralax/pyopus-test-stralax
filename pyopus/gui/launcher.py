@@ -1,5 +1,6 @@
 from ..misc.dbgprint import FileMessagePrinter
 from ..misc.debug import DbgMsgOut, DbgSetup
+from .liveness import hostIdentity, createTime, touchHeartbeat, heartbeatInterval
 
 from pprint import pprint
 import sys, os, subprocess, time
@@ -13,7 +14,16 @@ if __name__=='__main__':
 	
 	os.chdir(name)
 	cwd=os.getcwd()
-	
+
+	# First heartbeat, before anything else can fail
+	touchHeartbeat()
+
+	# Record launcher identity in lock.response (lost task detection)
+	lnchHostId, lnchNs = hostIdentity()
+	lnchCtime=createTime()
+	with open("lock.response", "w") as fl:
+		fl.write(f"{time.time():.1f} launcher {os.getpid()} {lnchCtime!r} {lnchHostId} {lnchNs}\n")
+
 	# Set debug output format (print time, one decimal place)
 	DbgSetup(True, 1)
 	
@@ -47,13 +57,23 @@ if __name__=='__main__':
 		pid=p.pid
 		DbgMsgOut("LNCH", f"Engine process ({executable}) started on host {lnchHost}, pid=0x{pid:x} ({pid})", fpr)
 		
-		# Write to lock.response
-		with open("lock.response", "w") as fl:
-			fl.write(f"{time.time():.1f} started {pid} (0x{pid:x})\n")
-		DbgMsgOut("LNCH", "lock.response file created at task start.", fpr)
-		
-		# p.communicate()
-		st=p.wait()
+		# Write to lock.response, engine create time is the 5th field
+		engCtime=createTime(pid)
+		with open("lock.response", "a") as fl:
+			fl.write(f"{time.time():.1f} started {pid} (0x{pid:x}) {engCtime!r}\n")
+		DbgMsgOut("LNCH", "lock.response file updated at task start.", fpr)
+
+		# Wait for the engine, touch heartbeat periodically
+		while True:
+			try:
+				st=p.wait(timeout=heartbeatInterval)
+				break
+			except subprocess.TimeoutExpired:
+				pass
+			try:
+				touchHeartbeat()
+			except Exception:
+				pass
 		
 		# OS dependent
 		if st==0:

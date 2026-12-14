@@ -22,7 +22,7 @@ from ..misc.debug import DbgMsgOut, DbgMsg
 from .base import BoxConstrainedOptimizer, normalizer, denormalizer
 from ..parallel.cooperative import cOS
 
-from numpy import array, concatenate, arange, zeros, random, isfinite, log, exp, tan, pi, concatenate, reshape
+from numpy import array, concatenate, arange, zeros, isfinite, log, exp, tan, pi, reshape, where, errstate, finfo
 from numpy.random import RandomState
 from time import sleep, time
 
@@ -37,7 +37,7 @@ class ParallelSADE(BoxConstrainedOptimizer):
 	
 	The lower and upper bound (*xlo* and *xhi*) must both be finite. 
 	
-	*populationSize* is the number of inidividuals (points) in the population. 
+	*populationSize* is the number of individuals (points) in the population. 
 	
 	*pLocal* is the probability of performing a local step. 
 	
@@ -49,9 +49,13 @@ class ParallelSADE(BoxConstrainedOptimizer):
 	*wmin*, *wmax*, *pxmin*, and *pxmax* are the lower and upper bounds for 
 	the differential evolution's weight and crossover probability parameters. 
 	
-	*seed* is the random number generator seed. Setting it to ``None`` uses 
-	the builtin default seed. 
-	
+	*seed* is the random number generator seed. Setting it to ``None`` uses
+	the builtin default seed.
+
+	If *nanBarrier* is ``True`` (default is ``False``) nan cost function values (e.g.
+	failed evaluations) are treated as infinite. Otherwise a nan value
+	obtained in the first evaluation remains the best-yet value.
+
 	All operations are performed on normalized points ([0,1] interval 
 	corresponding to the range defined by the bounds). 
 	
@@ -65,24 +69,19 @@ class ParallelSADE(BoxConstrainedOptimizer):
 	def __init__(self, function, xlo, xhi, debug=0, fstop=None, maxiter=None, 
 		populationSize=20, pLocal=0.01, Tmin=1e-10, Rmin=1e-10, Rmax=1.0, 
 		wmin=0.5, wmax=1.5, pxmin=0.1, pxmax=0.9, seed=0, 
-		minSlaves=1, maxSlaves=None, spawnerLevel=1
+		minSlaves=1, maxSlaves=None, spawnerLevel=1, nanBarrier=False
 	):
-		
-		BoxConstrainedOptimizer.__init__(self, function, xlo, xhi, debug, fstop, maxiter)
+
+		BoxConstrainedOptimizer.__init__(self, function, xlo, xhi, debug, fstop, maxiter, nanBarrier=nanBarrier)
 		
 		# Local random generator with fixed seed
 		self.randGen=RandomState(seed)
 		if seed is None:
 			self.randGen.seed()
-			
-		if debug>1:
-			debugEvt=1
-		else:
-			debugEvt=0
-			
+
 		# Number of variables is the number of dimensions
 		
-		# Pupulation size
+		# Population size
 		self.Np=populationSize
 		
 		# Local step probability
@@ -123,7 +122,7 @@ class ParallelSADE(BoxConstrainedOptimizer):
 				
 		# Stats
 		self.accBetter=None
-		self.accWorst=None
+		self.accWorse=None
 		self.rej=None
 		self.localAcc=None
 		self.localRej=None
@@ -163,11 +162,20 @@ class ParallelSADE(BoxConstrainedOptimizer):
 		Chooses the values of the range and temperature parameters for the 
 		annealers. 
 		"""
-		# Maximal temperature
-		Tmax=-(self.fpopulation.max()-self.fpopulation.min())/log(0.9)
-		
-		# Exponential constants
-		cT=1.0/(self.Np-1)*log(Tmax/self.Tmin)
+		# Maximal temperature from the spread of finite initial values,
+		# failed (inf/nan) evaluations are ignored
+		fin=self.fpopulation[isfinite(self.fpopulation)]
+		with errstate(over='ignore'):
+			spread=fin.max()-fin.min() if fin.size>1 else 0.0
+			Tmax=-spread/log(0.9)
+
+		# Tmax must be finite and not below Tmin (flat initial population)
+		if not isfinite(Tmax):
+			Tmax=finfo(float).max
+		Tmax=max(Tmax, self.Tmin)
+
+		# Exponential constants (log domain, Tmax/Tmin can overflow)
+		cT=1.0/(self.Np-1)*(log(Tmax)-log(self.Tmin))
 		cR=1.0/(self.Np-1)*log(self.Rmax/self.Rmin)
 		cw=1.0/(self.Np-1)*log(self.wmax/self.wmin)
 		cpx=1.0/(self.Np-1)*log(self.pxmax/self.pxmin)
@@ -220,7 +228,15 @@ class ParallelSADE(BoxConstrainedOptimizer):
 
 		# Calculate PT
 		# PT=min(1, exp((f1-f2)*(1/T1-1/T2)))
-		PT=exp(min(0, (f1-f2)*(1/T1-1/T2)))
+		dT=1/T1-1/T2
+		if f1==f2 or dT==0:
+			# Equal values (also two failed evaluations, inf==inf) or equal
+			# temperatures, avoid inf-inf and inf*0
+			PT=1.0
+		else:
+			# Overflow (huge f differences) gives +-inf, handled by min() and exp()
+			with errstate(over='ignore'):
+				PT=exp(min(0, (f1-f2)*dT))
 		
 		# Random number, is it lower than PT
 		# if rand(1)[0]<PT:
@@ -267,7 +283,7 @@ class ParallelSADE(BoxConstrainedOptimizer):
 		"""
 		Generates all the prerequisites for the generation of a trial point. 
 		
-		Choosed 5 random normalized points (xi1..xi5) from the population. 
+		Chooses 5 random normalized points (xi1..xi5) from the population. 
 		
 		Returns a tuple comprising the normalized point xi1, and two 
 		differential vectors xi2-xi3, xi4-xi5. 
@@ -360,7 +376,13 @@ class ParallelSADE(BoxConstrainedOptimizer):
 		# Acceptance probability (Metropolis)
 		fp=self.fpopulation[ip]
 		# PM=min(1.0, exp(-(ft-fp)/self.T[itR]))
-		PM=exp(min(0, -(ft-fp)/self.T[itR]))
+		if ft==fp:
+			# Equal values (also two failed evaluations, inf==inf), avoid inf-inf
+			PM=1.0
+		else:
+			# Overflow (huge f differences) gives +-inf, handled by min() and exp()
+			with errstate(over='ignore'):
+				PM=exp(min(0, -(ft-fp)/self.T[itR]))
 		
 		# Is ip the best point in the population
 		ipIsBest=(self.fpopulation[ip]==self.fpopulation.min())
@@ -467,8 +489,8 @@ class ParallelSADE(BoxConstrainedOptimizer):
 		# dd:  0  db dc
 		# f:   fa fb fc
 		# f(dd) = coefA * dd^2 + coefB * dd + coefC
-		if db==0 or dc==0 or db==dc:
-			# Can't calculate model, giving up
+		if db==0 or dc==0 or db==dc or not (isfinite(fa) and isfinite(fb) and isfinite(fc)):
+			# Can't calculate model (also when an evaluation failed), giving up
 			f=zeros(2)
 			f[0]=fb
 			f[1]=fc
@@ -523,7 +545,7 @@ class ParallelSADE(BoxConstrainedOptimizer):
 	def initPopJobGen(self):
 		for ii in range(self.population.shape[0]):
 			if self.debug:
-				DbgMsgOut("PSADEOPT", f"Inital point evaluation #{ii}")
+				DbgMsgOut("PSADEOPT", f"Initial point evaluation #{ii}")
 			x=self.denormalize(self.population[ii,:])
 			yield self.getEvaluator(x)
 	
@@ -534,7 +556,7 @@ class ParallelSADE(BoxConstrainedOptimizer):
 			evf, args = job
 			x=args[0]
 			if self.debug:
-				DbgMsgOut("PSADEOPT", f"Inital point evaluation result received #{index}")
+				DbgMsgOut("PSADEOPT", f"Initial point evaluation result received #{index}")
 			f, annot = retval
 			self.newResult(x, f, annot)
 			self.fpopulation[index]=f
@@ -545,7 +567,10 @@ class ParallelSADE(BoxConstrainedOptimizer):
 		"""
 		# Reset stop flag of the Optimizer class
 		self.stop=False
-				
+
+		# Check settings
+		self.check()
+
 		# Evaluate initial population in parallel
 		cOS.dispatch(
 			jobList=self.initPopJobGen(), 
@@ -749,6 +774,26 @@ class ParallelSADE(BoxConstrainedOptimizer):
 		# Check if constraints are finite
 		if (~isfinite(self.xlo)).any() or (~isfinite(self.xhi)).any():
 			raise Exception(DbgMsg("PSADEOPT", "Bounds must be finite."))
+
+		# Population must have at least 5 points (trial point generation
+		# needs 5 distinct points)
+		if self.Np<5:
+			raise Exception(DbgMsg("PSADEOPT", "Population must have at least 5 points."))
+
+		if self.pLocal<0.0 or self.pLocal>1.0:
+			raise Exception(DbgMsg("PSADEOPT", "Local step probability must be from [0,1] interval."))
+
+		if self.Tmin<=0.0:
+			raise Exception(DbgMsg("PSADEOPT", "Minimal temperature must be positive."))
+
+		if self.Rmin<=0.0 or self.Rmin>self.Rmax:
+			raise Exception(DbgMsg("PSADEOPT", "Range bounds must satisfy 0<Rmin<=Rmax."))
+
+		if self.wmin<=0.0 or self.wmin>self.wmax:
+			raise Exception(DbgMsg("PSADEOPT", "Differential weight bounds must satisfy 0<wmin<=wmax."))
+
+		if self.pxmin<=0.0 or self.pxmin>self.pxmax or self.pxmax>1.0:
+			raise Exception(DbgMsg("PSADEOPT", "Crossover probability bounds must satisfy 0<pxmin<=pxmax<=1."))
 	
 	def reset(self, x0=None):
 		"""
@@ -769,8 +814,14 @@ class ParallelSADE(BoxConstrainedOptimizer):
 		if x0 is None:
 			# No initial point
 			noInitialPoint=True
-			x0=zeros(len(self.xlo))
-			self.bound(x0)
+			# Generate a point within bounds, use xlo and xhi for dimension.
+			# Bounds are not converted to arrays yet (can be lists), so
+			# bound() cannot be used.
+			xlo=array(self.xlo, dtype=float)
+			xhi=array(self.xhi, dtype=float)
+			x0=zeros(len(xlo))
+			x0=where(x0<xlo, xlo, x0)
+			x0=where(x0>xhi, xhi, x0)
 		else:
 			# Initial point/population given
 			noInitialPoint=False
@@ -779,19 +830,19 @@ class ParallelSADE(BoxConstrainedOptimizer):
 		if len(x0.shape)==2:
 			# Initial population
 			if x0.shape[0]!=self.Np:
-				raise Exception(DbgMsg("DEOPT", f"Initial population has must have {self.Np} members."))
+				raise Exception(DbgMsg("PSADEOPT",f"Initial population has must have {self.Np} members."))
 				
 			# Take first point to get the dimension
 			BoxConstrainedOptimizer.reset(self, x0[0])
 			
 			# Check if the population is within bounds
 			if (x0<self.xlo).any() or (x0>self.xhi).any():
-				raise Exception(DbgMsg("DEOPT", "Initial population is outside bounds."))
+				raise Exception(DbgMsg("PSADEOPT","Initial population is outside bounds."))
 			
 			# Set initial population
 			self.population=self.normalize(x0.copy())
 			
-			# Build functiom values vector
+			# Build function values vector
 			self.fpopulation=zeros(self.Np)
 			
 			# Build indices
@@ -812,7 +863,7 @@ class ParallelSADE(BoxConstrainedOptimizer):
 					self.normalize(reshape(x0,(1,self.ndim)))
 				])
 			
-			# Build functiom values vector
+			# Build function values vector
 			self.fpopulation=zeros(self.Np)
 		
 			# Build indices

@@ -117,7 +117,7 @@ For Windows change it to
   "<full path to pythonw.exe>" -m pyopus.netlister.kicad -i "%I" -o "%O"
   
 Now you can generate the netlist by clicking the BOM icon, choosing the 
-"PyOpus Netlister for KiCad" BOM generator script and clicking Generate. 
+"PyOPUS Netlister for KiCad" BOM generator script and clicking Generate. 
 """
 
 import argparse, json, traceback, sys, os
