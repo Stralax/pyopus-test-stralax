@@ -186,6 +186,66 @@ class TestMapperSubmit(unittest.TestCase):
 			sub=lambda d: d[1]
 		)
 
+	def countContentChanged(self, editorClass, dataBefore, dataAfter, sub=lambda d: d):
+		"""
+		Create the editor with dataBefore, replace its content with dataAfter,
+		call refreshView() and return how many times the editor emitted
+		contentChanged.
+		"""
+		data=deepcopy(dataBefore)
+		editor=editorClass(FakeTreePath(data))
+
+		counter=[0]
+		editor.contentChanged.connect(lambda: counter.__setitem__(0, counter[0]+1))
+
+		sub(data).update(deepcopy(sub(dataAfter)))
+		editor.refreshView()
+
+		return counter[0]
+
+	def test_post_axes_no_content_changed_on_refresh(self):
+		# In the results viewer contentChanged of the axes editor triggers a
+		# redraw of the plot (QPResultsViewer.onContentChanged ->
+		# requestRefresh() -> recompute() -> buildPlot()).
+		# Showing data (refreshView) must not emit contentChanged. Every
+		# emission is an extra redraw of the plot.
+		from pyopus.gui.editpostaxes import QPEditPostAxes
+		from pyopus.gui.values import blankAxes
+
+		before=deepcopy(blankAxes)
+		before[1].update({'type': 'xlog', 'aspect': True, 'xgrid': True, 'ygrid': True})
+
+		after=deepcopy(blankAxes)
+		after[1].update({'type': 'lin', 'aspect': False, 'xgrid': False, 'ygrid': False})
+
+		n=self.countContentChanged(QPEditPostAxes, before, after, sub=lambda d: d[1])
+		self.assertEqual(
+			n, 0,
+			"\nrefreshView() of QPEditPostAxes emitted contentChanged %d time(s), expected 0. "
+			"Every emission causes an extra redraw of the plot and can overwrite the data." % n
+		)
+
+	def test_cbd_settings_no_content_changed_on_refresh(self):
+		from pyopus.gui.editcbdsettings import QPEditCBDSettings
+		from pyopus.gui.cbdnew import blankCBDTask
+
+		before=deepcopy(blankCBDTask['settings'])
+
+		after=deepcopy(blankCBDTask['settings'])
+		after.update({
+			'method': 'ParallelSADE',
+			'maxiter': '77',
+			'stopsatisfied': False,
+			'forwardsolution': False,
+			'relevantcorners': False,
+		})
+
+		n=self.countContentChanged(QPEditCBDSettings, before, after)
+		self.assertEqual(
+			n, 0,
+			"\nrefreshView() of QPEditCBDSettings emitted contentChanged %d time(s), expected 0." % n
+		)
+
 
 if __name__=='__main__':
 	unittest.main(verbosity=2)
