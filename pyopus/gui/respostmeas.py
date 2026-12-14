@@ -280,7 +280,7 @@ class QPPostMeasures(QPPostBase):
 			for name in self.cornerNames:
 				self.cornerList.addItem(name, name)
 				if name==self.preferredCorner:
-					self.perfList.setCurrentIndex(ndx)
+					self.cornerList.setCurrentIndex(ndx)
 				ndx+=1
 			
 			# Connect controls
